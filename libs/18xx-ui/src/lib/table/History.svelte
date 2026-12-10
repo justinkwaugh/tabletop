@@ -76,6 +76,7 @@
                             card={entry}
                             lot={offered}
                             lotName={session.lotName(offered)}
+                            privateParts={session.privateSwatchParts}
                             playerName={(id) => session.getPlayerName(id)}
                             playerColor={(id) => session.playerColorValue(id)}
                             {describe}
@@ -119,6 +120,7 @@
                             {describe}
                             companyName={(id) => session.companyName(id)}
                             companyLabels={history.labels}
+                            privateParts={session.privateSwatchParts}
                         />
                     </li>
                 {/if}

@@ -63,6 +63,7 @@
 
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import PrivateSwatch from '../privates/PrivateSwatch.svelte'
 
     let {
         session,
@@ -901,10 +902,15 @@
 
 {#snippet privateMarks(holderId: string, side: PrivateHolderSide)}
     {@const held = privatesHeldBy(holderId, side)}
-    {#if held.length}<span class="private-marks"
+    {#if held.length}<span
+            class="private-marks"
+            class:swatched={held.some((entry) => session.privateCardColor(entry.company.id))}
             >{#each held as entry (entry.company.id)}<span
                     class="private-mark"
-                    title={privateName(entry.company.id)}>{privateInitials(entry.company.id)}</span
+                    title={privateName(entry.company.id)}
+                    ><PrivateSwatch
+                        color={session.privateCardColor(entry.company.id)}
+                    />{privateInitials(entry.company.id)}</span
                 >{/each}</span
         >{:else}<span class="empty">—</span>{/if}
 {/snippet}
@@ -932,7 +938,11 @@
                         <span role="cell" class="private-mark"
                             >{privateInitials(entry.company.id)}</span
                         >
-                        <span role="cell" class="legend-name">{privateName(entry.company.id)}</span>
+                        <span role="cell" class="legend-name"
+                            ><PrivateSwatch
+                                color={session.privateCardColor(entry.company.id)}
+                            />{privateName(entry.company.id)}</span
+                        >
                         {#if showIncome}<span role="cell" class="legend-number"
                                 >{signedMoney(money, entry.income)}</span
                             >{/if}
@@ -2364,9 +2374,16 @@
         line-height: 1.25;
         vertical-align: middle;
     }
+    /* Two swatched marks a line, as each reads wider with its card's colour and the table would
+       otherwise squeeze the column to one. */
+    .private-marks.swatched {
+        min-inline-size: 8.5em;
+        max-inline-size: 9.5em;
+    }
     .private-mark {
         font-weight: 500;
         letter-spacing: 0.02em;
+        white-space: nowrap;
     }
     td.private-legend {
         vertical-align: top;

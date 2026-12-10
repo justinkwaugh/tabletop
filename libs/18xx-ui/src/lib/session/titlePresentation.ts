@@ -278,7 +278,10 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     privatePurchaseEmpty?: string
     privateTilePrompts?: Readonly<Record<string, string>>
     privateTokens?: Readonly<Record<string, PrivateTokenPresentation>>
-    /** The colour each private's card prints in, as 1839's yellow to red, which tints its header. */
+    /**
+     * The colour each private's card prints in, as 1839's yellow to red: it tints the card's header
+     * and leads the private's name wherever it is listed.
+     */
     privateColors?: Readonly<Record<string, string>>
     /** Lists minor companies a player owns among their privates, as 1846 sells them in its draft. */
     minorsAsPrivates?: true

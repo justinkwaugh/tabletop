@@ -7,6 +7,7 @@
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import type { PublishedCardPlate } from '../session/eighteenXXSession.svelte.js'
     import { Floater } from '@tabletop/frontend-components'
+    import PrivateSwatch from './PrivateSwatch.svelte'
 
     let {
         money,
@@ -70,7 +71,8 @@
     class="name"
     use:triggerRow
     aria-expanded={open}
-    aria-describedby={open ? `${id}-description` : undefined}>{shortName}</button
+    aria-describedby={open ? `${id}-description` : undefined}
+    ><PrivateSwatch {color} />{shortName}</button
 >
 {#if open && imageUrl}
     <CardLightbox

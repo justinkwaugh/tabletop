@@ -230,6 +230,7 @@
                                             {money}
                                             {phaseColors}
                                             tokens={session.privateCardTokens[lot.id]}
+                                            color={session.privateCardColor(lot.id)}
                                             imageUrl={session.publishedCardImage(lot.id)}
                                             plate={session.publishedCardPlate(lot.id)}
                                             shortName={session.companyName(lot.id)}

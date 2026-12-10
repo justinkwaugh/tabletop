@@ -149,6 +149,7 @@ import { CorporateFinanceModule } from './corporateFinanceModule.svelte.js'
 import { OperatingModeModule, type TitleOperatingMode } from './operatingModeModule.svelte.js'
 import { PresidencyClaimModule } from './presidencyClaimModule.svelte.js'
 import { WaterfallAuctionModule } from './waterfallAuctionModule.svelte.js'
+import { privateSwatchParts, type PrivateSwatchParts } from '../privates/privateSwatchText.js'
 
 export type EighteenXXSessionRules<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,
@@ -828,6 +829,16 @@ export class EighteenXXSession<
             })
         }
     })
+    readonly privateSwatchParts: PrivateSwatchParts = $derived(
+        privateSwatchParts(
+            Object.entries(this.presentation.privateColors ?? {}).flatMap(([id, color]) => {
+                const names = this.presentation.companyNames[id]
+                return names
+                    ? [...new Set([names.short, names.full])].map((name) => ({ name, color }))
+                    : []
+            })
+        )
+    )
     /** The rulebook's words for what the table names. */
     readonly terms: ResolvedTableTerms = $derived(tableTerms(this.presentation.terms))
     /** The title's own markers, hung under the market's spaces. */

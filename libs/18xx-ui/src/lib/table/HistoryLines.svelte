@@ -11,7 +11,7 @@
     import type { TableHistory } from './tableHistory.svelte.js'
     import { contrastingTextColor } from '../colors/contrastingTextColor.js'
     import AuctionPlayers from '../auctions/AuctionPlayers.svelte'
-    import PlaceText from '../places/PlaceText.svelte'
+    import RecordText from './RecordText.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     let {
@@ -129,8 +129,9 @@
                             <span
                                 >{#if entry.company}<strong>{entry.company}</strong
                                     >{' '}{/if}{#if entry.actor}<strong>{entry.actor}</strong
-                                    >{' '}{/if}<PlaceText
+                                    >{' '}{/if}<RecordText
                                     text={entry.text}
+                                    privateParts={session.privateSwatchParts}
                                 />{#if entry.trains.length}{' '}<strong
                                         >{entry.trains.join(', ')}</strong
                                     >{/if}{#if entry.price}{entry.price.connective === '·'
@@ -140,7 +141,10 @@
                                         class="operator"
                                         ><AuctionPlayers players={[entry.operator]} /></span
                                     >{/if}{#each entry.details as detail, index (index)}<small
-                                        ><PlaceText text={detail} /></small
+                                        ><RecordText
+                                            text={detail}
+                                            privateParts={session.privateSwatchParts}
+                                        /></small
                                     >{/each}</span
                             >
                         </p>
