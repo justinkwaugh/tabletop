@@ -14,6 +14,7 @@ import {
 } from '@tabletop/18xx'
 import { assertExists, type GameAction } from '@tabletop/common'
 import { identifiedOperatingRoundHeading, roundLabel } from './roundHeading.js'
+import { earningsMark, type EarningsMark } from '../earnings/earningsMark.js'
 import { RoundProgress, type RoundProgressTitle } from './roundProgress.js'
 
 export type OperatingRoundHistory = {
@@ -26,7 +27,7 @@ export type OperatingRoundHistory = {
     companyIncome: Record<string, number>
     companyIds: string[]
     companyRuns: Record<string, RunTrains>
-    withheldCompanyIds: string[]
+    companyEarningsMarks: Record<string, EarningsMark>
 }
 
 /** A round that pays no income: the opening, a stock round or a round of the title's own. */
@@ -67,7 +68,7 @@ export function roundIncomeHistory(
             companyIncome: {},
             companyIds: [],
             companyRuns: {},
-            withheldCompanyIds: []
+            companyEarningsMarks: {}
         }
         history.push(round)
         current = { round, identity }
@@ -129,7 +130,9 @@ export function roundIncomeHistory(
                 (round.companyIncome[action.companyId] ?? 0) + action.metadata.revenue
             const run = runs.get(action.companyId)
             if (run) round.companyRuns[action.companyId] = run
-            if (action.choice === 'withhold') round.withheldCompanyIds.push(action.companyId)
+            const mark = earningsMark(action)
+            if (mark) round.companyEarningsMarks[action.companyId] = mark
+            else delete round.companyEarningsMarks[action.companyId]
             recordPayments(round, action.metadata.payments)
         } else if (isFinishOperatingTurn(action)) {
             assertExists(action.metadata, 'Recorded operating turn requires a snapshot')

@@ -47,7 +47,9 @@ it('builds full-game income from recorded actions without states or replay patch
             expect(run.metadata?.revenue).toBe(round.companyIncome[companyId])
         }
     }
-    expect(rounds.some((round) => round.withheldCompanyIds.length > 0)).toBe(true)
+    expect(
+        rounds.some((round) => Object.values(round.companyEarningsMarks).includes('withheld'))
+    ).toBe(true)
     expect(records).toEqual(before)
     const legacy = structuredClone(actions)
     for (const action of legacy) {

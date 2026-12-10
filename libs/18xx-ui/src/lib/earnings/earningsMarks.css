@@ -1,0 +1,20 @@
+.earnings-mark-withheld {
+    color: var(--rail-negative, #b33a32);
+}
+.earnings-mark-half-paid,
+.earnings-mark-split {
+    color: var(--rail-warning, #8a5a00);
+}
+.earnings-mark-glyph {
+    margin-left: 0.25em;
+    font-size: 0.8em;
+    font-weight: 700;
+}
+.earnings-mark-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

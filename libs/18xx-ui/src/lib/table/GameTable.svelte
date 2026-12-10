@@ -2090,6 +2090,8 @@
                 revenueStageColors={session.mapView.revenueStageColors}
                 appearance={tileAppearance}
                 tileGroups={session.mapView.tileGroups}
+                {trainColors}
+                trainName={(definitionId) => session.trainDepot.trainDefinition(definitionId).name}
                 onclose={() => session.closeHistoricalMap()}
             />
         {/if}

@@ -1,25 +1,17 @@
 import type { GameAction } from '@tabletop/common'
-import { isDistributeEarnings, isRunTrains, type RunTrains } from '@tabletop/18xx'
+import { isRunTrains, type RunTrains } from '@tabletop/18xx'
+import { runEarningsMark, type EarningsMark } from '../earnings/earningsMark.js'
 
-export type CompanyLastRun = { run: RunTrains; withheld: boolean }
+export type CompanyLastRun = { run: RunTrains; mark: EarningsMark | undefined }
 
 export function companyLastRun(
     actions: readonly GameAction[],
     actionCount: number,
     companyId: string
 ): CompanyLastRun | undefined {
-    let lastRun: CompanyLastRun | undefined
-    for (const action of actions.slice(0, actionCount)) {
-        if (isRunTrains(action) && action.companyId === companyId) {
-            lastRun = { run: action, withheld: false }
-        } else if (
-            lastRun &&
-            isDistributeEarnings(action) &&
-            action.companyId === companyId &&
-            action.metadata?.round
-        ) {
-            lastRun.withheld = action.choice === 'withhold'
-        }
-    }
-    return lastRun
+    const shown = actions.slice(0, actionCount)
+    const run = shown.findLast(
+        (action): action is RunTrains => isRunTrains(action) && action.companyId === companyId
+    )
+    return run && { run, mark: runEarningsMark(shown, run) }
 }

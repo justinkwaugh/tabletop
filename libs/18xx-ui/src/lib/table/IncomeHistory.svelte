@@ -14,6 +14,9 @@
     } from './roundIncomeHistory.js'
     import PlayerName from './PlayerName.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import EarningsAmount from '../earnings/EarningsAmount.svelte'
+    import EarningsMarkKey from '../earnings/EarningsMarkKey.svelte'
+    import { EarningsMarks, earningsMarkSuffix } from '../earnings/earningsMark.js'
 
     let {
         money,
@@ -36,6 +39,13 @@
     } = $props()
     const operatingRounds = $derived(rounds.filter(isOperatingRoundHistory))
     const shownRounds = $derived(view === 'Player' ? rounds : operatingRounds)
+    const shownMarks = $derived(
+        EarningsMarks.filter((mark) =>
+            operatingRounds.some((round) =>
+                Object.values(round.companyEarningsMarks).includes(mark)
+            )
+        )
+    )
     const companies = $derived(
         [...new Set(operatingRounds.flatMap((round) => round.companyIds))].map(
             (companyId) => [companyId, companyName(companyId)] as const
@@ -130,18 +140,22 @@
                             {@render roundHeader(round)}
                             {#each companies as [companyId], index (companyId)}
                                 {@const run = round.companyRuns[companyId]}
-                                <td
-                                    class:negative={round.withheldCompanyIds.includes(companyId)}
-                                    class:group-start={index === 0}
-                                >
+                                {@const mark = round.companyEarningsMarks[companyId]}
+                                <td class:group-start={index === 0}>
                                     {#if round.companyIncome[companyId] === undefined}—
                                     {:else if run?.routes.length && round.companyIncome[companyId] > 0}<button
                                             class="payout"
                                             onclick={() => onPreviewMap(run)}
-                                            aria-label={`Show ${companyName(companyId)} run in ${round.label}`}
-                                            >{money(round.companyIncome[companyId])}</button
+                                            aria-label={`Show ${companyName(companyId)} run in ${round.label}${earningsMarkSuffix(mark)}`}
+                                            ><EarningsAmount
+                                                amount={money(round.companyIncome[companyId])}
+                                                {mark}
+                                            /></button
                                         >
-                                    {:else}{money(round.companyIncome[companyId])}{/if}
+                                    {:else}<EarningsAmount
+                                            amount={money(round.companyIncome[companyId])}
+                                            {mark}
+                                        />{/if}
                                 </td>
                             {/each}
                         </tr>
@@ -155,6 +169,9 @@
             worth is recorded at each round’s end; unfinished operating rounds show the latest
             snapshot from the round’s start or a completed company turn. Δ is the change since the
             latest earlier round with a recorded net worth.
+        </p>{/if}
+    {#if view === 'Company' && shownMarks.length}<p class="history-note">
+            <EarningsMarkKey marks={shownMarks} />
         </p>{/if}
     {#if shownRounds.some(incompleteRound)}<p class="history-note">
             * Incomplete round: still in progress or only partially recorded. Values include

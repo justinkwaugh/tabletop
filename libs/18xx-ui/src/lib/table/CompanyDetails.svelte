@@ -35,6 +35,8 @@
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import PrivatePowerButton from '../privates/PrivatePowerButton.svelte'
     import { companyLastRun } from './companyLastRun.js'
+    import EarningsAmount from '../earnings/EarningsAmount.svelte'
+    import { earningsMarkSuffix } from '../earnings/earningsMark.js'
     import type { PlaceConnection } from '../session/titlePresentation.js'
     import CompanyTradeContent from '../stock/CompanyTradeContent.svelte'
     import CompanyTradePopover from '../stock/CompanyTradePopover.svelte'
@@ -413,14 +415,19 @@
                 {:else if lastRun && onPreviewMap && session.previewsHistoryMap(lastRun.run)}
                     <button
                         class="last-run"
-                        class:withheld={lastRun.withheld}
                         disabled={session.busy || session.updatingVisibleState}
-                        aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${lastRun.withheld ? ', withheld' : ''}`}
+                        aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${earningsMarkSuffix(lastRun.mark)}`}
                         onclick={() => onPreviewMap?.(lastRun!.run)}
-                        >{money(company.lastRunRevenue)}</button
+                        ><EarningsAmount
+                            amount={money(company.lastRunRevenue)}
+                            mark={lastRun.mark}
+                        /></button
                     >
-                {:else}<strong class:withheld={lastRun?.withheld}
-                        >{money(company.lastRunRevenue)}</strong
+                {:else}<strong
+                        ><EarningsAmount
+                            amount={money(company.lastRunRevenue)}
+                            mark={lastRun?.mark}
+                        /></strong
                     >{/if}
             </div>
         {/if}
@@ -816,9 +823,6 @@
     }
     .last-run:disabled {
         cursor: default;
-    }
-    .withheld {
-        color: var(--rail-negative, #b33a32);
     }
     .prices strong {
         line-height: 16px;

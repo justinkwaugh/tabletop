@@ -17,6 +17,8 @@
     } from './companyPresentation.js'
     import { assert, assertExists, type GameAction } from '@tabletop/common'
     import { companyLastRun } from './companyLastRun.js'
+    import EarningsAmount from '../earnings/EarningsAmount.svelte'
+    import { earningsMarkSuffix } from '../earnings/earningsMark.js'
     import {
         cashOwnedBy,
         actingOperatingCompany,
@@ -869,16 +871,19 @@
     {@const company = row.company}
     {#if company.lastRunRevenue === undefined}<span class="empty">—</span>
     {:else if row.lastRun && session.previewsHistoryMap(row.lastRun.run)}
-        {@const { run, withheld } = row.lastRun}
+        {@const { run, mark } = row.lastRun}
         <button
             class="last-run"
-            class:withheld
             disabled={session.busy || session.updatingVisibleState}
-            aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${withheld ? ', withheld' : ''}`}
-            onclick={() => onPreviewMap(run)}>{money(company.lastRunRevenue)}</button
+            aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${earningsMarkSuffix(mark)}`}
+            onclick={() => onPreviewMap(run)}
+            ><EarningsAmount amount={money(company.lastRunRevenue)} {mark} /></button
         >
-    {:else}<span class="last-run-revenue" class:withheld={row.lastRun?.withheld}
-            >{money(company.lastRunRevenue)}</span
+    {:else}<span class="last-run-revenue"
+            ><EarningsAmount
+                amount={money(company.lastRunRevenue)}
+                mark={row.lastRun?.mark}
+            /></span
         >{/if}
 {/snippet}
 
@@ -1947,9 +1952,6 @@
     }
     .last-run:disabled {
         cursor: default;
-    }
-    .withheld {
-        color: var(--rail-negative, #b33a32);
     }
 
     thead th,

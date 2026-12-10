@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
+import type { DistributeEarnings } from '@tabletop/18xx'
 import {
+    isOperatingRoundHistory,
     netWorthChange,
     roundIncomeHistory,
     type RoundIncomeHistory
@@ -180,6 +182,18 @@ describe('round income history', () => {
         expect(netWorthChange(history, 1, 'alex')).toBeUndefined()
         expect(netWorthChange(history, 2, 'alex')).toBe(20)
         expect(netWorthChange(history, 2, 'blake')).toBe(-20)
+    })
+
+    it('marks a company’s round by its last distribution in it', () => {
+        const round = { number: 1, roundNumber: 1 }
+        const paid = earnings(round, { alex: 30 })
+        const withheld = { ...paid, id: 'withheld', choice: 'withhold' as const }
+        const halfPaid = { ...paid, id: 'half-paid', choice: 'half-pay' as const }
+        const marks = (actions: DistributeEarnings[]) =>
+            roundIncomeHistory(actions, title).filter(isOperatingRoundHistory)[0]
+                .companyEarningsMarks
+        expect(marks([withheld, paid])).toEqual({})
+        expect(marks([paid, halfPaid])).toEqual({ R: 'half-paid' })
     })
 
     it('gives no row to a round of the title’s own that was never held', () => {
