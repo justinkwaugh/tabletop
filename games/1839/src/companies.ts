@@ -138,7 +138,7 @@ export const PrivateCatalog1839 = new PrivateCatalog(
                 revenue: 10,
                 sale: { minimum: 1, maximum: 90 },
                 blocks: { locationIds: ['H7'], until: 'company-owned' },
-                description: `Blocks ${place('H7')} until a company buys it. The owning company may lay an additional yellow tile for ƒ20, with no terrain cost on ${place('H7')}, which closes it.`
+                description: `From light green a company may buy it from a player for ƒ1 to ƒ90. Blocks ${place('H7')} until a company buys it. The owning company may lay an additional yellow tile for ƒ20, with no terrain cost on ${place('H7')}, which closes it.`
             },
             {
                 id: RoosendaalId,
@@ -146,7 +146,7 @@ export const PrivateCatalog1839 = new PrivateCatalog(
                 faceValue: 100,
                 revenue: 10,
                 sale: { minimum: 1, maximum: 100 },
-                description: `For a total of ƒ80 the owning company may lay or upgrade a tile at ${place('I16')} or ${place('K16')}, place a station there, or both, whether or not it is connected, which closes it. They count as its tile lay and its station of the round.`
+                description: `From light green a company may buy it from a player for ƒ1 to ƒ100. For a total of ƒ80 the owning company may lay or upgrade a tile at ${place('I16')} or ${place('K16')}, place a station there, or both, whether or not it is connected, which closes it. They count as its tile lay and its station of the round.`
             },
             {
                 id: KabinetId,
