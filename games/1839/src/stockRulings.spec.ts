@@ -14,6 +14,7 @@ import { edit, kit, opened, type Table } from '../test/kit.js'
 import type { State1839 } from './state.js'
 import { isConcede, isConcedeOutOfTurn, type Concede, type ConcedeOutOfTurn } from './bankruptcy.js'
 import { hexPositions, isHomePair, nrsForcedHome } from './cities.js'
+import type { PayFee, SettleFee } from './companyFees.js'
 import { pendingHome } from './homes.js'
 import { StationRules1839 } from './stations.js'
 import { PrivateCatalog1839, isLocal } from './companies.js'
@@ -477,6 +478,25 @@ describe('a local’s homes (§7.5, §8.3.2.1)', () => {
             company.id === 'NRS' ? { ...company, closed: true } : company
         )
         expect(nrsForcedHome(closed)).toBeUndefined()
+    })
+
+    it('records the homes and revenues behind the fee a local pays as it floats', () => {
+        const paidFee = (table: Table) => {
+            const last = table.actions.at(-1)
+            return (last?.type === 'SettleFee' || last?.type === 'PayFee') &&
+                isLocal((last as { companyId: string }).companyId)
+                ? (last as SettleFee | PayFee)
+                : undefined
+        }
+        const game = playUntil(4, 1, (table) => !!paidFee(table))
+        const fee = paidFee(game)
+        assertExists(fee?.metadata, 'A local paid its home fee')
+        const { kind, homes, payments, owed = 0 } = fee.metadata
+        expect(kind).toBe('homes')
+        assertExists(homes, 'The fee names the homes that set it')
+        expect(homes).toHaveLength(2)
+        const paid = payments.reduce((sum, { amount }) => sum + amount, 0)
+        expect(2 * homes.reduce((sum, { revenue }) => sum + revenue, 0)).toBe(paid + owed)
     })
 })
 

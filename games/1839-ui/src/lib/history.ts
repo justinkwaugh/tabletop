@@ -15,6 +15,7 @@ import {
     isFinishFee,
     isGiveTrain,
     isGiveTrainOutOfTurn,
+    isLocal,
     isMoveStation,
     isPayConversion,
     isPayFee,
@@ -192,17 +193,38 @@ export function describe1839Action(
             omitActor: true,
             value: action.metadata.price ? money(action.metadata.price) : 'Free'
         }
-    if ((isPayFee(action) || isSettleFee(action)) && action.metadata)
+    if ((isPayFee(action) || isSettleFee(action)) && action.metadata) {
+        const { companyId } = action
+        const { payments, owed = 0, homes = [] } = action.metadata
+        const paid = payments.reduce((sum, { amount }) => sum + amount, 0)
+        // A local's first train is free, so its fee is always for its homes (§7.5, §8.3).
+        const kind = action.metadata.kind ?? (isLocal(companyId) ? 'homes' : 'first-train')
+        const onlyTreasury = payments.every(
+            ({ from }) => from.kind === 'company' && from.companyId === companyId
+        )
         return {
-            text: `Paid what ${companyName(action.companyId)} owed the bank`,
+            text:
+                kind === 'homes'
+                    ? `Paid ${companyName(companyId)}’s home station fee`
+                    : `Paid for ${companyName(companyId)}’s first train`,
             omitActor: isSettleFee(action),
+            value: money(paid + owed),
             detailLines: [
-                ...paymentLines(action.metadata.payments, names, money),
-                ...(action.metadata.owed
-                    ? [`Its director must raise ${money(action.metadata.owed)}`]
-                    : [])
+                ...(homes.length
+                    ? [
+                          `Twice the revenue of ${homes
+                              .map(
+                                  ({ locationId, revenue }) =>
+                                      `${place(locationId)} (${money(revenue)})`
+                              )
+                              .join(' and ')}`
+                      ]
+                    : []),
+                ...(onlyTreasury && !owed ? [] : paymentLines(payments, names, money)),
+                ...(owed ? [`Its director must raise ${money(owed)}`] : [])
             ]
         }
+    }
     if (isFinishFee(action)) return { text: 'The fee was paid', omitActor: true, routine: true }
     if (isSellTreasuryShares(action) && action.metadata) {
         const [sale] = action.metadata.sales

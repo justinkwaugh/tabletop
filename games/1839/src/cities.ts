@@ -216,9 +216,17 @@ export function homeRevenue(state: CityState, locationId: string): number {
     return value || yellowRevenue(locationId)
 }
 
-/** The fee a local pays as it floats: twice its two homes' revenue (§7.5). */
-export function homeFee(state: CityState, companyId: string): number {
+/** The homes a local has reserved, each with the revenue its fee is set from (§7.5). */
+export function homeFeeRevenues(
+    state: CityState,
+    companyId: string
+): { locationId: string; revenue: number }[] {
     return (state.hexReservations ?? [])
         .filter((reservation) => reservation.companyId === companyId)
-        .reduce((sum, { locationId }) => sum + 2 * homeRevenue(state, locationId), 0)
+        .map(({ locationId }) => ({ locationId, revenue: homeRevenue(state, locationId) }))
+}
+
+/** The fee a local pays as it floats: twice its two homes' revenue (§7.5). */
+export function homeFee(state: CityState, companyId: string): number {
+    return homeFeeRevenues(state, companyId).reduce((sum, { revenue }) => sum + 2 * revenue, 0)
 }
