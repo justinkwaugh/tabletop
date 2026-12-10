@@ -213,18 +213,18 @@ export type EighteenXXStateDefinition<
 }
 
 /**
- * Reads State stored by an older release of the title as the current rules expect it, returning
- * the stored value itself when nothing changes. It must leave current State as it is, so the
- * first Action after a release stores the upgraded State.
+ * Reads State stored by an older release of the title as the current rules expect it, and
+ * returns State already in that form as the same value. The first Action after a release stores
+ * the migrated State.
  */
-export type StoredStateUpgrade<Schema extends TitleStateSchema> = (
+export type StoredStateMigration<Schema extends TitleStateSchema> = (
     stored: Type.Static<Schema>
 ) => Type.Static<Schema>
 
 export function defineEighteenXXState<Schema extends TitleStateSchema>(
     schema: Schema,
     validations: readonly StateValidation<HydratedEighteenXXState<Schema>>[],
-    { bank, upgrade }: { bank?: BankRules; upgrade?: StoredStateUpgrade<Schema> } = {}
+    { bank, migrate }: { bank?: BankRules; migrate?: StoredStateMigration<Schema> } = {}
 ): EighteenXXStateDefinition<Schema> {
     const validator = Compile(schema)
     class TitleStateHydrator extends StateHydrator<Schema> {
@@ -239,11 +239,13 @@ export function defineEighteenXXState<Schema extends TitleStateSchema>(
         schema,
         read,
         hydrate(data, components) {
-            const given = read(data)
-            if (!validator.Check(given)) throw new Error(JSON.stringify(validator.Errors(given)))
-            const stored = upgrade ? upgrade(given) : given
-            const state = new TitleStateHydrator(stored, validator)
-            assert(state.carries(stored), 'The hydrated state carries every stored field')
+            const stored = read(data)
+            if (!validator.Check(stored)) throw new Error(JSON.stringify(validator.Errors(stored)))
+            const current = migrate ? migrate(stored) : stored
+            if (current !== stored && !validator.Check(current))
+                throw new Error(JSON.stringify(validator.Errors(current)))
+            const state = new TitleStateHydrator(current, validator)
+            assert(state.carries(current), 'The hydrated state carries every stored field')
             assert(
                 new Set(state.players.map((player) => player.playerId)).size ===
                     state.players.length,

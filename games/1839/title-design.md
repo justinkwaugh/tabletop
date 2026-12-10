@@ -78,7 +78,7 @@ G10): a letter per row and a number per half column, as in 1848's research engin
   with track to the edge (a printed map reservation, so a city `stationReservations` entry that
   follows its city through upgrades and keeps a space on a gray tile); another company tokening
   Amsterdam takes the other city. Games begun before this (logic 0.3.0) stored NCS's Amsterdam home
-  as a hex reservation; `upgradeStoredState1839` reads it as the city reservation while Amsterdam
+  as a hex reservation; `migrateStoredState1839` reads it as the city reservation while Amsterdam
   is still printed and its city free, so the next Action stores it (Discord 1580442439250878576).
 - **Ruhrgebied (§16.2, the designer 2026-12-10)** is worth the best stop its own train counts: a
   stop another train counts is worth nothing to it, R trains excepted. Runs that share a stop give

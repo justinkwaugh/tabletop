@@ -26,7 +26,7 @@ import {
 } from '@tabletop/18xx'
 import { assert } from '@tabletop/common'
 import * as Type from 'typebox'
-import { upgradeStoredState1839 } from './storedState.js'
+import { migrateStoredState1839 } from './storedState.js'
 
 const Id = Type.String({ minLength: 1 })
 
@@ -243,7 +243,7 @@ export const StateDefinition1839 = defineEighteenXXState(
         validateHeldSales,
         validateTitleState
     ],
-    { upgrade: upgradeStoredState1839 }
+    { migrate: migrateStoredState1839 }
 )
 
 function isState1839(state: object): state is HydratedState1839 {

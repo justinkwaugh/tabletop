@@ -17,7 +17,15 @@ import { hexPositions, isHomePair, nrsForcedHome } from './cities.js'
 import { pendingHome } from './homes.js'
 import { StationRules1839 } from './stations.js'
 import { PrivateCatalog1839, isLocal } from './companies.js'
-import { BeijnesId, BorsigId, CreditMobilierId, PincoffsId, StorkId, VoomberghId } from './ids.js'
+import {
+    BeijnesId,
+    BorsigId,
+    GovernmentId1839,
+    CreditMobilierId,
+    PincoffsId,
+    StorkId,
+    VoomberghId
+} from './ids.js'
 import { Map1839 } from './map.js'
 import { Names1839 } from './names.js'
 import { TileSet1839 } from './tiles.js'
@@ -332,6 +340,36 @@ describe('NCS’s printed home in Amsterdam (§12, the designer)', () => {
         expect(state.hexReservations).not.toContainEqual({ companyId: 'NCS', locationId: 'G10' })
         expect(state.hexReservations).toContainEqual({ companyId: 'L6', locationId: 'G10' })
         expect(hexPositions(state, 'G10', 'L6').map(({ nodeId }) => nodeId)).toEqual(['city-0'])
+    })
+
+    it('offers a local whose home is Amsterdam only the government station beside it', () => {
+        const game = begunBefore((stored) => {
+            stored.hexReservations = [
+                { companyId: 'L6', locationId: 'G10' },
+                ...(stored.hexReservations ?? []).filter(({ companyId }) => companyId !== 'L6')
+            ]
+            stored.stations.push({
+                id: 'amsterdam-government',
+                companyId: GovernmentId1839,
+                status: 'placed',
+                position: { locationId: 'G10', nodeId: 'city-0', slot: 0 }
+            })
+            stored.companies = stored.companies.map((company) =>
+                company.id === 'L6' ? { ...company, started: true, floated: true } : company
+            )
+            stored.operatingSet = {
+                number: 1,
+                roundNumber: 1,
+                roundCount: 1,
+                companyOrder: ['L6'],
+                completedCompanyIds: [],
+                privateIncomePaid: true,
+                completed: false
+            }
+        })
+        expect(pendingHome(game.hydrated)?.positions).toEqual([
+            { locationId: 'G10', nodeId: 'city-0', slot: 0 }
+        ])
     })
 
     it('stores the printed city with the next Action', () => {
