@@ -197,12 +197,12 @@
 ### Card style
 
 - **Source:** the viewer's `uniformPips` and `classicDeck` title preferences, saved per account, both off at first. `uniformPips` shows the red 1–4 as red 10 9 8 7, so they rank like the black suits' pips. `classicDeck` swaps in the Industrie und Glück Tarock art as printed, for players who want the traditional pack; it prints no indices but Roman numerals on trumps.
-- **Effect:** changes how cards look and how history text names cards for that viewer only, never the game. The boxes sit in an Options box at the foot of every tab (Players, History, Chat), in the same place on each, the tab's content scrolling above it (`TabWithOptions.svelte`). It also holds **High → Low** and **Don't clear tricks**.
+- **Effect:** changes how cards look and how history text names cards for that viewer only, never the game. The boxes sit in the Settings menu, opened by the gear beside the (?) in the header and closed by a click outside it (`SettingsMenu.svelte`). It also holds **High → Low** and **Don't clear tricks**.
 
 ### Hand order
 
 - **Display:** a hand is laid out in blocks, the four suits alternating colour (♥ ♠ ♦ ♣) and then the trumps. Within each block the cards run from the weakest to the strongest, left to right: 7 8 9 10 J C Q K (red 4 3 2 1 J C Q K), and trumps I to XXI, then the Sküs.
-- **High → Low:** the viewer's `handHighToLow` title preference, off at first, set by the "High → Low" box in the Options box. It turns every block round, strongest first; the blocks keep their places. Open hands in ouvert games follow the viewer's order. `utils/handOrder.ts`, tested in `handOrder.spec.ts`.
+- **High → Low:** the viewer's `handHighToLow` title preference, off at first, set by the "High → Low" box in the Settings menu. It turns every block round, strongest first; the blocks keep their places. Open hands in ouvert games follow the viewer's order. `utils/handOrder.ts`, tested in `handOrder.spec.ts`.
 
 ## Render ownership
 

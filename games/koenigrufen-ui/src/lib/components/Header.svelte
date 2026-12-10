@@ -4,6 +4,7 @@
     import CalledKingBadge from './CalledKingBadge.svelte'
     import ContractTerms from './ContractTerms.svelte'
     import RulesReference from './RulesReference.svelte'
+    import SettingsMenu from './SettingsMenu.svelte'
     import { bidName } from '$lib/utils/contractText.js'
 
     const gameSession = getGameSession()
@@ -37,6 +38,7 @@
         {#if gameSession.canUndo}
             <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
         {/if}
+        <SettingsMenu />
         <RulesReference />
     </div>
 </div>
