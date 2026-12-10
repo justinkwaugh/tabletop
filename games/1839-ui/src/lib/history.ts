@@ -215,16 +215,9 @@ export function describe1839Action(
             omitActor: isSettleFee(action),
             value: money(paid + owed),
             detailLines: [
-                ...(homes.length
-                    ? [
-                          `Twice the revenue of ${homes
-                              .map(
-                                  ({ locationId, revenue }) =>
-                                      `${place(locationId)} (${money(revenue)})`
-                              )
-                              .join(' and ')}`
-                      ]
-                    : []),
+                ...homes.map(
+                    ({ locationId, revenue }) => `${place(locationId)} – ${money(revenue)}×2`
+                ),
                 ...(onlyTreasury && !owed ? [] : paymentLines(payments, names, money)),
                 ...(owed ? [`Its director must raise ${money(owed)}`] : [])
             ]

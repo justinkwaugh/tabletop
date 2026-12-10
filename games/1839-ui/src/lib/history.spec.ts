@@ -75,7 +75,7 @@ describe('1839 history', () => {
             })
             expect(row?.text).toBe('Paid L3’s home station fee')
             expect(row?.value).toBe('ƒ80')
-            expect(row?.detailLines).toEqual(['Twice the revenue of K16 (ƒ20) and L3 (ƒ20)'])
+            expect(row?.detailLines).toEqual(['K16 – ƒ20×2', 'L3 – ƒ20×2'])
         })
 
         it('says who paid what when the director makes up the rest', () => {
@@ -94,7 +94,8 @@ describe('1839 history', () => {
             })
             expect(row?.value).toBe('ƒ120')
             expect(row?.detailLines).toEqual([
-                'Twice the revenue of K16 (ƒ20) and G10 (ƒ40)',
+                'K16 – ƒ20×2',
+                'G10 – ƒ40×2',
                 'L3 paid ƒ70',
                 'joeD paid ƒ30',
                 'Its director must raise ƒ20'
