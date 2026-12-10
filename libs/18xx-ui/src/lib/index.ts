@@ -108,6 +108,7 @@ export { trainCount, type AwaitedDecision, type DecisionNames } from './table/aw
 export type {
     CompanyColumn,
     CompanyMark,
+    PlayerTag,
     StartChoiceSpace,
     PhaseNotice,
     TokenBadge,

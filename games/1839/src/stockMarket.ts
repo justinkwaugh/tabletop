@@ -22,7 +22,6 @@ export const MarketZones1839 = {
     parBlue: 'par-blue',
     parYellow: 'par-yellow',
     parLocal: 'par-local',
-    converted: 'par-converted',
     end: 'end',
     plain: 'white'
 } as const
@@ -50,11 +49,7 @@ const Rows: readonly MarketRow[] = [
         id: 'local',
         prices: LocalPrices,
         color: (price) =>
-            LocalPars.includes(price)
-                ? MarketZones1839.parLocal
-                : price === ConvertedParPrice1839
-                  ? MarketZones1839.converted
-                  : MarketZones1839.plain
+            LocalPars.includes(price) ? MarketZones1839.parLocal : MarketZones1839.plain
     }
 ]
 

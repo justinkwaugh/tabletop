@@ -59,7 +59,7 @@ export type TitleFact = {
     trains?: readonly FactTrain[]
     /** Privates the fact lists, each name opening its card. */
     privateIds?: readonly string[]
-    /** Shown on a company card as a line beneath its figures rather than as one of them. */
+    /** Shown on a company or player card as a line beneath its figures rather than as one of them. */
     below?: true
 }
 /** How a title names its loans and their actions, and what follows interest a treasury lacks. */
@@ -96,6 +96,12 @@ export type PhaseNotice = {
 }
 /** An image on a company card's token, with words for what it means. */
 export type TokenBadge = { imageUrl: string; description: string }
+/** A short tag of the title's own beside a player's name, such as 1839's ban on starting. */
+export type PlayerTag = {
+    label: string
+    /** What the tag means, shown on hover. */
+    description: string
+}
 /**
  * A mark beside a company's name; one with an image, such as a ferry it owns, shows the image. A
  * `compact` mark is a small symbol: it follows the company's name, or sits under the company's
@@ -341,6 +347,8 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     homeNotes?(state: State, locationId: string): readonly string[]
     /** Facts of the title's own about a player, such as a loan they owe, shown beside their cash. */
     playerFacts?(state: State, playerId: string): readonly TitleFact[]
+    /** Tags beside a player's name in the ownership spreadsheet, such as 1839's No start. */
+    playerTags?(state: State, playerId: string): readonly PlayerTag[]
     /**
      * The word on the card of a player who has left the game, where it is not Bankrupt, as
      * 1839's Conceded.

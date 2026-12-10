@@ -248,12 +248,9 @@
         )
     }
     function playerShareNumbers(ownerId: string, companyId: string): number[] {
-        if (!numberedShareNames[companyId] || !ownerId.startsWith('player:')) return []
-        return numberedSharesOwned(
-            session.gameState,
-            { kind: 'player', playerId: ownerId.slice(7) },
-            companyId
-        )
+        const playerId = ownerPlayerId(ownerId)
+        if (!numberedShareNames[companyId] || !playerId) return []
+        return numberedSharesOwned(session.gameState, { kind: 'player', playerId }, companyId)
     }
     type PurchaseCertificate = (typeof availablePurchases)[number]['certificate']
     const inPool = (poolId: string) => (certificate: PurchaseCertificate) =>
@@ -653,10 +650,12 @@
             ])
         ])
     )
+    function ownerPlayerId(ownerId: string) {
+        return ownerId.startsWith('player:') ? ownerId.slice('player:'.length) : undefined
+    }
     function ownerPlayerColor(ownerId: string) {
-        return ownerId.startsWith('player:')
-            ? session.playerColorValue(ownerId.slice(7))
-            : undefined
+        const playerId = ownerPlayerId(ownerId)
+        return playerId ? session.playerColorValue(playerId) : undefined
     }
     function poolAlternate(ownerId: string) {
         return (
@@ -847,8 +846,14 @@
 
 {#snippet ownerLabel(owner: { id: string; name: string }, column = false)}
     {@const color = ownerPlayerColor(owner.id)}
-    {#if color}
+    {@const playerId = ownerPlayerId(owner.id)}
+    {#if color && playerId}
         <PlayerName name={owner.name} {color} dot={false} />
+        {#each session.presentation.playerTags?.(session.gameState, playerId) ?? [] as tag (tag.label)}<span
+                class="player-tag"
+                class:stacked={column}
+                title={tag.description}>{tag.label}</span
+            >{/each}
     {:else if portfolioColumnLabels.has(owner.id)}
         <span class="owner-name portfolio-full">{owner.name}</span>
         <span class="owner-name portfolio-short">{portfolioColumnLabels.get(owner.id)}</span>
@@ -1791,6 +1796,26 @@
         padding-inline: 6px;
         color: var(--rail-muted, #887969);
         font-size: 11px;
+    }
+    .player-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 4px;
+        border: 1px solid currentColor;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 14px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        vertical-align: middle;
+        white-space: nowrap;
+        opacity: 0.85;
+    }
+    .player-tag.stacked {
+        display: block;
+        width: fit-content;
+        margin: 2px auto 0;
     }
     .owner-name {
         display: inline-block;
