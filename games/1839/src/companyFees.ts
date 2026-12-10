@@ -16,12 +16,13 @@ import {
 } from '@tabletop/18xx'
 import { ActionSource, assert, assertExists, type HydratedAction } from '@tabletop/common'
 import * as Type from 'typebox'
-import { homeFeeRevenues } from './cities.js'
+import { feeHomes } from './cities.js'
 import { isLocal } from './companies.js'
 import { pendingHome } from './homes.js'
 import {
     BuyingFirstTrainState,
     CompanyFee,
+    FeeHome,
     PayingFeeState,
     PlacingHomesState,
     type HydratedState1839,
@@ -74,17 +75,8 @@ export function operatingTurnStart(state: HydratedState1839): string {
 const FeeOutcome = Type.Object(
     {
         companyId: Id,
-        /** What the fee was for: a local's homes as it floats, or a company's first train. */
         kind: Type.Optional(CompanyFee.properties.kind),
-        /** The homes whose revenue, doubled, set a local's fee (§7.5). */
-        homes: Type.Optional(
-            Type.Array(
-                Type.Object(
-                    { locationId: Id, revenue: Type.Integer({ minimum: 0 }) },
-                    { additionalProperties: false }
-                )
-            )
-        ),
+        homes: Type.Optional(Type.Array(FeeHome)),
         payments: Type.Array(CashPayment),
         /** What the director must still raise. */
         owed: Type.Optional(Type.Integer({ minimum: 1 })),
@@ -99,11 +91,13 @@ function payFee(state: HydratedState1839): Type.Static<typeof FeeOutcome> {
     assert(fee && !fee.paid, 'A fee is due')
     const director = controllingOwner(state, fee.companyId)
     assertExists(director, 'A floated company has a director')
-    const purpose = {
-        kind: fee.kind,
-        ...(fee.kind === 'homes' ? { homes: homeFeeRevenues(state, fee.companyId) } : {})
-    }
     const payments: CashPayment[] = []
+    const outcome = {
+        companyId: fee.companyId,
+        kind: fee.kind,
+        ...(fee.kind === 'homes' ? { homes: feeHomes(state, fee.companyId) } : {}),
+        payments
+    }
     let due = fee.amount
     const payers: Owner[] = [
         { kind: 'company', companyId: fee.companyId },
@@ -116,8 +110,7 @@ function payFee(state: HydratedState1839): Type.Static<typeof FeeOutcome> {
     }
     settleCashPayments(state, payments)
     if (fee.kind === 'first-train') markTurn(state, FirstTrainPaidMark)
-    if (!due)
-        return { companyId: fee.companyId, ...purpose, payments, machineState: finishFee(state) }
+    if (!due) return { ...outcome, machineState: finishFee(state) }
     fee.paid = true
     state.cashCrisis = {
         debts: [
@@ -129,13 +122,7 @@ function payFee(state: HydratedState1839): Type.Static<typeof FeeOutcome> {
         ],
         continuation: PayingFeeState
     }
-    return {
-        companyId: fee.companyId,
-        ...purpose,
-        payments,
-        owed: due,
-        machineState: 'RaisingCash'
-    }
+    return { ...outcome, owed: due, machineState: 'RaisingCash' }
 }
 
 function finishFee(state: HydratedState1839): string {

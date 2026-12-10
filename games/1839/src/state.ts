@@ -86,6 +86,13 @@ export const StationProposal = Type.Union([
 ])
 export type StationProposal = Type.Static<typeof StationProposal>
 
+/** A local's home, with the revenue whose double it pays for it as it floats (§7.5). */
+export const FeeHome = Type.Object(
+    { locationId: Id, revenue: Type.Integer({ minimum: 0 }) },
+    { additionalProperties: false }
+)
+export type FeeHome = Type.Static<typeof FeeHome>
+
 /** Money a company owes the bank, its director making up what the treasury lacks (§8.4). */
 export const CompanyFee = Type.Object(
     {

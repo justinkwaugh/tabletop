@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { moneyFormat, type HistoryDescription } from '@tabletop/18xx-ui'
-import type { GameAction } from '@tabletop/common'
+import type { PayFee, SettleFee } from '@tabletop/1839'
+import { ActionSource, type GameAction } from '@tabletop/common'
 import { describe1839Action } from './history.js'
 
 // Recorded games keep each Action's creation time as text; Actions carry it as a Date.
@@ -45,22 +46,22 @@ describe('1839 history', () => {
     })
 
     describe('a fee paid to the bank', () => {
-        const fee = (type: string, metadata: Record<string, unknown>) =>
-            describe1839Action(
-                {
-                    id: 'fee',
-                    gameId: 'game',
-                    source: type === 'PayFee' ? 'user' : 'system',
-                    type,
-                    playerId: 'joeD',
-                    companyId: metadata.companyId,
-                    metadata: { machineState: 'StockRound', ...metadata }
-                } as unknown as GameAction,
-                names,
-                moneyFormat('ƒ'),
-                shared
-            )
-        const fromL3 = { from: { kind: 'company', companyId: 'L3' }, to: { kind: 'bank' } }
+        type FeeOutcome = Omit<NonNullable<PayFee['metadata']>, 'machineState'>
+        const fee = (type: 'PayFee' | 'SettleFee', outcome: FeeOutcome) => {
+            const metadata = { machineState: 'StockRound', ...outcome }
+            const common = {
+                id: 'fee',
+                gameId: 'game',
+                playerId: 'joeD',
+                companyId: outcome.companyId
+            }
+            const action: PayFee | SettleFee =
+                type === 'PayFee'
+                    ? { ...common, type, source: ActionSource.User, metadata }
+                    : { ...common, type, source: ActionSource.System, metadata }
+            return describe1839Action(action, names, moneyFormat('ƒ'), shared)
+        }
+        const fromL3 = { from: { kind: 'company', companyId: 'L3' }, to: { kind: 'bank' } } as const
 
         it('names a local’s home station fee, its homes and their revenue (§7.5)', () => {
             const row = fee('SettleFee', {

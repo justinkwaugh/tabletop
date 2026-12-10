@@ -14,7 +14,7 @@ import { edit, kit, opened, type Table } from '../test/kit.js'
 import type { State1839 } from './state.js'
 import { isConcede, isConcedeOutOfTurn, type Concede, type ConcedeOutOfTurn } from './bankruptcy.js'
 import { hexPositions, isHomePair, nrsForcedHome } from './cities.js'
-import type { PayFee, SettleFee } from './companyFees.js'
+import { isPayFee, isSettleFee } from './companyFees.js'
 import { pendingHome } from './homes.js'
 import { StationRules1839 } from './stations.js'
 import { PrivateCatalog1839, isLocal } from './companies.js'
@@ -483,9 +483,8 @@ describe('a local’s homes (§7.5, §8.3.2.1)', () => {
     it('records the homes and revenues behind the fee a local pays as it floats', () => {
         const paidFee = (table: Table) => {
             const last = table.actions.at(-1)
-            return (last?.type === 'SettleFee' || last?.type === 'PayFee') &&
-                isLocal((last as { companyId: string }).companyId)
-                ? (last as SettleFee | PayFee)
+            return (isPayFee(last) || isSettleFee(last)) && isLocal(last.companyId)
+                ? last
                 : undefined
         }
         const game = playUntil(4, 1, (table) => !!paidFee(table))
