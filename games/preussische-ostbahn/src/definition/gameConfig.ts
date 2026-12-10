@@ -1,21 +1,16 @@
 import * as Type from 'typebox'
-import { Compile } from 'typebox/compile'
 import {
     BaseConfigurator,
     ConfigOptionType,
-    assert,
-    type GameConfig,
     type GameConfigOptions,
     type GameConfigurator
 } from '@tabletop/common'
-import { MapId } from '../components/map.js'
+import { MapId } from '../components/mapId.js'
 
 export type OstbahnGameConfig = Type.Static<typeof OstbahnGameConfig>
 export const OstbahnGameConfig = Type.Object({
     map: Type.Optional(Type.Enum(MapId))
 })
-
-const OstbahnGameConfigValidator = Compile(OstbahnGameConfig)
 
 export const OstbahnGameConfigOptions: GameConfigOptions = [
     {
@@ -36,12 +31,4 @@ export const OstbahnGameConfigOptions: GameConfigOptions = [
 export class OstbahnConfigurator extends BaseConfigurator implements GameConfigurator {
     schema = OstbahnGameConfig
     options = OstbahnGameConfigOptions
-}
-
-export function readMapId(config: GameConfig): MapId {
-    assert(
-        OstbahnGameConfigValidator.Check(config),
-        'Game configuration is not a Preußische Ostbahn setup'
-    )
-    return config.map ?? MapId.PreussischeOstbahn
 }

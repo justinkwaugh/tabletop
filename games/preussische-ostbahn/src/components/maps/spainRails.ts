@@ -1,4 +1,5 @@
-import { MapId, type MapDefinition } from '../map.js'
+import type { MapDefinition } from '../map.js'
+import { MapId } from '../mapId.js'
 import { RailroadId } from '../railroads.js'
 
 // Read from Stephan Suhar's 2024 redraw of John Bohrer's Spain Rails board. The rules give no

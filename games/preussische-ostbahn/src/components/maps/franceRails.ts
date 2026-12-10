@@ -1,4 +1,5 @@
-import { MapId, type MapDefinition } from '../map.js'
+import type { MapDefinition } from '../map.js'
+import { MapId } from '../mapId.js'
 import { Ability, RailroadId } from '../railroads.js'
 
 export const PARIS = 'paris'

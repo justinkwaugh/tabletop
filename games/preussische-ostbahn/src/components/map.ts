@@ -1,11 +1,6 @@
 import { assertExists, type AxialCoordinates } from '@tabletop/common'
+import type { MapId } from './mapId.js'
 import type { RailroadDefinition, RailroadId } from './railroads.js'
-
-export enum MapId {
-    PreussischeOstbahn = 'PreussischeOstbahn',
-    FranceRails = 'FranceRails',
-    SpainRails = 'SpainRails'
-}
 
 export enum Terrain {
     Plains = 'Plains',

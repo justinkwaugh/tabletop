@@ -15,7 +15,7 @@ import { HydratedOstbahnGameState, type OstbahnGameState } from '../model/gameSt
 import { HydratedOstbahnPlayerState } from '../model/playerState.js'
 import { openInitialAuction } from '../stateHandlers/flow.js'
 import { OstbahnColors } from './colors.js'
-import { readMapId } from './gameConfig.js'
+import { readMapId } from './setup.js'
 import { MachineState } from './states.js'
 
 export const STARTING_CASH: Record<number, number> = { 3: 40, 4: 30, 5: 24 }

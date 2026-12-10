@@ -1,5 +1,6 @@
 import { assertExists } from '@tabletop/common'
-import { MapId, OstbahnMap } from './map.js'
+import { OstbahnMap } from './map.js'
+import { MapId } from './mapId.js'
 import { FRANCE_RAILS } from './maps/franceRails.js'
 import { PREUSSISCHE_OSTBAHN } from './maps/preussischeOstbahn.js'
 import { SPAIN_RAILS } from './maps/spainRails.js'

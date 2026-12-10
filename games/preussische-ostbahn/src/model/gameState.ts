@@ -14,7 +14,8 @@ import {
     type RandomState
 } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
-import { MapId, type OstbahnMap } from '../components/map.js'
+import type { OstbahnMap } from '../components/map.js'
+import { MapId } from '../components/mapId.js'
 import { boardMap } from '../components/maps.js'
 import { RailroadId } from '../components/railroads.js'
 import { GameEndReason, gameEndReason } from './endCheck.js'

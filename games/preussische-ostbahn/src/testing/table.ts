@@ -10,7 +10,7 @@ import { ActionType } from '../definition/actions.js'
 import { Definition } from '../definition/definition.js'
 import { OstbahnRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
-import { MapId } from '../components/map.js'
+import { MapId } from '../components/mapId.js'
 import type { RailroadId } from '../components/railroads.js'
 import { HydratedOstbahnGameState, type OstbahnGameState } from '../model/gameState.js'
 
