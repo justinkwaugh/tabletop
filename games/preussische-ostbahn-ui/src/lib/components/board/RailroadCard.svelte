@@ -9,6 +9,7 @@
         railroadDefinition,
         type RailroadId
     } from '@tabletop/preussische-ostbahn'
+    import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ABILITY_LABELS, RAILROAD_STYLES } from '$lib/utils/railroadStyle.js'
     import Cube from './Cube.svelte'
@@ -38,6 +39,28 @@
     const linkSlots = $derived(Math.max(CONNECTIONS_TO_END, connections.length))
     const selected = $derived(gameSession.expansionRailroad === railroadId)
     const auctioned = $derived(gameSession.shareAuctionView?.railroadId === railroadId)
+
+    const PILL_PADDING = 7
+    const ABILITY_FONT = `700 10.5px "Ostbahn Baskerville"`
+
+    // The ability pill hugs its label as drawn, in whichever serif the browser falls back to.
+    function hugLabel(label: string): Attachment<SVGTextElement> {
+        return (text) => {
+            let attached = true
+            const fit = () => {
+                if (!attached) return
+                text.previousElementSibling?.setAttribute(
+                    'width',
+                    String(text.getComputedTextLength() + 2 * PILL_PADDING)
+                )
+            }
+            fit()
+            void text.ownerDocument.fonts.load(ABILITY_FONT, label).then(fit, fit)
+            return () => {
+                attached = false
+            }
+        }
+    }
 </script>
 
 <g transform={`translate(${x}, ${y})`} class="card">
@@ -58,14 +81,14 @@
 
     <g transform="translate(10, 46)">
         {#if definition.ability}
-            <rect
-                width={ABILITY_LABELS[definition.ability].length * 6.4 + 14}
-                height="18"
-                rx="9"
-                fill={style.fill}
-            ></rect>
-            <text x="7" y="13" class="ability" fill={style.text}
-                >{ABILITY_LABELS[definition.ability]}</text
+            {@const label = ABILITY_LABELS[definition.ability]}
+            <rect height="18" rx="9" fill={style.fill}></rect>
+            <text
+                x={PILL_PADDING}
+                y="13"
+                class="ability"
+                fill={style.text}
+                {@attach hugLabel(label)}>{label}</text
             >
         {/if}
         {#if definition.ability === Ability.MustConnect}

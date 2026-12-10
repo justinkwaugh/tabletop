@@ -25,7 +25,7 @@ The owner's decisions where the printed rules are silent or leave a gap, as impl
 
 Both maps are played under the Preußische Ostbahn rules with the changes their own rules list. Where the boards and rules disagree or are silent:
 
-- **Rouen has 13 track.** The France Rails rules say 12, but the redrawn board says 13, the green cubes the game borrows from Preußische Ostbahn. Tests: `maps.spec.ts` "records the chosen map and sets out its railroads in auction order".
+- **Rouen has 13 track.** The France Rails rules' 12 is a typo: the redrawn board says 13, the green cubes the game borrows from Preußische Ostbahn. Tests: `maps.spec.ts` "records the chosen map and sets out its railroads in auction order".
 - **Marseille counts every city its track is in, home included,** and gains $1 of income for each whole three. Tests: "adds a dollar of Marseille income for every three cities".
 - **St Étienne's discount applies to cities in hills and mountains too,** after any City Penalty, as the Bayerische's does. Tests: "builds a dollar cheaper in hills and mountains for St Étienne".
 - **Spain Rails' railroads have all the Preußische Ostbahn cubes of their color,** since its rules give no track counts: Naranja 11, Morado 12, Verde 13, Amarillo 14, Rojo 15, Azul 16, Marrón 17 and Negro 20.

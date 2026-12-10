@@ -41,6 +41,9 @@ describe('choosing the map', () => {
         const table = new Table(4, 11, MapId.FranceRails)
         expect(table.state.mapId).toBe(MapId.FranceRails)
         expect(table.state.railroads.map((railroad) => railroad.id)).toEqual(FRANCE.railroadIds)
+        expect(FRANCE.railroads.map((railroad) => railroad.track)).toEqual([
+            20, 17, 14, 16, 12, 11, 13, 15
+        ])
         expect(table.state.shareAuction?.railroadId).toBe(RailroadId.Bordeaux)
     })
 
