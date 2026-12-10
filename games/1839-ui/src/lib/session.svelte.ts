@@ -33,6 +33,7 @@ import {
     nextConversion,
     pendingHome,
     privateMajorId1839,
+    nrsForcedHome,
     requireState1839,
     stationReturn,
     swappableStations,
@@ -231,9 +232,12 @@ export class Session1839 extends BaseSession {
     private readonly heldLocalHomes = new HeldHomeHexes()
     protected override titlePickedHomeHexes = $derived.by((): readonly HexReservation[] => {
         const companyId = this.chosenLocal
-        if (companyId && this.firstLocalHome)
-            return [{ companyId, locationId: this.firstLocalHome }]
-        return this.heldLocalHomes.hexes
+        const picked =
+            companyId && this.firstLocalHome
+                ? [{ companyId, locationId: this.firstLocalHome }]
+                : this.heldLocalHomes.hexes
+        const nrsHome = nrsForcedHome(this.title)
+        return nrsHome ? [...picked, nrsHome] : picked
     })
     override beforeNewState(transition: PresentedTransition) {
         super.beforeNewState(transition)

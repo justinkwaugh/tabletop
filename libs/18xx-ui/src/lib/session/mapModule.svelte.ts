@@ -120,7 +120,10 @@ export class MapModule {
         private readonly homeOffers: readonly HomeOffer[],
         private readonly plan: Plan,
         private readonly displayState: () => MapState = () => session.state,
-        /** Home hexes picked for a start or a title's choice, shown reserved as they are picked. */
+        /**
+         * Home hexes shown reserved beyond the state's: picked for a start or a title's choice, or
+         * left by a title's rules as a company's only place.
+         */
         private readonly pickedHomeHexes: () => readonly HexReservation[] = () => []
     ) {}
 

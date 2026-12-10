@@ -473,8 +473,9 @@ export class EighteenXXSession<
     })
     readonly cardStarts = new CompanyCardStarts(this.stock, this.companyAuction)
     /**
-     * Home hexes a title's own choice has picked, shown as reserved as they are picked and until
-     * the state that records them is published, as 1839's local taken for a closed private.
+     * Home hexes a title shows as reserved beyond the state's: those its own choice has picked,
+     * until the state that records them is published, as 1839's local taken for a closed private,
+     * and those its rules leave a company no other place for, as 1839's NRS in Arnhem or Venlo.
      */
     protected titlePickedHomeHexes: readonly HexReservation[] = $derived([])
     readonly map: MapModule = new MapModule(

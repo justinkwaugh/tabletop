@@ -12,10 +12,10 @@ import {
 } from '@tabletop/18xx'
 import { ActionSource, assert, assertExists } from '@tabletop/common'
 import * as Type from 'typebox'
-import { hasUnreservedSpace, hexPositions } from './cities.js'
+import { hexPositions, nrsSecondHomeIds } from './cities.js'
 import { isLocal } from './companies.js'
 import { isGovernmentStation } from './government.js'
-import { Homes1839, Map1839, NrsSecondHomes1839 } from './map.js'
+import { Homes1839, Map1839 } from './map.js'
 import { PlacingHomesState, type HydratedState1839, type StateHandler1839 } from './state.js'
 
 const Id = Type.String({ minLength: 1 })
@@ -37,9 +37,7 @@ function homeLocationIds(state: HydratedState1839, companyId: string): string[] 
         .filter((reservation) => reservation.companyId === companyId)
         .map((reservation) => reservation.locationId)
     if (reserved.length) return reserved.slice(0, 1)
-    return companyId === NrsId
-        ? NrsSecondHomes1839.filter((id) => hasUnreservedSpace(state, id, companyId))
-        : []
+    return companyId === NrsId ? nrsSecondHomeIds(state) : []
 }
 
 /** One space of each kind in each city: an empty one, and each government station's (§8.3). */

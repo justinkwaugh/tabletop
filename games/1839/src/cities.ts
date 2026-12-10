@@ -3,6 +3,7 @@ import {
     getCompany,
     hexReservationFulfilled,
     type FinancialState,
+    type HexReservation,
     type MapStateData,
     type StationPosition,
     type StationState,
@@ -136,6 +137,21 @@ export function hasUnreservedSpace(
             (id) => id !== locationId && unclaimedSpaces(state, id, undefined) > 0
         )
     )
+}
+
+/** Arnhem and Venlo where the NRS's second home still fits (§8, Table 14.1). */
+export function nrsSecondHomeIds(state: CityState): string[] {
+    return NrsSecondHomes1839.filter((id) => hasUnreservedSpace(state, id, NrsId))
+}
+
+/**
+ * The NRS's second home once the other homes leave it only one of Arnhem and Venlo, held for it
+ * as a reserved hex is (§8.3.2.1).
+ */
+export function nrsForcedHome(state: CityState): HexReservation | undefined {
+    if (!nrsHomePending(state)) return undefined
+    const [only, ...others] = nrsSecondHomeIds(state)
+    return only && !others.length ? { companyId: NrsId, locationId: only } : undefined
 }
 
 export function isBigOrOo(locationId: string): boolean {

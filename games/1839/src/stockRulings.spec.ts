@@ -13,7 +13,7 @@ import { Random, botMove, playUntil } from '../test/bot.js'
 import { edit, kit, opened, type Table } from '../test/kit.js'
 import type { State1839 } from './state.js'
 import { isConcede, isConcedeOutOfTurn, type Concede, type ConcedeOutOfTurn } from './bankruptcy.js'
-import { hexPositions, isHomePair } from './cities.js'
+import { hexPositions, isHomePair, nrsForcedHome } from './cities.js'
 import { pendingHome } from './homes.js'
 import { StationRules1839 } from './stations.js'
 import { PrivateCatalog1839, isLocal } from './companies.js'
@@ -332,6 +332,46 @@ describe('a local’s homes (§7.5, §8.3.2.1)', () => {
         expect(closed('L7')).toBe(false)
         expect(closed('L4')).toBe(true)
         expect(closed('NRS')).toBe(true)
+    })
+
+    it('names the NRS’s second home once a local leaves it only one of Arnhem and Venlo', () => {
+        const Venlo = 'K16'
+        const forced = { companyId: 'NRS', locationId: 'I16' }
+        const game = opened(4, 7)
+        expect(nrsForcedHome(game.hydrated)).toBeUndefined()
+        // A local's home reserved there, or its station placed there, fills Venlo's one space.
+        const reserved = game.hydrated
+        reserved.hexReservations = [
+            ...(reserved.hexReservations ?? []),
+            { companyId: 'L7', locationId: Venlo }
+        ]
+        expect(nrsForcedHome(reserved)).toEqual(forced)
+        edit(game, (state) => {
+            const station = state.stations.find(
+                ({ companyId, status }) => companyId === 'L3' && status === 'available'
+            )
+            assertExists(station, 'L3 has a station to place')
+            Object.assign(station, {
+                status: 'placed',
+                position: { locationId: Venlo, nodeId: 'city', slot: 0 }
+            })
+        })
+        expect(game.state.hexReservations).not.toContainEqual({
+            companyId: 'L7',
+            locationId: Venlo
+        })
+        expect(nrsForcedHome(game.hydrated)).toEqual(forced)
+        // Nothing is held for an NRS that has placed its homes or closed.
+        const placed = game.hydrated
+        placed.hexReservations = (placed.hexReservations ?? []).filter(
+            ({ companyId }) => companyId !== 'NRS'
+        )
+        expect(nrsForcedHome(placed)).toBeUndefined()
+        const closed = game.hydrated
+        closed.companies = closed.companies.map((company) =>
+            company.id === 'NRS' ? { ...company, closed: true } : company
+        )
+        expect(nrsForcedHome(closed)).toBeUndefined()
     })
 })
 
