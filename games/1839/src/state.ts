@@ -26,6 +26,7 @@ import {
 } from '@tabletop/18xx'
 import { assert } from '@tabletop/common'
 import * as Type from 'typebox'
+import { upgradeStoredState1839 } from './storedState.js'
 
 const Id = Type.String({ minLength: 1 })
 
@@ -223,23 +224,27 @@ function interrupted(state: HydratedState1839): boolean {
     ].includes(state.machineState)
 }
 
-export const StateDefinition1839 = defineEighteenXXState(State1839, [
-    railwayStateValidation({
-        phaseDecisionStates: [RedeemingSoldSharesState],
-        operatingInterruptions: [
-            RedeemingSoldSharesState,
-            AnsweringTrainState,
-            AnsweringStationState,
-            ReturningStationState,
-            PayingFeeState
-        ]
-    }),
-    validateDescendingSale,
-    validatePendingPar,
-    validateCashCrisis,
-    validateHeldSales,
-    validateTitleState
-])
+export const StateDefinition1839 = defineEighteenXXState(
+    State1839,
+    [
+        railwayStateValidation({
+            phaseDecisionStates: [RedeemingSoldSharesState],
+            operatingInterruptions: [
+                RedeemingSoldSharesState,
+                AnsweringTrainState,
+                AnsweringStationState,
+                ReturningStationState,
+                PayingFeeState
+            ]
+        }),
+        validateDescendingSale,
+        validatePendingPar,
+        validateCashCrisis,
+        validateHeldSales,
+        validateTitleState
+    ],
+    { upgrade: upgradeStoredState1839 }
+)
 
 function isState1839(state: object): state is HydratedState1839 {
     return 'privateMajors' in state && 'conversions' in state

@@ -20,6 +20,7 @@ import { PrivateCatalog1839, isLocal } from './companies.js'
 import { BeijnesId, BorsigId, CreditMobilierId, PincoffsId, StorkId, VoomberghId } from './ids.js'
 import { Map1839 } from './map.js'
 import { Names1839 } from './names.js'
+import { TileSet1839 } from './tiles.js'
 import { DescendingSaleRules1839 } from './opening.js'
 import {
     EndingRules1839,
@@ -306,6 +307,72 @@ describe('NCS’s printed home in Amsterdam (§12, the designer)', () => {
         expect(pendingHome(game.hydrated)?.positions).toEqual([
             { locationId: 'G10', nodeId: 'city-1', slot: 0 }
         ])
+    })
+
+    /** A table as games begun before logic 0.3.0 stored it: NCS's Amsterdam home by hex only. */
+    function begunBefore(change: (state: State1839) => void = () => {}): Table {
+        const game = opened(4, 7)
+        edit(game, (state) => {
+            state.stationReservations = []
+            state.hexReservations = [
+                { companyId: 'NCS', locationId: 'G10' },
+                ...(state.hexReservations ?? []),
+                { companyId: 'L6', locationId: 'G10' }
+            ]
+            change(state)
+        })
+        return game
+    }
+
+    it('reads a game begun before as NCS holding the printed city', () => {
+        const state = begunBefore().hydrated
+        expect(state.stationReservations).toEqual([
+            { companyId: 'NCS', locationId: 'G10', nodeId: 'city-1' }
+        ])
+        expect(state.hexReservations).not.toContainEqual({ companyId: 'NCS', locationId: 'G10' })
+        expect(state.hexReservations).toContainEqual({ companyId: 'L6', locationId: 'G10' })
+        expect(hexPositions(state, 'G10', 'L6').map(({ nodeId }) => nodeId)).toEqual(['city-0'])
+    })
+
+    it('stores the printed city with the next Action', () => {
+        const game = begunBefore()
+        const move = botMove(game, new Random(1))
+        game.act(move.type, move.fields, move.playerId)
+        expect(game.state.stationReservations).toEqual([
+            { companyId: 'NCS', locationId: 'G10', nodeId: 'city-1' }
+        ])
+        expect(game.state.hexReservations).not.toContainEqual({
+            companyId: 'NCS',
+            locationId: 'G10'
+        })
+    })
+
+    it('leaves a game begun before alone once another company holds the printed city', () => {
+        const state = begunBefore((stored) => {
+            const station = stored.stations.find(
+                ({ companyId, status }) => companyId === 'HIJSM' && status === 'available'
+            )
+            assertExists(station, 'HIJSM has a station')
+            Object.assign(station, {
+                status: 'placed',
+                position: { locationId: 'G10', nodeId: 'city-1', slot: 0 }
+            })
+        }).hydrated
+        expect(state.stationReservations).toEqual([])
+        expect(state.hexReservations).toContainEqual({ companyId: 'NCS', locationId: 'G10' })
+    })
+
+    it('leaves a game begun before alone once Amsterdam is upgraded', () => {
+        const state = begunBefore((stored) => {
+            const [piece] = TileSet1839.availablePieces(stored.tileInventory, '1839:A62')
+            stored.tileInventory.placements.G10 = {
+                pieceId: piece.id,
+                definitionId: '1839:A62',
+                rotation: 0
+            }
+        }).hydrated
+        expect(state.stationReservations).toEqual([])
+        expect(state.hexReservations).toContainEqual({ companyId: 'NCS', locationId: 'G10' })
     })
 })
 

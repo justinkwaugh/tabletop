@@ -212,10 +212,19 @@ export type EighteenXXStateDefinition<
     hydrate(data: unknown, components: TitleComponents): State
 }
 
+/**
+ * Reads State stored by an older release of the title as the current rules expect it, returning
+ * the stored value itself when nothing changes. It must leave current State as it is, so the
+ * first Action after a release stores the upgraded State.
+ */
+export type StoredStateUpgrade<Schema extends TitleStateSchema> = (
+    stored: Type.Static<Schema>
+) => Type.Static<Schema>
+
 export function defineEighteenXXState<Schema extends TitleStateSchema>(
     schema: Schema,
     validations: readonly StateValidation<HydratedEighteenXXState<Schema>>[],
-    { bank }: { bank?: BankRules } = {}
+    { bank, upgrade }: { bank?: BankRules; upgrade?: StoredStateUpgrade<Schema> } = {}
 ): EighteenXXStateDefinition<Schema> {
     const validator = Compile(schema)
     class TitleStateHydrator extends StateHydrator<Schema> {
@@ -230,8 +239,9 @@ export function defineEighteenXXState<Schema extends TitleStateSchema>(
         schema,
         read,
         hydrate(data, components) {
-            const stored = read(data)
-            if (!validator.Check(stored)) throw new Error(JSON.stringify(validator.Errors(stored)))
+            const given = read(data)
+            if (!validator.Check(given)) throw new Error(JSON.stringify(validator.Errors(given)))
+            const stored = upgrade ? upgrade(given) : given
             const state = new TitleStateHydrator(stored, validator)
             assert(state.carries(stored), 'The hydrated state carries every stored field')
             assert(
