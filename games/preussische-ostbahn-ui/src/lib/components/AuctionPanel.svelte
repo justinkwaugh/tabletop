@@ -1,7 +1,7 @@
 <script lang="ts">
     import { PlayerName } from '@tabletop/frontend-components'
     import { assertExists } from '@tabletop/common'
-    import { cubesLeft, railroadIncome } from '@tabletop/preussische-ostbahn'
+    import { cubesLeft } from '@tabletop/preussische-ostbahn'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import RailroadBadge from './RailroadBadge.svelte'
     import BidStepper from './BidStepper.svelte'
@@ -36,7 +36,7 @@
     <div class="auction">
         <PanelSummary
             facts={[
-                `Income $${railroadIncome(railroad)}`,
+                `Income $${gameSession.gameState.income(view.railroadId)}`,
                 `Treasury $${railroad.treasury}`,
                 `${cubesLeft(railroad)} track left`
             ]}

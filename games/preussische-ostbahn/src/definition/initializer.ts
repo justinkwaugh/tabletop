@@ -10,11 +10,12 @@ import {
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
-import { RAILROADS } from '../components/railroads.js'
+import { boardMap } from '../components/maps.js'
 import { HydratedOstbahnGameState, type OstbahnGameState } from '../model/gameState.js'
 import { HydratedOstbahnPlayerState } from '../model/playerState.js'
 import { openInitialAuction } from '../stateHandlers/flow.js'
 import { OstbahnColors } from './colors.js'
+import { readMapId } from './gameConfig.js'
 import { MachineState } from './states.js'
 
 export const STARTING_CASH: Record<number, number> = { 3: 40, 4: 30, 5: 24 }
@@ -30,6 +31,7 @@ export class OstbahnGameInitializer
         state: UninitializedGameState,
         assignment?: StartingPositionAssignment
     ): HydratedOstbahnGameState {
+        const mapId = readMapId(game.config)
         const prng = new Prng(state.prng)
         const colors = [...OstbahnColors]
         shuffle(colors, prng.random)
@@ -49,11 +51,12 @@ export class OstbahnGameInitializer
             machineState: MachineState.ShareBidding,
             turnManager,
             rounds: HydratedRoundManager.generate(),
-            railroads: RAILROADS.map((railroad) => ({
+            mapId,
+            railroads: boardMap(mapId).railroads.map((railroad) => ({
                 id: railroad.id,
                 treasury: 0,
                 owners: [],
-                track: [railroad.homeSpaceId]
+                track: railroad.homeSpaceId ? [railroad.homeSpaceId] : []
             }))
         })
         const hydrated = new HydratedOstbahnGameState(ostbahnState)

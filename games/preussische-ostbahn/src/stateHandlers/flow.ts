@@ -13,7 +13,9 @@ export function afterSale(state: HydratedOstbahnGameState, sale: ShareSale): Mac
     if (sale.kind === ShareAuctionKind.Capitalization) {
         return finishSlot(state)
     }
-    return openInitialAuction(state, sale.buyerId)
+    return state.awaitingStart()
+        ? MachineState.ChoosingStart
+        : openInitialAuction(state, sale.buyerId)
 }
 
 export function openInitialAuction(

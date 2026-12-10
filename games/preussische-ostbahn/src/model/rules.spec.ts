@@ -6,8 +6,10 @@ import { isPayDividends } from '../actions/payDividends.js'
 import { isCompleteExpansion } from '../actions/endExpansion.js'
 import { isAwardShare } from '../actions/awardShare.js'
 import { isDeterminePlayerOrder } from '../actions/determinePlayerOrder.js'
-import { BERLIN, SpaceKind, mapSpace, neighboringSpaces } from '../components/map.js'
-import { OPENING_AUCTION_ORDER, RAILROADS, RailroadId } from '../components/railroads.js'
+import { MapId, SpaceKind } from '../components/map.js'
+import { boardMap } from '../components/maps.js'
+import { BERLIN } from '../components/maps/preussischeOstbahn.js'
+import { RailroadId } from '../components/railroads.js'
 import { Table } from '../testing/table.js'
 import { connectionGoalImpossible, everyRailroadConnected } from './endCheck.js'
 import { buildChoices, canEnter, trackCharge } from './expansion.js'
@@ -16,29 +18,33 @@ import { directConnections, railroadIncome } from './network.js'
 import type { RailroadState } from './railroadState.js'
 import { drawTurnOrder, fillCup } from './turnOrder.js'
 
+const OSTBAHN = boardMap(MapId.PreussischeOstbahn)
+
 function board(changes: Partial<Record<RailroadId, Partial<RailroadState>>> = {}): RailroadState[] {
-    return RAILROADS.map((railroad) => ({
+    return OSTBAHN.railroads.map((railroad) => ({
         id: railroad.id,
         treasury: 100,
         owners: ['p0'],
-        track: [railroad.homeSpaceId],
+        track: railroad.homeSpaceId ? [railroad.homeSpaceId] : [],
         ...changes[railroad.id]
     }))
 }
 
 function costs(railroads: RailroadState[], id: RailroadId, spaceIds: string[]) {
-    return planExpansion(railroads, id, spaceIds)?.costs
+    return planExpansion(OSTBAHN, railroads, id, spaceIds)?.costs
 }
 
 describe('the board', () => {
     it('reads the printed map', () => {
-        expect(mapSpace('konigsberg').city?.value).toBe(3)
-        expect(mapSpace(BERLIN).hexes).toHaveLength(3)
-        expect(neighboringSpaces(BERLIN).every((id) => mapSpace(id).kind === 'Approach')).toBe(true)
+        expect(OSTBAHN.space('konigsberg').city?.value).toBe(3)
+        expect(OSTBAHN.space(BERLIN).hexes).toHaveLength(3)
+        expect(OSTBAHN.neighbors(BERLIN).every((id) => OSTBAHN.space(id).kind === 'Approach')).toBe(
+            true
+        )
     })
 
     it('starts each railroad at the income of its home city', () => {
-        const incomes = board().map((railroad) => [railroad.id, railroadIncome(railroad)])
+        const incomes = board().map((railroad) => [railroad.id, railroadIncome(OSTBAHN, railroad)])
         expect(Object.fromEntries(incomes)).toEqual({
             [RailroadId.Ostbahn]: 3,
             [RailroadId.Niederschlesische]: 2,
@@ -53,7 +59,7 @@ describe('the board', () => {
 
     it('doubles the best city in the Main-Weser network', () => {
         const railroads = board({ [RailroadId.MainWeser]: { track: ['kassel', 'r10c10', 'koln'] } })
-        expect(railroadIncome(railroads[4])).toBe(1 + 2 + 2)
+        expect(railroadIncome(OSTBAHN, railroads[4])).toBe(1 + 2 + 2)
     })
 })
 
@@ -68,10 +74,15 @@ describe('expansion', () => {
     it('limits track per Expansion', () => {
         const railroads = board()
         expect(
-            planExpansion(railroads, RailroadId.Ostbahn, ['r1c43', 'r2c42', 'r2c40', 'r1c41'])
+            planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, [
+                'r1c43',
+                'r2c42',
+                'r2c40',
+                'r1c41'
+            ])
         ).toBeDefined()
         expect(
-            planExpansion(railroads, RailroadId.Ostbahn, [
+            planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, [
                 'r1c43',
                 'r2c42',
                 'r2c40',
@@ -80,18 +91,26 @@ describe('expansion', () => {
             ])
         ).toBeUndefined()
         expect(
-            planExpansion(railroads, RailroadId.Saechsische, ['r10c22', 'dresden'])
+            planExpansion(OSTBAHN, railroads, RailroadId.Saechsische, ['r10c22', 'dresden'])
         ).toBeDefined()
         expect(
-            planExpansion(railroads, RailroadId.Saechsische, ['r10c22', 'dresden', 'r10c26'])
+            planExpansion(OSTBAHN, railroads, RailroadId.Saechsische, [
+                'r10c22',
+                'dresden',
+                'r10c26'
+            ])
         ).toBeUndefined()
     })
 
     it('needs each track connected to the network but not to each other', () => {
         const railroads = board()
-        expect(planExpansion(railroads, RailroadId.Ostbahn, ['r1c43', 'r2c42'])).toBeDefined()
-        expect(planExpansion(railroads, RailroadId.Ostbahn, ['r2c42'])).toBeUndefined()
-        expect(planExpansion(railroads, RailroadId.Saechsische, ['r10c22', 'r10c18'])).toBeDefined()
+        expect(
+            planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, ['r1c43', 'r2c42'])
+        ).toBeDefined()
+        expect(planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, ['r2c42'])).toBeUndefined()
+        expect(
+            planExpansion(OSTBAHN, railroads, RailroadId.Saechsische, ['r10c22', 'r10c18'])
+        ).toBeDefined()
     })
 
     it('adds a City Penalty per railroad already there, except for the Niederschlesische', () => {
@@ -110,7 +129,9 @@ describe('expansion', () => {
         const railroads = board({
             [RailroadId.Niederschlesische]: { track: ['leipzig', 'r10c22'] }
         })
-        expect(planExpansion(railroads, RailroadId.Saechsische, ['r10c22'])).toBeUndefined()
+        expect(
+            planExpansion(OSTBAHN, railroads, RailroadId.Saechsische, ['r10c22'])
+        ).toBeUndefined()
     })
 
     it('builds track a dollar cheaper for the Bayerische', () => {
@@ -119,43 +140,51 @@ describe('expansion', () => {
 
     it('builds one rural track free for the Badische, the dearest one', () => {
         const railroads = board()
-        expect(planExpansion(railroads, RailroadId.Badische, ['r14c10', 'r14c8'])).toEqual({
-            costs: [0, 3],
-            total: 3,
-            freeSpaceId: 'r14c10'
-        })
+        expect(planExpansion(OSTBAHN, railroads, RailroadId.Badische, ['r14c10', 'r14c8'])).toEqual(
+            {
+                costs: [0, 3],
+                total: 3,
+                freeSpaceId: 'r14c10'
+            }
+        )
         expect(costs(railroads, RailroadId.Badische, ['karlsruhe'])).toEqual([3])
     })
 
     it('caps a Köln-Mindener Expansion at $5', () => {
         const railroads = board()
         expect(
-            planExpansion(railroads, RailroadId.KolnMindener, ['dortmund', 'duisburg'])
+            planExpansion(OSTBAHN, railroads, RailroadId.KolnMindener, ['dortmund', 'duisburg'])
         ).toBeDefined()
         expect(
-            planExpansion(railroads, RailroadId.KolnMindener, ['dortmund', 'duisburg', 'r10c6'])
+            planExpansion(OSTBAHN, railroads, RailroadId.KolnMindener, [
+                'dortmund',
+                'duisburg',
+                'r10c6'
+            ])
         ).toBeUndefined()
     })
 
     it('cannot spend more than the treasury', () => {
         const railroads = board({ [RailroadId.Ostbahn]: { treasury: 3 } })
-        expect(planExpansion(railroads, RailroadId.Ostbahn, ['r1c43'])).toBeDefined()
-        expect(planExpansion(railroads, RailroadId.Ostbahn, ['r1c43', 'r2c42'])).toBeUndefined()
+        expect(planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, ['r1c43'])).toBeDefined()
+        expect(
+            planExpansion(OSTBAHN, railroads, RailroadId.Ostbahn, ['r1c43', 'r2c42'])
+        ).toBeUndefined()
     })
 
     it('allows one Berlin Approach per railroad, and reaches Berlin only through it', () => {
         const railroads = board({
             [RailroadId.BerlinHamburger]: { track: ['wittenberge', 'r5c19', 'r6c18'] }
         })
-        expect(canEnter(railroads, railroads[7].track, BERLIN)).toBe(false)
+        expect(canEnter(OSTBAHN, railroads, railroads[7].track, BERLIN)).toBe(false)
         expect(
-            planExpansion(railroads, RailroadId.BerlinHamburger, ['r6c20', BERLIN])
+            planExpansion(OSTBAHN, railroads, RailroadId.BerlinHamburger, ['r6c20', BERLIN])
         ).toBeDefined()
         expect(
-            planExpansion(railroads, RailroadId.BerlinHamburger, ['r5c21', 'r6c20'])
+            planExpansion(OSTBAHN, railroads, RailroadId.BerlinHamburger, ['r5c21', 'r6c20'])
         ).toBeUndefined()
         railroads[7].track.push('r6c20')
-        const choices = buildChoices(railroads, RailroadId.BerlinHamburger, {
+        const choices = buildChoices(OSTBAHN, railroads, RailroadId.BerlinHamburger, {
             built: 1,
             spent: 2,
             freeRuralCost: 0
@@ -197,7 +226,7 @@ describe('drawing the turn order', () => {
     it('waits after the opening auctions for the last share’s buyer to draw', () => {
         const table = new Table(3)
         table.playInitialAuctions()
-        const lastRailroadId = OPENING_AUCTION_ORDER.at(-1)
+        const lastRailroadId = OSTBAHN.railroadIds.at(-1)
         assertExists(lastRailroadId, 'The opening sells railroads')
         const [lastBuyer] = table.hydrated.railroad(lastRailroadId).owners
         expect(table.state.machineState).toBe(MachineState.DeterminingOrder)
@@ -352,7 +381,7 @@ describe('play', () => {
                     ].includes(railroad.id)
             )
             .filter((railroad) => railroad.owners.includes(playerId))
-            .reduce((sum, railroad) => sum + railroadIncome(railroad), 0)
+            .reduce((sum, railroad) => sum + railroadIncome(OSTBAHN, railroad), 0)
         expect(table.hydrated.getPlayerState(playerId).cash).toBe(cashBefore + 2 * 6 + 5 + others)
     })
 
@@ -360,7 +389,9 @@ describe('play', () => {
         const { table, playerId } = connectingTable()
         table.edit((state) => state.railroad(RailroadId.Saechsische).track.push('chemnitz'))
         table.edit((state) => state.railroad(RailroadId.Niederschlesische).track.push('r11c27'))
-        expect(directConnections(table.hydrated.railroads, RailroadId.Saechsische)).toEqual([])
+        expect(
+            directConnections(OSTBAHN, table.hydrated.railroads, RailroadId.Saechsische)
+        ).toEqual([])
         table.edit((state) => state.railroad(RailroadId.Niederschlesische).track.push('chemnitz'))
         const processed = buildThenStop(table, playerId, RailroadId.Saechsische, ['dresden'])
         expect(processed.some(isPayDividends)).toBe(false)
@@ -382,8 +413,8 @@ describe('play', () => {
 
 describe('the end of the game', () => {
     it('is not reached at the start', () => {
-        expect(everyRailroadConnected(board())).toBe(false)
-        expect(connectionGoalImpossible(board({}))).toBe(false)
+        expect(everyRailroadConnected(OSTBAHN, board())).toBe(false)
+        expect(connectionGoalImpossible(OSTBAHN, board({}))).toBe(false)
     })
 
     it('comes when every railroad meets two others', () => {
@@ -392,33 +423,37 @@ describe('the end of the game', () => {
         for (const railroad of railroads) {
             railroad.track.push(...hubs)
         }
-        expect(everyRailroadConnected(railroads)).toBe(true)
+        expect(everyRailroadConnected(OSTBAHN, railroads)).toBe(true)
     })
 
     it('is proven impossible when no railroad can raise or spend money', () => {
         const soldOut = { owners: ['p0', 'p1', 'p2'], treasury: 0 }
-        const broke = board(Object.fromEntries(RAILROADS.map((railroad) => [railroad.id, soldOut])))
-        expect(connectionGoalImpossible(broke)).toBe(true)
+        const broke = board(
+            Object.fromEntries(OSTBAHN.railroads.map((railroad) => [railroad.id, soldOut]))
+        )
+        expect(connectionGoalImpossible(OSTBAHN, broke)).toBe(true)
     })
 
     it('is proven impossible when only one railroad can still move', () => {
         const soldOut = { owners: ['p0', 'p1', 'p2'], treasury: 0 }
         const railroads = board(
-            Object.fromEntries(RAILROADS.map((railroad) => [railroad.id, soldOut]))
+            Object.fromEntries(OSTBAHN.railroads.map((railroad) => [railroad.id, soldOut]))
         )
         railroads[0].owners = ['p0']
-        expect(connectionGoalImpossible(railroads)).toBe(true)
+        expect(connectionGoalImpossible(OSTBAHN, railroads)).toBe(true)
     })
 
     it('is proven impossible for a stranded Ostbahn, whose home has one rural neighbour', () => {
         const soldOut = { owners: ['p0', 'p1', 'p2'], treasury: 0 }
-        expect(connectionGoalImpossible(board({ [RailroadId.Ostbahn]: soldOut }))).toBe(true)
+        expect(connectionGoalImpossible(OSTBAHN, board({ [RailroadId.Ostbahn]: soldOut }))).toBe(
+            true
+        )
     })
 
     it('stays possible while a stranded railroad can still be reached', () => {
         const soldOut = { owners: ['p0', 'p1', 'p2'], treasury: 0 }
         const railroads = board({ [RailroadId.Saechsische]: soldOut })
-        expect(connectionGoalImpossible(railroads)).toBe(false)
+        expect(connectionGoalImpossible(OSTBAHN, railroads)).toBe(false)
     })
 })
 
@@ -496,11 +531,17 @@ describe('building track one space at a time', () => {
 
     it('frees the Badische’s dearest rural track whatever order it is built in', () => {
         const railroads = board()
-        const cheapFirst = planExpansion(railroads, RailroadId.Badische, ['r14c8', 'r14c10'])
-        const dearFirst = planExpansion(railroads, RailroadId.Badische, ['r14c10', 'r14c8'])
+        const cheapFirst = planExpansion(OSTBAHN, railroads, RailroadId.Badische, [
+            'r14c8',
+            'r14c10'
+        ])
+        const dearFirst = planExpansion(OSTBAHN, railroads, RailroadId.Badische, [
+            'r14c10',
+            'r14c8'
+        ])
         expect(cheapFirst?.total).toBe(dearFirst?.total)
         expect(
-            trackCharge(railroads, RailroadId.Badische, 'r14c10', {
+            trackCharge(OSTBAHN, railroads, RailroadId.Badische, 'r14c10', {
                 built: 0,
                 spent: 0,
                 freeRuralCost: 0
@@ -511,9 +552,9 @@ describe('building track one space at a time', () => {
     it('never gives the Badische a Berlin Approach for free', () => {
         const railroads = board()
         const fresh = { built: 0, spent: 0, freeRuralCost: 0 }
-        expect(mapSpace('r6c20').kind).toBe(SpaceKind.Approach)
-        expect(trackCharge(railroads, RailroadId.Badische, 'r6c20', fresh)).toBe(2)
-        expect(trackCharge(railroads, RailroadId.Badische, 'r14c10', fresh)).toBe(0)
+        expect(OSTBAHN.space('r6c20').kind).toBe(SpaceKind.Approach)
+        expect(trackCharge(OSTBAHN, railroads, RailroadId.Badische, 'r6c20', fresh)).toBe(2)
+        expect(trackCharge(OSTBAHN, railroads, RailroadId.Badische, 'r14c10', fresh)).toBe(0)
     })
 })
 
@@ -532,6 +573,6 @@ describe('an opening share nobody can bid on', () => {
         for (const award of awards) {
             expect(award.metadata?.sale).toMatchObject({ buyerId: bidder, price: 0 })
         }
-        expect(awards[0].metadata?.sale.railroadId).toBe(RAILROADS[1].id)
+        expect(awards[0].metadata?.sale.railroadId).toBe(OSTBAHN.railroads[1].id)
     })
 })

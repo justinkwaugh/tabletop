@@ -14,7 +14,9 @@ import {
     type RandomState
 } from '@tabletop/common'
 import { MachineState } from '../definition/states.js'
-import { OPENING_AUCTION_ORDER, RAILROAD_IDS, RailroadId } from '../components/railroads.js'
+import { MapId, type OstbahnMap } from '../components/map.js'
+import { boardMap } from '../components/maps.js'
+import { RailroadId } from '../components/railroads.js'
 import { GameEndReason, gameEndReason } from './endCheck.js'
 import {
     FRESH_EXPANSION,
@@ -23,7 +25,15 @@ import {
     trackCharge,
     type ExpansionTally
 } from './expansion.js'
-import { findRailroad, playerIncome, railroadIncome, sharesHeld, unsoldShares } from './network.js'
+import {
+    directConnections,
+    findRailroad,
+    occupants,
+    playerIncome,
+    railroadIncome,
+    sharesHeld,
+    unsoldShares
+} from './network.js'
 import { HydratedOstbahnPlayerState, OstbahnPlayerState } from './playerState.js'
 import { RailroadState } from './railroadState.js'
 import { fillCup, type CupEntry } from './turnOrder.js'
@@ -66,6 +76,8 @@ export const OstbahnGameState = Type.Evaluate(
             players: Type.Array(OstbahnPlayerState),
             machineState: Type.Enum(MachineState),
             rounds: RoundManager,
+            // Games begun before the map choice have no mapId and play Preußische Ostbahn.
+            mapId: Type.Optional(Type.Enum(MapId)),
             railroads: Type.Array(RailroadState),
             shareAuction: Type.Optional(ShareAuction),
             expansion: Type.Optional(ExpansionInProgress),
@@ -75,6 +87,10 @@ export const OstbahnGameState = Type.Evaluate(
 )
 
 export const OstbahnGameStateValidator = Compile(OstbahnGameState)
+
+export function gameMap(state: Pick<OstbahnGameState, 'mapId'>): OstbahnMap {
+    return boardMap(state.mapId ?? MapId.PreussischeOstbahn)
+}
 
 export class HydratedOstbahnGameState
     extends HydratableGameState<typeof OstbahnGameState, HydratedOstbahnPlayerState>
@@ -93,6 +109,7 @@ export class HydratedOstbahnGameState
     declare result?: GameResult
     declare winningPlayerIds: string[]
     declare rounds: HydratedRoundManager
+    declare mapId?: MapId
     declare railroads: RailroadState[]
     declare shareAuction?: ShareAuction
     declare expansion?: ExpansionInProgress
@@ -102,6 +119,14 @@ export class HydratedOstbahnGameState
         super(data, OstbahnGameStateValidator)
         this.players = data.players.map((player) => new HydratedOstbahnPlayerState(player))
         this.rounds = new HydratedRoundManager(data.rounds)
+    }
+
+    get map(): OstbahnMap {
+        return gameMap(this)
+    }
+
+    get railroadIds(): RailroadId[] {
+        return this.railroads.map((railroad) => railroad.id)
     }
 
     get seatOrder(): string[] {
@@ -129,11 +154,15 @@ export class HydratedOstbahnGameState
     }
 
     income(id: RailroadId): number {
-        return railroadIncome(this.railroad(id))
+        return railroadIncome(this.map, this.railroad(id))
     }
 
     playerIncome(playerId: string): number {
-        return playerIncome(this.railroads, playerId)
+        return playerIncome(this.map, this.railroads, playerId)
+    }
+
+    connectionsOf(id: RailroadId): RailroadId[] {
+        return directConnections(this.map, this.railroads, id)
     }
 
     sharesHeld(id: RailroadId, playerId: string): number {
@@ -141,7 +170,20 @@ export class HydratedOstbahnGameState
     }
 
     nextInitialRailroad(): RailroadId | undefined {
-        return OPENING_AUCTION_ORDER.find((id) => this.railroad(id).owners.length === 0)
+        return this.railroadIds.find((id) => this.railroad(id).owners.length === 0)
+    }
+
+    // A railroad without a home is placed by its first buyer right after its opening auction.
+    awaitingStart(): RailroadState | undefined {
+        return this.railroads.find(
+            (railroad) => railroad.owners.length > 0 && railroad.track.length === 0
+        )
+    }
+
+    startChoices(): string[] {
+        return this.map.startCityIds.filter(
+            (spaceId) => occupants(this.railroads, spaceId).length === 0
+        )
     }
 
     bidding(): PassableBidding {
@@ -170,15 +212,15 @@ export class HydratedOstbahnGameState
 
     capitalizableRailroads(): RailroadId[] {
         const leastSold = Math.min(...this.railroads.map((railroad) => railroad.owners.length))
-        return RAILROAD_IDS.filter((id) => {
+        return this.railroadIds.filter((id) => {
             const railroad = this.railroad(id)
             return unsoldShares(railroad) > 0 && railroad.owners.length <= leastSold
         })
     }
 
     expandableRailroads(playerId: string): RailroadId[] {
-        return RAILROAD_IDS.filter(
-            (id) => this.sharesHeld(id, playerId) > 0 && canExpand(this.railroads, id)
+        return this.railroadIds.filter(
+            (id) => this.sharesHeld(id, playerId) > 0 && canExpand(this.map, this.railroads, id)
         )
     }
 
@@ -195,11 +237,11 @@ export class HydratedOstbahnGameState
     }
 
     buildChoices(id: RailroadId): string[] {
-        return buildChoices(this.railroads, id, this.expansionTally(id))
+        return buildChoices(this.map, this.railroads, id, this.expansionTally(id))
     }
 
     trackCharge(id: RailroadId, spaceId: string): number {
-        return trackCharge(this.railroads, id, spaceId, this.expansionTally(id))
+        return trackCharge(this.map, this.railroads, id, spaceId, this.expansionTally(id))
     }
 
     isExpanding(playerId: string): boolean {
@@ -210,7 +252,7 @@ export class HydratedOstbahnGameState
     }
 
     roundEnd(): RoundEnd {
-        const endReason = gameEndReason(this.railroads)
+        const endReason = gameEndReason(this.map, this.railroads)
         return endReason
             ? { kind: RoundEndKind.GameOver, endReason }
             : { kind: RoundEndKind.Draw, drawerId: this.roundEnderId() }
@@ -222,9 +264,9 @@ export class HydratedOstbahnGameState
             assertExists(lastSlotPlayerId, 'A round has turn slots')
             return lastSlotPlayerId
         }
-        const lastOpeningRailroadId = OPENING_AUCTION_ORDER.at(-1)
-        assertExists(lastOpeningRailroadId, 'The opening auctions sell some railroad')
-        const [lastOpeningBuyerId] = this.railroad(lastOpeningRailroadId).owners
+        const lastOpeningRailroad = this.railroads.at(-1)
+        assertExists(lastOpeningRailroad, 'The opening auctions sell some railroad')
+        const [lastOpeningBuyerId] = lastOpeningRailroad.owners
         assertExists(lastOpeningBuyerId, 'The opening auctions end with every railroad sold')
         return lastOpeningBuyerId
     }

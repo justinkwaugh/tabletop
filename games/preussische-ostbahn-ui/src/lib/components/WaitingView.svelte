@@ -20,6 +20,11 @@
             Waiting for <PlayerName playerId={activeId} /> to finish building
             <RailroadBadge railroadId={state.expansion.railroadId} /> track.
         </div>
+    {:else if activeId && state.machineState === MachineState.ChoosingStart && gameSession.startingRailroad}
+        <div>
+            Waiting for <PlayerName playerId={activeId} /> to place
+            <RailroadBadge railroadId={gameSession.startingRailroad} />’s start.
+        </div>
     {:else if activeId && state.machineState === MachineState.DeterminingOrder}
         <div>Waiting for <PlayerName playerId={activeId} /> to draw the turn order.</div>
     {:else if activeId}
@@ -28,7 +33,9 @@
         </div>
     {/if}
     {#if lastAction}
-        <div class="last">Last: <Description description={describeAction(lastAction)} /></div>
+        <div class="last">
+            Last: <Description description={describeAction(lastAction, gameSession.map)} />
+        </div>
     {/if}
 </div>
 

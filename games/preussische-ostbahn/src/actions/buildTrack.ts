@@ -5,7 +5,6 @@ import { ActionType } from '../definition/actions.js'
 import { RailroadId } from '../components/railroads.js'
 import type { HydratedOstbahnGameState } from '../model/gameState.js'
 import { canBuild, tallyAfter, trackCharge } from '../model/expansion.js'
-import { directConnections } from '../model/network.js'
 
 export type BuildTrackMetadata = Type.Static<typeof BuildTrackMetadata>
 export const BuildTrackMetadata = Type.Object({
@@ -61,18 +60,18 @@ export class HydratedBuildTrack extends HydratableAction<typeof BuildTrack> impl
         }
         const tally = state.expansionTally(this.railroadId)
         assert(
-            canBuild(state.railroads, this.railroadId, this.spaceId, tally),
+            canBuild(state.map, state.railroads, this.railroadId, this.spaceId, tally),
             'That track cannot be built'
         )
-        const charge = trackCharge(state.railroads, this.railroadId, this.spaceId, tally)
-        const next = tallyAfter(state.railroads, this.railroadId, this.spaceId, tally)
+        const charge = trackCharge(state.map, state.railroads, this.railroadId, this.spaceId, tally)
+        const next = tallyAfter(state.map, state.railroads, this.railroadId, this.spaceId, tally)
         const railroad = state.railroad(this.railroadId)
         const started = expansion ?? {
             railroadId: this.railroadId,
             built: [],
             spent: 0,
             freeRuralCost: 0,
-            connectedBefore: directConnections(state.railroads, this.railroadId)
+            connectedBefore: state.connectionsOf(this.railroadId)
         }
         const incomeBefore = expansion ? undefined : state.income(this.railroadId)
         railroad.track.push(this.spaceId)

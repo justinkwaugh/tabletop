@@ -1,21 +1,61 @@
 import type { AxialCoordinates, BoundingBox, Point } from '@tabletop/common'
-import { mapSpace, type MapSpace } from '@tabletop/preussische-ostbahn'
+import { MapId, type MapSpace, type OstbahnMap } from '@tabletop/preussische-ostbahn'
 
 export const HEX_SIZE = 40
 export const HEX_WIDTH = Math.sqrt(3) * HEX_SIZE
-const MARGIN = 10
-
-export const BOARD_WIDTH = 1530
-export const MAP_HEIGHT = 1200
-export const INCOME_AREA = { x: 10, y: MAP_HEIGHT + 4, width: 1510, height: 74 }
-export const BOARD_HEIGHT = INCOME_AREA.y + INCOME_AREA.height + 6
 export const BOARD_PADDING = 24
+export const LEGEND_WIDTH = 252
 
-export function hexCenter(coords: AxialCoordinates): Point {
-    const col = 2 * coords.q + coords.r
-    return {
-        x: (HEX_WIDTH * (col - 2)) / 2 + MARGIN,
-        y: 1.5 * HEX_SIZE * coords.r + HEX_SIZE + MARGIN
+const CARD_GAP = 10
+const CARD_SIZE = { width: 167.5, height: 178 }
+const INCOME_HEIGHT = 74
+
+export type BoardLayout = {
+    width: number
+    mapHeight: number
+    // The center of the hex at printed row 0, doubled column 0.
+    origin: Point
+    title: Point
+    turnOrder: Point
+    legend: Point
+    cards: Point
+    cardColumns: number
+    cityNames: boolean
+}
+
+const LAYOUTS: Record<MapId, BoardLayout> = {
+    [MapId.PreussischeOstbahn]: {
+        width: 1530,
+        mapHeight: 1200,
+        origin: { x: 10 - HEX_WIDTH, y: HEX_SIZE + 10 },
+        title: { x: 16, y: 6 },
+        turnOrder: { x: 18, y: 104 },
+        legend: { x: 1268, y: 384 },
+        cards: { x: 820, y: 786 },
+        cardColumns: 4,
+        cityNames: false
+    },
+    [MapId.FranceRails]: {
+        width: 1600,
+        mapHeight: 1240,
+        origin: { x: 10 + HEX_WIDTH / 2, y: HEX_SIZE + 10 },
+        title: { x: 16, y: 6 },
+        turnOrder: { x: 18, y: 104 },
+        legend: { x: 16, y: 650 },
+        cards: { x: 1240, y: 24 },
+        cardColumns: 2,
+        cityNames: true
+    },
+    [MapId.SpainRails]: {
+        width: 1555,
+        mapHeight: 1312,
+        origin: { x: 10, y: HEX_SIZE + 10 },
+        title: { x: 935, y: 6 },
+        turnOrder: { x: 1110, y: 22 },
+        legend: { x: 1190, y: 400 },
+        cards: { x: 845, y: 940 },
+        cardColumns: 4,
+        cityNames: true
     }
 }
 
@@ -32,46 +72,89 @@ export function hexPoints(center: Point, size: number = HEX_SIZE): string {
         .join(' ')
 }
 
-export function spaceCenter(space: MapSpace): Point {
-    const centers = space.hexes.map(hexCenter)
-    return {
-        x: centers.reduce((sum, point) => sum + point.x, 0) / centers.length,
-        y: centers.reduce((sum, point) => sum + point.y, 0) / centers.length
-    }
-}
-
-export function spaceCenterById(spaceId: string): Point {
-    return spaceCenter(mapSpace(spaceId))
-}
-
-const LEGEND_WIDTH = 252
-const LEGEND_TOP = 384
-const LEGEND_HEIGHT = 350
-const CARDS_HEIGHT = 366
-const CARDS_RIGHT = 1520
-const CARDS_GAP = (INCOME_AREA.y - (LEGEND_TOP + LEGEND_HEIGHT) - CARDS_HEIGHT) / 2
-
-export const CARD_AREA = {
-    x: CARDS_RIGHT - 700,
-    y: LEGEND_TOP + LEGEND_HEIGHT + CARDS_GAP,
-    width: 700,
-    height: CARDS_HEIGHT
-}
-export const LEGEND_AREA = {
-    x: CARDS_RIGHT - LEGEND_WIDTH,
-    y: LEGEND_TOP,
-    width: LEGEND_WIDTH,
-    height: LEGEND_HEIGHT
-}
-export const TURN_ORDER_AREA = { x: 18, y: 104, width: 240, height: 72 }
-
 export enum BoardFocus {
     Map = 'Map',
     Railroads = 'Railroads'
 }
 
-export const RAILROADS_FOCUS_RECT: BoundingBox = {
-    ...CARD_AREA,
-    x: CARD_AREA.x + BOARD_PADDING,
-    y: CARD_AREA.y + BOARD_PADDING
+export class BoardGeometry {
+    readonly width: number
+    readonly height: number
+    readonly income: BoundingBox
+    readonly cards: BoundingBox
+    readonly cardSize = CARD_SIZE
+    readonly cardGap = CARD_GAP
+
+    constructor(
+        readonly map: OstbahnMap,
+        readonly layout: BoardLayout
+    ) {
+        this.width = layout.width
+        this.income = {
+            x: 10,
+            y: layout.mapHeight + 4,
+            width: layout.width - 20,
+            height: INCOME_HEIGHT
+        }
+        this.height = this.income.y + this.income.height + 6
+        const rows = Math.ceil(map.railroads.length / layout.cardColumns)
+        this.cards = {
+            ...layout.cards,
+            width: layout.cardColumns * CARD_SIZE.width + (layout.cardColumns - 1) * CARD_GAP,
+            height: rows * CARD_SIZE.height + (rows - 1) * CARD_GAP
+        }
+    }
+
+    get railroadsFocusRect(): BoundingBox {
+        return {
+            ...this.cards,
+            x: this.cards.x + BOARD_PADDING,
+            y: this.cards.y + BOARD_PADDING
+        }
+    }
+
+    hexCenter(coords: AxialCoordinates): Point {
+        const col = 2 * coords.q + coords.r
+        return {
+            x: this.layout.origin.x + (HEX_WIDTH * col) / 2,
+            y: this.layout.origin.y + 1.5 * HEX_SIZE * coords.r
+        }
+    }
+
+    spaceCenter(space: MapSpace): Point {
+        const centers = space.hexes.map((coords) => this.hexCenter(coords))
+        return {
+            x: centers.reduce((sum, point) => sum + point.x, 0) / centers.length,
+            y: centers.reduce((sum, point) => sum + point.y, 0) / centers.length
+        }
+    }
+
+    spaceCenterById(spaceId: string): Point {
+        return this.spaceCenter(this.map.space(spaceId))
+    }
+
+    // The hexside two single-hex spaces share.
+    sharedEdge(firstId: string, secondId: string): [Point, Point] {
+        const first = this.spaceCenterById(firstId)
+        const second = this.spaceCenterById(secondId)
+        const middle = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 }
+        const along = { x: -(second.y - first.y), y: second.x - first.x }
+        const length = Math.hypot(along.x, along.y)
+        const half = HEX_SIZE / 2
+        return [
+            { x: middle.x + (along.x / length) * half, y: middle.y + (along.y / length) * half },
+            { x: middle.x - (along.x / length) * half, y: middle.y - (along.y / length) * half }
+        ]
+    }
+}
+
+const GEOMETRIES = new Map<MapId, BoardGeometry>()
+
+export function boardGeometry(map: OstbahnMap): BoardGeometry {
+    let geometry = GEOMETRIES.get(map.id)
+    if (!geometry) {
+        geometry = new BoardGeometry(map, LAYOUTS[map.id])
+        GEOMETRIES.set(map.id, geometry)
+    }
+    return geometry
 }

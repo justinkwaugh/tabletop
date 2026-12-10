@@ -4,7 +4,7 @@ import { GameAction, HydratableAction, MachineContext, assertExists } from '@tab
 import { ActionType } from '../definition/actions.js'
 import { RailroadId } from '../components/railroads.js'
 import type { HydratedOstbahnGameState } from '../model/gameState.js'
-import { paysDividends, railroadIncome } from '../model/network.js'
+import { paysDividends } from '../model/network.js'
 
 export type DividendRate = Type.Static<typeof DividendRate>
 export const DividendRate = Type.Object({
@@ -57,7 +57,7 @@ export class HydratedPayDividends
         const triggerId = state.dividendRailroadId
         assertExists(triggerId, 'No railroad has made a new connection')
         const rates = state.railroads.map((railroad) => {
-            const income = paysDividends(railroad) ? railroadIncome(railroad) : 0
+            const income = paysDividends(railroad) ? state.income(railroad.id) : 0
             return {
                 railroadId: railroad.id,
                 perShare: railroad.id === triggerId ? 2 * income : income

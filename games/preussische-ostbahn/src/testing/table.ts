@@ -10,20 +10,21 @@ import { ActionType } from '../definition/actions.js'
 import { Definition } from '../definition/definition.js'
 import { OstbahnRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
+import { MapId } from '../components/map.js'
 import type { RailroadId } from '../components/railroads.js'
 import { HydratedOstbahnGameState, type OstbahnGameState } from '../model/gameState.js'
 
 export const engine = new GameEngine(OstbahnRuntime)
 export const masterSeed = '0123456789abcdef0123456789abcdef'
 
-export function createGame(count: number, seed = 11): Game {
+export function createGame(count: number, seed = 11, map = MapId.PreussischeOstbahn): Game {
     return OstbahnRuntime.initializer.initializeGame(
         {
             id: 'ostbahn-test',
             typeId: Definition.info.id,
             ownerId: 'owner',
             seed,
-            config: {},
+            config: { map },
             players: Array.from({ length: count }, (_, index) => ({
                 id: `p${index}`,
                 name: `Player ${index}`,
@@ -42,8 +43,8 @@ export class Table {
     state: OstbahnGameState
     processed: GameAction[] = []
 
-    constructor(count: number, seed = 11) {
-        this.game = createGame(count, seed)
+    constructor(count: number, seed = 11, map = MapId.PreussischeOstbahn) {
+        this.game = createGame(count, seed, map)
         this.state = engine.startGame(this.game, { masterSeed }).initialState
     }
 
@@ -86,8 +87,25 @@ export class Table {
         this.drawTurnOrder()
     }
 
-    playInitialAuctions(prices: Partial<Record<RailroadId, [string, number]>> = {}) {
-        while (this.state.machineState === MachineState.ShareBidding) {
+    playInitialAuctions(
+        prices: Partial<Record<RailroadId, [string, number]>> = {},
+        starts: Partial<Record<RailroadId, string>> = {}
+    ) {
+        while (
+            this.state.machineState === MachineState.ShareBidding ||
+            this.state.machineState === MachineState.ChoosingStart
+        ) {
+            if (this.state.machineState === MachineState.ChoosingStart) {
+                const railroad = this.hydrated.awaitingStart()
+                assertExists(railroad, 'A railroad is waiting for its start')
+                const [firstChoice] = this.hydrated.startChoices()
+                this.act(this.active, {
+                    type: ActionType.ChooseStart,
+                    railroadId: railroad.id,
+                    spaceId: starts[railroad.id] ?? firstChoice
+                })
+                continue
+            }
             const auction = this.state.shareAuction
             assertExists(auction, 'An opening auction is under way')
             const [buyer, price] = prices[auction.railroadId] ?? []

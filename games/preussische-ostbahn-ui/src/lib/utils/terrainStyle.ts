@@ -13,7 +13,9 @@ export const HOME_INSET = 35
 export const APPROACH_HATCH_ID = 'po-approach-hatch'
 export const APPROACH_HATCH = { gap: 7, width: 2, color: '#9fb9bf' }
 export const CITY_FILL = '#c4c6c6'
-export const BERLIN_FILL = '#a9c0c4'
+export const URBAN_ZONE_FILL = '#a9c0c4'
+export const START_FILL = '#eccf6a'
+export const IMPASSABLE = { color: '#2f6db5', width: 6 }
 
 export const TERRAIN_MARKS: Partial<Record<Terrain, string>> = {
     [Terrain.Hills]: '#94742f',

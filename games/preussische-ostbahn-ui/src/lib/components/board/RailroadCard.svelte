@@ -4,11 +4,9 @@
         CONNECTIONS_TO_END,
         SHARES_PER_RAILROAD,
         cubesLeft,
-        directConnections,
-        mapSpace,
+        homeSpaceId,
         paysDividends,
         railroadDefinition,
-        railroadIncome,
         type RailroadId
     } from '@tabletop/preussische-ostbahn'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -27,7 +25,16 @@
     const definition = $derived(railroadDefinition(railroadId))
     const style = $derived(RAILROAD_STYLES[railroadId])
     const railroad = $derived(gameSession.gameState.railroad(railroadId))
-    const connections = $derived(directConnections(gameSession.gameState.railroads, railroadId))
+    const home = $derived(homeSpaceId(railroad))
+    const homeName = $derived(
+        home ? gameSession.map.space(home).city?.name : 'Start not yet placed'
+    )
+    const subtitle = $derived(
+        [definition.year, homeName === definition.name ? undefined : homeName]
+            .filter((part) => part !== undefined)
+            .join(' · ')
+    )
+    const connections = $derived(gameSession.gameState.connectionsOf(railroadId))
     const linkSlots = $derived(Math.max(CONNECTIONS_TO_END, connections.length))
     const selected = $derived(gameSession.expansionRailroad === railroadId)
     const auctioned = $derived(gameSession.shareAuctionView?.railroadId === railroadId)
@@ -47,20 +54,20 @@
         fill={style.fill}
     ></path>
     <text x="10" y="17" class="name" fill={style.text}>{definition.name}</text>
-    <text x="10" y="30" class="sub" fill={style.text}
-        >{definition.year} · {mapSpace(definition.homeSpaceId).city?.name}</text
-    >
+    <text x="10" y="30" class="sub" fill={style.text}>{subtitle}</text>
 
     <g transform="translate(10, 46)">
-        <rect
-            width={ABILITY_LABELS[definition.ability].length * 6.4 + 14}
-            height="18"
-            rx="9"
-            fill={style.fill}
-        ></rect>
-        <text x="7" y="13" class="ability" fill={style.text}
-            >{ABILITY_LABELS[definition.ability]}</text
-        >
+        {#if definition.ability}
+            <rect
+                width={ABILITY_LABELS[definition.ability].length * 6.4 + 14}
+                height="18"
+                rx="9"
+                fill={style.fill}
+            ></rect>
+            <text x="7" y="13" class="ability" fill={style.text}
+                >{ABILITY_LABELS[definition.ability]}</text
+            >
+        {/if}
         {#if definition.ability === Ability.MustConnect}
             <text
                 x={width - 20}
@@ -74,7 +81,7 @@
     </g>
 
     <text x="10" y="88" class="label">Income</text>
-    <text x="10" y="112" class="big">${railroadIncome(railroad)}</text>
+    <text x="10" y="112" class="big">${gameSession.gameState.income(railroadId)}</text>
     <text x={width * 0.38} y="88" class="label">Treasury</text>
     <text x={width * 0.38} y="112" class="big">${railroad.treasury}</text>
     <text x={width - 10} y="88" text-anchor="end" class="label">Track</text>

@@ -29,7 +29,8 @@
 
     const entries = $derived(
         historyEntries(
-            gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0))
+            gameSession.actions.toSorted((a, b) => (a.index ?? 0) - (b.index ?? 0)),
+            gameSession.map.railroadIds
         ).toReversed()
     )
 
@@ -82,7 +83,7 @@
     }
 
     function line(entry: HistoryEntry, action: GameAction) {
-        const description = describeAction(action)
+        const description = describeAction(action, gameSession.map)
         return entry.kind === 'turn' ? withoutSubject(description, entry.playerId) : description
     }
 </script>
@@ -159,12 +160,13 @@
                 {/if}
                 <div class="lines">
                     {#each shownActions(entry.actions) as action (action.id)}
-                        {#if expansionFacts(action)}
+                        {#if expansionFacts(action, gameSession.map)}
                             {@const facts = expansionFacts(
                                 action,
+                                gameSession.map,
                                 incomeBefore(entry.actions, action)
                             )}
-                            {@const summary = expansionDescription(action) ?? []}
+                            {@const summary = expansionDescription(action, gameSession.map) ?? []}
                             <div>
                                 <Description short description={summary.slice(0, 3)} />
                                 <div class="facts">{facts}</div>
