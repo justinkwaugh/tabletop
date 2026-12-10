@@ -15,7 +15,8 @@ export type BoardLayout = {
     mapHeight: number
     // The center of the hex at printed row 0, doubled column 0.
     origin: Point
-    title: Point
+    // The title's first baseline starts at the point, or ends there when aligned to the end.
+    title: Point & { align?: 'start' | 'end' }
     turnOrder: Point
     legend: Point
     cards: Point
@@ -50,7 +51,7 @@ const LAYOUTS: Record<MapId, BoardLayout> = {
         width: 1555,
         mapHeight: 1312,
         origin: { x: 10, y: HEX_SIZE + 10 },
-        title: { x: 935, y: 6 },
+        title: { x: 1535, y: 6, align: 'end' },
         turnOrder: { x: 1110, y: 22 },
         legend: { x: 1190, y: 400 },
         cards: { x: 845, y: 940 },
