@@ -4,13 +4,12 @@
         CONNECTIONS_TO_END,
         SHARES_PER_RAILROAD,
         cubesLeft,
-        directConnections,
-        mapSpace,
+        homeSpaceId,
         paysDividends,
         railroadDefinition,
-        railroadIncome,
         type RailroadId
     } from '@tabletop/preussische-ostbahn'
+    import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ABILITY_LABELS, RAILROAD_STYLES } from '$lib/utils/railroadStyle.js'
     import Cube from './Cube.svelte'
@@ -27,10 +26,41 @@
     const definition = $derived(railroadDefinition(railroadId))
     const style = $derived(RAILROAD_STYLES[railroadId])
     const railroad = $derived(gameSession.gameState.railroad(railroadId))
-    const connections = $derived(directConnections(gameSession.gameState.railroads, railroadId))
+    const home = $derived(homeSpaceId(railroad))
+    const homeName = $derived(
+        home ? gameSession.map.space(home).city?.name : 'Start not yet placed'
+    )
+    const subtitle = $derived(
+        [definition.year, homeName === definition.name ? undefined : homeName]
+            .filter((part) => part !== undefined)
+            .join(' · ')
+    )
+    const connections = $derived(gameSession.gameState.connectionsOf(railroadId))
     const linkSlots = $derived(Math.max(CONNECTIONS_TO_END, connections.length))
     const selected = $derived(gameSession.expansionRailroad === railroadId)
     const auctioned = $derived(gameSession.shareAuctionView?.railroadId === railroadId)
+
+    const PILL_PADDING = 7
+    const ABILITY_FONT = `700 10.5px "Ostbahn Baskerville"`
+
+    // The ability pill hugs its label as drawn, in whichever serif the browser falls back to.
+    function hugLabel(label: string): Attachment<SVGTextElement> {
+        return (text) => {
+            let attached = true
+            const fit = () => {
+                if (!attached) return
+                text.previousElementSibling?.setAttribute(
+                    'width',
+                    String(text.getComputedTextLength() + 2 * PILL_PADDING)
+                )
+            }
+            fit()
+            void text.ownerDocument.fonts.load(ABILITY_FONT, label).then(fit, fit)
+            return () => {
+                attached = false
+            }
+        }
+    }
 </script>
 
 <g transform={`translate(${x}, ${y})`} class="card">
@@ -47,20 +77,20 @@
         fill={style.fill}
     ></path>
     <text x="10" y="17" class="name" fill={style.text}>{definition.name}</text>
-    <text x="10" y="30" class="sub" fill={style.text}
-        >{definition.year} · {mapSpace(definition.homeSpaceId).city?.name}</text
-    >
+    <text x="10" y="30" class="sub" fill={style.text}>{subtitle}</text>
 
     <g transform="translate(10, 46)">
-        <rect
-            width={ABILITY_LABELS[definition.ability].length * 6.4 + 14}
-            height="18"
-            rx="9"
-            fill={style.fill}
-        ></rect>
-        <text x="7" y="13" class="ability" fill={style.text}
-            >{ABILITY_LABELS[definition.ability]}</text
-        >
+        {#if definition.ability}
+            {@const label = ABILITY_LABELS[definition.ability]}
+            <rect height="18" rx="9" fill={style.fill}></rect>
+            <text
+                x={PILL_PADDING}
+                y="13"
+                class="ability"
+                fill={style.text}
+                {@attach hugLabel(label)}>{label}</text
+            >
+        {/if}
         {#if definition.ability === Ability.MustConnect}
             <text
                 x={width - 20}
@@ -74,7 +104,7 @@
     </g>
 
     <text x="10" y="88" class="label">Income</text>
-    <text x="10" y="112" class="big">${railroadIncome(railroad)}</text>
+    <text x="10" y="112" class="big">${gameSession.gameState.income(railroadId)}</text>
     <text x={width * 0.38} y="88" class="label">Treasury</text>
     <text x={width * 0.38} y="112" class="big">${railroad.treasury}</text>
     <text x={width - 10} y="88" text-anchor="end" class="label">Track</text>

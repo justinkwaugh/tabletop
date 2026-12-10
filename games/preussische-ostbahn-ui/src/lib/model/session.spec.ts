@@ -2,9 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameSession } from '@tabletop/frontend-components'
 import {
     MachineState,
-    OPENING_AUCTION_ORDER,
-    RAILROAD_IDS,
+    MapId,
+    boardMap,
     isBuildTrack,
+    isChooseStart,
     isDeterminePlayerOrder
 } from '@tabletop/preussische-ostbahn'
 import {
@@ -12,6 +13,7 @@ import {
     firstTurnTable,
     openingDrawTable,
     openSessionOn,
+    spainStartTable,
     withSharesForTurnPlayer
 } from '$lib/testing/sessionHarness.js'
 import { historyEntries } from '$lib/utils/history.js'
@@ -47,12 +49,34 @@ describe('drawing the turn order', () => {
     })
 })
 
+describe('placing a start', () => {
+    it('offers the empty start cities and sends the chosen one for the railroad just sold', async () => {
+        const session = openSessionOn(spainStartTable())
+        expect(session.gameState.machineState).toBe(MachineState.ChoosingStart)
+        expect(session.choosingStart).toBe(true)
+        expect(session.startTargets).toEqual(session.map.startCityIds)
+        expect(session.expansionTargets).toEqual([])
+        const apply = vi.spyOn(GameSession.prototype, 'applyAction').mockResolvedValue()
+        await session.chooseSpace('toledo')
+        expect(apply).not.toHaveBeenCalled()
+        await session.chooseSpace('madrid')
+        expect(apply).toHaveBeenCalledOnce()
+        const [action] = apply.mock.calls[0]
+        expect(isChooseStart(action) && [action.railroadId, action.spaceId]).toEqual([
+            session.startingRailroad,
+            'madrid'
+        ])
+    })
+})
+
 describe('choosing an action', () => {
     it('offers Expansion for held railroads and every first-sold railroad for Capitalization', () => {
         const session = openSessionOn(withSharesForTurnPlayer(firstTurnTable()))
         expect(session.gameState.machineState).toBe(MachineState.ChoosingAction)
         expect(session.expandableRailroads.length).toBeGreaterThan(0)
-        expect(session.capitalizableRailroads).toEqual(RAILROAD_IDS)
+        expect(session.capitalizableRailroads).toEqual(
+            boardMap(MapId.PreussischeOstbahn).railroadIds
+        )
     })
 })
 
@@ -110,10 +134,11 @@ describe('the selection helpers', () => {
 
 describe('history', () => {
     it('groups each opening auction under its railroad and starts a round entry', () => {
-        const entries = historyEntries(firstTurnTable().actions)
+        const openingOrder = boardMap(MapId.PreussischeOstbahn).railroadIds
+        const entries = historyEntries(firstTurnTable().actions, openingOrder)
         const auctions = entries.filter((entry) => entry.kind === 'auction')
         expect(auctions.map((entry) => entry.kind === 'auction' && entry.railroadId)).toEqual(
-            OPENING_AUCTION_ORDER
+            openingOrder
         )
         expect(entries.at(-1)?.kind).toBe('round')
     })

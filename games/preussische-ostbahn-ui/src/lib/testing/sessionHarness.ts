@@ -20,6 +20,7 @@ import {
     Definition,
     DeterminePlayerOrder,
     MachineState,
+    MapId,
     OstbahnRuntime,
     PassBid,
     PlaceBid,
@@ -53,38 +54,48 @@ const open: OstbahnGameSession[] = []
 
 export const SEATS = ['p1', 'p2', 'p3']
 
-const GAME: Game = {
-    ...OstbahnRuntime.initializer.initializeGame(
-        {
-            id: 'ostbahn-session',
-            typeId: Definition.info.id,
-            ownerId: 'owner',
-            seed: 7,
-            config: {},
-            players: SEATS.map((id) => ({
-                id,
-                name: id,
-                isHuman: true,
-                status: PlayerStatus.Joined
-            }))
-        },
-        Definition
-    ),
-    hotseat: true
+function harnessGame(map: MapId): Game {
+    return {
+        ...OstbahnRuntime.initializer.initializeGame(
+            {
+                id: 'ostbahn-session',
+                typeId: Definition.info.id,
+                ownerId: 'owner',
+                seed: 7,
+                config: { map },
+                players: SEATS.map((id) => ({
+                    id,
+                    name: id,
+                    isHuman: true,
+                    status: PlayerStatus.Joined
+                }))
+            },
+            Definition
+        ),
+        hotseat: true
+    }
 }
 
-export type PlayedTable = { state: OstbahnGameState; actions: GameAction[] }
+export type PlayedTable = { game: Game; state: OstbahnGameState; actions: GameAction[] }
+
+function startedTable(map: MapId): PlayedTable {
+    const game = harnessGame(map)
+    const { initialState } = engine.startGame(game, {
+        masterSeed: '0123456789abcdef0123456789abcdef'
+    })
+    return { game, state: initialState, actions: [] }
+}
 
 export function played(table: PlayedTable, actions: readonly GameAction[]): PlayedTable {
     let state = table.state
     const processed = [...table.actions]
     for (const fields of actions) {
         const action = { ...fields, id: `a-${state.actionCount}`, index: state.actionCount }
-        const result = engine.executeAction({ action, state, game: GAME })
+        const result = engine.executeAction({ action, state, game: table.game })
         processed.push(...result.processedActions)
         state = result.updatedState
     }
-    return { state, actions: processed }
+    return { game: table.game, state, actions: processed }
 }
 
 export function envelope(table: PlayedTable, playerId: string) {
@@ -98,14 +109,25 @@ export function onTheClock(table: PlayedTable): string {
 }
 
 export function openingDrawTable(): PlayedTable {
-    const { initialState } = engine.startGame(GAME, {
-        masterSeed: '0123456789abcdef0123456789abcdef'
-    })
-    let table: PlayedTable = { state: initialState, actions: [] }
+    let table = startedTable(MapId.PreussischeOstbahn)
     for (let step = 0; table.state.machineState !== MachineState.DeterminingOrder; step++) {
         if (step >= 60) {
             throw Error('The opening auctions did not finish')
         }
+        const playerId = onTheClock(table)
+        const opening = table.state.shareAuction?.bidding.highBid === undefined
+        table = played(table, [
+            opening
+                ? createAction(PlaceBid, { ...envelope(table, playerId), amount: 4 })
+                : createAction(PassBid, envelope(table, playerId))
+        ])
+    }
+    return table
+}
+
+export function spainStartTable(): PlayedTable {
+    let table = startedTable(MapId.SpainRails)
+    while (table.state.machineState === MachineState.ShareBidding) {
         const playerId = onTheClock(table)
         const opening = table.state.shareAuction?.bidding.highBid === undefined
         table = played(table, [
@@ -143,7 +165,7 @@ export function openSessionOn(table: PlayedTable): OstbahnGameSession {
         authorizationService: appContext.authorizationService,
         gameService: appContext.gameService,
         chatService: appContext.chatService,
-        gameId: GAME.id
+        gameId: table.game.id
     })
     const session = new OstbahnGameSession({
         gameService: appContext.gameService,
@@ -152,7 +174,7 @@ export function openSessionOn(table: PlayedTable): OstbahnGameSession {
         chatService: appContext.chatService,
         api: appContext.api,
         runtime: OstbahnUiRuntime,
-        game: GAME,
+        game: table.game,
         state: table.state,
         actions: table.actions
     })

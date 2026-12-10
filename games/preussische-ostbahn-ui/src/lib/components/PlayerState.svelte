@@ -1,6 +1,5 @@
 <script lang="ts">
     import { PlayerName } from '@tabletop/frontend-components'
-    import { RAILROAD_IDS } from '@tabletop/preussische-ostbahn'
     import { assertExists } from '@tabletop/common'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { RAILROAD_STYLES } from '$lib/utils/railroadStyle.js'
@@ -14,10 +13,12 @@
     const textColor = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const income = $derived(state.playerIncome(playerId))
     const holdings = $derived(
-        RAILROAD_IDS.map((railroadId) => ({
-            railroadId,
-            count: state.sharesHeld(railroadId, playerId)
-        })).filter(({ count }) => count > 0)
+        state.railroadIds
+            .map((railroadId) => ({
+                railroadId,
+                count: state.sharesHeld(railroadId, playerId)
+            }))
+            .filter(({ count }) => count > 0)
     )
     const cubes = $derived.by(() => {
         const entry = state.incomeCup().find((cup) => cup.playerId === playerId)

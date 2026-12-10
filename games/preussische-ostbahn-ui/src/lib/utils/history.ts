@@ -2,6 +2,7 @@ import { isCallGameAction, type GameAction } from '@tabletop/common'
 import {
     isAwardShare,
     isCapitalize,
+    isChooseStart,
     isDeterminePlayerOrder,
     isBuildTrack,
     isCompleteExpansion,
@@ -10,7 +11,6 @@ import {
     isPassTurn,
     isPayDividends,
     isPlaceBid,
-    OPENING_AUCTION_ORDER,
     type RailroadId
 } from '@tabletop/preussische-ostbahn'
 import { actionSale } from './describeAction.js'
@@ -61,9 +61,13 @@ function closesTurn(action: GameAction): boolean {
     )
 }
 
-export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
+export function historyEntries(
+    actions: readonly GameAction[],
+    openingOrder: readonly RailroadId[]
+): HistoryEntry[] {
     const entries: HistoryEntry[] = []
     let auction: HistoryAuction | undefined
+    let soldAuction: HistoryAuction | undefined
     let turn: HistoryTurn | undefined
     let round = 0
     let openingSales = 0
@@ -83,9 +87,13 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
             turn = undefined
             continue
         }
+        if (isChooseStart(action) && soldAuction) {
+            soldAuction.actions.push(action)
+            continue
+        }
         if (round === 0 && (isPlaceBid(action) || isPassBid(action) || isAwardShare(action))) {
             if (!auction) {
-                const railroadId = OPENING_AUCTION_ORDER[openingSales]
+                const railroadId = openingOrder[openingSales]
                 auction = { kind: 'auction', key: action.id, railroadId, actions: [] }
                 entries.push(auction)
             }
@@ -94,6 +102,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
             if (sale) {
                 auction.railroadId = sale.railroadId
                 openingSales += 1
+                soldAuction = auction
                 auction = undefined
             }
             continue

@@ -1,13 +1,12 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { INCOME_AREA } from '$lib/utils/boardGeometry.js'
 
     const gameSession = getGameSession()
-    const { x, y, width, height } = INCOME_AREA
+    const { x, y, width, height } = $derived(gameSession.geometry.income)
 
     const LABEL_WIDTH = 104
     const SCALE_LEFT = LABEL_WIDTH + 22
-    const SCALE_RIGHT = width - 22
+    const SCALE_RIGHT = $derived(width - 22)
     const AXIS = 50
     const MARKER = 20
     const PILE = 5

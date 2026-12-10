@@ -1,11 +1,11 @@
 import { assertExists } from '@tabletop/common'
-import { SpaceKind, cityValue, mapSpace } from '../components/map.js'
+import { SpaceKind, type OstbahnMap } from '../components/map.js'
+import { railroadDefinition } from '../components/maps.js'
 import {
     Ability,
-    BERLIN_HAMBURGER_TERMINI,
+    CITIES_PER_BONUS,
     RailroadId,
-    SHARES_PER_RAILROAD,
-    railroadDefinition
+    SHARES_PER_RAILROAD
 } from '../components/railroads.js'
 import type { RailroadState } from './railroadState.js'
 
@@ -29,34 +29,42 @@ export function unsoldShares(railroad: RailroadState): number {
     return SHARES_PER_RAILROAD - railroad.owners.length
 }
 
-export function cityIds(railroad: RailroadState): string[] {
-    return railroad.track.filter((spaceId) => mapSpace(spaceId).kind === SpaceKind.City)
+export function homeSpaceId(railroad: RailroadState): string | undefined {
+    return railroad.track[0]
 }
 
-export function hasBuiltApproach(railroad: RailroadState): boolean {
-    return railroad.track.some((spaceId) => mapSpace(spaceId).kind === SpaceKind.Approach)
+export function cityIds(map: OstbahnMap, railroad: RailroadState): string[] {
+    return railroad.track.filter((spaceId) => map.isCity(spaceId))
 }
 
-export function railroadIncome(railroad: RailroadState): number {
-    const values = cityIds(railroad).map(cityValue)
+export function hasBuiltApproach(map: OstbahnMap, railroad: RailroadState): boolean {
+    return railroad.track.some((spaceId) => map.space(spaceId).kind === SpaceKind.Approach)
+}
+
+export function railroadIncome(map: OstbahnMap, railroad: RailroadState): number {
+    const values = cityIds(map, railroad).map((spaceId) => map.cityValue(spaceId))
     const total = values.reduce((sum, value) => sum + value, 0)
-    return railroadDefinition(railroad.id).ability === Ability.DoubleCity
-        ? total + Math.max(0, ...values)
-        : total
+    switch (railroadDefinition(railroad.id).ability) {
+        case Ability.DoubleCity:
+            return total + Math.max(0, ...values)
+        case Ability.CityBonus:
+            return total + Math.floor(values.length / CITIES_PER_BONUS)
+        default:
+            return total
+    }
 }
 
 export function paysDividends(railroad: RailroadState): boolean {
-    return (
-        railroadDefinition(railroad.id).ability !== Ability.MustConnect ||
-        BERLIN_HAMBURGER_TERMINI.every((spaceId) => railroad.track.includes(spaceId))
-    )
+    const termini = railroadDefinition(railroad.id).termini ?? []
+    return termini.every((spaceId) => railroad.track.includes(spaceId))
 }
 
 export function directConnections(
+    map: OstbahnMap,
     railroads: readonly RailroadState[],
     id: RailroadId
 ): RailroadId[] {
-    const cities = cityIds(findRailroad(railroads, id))
+    const cities = cityIds(map, findRailroad(railroads, id))
     return railroads
         .filter((other) => other.id !== id && cities.some((city) => other.track.includes(city)))
         .map((other) => other.id)
@@ -66,9 +74,13 @@ export function sharesHeld(railroad: RailroadState, playerId: string): number {
     return railroad.owners.filter((owner) => owner === playerId).length
 }
 
-export function playerIncome(railroads: readonly RailroadState[], playerId: string): number {
+export function playerIncome(
+    map: OstbahnMap,
+    railroads: readonly RailroadState[],
+    playerId: string
+): number {
     return railroads.reduce(
-        (sum, railroad) => sum + sharesHeld(railroad, playerId) * railroadIncome(railroad),
+        (sum, railroad) => sum + sharesHeld(railroad, playerId) * railroadIncome(map, railroad),
         0
     )
 }

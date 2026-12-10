@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, assert, assertExists, validateGameResult } from '@tabletop/common'
+import { MapId } from '../components/mapId.js'
 import type { OstbahnGameState } from '../model/gameState.js'
 import { OstbahnGameStateValidator } from '../model/gameState.js'
 import { botAction } from '../testing/bot.js'
@@ -36,9 +37,11 @@ function openingBidders(game: ReturnType<typeof createGame>, initial: OstbahnGam
     return { bidders, state }
 }
 
-describe.each([3, 4, 5])('Preußische Ostbahn tournaments with %i players', (count) => {
+describe.each(
+    Object.values(MapId).flatMap((map) => [3, 4, 5].map((count) => [map, count] as const))
+)('%s tournaments with %i players', (map, count) => {
     it('opens the first auction with seat one and bids in seat order', () => {
-        const game = createGame(count)
+        const game = createGame(count, 11, map)
         for (const order of rotations(game.players.map((player) => player.id))) {
             const { initialState } = engine.startGame(game, {
                 masterSeed,
@@ -54,7 +57,7 @@ describe.each([3, 4, 5])('Preußische Ostbahn tournaments with %i players', (cou
     })
 
     it('leaves ordinary seeded setup unchanged apart from the seats', () => {
-        const game = createGame(count)
+        const game = createGame(count, 11, map)
         const uninitialized = engine.generateUninitializedState(game, masterSeed)
         const initialize = (playerIds?: string[]) =>
             OstbahnRuntime.initializer
@@ -84,7 +87,7 @@ describe.each([3, 4, 5])('Preußische Ostbahn tournaments with %i players', (cou
     })
 
     it('scores every player from an actual finished assigned game', () => {
-        const game = createGame(count)
+        const game = createGame(count, 11, map)
         const order = game.players.map((player) => player.id).reverse()
         let state: OstbahnGameState = engine.startGame(game, {
             masterSeed,
