@@ -38,8 +38,22 @@ function companyStationsOn(state: StationState, locationId: string) {
     )
 }
 
-/** The spaces of a city no company's station holds, empty ones before government stations. */
-function cityPositions(state: CityState, locationId: string, node: City): StationPosition[] {
+/**
+ * The spaces of a city no company's station holds, empty ones before government stations, less
+ * those another company's printed home holds there (NCS's Amsterdam city).
+ */
+function cityPositions(
+    state: CityState,
+    locationId: string,
+    node: City,
+    companyId?: string
+): StationPosition[] {
+    const held = state.stationReservations.filter(
+        (reservation) =>
+            reservation.locationId === locationId &&
+            reservation.nodeId === node.id &&
+            reservation.companyId !== companyId
+    ).length
     const taken = companyStationsOn(state, locationId)
     const government = (slot: number) =>
         state.stations.some(
@@ -56,12 +70,22 @@ function cityPositions(state: CityState, locationId: string, node: City): Statio
                 !taken.some(({ position }) => position.nodeId === node.id && position.slot === slot)
         )
         .sort((a, b) => Number(government(a)) - Number(government(b)) || a - b)
+        .slice(held)
         .map((slot) => ({ locationId, nodeId: node.id, slot }))
 }
 
-/** Spaces on a hex a station may take, whoever they are reserved for. */
-export function hexPositions(state: CityState, locationId: string): StationPosition[] {
-    return cityNodes(state, locationId).flatMap((node) => cityPositions(state, locationId, node))
+/**
+ * Spaces on a hex a station of the company may take, whoever else's home is reserved on the hex,
+ * but not a city another company's printed home holds; with no company, those of none.
+ */
+export function hexPositions(
+    state: CityState,
+    locationId: string,
+    companyId?: string
+): StationPosition[] {
+    return cityNodes(state, locationId).flatMap((node) =>
+        cityPositions(state, locationId, node, companyId)
+    )
 }
 
 /** Other companies' homes still to come on the hex. */
@@ -90,7 +114,7 @@ function unclaimedSpaces(
     locationId: string,
     companyId: string | undefined
 ): number {
-    return hexPositions(state, locationId).length - claims(state, locationId, companyId)
+    return hexPositions(state, locationId, companyId).length - claims(state, locationId, companyId)
 }
 
 /**

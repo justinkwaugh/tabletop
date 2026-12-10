@@ -155,7 +155,10 @@ export const TitleFields1839 = {
         )
     ),
     companyFee: Type.Optional(CompanyFee),
-    /** The companies that have completed an operating round, for their sale prices (§7.2). */
+    /**
+     * The companies that completed an operating turn in an earlier round, for their sale prices
+     * (§7.2); those done this round are the operating set's.
+     */
     settledCompanyIds: Type.Array(Id, { uniqueItems: true }),
     /** The operating round the Handelsvereeniging's owner last paid for (§8.1). */
     chargedRound: Type.Optional(

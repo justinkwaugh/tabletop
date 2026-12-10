@@ -72,8 +72,6 @@ export interface SoldShareRedemptionRules<State extends RedemptionState> {
     requireState(state: object): State
     /** The companies that may redeem their shares. */
     mayRedeem(state: StockState, companyId: string): boolean
-    /** Companies whose shares, sold now, are never redeemed, as while they raise money themselves. */
-    raisesMoney?(state: StockState, companyId: string): boolean
 }
 
 const RedeemSoldSharesAction = titleAction('RedeemSoldShares', {
@@ -133,32 +131,37 @@ export class SoldShareRedemption<State extends RedemptionState> {
         return this.rules.market.companySpace(state.stockMarket, companyId).price
     }
 
-    private affordable(state: StockState, companyId: string, shares: number): boolean {
-        const treasury = finiteCashOwnedBy(state, { kind: 'company', companyId })
-        return treasury >= shares * this.price(state, companyId)
-    }
-
     private redeemable(
         state: StockState,
         companyId: string,
         shares: number,
-        directorId: string | undefined
+        directorId: string | undefined,
+        price = this.price(state, companyId)
     ): boolean {
         return (
             !!directorId &&
             this.rules.mayRedeem(state, companyId) &&
-            !this.rules.raisesMoney?.(state, companyId) &&
-            this.affordable(state, companyId, shares)
+            finiteCashOwnedBy(state, { kind: 'company', companyId }) >= shares * price
         )
     }
 
-    /** Whether a sale's price waits for its director: the one after the sale, who may redeem it. */
+    /**
+     * Whether a sale's price waits for its director: the one after the sale, who may redeem it at
+     * the price it was sold from. Asked as the sale is made and again once it is recorded, after
+     * an unheld sale has moved the price, so both answer at the price before the sale.
+     */
     holdsMove(state: StockState, sale: ShareSaleSettlement): boolean {
         const directorId =
             sale.presidency?.next.kind === 'player'
                 ? sale.presidency.next.playerId
                 : controllingOwner(state, sale.companyId)?.playerId
-        return this.redeemable(state, sale.companyId, sale.shares, directorId)
+        return this.redeemable(
+            state,
+            sale.companyId,
+            sale.shares,
+            directorId,
+            this.rules.market.space(sale.fromMarketSpaceId).price
+        )
     }
 
     /** Holds a sale just made whose director may redeem it. */

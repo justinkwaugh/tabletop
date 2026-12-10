@@ -15,7 +15,13 @@ import {
 import { assertExists } from '@tabletop/common'
 import { Random, botMove, captured, playUntil } from '../test/bot.js'
 import { kabinetRequestable } from './kabinetRequest.js'
-import { kabinetOwnerId, kabinetPositions, kabinetStations } from './stations.js'
+import {
+    canSwapStations,
+    kabinetOwnerId,
+    kabinetPositions,
+    kabinetStations,
+    swappableStations
+} from './stations.js'
 import { edit, kit, opened, type Table } from '../test/kit.js'
 import { isLocal, isPublicCompany } from './companies.js'
 import { CashCrisisRules1839 } from './crises.js'
@@ -28,11 +34,12 @@ import { TrackRules1839 } from './track.js'
 import { nationalizationDecision } from './nationalization.js'
 import { companyOrder1839 } from './order.js'
 import { RouteRules1839, swappedMark } from './routes.js'
+import { Market1839 } from './stockMarket.js'
 import type { State1839 } from './state.js'
 import { CompanyRules1839 } from './stock.js'
 import { treasurySales } from './treasurySales.js'
 
-const position = captured(4, 8, {
+const position = captured(4, 15, {
     sold: (table) =>
         table.state.machineState === 'FundingTrain' &&
         table.actions.at(-1)?.type === 'SellFundingShares' &&
@@ -111,6 +118,30 @@ describe('routes (§16)', () => {
         ).not.toBe(90)
     })
 
+    it('lets no company swap its only station on the map (§8.3.2.3)', () => {
+        const pairs = (table: Table) => {
+            const state = table.hydrated
+            const companyId = state.stationStep?.companyId
+            if (!companyId) return []
+            return state.stations
+                .filter((own) => own.companyId === companyId && own.status === 'placed')
+                .flatMap((own) =>
+                    swappableStations(state, companyId)
+                        .filter((other) => canSwapStations(state, companyId, own.id, other.id))
+                        .map((other) => ({ companyId, own, other }))
+                )
+        }
+        const game = playUntil(4, 14, (table) => pairs(table).length > 0, { seeds: 1 })
+        const [{ companyId, own, other }] = pairs(game)
+        // The company's other stations leave the map, the one it would swap left alone.
+        game.state.stations = game.state.stations.map((station) =>
+            station.companyId === companyId && station.status === 'placed' && station.id !== own.id
+                ? { id: station.id, companyId, status: 'available' }
+                : station
+        )
+        expect(canSwapStations(game.hydrated, companyId, own.id, other.id)).toBe(false)
+    })
+
     it('neither anchors a route nor opens a full city with a station swapped this turn', () => {
         const game = opened(4, 7)
         edit(game, (state) => {
@@ -147,6 +178,28 @@ describe('the operating order (§8.2)', () => {
 })
 
 describe('emergency money (§8.4.1)', () => {
+    it('keeps the directorship of the local whose home fee is being raised (§7.5)', () => {
+        const state = kit.table(4, 1).hydrated
+        const local = state.companies.find(({ id }) => isLocal(id))?.id
+        const other = state.companies.find(({ id }) => isPublicCompany(id) && id !== local)?.id
+        assertExists(local, 'A local')
+        assertExists(other, 'Another company')
+        const debt = { playerId: state.players[0].playerId, amount: 40 }
+        const protects = (companyId: string) =>
+            CashCrisisRules1839.protectsPresidency?.(companyId, debt, state)
+        expect(protects(local)).toBe(false)
+        state.companyFee = {
+            kind: 'homes',
+            companyId: local,
+            amount: 120,
+            paid: true,
+            continuation: 'StockRound',
+            resumePlayerIds: []
+        }
+        expect(protects(local)).toBe(true)
+        expect(protects(other)).toBe(false)
+    })
+
     it('lets a director in debt go bankrupt only with nothing left to sell', () => {
         const game = position('indebted')
         expect(game.valid()).toContain('SellSharesToPay')
@@ -224,7 +277,7 @@ describe('the Roosendaal - Vlissingen (§14.2.2.1.2)', { timeout: 60_000 }, () =
     it('closes with the station step after its tile, whether a station went there or not', () => {
         const game = playUntil(
             4,
-            4,
+            15,
             (table) => {
                 const action = table.actions.at(-1)
                 return (
@@ -470,6 +523,37 @@ describe('a half-dividend (§8.3.4)', () => {
     })
 })
 
+describe('a dividend’s price move (§13.2)', () => {
+    it('compares ten times the dividend a share with the price, whoever holds the shares', () => {
+        const state = position('sold').hydrated
+        // A floated company with shares still in the IPO, so not every share is paid.
+        const companyId = state.companies.find(
+            ({ id, floated }) =>
+                floated &&
+                EarningsRules1839.entitlements(state, id).reduce(
+                    (sum, { shares }) => sum + shares,
+                    0
+                ) < 10 &&
+                Market1839.companyMove(state.stockMarket, id, 'right', 1).steps > 0
+        )?.id
+        assertExists(companyId, 'A floated company with shares in the IPO')
+        const { price } = Market1839.companySpace(state.stockMarket, companyId)
+        const effect = (baseDividendPerShare: number) =>
+            EarningsRules1839.marketEffect(state, companyId, {
+                choice: 'half-pay',
+                revenue: 20 * baseDividendPerShare,
+                retained: 10 * baseDividendPerShare,
+                baseDividendPerShare
+            }).move
+        expect(effect(Math.ceil(price / 10))).toEqual(
+            Market1839.companyMove(state.stockMarket, companyId, 'right', 1)
+        )
+        expect(effect(Math.ceil(price / 10) - 1)?.toMarketSpaceId).not.toBe(
+            Market1839.companyMove(state.stockMarket, companyId, 'right', 1).toMarketSpaceId
+        )
+    })
+})
+
 describe('a company’s shares', () => {
     it('hold a treasury pool for each company, majors and locals alike', () => {
         const game = opened(4, 7)
@@ -568,5 +652,47 @@ describe('fewer city circles on an upgrade (§15.3.2)', () => {
         const game = breda(['major'], ['major'])
         expect(upgrades(game)).not.toContain('1839:B370')
         expect(upgrades(breda(['major'])).includes('1839:B370')).toBe(true)
+    })
+
+    it('keeps a space for NCS’s printed Amsterdam city beside two stations', () => {
+        const Amsterdam = 'G10'
+        const game = breda([])
+        const companyId = game.state.trackStep?.companyId
+        assertExists(companyId, 'A company lays track')
+        const other = game.state.companies.find(
+            ({ id }) => isPublicCompany(id) && !isLocal(id) && id !== 'NCS' && id !== companyId
+        )
+        assertExists(other, 'Another major')
+        const owners = [companyId, other.id]
+        edit(game, (state) => {
+            const [piece] = TileSet1839.availablePieces(state.tileInventory, '1839:A62')
+            state.tileInventory.placements[Amsterdam] = {
+                pieceId: piece.id,
+                definitionId: '1839:A62',
+                rotation: 0
+            }
+            state.stations = [
+                ...state.stations.filter(
+                    (station) =>
+                        station.status !== 'placed' || station.position.locationId !== Amsterdam
+                ),
+                ...['city-0', 'city-1'].map((nodeId, index) => ({
+                    id: `amsterdam-${index}`,
+                    companyId: owners[index],
+                    status: 'placed' as const,
+                    position: { locationId: Amsterdam, nodeId, slot: 0 }
+                }))
+            ]
+        })
+        expect(game.state.stationReservations).toContainEqual({
+            companyId: 'NCS',
+            locationId: Amsterdam,
+            nodeId: 'city-1'
+        })
+        const choices = new TrackConstruction(game.hydrated, TrackRules1839)
+            .choices(Amsterdam)
+            .map(({ definitionId }) => definitionId)
+        expect(choices).toContain('1839:A718')
+        expect(choices).not.toContain('1839:A990')
     })
 })

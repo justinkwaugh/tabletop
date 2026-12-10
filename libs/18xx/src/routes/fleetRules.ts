@@ -52,10 +52,12 @@ export interface FleetRules {
     connectivity?: { at: RevenueKind | readonly RevenueKind[]; root?: 'home' }
     routeShape?: { endKinds: readonly RevenueKind[]; minimumCities?: number }
     /**
-     * Off-boards with no value of their own, worth to a route the best value of its other stops,
-     * an off-board's counted `offboardMultiple` times, as 1839's Ruhrgebied is worth the route's
-     * best stop or twice the off-board at its other end (§12, §16.2). A route's other matched
-     * ends are worth nothing to it.
+     * Off-boards with no value of their own, worth to a route the best value of the other stops
+     * its train counts, an off-board's counted `offboardMultiple` times, as 1839's Ruhrgebied is
+     * worth the route's best stop or twice the off-board at its other end (§12, §16.2). A stop
+     * another train counts is worth nothing to it (the designer, 2026-12-10), so a stop runs
+     * share goes to whichever train earns the fleet the most. A route's other matched ends are
+     * worth nothing to it.
      */
     matchedEnds?: { stops: readonly RevenueCenter[]; offboardMultiple: number }
     trains?: Readonly<Record<string, FleetTrainPolicy>>

@@ -29,7 +29,7 @@ import {
 import { GovernmentId1839 } from './ids.js'
 import { BankPoolId1839, IpoPoolId1839 } from './names.js'
 import { Redemption1839 } from './redemption.js'
-import { requireState1839 } from './state.js'
+import { requireState1839, type HydratedState1839 } from './state.js'
 import { StockRoundRules1839 } from './stockRound.js'
 import {
     EndSpaceId1839,
@@ -54,7 +54,7 @@ export const OwnershipPercent1839 = 60
 
 /**
  * Sales in any number to the pool, each share moving the price left unless it is redeemed; at
- * the next price to the left until the company has completed an operating round (§7.2).
+ * the next price to the left until the company has completed an operating turn (§7.2).
  */
 export const shareSaleTerms1839: StockRules['saleTerms'] = (state, companyId, shares) => {
     const company = getCompany(state, companyId)
@@ -70,12 +70,23 @@ export const shareSaleTerms1839: StockRules['saleTerms'] = (state, companyId, sh
             maximumShares: SharesPerCompany1839,
             movement: shares
         }),
-        price:
-            company.operated && requireState1839(state).settledCompanyIds.includes(companyId)
-                ? space.price
-                : Market1839.move(space.id, 'left', 1).price,
+        price: completedOperatingTurn(requireState1839(state), companyId)
+            ? space.price
+            : Market1839.move(space.id, 'left', 1).price,
         direction: 'left'
     }
+}
+
+/**
+ * Whether a company has completed an operating turn since it floated: in an earlier round, or
+ * already in this one (§7.2; the designer: after the company operates, not the whole round).
+ */
+function completedOperatingTurn(state: HydratedState1839, companyId: string): boolean {
+    return (
+        !!getCompany(state, companyId).operated &&
+        (state.settledCompanyIds.includes(companyId) ||
+            !!state.operatingSet?.completedCompanyIds.includes(companyId))
+    )
 }
 
 const FirstRoundReason = 'Shares cannot be sold in the first stock round.'

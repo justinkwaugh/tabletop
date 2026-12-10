@@ -43,8 +43,12 @@ function homeLocationIds(state: HydratedState1839, companyId: string): string[] 
 }
 
 /** One space of each kind in each city: an empty one, and each government station's (§8.3). */
-function distinctPositions(state: HydratedState1839, locationId: string): StationPosition[] {
-    const positions = hexPositions(state, locationId)
+function distinctPositions(
+    state: HydratedState1839,
+    locationId: string,
+    companyId: string
+): StationPosition[] {
+    const positions = hexPositions(state, locationId, companyId)
     const government = (position: StationPosition) =>
         state.stations.some(
             (station) =>
@@ -72,9 +76,17 @@ export function pendingHome(state: HydratedState1839): HomeChoice | undefined {
     const station = state.stations.find(
         (entry) => entry.companyId === companyId && entry.status === 'available'
     )
-    const positions = homeLocationIds(state, companyId).flatMap((locationId) =>
-        distinctPositions(state, locationId)
+    // A home printed on a city goes there; the others anywhere on their hexes.
+    const printed = state.stationReservations.find(
+        (reservation) => reservation.companyId === companyId
     )
+    const positions = printed
+        ? distinctPositions(state, printed.locationId, companyId).filter(
+              (position) => position.nodeId === printed.nodeId
+          )
+        : homeLocationIds(state, companyId).flatMap((locationId) =>
+              distinctPositions(state, locationId, companyId)
+          )
     return station && positions.length ? { companyId, stationId: station.id, positions } : undefined
 }
 

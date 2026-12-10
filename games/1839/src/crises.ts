@@ -8,6 +8,7 @@ import {
 import { assertExists } from '@tabletop/common'
 import { EliminationRules1839 } from './bankruptcy.js'
 import { Redemption1839 } from './redemption.js'
+import { requireState1839 } from './state.js'
 import { StockRules1839, shareSaleTerms1839 } from './stock.js'
 
 /** The treasury shares that pay for a train once nothing else is left to (§8.4.1). */
@@ -42,14 +43,19 @@ export const TrainFundingRules1839: TrainFundingRules = {
     elimination: EliminationRules1839
 }
 
-/** What a player owes the bank, for their company or themselves (§8.4). */
+/**
+ * What a player owes the bank, for their company or themselves (§8.4), never passing on the
+ * directorship of the company the debt is for, nor of the local whose home fee is being raised,
+ * though no company operates (§7.5; the designer).
+ */
 export const CashCrisisRules1839: CashCrisisRules = {
     market: StockRules1839.market,
     charters: StockRules1839.charters,
     presidencyCandidates: StockRules1839.presidencyCandidates,
     holdsMarketMove: StockRules1839.holdsMarketMove,
     saleTerms: shareSaleTerms1839,
-    protectsPresidency: (companyId, debt) => debt.companyId === companyId,
+    protectsPresidency: (companyId, debt, state) =>
+        debt.companyId === companyId || requireState1839(state).companyFee?.companyId === companyId,
     afterSale(state, details) {
         Redemption1839.recordSale(state, details)
         if (state.stockRound.completed) return

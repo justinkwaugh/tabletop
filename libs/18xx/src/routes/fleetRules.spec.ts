@@ -276,10 +276,14 @@ const fromOffboard = [
     ...toMatched
 ]
 const matchedStops: RevenueCenter[] = [{ locationId: '3', nodeId: 'offboard' }]
-function betweenOffboardsPosition(fleet: FleetRules, distance: TrainDistance) {
+function betweenOffboardsPosition(
+    fleet: FleetRules,
+    distance: TrainDistance,
+    faces: TileFace[] = betweenOffboards
+) {
     const { state, rules, first, second } = position(
         { fleet, minimumCitiesAndTowns: 2 },
-        betweenOffboards,
+        faces,
         [],
         distance
     )
@@ -315,6 +319,23 @@ it('makes a matched end worth its route’s best stop, or a multiple of the othe
         { revenue: 20 + 10 + 20 },
         { revenue: 30 + 60 }
     ])
+})
+
+it('makes a matched end worth only the stops its own train counts, shared ones given once', () => {
+    const fleet: FleetRules = {
+        sharedTrack: true,
+        payOnce: {},
+        matchedEnds: { stops: matchedStops, offboardMultiple: 2 },
+        trains: { '3': { repeats: ['offboard'] } }
+    }
+    // The far off-board is worth ƒ5, twice that ƒ10, below the home city's ƒ20.
+    const cheap = [uncounted(offboard([0], staged([['yellow', 5]]))), ...betweenOffboards.slice(1)]
+    const { evaluation, inland, beside } = betweenOffboardsPosition(fleet, two, cheap)
+    const result = evaluation.evaluate('A', [inland, beside]).result
+    // One train counts the home city and the town, and its matched end is worth ƒ20; the
+    // other's is worth only what it counts itself, twice the ƒ5 off-board.
+    expect(result?.revenue).toBe(20 + 10 + 20 + (5 + 10))
+    expect(result?.routes.map((route) => route.revenue)).toEqual([20 + 10 + 20, 5 + 10])
 })
 
 it('counts off-boards toward neither a train’s distance nor the least cities and towns', () => {

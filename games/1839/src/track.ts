@@ -41,11 +41,14 @@ function keepsStationSpaces(state: ConstructionState, request: TrackRequest): bo
             ? [station.companyId]
             : []
     )
-    const reserved = (state.hexReservations ?? []).filter(
-        ({ locationId, companyId }) =>
-            locationId === request.locationId && !placed.includes(companyId)
+    // A company holds one space for its home whether it is reserved by hex or printed on a city.
+    const reserved = new Set(
+        [...(state.hexReservations ?? []), ...state.stationReservations].flatMap(
+            ({ locationId, companyId }) =>
+                locationId === request.locationId && !placed.includes(companyId) ? [companyId] : []
+        )
     )
-    return placed.length + reserved.length <= spaces
+    return placed.length + reserved.size <= spaces
 }
 
 /** A tile keeps its hex's stops; Amsterdam's gray tiles join its two cities (§15.3.2). */

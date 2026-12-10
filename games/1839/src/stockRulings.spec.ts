@@ -3,6 +3,7 @@ import {
     DescendingSaleModel,
     certificatesOwnedBy,
     controllingOwner,
+    evaluateShareSale,
     finiteCashOwnedBy,
     type TrainOwner,
     sharesOwned
@@ -12,10 +13,12 @@ import { Random, botMove, playUntil } from '../test/bot.js'
 import { edit, kit, opened, type Table } from '../test/kit.js'
 import type { State1839 } from './state.js'
 import { isConcede, isConcedeOutOfTurn, type Concede, type ConcedeOutOfTurn } from './bankruptcy.js'
-import { isHomePair } from './cities.js'
+import { hexPositions, isHomePair } from './cities.js'
+import { pendingHome } from './homes.js'
 import { StationRules1839 } from './stations.js'
 import { PrivateCatalog1839, isLocal } from './companies.js'
 import { BeijnesId, BorsigId, CreditMobilierId, PincoffsId, StorkId, VoomberghId } from './ids.js'
+import { Map1839 } from './map.js'
 import { Names1839 } from './names.js'
 import { DescendingSaleRules1839 } from './opening.js'
 import {
@@ -26,7 +29,7 @@ import {
     fabriekRevenue
 } from './operating.js'
 import { Redemption1839 } from './redemption.js'
-import { shareSaleTerms1839 } from './stock.js'
+import { StockRules1839, shareSaleTerms1839 } from './stock.js'
 import { Market1839 } from './stockMarket.js'
 import { DiepenbrockTrain1839, PhaseIds1839, TrainDepot1839, type PhaseId1839 } from './trains.js'
 
@@ -166,7 +169,51 @@ describe('sold shares (§7.2, §7.4)', { timeout: 60_000 }, () => {
         expect(price(game, companyId)).toBe(Market1839.move(from.id, 'left', shares).price)
     })
 
-    it('is never offered to a company whose own purchase is being paid for (§8.4.1)', () => {
+    it('moves the price once, not again, when the treasury could pay only the lower price', () => {
+        const sellable = (table: Table) => {
+            const playerId = table.player
+            if (!playerId || !table.valid(playerId).includes('SellShares')) return undefined
+            return table.state.companies.find((company) => {
+                const sales = [{ companyId: company.id, shares: 1 }]
+                const sale = evaluateShareSale(
+                    table.state,
+                    { playerId, seller: player(playerId), sales },
+                    StockRules1839
+                )
+                if (!sale.details || !company.floated) return false
+                const director = controllingOwner(table.state, company.id)
+                return !!director && director.playerId !== playerId
+            })
+        }
+        const game = playUntil(4, 5, (table) => !!sellable(table))
+        const company = sellable(game)
+        assertExists(company, 'A share is for sale')
+        const companyId = company.id
+        const from = Market1839.companySpace(game.state.stockMarket, companyId)
+        const left = Market1839.move(from.id, 'left', 1)
+        edit(game, (state) => {
+            state.cash = state.cash.map((cash) =>
+                cash.owner.kind === 'company' && cash.owner.companyId === companyId
+                    ? { ...cash, amount: left.price }
+                    : cash
+            )
+        })
+        const sales = [{ companyId, shares: 1 }]
+        const sale = evaluateShareSale(
+            game.state,
+            { playerId: game.player, seller: player(game.player), sales },
+            StockRules1839
+        )
+        game.act('SellShares', {
+            seller: player(game.player),
+            sales,
+            expectedProceeds: sale.details?.proceeds
+        })
+        expect(Redemption1839.decision(game.hydrated)).toBeUndefined()
+        expect(price(game, companyId)).toBe(left.price)
+    })
+
+    it('is offered even to a company whose own purchase is being paid for (§8.4.1)', () => {
         const game = decision()
         const held = Redemption1839.decision(game.hydrated)
         assertExists(held, 'A sale awaits its director')
@@ -178,10 +225,10 @@ describe('sold shares (§7.2, §7.4)', { timeout: 60_000 }, () => {
             continuation: 'BuyingFirstTrain',
             resumePlayerIds: []
         }
-        expect(Redemption1839.decision(state)).toBeUndefined()
+        expect(Redemption1839.decision(state)).toEqual(held)
     })
 
-    it('sells at the next price to the left until the company completes an operating round', () => {
+    it('sells at the next price to the left until the company completes an operating turn', () => {
         const game = playUntil(4, 5, (table) =>
             table.state.companies.some(({ operated }) => operated)
         )
@@ -197,6 +244,68 @@ describe('sold shares (§7.2, §7.4)', { timeout: 60_000 }, () => {
         }
         expect(terms([])).toBe(Market1839.move(space.id, 'left', 1).price)
         expect(terms([company.id])).toBe(space.price)
+    })
+
+    it('sells at the price once the company’s own turn ends, before the round does', () => {
+        const game = playUntil(
+            4,
+            5,
+            (table) =>
+                !table.state.settledCompanyIds.length &&
+                !!table.state.operatingSet?.completedCompanyIds.length
+        )
+        const state = game.hydrated
+        const companyId = state.operatingSet?.completedCompanyIds[0]
+        assertExists(companyId, 'A company has completed its turn')
+        const result = shareSaleTerms1839(state, companyId, 1, player(game.player))
+        expect(typeof result === 'string' ? result : result.price).toBe(
+            Market1839.companySpace(state.stockMarket, companyId).price
+        )
+    })
+})
+
+describe('NCS’s printed home in Amsterdam (§12, the designer)', () => {
+    it('holds the city printed for it, leaving the other to everyone else', () => {
+        const state = opened(4, 7).hydrated
+        const amsterdam = Map1839.location('G10').preprintedTile
+        // The printed NCS city is the one whose track runs to the south-east edge.
+        const printed = amsterdam.nodes.find((node) =>
+            amsterdam.paths.some(
+                (path) =>
+                    path.endpoints.some((end) => end.kind === 'node' && end.nodeId === node.id) &&
+                    path.endpoints.some((end) => end.kind === 'edge' && end.edge === 5)
+            )
+        )
+        expect(state.stationReservations).toEqual([
+            { companyId: 'NCS', locationId: 'G10', nodeId: printed?.id }
+        ])
+        expect(state.hexReservations).not.toContainEqual({ companyId: 'NCS', locationId: 'G10' })
+        expect(hexPositions(state, 'G10', 'NCS').map(({ nodeId }) => nodeId)).toContain(printed?.id)
+        expect(hexPositions(state, 'G10', 'HIJSM').map(({ nodeId }) => nodeId)).not.toContain(
+            printed?.id
+        )
+        expect(hexPositions(state, 'G10', 'HIJSM')).toHaveLength(1)
+    })
+
+    it('offers NCS only that city for its first home', () => {
+        const game = opened(4, 7)
+        edit(game, (state) => {
+            state.companies = state.companies.map((company) =>
+                company.id === 'NCS' ? { ...company, started: true, floated: true } : company
+            )
+            state.operatingSet = {
+                number: 1,
+                roundNumber: 1,
+                roundCount: 1,
+                companyOrder: ['NCS'],
+                completedCompanyIds: [],
+                privateIncomePaid: true,
+                completed: false
+            }
+        })
+        expect(pendingHome(game.hydrated)?.positions).toEqual([
+            { locationId: 'G10', nodeId: 'city-1', slot: 0 }
+        ])
     })
 })
 

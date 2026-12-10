@@ -244,31 +244,89 @@ export function settleFleetRoutes(
     if (!groupings.length)
         return { reason: 'Freight trains must join end to end without closing a loop.' }
     const others = candidates.filter((entry) => !entry.policy.freight)
+    /** A stop's payment is the fleet's once, unless its train counts it whoever else does. */
+    const paymentKey = (owner: Candidate, visit: RouteVisit) =>
+        fleet.payOnce && !owner.policy.repeats?.includes(visit.node.kind)
+            ? fleetPaymentKey(fleet, visit)
+            : `${owner.index}:${fleetPaymentKey(fleet, visit)}`
+    /**
+     * The payments of runs whose matched ends are worth only the stops their own train counts
+     * (§16.2 of 1839, the designer): a stop runs share is given whichever way earns the most.
+     */
+    /** What a stop pays its run, valued among the stops the run's train counts. */
+    const stopPayment = (
+        owner: Candidate,
+        counted: Candidate['route']['stops'],
+        visit: RouteVisit
+    ): RoutePayment => ({
+        locationId: visit.locationId,
+        nodeId: visit.nodeId,
+        amount: routeStopValue(state, rules, companyId, counted, visit, owner.route.train)
+    })
+    type Paid = { visit: RouteVisit; payment: RoutePayment }
+    const matchedPayments = (visits: readonly (readonly RouteVisit[])[]): Paid[][] => {
+        const claims = new Map<string, number[]>()
+        others.forEach((entry, index) => {
+            for (const visit of visits[index]) {
+                const key = paymentKey(entry, visit)
+                claims.set(key, [...(claims.get(key) ?? []), index])
+            }
+        })
+        const contested = [...claims].filter(([, claimants]) => claimants.length > 1)
+        const owners = new Map<string, number>()
+        let most: { payments: Paid[][]; revenue: number } | undefined
+        const settle = () =>
+            others.map((entry, index) => {
+                const owns = (visit: RouteVisit) =>
+                    (owners.get(paymentKey(entry, visit)) ?? index) === index
+                const counted = entry.route.stops.filter(owns)
+                return visits[index]
+                    .filter(owns)
+                    .map((visit) => ({ visit, payment: stopPayment(entry, counted, visit) }))
+            })
+        const assign = (position: number) => {
+            if (position < contested.length) {
+                const [key, claimants] = contested[position]
+                for (const claimant of claimants) {
+                    owners.set(key, claimant)
+                    assign(position + 1)
+                }
+                return
+            }
+            const payments = settle()
+            const revenue = payments.flat().reduce((sum, { payment }) => sum + payment.amount, 0)
+            if (!most || revenue > most.revenue) most = { payments, revenue }
+        }
+        assign(0)
+        assertExists(most, 'A fleet has a way to count its stops')
+        return most.payments
+    }
     const choices = others.map(paidChoices)
     let best: { routes: RouteResult[]; revenue: number } | undefined
     const pay = (visits: RouteVisit[][], chains: Chain[]) => {
         const payments = candidates.map((): RoutePayment[] => [])
         const bonuses = candidates.map((): RouteBonus[] => [])
         const paid = new Map<string, { index: number; payment: RoutePayment }>()
+        const record = (owner: Candidate, visit: RouteVisit, payment: RoutePayment) => {
+            paid.set(paymentKey(owner, visit), { index: owner.index, payment })
+            payments[owner.index].push(payment)
+        }
         const stop = (owner: Candidate, visit: RouteVisit) => {
-            const { stops, train } = owner.route
-            const amount = routeStopValue(state, rules, companyId, stops, visit, train)
-            const payment = { locationId: visit.locationId, nodeId: visit.nodeId, amount }
-            const key =
-                fleet.payOnce && !owner.policy.repeats?.includes(visit.node.kind)
-                    ? fleetPaymentKey(fleet, visit)
-                    : `${owner.index}:${fleetPaymentKey(fleet, visit)}`
-            const previous = paid.get(key)
-            if (previous && previous.payment.amount >= amount) return
+            const payment = stopPayment(owner, owner.route.stops, visit)
+            const previous = paid.get(paymentKey(owner, visit))
+            if (previous && previous.payment.amount >= payment.amount) return
             if (previous)
                 payments[previous.index].splice(
                     payments[previous.index].indexOf(previous.payment),
                     1
                 )
-            paid.set(key, { index: owner.index, payment })
-            payments[owner.index].push(payment)
+            record(owner, visit, payment)
         }
-        others.forEach((entry, index) => visits[index].forEach((visit) => stop(entry, visit)))
+        if (fleet.matchedEnds)
+            matchedPayments(visits).forEach((owned, index) =>
+                owned.forEach(({ visit, payment }) => record(others[index], visit, payment))
+            )
+        else others.forEach((entry, index) => visits[index].forEach((visit) => stop(entry, visit)))
         const distances = new Map<string, { index: number; bonus: RouteBonus }>()
         for (const group of chains) {
             const policy: FreightChainPolicy | undefined = fleet.freightChains

@@ -345,7 +345,10 @@ describe('the 1839 map', () => {
         expect(NrsSecondHomes1839.map((id) => Map1839.placeName(id))).toEqual(['Arnhem', 'Venlo'])
         for (const id of [...Object.values(Homes1839).flat(), ...NrsSecondHomes1839])
             expect(Map1839.location(id).preprintedTile.nodes[0].kind).toBe('city')
-        expect(Map1839.stationReservations()).toEqual([])
+        // Only NCS's Amsterdam city is printed for it; every other home is reserved by hex.
+        expect(Map1839.stationReservations()).toEqual([
+            { companyId: 'NCS', locationId: 'G10', nodeId: 'city-1' }
+        ])
     })
 
     it('points each printed stub at the hex it must connect', () => {

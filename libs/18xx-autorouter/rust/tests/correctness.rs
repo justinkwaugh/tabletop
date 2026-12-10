@@ -1731,31 +1731,19 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
         }
         alternatives.push(choices);
     }
-    fn product(p: &Value, lists: &[Vec<Vec<OraclePayment>>], paid: &mut Vec<OraclePayment>) -> i64 {
+    fn product(
+        p: &Value,
+        chosen: &[OracleRoute],
+        lists: &[Vec<Vec<OraclePayment>>],
+        paid: &mut Vec<OraclePayment>,
+    ) -> i64 {
         if lists.is_empty() {
-            let mut values = std::collections::HashMap::new();
-            for &(stop, train, amount) in paid.iter() {
-                let group = p["fleet"]["payment_groups"][stop].as_u64().unwrap();
-                let repeated = flag(&p["trains"][train]["fleet"]["repeats"], stop);
-                let key = (
-                    group,
-                    if p["fleet"]["pay_once"] == true && !repeated {
-                        0
-                    } else {
-                        train + 1
-                    },
-                );
-                values
-                    .entry(key)
-                    .and_modify(|value: &mut i64| *value = (*value).max(amount))
-                    .or_insert(amount);
-            }
-            return values.values().sum();
+            return oracle_settle(p, chosen, paid);
         }
         let mut best = 0;
         for choice in &lists[0] {
             paid.extend(choice);
-            best = best.max(product(p, &lists[1..], paid));
+            best = best.max(product(p, chosen, &lists[1..], paid));
             paid.truncate(paid.len() - choice.len());
         }
         best
@@ -1767,7 +1755,73 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
             (stop, train, amount)
         })
         .collect();
-    product(p, &alternatives, &mut paid)
+    product(p, chosen, &alternatives, &mut paid)
+}
+
+/// What the payments make, each stop paid once among the trains that share it unless repeated:
+/// every way of giving a shared stop to one of them is tried, since a matched end is worth only
+/// the stops its own train counts.
+fn oracle_settle(p: &Value, chosen: &[OracleRoute], paid: &[OraclePayment]) -> i64 {
+    let key = |stop: usize, train: usize| {
+        let group = p["fleet"]["payment_groups"][stop].as_u64().unwrap();
+        let repeated = flag(&p["trains"][train]["fleet"]["repeats"], stop);
+        let once = p["fleet"]["pay_once"] == true && !repeated;
+        (group, if once { 0 } else { train + 1 })
+    };
+    let mut claims: Vec<((u64, usize), Vec<usize>)> = vec![];
+    for &(stop, train, _) in paid {
+        let at = key(stop, train);
+        match claims.iter_mut().find(|(claimed, _)| *claimed == at) {
+            Some((_, trains)) if !trains.contains(&train) => trains.push(train),
+            Some(_) => {}
+            None => claims.push((at, vec![train])),
+        }
+    }
+    claims.retain(|(_, trains)| trains.len() > 1);
+    let matched = &p["fleet"]["matched_ends"]["stops"];
+    let mut owners = vec![0; claims.len()];
+    let mut best = 0;
+    loop {
+        let lost = |stop: usize, train: usize| {
+            let at = key(stop, train);
+            claims
+                .iter()
+                .zip(&owners)
+                .any(|((claimed, trains), &owner)| *claimed == at && trains[owner] != train)
+        };
+        let mut values = std::collections::HashMap::new();
+        for &(stop, train, amount) in paid {
+            if lost(stop, train) {
+                continue;
+            }
+            let amount = match chosen.iter().find(|route| route.train == train) {
+                Some(route) if flag(matched, stop) => {
+                    let counted: Vec<usize> = route
+                        .called
+                        .iter()
+                        .copied()
+                        .filter(|&other| {
+                            !lost(other, train)
+                                || !paid.iter().any(|&(at, by, _)| at == other && by == train)
+                        })
+                        .collect();
+                    oracle_value(p, train, &counted, stop)
+                }
+                _ => amount,
+            };
+            values
+                .entry(key(stop, train))
+                .and_modify(|value: &mut i64| *value = (*value).max(amount))
+                .or_insert(amount);
+        }
+        best = best.max(values.values().sum());
+        // The next way of giving each shared stop to one of its trains.
+        let Some(next) = (0..owners.len()).find(|&i| owners[i] + 1 < claims[i].1.len()) else {
+            return best;
+        };
+        owners[next] += 1;
+        owners[..next].fill(0);
+    }
 }
 
 fn fleet_value(result: &Value) -> (i64, i64) {
@@ -2871,6 +2925,7 @@ fn counted_fleet(
         }
     }
     p["fleet"]["matched_ends"] = json!({ "stops": matched, "offboard_multiple": 1 + random() % 3 });
+    let once = p["fleet"]["pay_once"] == true && matched.contains(&true);
     for train in p["trains"].as_array_mut().unwrap() {
         let by_towns = random().is_multiple_of(3);
         train["visit_costs"] = json!(
@@ -2908,10 +2963,18 @@ fn counted_fleet(
                 .map(|&kind| repeating == 2 || repeating == 1 && kind == 2)
                 .collect::<Vec<_>>()
         );
-        if random().is_multiple_of(5) && repeating < 2 {
+        if random().is_multiple_of(5) && repeating < 2 && !once {
             train["fleet"]["limited"] =
                 json!(kinds.iter().map(|&kind| kind != 2).collect::<Vec<_>>());
             train["fleet"]["paying_limit"] = json!(1 + random() % 2);
+        }
+        // Paying a stop once among its trains, each repeats the matched ends, as 1839's do.
+        if once {
+            for (stop, &end) in matched.iter().enumerate() {
+                if end {
+                    train["fleet"]["repeats"][stop] = json!(true);
+                }
+            }
         }
     }
     (p, edges)
@@ -2963,7 +3026,7 @@ fn counted_stops_matched_ends_and_offboard_limits_match_an_independent_oracle() 
 }
 
 #[test]
-fn repeats_and_matched_ends_that_chains_or_paying_limits_would_count_are_refused() {
+fn repeats_and_matched_ends_that_chains_paying_limits_or_shared_ends_would_count_are_refused() {
     let base = fleet_graph(3, &[(0, 1), (1, 2)], &[3]);
     let refused = |p: &Value| {
         let result: Value =
@@ -2987,7 +3050,17 @@ fn repeats_and_matched_ends_that_chains_or_paying_limits_would_count_are_refused
     p["stops"][0]["city"] = json!(false);
     assert!(refused(&p));
     p["trains"][0]["revenues"][0] = json!(0);
+    // Paying stops once, a train's matched ends must be its own, its paying unlimited.
+    assert!(refused(&p));
+    p["fleet"]["pay_once"] = json!(false);
     assert!(!refused(&p));
+    p["fleet"]["pay_once"] = json!(true);
+    p["trains"][0]["fleet"]["repeats"] = json!([true, false, false]);
+    assert!(!refused(&p));
+    p["trains"][0]["fleet"]["limited"] = json!([false, true, true]);
+    p["trains"][0]["fleet"]["paying_limit"] = json!(1);
+    assert!(refused(&p));
+    p["trains"][0]["fleet"]["paying_limit"] = json!(null);
     p["trains"][0]["fleet"]["freight"] = json!("optional");
     assert!(refused(&p));
 }

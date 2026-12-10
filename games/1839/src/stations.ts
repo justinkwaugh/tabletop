@@ -152,11 +152,14 @@ export function swappableStations(state: HydratedState1839, companyId: string): 
     })
 }
 
-/** A swap may not leave all the company's stations in one hex (§8.3.2.3). */
+/**
+ * A swap may not leave all the company's stations in one hex (§8.3.2.3), so a company with one
+ * station on the map never swaps (the designer: it must keep a station to run from).
+ */
 function leavesOneHex(state: HydratedState1839, own: PlacedStation, other: PlacedStation): boolean {
     const others = placedStations(state, own.companyId).filter(({ id }) => id !== own.id)
     return (
-        others.length > 0 &&
+        others.length === 0 ||
         others.every(({ position }) => position.locationId === other.position.locationId)
     )
 }
@@ -259,7 +262,7 @@ export function kabinetPositions(state: HydratedState1839, stationId: string): S
     )
     return Map1839.definition.locations.flatMap(({ id: locationId }) => {
         if (!hasUnreservedSpace(state, locationId, companyId)) return []
-        return hexPositions(state, locationId).filter(
+        return hexPositions(state, locationId, companyId).filter(
             (position) =>
                 !sameStationPosition(position, station.position) &&
                 !hasTurnMark(state, refusedMark(stationId, locationId)) &&

@@ -27,7 +27,7 @@ G10): a letter per row and a number per half column, as in 1848's research engin
 | Station swaps with another company by agreement                                                                                                                                  | §8.3.2.3     | Title action and consent state                                                  |
 | Red barriers close hex sides until light red                                                                                                                                     | §12, §15.3.1 | Border kind `barrier`; tile-set variant `open` omits it                         |
 | Off-boards use none of a train's distance; every route calls at two cities or towns; stops are counted once by a company's trains, off-boards and R trains excepted              | §8.3.3, §16  | `uncounted` off-boards, `minimumCitiesAndTowns`, fleet `payOnce` with `repeats` |
-| Ruhrgebied pays the larger of the route's best stop and twice the other off-board                                                                                                | §12, §16.2   | Fleet `matchedEnds`                                                             |
+| Ruhrgebied pays the larger of the best stop its train counts and twice the other off-board                                                                                       | §12, §16.2   | Fleet `matchedEnds`                                                             |
 | P trains call at one off-board; R trains run once before they rust; 2× trains are two in one certificate; L and M trains                                                         | §16.3        | `offboardLimit`; rust timing; `trainsPerCertificate`; `limitReason`             |
 | Yellow and brown privates become 40% of a new local at ƒ25                                                                                                                       | §14.2.3      | Title decision after the buying company's turn                                  |
 | Kabinet-Rochussen moves a station; Diepenbrock gives its owner a train to assign; Crédit Mobilier pays ƒ800 and becomes a ƒ100 charge; the Koninklijke Fabriek grows ƒ20 a round | §14.2.3      | Title actions and state                                                         |
@@ -46,16 +46,42 @@ G10): a letter per row and a number per half column, as in 1848's research engin
 - **Number cards (§7.1).** Passing takes the lowest free card; acting gives it back and the later
   cards close up. The order of the cards is the next round's order.
 - **Sales (§7.2).** Not in the first stock round; any number to the pool. A company that has not
-  completed an operating round since it floated sells one space to the left. Each share not
+  completed an operating turn since it floated sells one space to the left (the designer: its own
+  turn, not the whole round). Each share not
   redeemed moves the price left once. Company by company, in the order sold, the director after the
   sale may redeem all that company's shares just sold, at the current price, if the treasury can
-  pay; it is not their action. A company whose own train or fee is being paid for never redeems.
+  pay; it is not their action. A company may redeem its own shares sold to pay for its train (the
+  designer: nothing prevents it short of a bankruptcy).
 - **Buying (§7.3).** One certificate a turn, at the price, up to 60%. Treasury shares only when the
   IPO holds none. A company sold this round cannot be bought.
 - **Floating (§7.5)** as no more than 40% is in the IPO, at once, with ten times the current price.
 - **Operating order (§8.2)**: majors then locals, dearest first, the first to arrive first.
 - **Dividends (§8.3.4).** Half: the treasury takes half rounded down to ƒ10 and each share a
   twentieth rounded up. Pool and treasury shares pay the treasury; IPO shares nothing.
+- **Price moves (§13.2, designer's wording 2026-12-10)**: "if ten times the dividend paid per share"
+  reaches the price it moves right, twice at double; otherwise left, twice without a train. Shares
+  in the IPO make no difference, and a half dividend's treasury half does not count.
+- **Confirmed by the designer (2026-12-10)** as built: Kabinet-Rochussen pays ƒ30; Rijssen is F19;
+  one printed value on B17, F13 and the LOO tiles is each stop's; Breda's city is worth nothing
+  until a tile is laid; the auction floor (prices stop at ƒ0, one private cut twice in a turn, a ƒ0
+  private bought first); Roosendaal's ƒ80 replaces a second lay's ƒ20 and the company may still lay
+  another tile; the Koninklijke Fabriek counts the director of a parred, unfloated company; purple is
+  one rank, so only the first purple train bought lets companies nationalize; obsolete R trains
+  waiting for their run may be sold to another company.
+- **Home fees (§7.5, the designer 2026-12-10)**: raising a local's home fee, even in a stock round,
+  the director may not sell so as to pass on that local's directorship, as for the operating company
+  (§8.4.1). The designer is rewording the rule.
+- **Swaps (§8.3.2.3, the designer 2026-12-10)**: no swap may leave all the company's stations on
+  the map in one hex, so a company with one station there cannot swap it; it must keep a station to
+  run from. Another company can still be left with one, by a swap and a government station.
+- **NCS in Amsterdam (§12, the designer 2026-12-10)** holds the printed city at the lower right,
+  with track to the edge (a printed map reservation, so a city `stationReservations` entry that
+  follows its city through upgrades and keeps a space on a gray tile); another company tokening
+  Amsterdam takes the other city. Games begun before this keep the hex reservation.
+- **Ruhrgebied (§16.2, the designer 2026-12-10)** is worth the best stop its own train counts: a
+  stop another train counts is worth nothing to it, R trains excepted. Runs that share a stop give
+  it to whichever train earns the most (`FleetRules.matchedEnds`; the solver lists a route once for
+  each shared stop its Ruhrgebied may be worth).
 - **Track (§8.3.1)**: a lay or upgrade free, a second for ƒ20, one upgrade at most. A tile need only
   touch the network. The big cities cost ƒ80 an upgrade, which their tiles below gray print
   (`upgradeCost`). An upgrade to fewer city circles keeps every company station and reserved
@@ -146,40 +172,9 @@ Surveyed in the variation and trait catalogs (`/workspace/research/18xx-2026-09-
 
 Each is built as stated until answered.
 
-1. **Dividend and price (§13.2).** Is the "total dividend paid" the sum the bank pays on every share
-   not in the IPO (built, pool and treasury shares included), or the full ten-share amount? Half
-   dividends: item 17.
-2. **Kabinet-Rochussen** shows ƒ30 in the rules and "ƒ30 / ƒ0" on the auction sheet. Built: ƒ30.
-3. **Auction floor.** Prices stop at ƒ0, though §6 says "zero or below". May one private be cut twice
-   in a turn (built: yes)? Must a private at ƒ0 be bought before anything else (built: yes)?
-4. **Roosendaal's ƒ80 "total"**: does it replace the ƒ20 of a second lay (built: yes)? May the
-   company also lay another tile that round as usual (built: yes)?
-5. **Obsolete R trains** waiting for their one run: may they be sold to another company (built: yes)?
-6. **Sale price (§7.2).** "Completed an Operating Round": the whole round must have ended (built), or
-   only the company's own turn?
-7. **Redeeming shares sold for the company's own train (§7.4, §8.4.1)**: may a company redeem its
-   own shares while its director sells them for its train (built: no)?
-8. **The purple ranks (§14.3.4.1, §17.12)**: "rank" is never defined. Setup's stacks (§4) read as
-   one rank per type, bankruptcy's "currently available rank" (§9) as one per colour; they differ only
-   at purple, where majors' M and locals' 2×L2+ trains are both purple. Built: one rank, so only the
-   first purple train bought lets companies nationalize.
-9. **Koninklijke Fabriek**: is the director of a parred but unfloated company a "director of a
-   public company" (built: yes)?
-10. **Rijssen & Almelo** is F18 in the rules and F19 on the map. Built: F19.
-11. **Single printed values** on B17, F13 and the LOO tiles: both stops are worth it (built). Breda's
-    printed south-east track: its city is worth nothing until laid (built).
-12. **Bankrupt players' forced sales (§9)**: the order is market order, dearest first (built). A
-    player conceding in the first stock round still sells their shares (built).
-13. **Home fees (§7.5)**: raising them in a stock round, may the director lose that company (built:
-    yes)?
-14. **Ruhrgebied's "largest revenue value on the route"** includes a stop another of the company's
-    trains already counted (built).
-15. **Kabinet within a hex**: may a station move to another city of its own hex (built: yes)?
-16. **A swap by a company with one station**: the rule against two stations in a hex is waived when
-    it has no other (built).
-17. **Half dividends (§8.3.4)**: the bank pays the treasury half the revenue rounded down to ƒ10 and
-    each share a twentieth of it rounded up, separately, so the total can exceed the revenue (ƒ145:
-    ƒ70 + ƒ80). Intended (built: as written)? And does the treasury half count toward the price move
-    (built: no)? Before blue every paying company pays a half dividend, so this decides most moves. A
-    company at ƒ67 earning ƒ100 pays its shares ƒ50 and falls; counting the treasury's ƒ50 too, it
-    rises.
+1. **Bankrupt players' forced sales (§9)**: the order is market order, dearest first (built). A
+   player conceding in the first stock round still sells their shares (built).
+2. **Kabinet within a hex**: may a station move to another city of its own hex (built: yes)?
+3. **Half dividends (§8.3.4)**: the bank pays the treasury half the revenue rounded down to ƒ10 and
+   each share a twentieth of it rounded up, separately, so the total can exceed the revenue (ƒ145:
+   ƒ70 + ƒ80). Intended (built: as written)?

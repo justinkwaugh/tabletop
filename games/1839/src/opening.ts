@@ -37,7 +37,7 @@ import {
     StorkId,
     VoomberghId
 } from './ids.js'
-import { Homes1839 } from './map.js'
+import { Homes1839, Map1839 } from './map.js'
 import { BankPoolId1839, IpoPoolId1839 } from './names.js'
 import { requireState1839, type HydratedState1839, type State1839 } from './state.js'
 import { TileSet1839 } from './tiles.js'
@@ -183,9 +183,13 @@ export function createOpening1839({
         stations: PublicCompanies1839.flatMap(({ id, stations }) =>
             createCompanyStations(id, stations)
         ),
-        stationReservations: [],
+        stationReservations: Map1839.stationReservations(),
         hexReservations: Object.entries(Homes1839).flatMap(([companyId, locationIds]) =>
-            locationIds.map((locationId) => ({ companyId, locationId }))
+            locationIds.flatMap((locationId) =>
+                Map1839.reservedLocationIds(companyId).includes(locationId)
+                    ? []
+                    : [{ companyId, locationId }]
+            )
         ),
         tileInventory: TileSet1839.createInventory(),
         trainInventory: TrainDepot1839.createInventory(

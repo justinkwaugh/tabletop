@@ -7,8 +7,9 @@ import { requireState1839, type HydratedState1839 } from './state.js'
 import { Market1839 } from './stockMarket.js'
 
 /**
- * Directors redeem shares just sold before the price moves, and pool shares on their turn (§7.4).
- * A company raising money for its own purchase does not buy back what it sells (§8.4.1).
+ * Directors redeem shares just sold before the price moves, and pool shares on their turn (§7.4),
+ * even a company's own shares sold to pay for its train or fee (§8.4.1; the designer: nothing
+ * prevents it short of a bankruptcy).
  */
 export const Redemption1839 = new SoldShareRedemption<HydratedState1839>({
     market: Market1839,
@@ -17,12 +18,6 @@ export const Redemption1839 = new SoldShareRedemption<HydratedState1839>({
     roundRules: StockRoundRules1839,
     companyOrder: companyOrder1839,
     requireState: requireState1839,
-    raisesMoney(stateObject, companyId) {
-        const state = requireState1839(stateObject)
-        return [state.trainFunding?.purchase.companyId, state.companyFee?.companyId].includes(
-            companyId
-        )
-    },
     mayRedeem: (state, companyId) => {
         const company = getCompany(state, companyId)
         return isPublicCompany(companyId) && !!company.floated && !company.closed

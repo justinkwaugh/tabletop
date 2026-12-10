@@ -145,6 +145,13 @@ pub(super) fn validate(problem: &Problem) -> Result<(), String> {
             || matched.is_some_and(|matched| {
                 fleet.freight.is_some()
                     || (0..n).any(|stop| matched.at(stop) && train.revenues[stop] != 0)
+                    // Who counts a stop runs share sets what a matched end is worth, which the
+                    // search weighs by the route's variants: their ends must be the train's own.
+                    || policy.pay_once
+                        && (0..n).any(|stop| matched.at(stop))
+                        && (fleet.paying_limit.is_some()
+                            || train.subsidizes()
+                            || (0..n).any(|stop| matched.at(stop) && !fleet.repeats(stop)))
             })
             || train.scores_payments()
             || train.first_bonus.iter().any(|&amount| amount != 0)
@@ -987,6 +994,10 @@ impl<'a> Fleet<'a> {
             }
             let mut offers = vec![];
             let mut add = 0;
+            // Where the route's matched ends would be worth more for a stop another run may
+            // take, the payment that stop makes the route worth if it is the route's: one
+            // variant of the route each (below).
+            let mut anchors: Vec<(usize, i32)> = vec![];
             if fleet.freight.is_none() {
                 let mut pay = vec![];
                 let mut repeated = vec![];
@@ -994,7 +1005,30 @@ impl<'a> Fleet<'a> {
                     .matched_ends
                     .as_ref()
                     .filter(|matched| matched.count(&called) > 0)
-                    .map(|matched| (matched, matched.value(&problem.stops, train, &called)));
+                    .map(|matched| {
+                        // A matched end is worth only the stops its own train counts: those no
+                        // other run can take from it, and those it is given.
+                        let shared = |stop: usize| {
+                            shares_payments
+                                && fleet.paying[stop]
+                                && !fleet.repeats(stop)
+                                && !matched.at(stop)
+                        };
+                        let kept: Vec<usize> =
+                            called.iter().copied().filter(|&stop| !shared(stop)).collect();
+                        let base = matched.value(&problem.stops, train, &kept);
+                        let ends = matched.count(&called);
+                        for &stop in called.iter().filter(|&&stop| shared(stop)) {
+                            let value = matched.value(&problem.stops, train, &[stop]);
+                            if value > base {
+                                anchors.push((
+                                    policy.payment_groups[stop],
+                                    train.revenues[stop] + ends * (value - base),
+                                ));
+                            }
+                        }
+                        (matched, base)
+                    });
                 for &stop in &called {
                     if !fleet.paying[stop] {
                         continue;
@@ -1047,16 +1081,40 @@ impl<'a> Fleet<'a> {
                 members: vec![(profile, source_id)],
             };
             debug_assert!(!additive(problem) || route.add == candidate.revenue);
-            debug_assert!(!subadditive(problem) || route.weight() == candidate.revenue);
+            debug_assert!(
+                !subadditive(problem)
+                    || route.weight()
+                        + anchors
+                            .iter()
+                            .map(|&(item, value)| value - amount(&route.cover, item))
+                            .fold(0, i32::max)
+                        == candidate.revenue
+            );
+            debug_assert!(anchors.is_empty() || levels.is_none());
             let Some(levels) = levels else {
                 if route.subsidy < subsidy_floor {
                     continue;
                 }
-                if route.bytes() > left {
-                    return (routes, ways, true);
+                // The route once for each stop its matched ends may be worth, given it.
+                let variants: Vec<Choice> = if anchors.is_empty() {
+                    vec![route]
+                } else {
+                    anchors
+                        .iter()
+                        .map(|&(item, value)| {
+                            let mut variant = route.clone();
+                            raise(&mut variant.cover, item, value);
+                            variant
+                        })
+                        .collect()
+                };
+                for variant in variants {
+                    if variant.bytes() > left {
+                        return (routes, ways, true);
+                    }
+                    left -= variant.bytes();
+                    routes.push(variant);
                 }
-                left -= route.bytes();
-                routes.push(route);
                 continue;
             };
             // Each way of calling at the passable stops is a way of the one choice, on the same

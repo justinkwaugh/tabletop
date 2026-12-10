@@ -116,7 +116,9 @@ const locations = createLetterNumberLocationFactory({
     numberOffset: 0,
     fixedColors: ['gray', 'black', 'blue', 'red'],
     names: Names,
-    homes: {},
+    // Amsterdam is printed with track to each city, so NCS's printed one cannot change (the
+    // designer, 2026-12-10); every other home is reserved by hex (§7.5).
+    homes: { G10: { companyId: 'NCS', nodeId: 'city-1' } },
     markers: {
         [VanDerGaagId1839]: [
             {

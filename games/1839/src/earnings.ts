@@ -30,24 +30,13 @@ export function observeRun(state: HydratedState1839): void {
 /** Money goes to the treasury in tens (§8.3.4). */
 const RetainedStep = 10
 
-/** The dividend the bank pays in all, for every share but the IPO's (§13.2). */
-function dividendPaid(
-    state: Parameters<EarningsRules['entitlements']>[0],
-    companyId: string,
-    perShare: number
-): number {
-    return (
-        perShare *
-        EarningsRules1839.entitlements(state, companyId).reduce(
-            (sum, { shares }) => sum + shares,
-            0
-        )
-    )
-}
+/** The price moves on ten times the dividend a share, wherever the shares are (§13.2, the designer). */
+const PriceDividendMultiple = 10
 
 /**
- * Half or nothing before blue, all or nothing from then on (§8.3.4). The price rises for a
- * dividend of the price, twice for double, and otherwise falls, twice without a train (§13.2).
+ * Half or nothing before blue, all or nothing from then on (§8.3.4). The price rises when ten
+ * times the dividend a share reaches it, twice at double, and otherwise falls, twice without a
+ * train (§13.2).
  */
 export const EarningsRules1839: EarningsRules = {
     choices: (state) => [phaseAtLeast(state, 'blue') ? 'pay' : 'half-pay', 'withhold'],
@@ -73,8 +62,7 @@ export const EarningsRules1839: EarningsRules = {
     marketEffect(state, companyId, { choice, baseDividendPerShare }) {
         if (!getCompany(state, companyId).floated) return { bonusPerShare: 0 }
         const { price } = Market1839.companySpace(state.stockMarket, companyId)
-        const paid =
-            choice === 'withhold' ? 0 : dividendPaid(state, companyId, baseDividendPerShare)
+        const paid = choice === 'withhold' ? 0 : PriceDividendMultiple * baseDividendPerShare
         const rises = paid >= 2 * price ? 2 : paid >= price ? 1 : 0
         const falls = hasTurnMark(requireState1839(state), HadTrainMark) ? 1 : 2
         return {

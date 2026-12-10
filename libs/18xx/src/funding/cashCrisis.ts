@@ -65,9 +65,10 @@ export interface CashCrisisRules extends Pick<
     ): ShareSaleTerms | string
     /**
      * Whether a sale may not pass the presidency of the company sold; every presidency unless
-     * given, as 1849 keeps only that of the company whose debt it is (§10.7).
+     * given, as 1849 keeps only that of the company whose debt it is (§10.7), and 1839 also that
+     * of a local whose home fee the debt is.
      */
-    protectsPresidency?(companyId: string, debt: Debt): boolean
+    protectsPresidency?(companyId: string, debt: Debt, state: CashCrisisState): boolean
     /**
      * How a player who cannot pay leaves the game; the family forgives their debt. A title whose
      * every debt is a company's, settled by insolvency, has none.
@@ -179,7 +180,7 @@ export function evaluateCrisisSale(
     const result = evaluateShareDisposal(state, seller, [sale], rules)
     if (!result.details) return result
     const [settlement] = result.details.sales
-    if (settlement.presidency && (rules.protectsPresidency?.(sale.companyId, debt) ?? true))
+    if (settlement.presidency && (rules.protectsPresidency?.(sale.companyId, debt, state) ?? true))
         return { reason: 'This sale would pass on a presidency.' }
     if ((sale.shares - 1) * settlement.price >= debt.amount)
         return { reason: 'Sell only as many shares as the debt needs.' }
