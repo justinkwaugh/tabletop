@@ -41,7 +41,7 @@
 
     // Every face of the pack in use, fetched up front; again when the pack is switched.
     function prefetchFaces() {
-        prefetchCardArt(session.cardStyle.classicDeck)
+        prefetchCardArt(session.cardStyle.deck)
     }
 
     // The room the table is fitted into; a phone table takes its shape.

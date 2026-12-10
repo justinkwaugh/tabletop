@@ -1,15 +1,18 @@
 <script lang="ts">
     import { Deck } from '@tabletop/koenigrufen'
     import Card from '$lib/components/Card.svelte'
+    import { CardDeck } from '$lib/utils/cardStyle.js'
     import '../../app.css'
 
     // Every card in every card style, for checking the art.
     const styles = [
-        { name: 'Tarot Nouveau', style: { uniformPips: false, classicDeck: false } },
-        { name: 'Tarot Nouveau, red 10–7', style: { uniformPips: true, classicDeck: false } },
-        { name: 'Industrie und Glück', style: { uniformPips: false, classicDeck: true } },
-        { name: 'Industrie und Glück, red 10–7', style: { uniformPips: true, classicDeck: true } }
-    ]
+        { name: 'Tarot Nouveau', deck: CardDeck.TarotNouveau },
+        { name: 'Industrie und Glück', deck: CardDeck.IndustrieUndGlueck },
+        { name: 'Minimal', deck: CardDeck.Minimal }
+    ].flatMap(({ name, deck }) => [
+        { name, style: { uniformPips: false, deck } },
+        { name: `${name}, red 10–7`, style: { uniformPips: true, deck } }
+    ])
 </script>
 
 <svelte:head><title>Königrufen cards</title></svelte:head>

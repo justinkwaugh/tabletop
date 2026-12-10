@@ -2,11 +2,11 @@ import { ActionSource, CALL_GAME_ACTION_TYPE, GameCallKind } from '@tabletop/com
 import { ActionType, Bonus, Contract, FourthKing, Side, Suit } from '@tabletop/koenigrufen'
 import { describe, expect, it } from 'vitest'
 import { biddingSince, describeAction, describeStep } from './actionDescription.js'
-import { StandardStyle } from './cardStyle.js'
+import { CardDeck, StandardStyle } from './cardStyle.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase() }
 const base = { id: 'a', gameId: 'g', source: ActionSource.User, playerId: 'p1' }
-const uniform = { uniformPips: true, classicDeck: false }
+const uniform = { uniformPips: true, deck: CardDeck.TarotNouveau }
 
 describe('history descriptions', () => {
     it('describes bids and king calls from the Action alone', () => {

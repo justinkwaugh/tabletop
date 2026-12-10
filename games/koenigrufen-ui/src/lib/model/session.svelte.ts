@@ -40,7 +40,7 @@ import { TalonAnimator } from '$lib/animators/talonAnimator.js'
 import { talonViewOf, type TalonView } from '$lib/utils/talonView.js'
 import { TrickAnimator } from '$lib/animators/trickAnimator.js'
 import { shownTrickOf, type ShownTrick } from '$lib/utils/trickMotion.js'
-import type { CardStyle } from '$lib/utils/cardStyle.js'
+import { chosenDeck, deckChoices, type CardDeck, type CardStyle } from '$lib/utils/cardStyle.js'
 import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import type { TableRules } from '$lib/utils/contractText.js'
@@ -85,11 +85,15 @@ export class KoenigrufenGameSession extends GameSession<
 
     readonly cardStyle: CardStyle = $derived({
         uniformPips: this.preferences.values.uniformPips,
-        classicDeck: this.preferences.values.classicDeck
+        deck: chosenDeck(this.preferences.values)
     })
 
     // Each block of the hand runs from high to low, left to right, in place of low to high.
     readonly handHighToLow: boolean = $derived(this.preferences.values.handHighToLow)
+    // "To play cards: one click": a click plays a card at once, in place of picking it first.
+    readonly playsOnClick: boolean = $derived(this.preferences.values.playOnClick)
+    // "Lift card under pointer": the hovered card in the hand rises and opens up.
+    readonly liftsOnHover: boolean = $derived(this.preferences.values.liftOnHover)
     // "Don't clear tricks": a won trick stays on the table until the next lead.
     readonly keepTricks: boolean = $derived(this.preferences.values.keepTricks)
 
@@ -352,12 +356,24 @@ export class KoenigrufenGameSession extends GameSession<
         })
     }
 
-    setCardStyle(change: Partial<CardStyle>) {
-        this.preferences.set(change)
+    setUniformPips(uniformPips: boolean) {
+        this.preferences.set({ uniformPips })
+    }
+
+    setDeck(deck: CardDeck) {
+        this.preferences.set(deckChoices(deck))
     }
 
     setHandHighToLow(highToLow: boolean) {
         this.preferences.set({ handHighToLow: highToLow })
+    }
+
+    setPlayOnClick(oneClick: boolean) {
+        this.preferences.set({ playOnClick: oneClick })
+    }
+
+    setLiftOnHover(lift: boolean) {
+        this.preferences.set({ liftOnHover: lift })
     }
 
     setKeepTricks(keep: boolean) {
@@ -436,7 +452,7 @@ export class KoenigrufenGameSession extends GameSession<
         if (!this.playableCards.includes(cardId)) {
             return
         }
-        if (this.pickedCard === cardId) {
+        if (this.playsOnClick || this.pickedCard === cardId) {
             await this.playCard(cardId)
             return
         }
