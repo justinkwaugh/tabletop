@@ -9,7 +9,9 @@ import {
     isMove,
     isSacrifice,
     isTrade,
-    type PyramidColor
+    HOMEWORLD_SYSTEM_IDS,
+    type PyramidColor,
+    type Ship
 } from '@tabletop/homeworlds'
 
 type Span = { id: string; firstIndex: number; lastIndex: number }
@@ -23,16 +25,16 @@ export type ActionDetail =
     | { kind: 'build'; piece: number; at: SystemName }
     | { kind: 'move'; ship: number; from: SystemName; to: SystemName; abandoned: boolean }
     | { kind: 'discover'; ship: number; from: SystemName; star: number; abandoned: boolean }
-    | { kind: 'capture'; ship: number; fromOwnerId: string }
-    | { kind: 'trade'; ship: number; piece: number }
-    | { kind: 'sacrifice'; ship: number; abandoned: boolean }
+    | { kind: 'capture'; ship: number; fromOwnerId: string; at: SystemName | undefined }
+    | { kind: 'trade'; ship: number; piece: number; at: SystemName | undefined }
+    | { kind: 'sacrifice'; ship: number; at: SystemName | undefined; abandoned: boolean }
     | {
           kind: 'catastrophe'
           at: SystemName
           color: PyramidColor
           stars: number[]
-          ships: number
-          removed: boolean
+          ships: Ship[]
+          emptied: boolean
       }
     | { kind: 'endTurn'; passed: boolean; unused: number }
 
@@ -47,6 +49,18 @@ export function systemName(systemId: number, homeworldOf: string | undefined): S
     return homeworldOf === undefined
         ? { kind: 'star', piece: systemId }
         : { kind: 'homeworld', playerId: homeworldOf }
+}
+
+// Trades and captures recorded by earlier logic name no system, and sacrifices no homeworld owner.
+function recordedSystemName(
+    systemId: number | undefined,
+    homeworldOf: string | undefined
+): SystemName | undefined {
+    if (systemId === undefined) return undefined
+    if (homeworldOf === undefined && HOMEWORLD_SYSTEM_IDS.some((id) => id === systemId)) {
+        return undefined
+    }
+    return systemName(systemId, homeworldOf)
 }
 
 // What the action did, and whether the turn ended with it.
@@ -102,14 +116,24 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
     if (isCapture(action)) {
         assertExists(action.metadata, 'A capture records the former owner')
         return [
-            { kind: 'capture', ship: action.ship, fromOwnerId: action.metadata.fromOwnerId },
+            {
+                kind: 'capture',
+                ship: action.ship,
+                fromOwnerId: action.metadata.fromOwnerId,
+                at: recordedSystemName(action.metadata.systemId, action.metadata.homeworldOf)
+            },
             action.metadata.turnEnded === true
         ]
     }
     if (isTrade(action)) {
         assertExists(action.metadata, 'A trade records the new piece')
         return [
-            { kind: 'trade', ship: action.ship, piece: action.metadata.piece },
+            {
+                kind: 'trade',
+                ship: action.ship,
+                piece: action.metadata.piece,
+                at: recordedSystemName(action.metadata.systemId, action.metadata.homeworldOf)
+            },
             action.metadata.turnEnded === true
         ]
     }
@@ -119,6 +143,7 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
             {
                 kind: 'sacrifice',
                 ship: action.ship,
+                at: recordedSystemName(action.metadata.systemId, action.metadata.homeworldOf),
                 abandoned: action.metadata.abandonedStars.length > 0
             },
             action.metadata.turnEnded === true
@@ -133,8 +158,8 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
                 at: systemName(action.systemId, action.metadata.homeworldOf),
                 color: action.color,
                 stars: destroyed.stars,
-                ships: destroyed.ships.length,
-                removed: destroyed.systemRemoved
+                ships: destroyed.ships,
+                emptied: destroyed.systemRemoved && destroyed.stars.length === 0
             },
             action.metadata.turnEnded === true
         ]

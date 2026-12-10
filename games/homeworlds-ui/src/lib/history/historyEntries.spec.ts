@@ -35,6 +35,71 @@ describe('historyEntries', () => {
         expect(turns[0]).toMatchObject({ kind: 'turn', playerId: 'a', firstIndex: 0, lastIndex: 1 })
     })
 
+    it('names no homeworld a sacrifice recorded without its owner', () => {
+        const [legacy, recorded] = historyEntries([
+            action('a', {
+                type: ActionType.Sacrifice,
+                ship: 20,
+                metadata: { systemId: HOMEWORLD_SYSTEM_IDS[0], abandonedStars: [] }
+            }),
+            action('a', {
+                type: ActionType.Sacrifice,
+                ship: 21,
+                metadata: {
+                    systemId: HOMEWORLD_SYSTEM_IDS[0],
+                    abandonedStars: [],
+                    homeworldOf: 'a'
+                }
+            })
+        ])
+        expect(legacy).toMatchObject({ kind: 'sacrifice', at: undefined })
+        expect(recorded).toMatchObject({ at: { kind: 'homeworld', playerId: 'a' } })
+    })
+
+    it('reads where a trade or capture happened, when the action records it', () => {
+        const [legacyTrade, trade, capture] = historyEntries([
+            action('a', {
+                type: ActionType.Trade,
+                ship: 20,
+                color: PyramidColor.Blue,
+                metadata: { piece: 30 }
+            }),
+            action('a', {
+                type: ActionType.Trade,
+                ship: 30,
+                color: PyramidColor.Red,
+                metadata: { piece: 6, systemId: 12 }
+            }),
+            action('a', {
+                type: ActionType.Capture,
+                ship: 9,
+                metadata: { fromOwnerId: 'b', systemId: HOMEWORLD_SYSTEM_IDS[1], homeworldOf: 'b' }
+            })
+        ])
+        expect(legacyTrade).toMatchObject({ kind: 'trade', at: undefined })
+        expect(trade).toMatchObject({ kind: 'trade', at: { kind: 'star', piece: 12 } })
+        expect(capture).toMatchObject({
+            kind: 'capture',
+            fromOwnerId: 'b',
+            at: { kind: 'homeworld', playerId: 'b' }
+        })
+    })
+
+    it('counts a system a catastrophe emptied, not one it took the star of', () => {
+        const destroyed = (stars: number[], systemRemoved: boolean) =>
+            action('a', {
+                type: ActionType.Catastrophe,
+                systemId: 12,
+                color: PyramidColor.Red,
+                metadata: { destroyed: { stars, ships: [], systemRemoved } }
+            })
+        const entries = historyEntries([destroyed([], true), destroyed([12], true)])
+        expect(entries.map((entry) => entry.kind === 'catastrophe' && entry.emptied)).toEqual([
+            true,
+            false
+        ])
+    })
+
     it('offers no replay of a turn that only passed', () => {
         const turns = turnEntries(
             historyEntries([

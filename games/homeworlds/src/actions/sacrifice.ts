@@ -10,6 +10,8 @@ export type SacrificeMetadata = Type.Static<typeof SacrificeMetadata>
 export const SacrificeMetadata = Type.Object({
     systemId: SystemId,
     abandonedStars: Type.Array(PieceId),
+    // The player whose homeworld the system is, if it is one, for history to name.
+    homeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -50,6 +52,10 @@ export class HydratedSacrifice extends HydratableAction<typeof Sacrifice> implem
         if (!this.isValid(state)) {
             throw Error('Invalid Sacrifice action')
         }
-        this.metadata = state.sacrificeShip(this.ship)
+        const homeworldOf = state.starMap.systemOfShip(this.ship)?.homeworldOf
+        this.metadata = {
+            ...state.sacrificeShip(this.ship),
+            ...(homeworldOf === undefined ? {} : { homeworldOf })
+        }
     }
 }

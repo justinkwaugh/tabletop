@@ -21,7 +21,9 @@ import {
 import { HOMEWORLD_SYSTEM_IDS, type StarSystem } from '../model/starMap.js'
 import { Power } from '../model/powers.js'
 import type { CreateHomeworld } from '../actions/createHomeworld.js'
-import type { Sacrifice } from '../actions/sacrifice.js'
+import { isSacrifice, type Sacrifice } from '../actions/sacrifice.js'
+import { isCapture } from '../actions/capture.js'
+import { isTrade } from '../actions/trade.js'
 import type { Catastrophe } from '../actions/catastrophe.js'
 import { type EndTurn, isEndTurn } from '../actions/endTurn.js'
 import { isMove } from '../actions/move.js'
@@ -781,6 +783,46 @@ describe('What players are offered and what history records', () => {
         assert(isMove(recorded), 'The move is recorded')
         expect(recorded.metadata).toMatchObject({ fromSystemId: HOME_A, fromHomeworldOf: A })
         expect(recorded.metadata).not.toHaveProperty('toHomeworldOf')
+    })
+
+    it('records the system a trade, capture or sacrifice happened in', () => {
+        const game = gameFor()
+        const state = position([
+            { home: A, stars: ['b1', 'r2'], ships: [['g3', A]] },
+            { home: B, stars: ['y3', 'b1'], ships: [['g3', B]] },
+            {
+                stars: ['r3'],
+                ships: [
+                    ['y2', A],
+                    ['b1', B]
+                ]
+            }
+        ])
+        const r3 = state.starMap.systems[2]?.id ?? -1
+        const recorded = (action: GameAction) => {
+            const [processed] = engine.executeCanonicalAction({
+                game,
+                state,
+                action
+            }).processedActions
+            assert(
+                isTrade(processed) || isCapture(processed) || isSacrifice(processed),
+                'The action is recorded'
+            )
+            return processed.metadata
+        }
+
+        expect(recorded(trade(shipAt(state, HOME_A, 'g3', A), PyramidColor.Blue))).toMatchObject({
+            systemId: HOME_A,
+            homeworldOf: A
+        })
+        const captured = recorded(capture(shipAt(state, r3, 'b1', B)))
+        expect(captured).toMatchObject({ fromOwnerId: B, systemId: r3 })
+        expect(captured).not.toHaveProperty('homeworldOf')
+        expect(recorded(sacrifice(shipAt(state, HOME_A, 'g3', A)))).toMatchObject({
+            systemId: HOME_A,
+            homeworldOf: A
+        })
     })
 
     it('records positions by player, so the same table with the players swapped differs', () => {
