@@ -9,6 +9,8 @@
     import MapBonusArrows from './MapBonusArrows.svelte'
     import TokenInitials from '../tokens/TokenInitials.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import { prefersReducedMotion } from 'svelte/motion'
+    import { TokenSlides } from './tokenSlide.js'
     import type { StationAppearance } from './stationPresentation.js'
     import { closesSide, type StationReservation } from '@tabletop/18xx'
     import type { ShownReservation } from './shownReservations.js'
@@ -104,6 +106,9 @@
         onselect?: (selection: MapSelection) => void
     } = $props()
     const viewport = $derived(mapViewport(scene, hexDiameter, artwork, extents))
+    const slideToken = new TokenSlides(
+        (locationId) => locationId === previewLocationId && !prefersReducedMotion.current
+    ).action
     const sceneId = $props.id()
     const currentReservations: readonly ShownReservation[] = $derived([
         ...(reservations ?? printedMapReservations(scene)),
@@ -369,7 +374,15 @@
                                 token.slot === slot
                         )}
                         {#if token}
-                            <g data-map-token={token.id}>
+                            <g
+                                data-map-token={token.id}
+                                use:slideToken={{
+                                    id: token.id,
+                                    locationId: id,
+                                    nodeId: node.node.id,
+                                    point
+                                }}
+                            >
                                 <CompanyToken
                                     appearance={token}
                                     size={tokenSize}

@@ -70,6 +70,17 @@
         return false
     })
     const selectedId = $derived(session.track.preview?.definitionId)
+    const stationHint = $derived.by(() => {
+        const choice = session.track.stationCityChoice
+        if (!choice) return undefined
+        const names = choice.companyIds.map(
+            (companyId) => session.presentation.companyNames[companyId]?.initials
+        )
+        if (names.some((name) => name === undefined)) return 'Tap a city to move the station'
+        return names.length === 1
+            ? `Tap a city to move ${names[0]}’s station`
+            : `Tap a city to move the ${names.join(' and ')} stations`
+    })
     /** How many hexes across a piece laid over the group is, so its hexes keep a tile's size. */
     const pieceExtent = $derived(placedPiece.extent)
     /**
@@ -307,15 +318,19 @@
             {/key}
         {/if}
         {#if session.track.preview && !collapsing}
-            {#if session.track.preview.cost > 0}
+            {#if session.track.preview.cost > 0 || stationHint}
                 <div
-                    class="placement-cost"
+                    class="placement-notes"
                     transition:fade|global={{ duration: prefersReducedMotion.current ? 0 : 120 }}
                     style:left={`${center.x}px`}
-                    style:top={`${Math.min(height - tileSize * 0.3, center.y + halfHeight + tileSize * 0.06)}px`}
+                    style:top={`${Math.min(height - tileSize * (stationHint ? 0.55 : 0.3), center.y + halfHeight + tileSize * 0.06)}px`}
                     style:font-size={`${tileSize * 0.15}px`}
                 >
-                    {money(session.track.preview.cost)}
+                    {#if session.track.preview.cost > 0}<span class="placement-cost"
+                            >{money(session.track.preview.cost)}</span
+                        >{/if}
+                    {#if stationHint}<span class="station-hint" role="status">{stationHint}</span
+                        >{/if}
                 </div>
             {/if}
             <HexPickerControls
@@ -382,9 +397,25 @@
         outline: 3px solid #d52f83;
         outline-offset: 3px;
     }
-    .placement-cost {
+    .placement-notes {
         position: absolute;
         transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3em;
+    }
+    .station-hint {
+        padding: 0.25em 0.6em;
+        border-radius: 0.35em;
+        background: var(--rail-surface-raised, #fffaf2);
+        color: var(--rail-text, #302d29);
+        font-size: 0.8em;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 0 2px 5px #0004;
+    }
+    .placement-cost {
         padding: 0.25em 0.6em;
         border-radius: 0.35em;
         background: var(--rail-solid, #302d29);

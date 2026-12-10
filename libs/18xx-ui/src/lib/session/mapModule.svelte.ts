@@ -82,6 +82,8 @@ type Track = Pick<
     | 'locationIds'
     | 'selectLocation'
     | 'rotatePreview'
+    | 'stationCityChoice'
+    | 'moveStationsTo'
 >
 type Stations = Pick<
     StationsModule<StationsState>,
@@ -377,7 +379,7 @@ export class MapModule {
             const piece = tileGroupOf(this.view(), selection.locationId) ?? [selection.locationId]
             const previewed = this.track.preview?.locationId
             if (this.track.canBuild && previewed && piece.includes(previewed))
-                this.track.rotatePreview()
+                this.tapPreview(selection, previewed)
             else if (this.track.canBuild) {
                 const target = legal.includes(selection.locationId)
                     ? selection.locationId
@@ -395,6 +397,16 @@ export class MapModule {
         else this.plan.tap(selection.locationId)
     }
 
+    /** A tap on a city a station may move to moves it there; any other tap turns the tile. */
+    private tapPreview(selection: MapSelection, previewedLocationId: string) {
+        const city =
+            selection.locationId === previewedLocationId && 'nodeId' in selection
+                ? selection.nodeId
+                : undefined
+        if (city && this.track.stationCityChoice?.nodeIds.includes(city))
+            this.track.moveStationsTo(city)
+        else this.track.rotatePreview()
+    }
     private placeStation(selection: MapSelection) {
         const location = this.scene.locations.find(
             (entry) => entry.location.id === selection.locationId

@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-    RailwayMap,
-    StandardTileCatalog,
-    TileSet,
-    TrackConstruction,
-    createSeparateCitiesTileFace,
-    createTrackTileFace,
-    type TrackLayDetails
-} from '@tabletop/18xx'
+import { TrackConstruction, type TrackLayDetails } from '@tabletop/18xx'
 import { assertExists } from '@tabletop/common'
 import {
     TestCompanyId,
@@ -21,6 +13,7 @@ import {
 } from '@tabletop/18xx/testing'
 import { TrackModule, type TrackSession } from './trackModule.svelte.js'
 import { testSession } from './moduleTestSession.js'
+import { trackLessTwoCityHome, type Board } from './twoCityHomeBoard.js'
 
 const noPrivateTrack = { trackTerms: () => undefined, earlyTrainCompany: () => undefined }
 
@@ -29,45 +22,6 @@ const noPrivateAction: PrivateActions = {
     selection: undefined,
     trackPowerSelection: undefined,
     titlePower: undefined
-}
-
-type Board = {
-    map: RailwayMap
-    rules: TrackSession['rules']['trackRules']
-    homeNodeId: string
-}
-
-// The home hex holds two cities with no track, the station in the first, as 1830's Buffalo.
-function trackLessTwoCityHome(): { tileSet: TileSet; board: Board } {
-    const tileSet = new TileSet(
-        { id: 'test-two-city', entries: [{ id: 'oo', faceDefinitionIds: ['18xx:59'], count: 1 }] },
-        [StandardTileCatalog]
-    )
-    const map = new RailwayMap({
-        ...minimalTrackMap.definition,
-        locations: minimalTrackMap.definition.locations.map((location) =>
-            location.id === TestTrackHomeLocationId
-                ? {
-                      ...location,
-                      preprintedTile: createSeparateCitiesTileFace(
-                          'yellow',
-                          [
-                              { edges: [], revenue: 0, stationSlots: 1 },
-                              { edges: [], revenue: 0, stationSlots: 1 }
-                          ],
-                          ['OO']
-                      )
-                  }
-                : { ...location, preprintedTile: createTrackTileFace('white', []) }
-        )
-    })
-    const rules = {
-        ...minimalTrackRules(tileSet),
-        map,
-        availableColors: () => ['green'],
-        useful: () => true
-    }
-    return { tileSet, board: { map, rules, homeNodeId: 'city-0' } }
 }
 
 function laying(
@@ -248,27 +202,47 @@ describe('TrackModule', () => {
         expect(module.preview?.rotation).not.toBe(first)
     })
 
-    it('steps through each city the home station may take before turning the tile', () => {
+    it('turns the tile on each tap and keeps the home station on the city it was on', () => {
         const { tileSet, board } = trackLessTwoCityHome()
         const { module } = laying(tileSet, undefined, undefined, undefined, undefined, board)
         module.selectLocation(TestTrackHomeLocationId)
         expect(module.preview?.definitionId).toBe('18xx:59')
-        const layouts = module.placements.map(
-            (placement) => `${placement.rotation}/${placement.nodeMapping['city-0']}`
-        )
-        expect(new Set(layouts).size).toBe(layouts.length)
-        expect(layouts.length).toBe(
-            2 * new Set(module.placements.map((placement) => placement.rotation)).size
-        )
-        const seen: string[] = []
-        for (const _ of layouts) {
-            seen.push(`${module.preview?.rotation}/${module.preview?.nodeMapping['city-0']}`)
+        const rotations = [...new Set(module.placements.map((placement) => placement.rotation))]
+        expect(rotations.length).toBeGreaterThan(1)
+        module.moveStationsTo('city-1')
+        const seen: number[] = []
+        for (const _ of rotations) {
+            assertExists(module.preview, 'A placement is previewed')
+            seen.push(module.preview.rotation)
+            expect(module.preview.nodeMapping['city-0']).toBe('city-1')
             module.rotatePreview()
         }
-        expect(seen).toEqual(layouts)
-        expect(`${module.preview?.rotation}/${module.preview?.nodeMapping['city-0']}`).toBe(
-            layouts[0]
-        )
+        expect(seen).toEqual(rotations)
+        expect(module.preview?.rotation).toBe(rotations[0])
+    })
+
+    it('moves the home station to the tapped city without turning the tile', () => {
+        const { tileSet, board } = trackLessTwoCityHome()
+        const { module } = laying(tileSet, undefined, undefined, undefined, undefined, board)
+        module.selectLocation(TestTrackHomeLocationId)
+        const rotation = module.preview?.rotation
+        expect(module.preview?.nodeMapping['city-0']).toBe('city-0')
+        expect(module.stationCityChoice).toEqual({
+            nodeIds: ['city-0', 'city-1'],
+            companyIds: [TestCompanyId]
+        })
+        module.moveStationsTo('city-1')
+        expect(module.preview?.rotation).toBe(rotation)
+        expect(module.preview?.nodeMapping['city-0']).toBe('city-1')
+        module.moveStationsTo('city-0')
+        expect(module.preview?.nodeMapping['city-0']).toBe('city-0')
+    })
+
+    it('offers no city choice where the stations have one place on the tile', () => {
+        const { module } = laying()
+        module.selectLocation(module.locationIds[0])
+        module.previewTile('18xx:8')
+        expect(module.stationCityChoice).toBeUndefined()
     })
 
     it('choosing another location restarts the selection', () => {

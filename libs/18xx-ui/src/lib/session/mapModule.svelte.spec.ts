@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
+import type { TileSet, TrackRules } from '@tabletop/18xx'
 import {
     minimalPlayState,
     minimalRouteRules,
@@ -18,6 +19,7 @@ import { RoutesModule } from './routesModule.svelte.js'
 import { StationsModule } from './stationsModule.svelte.js'
 import { TrackModule } from './trackModule.svelte.js'
 import { testSession } from './moduleTestSession.js'
+import { trackLessTwoCityHome } from './twoCityHomeBoard.js'
 
 const tileSet = straightOnlyTrackTileSet
 const view: MapViewDefinition = {
@@ -51,7 +53,12 @@ function table(
     availability = {},
     homeOffers: readonly HomeOffer[] = [noAuctionHomes],
     stateOverrides = {},
-    mapView = view
+    mapView = view,
+    board: { tileSet: TileSet; trackRules: TrackRules; homeNodeId: string } = {
+        tileSet,
+        trackRules: rules.trackRules,
+        homeNodeId: 'city'
+    }
 ) {
     const base = minimalPlayState()
     const state = {
@@ -63,7 +70,7 @@ function table(
             ...base.cash,
             { owner: { kind: 'company' as const, companyId: TestCompanyId }, amount: 100 }
         ],
-        tileInventory: tileSet.createInventory(),
+        tileInventory: board.tileSet.createInventory(),
         trackStep: { companyId: TestCompanyId, lays: [], completed: false },
         usedPrivatePowerIds: [],
         stations: [
@@ -71,11 +78,20 @@ function table(
                 id: `${TestCompanyId}:home`,
                 companyId: TestCompanyId,
                 status: 'placed' as const,
-                position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
+                position: {
+                    locationId: TestTrackHomeLocationId,
+                    nodeId: board.homeNodeId,
+                    slot: 0
+                }
             }
         ]
     }
-    const { session } = testSession(state, rules, valid, availability)
+    const { session } = testSession(
+        state,
+        { ...rules, trackRules: board.trackRules },
+        valid,
+        availability
+    )
     const track = new TrackModule(
         session,
         () => mapView,
@@ -200,6 +216,29 @@ describe('MapModule', () => {
         map.select({ kind: 'hex', locationId: buildable })
         expect(track.selection.locationId?.value).toBe(buildable)
         expect(map.selection).toEqual({ kind: 'hex', locationId: buildable })
+    })
+
+    it('moves a station on a tap of its city on the previewed tile, and turns the tile on a tap elsewhere', () => {
+        const { tileSet: twoCityTiles, board } = trackLessTwoCityHome()
+        const { map, track } = table(
+            'LayingTrack',
+            ['LayTile', 'FinishTrack'],
+            {},
+            [noAuctionHomes],
+            {},
+            { ...view, map: board.map, tileSet: twoCityTiles },
+            { tileSet: twoCityTiles, trackRules: board.rules, homeNodeId: board.homeNodeId }
+        )
+        const locationId = TestTrackHomeLocationId
+        map.select({ kind: 'hex', locationId })
+        const rotation = track.preview?.rotation
+        expect(track.preview?.nodeMapping['city-0']).toBe('city-0')
+        map.select({ kind: 'slot', locationId, nodeId: 'city-1', slot: 0 })
+        expect(track.preview?.rotation).toBe(rotation)
+        expect(track.preview?.nodeMapping['city-0']).toBe('city-1')
+        map.select({ kind: 'hex', locationId })
+        expect(track.preview?.rotation).not.toBe(rotation)
+        expect(track.preview?.nodeMapping['city-0']).toBe('city-1')
     })
 
     it('shows the previewed tile on the displayed scene without changing the committed scene', () => {
