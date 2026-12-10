@@ -1,6 +1,7 @@
 <script lang="ts">
     import { signedMoney } from '../presentation/money.js'
     import PlaceText from '../places/PlaceText.svelte'
+    import FactTrains from '../trains/FactTrains.svelte'
     import type { PlayerCardFormat } from './tabSettings.js'
     import CertificateCount from '../stock/CertificateCount.svelte'
     import './playerTint.css'
@@ -342,7 +343,12 @@
                     <span class="stat-divider" aria-hidden="true"></span>
                     <dl>
                         <dt>{fact.label}</dt>
-                        <dd><PlaceText text={fact.value} /></dd>
+                        <dd>
+                            {#if fact.trains?.length}<FactTrains
+                                    {session}
+                                    trains={fact.trains}
+                                />{:else}<PlaceText text={fact.value} />{/if}
+                        </dd>
                     </dl>
                 {/each}
             </div>

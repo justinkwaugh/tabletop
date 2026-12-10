@@ -12,7 +12,7 @@
     import type { Snippet } from 'svelte'
     import { getCompany } from '@tabletop/18xx'
     import CompanyToken from '../tokens/CompanyToken.svelte'
-    import TrainBadge from '../trains/TrainBadge.svelte'
+    import FactTrains from '../trains/FactTrains.svelte'
     import PrivateDescription from '../privates/PrivateDescription.svelte'
     import type { TitleFact } from '../session/titlePresentation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
@@ -68,14 +68,10 @@
             {#each facts as fact (fact.label)}<div>
                     <dt>{fact.label}</dt>
                     <dd>
-                        {#if fact.trains?.length}<span class="trains"
-                                >{#each fact.trains as train, index (index)}<TrainBadge
-                                        name={session.trainDepot.trainDefinition(train.definitionId)
-                                            .name}
-                                        color={session.presentation.trainColors[train.definitionId]}
-                                        obsolete={train.obsolete}
-                                    />{/each}</span
-                            >{:else if fact.privateIds?.length}<span class="privates"
+                        {#if fact.trains?.length}<FactTrains
+                                {session}
+                                trains={fact.trains}
+                            />{:else if fact.privateIds?.length}<span class="privates"
                                 >{#each fact.privateIds as privateId (privateId)}<span
                                         class="private"
                                         data-private-description-row
@@ -160,13 +156,6 @@
     }
     .private:not(:last-child)::after {
         content: ',';
-    }
-    .trains {
-        display: inline-flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 3px;
-        vertical-align: middle;
     }
     dd {
         margin: 0;
