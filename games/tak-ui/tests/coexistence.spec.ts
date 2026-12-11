@@ -104,7 +104,7 @@ test('a tap off the choices puts the lifted stack back', async ({ page }) => {
 for (const toggle of [
     'Coordinates',
     'Shaped pieces',
-    'Stack limit',
+    'On the points',
     'Flat view',
     'Corner on',
     'Turn clockwise'

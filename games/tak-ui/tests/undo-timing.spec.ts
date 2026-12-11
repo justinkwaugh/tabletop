@@ -93,10 +93,8 @@ test('your own Undo of a capstone flattening a wall', async ({ page }) => {
     await expectActionlessWithinBudget(page)
 })
 
-test('your own Undo of a move onto a stack past the limit', async ({ page }) => {
+test('your own Undo of a move onto a tall stack', async ({ page }) => {
     await openScenario(page, 'Tall stacks')
-    await page.getByRole('button', { name: 'Stack limit' }).click()
-    await settle(page)
     await press(page, 'lift the stack on C3')
     await press(page, 'drop a piece on D3')
     await press(page, 'drop a piece on D3')

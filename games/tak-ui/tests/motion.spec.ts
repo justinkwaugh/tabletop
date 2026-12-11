@@ -123,15 +123,19 @@ test('the winning road grows from its start edge once the last stone is down', a
         page,
         () => press(page, 'place a flat on E3'),
         async () => {
-            const dashes = await page
-                .locator('svg.tak-board .road .fill')
-                .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('stroke-dasharray')))
-            const visible = await page
-                .locator('svg.tak-board .road .fill')
-                .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('visibility')))
-            if (dashes.length === 0) drawn.push(-1)
-            else if (dashes[0] === null) drawn.push(Infinity)
-            else drawn.push(visible[0] === 'hidden' ? 0 : Number(dashes[0].split(' ')[0]))
+            // Flat and corner on, the road is stroked and grown by its dashes; seen from the
+            // near side it is filled strips, grown by reshaping them, so its outline lengthens.
+            drawn.push(
+                await page.evaluate(() => {
+                    const node = document.querySelector<SVGPathElement>('svg.tak-board .road .fill')
+                    if (!node) return -1
+                    const visibility = node.getAttribute('visibility')
+                    if (visibility === null) return Infinity
+                    if (visibility === 'hidden') return 0
+                    const dashes = node.getAttribute('stroke-dasharray')
+                    return dashes ? Number(dashes.split(' ')[0]) : node.getTotalLength()
+                })
+            )
         }
     )
     // Hidden while the stone falls, then longer frame by frame, then drawn whole.
@@ -143,35 +147,24 @@ test('the winning road grows from its start edge once the last stone is down', a
     expect(drawn.at(-1)).toBe(Infinity)
 })
 
-test('a lifted stack past the limit keeps its spacing, and the stones left settle to their own', async ({
+test('a lifted tall stack keeps its spacing, in the hand and in the stones left', async ({
     page
 }) => {
     await openScenario(page, 'Tall stacks')
-    await page.getByRole('button', { name: 'Stack limit' }).click()
-    await settle(page)
     const steps = () => stackSteps(page, 'C3')
     const near = (a: number, b: number) => Math.abs(a - b) < 0.01
-    // The step most stones rise by: the squeezed top stone is drawn lower.
-    const usual = (gaps: number[]) =>
-        gaps.toSorted(
-            (a, b) =>
-                gaps.filter((gap) => near(gap, b)).length -
-                gaps.filter((gap) => near(gap, a)).length
-        )[0]
     const whole = await steps()
-    // Twelve stones drawn five high.
+    // Twelve stones, each a step above the one under it.
     expect(whole.length).toBe(11)
-    const step = usual(whole)
-    expect(whole.filter((gap) => near(gap, step)).length).toBeGreaterThanOrEqual(9)
+    const step = whole[0]
+    expect(whole.every((gap) => near(gap, step))).toBe(true)
 
     await press(page, 'lift the stack on C3')
     await settle(page)
     const lifted = await steps()
-    // The hand's six and the six left keep the stack's step, each with its top stone squeezed,
-    // the hand hovering over the rest.
+    // The hand's six and the six left keep the stack's step, the hand hovering over the rest.
     expect(lifted.length).toBe(11)
-    expect(usual(lifted)).toBeCloseTo(step, 2)
-    expect(lifted.filter((gap) => near(gap, step)).length).toBeGreaterThanOrEqual(6)
+    expect(lifted.filter((gap) => near(gap, step)).length).toBe(10)
     expect(Math.max(...lifted)).toBeGreaterThan(step * 2)
 
     await press(page, 'drop one on each space up to C6')
@@ -180,43 +173,38 @@ test('a lifted stack past the limit keeps its spacing, and the stones left settl
     expect(await stackAt(page, 'C3')).toHaveLength(6)
     const left = await steps()
     expect(left.length).toBe(5)
-    expect(usual(left)).toBeGreaterThan(step + 0.01)
+    expect(left.every((gap) => near(gap, step))).toBe(true)
 })
 
-// The rises between the stones drawn on a space, bottom up, the hand's among them. Seen from the
-// near side, a column's pieces stand at its space's centre x, drawn far row first and each stack
-// bottom up, the hand with the stack it was lifted from.
+// The rises between the stones drawn on a space, bottom up, the hand's among them. A space's
+// pieces, and the hand lifted from it, stand at its centre x. In perspective the spaces of a
+// column sit a little apart in x, a row nearer or farther, so the pieces at the x nearest the
+// space's centre are its own.
 function stackSteps(page: Page, name: string): Promise<number[]> {
-    return page.evaluate(
-        ({ name, col, row }) => {
-            const board = window.takSession.gameState.board
-            const counts = Array.from(
-                { length: board.size },
-                (_, r) => board.stackAt({ col, row: r }).length
-            )
-            // The space's tap area spans its cell evenly about its centre.
-            const target = [...document.querySelectorAll('svg.tak-board .target[aria-label]')].find(
-                (node) => node.getAttribute('aria-label')?.endsWith(` ${name}`)
-            )
-            if (!(target instanceof SVGGraphicsElement)) throw Error(`${name} takes a tap`)
-            const box = target.getBBox()
-            const centre = box.x + box.width / 2
-            const column = [...document.querySelectorAll('svg.tak-board g.piece:not(.ghost)')]
-                .map((node) => {
-                    const match = /translate\(([-\d.e]+) ([-\d.e]+)\)/.exec(
-                        node.getAttribute('transform') ?? ''
-                    )
-                    if (match === null) throw Error('Each piece is placed by a translate()')
-                    return { x: Number(match[1]), y: Number(match[2]) }
-                })
-                .filter((piece) => Math.abs(piece.x - centre) < 0.5)
-            const farther = counts.slice(row + 1).reduce((sum, count) => sum + count, 0)
-            const ys = column
-                .slice(farther, farther + counts[row])
-                .map((piece) => piece.y)
-                .sort((a, b) => b - a)
-            return ys.slice(1).map((y, index) => ys[index] - y)
-        },
-        { name, col: name.charCodeAt(0) - 65, row: Number(name.slice(1)) - 1 }
-    )
+    return page.evaluate((name) => {
+        // The space's tap area spans its cell evenly about its centre.
+        const target = [...document.querySelectorAll('svg.tak-board .target[aria-label]')].find(
+            (node) => node.getAttribute('aria-label')?.endsWith(` ${name}`)
+        )
+        if (!(target instanceof SVGGraphicsElement)) throw Error(`${name} takes a tap`)
+        const box = target.getBBox()
+        const centre = box.x + box.width / 2
+        const pieces = [...document.querySelectorAll('svg.tak-board g.piece:not(.ghost)')].map(
+            (node) => {
+                const match = /translate\(([-\d.e]+) ([-\d.e]+)\)/.exec(
+                    node.getAttribute('transform') ?? ''
+                )
+                if (match === null) throw Error('Each piece is placed by a translate()')
+                return { x: Number(match[1]), y: Number(match[2]) }
+            }
+        )
+        const nearest = pieces.reduce((best, piece) =>
+            Math.abs(piece.x - centre) < Math.abs(best.x - centre) ? piece : best
+        ).x
+        const ys = pieces
+            .filter((piece) => Math.abs(piece.x - nearest) < 0.01)
+            .map((piece) => piece.y)
+            .sort((a, b) => b - a)
+        return ys.slice(1).map((y, index) => ys[index] - y)
+    }, name)
 }

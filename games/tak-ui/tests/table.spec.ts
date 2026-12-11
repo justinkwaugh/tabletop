@@ -235,14 +235,7 @@ for (const [width, height] of [
     })
 }
 
-const TOGGLES = [
-    'Coordinates',
-    'Shaped pieces',
-    'Stack limit',
-    'On the points',
-    'Flat view',
-    'Corner on'
-]
+const TOGGLES = ['Coordinates', 'Shaped pieces', 'On the points', 'Flat view', 'Corner on']
 
 test('every toggle and both turns redraw the board whole, mid-game', async ({ page }) => {
     await openScenario(page, 'Midgame')
