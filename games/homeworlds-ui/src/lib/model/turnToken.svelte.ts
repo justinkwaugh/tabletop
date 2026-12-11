@@ -7,10 +7,17 @@ export function tokenHolder(state: HydratedHomeworldsGameState): string | undefi
     return state.result === undefined ? state.activePlayerIds[0] : undefined
 }
 
-// The turn token on the player cards. The board's animator passes it from card to card as a step
-// plays: both cards hold it while one scales out and the other in, then only the new one, until
-// the state the step leads to is shown and decides again.
-export class TurnTokenPresence {
+// Whose card the winner token lies on once the game is over: the one winner, none in a draw.
+export function winnerHolder(state: HydratedHomeworldsGameState): string | undefined {
+    if (state.result === undefined || state.winningPlayerIds.length !== 1) return undefined
+    return state.winningPlayerIds[0]
+}
+
+// A token on the player cards: the turn token, or the winner token put in its place at the end.
+// The board's animator passes it from card to card as a step plays: both cards hold it while one
+// scales out and the other in, then only the new one, until the state the step leads to is shown
+// and decides again.
+export class TokenPresence {
     // The cards holding the token while steps play; undefined, the state shown decides.
     held: readonly string[] | undefined = $derived.by(() => {
         void this.shown()
@@ -19,12 +26,15 @@ export class TurnTokenPresence {
 
     private readonly nodes = new Map<string, HTMLElement>()
 
-    constructor(private readonly shown: () => HydratedHomeworldsGameState) {}
+    constructor(
+        private readonly shown: () => HydratedHomeworldsGameState,
+        private readonly holder: (state: HydratedHomeworldsGameState) => string | undefined
+    ) {}
 
     holds(playerId: string): boolean {
         const held = this.held
         if (held !== undefined) return held.includes(playerId)
-        return tokenHolder(this.shown()) === playerId
+        return this.holder(this.shown()) === playerId
     }
 
     at(playerId: string): Attachment<HTMLElement> {
