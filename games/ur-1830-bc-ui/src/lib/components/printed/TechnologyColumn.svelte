@@ -3,20 +3,26 @@
 </script>
 
 <script lang="ts">
+    import { CentralShift, centredBaseline } from '$lib/utils/textBaseline.js'
     import {
         ERAS,
         ERA_DEFINITIONS,
         Era,
+        KINGDOMS,
         KingdomId,
         OWNER_YIELD,
+        WaterworkKind,
         availableEra,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
-    import { KingdomColor, KingdomInk } from '$lib/utils/palette.js'
+    import { StateColor, StateInk } from '$lib/utils/palette.js'
     import { stateShape } from '$lib/utils/stateShape.js'
+    import WaterworkToken from '../board/WaterworkToken.svelte'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { OrderAnimator } from '$lib/animators/orderAnimator.svelte.js'
 
-    // The technology down the left of the board: the order the states develop in, each place
-    // taken by a tile in the state's colour with its land cut out of the map, then a tile for
+    // The technology down the left of the board: the order the states develop in (the coming
+    // one until development begins), each place taken by a tile in the state's colour with its land cut out of the map, then a tile for
     // each era. A tile holds the era's card (reservoir, pump and diggers with their prices), the
     // three figures the era sets beside it (an area's yield, the owner's share, the rain on each
     // river), and what the era's dawn brings. The era on sale is lit; spent eras fade back.
@@ -31,9 +37,6 @@
     const CREAM = '#f6e6cf'
     const INK = '#2b2420'
     const ROMAN = ['I', 'II', 'III', 'IV', 'M']
-    // The board rules Akkad off in white; its land shows dark on it.
-    const STATE_COLOR: Record<KingdomId, string> = { ...KingdomColor, [KingdomId.Akkad]: '#f4f1ea' }
-    const STATE_INK: Record<KingdomId, string> = { ...KingdomInk, [KingdomId.Akkad]: '#5b5550' }
 
     const MARGIN = 8
     const TILE_WIDTH = WIDTH - 2 * MARGIN
@@ -41,7 +44,11 @@
     const PLACE = 34
     const PLACE_PITCH = 38
     const PLACES_X = (WIDTH - (6 * PLACE_PITCH - (PLACE_PITCH - PLACE))) / 2
+    const PLACES_Y = ORDER_TOP + 20
     const TILES_TOP = 80
+
+    // The order of development, as it stands before development and as it is during it.
+    const order = new OrderAnimator(getGameSession(), PLACE_PITCH)
 
     const HEADER = 24
     const CARD = { x: 8, y: HEADER + 6, width: 166, height: 74 }
@@ -61,6 +68,8 @@
     }
 
     const PAPER = '#f8eedb'
+    // The waterwork pictograms on the cards, in a neutral clay.
+    const TOKEN = '#d2b48c'
     const PAPER_EDGE = '#e6d6b8'
     const CARD_LINE = '#5a3a30'
     const RULE = '#c19a78'
@@ -90,7 +99,6 @@
     }
 
     const current = $derived(availableEra(gameState))
-    const order = $derived(gameState.development?.order ?? [])
 
     // Tiles are as tall as they need; what is left of the column is shared out between them.
     const tiles = $derived.by(() => {
@@ -161,61 +169,68 @@
     <text x={WIDTH / 2} y={ORDER_TOP + 9} text-anchor="middle" class="caption" fill={CREAM}
         >Order of development</text
     >
+    <!-- The six places, numbered, under the states that take them -->
     {#each [0, 1, 2, 3, 4, 5] as place (place)}
         {@const x = PLACES_X + place * PLACE_PITCH}
-        {@const y = ORDER_TOP + 20}
-        {@const kingdomId = order[place]}
-        {#if kingdomId}
-            <!-- The state in its place: its colour, with its land cut out of the map -->
-            {@const shape = stateShape(kingdomId)}
-            <rect
-                {x}
-                {y}
-                width={PLACE}
-                height={PLACE}
-                rx="3"
-                fill={STATE_COLOR[kingdomId]}
-                stroke="#1c120c"
-                stroke-opacity="0.55"
-                stroke-width="1"
-            ></rect>
-            <svg
-                x={x + 4}
-                y={y + 4}
-                width={PLACE - 8}
-                height={PLACE - 8}
-                viewBox={shape.viewBox}
-                aria-hidden="true"
-            >
-                <path
-                    d={shape.outline}
-                    fill={STATE_INK[kingdomId]}
-                    stroke={STATE_INK[kingdomId]}
-                    stroke-width="10"
-                    stroke-linejoin="round"
-                ></path>
-            </svg>
-        {:else}
-            <rect
-                {x}
-                {y}
-                width={PLACE}
-                height={PLACE}
-                rx="3"
-                fill={TILE}
-                stroke={RED}
-                stroke-width="1.3"
-            ></rect>
-            <text
-                x={x + PLACE / 2}
-                y={y + PLACE / 2}
-                text-anchor="middle"
-                dominant-baseline="central"
-                class="place"
-                fill={RED}>{place + 1}</text
-            >
-        {/if}
+        <rect
+            {x}
+            y={PLACES_Y}
+            width={PLACE}
+            height={PLACE}
+            rx="3"
+            fill={TILE}
+            stroke={RED}
+            stroke-width="1.3"
+        ></rect>
+        <text
+            x={x + PLACE / 2}
+            y={centredBaseline(PLACES_Y + PLACE / 2, 17, CentralShift.garamond)}
+            text-anchor="middle"
+            class="place"
+            fill={RED}>{place + 1}</text
+        >
     {/each}
+    <!-- Each state in its place: its colour, with its land cut out of the map -->
+    <g {@attach order.attach}>
+        {#each order.tiles as tile (tile.kingdomId)}
+            {@const shape = stateShape(tile.kingdomId)}
+            <g
+                transform="translate({PLACES_X + tile.place * PLACE_PITCH + PLACE / 2} {PLACES_Y +
+                    PLACE / 2})"
+            >
+                <g {@attach order.tile(tile.kingdomId)}>
+                    <title>{KINGDOMS[tile.kingdomId].name}</title>
+                    <rect
+                        x={-PLACE / 2}
+                        y={-PLACE / 2}
+                        width={PLACE}
+                        height={PLACE}
+                        rx="3"
+                        fill={StateColor[tile.kingdomId]}
+                        stroke="#1c120c"
+                        stroke-opacity="0.55"
+                        stroke-width="1"
+                    ></rect>
+                    <svg
+                        x={4 - PLACE / 2}
+                        y={4 - PLACE / 2}
+                        width={PLACE - 8}
+                        height={PLACE - 8}
+                        viewBox={shape.viewBox}
+                        aria-hidden="true"
+                    >
+                        <path
+                            d={shape.outline}
+                            fill={StateInk[tile.kingdomId]}
+                            stroke={StateInk[tile.kingdomId]}
+                            stroke-width="10"
+                            stroke-linejoin="round"
+                        ></path>
+                    </svg>
+                </g>
+            </g>
+        {/each}
+    </g>
 
     {#each tiles as tile (tile.era)}
         {@const definition = ERA_DEFINITIONS[tile.era]}
@@ -239,13 +254,15 @@
                 stroke={lit ? CREAM : RED}
                 stroke-width={lit ? 2.5 : 1.2}
             ></rect>
-            <text x="10" y={HEADER / 2 + 1} dominant-baseline="central" class="era" fill={CREAM}
-                >{ROMAN[tile.index]}</text
+            <text
+                x="10"
+                y={centredBaseline(HEADER / 2 + 1, 15, CentralShift.cinzel)}
+                class="era"
+                fill={CREAM}>{ROMAN[tile.index]}</text
             >
             <text
                 x={TILE_WIDTH - 10}
-                y={HEADER / 2 + 1}
-                dominant-baseline="central"
+                y={centredBaseline(HEADER / 2 + 1, 13.5, CentralShift.garamond)}
                 text-anchor="end"
                 class="count"
                 fill={CREAM}
@@ -309,34 +326,22 @@
                         stroke-dasharray="0.1 3.4"
                     ></line>
                     <g transform="translate({CARD.x + 17} {y})">
-                        {#if line.kind === 'reservoir'}
-                            <!-- Its token on the map: a basin in a square -->
-                            <rect
-                                x="-6.5"
-                                y="-6.5"
-                                width="13"
-                                height="13"
-                                fill={PAPER}
-                                stroke={INK}
-                                stroke-width="1.4"
-                            ></rect>
-                            <rect x="-3" y="-3" width="6" height="6" fill="#4f8fdb"></rect>
-                        {:else if line.kind === 'pump'}
-                            <!-- Its token on the map: a triangle in a square -->
-                            <rect
-                                x="-6.5"
-                                y="-6.5"
-                                width="13"
-                                height="13"
-                                fill={PAPER}
-                                stroke={INK}
-                                stroke-width="1.4"
-                            ></rect>
-                            <path d="M-3.8,3.4 L0,-3.8 L3.8,3.4 Z" fill="#4f8fdb"></path>
+                        {#if line.kind === 'reservoir' || line.kind === 'pump'}
+                            <!-- Its token on the map -->
+                            <WaterworkToken
+                                x={0}
+                                y={0}
+                                kind={line.kind === 'reservoir'
+                                    ? WaterworkKind.Reservoir
+                                    : WaterworkKind.Pump}
+                                fill={TOKEN}
+                                ink={INK}
+                                scale={0.38}
+                            />
                         {:else}
                             <!-- A spade -->
                             <path
-                                d="M0,-8 v7.5 M-3,-8 h6 M-4.5,-0.5 h9 v3 q0,5 -4.5,6 q-4.5,-1 -4.5,-6 z"
+                                d="M0,-9 v10.5 M-2.6,-9 h5.2 M-3,1.5 h6 v2.2 q0,3.4 -3,4.6 q-3,-1.2 -3,-4.6 z"
                                 fill={INK}
                                 stroke={INK}
                                 stroke-width="1.3"
@@ -398,9 +403,8 @@
                 ></use>
                 <text
                     x={FIGURES_X}
-                    y={ROW_Y[row] + figure.dy}
+                    y={centredBaseline(ROW_Y[row] + figure.dy, 12.5, CentralShift.garamond)}
                     text-anchor="middle"
-                    dominant-baseline="central"
                     class="badge"
                     class:light={figure.light}>{values[row]}</text
                 >
@@ -409,9 +413,12 @@
             {#each NOTES[tile.era] ?? [] as note, line (line)}
                 <text
                     x={TILE_WIDTH / 2}
-                    y={STACK_BOTTOM + NOTES_PAD + NOTE_LINE / 2 + line * NOTE_LINE}
+                    y={centredBaseline(
+                        STACK_BOTTOM + NOTES_PAD + NOTE_LINE / 2 + line * NOTE_LINE,
+                        13.5,
+                        CentralShift.garamond
+                    )}
                     text-anchor="middle"
-                    dominant-baseline="central"
                     class="note"
                     fill={CREAM}>{note}</text
                 >

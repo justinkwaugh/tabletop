@@ -4,8 +4,33 @@
 import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { PlayerStatus, Prng, scenarioJson } from '@tabletop/common'
-import { Definition, MachineState, UrRuntime } from '@tabletop/ur-1830-bc'
+import { ActionSource, PlayerStatus, Prng, scenarioJson } from '@tabletop/common'
+import {
+    ActionType,
+    Definition,
+    HEX_IDS,
+    HydratedDissolveCalah,
+    MachineState,
+    NationId,
+    UrRuntime,
+    WaterworkKind,
+    assimilableNations,
+    assimilationRange,
+    CardUse,
+    InvasionRisk,
+    availableEra,
+    calahSites,
+    canAffordCard,
+    canRaiseMoney,
+    crewShortfall,
+    forecastWith,
+    invasionForecast,
+    invasionRisk,
+    nationController,
+    needsCrew,
+    placementBlock,
+    turnKingdomId
+} from '@tabletop/ur-1830-bc'
 import { SEATS, botAction, engine, masterSeed } from '@tabletop/ur-1830-bc/testing'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
@@ -32,7 +57,8 @@ function newGame(slug, count) {
 // Plays bots until `stop` holds for the state, at or after the given round.
 const only = process.argv[2]
 
-function play(slug, { count = 4, round = 1, stop, botSeed = 7 }) {
+// `steer` may choose an action in place of the bot's, to bring about a rare position.
+function play(slug, { count = 4, round = 1, stop, botSeed = 7, steer = () => undefined }) {
     if (only && only !== slug) return
     const game = newGame(slug, count)
     let state = engine.startGame(game, { masterSeed }).initialState
@@ -42,11 +68,9 @@ function play(slug, { count = 4, round = 1, stop, botSeed = 7 }) {
         if (state.rounds.series.length >= round && stop(state)) break
         if (state.result !== undefined) throw Error(`${slug}: the game ended before the position`)
         const [playerId] = state.activePlayerIds
-        const action = botAction(
-            UrRuntime.hydrator.hydrateState(structuredClone(state)),
-            playerId,
-            random
-        )
+        const action =
+            steer(state, playerId) ??
+            botAction(UrRuntime.hydrator.hydrateState(structuredClone(state)), playerId, random)
         const result = engine.executeCanonicalAction({ game, state, action })
         state = result.updatedState
         actions.push(...result.processedActions)
@@ -65,6 +89,87 @@ function play(slug, { count = 4, round = 1, stop, botSeed = 7 }) {
 }
 
 const at = (machineState) => (state) => state.machineState === machineState
+const round8 = (state) => state.rounds.series.length >= 8
+const hydrate = (state) => UrRuntime.hydrator.hydrateState(structuredClone(state))
+
+// A state's turn where the state can afford to assimilate Calah; `asking` also needs Calah to
+// belong to another player, who must agree the price.
+function canAssimilateCalah(state, { asking = false } = {}) {
+    if (state.machineState !== MachineState.StateTurn || state.development?.request) return false
+    const hydrated = hydrate(state)
+    const kingdomId = turnKingdomId(hydrated)
+    return (
+        assimilableNations(hydrated, kingdomId).includes(NationId.Calah) &&
+        hydrated.kingdom(kingdomId).treasury >= assimilationRange(NationId.Calah).max &&
+        (!asking || nationController(hydrated, NationId.Calah) !== state.activePlayerIds[0])
+    )
+}
+
+// A state's turn, the rain still safe, where the state can afford a reservoir that would let the
+// Southern Peoples invade.
+function invasionWithinReach(state) {
+    if (state.machineState !== MachineState.StateTurn || state.development?.request) return false
+    const hydrated = hydrate(state)
+    if (invasionRisk(invasionForecast(hydrated)) !== InvasionRisk.None) return false
+    const kingdomId = turnKingdomId(hydrated)
+    if (!canAffordCard(hydrated, kingdomId, CardUse.Reservoir)) return false
+    const era = availableEra(hydrated)
+    const kind = WaterworkKind.Reservoir
+    return HEX_IDS.some(
+        (hexId) =>
+            placementBlock(hydrated, kingdomId, kind, hexId) === undefined &&
+            invasionRisk(forecastWith(hydrated, { hexId, kingdomId, kind, era })) !==
+                InvasionRisk.None
+    )
+}
+
+// A state's turn, the rain still safe, where the state can afford a reservoir and its open
+// sites are a mix: some safe, some making a Southern invasion possible, some making it certain.
+function riskySites(state) {
+    if (state.machineState !== MachineState.StateTurn || state.development?.request) return false
+    const hydrated = hydrate(state)
+    if (invasionRisk(invasionForecast(hydrated)) !== InvasionRisk.None) return false
+    const kingdomId = turnKingdomId(hydrated)
+    if (!canAffordCard(hydrated, kingdomId, CardUse.Reservoir)) return false
+    const era = availableEra(hydrated)
+    const kind = WaterworkKind.Reservoir
+    const risks = HEX_IDS.filter(
+        (hexId) => placementBlock(hydrated, kingdomId, kind, hexId) === undefined
+    ).map((hexId) => invasionRisk(forecastWith(hydrated, { hexId, kingdomId, kind, era })))
+    const count = (risk) => risks.filter((candidate) => candidate === risk).length
+    return (
+        count(InvasionRisk.None) >= 4 &&
+        count(InvasionRisk.Possible) >= 2 &&
+        count(InvasionRisk.Certain) >= 1
+    )
+}
+
+// A state's turn where the state has no crew and cannot pay for one, and its monarch must sell
+// land to raise the money.
+function crewMoneyShort(state) {
+    if (state.machineState !== MachineState.StateTurn || state.development?.request) return false
+    const hydrated = hydrate(state)
+    const kingdomId = turnKingdomId(hydrated)
+    return (
+        needsCrew(hydrated, kingdomId) &&
+        crewShortfall(hydrated, kingdomId) > 0 &&
+        canRaiseMoney(hydrated, kingdomId)
+    )
+}
+
+// A state's turn where the state owns Calah and could dissolve it for a waterwork.
+function canDissolveCalah(state) {
+    if (state.machineState !== MachineState.StateTurn || state.development?.request) return false
+    const hydrated = hydrate(state)
+    const kingdomId = turnKingdomId(hydrated)
+    return (
+        HydratedDissolveCalah.owns(hydrated, kingdomId) &&
+        calahSites().some(
+            (hexId) =>
+                placementBlock(hydrated, kingdomId, WaterworkKind.Reservoir, hexId) === undefined
+        )
+    )
+}
 
 play('settlement-second-round', { round: 2, stop: at(MachineState.Settlement) })
 play('state-turn-mid-game', {
@@ -76,3 +181,31 @@ play('state-turn-mid-game', {
 play('water-to-distribute', { round: 8, stop: at(MachineState.DistributingWater) })
 play('harvest-to-use', { round: 8, stop: at(MachineState.ChoosingHarvestUse) })
 play('game-end', { botSeed: 11, stop: (state) => state.result !== undefined })
+play('assimilation', { round: 8, stop: (state) => canAssimilateCalah(state, { asking: true }) })
+// The first state that can afford Calah assimilates it at the top price, which its owner accepts.
+play('calah', {
+    round: 8,
+    stop: canDissolveCalah,
+    steer: (state, playerId) => {
+        const fields = (type, rest) => ({
+            id: `steer-${state.actionCount}`,
+            gameId: state.gameId,
+            source: ActionSource.User,
+            playerId,
+            type,
+            ...rest
+        })
+        const request = state.development?.request
+        if (request?.nationId === NationId.Calah) {
+            return fields(ActionType.AnswerRequest, { accept: true })
+        }
+        if (round8(state) && canAssimilateCalah(state)) {
+            const { max } = assimilationRange(NationId.Calah)
+            return fields(ActionType.ProposeAssimilation, { nationId: NationId.Calah, price: max })
+        }
+        return undefined
+    }
+})
+play('invasion-within-reach', { botSeed: 11, round: 8, stop: invasionWithinReach })
+play('risky-sites', { botSeed: 4, stop: riskySites })
+play('raising-money-for-a-crew', { botSeed: 3, stop: crewMoneyShort })

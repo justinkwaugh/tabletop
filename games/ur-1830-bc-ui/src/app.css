@@ -55,22 +55,6 @@
 
 .ur-table {
     font-family: 'Ur Inter', sans-serif;
-}
-
-.ur-table.printed {
-    --ur-ground: #3e2419;
-    --ur-panel: #5a3626;
-    --ur-text: #e9c98f;
-    --ur-page: #26160f;
-    --ur-button: #b9782a;
-    --ur-button-ink: #1c120c;
-    --ur-button-warm: #9c3b22;
-    --ur-button-warm-ink: #f4ecda;
-    --ur-tablet: #f4ecda;
-    --ur-tablet-edge: #5a3626;
-}
-
-.ur-table.board {
     --ur-ground: #4f2f2d;
     --ur-panel: #6f4542;
     --ur-text: #f3dfc4;
@@ -81,13 +65,6 @@
     --ur-button-warm-ink: #fbf3e4;
     --ur-tablet: #fbf6ec;
     --ur-tablet-edge: #6f4542;
-}
-
-.ur-table.earth {
-    --ur-ground: #3e2419;
-    --ur-panel: #5a3626;
-    --ur-text: var(--ur-shell);
-    --ur-page: #26160f;
 }
 
 .ur-button {

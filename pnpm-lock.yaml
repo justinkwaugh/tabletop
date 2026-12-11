@@ -7740,6 +7740,9 @@ importers:
       '@tabletop/ur-1830-bc':
         specifier: workspace:*
         version: link:../ur-1830-bc
+      gsap:
+        specifier: ^3.14.2
+        version: 3.15.0
     devDependencies:
       '@playwright/test':
         specifier: ^1.42.1

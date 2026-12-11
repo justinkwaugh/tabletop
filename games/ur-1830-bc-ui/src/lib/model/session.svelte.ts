@@ -1,4 +1,5 @@
 import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
+import { assertExists, type GameAction } from '@tabletop/common'
 import {
     AcquireNation,
     AnswerRequest,
@@ -33,8 +34,14 @@ import {
     WaterworkKind,
     allocationProblem,
     assimilableNations,
+    nationController,
     assimilationRange,
     availableEra,
+    forecastWith,
+    invasionForecast,
+    invasionRisk,
+    InvasionRisk,
+    type InvasionForecast,
     barahshumTargets,
     buyBlock,
     calahSites,
@@ -44,6 +51,8 @@ import {
     currentKingdomId,
     deciderOf,
     forcedSaleBlock,
+    crewPayment,
+    type CrewPayment,
     idleCrews,
     landType,
     laterNationIds,
@@ -55,6 +64,7 @@ import {
     PathBlock,
     neighbours,
     pathBlock,
+    canFinishPath,
     pathCost,
     pendingFrame,
     pendingHarvest,
@@ -67,6 +77,7 @@ import {
     treatyPrice,
     waterTargets,
     type DiggingBudget,
+    Terrain,
     type HexId,
     type KingdomId,
     type UrGameState,
@@ -76,8 +87,13 @@ import {
 import {
     Tool,
     selectedPicks,
+    buildOf,
+    buildToolFor,
+    isNationId,
+    isWaterworkKind,
     selectedTarget,
     selectedTool,
+    toolChosen,
     withPicks,
     withTarget,
     withTool,
@@ -85,6 +101,8 @@ import {
     UrStageOrder,
     type UrSelection
 } from './selection.js'
+import { tracedAreas } from '../utils/trace.js'
+import { describeAction } from '../utils/describe.js'
 
 type SessionOptions = ConstructorParameters<typeof GameSession<UrGameState, HydratedUrGameState>>[0]
 
@@ -92,14 +110,31 @@ type SessionOptions = ConstructorParameters<typeof GameSession<UrGameState, Hydr
 export enum HexMark {
     Buy = 'buy',
     Sell = 'sell',
+    // A place to build where the waterwork would make a Southern invasion more likely.
+    RiskySite = 'riskySite',
+    // Land of the same type as the land picked to sell, which the same sale can add.
+    SellMore = 'sellMore',
+    // Land picked to sell.
+    ForSale = 'forSale',
     Picked = 'picked',
     Path = 'path',
     Next = 'next',
     Site = 'site',
     Irrigate = 'irrigate',
     Pump = 'pump',
+    // Land chosen to irrigate, and a pump's own land, which it always irrigates.
+    Watered = 'watered',
+    OwnLand = 'ownLand',
     Remove = 'remove'
 }
+
+// While it rains the forecast is moot: the water on the river shows what happens.
+const UNFORECAST = new Set<MachineState>([
+    MachineState.FlowingWater,
+    MachineState.DistributingWater,
+    MachineState.EndOfGame
+])
+const RISK_ORDER = [InvasionRisk.None, InvasionRisk.Possible, InvasionRisk.Certain]
 
 const PATH_PROBLEM: Record<PathBlock, string> = {
     [PathBlock.TooShort]: 'Choose the areas the canal runs through.',
@@ -122,8 +157,11 @@ export type WaterPlan = {
     problem?: string
 }
 
+export type Spotlight = { kingdomId: KingdomId } | { nationId: NationId }
+
 export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState> {
     private selection: UrSelection = $state({})
+    spotlight: Spotlight | undefined = $state()
 
     constructor(options: SessionOptions) {
         super(options)
@@ -172,15 +210,13 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         this.treatyNationId ? treatyPrice(this.gameState, this.treatyNationId) : undefined
     )
 
-    offerableNations: NationId[] = $derived(
-        this.acting(MachineState.DividingNations) && this.myPlayerId
-            ? laterNationIds(this.gameState).filter(
-                  (nationId) =>
-                      this.gameState.money(this.myPlayerId ?? '') >=
-                      minimumOffer(this.gameState, nationId)
-              )
-            : []
-    )
+    offerableNations: NationId[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (!this.acting(MachineState.DividingNations) || !playerId) return []
+        return laterNationIds(this.gameState).filter(
+            (nationId) => this.gameState.money(playerId) >= minimumOffer(this.gameState, nationId)
+        )
+    })
 
     minimumOffer(nationId: NationId): number {
         return minimumOffer(this.gameState, nationId)
@@ -188,12 +224,27 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     acquireNation() {
         const nationId = this.treatyNationId
-        if (!nationId) return
+        assertExists(nationId, 'Nations are being divided')
         this.send(this.createPlayerAction(AcquireNation, { nationId }))
     }
 
     offerForNation(nationId: NationId, amount: number) {
         this.send(this.createPlayerAction(OfferForNation, { nationId, amount }))
+    }
+
+    offerTarget = $derived(
+        this.tool === Tool.Offer && isNationId(this.target) ? this.target : undefined
+    )
+
+    chooseOfferNation(nationId: NationId) {
+        this.selection = withTarget(withTool(this.selection, Tool.Offer, 'auto'), nationId)
+    }
+
+    offerCeiling(nationId: NationId): number {
+        if (!this.myPlayerId) return 0
+        const top = this.gameState.nation(nationId).offers.at(-1)
+        const own = top?.playerId === this.myPlayerId ? top.amount : 0
+        return this.gameState.money(this.myPlayerId) + own
     }
 
     passNations() {
@@ -229,25 +280,24 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     settling = $derived(this.acting(MachineState.Settlement))
 
-    buyable: HexId[] = $derived(
-        this.settling && this.myPlayerId && !this.gameState.settlement?.turn.bought
-            ? LAND_HEX_IDS.filter(
-                  (hexId) => buyBlock(this.gameState, this.myPlayerId ?? '', hexId) === undefined
-              )
-            : []
-    )
+    buyable: HexId[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (!this.settling || !playerId || this.gameState.settlement?.turn.bought) return []
+        return LAND_HEX_IDS.filter(
+            (hexId) => buyBlock(this.gameState, playerId, hexId) === undefined
+        )
+    })
 
     // Der's free forest, if the viewer owns Der and has not bought this turn.
-    derForests: HexId[] = $derived(
-        this.settling && this.myPlayerId && this.validActionTypes.includes('UseDer')
-            ? LAND_HEX_IDS.filter(
-                  (hexId) =>
-                      landType(hexId) === 'forest' &&
-                      buyBlock(this.gameState, this.myPlayerId ?? '', hexId, { free: true }) ===
-                          undefined
-              )
-            : []
-    )
+    derForests: HexId[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (!this.settling || !playerId || !this.validActionTypes.includes('UseDer')) return []
+        return LAND_HEX_IDS.filter(
+            (hexId) =>
+                landType(hexId) === Terrain.Forest &&
+                buyBlock(this.gameState, playerId, hexId, { free: true }) === undefined
+        )
+    })
 
     // Land of the viewer's that one selling action could add to the current choice.
     sellable: HexId[] = $derived.by(() => {
@@ -258,12 +308,9 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         const picked = this.tool === Tool.Sell ? this.picks : []
         return LAND_HEX_IDS.filter((hexId) => {
             if (this.gameState.ownerOf(hexId) !== playerId || picked.includes(hexId)) return false
-            const next =
-                picked.length > 0 && landType(picked[0]) === landType(hexId)
-                    ? [...picked, hexId]
-                    : [hexId]
+            const next = this.extendsSale(hexId) ? [...picked, hexId] : [hexId]
             return forced && this.turnKingdomId
-                ? forcedSaleBlock(this.gameState, this.turnKingdomId, [hexId]) === undefined
+                ? forcedSaleBlock(this.gameState, this.turnKingdomId, next) === undefined
                 : saleBlock(this.gameState, playerId, next) === undefined
         })
     })
@@ -333,20 +380,18 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     pathCost = $derived(this.picks.length >= 2 ? pathCost(this.gameState, this.picks) : undefined)
 
-    // Every area the canal could run through next, on its way to a canal the rules allow.
+    // Only areas from which a canal the crew may dig can still be finished.
     pathNext: HexId[] = $derived.by(() => {
         const budget = this.diggingBudget
         if (!budget) return []
-        const open = (path: HexId[]) => {
-            const block = pathBlock(this.gameState, path, budget)
-            return block === undefined || block === PathBlock.NoWater
-        }
         const last = this.picks.at(-1)
         if (last === undefined) {
-            return HEX_IDS.filter((hexId) => neighbours(hexId).some((next) => open([hexId, next])))
+            return HEX_IDS.filter((hexId) => canFinishPath(this.gameState, [hexId], budget))
         }
         return neighbours(last).filter(
-            (hexId) => !this.picks.includes(hexId) && open([...this.picks, hexId])
+            (hexId) =>
+                !this.picks.includes(hexId) &&
+                canFinishPath(this.gameState, [...this.picks, hexId], budget)
         )
     })
 
@@ -388,30 +433,68 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
             needsCrew(this.gameState, this.turnKingdomId)
     )
 
+    // How the crew the state must hire would be paid for, while it must hire one.
+    crewPayment: CrewPayment | undefined = $derived(
+        this.needsCrew && this.turnKingdomId
+            ? crewPayment(this.gameState, this.turnKingdomId)
+            : undefined
+    )
+
     forcedToSell = $derived(
         this.needsCrew &&
             this.turnKingdomId !== undefined &&
             !canAffordCard(this.gameState, this.turnKingdomId, CardUse.Crew)
     )
 
+    // The waterwork being placed, from its card or from Calah.
+    siteKind: WaterworkKind | undefined = $derived.by(() => {
+        if (this.tool !== Tool.Calah) return buildOf(this.tool)?.kind
+        return isWaterworkKind(this.target) ? this.target : undefined
+    })
+
     sites: HexId[] = $derived.by(() => {
         const kingdomId = this.turnKingdomId
-        if (!kingdomId || !this.acting(MachineState.StateTurn)) return []
-        const kind =
-            this.tool === Tool.Reservoir
-                ? WaterworkKind.Reservoir
-                : this.tool === Tool.Pump ||
-                    (this.tool === Tool.Calah && this.target === WaterworkKind.Pump)
-                  ? WaterworkKind.Pump
-                  : this.tool === Tool.Calah && this.target === WaterworkKind.Reservoir
-                    ? WaterworkKind.Reservoir
-                    : undefined
-        if (!kind) return []
+        const kind = this.siteKind
+        if (!kingdomId || !kind || !this.acting(MachineState.StateTurn)) return []
         const candidates = this.tool === Tool.Calah ? calahSites() : HEX_IDS
         return candidates.filter(
             (hexId) => placementBlock(this.gameState, kingdomId, kind, hexId) === undefined
         )
     })
+
+    // The water the coming rainy season can send to the sea, from the board as it stands; none
+    // while it rains, when the water on the river shows it.
+    invasion: InvasionForecast | undefined = $derived.by(() => {
+        const state = this.gameState
+        if (state.result !== undefined || UNFORECAST.has(state.machineState)) return undefined
+        return invasionForecast(state)
+    })
+
+    invasionRisk: InvasionRisk = $derived(
+        this.invasion ? invasionRisk(this.invasion) : InvasionRisk.None
+    )
+
+    // Sites where the waterwork being placed would make a Southern invasion more likely.
+    riskySites: Map<HexId, InvasionRisk> = $derived.by(() => {
+        const risky = new Map<HexId, InvasionRisk>()
+        const kingdomId = this.turnKingdomId
+        const kind = this.siteKind
+        if (!kingdomId || !kind || this.invasionRisk === InvasionRisk.Certain) return risky
+        const era = availableEra(this.gameState)
+        for (const hexId of this.sites) {
+            const risk = invasionRisk(forecastWith(this.gameState, { hexId, kingdomId, kind, era }))
+            if (RISK_ORDER.indexOf(risk) > RISK_ORDER.indexOf(this.invasionRisk)) {
+                risky.set(hexId, risk)
+            }
+        }
+        return risky
+    })
+
+    chooseCard(use: CardUse) {
+        const tool = buildToolFor(use)
+        if (tool) this.chooseTool(tool)
+        else this.hireCrew()
+    }
 
     chooseTool(tool: Tool) {
         this.selection = withTool(this.selection, tool)
@@ -451,6 +534,32 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         return assimilationRange(nationId)
     }
 
+    // The nation the state's monarch is naming a price for, chosen from the panel.
+    assimilating = $derived(
+        this.tool === Tool.Assimilate && isNationId(this.target) ? this.target : undefined
+    )
+
+    // Choosing among other players' nations: a step of its own, which Undo takes back.
+    choosingOtherNation = $derived(
+        this.tool === Tool.Assimilate &&
+            this.assimilating === undefined &&
+            toolChosen(this.selection)
+    )
+
+    // A nation of the monarch's own is chosen in one press; another's from that list.
+    chooseAssimilation(nationId: NationId) {
+        const base = this.choosingOtherNation
+            ? this.selection
+            : withTool(this.selection, Tool.Assimilate, 'auto')
+        this.selection = withTarget(base, nationId)
+    }
+
+    // Who must agree the price, when it is not the monarch proposing it.
+    assimilationAnswerer(nationId: NationId): string | undefined {
+        const controller = nationController(this.gameState, nationId)
+        return controller === this.myPlayerId ? undefined : controller
+    }
+
     proposeAssimilation(nationId: NationId, price: number) {
         this.send(this.createPlayerAction(ProposeAssimilation, { nationId, price }))
     }
@@ -465,8 +574,9 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         if (!this.acting(MachineState.DistributingWater)) return undefined
         const { frame } = pendingFrame(this.gameState)
         const targets = waterTargets(this.gameState, frame)
-        const irrigable = targets.own ? [targets.own, ...targets.lands] : targets.lands
-        const irrigate = this.picks.filter((hexId) => irrigable.includes(hexId))
+        // A pump irrigates its own land first, so that is never the player's choice.
+        const own = targets.own && frame.amount > 0 ? [targets.own] : []
+        const irrigate = [...own, ...this.picks.filter((hexId) => targets.lands.includes(hexId))]
         const counts = new Map<HexId, number>()
         for (const hexId of this.picks) {
             if (targets.pumps.includes(hexId)) counts.set(hexId, (counts.get(hexId) ?? 0) + 1)
@@ -523,6 +633,23 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     // ── The board ────────────────────────────────────────────────────────────────────────────
 
+    // While history is shown, the latest step the scribe recorded: silent steps, such as a turn
+    // ending by itself, leave the line and the map on the step before them.
+    historyStep: { action: GameAction; text: string } | undefined = $derived.by(() => {
+        if (!this.isViewingHistory) return undefined
+        for (let index = this.actions.length - 1; index >= 0; index--) {
+            const action = this.actions[index]
+            const text = describeAction(action, (playerId) => this.nameOf(playerId))
+            if (text !== undefined) return { action, text }
+        }
+        return undefined
+    })
+
+    // The areas that step happened in, outlined on the map.
+    historyTrace: HexId[] = $derived(
+        this.historyStep ? [...new Set(tracedAreas(this.historyStep.action))] : []
+    )
+
     marks: Map<HexId, HexMark> = $derived.by(() => {
         const marks = new Map<HexId, HexMark>()
         if (!this.canAct) return marks
@@ -530,10 +657,22 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
             for (const hexId of hexIds) marks.set(hexId, mark)
         }
         if (this.waterPlan) {
-            const { targets } = this.waterPlan
-            set(targets.own ? [targets.own, ...targets.lands] : targets.lands, HexMark.Irrigate)
-            set(targets.pumps, HexMark.Pump)
-            set(this.waterPlan.irrigate, HexMark.Picked)
+            const { targets, frame, placed, forward } = this.waterPlan
+            // Once all the water is placed, only what holds some can be pressed, to take it back.
+            const full = placed >= frame.amount
+            if (!full) {
+                set(targets.lands, HexMark.Irrigate)
+                set(targets.pumps, HexMark.Pump)
+            } else {
+                set(
+                    forward.map((entry) => entry.hexId),
+                    HexMark.Pump
+                )
+            }
+            set(this.waterPlan.irrigate, HexMark.Watered)
+            if (targets.own && this.waterPlan.irrigate.includes(targets.own)) {
+                marks.set(targets.own, HexMark.OwnLand)
+            }
             return marks
         }
         if (this.tool === Tool.Store) {
@@ -547,6 +686,7 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         }
         if (this.sites.length > 0) {
             set(this.sites, HexMark.Site)
+            set([...this.riskySites.keys()], HexMark.RiskySite)
             return marks
         }
         if (this.tool === Tool.Barahshum) {
@@ -555,8 +695,10 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         }
         set(this.buyable, HexMark.Buy)
         set(this.derForests, HexMark.Buy)
-        set(this.sellable, HexMark.Sell)
-        if (this.tool === Tool.Sell) set(this.picks, HexMark.Picked)
+        for (const hexId of this.sellable) {
+            marks.set(hexId, this.extendsSale(hexId) ? HexMark.SellMore : HexMark.Sell)
+        }
+        if (this.tool === Tool.Sell) set(this.picks, HexMark.ForSale)
         if (this.target && this.tool === Tool.Buy) marks.set(this.target, HexMark.Picked)
         return marks
     })
@@ -566,12 +708,15 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         const mark = this.marks.get(hexId)
         if (mark === undefined) return
         if (this.waterPlan) {
-            if (mark === HexMark.Picked) {
+            const full = this.waterPlan.placed >= this.waterPlan.frame.amount
+            if (mark === HexMark.Watered || (mark === HexMark.Pump && full)) {
+                // Takes back the land, or one of the units sent to the pump.
+                const index = this.picks.lastIndexOf(hexId)
                 this.selection = withPicks(
                     this.selection,
-                    this.picks.filter((picked) => picked !== hexId)
+                    this.picks.filter((_, at) => at !== index)
                 )
-            } else if (mark === HexMark.Irrigate || mark === HexMark.Pump) {
+            } else if (!full && (mark === HexMark.Irrigate || mark === HexMark.Pump)) {
                 this.selection = withPicks(withTool(this.selection, Tool.Water, 'auto'), [
                     ...this.picks,
                     hexId
@@ -588,23 +733,27 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
                 this.extendPath(hexId)
                 return
             case HexMark.Site:
+            case HexMark.RiskySite:
                 this.placeAt(hexId)
                 return
             case HexMark.Buy:
+                // A plain purchase goes straight through; only Der's free forest is a choice.
+                if (!this.derForests.includes(hexId)) {
+                    this.buyLand(hexId)
+                    return
+                }
                 this.selection = withTarget(withTool(this.selection, Tool.Buy, 'auto'), hexId)
                 return
             case HexMark.Sell:
+            case HexMark.SellMore:
                 this.addSale(hexId)
                 return
+            case HexMark.ForSale:
+                this.dropPick(hexId)
+                return
             case HexMark.Picked:
-                if (this.tool === Tool.Sell) {
-                    this.selection = withPicks(
-                        this.selection,
-                        this.picks.filter((picked) => picked !== hexId)
-                    )
-                } else {
-                    this.selection = withoutTarget(this.selection)
-                }
+                if (this.tool === Tool.Sell) this.dropPick(hexId)
+                else this.selection = withoutTarget(this.selection)
                 return
         }
     }
@@ -619,32 +768,33 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         this.selection = withPicks(base, [...this.picks, hexId])
     }
 
+    // One selling action sells land of one type: land of the picks' type joins them.
+    private extendsSale(hexId: HexId): boolean {
+        const first = this.tool === Tool.Sell ? this.picks[0] : undefined
+        return first !== undefined && landType(first) === landType(hexId)
+    }
+
     private addSale(hexId: HexId) {
-        const sameType =
-            this.tool === Tool.Sell &&
-            this.picks.length > 0 &&
-            landType(this.picks[0]) === landType(hexId)
         const base =
             this.tool === Tool.Sell ? this.selection : withTool(this.selection, Tool.Sell, 'auto')
-        this.selection = withPicks(base, sameType ? [...this.picks, hexId] : [hexId])
+        this.selection = withPicks(base, this.extendsSale(hexId) ? [...this.picks, hexId] : [hexId])
+    }
+
+    private dropPick(hexId: HexId) {
+        this.selection = withPicks(
+            this.selection,
+            this.picks.filter((picked) => picked !== hexId)
+        )
     }
 
     private placeAt(hexId: HexId) {
-        switch (this.tool) {
-            case Tool.Reservoir:
-                this.send(this.createPlayerAction(BuyCard, { use: CardUse.Reservoir, hexId }))
-                return
-            case Tool.Pump:
-                this.send(this.createPlayerAction(BuyCard, { use: CardUse.Pump, hexId }))
-                return
-            case Tool.Calah:
-                if (this.target === WaterworkKind.Pump || this.target === WaterworkKind.Reservoir) {
-                    this.send(this.createPlayerAction(DissolveCalah, { kind: this.target, hexId }))
-                }
-                return
-            case Tool.Barahshum:
-                this.send(this.createPlayerAction(DissolveBarahshum, { hexId }))
-                return
+        const build = buildOf(this.tool)
+        if (build) {
+            this.send(this.createPlayerAction(BuyCard, { use: build.use, hexId }))
+        } else if (this.tool === Tool.Calah && isWaterworkKind(this.target)) {
+            this.send(this.createPlayerAction(DissolveCalah, { kind: this.target, hexId }))
+        } else if (this.tool === Tool.Barahshum) {
+            this.send(this.createPlayerAction(DissolveBarahshum, { hexId }))
         }
     }
 

@@ -1,11 +1,8 @@
 import { Color } from '@tabletop/common'
-import { KingdomId, Terrain } from '@tabletop/ur-1830-bc'
+import { KingdomId } from '@tabletop/ur-1830-bc'
 
 // The inlays of the Standard of Ur: lapis, shell, red limestone and bitumen, over unbaked clay.
 export const Ink = {
-    // The printed board's surround: dark chocolate, its lettering in ochre.
-    earth: '#3e2419',
-    earthInk: '#d9a24e',
     bitumen: '#2b2420',
     lapis: '#24457e',
     lapisDeep: '#1a335f',
@@ -18,23 +15,6 @@ export const Ink = {
     riverBed: '#a9c4cc',
     canal: '#5fa3c8'
 } as const
-
-export const TerrainFill: Record<Terrain, string> = {
-    [Terrain.Hills]: '#c99079',
-    [Terrain.Forest]: '#86a05f',
-    [Terrain.Savannah]: '#c4c983',
-    [Terrain.Desert]: '#ead9ac',
-    [Terrain.River]: '#a9c4cc'
-}
-
-// The marks drawn over each land type, a shade of its fill.
-export const TerrainMark: Record<Terrain, string> = {
-    [Terrain.Hills]: '#a96c57',
-    [Terrain.Forest]: '#4f6e37',
-    [Terrain.Savannah]: '#8f9a4f',
-    [Terrain.Desert]: '#c8ae72',
-    [Terrain.River]: '#8fb0ba'
-}
 
 // The board's state colours.
 export const KingdomColor: Record<KingdomId, string> = {
@@ -55,6 +35,14 @@ export const KingdomInk: Record<KingdomId, string> = {
     [KingdomId.Sumer]: '#1f1b19',
     [KingdomId.Urartu]: '#f1e8d4'
 }
+
+// A state's colour as the board prints it on tiles and bands: the board rules Akkad off in
+// white, its land showing dark on it.
+export const StateColor: Record<KingdomId, string> = {
+    ...KingdomColor,
+    [KingdomId.Akkad]: '#f4f1ea'
+}
+export const StateInk: Record<KingdomId, string> = { ...KingdomInk, [KingdomId.Akkad]: '#5b5550' }
 
 // The players' seals.
 export const SealFill: Partial<Record<Color, string>> = {
@@ -84,3 +72,6 @@ export const SealEdge: Partial<Record<Color, string>> = {
     [Color.White]: '#ad9568',
     [Color.Green]: '#879c2c'
 }
+
+// The wash over land that cannot be chosen, and over the half areas at the board's sides.
+export const DIM = 'rgba(20, 12, 8, 0.38)'

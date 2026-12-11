@@ -1,13 +1,60 @@
 import { Terrain } from '@tabletop/ur-1830-bc'
-import { PENCIL, PENCIL_TILE, random, scatter, wrapped, type PencilTexture } from './pencil.js'
 
-// The second edition's board: each land type a flat colour with its own small drawings over it,
+// The second edition (2025) board: each land type a flat colour with its own small drawings over it,
 // mountains on the hills, trees in the forest, tufts on the savannah, wind-blown dashes in the
-// desert. Tiles the same size as the pencil ones, drawn once from a fixed seed.
+// desert. Each is one square tile, drawn once from a fixed seed so every table shows the same
+// board.
 
-export type Art = 'board' | 'pencil'
+export const ART_TILE = 180
 
-function hills(): PencilTexture {
+export type TerrainTexture = {
+    paper: string
+    shade: string
+    streaks: string[]
+    marks: { d: string; stroke?: string; fill?: string; width?: number; opacity?: number }[]
+}
+
+export function random(seed: number) {
+    let value = seed
+    return () => {
+        value = (value * 1664525 + 1013904223) % 4294967296
+        return value / 4294967296
+    }
+}
+
+// Places marks in a jittered grid that wraps, so the tile repeats without a seam.
+export function scatter(rand: () => number, columns: number, rows: number, jitter: number) {
+    const points: { x: number; y: number }[] = []
+    const stepX = ART_TILE / columns
+    const stepY = ART_TILE / rows
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+            const x = (column + 0.5 + (row % 2) * 0.5) * stepX + (rand() - 0.5) * stepX * jitter
+            const y = (row + 0.5) * stepY + (rand() - 0.5) * stepY * jitter
+            points.push({ x: ((x % ART_TILE) + ART_TILE) % ART_TILE, y })
+        }
+    }
+    return points
+}
+
+// A mark near an edge is drawn again on the far side, so it continues across the seam.
+export function wrapped(
+    x: number,
+    y: number,
+    reach: number,
+    draw: (x: number, y: number) => string
+) {
+    const parts = [draw(x, y)]
+    for (const dx of [-ART_TILE, ART_TILE]) {
+        if ((dx < 0 && x > ART_TILE - reach) || (dx > 0 && x < reach)) parts.push(draw(x + dx, y))
+    }
+    for (const dy of [-ART_TILE, ART_TILE]) {
+        if ((dy < 0 && y > ART_TILE - reach) || (dy > 0 && y < reach)) parts.push(draw(x, y + dy))
+    }
+    return parts.join(' ')
+}
+
+function hills(): TerrainTexture {
     const rand = random(7)
     // Little ranges: two or three peaks, the shaded side filled.
     const shade: string[] = []
@@ -42,7 +89,7 @@ function hills(): PencilTexture {
     }
 }
 
-function forest(): PencilTexture {
+function forest(): TerrainTexture {
     const rand = random(19)
     // Crowded crowns: dark rounds with a lighter top, close enough to read as woodland.
     const circle = (x: number, y: number, r: number) =>
@@ -65,7 +112,7 @@ function forest(): PencilTexture {
     }
 }
 
-function savannah(): PencilTexture {
+function savannah(): TerrainTexture {
     const rand = random(29)
     // Tufts of grass, three blades fanning up.
     const d = scatter(rand, 4, 5, 0.8)
@@ -84,7 +131,7 @@ function savannah(): PencilTexture {
     }
 }
 
-function desert(): PencilTexture {
+function desert(): TerrainTexture {
     const rand = random(43)
     // Wind-blown dashes, a short pair at a time.
     const d = scatter(rand, 4, 6, 0.9)
@@ -105,11 +152,11 @@ function desert(): PencilTexture {
     }
 }
 
-function floodplain(): PencilTexture {
+function floodplain(): TerrainTexture {
     return { paper: '#62afdc', shade: '#62afdc', streaks: [], marks: [] }
 }
 
-export const BOARD_TERRAIN: Record<Terrain, PencilTexture> = {
+export const BOARD_TERRAIN: Record<Terrain, TerrainTexture> = {
     [Terrain.Hills]: hills(),
     [Terrain.Forest]: forest(),
     [Terrain.Savannah]: savannah(),
@@ -117,12 +164,5 @@ export const BOARD_TERRAIN: Record<Terrain, PencilTexture> = {
     [Terrain.River]: floodplain()
 }
 
-export const TERRAIN_ART: Record<Art, Record<Terrain, PencilTexture>> = {
-    board: BOARD_TERRAIN,
-    pencil: PENCIL
-}
-
-export const ART_TILE = PENCIL_TILE
-
-// The fill for a land type in a look, as a pattern the map defines.
-export const terrainFill = (art: Art, terrain: Terrain) => `url(#ur-${art}-${terrain})`
+// The fill for a land type, as a pattern the map defines.
+export const terrainFill = (terrain: Terrain) => `url(#ur-board-${terrain})`

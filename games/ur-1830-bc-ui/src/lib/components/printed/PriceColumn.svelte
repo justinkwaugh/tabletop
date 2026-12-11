@@ -1,36 +1,56 @@
 <script lang="ts" module>
-    export const PRICE_WIDTH = 84
+    export const PRICE_WIDTH = 100
 </script>
 
 <script lang="ts">
+    import { CentralShift, centredBaseline } from '$lib/utils/textBaseline.js'
     import {
         COLONIZATION_BOX,
         INTERVENTION_BOX,
         LAND_TYPES,
         PRICE_TRACK,
+        type LandType,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
-    import { TERRAIN_ART, terrainFill, type Art } from '$lib/utils/boardArt.js'
+    import { BOARD_TERRAIN } from '$lib/utils/boardArt.js'
 
     // The land price bar down the board's right edge, ochre above and red in the intervention
     // zone: the price, then the box a marker stands in. The four colonization spaces are the
     // colour of their land right across, number and all.
-    let {
-        prices,
-        height,
-        art = 'board'
-    }: { prices: UrGameState['prices']; height: number; art?: Art } = $props()
+    let { prices, height }: { prices: UrGameState['prices']; height: number } = $props()
 
     const WIDTH = PRICE_WIDTH
     const INSET = 0
-    const NUMBER_RIGHT = 46
-    const BOX_X = 52
+    const NUMBER_RIGHT = 44
+    const BOX_X = 59
     const step = $derived((height - 2 * INSET) / PRICE_TRACK.length)
     const rowY = (box: number) => INSET + (PRICE_TRACK.length - 1 - box) * step
-    const boxSize = $derived(Math.min(step - 10, WIDTH - BOX_X - 8, 26))
+    // A small box on each row, and the land markers as cubes a little taller than a row standing
+    // on theirs, so they read at the board's scale. Markers sharing a box overlap side by side,
+    // centred on it and squeezed into the room between the price and the column's edge.
+    const boxSize = $derived(step - 8)
+    const markerSize = $derived(step + 2)
+    const MARKER_ROOM = { left: NUMBER_RIGHT + 2, right: WIDTH - 2 }
+    function markerXs(count: number): number[] {
+        const centre = BOX_X + boxSize / 2
+        const room = MARKER_ROOM.right - MARKER_ROOM.left - markerSize
+        const spread = count > 1 ? Math.min(13, room / (count - 1)) : 0
+        const start = Math.min(
+            Math.max(centre - (markerSize + spread * (count - 1)) / 2, MARKER_ROOM.left),
+            MARKER_ROOM.right - markerSize - spread * (count - 1)
+        )
+        return Array.from({ length: count }, (_, index) => start + index * spread)
+    }
 
-    const OCHRE = { board: '#e2b05a', pencil: '#d39a3a' }
-    const RED = { board: '#c9483f', pencil: '#c2462e' }
+    const NAME: Record<LandType, string> = {
+        hills: 'Hills',
+        forest: 'Forest',
+        savannah: 'Savannah',
+        desert: 'Desert'
+    }
+
+    const OCHRE = '#efe0bf'
+    const RED = '#c9483f'
 
     const colonization = new Map(LAND_TYPES.map((type) => [COLONIZATION_BOX[type], type] as const))
 
@@ -49,12 +69,12 @@
     role="img"
     aria-label="Land prices"
 >
-    <rect width={WIDTH} height={rowY(INTERVENTION_BOX)} fill={OCHRE[art]}></rect>
+    <rect width={WIDTH} height={rowY(INTERVENTION_BOX)} fill={OCHRE}></rect>
     <rect
         y={rowY(INTERVENTION_BOX)}
         width={WIDTH}
         height={height - rowY(INTERVENTION_BOX)}
-        fill={RED[art]}
+        fill={RED}
     ></rect>
     {#each PRICE_TRACK as price, box (box)}
         {@const y = rowY(box)}
@@ -66,7 +86,7 @@
                 y={y + 1.5}
                 width={WIDTH - 4}
                 height={step - 3}
-                fill={terrainFill(art, land)}
+                fill={BOARD_TERRAIN[land].paper}
                 stroke="#3a2410"
                 stroke-opacity="0.55"
                 stroke-width="1.2"
@@ -74,12 +94,11 @@
         {/if}
         <text
             x={NUMBER_RIGHT}
-            y={y + step / 2}
+            y={centredBaseline(y + step / 2, 21, CentralShift.garamond)}
             text-anchor="end"
-            dominant-baseline="central"
             class="price"
             fill={low ? '#fbeee6' : '#2e1d0e'}
-            stroke={land ? TERRAIN_ART[art][land].paper : 'none'}
+            stroke={land ? BOARD_TERRAIN[land].paper : 'none'}
             stroke-width="3"
             paint-order="stroke">{price}</text
         >
@@ -92,42 +111,26 @@
             stroke={low ? '#7e2a22' : '#8a5a1e'}
             stroke-width="1.2"
         ></rect>
-        {#each markersAt.get(box) ?? [] as type, index (type)}
-            {@const size = boxSize - 8}
-            {@const x = BOX_X + 4 + index * 7}
-            {@const my = y + (step - boxSize) / 2 + 4 - index * 3}
-            {#if art === 'board'}
-                <!-- A wooden cube in the land's colour -->
-                <rect
-                    {x}
-                    y={my}
-                    width={size}
-                    height={size}
-                    rx="2"
-                    fill={TERRAIN_ART.board[type].paper}
-                    stroke="#2b2420"
-                    stroke-width="1.4"
-                ></rect>
-            {:else}
-                <rect
-                    {x}
-                    y={my}
-                    width={size}
-                    height={size}
-                    fill="#f2cf3e"
-                    stroke="#6b5310"
-                    stroke-width="1.6"
-                ></rect>
-                <rect
-                    x={x + 4}
-                    y={my + 4}
-                    width={size - 8}
-                    height={size - 8}
-                    fill={terrainFill(art, type)}
-                    stroke="#6b5310"
-                    stroke-width="1"
-                ></rect>
-            {/if}
+    {/each}
+    <!-- The markers over every box, so a cube may stand over its neighbours' edges -->
+    {#each [...markersAt] as [box, types] (box)}
+        {#each types as type, index (type)}
+            {@const size = markerSize}
+            {@const x = markerXs(types.length)[index]}
+            {@const my = Math.min(Math.max(rowY(box) + step / 2 - size / 2, 1), height - size - 1)}
+            <!-- A wooden cube in the land's colour -->
+            <rect
+                {x}
+                y={my}
+                width={size}
+                height={size}
+                rx="3"
+                fill={BOARD_TERRAIN[type].paper}
+                stroke="#2b2420"
+                stroke-width="2"
+            >
+                <title>{NAME[type]} price</title>
+            </rect>
         {/each}
     {/each}
 </svg>

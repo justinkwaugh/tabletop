@@ -1,34 +1,73 @@
 <script lang="ts">
-    import type { HexId } from '@tabletop/ur-1830-bc'
+    import { HEX_IDS, type HexId } from '@tabletop/ur-1830-bc'
     import { HexMark } from '$lib/model/session.svelte.js'
     import { HEX_RADIUS, hexCentre, hexPoints } from '$lib/utils/hexGeometry.js'
-    import { Ink } from '$lib/utils/palette.js'
+    import { DIM, Ink } from '$lib/utils/palette.js'
+    import { areaName } from '$lib/utils/areas.js'
 
-    // What the player may press on the map, the canal being laid out and the water sent to pumps:
-    // the same on every look of the board.
     let {
         marks,
+        trace = [],
         path,
         pumpWater,
-        onHex
+        onHex,
+        areas = HEX_IDS.map((hexId) => ({ hexId, points: hexPoints(hexId) }))
     }: {
         marks: Map<HexId, HexMark>
+        // Where the action history shows happened: outlined, never pressable.
+        trace?: HexId[]
         path: HexId[]
         pumpWater: Map<HexId, number>
         onHex?: (hexId: HexId) => void
+        areas?: { hexId: HexId; points: string }[]
     } = $props()
 
-    const MARK_STYLE: Record<HexMark, { stroke: string; fill: string; dash?: string }> = {
-        [HexMark.Buy]: { stroke: Ink.gold, fill: 'none', dash: '12 10' },
-        [HexMark.Sell]: { stroke: Ink.carnelian, fill: 'none', dash: '12 10' },
-        [HexMark.Picked]: { stroke: Ink.gold, fill: 'rgba(200,160,60,0.35)' },
-        [HexMark.Path]: { stroke: Ink.lapis, fill: 'rgba(95,163,200,0.30)' },
-        [HexMark.Next]: { stroke: Ink.shell, fill: 'none', dash: '6 9' },
-        [HexMark.Site]: { stroke: Ink.gold, fill: 'none', dash: '12 10' },
-        [HexMark.Irrigate]: { stroke: Ink.canal, fill: 'none', dash: '12 10' },
-        [HexMark.Pump]: { stroke: Ink.lapis, fill: 'rgba(95,163,200,0.25)', dash: '12 10' },
-        [HexMark.Remove]: { stroke: Ink.carnelian, fill: 'rgba(178,69,44,0.25)' }
+    const CHOICES = new Set([
+        HexMark.Buy,
+        HexMark.Sell,
+        HexMark.SellMore,
+        HexMark.RiskySite,
+        HexMark.ForSale,
+        HexMark.Next,
+        HexMark.Site,
+        HexMark.Irrigate,
+        HexMark.Pump,
+        HexMark.Watered,
+        HexMark.Remove
+    ])
+    // Marked to show, not to press.
+    const FIXED = new Set([HexMark.OwnLand])
+    const WATERED = { stroke: Ink.river, fill: 'rgba(61, 110, 196, 0.32)' }
+
+    const OUTLINE: Partial<Record<HexMark, { stroke: string; fill: string }>> = {
+        [HexMark.Sell]: { stroke: Ink.carnelian, fill: 'none' },
+        [HexMark.RiskySite]: { stroke: Ink.carnelian, fill: 'none' },
+        [HexMark.SellMore]: { stroke: Ink.carnelian, fill: 'none' },
+        [HexMark.ForSale]: { stroke: Ink.carnelian, fill: 'rgba(178, 69, 44, 0.42)' },
+        [HexMark.Picked]: { stroke: Ink.gold, fill: 'rgba(200, 160, 60, 0.3)' },
+        [HexMark.Path]: { stroke: Ink.lapis, fill: 'rgba(95, 163, 200, 0.3)' },
+        [HexMark.Remove]: { stroke: Ink.carnelian, fill: 'rgba(178, 69, 44, 0.25)' },
+        [HexMark.Watered]: WATERED,
+        [HexMark.OwnLand]: WATERED
     }
+
+    const INSET = HEX_RADIUS - 6
+    // The plus on land a sale can add: a cross through the middle of the hex.
+    const PLUS = 24
+    const plusPath = (hexId: HexId) => {
+        const { x, y } = hexCentre(hexId)
+        return `M${x - PLUS},${y} H${x + PLUS} M${x},${y - PLUS} V${y + PLUS}`
+    }
+
+    const choosing = $derived([...marks.values()].some((mark) => CHOICES.has(mark)))
+    const wash = $derived(
+        choosing
+            ? areas
+                  .filter((area) => !marks.has(area.hexId))
+                  .map((area) => `M${area.points.replaceAll(' ', ' L')} Z`)
+                  .join(' ')
+            : ''
+    )
 
     const pathPoints = $derived(
         path
@@ -38,47 +77,99 @@
     )
 </script>
 
-<!-- A canal being laid out -->
-{#if path.length > 1}
-    <polyline
-        points={pathPoints}
-        fill="none"
-        stroke={Ink.lapis}
-        stroke-width="8"
-        stroke-dasharray="2 12"
-        stroke-linecap="round"
-        pointer-events="none"
-    ></polyline>
-{/if}
-
-<!-- What the player may press -->
 <g class="press-marks">
-    {#each [...marks] as [hexId, mark] (hexId)}
-        {@const style = MARK_STYLE[mark]}
-        <!-- A dark edge under the mark, so it reads on every terrain. -->
-        <polygon
-            points={hexPoints(hexId, HEX_RADIUS - 6)}
+    {#if wash}
+        <path d={wash} fill={DIM} pointer-events="none"></path>
+    {/if}
+
+    {#if path.length > 1}
+        <polyline
+            points={pathPoints}
             fill="none"
-            stroke={Ink.bitumen}
+            stroke={Ink.lapis}
             stroke-width="7"
-            stroke-dasharray={style.dash}
-            stroke-opacity="0.55"
+            stroke-opacity="0.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
             pointer-events="none"
-        ></polygon>
-        <polygon
-            points={hexPoints(hexId, HEX_RADIUS - 6)}
-            fill={style.fill}
-            stroke={style.stroke}
-            stroke-width="4"
-            stroke-dasharray={style.dash}
-            class="target"
-            data-mark={mark}
-            role="button"
-            tabindex="-1"
-            aria-label={hexId}
-            onclick={() => onHex?.(hexId)}
-            onkeydown={(event) => event.key === 'Enter' && onHex?.(hexId)}
-        ></polygon>
+        ></polyline>
+    {/if}
+
+    {#each trace as hexId (hexId)}
+        <g class="trace" pointer-events="none">
+            <polygon
+                points={hexPoints(hexId, INSET)}
+                fill="rgba(251, 246, 236, 0.22)"
+                stroke={Ink.bitumen}
+                stroke-width="9"
+            ></polygon>
+            <polygon
+                points={hexPoints(hexId, INSET)}
+                fill="none"
+                stroke={Ink.shell}
+                stroke-width="5"
+            ></polygon>
+        </g>
+    {/each}
+
+    {#each [...marks] as [hexId, mark] (hexId)}
+        {@const outline = OUTLINE[mark]}
+        {#if outline}
+            <polygon
+                points={hexPoints(hexId, INSET)}
+                fill="none"
+                stroke={Ink.bitumen}
+                stroke-width="6"
+                stroke-opacity="0.55"
+                pointer-events="none"
+            ></polygon>
+            <polygon
+                points={hexPoints(hexId, INSET)}
+                fill={outline.fill}
+                stroke={outline.stroke}
+                stroke-width="3.5"
+                pointer-events="none"
+            ></polygon>
+        {/if}
+        {#if mark === HexMark.SellMore}
+            <g pointer-events="none" data-plus>
+                <path
+                    d={plusPath(hexId)}
+                    stroke={Ink.bitumen}
+                    stroke-width="15"
+                    stroke-linecap="round"
+                ></path>
+                <path d={plusPath(hexId)} stroke={Ink.shell} stroke-width="8" stroke-linecap="round"
+                ></path>
+            </g>
+        {/if}
+        {#if !FIXED.has(mark)}
+            <polygon
+                points={hexPoints(hexId)}
+                fill="transparent"
+                class="target"
+                data-mark={mark}
+                role="button"
+                tabindex="-1"
+                aria-label={areaName(hexId)}
+                onclick={() => onHex?.(hexId)}
+                onkeydown={(event) => event.key === 'Enter' && onHex?.(hexId)}
+            ></polygon>
+            <g class="hover-edge" pointer-events="none">
+                <polygon
+                    points={hexPoints(hexId, INSET)}
+                    fill="none"
+                    stroke={Ink.bitumen}
+                    stroke-width="8"
+                ></polygon>
+                <polygon
+                    points={hexPoints(hexId, INSET)}
+                    fill="none"
+                    stroke={Ink.shell}
+                    stroke-width="4.5"
+                ></polygon>
+            </g>
+        {/if}
     {/each}
 </g>
 {#each [...pumpWater] as [hexId, amount] (hexId)}
@@ -107,8 +198,11 @@
         cursor: pointer;
         pointer-events: all;
     }
-    .target:hover {
-        stroke-width: 8;
+    .hover-edge {
+        visibility: hidden;
+    }
+    .target:hover + .hover-edge {
+        visibility: visible;
     }
     .figure {
         font-family: 'Ur Inter', sans-serif;

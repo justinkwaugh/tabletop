@@ -1,7 +1,7 @@
 import { Color } from '@tabletop/common'
 
-// The pictures on the players' ownership markers, redrawn after those on the second edition
-// (2025) markers. Each is drawn in a 0..100 box as white figures outlined in ink:
+// The pictures on the players' ownership markers, redrawn after those on the second
+// edition (2025) markers. Each is drawn in a 0..100 box as white figures outlined in ink:
 // - body: closed shapes, filled white;
 // - limbs: open lines of the given width, white;
 // - ink: thin detail lines drawn over the white;

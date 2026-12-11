@@ -31,8 +31,10 @@
 </script>
 
 <header class="header">
-    <span class="turn">{turn}</span>
-    <span class="phase">{phase}</span>
+    <span class="titles">
+        <span class="turn">{turn}</span>
+        <span class="phase">{phase}</span>
+    </span>
     <span class="spacer"></span>
     {#if !ended && (session.hasLocalSelection || session.undoableAction)}
         <button type="button" class="undo" disabled={session.busy} onclick={() => session.undo()}
@@ -51,7 +53,20 @@
         color: var(--ur-shell);
         font-family: 'Ur Cinzel', serif;
     }
+    .titles {
+        display: flex;
+        gap: 14px;
+        align-items: baseline;
+        min-width: 0;
+    }
+    .turn,
+    .phase {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
     .turn {
+        flex-shrink: 0;
         font-size: 20px;
         font-weight: 800;
     }
@@ -76,10 +91,23 @@
         opacity: 0.5;
     }
     @media (max-width: 639px) {
+        /* Turn above round, so neither wraps in a narrow column. */
         .header {
-            height: 36px;
-            padding: 4px 8px 0;
+            align-items: center;
+            height: auto;
+            min-height: 40px;
+            padding: 4px 8px 2px;
             gap: 8px;
+        }
+        .titles {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 0;
+            line-height: 1.15;
+        }
+        .turn {
+            flex-shrink: 1;
+            max-width: 100%;
         }
         .turn {
             font-size: 16px;

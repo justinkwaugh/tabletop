@@ -6,7 +6,9 @@ import {
     MOUTH,
     RIVER_COURSES,
     RiverId,
+    canalId,
     isRiver,
+    type CanalId,
     type HexId
 } from '../components/map.js'
 import { canalConnections } from './canals.js'
@@ -14,11 +16,13 @@ import {
     RainStage,
     type HydratedUrGameState,
     type Rain,
+    type UrGameState,
     type WaterFrame,
     type Waterwork
 } from './gameState.js'
 
-const STAGE_COURSES: Record<RainStage, HexId[]> = {
+// The areas the water passes in each stage of the rainy season, in order.
+export const STAGE_COURSES: Record<RainStage, HexId[]> = {
     [RainStage.RiverOne]: RIVER_COURSES[RiverId.One],
     [RainStage.RiverTwo]: RIVER_COURSES[RiverId.Two],
     [RainStage.RiverThree]: RIVER_COURSES[RiverId.Three],
@@ -60,11 +64,15 @@ export function pumpAt(state: HydratedUrGameState, hexId: HexId): Waterwork | un
 }
 
 // Irrigation: only land owned by a player, once; land with a pump is irrigated by that pump.
-function canIrrigate(state: HydratedUrGameState, hexId: HexId): boolean {
+function canIrrigate(
+    state: HydratedUrGameState,
+    hexId: HexId,
+    irrigated: (hexId: HexId) => boolean
+): boolean {
     return (
         !isRiver(hexId) &&
         state.ownerOf(hexId) !== undefined &&
-        !isIrrigated(state, hexId) &&
+        !irrigated(hexId) &&
         pumpAt(state, hexId) === undefined
     )
 }
@@ -85,7 +93,17 @@ function reach(waterwork: Waterwork): number {
 // up to its reach, never into or across a river, never past another pump, and never to a pump
 // the water has already been at.
 export function waterTargets(state: HydratedUrGameState, frame: WaterFrame): WaterTargets {
-    const waterwork = waterworkAtFrame(state, frame)
+    return targetsFrom(state, frame, (hexId) => isIrrigated(state, hexId))
+}
+
+// Where a waterwork's water can go, given which land is already irrigated this season.
+export function targetsFrom(
+    state: HydratedUrGameState,
+    frame: Pick<WaterFrame, 'hexId' | 'visited'>,
+    irrigated: (hexId: HexId) => boolean
+): WaterTargets {
+    const waterwork = state.waterworkAt(frame.hexId)
+    assertExists(waterwork, `A waterwork at ${frame.hexId} holds the water`)
     const visited = new Set(frame.visited)
     const lands: HexId[] = []
     const pumps: HexId[] = []
@@ -94,7 +112,7 @@ export function waterTargets(state: HydratedUrGameState, frame: WaterFrame): Wat
             if (!visited.has(hexId) && !pumps.includes(hexId)) pumps.push(hexId)
             return false
         }
-        if (canIrrigate(state, hexId) && !lands.includes(hexId)) lands.push(hexId)
+        if (canIrrigate(state, hexId, irrigated) && !lands.includes(hexId)) lands.push(hexId)
         return true
     }
     if (waterwork.kind === WaterworkKind.Reservoir) {
@@ -116,8 +134,55 @@ export function waterTargets(state: HydratedUrGameState, frame: WaterFrame): Wat
             if (consider(next)) queue.push(next)
         }
     }
-    const ownLand = state.ownerOf(frame.hexId) !== undefined && !isIrrigated(state, frame.hexId)
+    const ownLand = state.ownerOf(frame.hexId) !== undefined && !irrigated(frame.hexId)
     return { ...(ownLand ? { own: frame.hexId } : {}), lands, pumps }
+}
+
+// The canals water can run along with the waterworks built so far: a reservoir's own canals
+// onto land, and every canal a pump fed by them reaches, never into a river or past another
+// pump. Whether water reaches them this season depends on the rain; this is only where it can.
+export function wetCanals(state: Pick<UrGameState, 'canals' | 'waterworks'>): Set<CanalId> {
+    const wet = new Set<CanalId>()
+    const pumps = new Map(
+        state.waterworks
+            .filter((waterwork) => waterwork.kind === WaterworkKind.Pump)
+            .map((pump) => [pump.hexId, pump])
+    )
+    const fed: HexId[] = []
+    const feed = (hexId: HexId) => {
+        if (pumps.has(hexId) && !fed.includes(hexId)) fed.push(hexId)
+    }
+    for (const reservoir of state.waterworks) {
+        if (reservoir.kind !== WaterworkKind.Reservoir) continue
+        for (const next of canalConnections(state, reservoir.hexId)) {
+            if (isRiver(next)) continue
+            wet.add(canalId(reservoir.hexId, next))
+            feed(next)
+        }
+    }
+    for (let index = 0; index < fed.length; index++) {
+        const start = fed[index]
+        const limit = reach(pumps.get(start)!)
+        const distance = new Map<HexId, number>([[start, 0]])
+        const queue: HexId[] = [start]
+        while (queue.length > 0) {
+            const current = queue.shift()!
+            const steps = distance.get(current)!
+            if (steps >= limit) continue
+            for (const next of canalConnections(state, current)) {
+                if (isRiver(next)) continue
+                wet.add(canalId(current, next))
+                if (pumps.has(next)) {
+                    feed(next)
+                    continue
+                }
+                if (distance.has(next)) continue
+                distance.set(next, steps + 1)
+                queue.push(next)
+            }
+        }
+    }
+    return wet
 }
 
 export type WaterAllocation = {
@@ -276,7 +341,7 @@ function returnWater(state: HydratedUrGameState, frame: WaterFrame, steps: FlowS
     })
 }
 
-const STAGE_ORDER: RainStage[] = [
+export const STAGE_ORDER: RainStage[] = [
     RainStage.RiverOne,
     RainStage.RiverTwo,
     RainStage.RiverThree,

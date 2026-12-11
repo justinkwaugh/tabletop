@@ -9,9 +9,12 @@ import {
     ROW_COUNT,
     hex,
     hexIdAt,
-    type HexId,
-    type RiverId
+    RiverId,
+    type HexId
 } from '@tabletop/ur-1830-bc'
+import type { Point } from '@tabletop/common'
+
+export type { Point }
 
 // Pointy-topped hexes; rows A, C, E, G and I sit half a hex east of the others.
 export const HEX_RADIUS = 60
@@ -20,11 +23,6 @@ export const ROW_STEP = 1.5 * HEX_RADIUS
 
 // Room around the hexes for the state names printed on the board's edge.
 export const MARGIN = { left: 90, right: 90, top: 90, bottom: 96 }
-
-export const BOARD_WIDTH = MARGIN.left + (COLUMN_COUNT + 0.5) * HEX_WIDTH + MARGIN.right
-export const BOARD_HEIGHT = MARGIN.top + (ROW_COUNT - 1) * ROW_STEP + 2 * HEX_RADIUS + MARGIN.bottom
-
-export type Point = { x: number; y: number }
 
 export function centreOf(row: number, col: number): Point {
     const shift = row % 2 === 0 ? HEX_WIDTH / 2 : 0
@@ -40,6 +38,15 @@ export function hexCentre(hexId: HexId): Point {
 }
 
 // Corner i sits at angle 60i - 90 degrees: corner 0 is the top, then clockwise.
+// The map is cut flat across the top and bottom rows: pieces there sit a little in from the cut.
+const RIM_NUDGE = 12
+export function pieceCentre(hexId: HexId): Point {
+    const centre = hexCentre(hexId)
+    const { row } = hex(hexId)
+    const dy = row === 0 ? RIM_NUDGE : row === ROW_COUNT - 1 ? -RIM_NUDGE : 0
+    return { x: centre.x, y: centre.y + dy }
+}
+
 export function corner(centre: Point, index: number, radius = HEX_RADIUS): Point {
     const angle = (Math.PI / 180) * (60 * index - 90)
     return { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) }
@@ -131,13 +138,32 @@ function offBoard(point: Point, direction: Point): Point {
     }
 }
 
-export type RiverStroke = { id: string; d: string; width: number; points: Point[] }
+// The board's river strokes: the three rivers, then the lower river and the mouth.
+export type StrokeId = RiverId | 'lower' | 'mouth'
+export type RiverStroke = { id: StrokeId; d: string; width: number; points: Point[] }
+
+export function isRiverId(id: StrokeId): id is RiverId {
+    return id !== 'lower' && id !== 'mouth'
+}
+
+export function riverStroke(id: StrokeId): RiverStroke {
+    const stroke = riverStrokes().find((candidate) => candidate.id === id)
+    if (!stroke) throw Error(`No river stroke ${id}`)
+    return stroke
+}
+
+// The order the rivers flow in, printed by each one's source.
+export const RIVER_NUMBER: Record<RiverId, number> = {
+    [RiverId.One]: 1,
+    [RiverId.Two]: 2,
+    [RiverId.Three]: 3
+}
 
 // The three rivers from their sources to the confluences, then the lower river and the mouth.
 export function riverStrokes(): RiverStroke[] {
     const strokes: RiverStroke[] = RIVER_IDS.map((riverId) => {
         const course = RIVER_COURSES[riverId].map(hexCentre)
-        const joins = riverId === 'one' ? JUNCTION_FIVE : LOWER_RIVER[0]
+        const joins = riverId === RiverId.One ? JUNCTION_FIVE : LOWER_RIVER[0]
         const points = [offBoard(course[0], SOURCES[riverId]), ...course, hexCentre(joins)]
         return { id: riverId, d: smoothPath(points), width: 20, points }
     })
@@ -151,40 +177,7 @@ export function riverStrokes(): RiverStroke[] {
 
 export type FlowArrow = { x: number; y: number; angle: number }
 
-// Marks down each river showing which way the water runs: one every other stretch between
-// areas, at the middle of the curve, turned along it.
-export function flowArrows(strokes: RiverStroke[]): FlowArrow[] {
-    return strokes.flatMap((stroke) =>
-        stroke.points.slice(1).flatMap((to, index) => {
-            if (index % 2 === 1) return []
-            const from = stroke.points[index]
-            const [c1, c2] = controls(stroke.points, index)
-            return [
-                {
-                    x: (from.x + 3 * c1.x + 3 * c2.x + to.x) / 8,
-                    y: (from.y + 3 * c1.y + 3 * c2.y + to.y) / 8,
-                    angle:
-                        (Math.atan2(to.y + c2.y - c1.y - from.y, to.x + c2.x - c1.x - from.x) *
-                            180) /
-                        Math.PI
-                }
-            ]
-        })
-    )
-}
-
-// Where each river comes onto the board, for its number.
-export function riverSources(): { riverId: RiverId; at: Point }[] {
-    return RIVER_IDS.map((riverId) => {
-        const first = hexCentre(RIVER_COURSES[riverId][0])
-        return {
-            riverId,
-            at: offBoard(first, { x: SOURCES[riverId].x * 0.3, y: SOURCES[riverId].y * 0.3 })
-        }
-    })
-}
-
-// The second edition's board fills a rectangle: the half areas at the ragged sides are drawn out
+// The second edition (2025) board fills a rectangle: the half areas at the ragged sides are drawn out
 // to the frame in the land of the nearest area, and the top and bottom rows are cut flat across
 // their side corners. A cell is a grid place, on the board or not.
 export type MapCell = { centre: Point; hexId?: HexId; nearest: HexId }

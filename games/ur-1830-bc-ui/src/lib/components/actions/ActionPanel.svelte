@@ -2,18 +2,22 @@
     import {
         CardUse,
         ERA_DEFINITIONS,
+        InvasionRisk,
         KINGDOMS,
         MachineState,
         NATIONS,
         RequestKind,
         WaterworkKind,
-        hex,
         landType,
         type NationId
     } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { areaName, areaNames } from '$lib/utils/areas.js'
     import { Tool } from '$lib/model/selection.js'
+    import { StateColor, StateInk } from '$lib/utils/palette.js'
+    import { stateShape } from '$lib/utils/stateShape.js'
     import Amount from './Amount.svelte'
+    import NationDivision from './NationDivision.svelte'
 
     const session = getGameSession()
     const gameState = $derived(session.gameState)
@@ -21,26 +25,24 @@
     const valid = $derived(session.validActionTypes)
     const money = $derived(session.myPlayerId ? gameState.money(session.myPlayerId) : 0)
 
-    // Amounts the player is weighing up, before one press sends them.
-    let offers: Partial<Record<NationId, number>> = $state({})
-    let assimilations: Partial<Record<NationId, number>> = $state({})
-    let nationBid = $state(0)
-    let primogenitureBid = $state(0)
+    // Amounts the player is weighing up start at their lowest.
+    let assimilationPrice = $derived(
+        session.assimilating ? session.assimilationRange(session.assimilating).min : 0
+    )
+    let primogenitureBid = $derived(session.minimumPrimogenitureBid)
 
-    $effect(() => {
-        nationBid = Math.max(nationBid, session.minimumNationBid)
-    })
-    $effect(() => {
-        primogenitureBid = Math.max(primogenitureBid, session.minimumPrimogenitureBid)
+    const divisionLine = $derived.by(() => {
+        const auction = session.nationAuction
+        if (auction)
+            return `${NATIONS[auction.nationId].name} goes to the highest bidder among those who offered on it.`
+        const treaty = session.treatyNationId
+        if (!treaty) return ''
+        return `${NATIONS[treaty].name} is the treaty nation: take it at its price, or offer on a later nation. A nation with offers goes to its bidder, or to auction among its bidders, when its turn comes.`
     })
 
     const kingdomId = $derived(session.turnKingdomId)
     const kingdom = $derived(kingdomId ? gameState.kingdom(kingdomId) : undefined)
     const kingdomName = $derived(kingdomId ? KINGDOMS[kingdomId].name : '')
-
-    function area(hexId: string): string {
-        return hex(hexId).city ? `${hexId} (city)` : `${hexId} (${landType(hexId)})`
-    }
 
     function digLine(): string {
         const cost = session.pathCost
@@ -58,82 +60,113 @@
         [CardUse.Pump]: 'Pump',
         [CardUse.Crew]: 'Hire a crew'
     }
+
+    const BARAHSHUM_LINE = 'Choose the area where Barahshum digs its canal.'
+
+    function digPrompt(start: string): string {
+        return session.picks.length < 2 ? start : (session.pathProblem ?? digLine())
+    }
+
+    // Sites marked red would bring the Southern Peoples nearer.
+    function riskLine(): string {
+        const risks = new Set(session.riskySites.values())
+        if (risks.size === 0) return ''
+        const certain = risks.has(InvasionRisk.Certain)
+        const possible = risks.has(InvasionRisk.Possible)
+        const what =
+            certain && possible
+                ? 'make a Southern invasion possible, or certain'
+                : certain
+                  ? 'end the game with a Southern invasion'
+                  : 'make a Southern invasion possible'
+        return ` Building in a red area would ${what}.`
+    }
 </script>
 
 {#snippet line(text: string)}
     <p class="line">{text}</p>
 {/snippet}
 
-<div class="panel">
-    {#if machineState === MachineState.DividingNations && session.treatyNationId}
-        {@const nationId = session.treatyNationId}
-        {@render line(
-            `The treaty offers ${NATIONS[nationId].name} for ${session.treatyPrice} SPL. Take it, make an offer for a later nation, or pass.`
-        )}
-        <div class="row">
+<!-- What the crew costs and who pays, and while selling, what the land picked raises. -->
+{#snippet crewLedger(selling: boolean)}
+    {@const payment = session.crewPayment}
+    {#if payment}
+        {@const proceeds = session.saleProceeds}
+        {@const toRaise = payment.shortfall - proceeds}
+        <p class="ledger">
+            <span class="figure"><small>Crew cost</small> <b>{payment.price}</b></span>
+            <span class="figure"><small>Treasury pays</small> <b>{payment.fromTreasury}</b></span>
+            <span class="figure"><small>You pay</small> <b>{payment.fromMonarch}</b></span>
+            {#if selling}
+                {#if session.picks.length > 0}
+                    <span class="figure"><small>This sale</small> <b>{proceeds}</b></span>
+                {/if}
+                {#if toRaise > 0}
+                    <span class="figure due"
+                        ><small>{proceeds > 0 ? 'Still to raise' : 'To raise'}</small>
+                        <b>{toRaise}</b></span
+                    >
+                {:else}
+                    <span class="figure"
+                        ><small>You keep</small>
+                        <b>{money + proceeds - payment.fromMonarch}</b></span
+                    >
+                {/if}
+            {/if}
+        </p>
+    {/if}
+{/snippet}
+
+{#snippet digButton()}
+    <button
+        class="ur-button"
+        disabled={!session.canAct || session.pathProblem !== undefined}
+        onclick={() => session.digCanal()}>Dig</button
+    >
+{/snippet}
+
+<!-- The end of a settlement turn, at the right of the turn's last row -->
+{#snippet settlementEnds()}
+    <span class="ends">
+        {#if valid.includes('DissolveBarahshum') && session.tool !== Tool.Barahshum}
+            <button class="ur-button plain" onclick={() => session.chooseTool(Tool.Barahshum)}
+                >Dissolve Barahshum</button
+            >
+        {/if}
+        {#if valid.includes('EndSettlementTurn')}
             <button
                 class="ur-button"
-                disabled={!session.canAct || !valid.includes('AcquireNation')}
-                onclick={() => session.acquireNation()}
-                >Take {NATIONS[nationId].name} · {session.treatyPrice}</button
+                disabled={!session.canAct}
+                onclick={() => session.endSettlementTurn()}>End turn</button
             >
+        {:else if valid.includes('PassSettlement')}
             <button
                 class="ur-button plain"
                 disabled={!session.canAct}
-                onclick={() => session.passNations()}>Pass</button
+                onclick={() => session.passSettlement()}>Pass</button
             >
-        </div>
-        {#if session.offerableNations.length > 0}
-            <div class="offers">
-                {#each session.offerableNations as offerId (offerId)}
-                    {@const minimum = session.minimumOffer(offerId)}
-                    {@const amount = Math.max(offers[offerId] ?? minimum, minimum)}
-                    <div class="offer">
-                        <span class="what">{NATIONS[offerId].name}</span>
-                        <Amount
-                            label="Offer for {NATIONS[offerId].name}"
-                            bind:value={() => amount, (next) => (offers[offerId] = next)}
-                            min={minimum}
-                            max={money}
-                        />
-                        <button
-                            class="ur-button warm"
-                            disabled={!session.canAct}
-                            onclick={() => session.offerForNation(offerId, amount)}>Offer</button
-                        >
-                    </div>
-                {/each}
-            </div>
         {/if}
-    {:else if machineState === MachineState.NationAuction && session.nationAuction}
-        {@const auction = session.nationAuction}
-        {@render line(
-            `${NATIONS[auction.nationId].name} goes to the highest bidder: ${auction.highBid} SPL from ${session.nameOf(auction.highBidderId)}.`
-        )}
-        <div class="row">
-            <Amount
-                label="Your bid"
-                bind:value={nationBid}
-                min={session.minimumNationBid}
-                max={money}
-            />
-            <button
-                class="ur-button warm"
-                disabled={!session.canAct || nationBid > money}
-                onclick={() => session.bidForNation(nationBid)}>Bid</button
-            >
-            <button
-                class="ur-button plain"
-                disabled={!session.canAct}
-                onclick={() => session.declineNation()}>Withdraw</button
-            >
-        </div>
+    </span>
+{/snippet}
+
+<div class="panel">
+    {#if machineState === MachineState.DividingNations || session.nationAuction}
+        {@render line(divisionLine)}
+        <NationDivision />
     {:else if machineState === MachineState.Settlement}
+        {@const bidding = valid.includes('BidPrimogeniture')}
         {#if session.tool === Tool.Barahshum}
-            {@render line('Choose the area where Barahshum digs its canal.')}
+            {@render line(BARAHSHUM_LINE)}
+            {#if !bidding}
+                <div class="row">{@render settlementEnds()}</div>
+            {/if}
         {:else if session.tool === Tool.Buy && session.target}
             {@const hexId = session.target}
-            {@render line(`Settle ${area(hexId)}?`)}
+            {@render line(
+                session.buyable.includes(hexId)
+                    ? `Settle ${areaName(hexId)}: pay for it, or take it free by dissolving Der.`
+                    : `Take ${areaName(hexId)} free by dissolving Der?`
+            )}
             <div class="row">
                 {#if session.buyable.includes(hexId)}
                     <button
@@ -147,13 +180,14 @@
                     <button
                         class="ur-button warm"
                         disabled={!session.canAct}
-                        onclick={() => session.useDer(hexId)}>Take it through Der</button
+                        onclick={() => session.useDer(hexId)}>Take it using Der</button
                     >
                 {/if}
+                {#if !bidding}{@render settlementEnds()}{/if}
             </div>
         {:else if session.tool === Tool.Sell && session.picks.length > 0}
             {@render line(
-                `Sell ${session.picks.join(', ')} for ${session.saleProceeds} SPL. Add more ${landType(session.picks[0])} areas to sell them together.`
+                `Sell ${areaNames(session.picks)} for ${session.saleProceeds} SPL. Add more of your ${landType(session.picks[0])} land to sell it together.`
             )}
             <div class="row">
                 <button
@@ -161,17 +195,28 @@
                     disabled={!session.canAct}
                     onclick={() => session.sellPicked()}>Sell · {session.saleProceeds} SPL</button
                 >
+                {#if !bidding}{@render settlementEnds()}{/if}
             </div>
         {:else}
             {@render line(
                 gameState.settlement?.turn.bought
-                    ? 'You may still sell land or bid for primogeniture.'
-                    : 'Choose an area to settle, or your own land to sell.'
+                    ? session.sellable.length > 0
+                        ? 'You may still sell your own land this turn, then end your turn.'
+                        : 'You have settled this turn. End your turn.'
+                    : bidding
+                      ? session.sellable.length > 0
+                          ? 'On the map, as you wish: sell land, settle one area, then sell again.'
+                          : 'You may settle one area on the map.'
+                      : 'Choose an area to settle, or your own land to sell.'
             )}
+            {#if !bidding}
+                <div class="row">{@render settlementEnds()}</div>
+            {/if}
         {/if}
-        <div class="row">
-            {#if valid.includes('BidPrimogeniture')}
-                <span class="what">Primogeniture</span>
+        {#if bidding}
+            <!-- Or the turn is a bid instead of play on the map -->
+            <div class="row">
+                <span class="what">Or bid for primogeniture</span>
                 <Amount
                     label="Bid for primogeniture"
                     bind:value={primogenitureBid}
@@ -184,39 +229,17 @@
                     disabled={!session.canAct || primogenitureBid > money}
                     onclick={() => session.bidPrimogeniture(primogenitureBid)}>Bid</button
                 >
-            {/if}
-            {#if valid.includes('DissolveBarahshum') && session.tool !== Tool.Barahshum}
-                <button class="ur-button plain" onclick={() => session.chooseTool(Tool.Barahshum)}
-                    >Dissolve Barahshum</button
-                >
-            {/if}
-            <span class="spacer"></span>
-            {#if valid.includes('EndSettlementTurn')}
-                <button
-                    class="ur-button"
-                    disabled={!session.canAct}
-                    onclick={() => session.endSettlementTurn()}>End turn</button
-                >
-            {:else if valid.includes('PassSettlement')}
-                <button
-                    class="ur-button plain"
-                    disabled={!session.canAct}
-                    onclick={() => session.passSettlement()}>Pass</button
-                >
-            {/if}
-        </div>
+                {@render settlementEnds()}
+            </div>
+        {/if}
     {:else if machineState === MachineState.EriduDigging}
         {@render line(
-            session.picks.length < 2
-                ? 'Eridu’s diggers may dig a canal for free. Lay it out on the map, from a river or canal.'
-                : (session.pathProblem ?? digLine())
+            digPrompt(
+                'Eridu’s diggers may dig a canal for free. Lay it out on the map, from a river or canal.'
+            )
         )}
         <div class="row">
-            <button
-                class="ur-button"
-                disabled={!session.canAct || session.pathProblem !== undefined}
-                onclick={() => session.digCanal()}>Dig</button
-            >
+            {@render digButton()}
             <button
                 class="ur-button plain"
                 disabled={!session.canAct}
@@ -225,7 +248,7 @@
         </div>
     {:else if machineState === MachineState.BarahshumWindow}
         {#if session.tool === Tool.Barahshum}
-            {@render line('Choose the area where Barahshum digs its canal.')}
+            {@render line(BARAHSHUM_LINE)}
         {:else}
             {@render line(
                 `Before ${kingdomName ? kingdomName + '’s' : 'the next'} turn you may dissolve Barahshum: it digs one canal and is gone.`
@@ -241,54 +264,113 @@
                 >
             </div>
         {/if}
-    {:else if machineState === MachineState.StateTurn && kingdom}
-        <p class="line">
-            <b>{kingdomName}</b> · treasury {kingdom.treasury} SPL{#if session.myPlayerId}{' '}·
-                your purse {money} SPL{/if}
-        </p>
+    {:else if machineState === MachineState.StateTurn && kingdom && kingdomId}
+        <!-- The state being run, in its colours: its treasury, and the monarch's own purse -->
+        {@const shape = stateShape(kingdomId)}
+        <header
+            class="state-band"
+            style:background={StateColor[kingdomId]}
+            style:color={StateInk[kingdomId]}
+        >
+            <svg viewBox={shape.viewBox} class="state-shape" aria-hidden="true">
+                <path
+                    d={shape.outline}
+                    fill="currentColor"
+                    stroke="currentColor"
+                    stroke-width="10"
+                    stroke-linejoin="round"
+                ></path>
+            </svg>
+            <span class="state-name">{kingdomName}</span>
+            <span class="spacer"></span>
+            <span class="figure"><small>Treasury</small> <b>{kingdom.treasury}</b> SPL</span>
+            {#if session.myPlayerId}
+                <span class="figure"><small>Your purse</small> <b>{money}</b> SPL</span>
+            {/if}
+        </header>
         {#if session.forcedToSell}
             {@render line(
-                `${kingdomName} has no digging crew and cannot pay for one. Sell land to raise the money, or let the state fall to revolution.`
+                `${kingdomName} has no digging crew and your purse cannot cover your part. Sell land, or let the state fall to revolution.`
             )}
-            <div class="row">
-                {#if session.picks.length > 0}
-                    <button
-                        class="ur-button warm"
-                        disabled={!session.canAct}
-                        onclick={() => session.sellPicked()}
-                        >Sell {session.picks.join(', ')} · {session.saleProceeds} SPL</button
-                    >
-                {/if}
-                <span class="spacer"></span>
-                {#if valid.includes('Revolt')}
-                    <button
-                        class="ur-button warm"
-                        disabled={!session.canAct}
-                        onclick={() => session.revolt()}>Revolution</button
-                    >
-                {/if}
-            </div>
+            {@render crewLedger(true)}
+            {#if session.picks.length > 0 || valid.includes('Revolt')}
+                <div class="row">
+                    {#if session.picks.length > 0}
+                        <button
+                            class="ur-button warm"
+                            disabled={!session.canAct}
+                            onclick={() => session.sellPicked()}
+                            >Sell · {session.saleProceeds} SPL</button
+                        >
+                    {/if}
+                    <span class="spacer"></span>
+                    {#if valid.includes('Revolt')}
+                        <button
+                            class="ur-button warm"
+                            disabled={!session.canAct}
+                            onclick={() => session.revolt()}>Revolution</button
+                        >
+                    {/if}
+                </div>
+            {/if}
         {:else if session.tool === Tool.Dig && session.diggingBudget}
             {@render line(
-                session.picks.length < 2
-                    ? 'Lay out the canal on the map, from a river, canal or reservoir.'
-                    : (session.pathProblem ?? digLine())
+                digPrompt('Lay out the canal on the map, from a river, canal or reservoir.')
             )}
-            <div class="row">
-                <button
-                    class="ur-button"
-                    disabled={!session.canAct || session.pathProblem !== undefined}
-                    onclick={() => session.digCanal()}>Dig</button
-                >
-            </div>
-        {:else if session.tool === Tool.Reservoir || session.tool === Tool.Pump || (session.tool === Tool.Calah && session.target)}
+            <div class="row">{@render digButton()}</div>
+        {:else if session.siteKind}
             {@render line(
                 session.sites.length > 0
-                    ? `Choose where to build the ${session.tool === Tool.Pump || session.target === WaterworkKind.Pump ? 'pump' : 'reservoir'}.`
+                    ? `Choose where to build the ${session.siteKind === WaterworkKind.Pump ? 'pump' : 'reservoir'}.${riskLine()}`
                     : 'There is nowhere it can be built.'
             )}
+        {:else if session.choosingOtherNation}
+            {@render line(
+                'Assimilate a nation another player controls, if they agree to your offer:'
+            )}
+            <div class="row">
+                {#each session.assimilable.filter( (id) => session.assimilationAnswerer(id) ) as nationId (nationId)}
+                    <button
+                        class="ur-button plain"
+                        disabled={!session.canAct}
+                        onclick={() => session.chooseAssimilation(nationId)}
+                        >{NATIONS[nationId].name} · {session.nameOf(
+                            session.assimilationAnswerer(nationId)
+                        )}</button
+                    >
+                {/each}
+            </div>
+        {:else if session.assimilating}
+            {@const nationId = session.assimilating}
+            {@const range = session.assimilationRange(nationId)}
+            {@const answerer = session.assimilationAnswerer(nationId)}
+            {@const nation = gameState.nation(nationId)}
+            {@const payee = nation.ownerKingdomId
+                ? KINGDOMS[nation.ownerKingdomId].name
+                : nation.ownerPlayerId
+                  ? session.nameOf(nation.ownerPlayerId)
+                  : undefined}
+            {@render line(
+                `Assimilate ${NATIONS[nationId].name} for ${range.min} to ${range.max} SPL from ${kingdomName}’s treasury${payee ? `, paid to ${payee}` : ''}${answerer ? `, if they agree to your offer` : ''}.`
+            )}
+            <div class="row">
+                <Amount
+                    label="Price for {NATIONS[nationId].name}"
+                    bind:value={assimilationPrice}
+                    min={range.min}
+                    max={Math.min(range.max, kingdom.treasury)}
+                />
+                <button
+                    class="ur-button warm"
+                    disabled={!session.canAct || assimilationPrice > kingdom.treasury}
+                    onclick={() => session.proposeAssimilation(nationId, assimilationPrice)}
+                    >{answerer ? 'Offer' : 'Assimilate'}</button
+                >
+            </div>
         {:else if session.tool === Tool.Calah}
-            {@render line('Dissolve Calah for a free waterwork next to its city:')}
+            {@render line(
+                'Dissolve Calah for a free waterwork of this era, in Calah’s hills or next to them:'
+            )}
             <div class="row">
                 <button
                     class="ur-button"
@@ -303,12 +385,15 @@
         {:else}
             {#if session.needsCrew}
                 {@render line(`${kingdomName} must hire a digging crew before anything else.`)}
+                {#if session.crewPayment && session.crewPayment.fromMonarch > 0}
+                    {@render crewLedger(false)}
+                {/if}
             {/if}
             <div class="row tools">
                 {#if valid.includes('DigCanal')}
                     {#each session.idleCrews as crew (crew.id)}
                         <button class="ur-button" onclick={() => session.chooseCrew(crew.id)}
-                            >Dig · crew {ERA_DEFINITIONS[crew.era].crew.label}</button
+                            >Dig {ERA_DEFINITIONS[crew.era].crew.label}</button
                         >
                     {/each}
                 {/if}
@@ -318,12 +403,8 @@
                             <button
                                 class="ur-button {use === CardUse.Crew ? 'warm' : ''}"
                                 disabled={!session.canAct || !session.canAffordCard(use)}
-                                onclick={() =>
-                                    use === CardUse.Crew
-                                        ? session.hireCrew()
-                                        : session.chooseTool(
-                                              use === CardUse.Pump ? Tool.Pump : Tool.Reservoir
-                                          )}>{USE_NAME[use]} · {session.cardPrice(use)}</button
+                                onclick={() => session.chooseCard(use)}
+                                >{USE_NAME[use]} · {session.cardPrice(use)}</button
                             >
                         {/if}
                     {/each}
@@ -333,56 +414,54 @@
                         >Dissolve Calah</button
                     >
                 {/if}
-            </div>
-            {#if session.assimilable.length > 0 && valid.includes('ProposeAssimilation')}
-                <div class="offers">
-                    {#each session.assimilable as nationId (nationId)}
-                        {@const range = session.assimilationRange(nationId)}
-                        {@const price = Math.min(
-                            Math.max(assimilations[nationId] ?? range.min, range.min),
-                            range.max
-                        )}
-                        <div class="offer">
-                            <span class="what">Assimilate {NATIONS[nationId].name}</span>
-                            <Amount
-                                label="Price for {NATIONS[nationId].name}"
-                                bind:value={() => price, (next) => (assimilations[nationId] = next)}
-                                min={range.min}
-                                max={range.max}
-                            />
-                            <button
-                                class="ur-button warm"
-                                disabled={!session.canAct || price > kingdom.treasury}
-                                onclick={() => session.proposeAssimilation(nationId, price)}
-                                >Offer</button
-                            >
-                        </div>
+                {#if session.assimilable.length > 0 && valid.includes('ProposeAssimilation')}
+                    <!-- The state's monarch's own nations at once; other players' behind a press -->
+                    {@const others = session.assimilable.filter((id) =>
+                        session.assimilationAnswerer(id)
+                    )}
+                    {#each session.assimilable.filter((id) => !session.assimilationAnswerer(id)) as nationId (nationId)}
+                        <button
+                            class="ur-button plain"
+                            disabled={!session.canAct}
+                            onclick={() => session.chooseAssimilation(nationId)}
+                            >Assimilate {NATIONS[nationId].name}</button
+                        >
                     {/each}
-                </div>
-            {/if}
-            <div class="row">
-                <span class="spacer"></span>
-                {#if valid.includes('Revolt')}
-                    <button
-                        class="ur-button warm"
-                        disabled={!session.canAct}
-                        onclick={() => session.revolt()}>Revolution</button
-                    >
+                    {#if others.length > 0}
+                        <button
+                            class="ur-button plain"
+                            disabled={!session.canAct}
+                            onclick={() => session.chooseTool(Tool.Assimilate)}
+                            >{others.length < session.assimilable.length
+                                ? 'Other nations…'
+                                : 'Assimilate…'}</button
+                        >
+                    {/if}
                 {/if}
-                {#if valid.includes('EndStateTurn')}
-                    <button
-                        class="ur-button plain"
-                        disabled={!session.canAct}
-                        onclick={() => session.endStateTurn()}>End {kingdomName}’s turn</button
-                    >
-                {/if}
+                <!-- At the right of the line, and still at the right when they wrap below -->
+                <span class="ends">
+                    {#if valid.includes('Revolt')}
+                        <button
+                            class="ur-button warm"
+                            disabled={!session.canAct}
+                            onclick={() => session.revolt()}>Revolution</button
+                        >
+                    {/if}
+                    {#if valid.includes('EndStateTurn')}
+                        <button
+                            class="ur-button plain"
+                            disabled={!session.canAct}
+                            onclick={() => session.endStateTurn()}>End {kingdomName}’s turn</button
+                        >
+                    {/if}
+                </span>
             </div>
         {/if}
     {:else if machineState === MachineState.AnsweringRequest && gameState.development?.request}
         {@const request = gameState.development.request}
         {#if request.kind === RequestKind.Pump}
             {@render line(
-                `${KINGDOMS[request.kingdomId].name} asks to build a pump on your land at ${request.hexId}.`
+                `${KINGDOMS[request.kingdomId].name} asks to build a pump on your land: ${areaName(request.hexId)}.`
             )}
         {:else}
             {@render line(
@@ -404,8 +483,9 @@
     {:else if machineState === MachineState.DistributingWater && session.waterPlan}
         {@const plan = session.waterPlan}
         <p class="line">
-            <b>{plan.frame.amount}</b> water at {plan.frame.hexId}. Choose the areas to irrigate{plan
-                .targets.pumps.length > 0
+            <b>{plan.frame.amount}</b> water at {areaName(plan.frame.hexId)}.{plan.targets.own
+                ? ' The pump waters its own land first.'
+                : ''} Choose the areas to irrigate{plan.targets.pumps.length > 0
                 ? ', and press a pump once for each unit it lifts on'
                 : ''}. Placed {plan.placed} of {plan.frame.amount}.
         </p>
@@ -472,24 +552,74 @@
     .spacer {
         flex: 1;
     }
+    .ends {
+        display: flex;
+        gap: 8px;
+        margin-left: auto;
+    }
+    .ends:empty {
+        display: none;
+    }
     .what {
         font-weight: 700;
     }
-    .offers {
+    /* The state's band across the top of the panel, edge to edge. */
+    .state-band {
         display: flex;
         flex-wrap: wrap;
-        gap: 8px 20px;
-    }
-    .offer {
-        display: flex;
-        gap: 8px;
         align-items: center;
+        gap: 4px 14px;
+        margin: -10px -14px 2px;
+        padding: 7px 14px;
+        border-bottom: 1px solid rgba(28, 18, 12, 0.55);
+        /* The action area's rounding, inside its 2px border. */
+        border-radius: 6px 6px 0 0;
+    }
+    .state-shape {
+        flex: none;
+        width: 24px;
+        height: 24px;
+        margin-right: -4px;
+    }
+    .state-name {
+        font-family: 'Ur Cinzel', serif;
+        font-size: 17px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+    }
+    .figure {
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+    }
+    .figure small {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        opacity: 0.8;
+    }
+    .figure b {
+        font-size: 17px;
+    }
+    .ledger {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        margin: 0;
+    }
+    .due {
+        color: var(--ur-carnelian);
     }
 
     @media (max-width: 639px) {
         .panel {
             padding: 8px 10px;
             font-size: 14px;
+        }
+        .state-band {
+            margin: -8px -10px 2px;
+            padding: 6px 10px;
         }
     }
 </style>

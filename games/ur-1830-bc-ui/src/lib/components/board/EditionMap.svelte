@@ -1,64 +1,76 @@
 <script lang="ts">
+    import { CentralShift, centredBaseline } from '$lib/utils/textBaseline.js'
     import type { Color } from '@tabletop/common'
     import {
-        KINGDOM_IDS,
-        KingdomId,
+        KINGDOMS,
         NATIONS,
         NationStatus,
-        PRINTED_CANALS,
-        canalId,
+        Terrain,
         hex,
         homeland,
         type HexId,
         type NationId,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
-    import type { HexMark } from '$lib/model/session.svelte.js'
+    import type { HexMark, Spotlight } from '$lib/model/session.svelte.js'
     import { BOARD_TERRAIN, ART_TILE } from '$lib/utils/boardArt.js'
     import {
         MAP_FRAME,
+        RIVER_NUMBER,
         cellPoints,
-        cellSides,
-        hexCentre,
-        hexEdges,
-        mapCells,
-        pointAlong,
         riverStrokes,
-        type MapCell,
-        type Point
+        type MapCell
     } from '$lib/utils/hexGeometry.js'
-    import { KingdomColor } from '$lib/utils/palette.js'
-    import { lettersAlong, stateLetters } from '$lib/utils/stateNames.js'
+    import {
+        MAP_CELLS,
+        RIVER_WIDTH,
+        cellPath,
+        fishPlaces,
+        nationLabel,
+        nationLand,
+        nationRim,
+        riverNumberPlaces,
+        stateOutlines
+    } from '$lib/utils/mapLayout.js'
+    import { DIM, StateColor } from '$lib/utils/palette.js'
     import MapTokens from './MapTokens.svelte'
+    import MapGround from './MapGround.svelte'
+    import CostTags from './CostTags.svelte'
+    import SeaForecast from './SeaForecast.svelte'
+    import MarkersLayer from './MarkersLayer.svelte'
+    import WaterLayer from './WaterLayer.svelte'
     import MarksLayer from './MarksLayer.svelte'
 
-    // The land between the rivers as the second edition's board draws it: a rectangle of flat
+    // The land between the rivers as the second edition (2025) board draws it: a rectangle of flat
     // land colours with their small drawings, a dark river ribbon with its flow marked, the states
     // ruled off and edged in their colours and named along their land.
     let {
         gameState,
         colorOf,
+        nameOf,
         marks = new Map(),
+        trace = [],
         path = [],
         pumpWater = new Map(),
-        onHex
+        onHex,
+        spotlight
     }: {
         gameState: UrGameState
         colorOf: (playerId: string) => Color | undefined
+        nameOf: (playerId: string) => string
         marks?: Map<HexId, HexMark>
+        trace?: HexId[]
         path?: HexId[]
         pumpWater?: Map<HexId, number>
         onHex?: (hexId: HexId) => void
+        spotlight?: Spotlight
     } = $props()
 
     const WIDTH = MAP_FRAME.right - MAP_FRAME.left
     const HEIGHT = MAP_FRAME.bottom - MAP_FRAME.top
 
-    // The board rules Akkad off in white.
-    const STATE_COLOR: Record<KingdomId, string> = { ...KingdomColor, [KingdomId.Akkad]: '#f4f1ea' }
     const RIVER = '#33478f'
     const RIVER_LINE = '#a9b9e3'
-    const RIVER_WIDTH = 23
     const FISH_INK = '#bcc8e8'
     // A slim fish swimming right: pointed nose, a small fin on the back and one below, a forked
     // tail.
@@ -69,98 +81,47 @@
     // A pale edge behind the nation names, so they read on dark forest and over canals.
     const NAME_EDGE = 'rgba(247, 244, 238, 0.72)'
 
-    const cells = mapCells()
-    const kingdomOf = (cell: MapCell) => hex(cell.hexId ?? cell.nearest).kingdom
+    const cells = MAP_CELLS
     const terrainOf = (cell: MapCell) => hex(cell.hexId ?? cell.nearest).terrain
 
-    function toward(point: Point, target: Point, distance: number): Point {
-        const dx = target.x - point.x
-        const dy = target.y - point.y
-        const length = Math.hypot(dx, dy)
-        return { x: point.x + (dx / length) * distance, y: point.y + (dy / length) * distance }
-    }
-
-    // State borders: each state rules round its own land, the line drawn twice as wide as it
-    // shows and clipped to the state, so only the half inside shows. Where two states meet their
-    // two colours lie side by side on the hex side; along the frame the same width shows.
+    // Each state's border line is drawn twice as wide as it shows and clipped to the state, so
+    // two states' colours lie side by side where they meet.
     const BORDER = 3.5
-    const sides = cellSides(cells)
-    const states = KINGDOM_IDS.map((kingdomId) => {
-        const own = cells.filter((cell) => kingdomOf(cell) === kingdomId)
-        const land = own
-            .map((cell) => `M${cellPoints(cell.centre).replaceAll(' ', ' L')} Z`)
-            .join(' ')
-        const rim = sides
-            .filter(
-                (side) => (kingdomOf(side.a) === kingdomId) !== (kingdomOf(side.b) === kingdomId)
-            )
-            .map(
-                (side) =>
-                    `M${side.from.x.toFixed(1)},${side.from.y.toFixed(1)} L${side.to.x.toFixed(1)},${side.to.y.toFixed(1)}`
-            )
-            .join(' ')
-        return { kingdomId, land, rim, color: STATE_COLOR[kingdomId] }
-    })
+    const states = stateOutlines().map((outline) => ({
+        ...outline,
+        color: StateColor[outline.kingdomId]
+    }))
 
     const rivers = riverStrokes()
-    // Where the board puts its fish, in stretches down each river: just in from the sources of
-    // the first and second rivers and again further down, once on the third, twice on the lower
-    // river and once by the mouth.
-    const FISH_PLACES: Record<string, number[]> = {
-        one: [1.5, 5.5],
-        two: [1.5, 3.5],
-        three: [1.6],
-        lower: [0.6, 3.5],
-        mouth: [0.5]
-    }
-    const fish = rivers.flatMap((river) =>
-        (FISH_PLACES[river.id] ?? []).map((stretch) => pointAlong(river, stretch))
-    )
-    // Each river's number, in an upright drop on the river just inside the board: the order the
-    // rivers flow in the rainy season.
-    const RIVER_NUMBER = { one: 1, two: 2, three: 3 } as const
-    // River 2 comes in from the top: its drop sits further down, clear of the frame.
-    const SOURCE_STRETCH = { one: 0.62, two: 1.0, three: 0.62 } as const
-    const DROP = 'M0,-21 C3,-14 13,-7 13,3 A13,13 0 1 1 -13,3 C-13,-7 -3,-14 0,-21 Z'
-    const DROP_FILL = '#d6e2f6'
-    const sources = rivers
-        .filter((river) => river.id in RIVER_NUMBER)
-        .map((river) => ({
-            riverId: river.id as keyof typeof RIVER_NUMBER,
-            ...pointAlong(river, SOURCE_STRETCH[river.id as keyof typeof RIVER_NUMBER])
-        }))
+    const fish = fishPlaces()
+    const sources = riverNumberPlaces()
 
-    // Babylon's name runs up its western land as on the board, west of Barahshum and east of
-    // Calah, on to the river.
-    const NAME_PATH: Partial<Record<KingdomId, Point[]>> = {
-        [KingdomId.Babylon]: [
-            { x: 125, y: 820 },
-            { x: 165, y: 735 },
-            { x: 230, y: 600 },
-            { x: 300, y: 540 },
-            { x: 372, y: 500 },
-            { x: 408, y: 415 }
-        ]
-    }
-    const stateNames = KINGDOM_IDS.map((kingdomId) => {
-        const path = NAME_PATH[kingdomId]
-        return {
-            kingdomId,
-            letters: path ? lettersAlong(kingdomId, path) : stateLetters(kingdomId, 0.85)
-        }
+    // The half areas at the sides, never in play, stay dimmed while a choice is made.
+    const markAreas = cells
+        .filter((cell) => cell.hexId !== undefined)
+        .map((cell) => ({ hexId: cell.nearest, points: cellPoints(cell.centre) }))
+    const offMap = cells
+        .filter((cell) => cell.hexId === undefined)
+        .map(cellPath)
+        .join(' ')
+
+    const spotlightLand = $derived.by(() => {
+        if (!spotlight) return undefined
+        if ('nationId' in spotlight) return nationLand(spotlight.nationId)
+        return states.find((state) => state.kingdomId === spotlight.kingdomId)?.land
     })
 
-    function letterInk(kingdomId: KingdomId) {
-        switch (kingdomId) {
-            case KingdomId.Akkad:
-                return { fill: '#f7f4ee', stroke: DARK }
-            case KingdomId.Persia:
-                return { fill: '#f7f4ee', stroke: '#141110' }
-            case KingdomId.Sumer:
-                return { fill: KingdomColor[kingdomId], stroke: '#4a3a0a' }
-            default:
-                return { fill: KingdomColor[kingdomId], stroke: '#f7f4ee' }
-        }
+    function areaTitle(hexId: HexId) {
+        const area = hex(hexId)
+        const state = KINGDOMS[area.kingdom].name
+        if (area.terrain === Terrain.River) return `${state} · river`
+        const nation = area.nation
+            ? gameState.nations.find((candidate) => candidate.id === area.nation)
+            : undefined
+        if (nation && nation.status === NationStatus.Independent)
+            return `${state} · ${NATIONS[nation.id].name}`
+        const owner = gameState.land[hexId]?.playerId
+        return owner ? `${state} · ${nameOf(owner)}’s land` : state
     }
 
     const nations = $derived(
@@ -169,24 +130,7 @@
             .map((nation) => ({ id: nation.id, hexIds: new Set<HexId>(homeland(nation.id)) }))
     )
 
-    // A nation's homeland ruled round in dots, just inside its rim.
-    const edges = hexEdges()
-    function nationRim(hexIds: Set<HexId>) {
-        return edges.flatMap((edge) => {
-            const inside = [edge.hexId, edge.neighbourId].filter(
-                (hexId): hexId is HexId => hexId !== undefined && hexIds.has(hexId)
-            )
-            const outside =
-                edge.neighbourId === undefined ||
-                !(hexIds.has(edge.hexId) && hexIds.has(edge.neighbourId))
-            if (inside.length !== 1 || !outside) return []
-            const centre = hexCentre(inside[0])
-            return [{ a: toward(edge.from, centre, 6), b: toward(edge.to, centre, 6) }]
-        })
-    }
-
-    // The First Akkadians' land, whose name runs across its middle and whose markers are there
-    // from the start: the markers sit a little lower to clear it.
+    // The First Akkadians' markers sit a little lower, clear of the name across their land.
     const lowered = $derived(
         new Set<string>(
             nations.flatMap((nation) => {
@@ -195,48 +139,14 @@
             })
         )
     )
-
-    // Names the board sets on two lines in the middle of their area.
-    const STACKED: Partial<Record<NationId, string[]>> = { barahshum: ['BARAH', 'SHUM'] }
-
-    // A nation whose homeland is joined by the board's own canal is named along that canal,
-    // resting on it; any other is named across the middle of its land, Barahshum on two lines.
-    function nationLabel(nationId: NationId) {
-        const land = homeland(nationId)
-        const centres = land.map(hexCentre)
-        const name = NATIONS[nationId].name.toUpperCase()
-        const onCanal =
-            land.length > 1 &&
-            land
-                .slice(1)
-                .every((hexId, index) => PRINTED_CANALS.includes(canalId(land[index], hexId)))
-        if (onCanal) {
-            const first = centres[0]
-            const last = centres[centres.length - 1]
-            let angle = (Math.atan2(last.y - first.y, last.x - first.x) * 180) / Math.PI
-            if (angle > 90) angle -= 180
-            if (angle <= -90) angle += 180
-            return {
-                x: (first.x + last.x) / 2,
-                y: (first.y + last.y) / 2,
-                angle,
-                onCanal,
-                lines: [name]
-            }
-        }
-        const x = centres.reduce((sum, point) => sum + point.x, 0) / centres.length
-        const y = centres.reduce((sum, point) => sum + point.y, 0) / centres.length
-        const stacked = STACKED[nationId]
-        if (stacked) return { x, y: y - 3, angle: 0, onCanal, lines: stacked }
-        return { x, y: y + (land.length > 1 ? 4 : 8), angle: 0, onCanal, lines: [name] }
-    }
 </script>
 
 <svg
     viewBox="{MAP_FRAME.left} {MAP_FRAME.top} {WIDTH} {HEIGHT}"
     width={WIDTH}
     height={HEIGHT}
-    class="block"
+    class="edition-map block"
+    overflow="visible"
     role="img"
     aria-label="The land between the rivers"
 >
@@ -262,29 +172,6 @@
                 {/each}
             </pattern>
         {/each}
-        <!-- A city: a pale square on a little stand -->
-        <symbol id="ur-city-board" viewBox="-30 -30 60 60">
-            <path d="M-4,22 v6 M4,22 v6 M-9,28 h18" stroke="#5b5550" stroke-width="2" fill="none"
-            ></path>
-            <rect
-                x="-24"
-                y="-24"
-                width="48"
-                height="46"
-                fill="#f7f4ec"
-                stroke="#5b5550"
-                stroke-width="2"
-            ></rect>
-            <rect
-                x="-18"
-                y="-18"
-                width="36"
-                height="34"
-                fill="none"
-                stroke="#b9b2a6"
-                stroke-width="1.4"
-            ></rect>
-        </symbol>
         {#each states as state (state.kingdomId)}
             <clipPath id="ur-state-{state.kingdomId}">
                 <path d={state.land}></path>
@@ -307,6 +194,8 @@
                 stroke-width="1.2"
             ></polygon>
         {/each}
+
+        <MapGround {gameState} canalInk={RIVER} />
 
         <!-- The rivers: one even ribbon, navy with a pale line just inside its edge, each layer laid
              for all rivers at once so they run together where they meet; pale fish swim down
@@ -339,6 +228,9 @@
             </g>
         {/each}
 
+        <!-- The half areas at the sides, outside the game -->
+        <path d={offMap} fill={DIM} pointer-events="none"></path>
+
         <!-- State borders, and the frame where each state meets it -->
         {#each states as state (state.kingdomId)}
             <g clip-path="url(#ur-state-{state.kingdomId})">
@@ -361,41 +253,17 @@
             </g>
         {/each}
 
-        <!-- Each river's number, on the ribbon where it comes onto the board -->
+        <!-- Each river's number, on the water beside it near its source -->
         {#each sources as source (source.riverId)}
-            <g transform="translate({source.x} {source.y})">
-                <path
-                    d={DROP}
-                    fill={DROP_FILL}
-                    stroke={RIVER}
-                    stroke-width="2.2"
-                    stroke-linejoin="round"
-                ></path>
+            <g transform="translate({source.at.x} {source.at.y})">
+                <title>River {RIVER_NUMBER[source.riverId]}: the order the rivers flow in</title>
                 <text
                     text-anchor="middle"
-                    dominant-baseline="central"
-                    y="4"
-                    class="river-number"
+                    y={centredBaseline(1, 22, CentralShift.garamond)}
+                    class="river-order"
                     fill={RIVER}>{RIVER_NUMBER[source.riverId]}</text
                 >
             </g>
-        {/each}
-
-        <!-- State names along their land -->
-        {#each stateNames as state (state.kingdomId)}
-            {@const ink = letterInk(state.kingdomId)}
-            {#each state.letters as letter, index (index)}
-                <text
-                    transform="translate({letter.x} {letter.y}) rotate({letter.angle})"
-                    text-anchor="middle"
-                    dominant-baseline="central"
-                    class="state-letter"
-                    fill={ink.fill}
-                    stroke={ink.stroke}
-                    stroke-width="2"
-                    paint-order="stroke">{letter.letter}</text
-                >
-            {/each}
         {/each}
 
         <!-- Nation names, printed on the land: pieces stand on top of them, as wooden pieces do on
@@ -420,16 +288,38 @@
             </text>
         {/each}
 
-        <MapTokens {gameState} {colorOf} city="ur-city-board" canalInk={RIVER} flatRim {lowered} />
-        <MarksLayer {marks} {path} {pumpWater} {onHex} />
+        {#each cells as cell (cell.hexId ?? `${cell.centre.x},${cell.centre.y}`)}
+            <polygon points={cellPoints(cell.centre)} fill="transparent">
+                <title>{areaTitle(cell.nearest)}</title>
+            </polygon>
+        {/each}
+
+        <MapTokens {gameState} />
+        <MarkersLayer {lowered} />
+    </g>
+    <!-- The water may hang off the board's edge: a drop at a river's source, the sea's figure -->
+    <WaterLayer ink={RIVER} />
+    <SeaForecast />
+    <g clip-path="url(#ur-board-frame)">
+        <CostTags />
+
+        {#if spotlightLand}
+            <path
+                d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
+                fill="rgba(20, 12, 8, 0.5)"
+                fill-rule="evenodd"
+                pointer-events="none"
+            ></path>
+        {/if}
+        <MarksLayer {marks} {trace} {path} {pumpWater} {onHex} areas={markAreas} />
     </g>
 </svg>
 
 <style>
-    .state-letter {
-        font-family: 'Ur Cinzel', serif;
-        font-weight: 600;
-        font-size: 46px;
+    /* Above the side columns, so the water hanging off the map's edge shows over them. */
+    .edition-map {
+        position: relative;
+        z-index: 1;
     }
     .nation-label {
         font-family: 'Ur Ruqaa', 'Ur Cinzel', serif;
@@ -439,9 +329,9 @@
     .nation-label.on-canal {
         letter-spacing: 0.3em;
     }
-    .river-number {
+    .river-order {
         font-family: 'Ur Garamond', serif;
         font-weight: 700;
-        font-size: 21px;
+        font-size: 22px;
     }
 </style>

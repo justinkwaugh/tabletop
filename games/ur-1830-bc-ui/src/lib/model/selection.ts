@@ -1,10 +1,12 @@
 import {
+    getStagedSelectionEntry,
     clearStagedSelectionAtOrAfter,
     getStagedSelectionValue,
     pushStagedSelectionValue,
     setStagedSelectionValue,
     type StagedSelectionState
 } from '@tabletop/frontend-components'
+import { CardUse, NATION_IDS, WaterworkKind, type NationId } from '@tabletop/ur-1830-bc'
 
 // What the player is choosing on the board before an action is sent.
 export enum Tool {
@@ -44,8 +46,40 @@ export function selectedTool(selection: UrSelection): Tool | undefined {
     return getStagedSelectionValue<UrSelectionValues, 'tool'>(selection, 'tool')
 }
 
+// Whether the player chose the tool themselves, rather than it coming with another choice.
+export function toolChosen(selection: UrSelection): boolean {
+    return (
+        getStagedSelectionEntry<UrSelectionValues, 'tool'>(selection, 'tool')?.source === 'manual'
+    )
+}
+
 export function selectedTarget(selection: UrSelection): string | undefined {
     return getStagedSelectionValue<UrSelectionValues, 'target'>(selection, 'target')
+}
+
+export function isNationId(target: string | undefined): target is NationId {
+    return NATION_IDS.some((nationId) => nationId === target)
+}
+
+export function isWaterworkKind(target: string | undefined): target is WaterworkKind {
+    return target === WaterworkKind.Reservoir || target === WaterworkKind.Pump
+}
+
+// The tools that build a waterwork from its card.
+type BuildTool = Tool.Reservoir | Tool.Pump
+const BUILDS: Record<BuildTool, { kind: WaterworkKind; use: CardUse }> = {
+    [Tool.Reservoir]: { kind: WaterworkKind.Reservoir, use: CardUse.Reservoir },
+    [Tool.Pump]: { kind: WaterworkKind.Pump, use: CardUse.Pump }
+}
+
+export function buildOf(tool: Tool | undefined): { kind: WaterworkKind; use: CardUse } | undefined {
+    return tool === Tool.Reservoir || tool === Tool.Pump ? BUILDS[tool] : undefined
+}
+
+export function buildToolFor(use: CardUse): BuildTool | undefined {
+    if (use === CardUse.Reservoir) return Tool.Reservoir
+    if (use === CardUse.Pump) return Tool.Pump
+    return undefined
 }
 
 export function selectedPicks(selection: UrSelection): string[] {

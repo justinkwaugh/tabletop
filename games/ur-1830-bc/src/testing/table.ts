@@ -2,11 +2,14 @@ import {
     ActionSource,
     GameEngine,
     PlayerStatus,
+    assert,
     assertExists,
+    type Prng,
     type Game,
     type GameAction
 } from '@tabletop/common'
-import type { ActionType } from '../definition/actions.js'
+import type { MachineState } from '../definition/states.js'
+import { botAction } from './bot.js'
 import { Definition } from '../definition/definition.js'
 import { UrRuntime } from '../definition/runtime.js'
 import { HydratedUrGameState, type UrGameState } from '../model/gameState.js'
@@ -35,7 +38,7 @@ export function createGame(count: number, seed = 11): Game {
     )
 }
 
-type ActionFields = Record<string, unknown> & { type: ActionType }
+type ActionFields = Record<string, unknown> & { type: string }
 
 export class Table {
     readonly game: Game
@@ -85,6 +88,25 @@ export class Table {
         this.state = result.updatedState
         this.processed.push(...result.processedActions)
         return result.processedActions
+    }
+
+    // The active player's bot move, sent as that player.
+    playBot(random: Prng): GameAction[] {
+        const {
+            id: _id,
+            gameId: _game,
+            source: _source,
+            ...fields
+        } = botAction(this.hydrated, this.active, random)
+        return this.act(this.active, fields)
+    }
+
+    playBotUntil(machineState: MachineState, random: Prng, steps = 400): this {
+        for (let step = 0; step < steps && this.state.machineState !== machineState; step++) {
+            this.playBot(random)
+        }
+        assert(this.state.machineState === machineState, `The bots never reached ${machineState}`)
+        return this
     }
 
     edit(change: (state: HydratedUrGameState) => void) {

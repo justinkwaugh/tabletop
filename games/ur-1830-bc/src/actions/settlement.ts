@@ -11,12 +11,26 @@ import { NationStatus, type HydratedUrGameState } from '../model/gameState.js'
 import { buyBlock, recordSales, saleBlock, sellLand, takeLand } from '../model/land.js'
 import { endSettlement, endSettlementTurn, settlementOf } from '../model/rounds.js'
 import { dissolveNation } from '../model/technology.js'
+import { HydratedDissolveBarahshum } from './development.js'
 
 const PlayerAction = Type.Omit(GameAction, ['playerId'])
 
 function settlementTurnPlayerId(state: HydratedUrGameState): string | undefined {
     if (state.machineState !== MachineState.Settlement) return undefined
     return state.turnManager.currentTurn()?.playerId
+}
+
+// A settlement turn that has bought or sold, and has nothing left the player could do in it,
+// ends with the action that spent it, so nobody has to press End turn on an empty turn.
+function endTurnIfSpent(state: HydratedUrGameState, playerId: string): boolean {
+    const more =
+        HydratedBuyLand.canBuy(state, playerId) ||
+        HydratedUseDer.canUse(state, playerId) ||
+        HydratedSellLand.canSell(state, playerId) ||
+        HydratedDissolveBarahshum.canDissolve(state, playerId)
+    if (more) return false
+    endSettlementTurn(state, { passed: false })
+    return true
 }
 
 const Sale = Type.Object({ hexId: Type.String(), price: Type.Integer({ minimum: 0 }) })
@@ -28,7 +42,8 @@ export const BuyLandMetadata = Type.Object({
     previousOwnerId: Type.Optional(Type.String()),
     monarchs: Type.Array(
         Type.Object({ kingdomId: Type.Enum(KingdomId), monarchId: Type.Optional(Type.String()) })
-    )
+    ),
+    endedTurn: Type.Optional(Type.Boolean())
 })
 
 function monarchs(state: HydratedUrGameState) {
@@ -77,6 +92,7 @@ export class HydratedBuyLand extends HydratableAction<typeof BuyLand> implements
         const purchase = takeLand(state, this.playerId, this.hexId, { free: false })
         settlement.turn = { bought: true, acted: true }
         this.metadata = { ...purchase, monarchs: monarchs(state) }
+        if (endTurnIfSpent(state, this.playerId)) this.metadata.endedTurn = true
     }
 
     static canBuy(state: HydratedUrGameState, playerId: string): boolean {
@@ -92,7 +108,8 @@ export type SellLandMetadata = Type.Static<typeof SellLandMetadata>
 export const SellLandMetadata = Type.Object({
     sales: Type.Array(Sale),
     priceBox: Type.Object({ from: Type.Integer(), to: Type.Integer() }),
-    monarchs: BuyLandMetadata.properties.monarchs
+    monarchs: BuyLandMetadata.properties.monarchs,
+    endedTurn: Type.Optional(Type.Boolean())
 })
 
 export type SellLand = Type.Static<typeof SellLand>
@@ -127,7 +144,8 @@ export class HydratedSellLand extends HydratableAction<typeof SellLand> implemen
     // Selling land: one selling action sells areas of one type. In a state's turn, only its
     // monarch sells, to pay for the maintenance crew.
     apply(state: HydratedUrGameState, _context?: MachineContext) {
-        if (state.machineState === MachineState.StateTurn) {
+        const settling = state.machineState !== MachineState.StateTurn
+        if (!settling) {
             const kingdomId = turnKingdomId(state)
             assert(state.kingdom(kingdomId).monarchId === this.playerId, 'Only the monarch sells')
             const block = forcedSaleBlock(state, kingdomId, this.hexIds)
@@ -147,6 +165,7 @@ export class HydratedSellLand extends HydratableAction<typeof SellLand> implemen
             priceBox: { from, to: state.prices[type] },
             monarchs: monarchs(state)
         }
+        if (settling && endTurnIfSpent(state, this.playerId)) this.metadata.endedTurn = true
     }
 
     static canSell(state: HydratedUrGameState, playerId: string): boolean {
@@ -205,6 +224,7 @@ export class HydratedUseDer extends HydratableAction<typeof UseDer> implements U
         const purchase = takeLand(state, this.playerId, this.hexId, { free: true })
         settlement.turn = { bought: true, acted: true }
         this.metadata = { ...purchase, monarchs: monarchs(state) }
+        if (endTurnIfSpent(state, this.playerId)) this.metadata.endedTurn = true
     }
 
     static canUse(state: HydratedUrGameState, playerId: string): boolean {

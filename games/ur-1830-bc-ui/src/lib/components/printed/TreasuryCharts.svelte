@@ -10,8 +10,9 @@
         type UrGameState
     } from '@tabletop/ur-1830-bc'
     import { stateShape } from '$lib/utils/stateShape.js'
-    import { KingdomColor, KingdomInk } from '$lib/utils/palette.js'
+    import { StateColor, StateInk } from '$lib/utils/palette.js'
     import OwnershipMarker from '../board/OwnershipMarker.svelte'
+    import { onDestroy } from 'svelte'
 
     // The six states, one card each: a header in the state's colour with its shape, name and
     // number; its treasury; its settled land, or once it has risen its digging crews; and its
@@ -19,16 +20,18 @@
     let {
         gameState,
         colorOf,
-        nameOf
+        nameOf,
+        operating,
+        onSpotlight
     }: {
         gameState: UrGameState
         colorOf: (playerId: string) => Color | undefined
         nameOf: (playerId: string) => string
+        // The state taking its turn, whose card is outlined like the player's seal.
+        operating?: KingdomId
+        onSpotlight?: (kingdomId: KingdomId | undefined) => void
     } = $props()
 
-    // Akkad's grey reads as cream on the board.
-    const STATE_COLOR: Record<KingdomId, string> = { ...KingdomColor, [KingdomId.Akkad]: '#f4f1ea' }
-    const STATE_INK: Record<KingdomId, string> = { ...KingdomInk, [KingdomId.Akkad]: '#5b5550' }
     const ROMAN = ['I', 'II', 'III', 'IV', 'M']
     const ORDINAL = ['1st', '2nd', '3rd', '4th', '5th', '6th']
     // A small flat-topped hex for each land a state needs to rise.
@@ -38,6 +41,8 @@
         return landOf(kingdomId).filter((hexId) => gameState.land[hexId] !== undefined).length
     }
 
+    onDestroy(() => onSpotlight?.(undefined))
+
     const order = $derived(gameState.development?.order ?? [])
 </script>
 
@@ -46,10 +51,18 @@
         {@const kingdom = gameState.kingdoms.find((candidate) => candidate.id === kingdomId)}
         {@const shape = stateShape(kingdomId)}
         {@const place = order.indexOf(kingdomId)}
-        {@const color = STATE_COLOR[kingdomId]}
-        {@const ink = STATE_INK[kingdomId]}
+        {@const color = StateColor[kingdomId]}
+        {@const ink = StateInk[kingdomId]}
         {#if kingdom}
-            <div class="chart" class:emerging={!kingdom.active}>
+            <div
+                class="chart"
+                role="group"
+                aria-label={KINGDOMS[kingdomId].name}
+                class:emerging={!kingdom.active}
+                class:operating={kingdomId === operating}
+                onpointerenter={() => onSpotlight?.(kingdomId)}
+                onpointerleave={() => onSpotlight?.(undefined)}
+            >
                 <div class="band" style:background={color} style:color={ink}>
                     <svg viewBox={shape.viewBox} class="shape" aria-hidden="true">
                         <path
@@ -84,7 +97,7 @@
                                     >
                                         <svg viewBox="-6 -9 12 18" aria-hidden="true">
                                             <path
-                                                d="M0,-8 v7.5 M-3,-8 h6 M-4.5,-0.5 h9 v3 q0,5 -4.5,6 q-4.5,-1 -4.5,-6 z"
+                                                d="M0,-9 v10.5 M-2.6,-9 h5.2 M-3,1.5 h6 v2.2 q0,3.4 -3,4.6 q-3,-1.2 -3,-4.6 z"
                                                 fill="currentColor"
                                                 stroke="currentColor"
                                                 stroke-width="1.3"
@@ -111,7 +124,7 @@
                                         d={PIP}
                                         transform="translate({index * 14} 0)"
                                         fill={index < settled(kingdomId)
-                                            ? KingdomColor[kingdomId]
+                                            ? StateColor[kingdomId]
                                             : 'none'}
                                         stroke={index < settled(kingdomId) ? '#2b2420' : '#b8a68a'}
                                         stroke-width="1.2"
@@ -155,6 +168,10 @@
         border-radius: 4px;
         background: #f8eedb;
         box-shadow: 0 0 0 1px rgba(28, 18, 12, 0.55);
+    }
+    .chart.operating {
+        outline: 4px solid var(--ur-gold);
+        outline-offset: 2px;
     }
     .band {
         display: flex;

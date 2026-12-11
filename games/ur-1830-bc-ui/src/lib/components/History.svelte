@@ -58,9 +58,10 @@
                     type="button"
                     class="line"
                     class:shown={line.action.id === shownId}
+                    class:seated={line.action.playerId !== undefined}
                     style:--seat={line.action.playerId
                         ? session.colors.getPlayerUiColor(line.action.playerId)
-                        : 'transparent'}
+                        : undefined}
                     onclick={() => jumpTo(line.action)}>{line.text}</button
                 >
             {/each}
@@ -92,11 +93,25 @@
     .line {
         display: block;
         width: 100%;
-        padding: 2px 6px 2px 10px;
+        padding: 2px 6px;
         text-align: left;
         font-size: 13px;
         line-height: 1.35;
-        box-shadow: inset 4px 0 0 var(--seat);
+    }
+    /* The acting player's colour, as a small dot before the line, edged in ink like the markers */
+    .line::before {
+        content: '';
+        display: inline-block;
+        box-sizing: border-box;
+        width: 9px;
+        height: 9px;
+        margin-right: 6px;
+        border-radius: 50%;
+        vertical-align: 0.05em;
+    }
+    .line.seated::before {
+        border: 1px solid var(--ur-bitumen);
+        background: var(--seat);
     }
     .line:hover {
         background: color-mix(in srgb, var(--ur-clay) 50%, transparent);

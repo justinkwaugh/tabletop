@@ -10,6 +10,7 @@ import {
     heldLand,
     isNationLand,
     playerOwnedInKingdom,
+    readyToActivate,
     saleBlock,
     salePrice,
     sellLand,
@@ -35,8 +36,26 @@ export function developmentOf(state: HydratedUrGameState): Development {
 // Order of development: the state with the fewest player-owned lands goes first, ties to the
 // state with the lowest number.
 export function developmentOrder(state: HydratedUrGameState): KingdomId[] {
+    return orderOf(state, (kingdomId) => state.kingdom(kingdomId).active)
+}
+
+// The order as it stands before development begins: the active states and those with the
+// colonized land to become active when settlement ends, in the order they would develop in.
+// During development, the phase's own order.
+export function upcomingDevelopmentOrder(state: HydratedUrGameState): KingdomId[] {
+    if (state.development) return state.development.order
+    return orderOf(
+        state,
+        (kingdomId) => state.kingdom(kingdomId).active || readyToActivate(state, kingdomId)
+    )
+}
+
+function orderOf(
+    state: HydratedUrGameState,
+    included: (kingdomId: KingdomId) => boolean
+): KingdomId[] {
     return state.kingdoms
-        .filter((kingdom) => kingdom.active)
+        .filter((kingdom) => included(kingdom.id))
         .map((kingdom) => ({
             id: kingdom.id,
             held: playerOwnedInKingdom(state, kingdom.id).length,
@@ -90,10 +109,25 @@ export function needsCrew(state: HydratedUrGameState, kingdomId: KingdomId): boo
     return !hasMaintenance(state, kingdomId)
 }
 
+// How a state's crew would be paid for: the treasury first, the monarch's purse for the rest, and
+// what the monarch would still have to raise by selling land.
+export type CrewPayment = {
+    price: number
+    fromTreasury: number
+    fromMonarch: number
+    shortfall: number
+}
+
+export function crewPayment(state: HydratedUrGameState, kingdomId: KingdomId): CrewPayment {
+    const price = crewPrice(state)
+    const fromTreasury = Math.min(state.kingdom(kingdomId).treasury, price)
+    const fromMonarch = price - fromTreasury
+    const purse = state.money(monarchOf(state, kingdomId))
+    return { price, fromTreasury, fromMonarch, shortfall: Math.max(0, fromMonarch - purse) }
+}
+
 export function crewShortfall(state: HydratedUrGameState, kingdomId: KingdomId): number {
-    const monarchId = monarchOf(state, kingdomId)
-    const available = state.kingdom(kingdomId).treasury + state.money(monarchId)
-    return Math.max(0, crewPrice(state) - available)
+    return crewPayment(state, kingdomId).shortfall
 }
 
 export enum CardBlock {
@@ -179,6 +213,8 @@ export function hire(state: HydratedUrGameState, kingdomId: KingdomId, era: Era)
 
 // Canal maintenance: a monarch forced to sell may not lose the revolting state's throne, and
 // must stop once the crew is paid for: the cash left over is less than the cheapest land sold.
+// Judged per selling action: every earlier action was made while the crew was still unpaid for,
+// and judging the turn's sales together could leave a monarch unable to finish raising money.
 export function forcedSaleBlock(
     state: HydratedUrGameState,
     kingdomId: KingdomId,

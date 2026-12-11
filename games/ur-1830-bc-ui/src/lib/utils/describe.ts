@@ -39,6 +39,7 @@ import {
     type KingdomId,
     type NationId
 } from '@tabletop/ur-1830-bc'
+import { areaName, areaNames, statesOf } from './areas.js'
 
 type NameOf = (playerId: string) => string
 
@@ -88,15 +89,15 @@ export function describeAction(action: GameAction, nameOf: NameOf): string | und
 
     if (isBuyLand(action) || isUseDer(action)) {
         const price = action.metadata?.price ?? 0
-        const how = isUseDer(action) ? ' through Der' : price > 0 ? ` for ${price} SPL` : ''
+        const how = isUseDer(action) ? ' using Der' : price > 0 ? ` for ${price} SPL` : ''
         const from = action.metadata?.previousOwnerId
             ? ` from ${nameOf(action.metadata.previousOwnerId)}`
             : ''
-        return `${who} settled ${action.hexId}${from}${how}`
+        return `${who} settled ${areaName(action.hexId)}${from}${how}`
     }
     if (isSellLand(action)) {
         const total = action.metadata?.sales.reduce((sum, sale) => sum + sale.price, 0) ?? 0
-        return `${who} sold ${list(action.hexIds)} for ${total} SPL`
+        return `${who} sold ${areaNames(action.hexIds)} for ${total} SPL`
     }
     if (isBidPrimogeniture(action)) return `${who} bid ${action.amount} SPL for primogeniture`
     if (isPassSettlement(action)) return `${who} passed`
@@ -125,22 +126,23 @@ export function describeAction(action: GameAction, nameOf: NameOf): string | und
     }
     if (isDigCanal(action)) {
         const canals = action.metadata?.canals.length ?? action.path.length - 1
-        return `${who} dug ${canals} canal${canals === 1 ? '' : 's'} ${action.path[0]}–${action.path.at(-1)}`
+        return `${who} dug ${canals} canal${canals === 1 ? '' : 's'} in ${statesOf(action.path)}`
     }
     if (isSkipEridu(action)) return `${who} left Eridu's diggers idle`
     if (isDissolveBarahshum(action))
-        return `${who} dissolved Barahshum for a canal at ${action.hexId}`
+        return `${who} dissolved Barahshum for a canal to ${areaName(action.hexId)}`
     if (isKeepBarahshum(action)) return undefined
     if (isBuyCard(action)) {
         const metadata = action.metadata
         const price = metadata ? ` (${era(metadata.era)}, ${metadata.price} SPL)` : ''
         if (action.use === 'crew') return `${who} hired a digging crew${price}`
         const what = action.use === 'pump' ? 'a pump' : 'a reservoir'
-        if (metadata?.requested) return `${who} asked to build ${what} at ${action.hexId}`
-        return `${who} built ${what} at ${action.hexId}${price}`
+        const where = action.hexId ? ` on ${areaName(action.hexId)}` : ''
+        if (metadata?.requested) return `${who} asked to build ${what}${where}`
+        return `${who} built ${what}${where}${price}`
     }
     if (isDissolveCalah(action)) {
-        return `${who} dissolved Calah for a ${action.kind} at ${action.hexId}`
+        return `${who} dissolved Calah for a ${action.kind} on ${areaName(action.hexId)}`
     }
     if (isProposeAssimilation(action)) {
         return action.metadata?.requested
@@ -161,10 +163,10 @@ export function describeAction(action: GameAction, nameOf: NameOf): string | und
     if (isDistributeWater(action)) {
         const forwarded = action.forward.reduce((sum, entry) => sum + entry.amount, 0)
         const parts = [
-            action.irrigate.length > 0 ? `irrigated ${list(action.irrigate)}` : undefined,
+            action.irrigate.length > 0 ? `irrigated ${areaNames(action.irrigate)}` : undefined,
             forwarded > 0 ? `pumped ${forwarded} on` : undefined
         ].filter((part) => part !== undefined)
-        return `${who} sent the water at ${action.hexId}: ${parts.length > 0 ? list(parts) : 'none used'}`
+        return `${who} sent on the water at ${areaName(action.hexId)}: ${parts.length > 0 ? list(parts) : 'none used'}`
     }
     if (isCollectHarvests(action)) {
         const harvests = action.metadata?.harvests ?? []

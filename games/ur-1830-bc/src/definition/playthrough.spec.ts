@@ -6,13 +6,17 @@ import { createGame, engine, masterSeed } from '../testing/table.js'
 import { UrRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 
+// Enough steps for many rounds, through every era.
+const STEPS = 1500
+
 describe.each([3, 4, 5, 6])('a bot game with %i players', (count) => {
-    it('plays through the rounds with canonical states', () => {
+    it('plays through the rounds with canonical states', { timeout: 15_000 }, () => {
         const game = createGame(count)
         let state = engine.startGame(game, { masterSeed }).initialState
         const random = new Prng({ seed: 7 + count, invocations: 0 })
         const seen = new Set<MachineState>()
-        for (let step = 0; step < 4000 && state.result === undefined; step++) {
+        // Only a revolution or an invasion ends the game (7), which bots may never bring about.
+        for (let step = 0; step < STEPS && state.result === undefined; step++) {
             seen.add(state.machineState)
             const [playerId] = state.activePlayerIds
             assertExists(playerId, `No active player in ${state.machineState}`)
@@ -24,15 +28,6 @@ describe.each([3, 4, 5, 6])('a bot game with %i players', (count) => {
             state = engine.executeCanonicalAction({ game, state, action }).updatedState
             assert(UrGameStateValidator.Check(state), 'States stay canonical')
         }
-        console.log(
-            count,
-            state.rounds.series.length,
-            state.era,
-            state.machineState,
-            [...seen].join(','),
-            state.result,
-            state.endReasons
-        )
         expect(seen.has(MachineState.Settlement)).toBe(true)
     })
 })

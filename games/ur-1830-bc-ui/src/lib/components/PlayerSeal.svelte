@@ -1,7 +1,9 @@
 <script lang="ts">
     import type { Color } from '@tabletop/common'
     import { Ink, SealFill, SealInk } from '$lib/utils/palette.js'
+    import type { NationId } from '@tabletop/ur-1830-bc'
     import OwnershipMarker from './board/OwnershipMarker.svelte'
+    import NationChip from './NationChip.svelte'
 
     let {
         name,
@@ -12,6 +14,7 @@
         landValue,
         crowns,
         nations,
+        held = [],
         primogeniture,
         active
     }: {
@@ -22,7 +25,8 @@
         lands: number
         landValue: number
         crowns: string[]
-        nations: string[]
+        nations: NationId[]
+        held?: { nation: string; amount: number }[]
         primogeniture: boolean
         active: boolean
     } = $props()
@@ -52,10 +56,14 @@
         <div><b>{lands}</b><small>lands · {landValue}</small></div>
         <div><b>{markersLeft}</b><small>seals left</small></div>
     </div>
-    {#if crowns.length > 0 || nations.length > 0}
+    {#if crowns.length > 0 || nations.length > 0 || held.length > 0}
         <div class="titles">
             {#each crowns as crown (crown)}<span class="crown">♛ {crown}</span>{/each}
-            {#each nations as nation (nation)}<span class="nation">{nation}</span>{/each}
+            {#each nations as nationId (nationId)}<NationChip {nationId} />{/each}
+            {#each held as offer (offer.nation)}<span
+                    class="held"
+                    title="Offer held on {offer.nation}">{offer.amount} on {offer.nation}</span
+                >{/each}
         </div>
     {/if}
     <div class="impression" aria-hidden="true"></div>
@@ -135,6 +143,12 @@
         padding-bottom: 4px;
         font-size: 12px;
         font-weight: 700;
+    }
+    .titles span.held {
+        background: none;
+        border: 1.5px dashed currentColor;
+        color: inherit;
+        padding: 0 5px;
     }
     .titles span {
         background: var(--ur-shell);

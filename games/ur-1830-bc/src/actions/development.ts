@@ -38,7 +38,7 @@ import {
     type HydratedUrGameState,
     type PumpRequest
 } from '../model/gameState.js'
-import { settlementOf, startDevelopment } from '../model/rounds.js'
+import { startDevelopment } from '../model/rounds.js'
 import { assimilate, assimilationRange, nationController } from '../model/nations.js'
 import { dissolveNation } from '../model/technology.js'
 
@@ -244,7 +244,8 @@ export class HydratedDissolveBarahshum
 
     // Barahshum: dissolving it digs one canal from its land to a neighbour, junctions free.
     // Its owner may do so in their settlement turn or before a state's turn; a state that has
-    // assimilated it, in its own turn.
+    // assimilated it, in its own turn. In settlement it is not the turn's action: the player may
+    // still buy, sell, bid or pass, and passed players get no new turn from it (4.6).
     apply(state: HydratedUrGameState, _context?: MachineContext) {
         assert(
             HydratedDissolveBarahshum.canDissolve(state, this.playerId),
@@ -253,9 +254,6 @@ export class HydratedDissolveBarahshum
         const path = [BARAHSHUM_SEAT, this.hexId]
         const block = pathBlock(state, path, { kind: 'barahshum' })
         assert(block === undefined, `That canal cannot be dug: ${block}`)
-        if (state.machineState === MachineState.Settlement) {
-            settlementOf(state).turn.acted = true
-        }
         if (state.machineState === MachineState.BarahshumWindow) {
             developmentOf(state).barahshumAsked = true
         }
@@ -479,13 +477,15 @@ export class HydratedDissolveCalah
         assert(block === undefined, `Cannot build there: ${block}`)
         const development = developmentOf(state)
         development.building = true
-        dissolveNation(state, NationId.Calah)
+        // A pump on a player's land waits for their permission; Calah is dissolved only once
+        // the waterwork is built, so a refusal leaves the state its nation (9.3: normal rules).
         const request = pumpRequest(state, kingdomId, this.kind, this.hexId, true)
         if (request) {
             development.request = request
             this.metadata = { era: state.era, requested: true }
             return
         }
+        dissolveNation(state, NationId.Calah)
         const use = this.kind === WaterworkKind.Pump ? CardUse.Pump : CardUse.Reservoir
         const payment = payForCard(state, kingdomId, use, { free: true })
         build(state, kingdomId, this.kind, this.hexId, payment.era)
@@ -641,6 +641,7 @@ export class HydratedAnswerRequest
             assimilate(state, request.kingdomId, request.nationId, request.price)
             return
         }
+        if (request.free) dissolveNation(state, NationId.Calah)
         const payment = payForCard(state, request.kingdomId, CardUse.Pump, { free: request.free })
         build(state, request.kingdomId, WaterworkKind.Pump, request.hexId, payment.era)
         this.metadata = {

@@ -24,6 +24,8 @@
     const picture = $derived(flipped ? BACK_PICTURE : color && SEAT_PICTURE[color])
 
     const INK = '#231a16'
+    const BACK = '#5e4034'
+    const BACK_EDGE = '#2b1918'
     // The outline round the white figures, in picture units.
     const OUTLINE = 3
 </script>
@@ -35,8 +37,8 @@
         width={size}
         height={size}
         rx={size * 0.06}
-        fill={flipped ? '#efe6d2' : fill}
-        stroke={edge}
+        fill={flipped ? BACK : fill}
+        stroke={flipped ? BACK_EDGE : edge}
         stroke-width={size * 0.06}
     ></rect>
     {#if picture}

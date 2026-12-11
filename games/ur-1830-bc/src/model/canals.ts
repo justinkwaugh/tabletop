@@ -2,6 +2,7 @@ import { Era, ERA_DEFINITIONS } from '../components/eras.js'
 import {
     PRINTED_CANALS,
     areNeighbours,
+    neighbours,
     canalEnds,
     canalId,
     isRiver,
@@ -91,7 +92,7 @@ function withinBudget(cost: PathCost, budget: DiggingBudget): boolean {
     }
 }
 
-// Digging canals: the path rules of the second edition. Barahshum's canal starts in its own
+// Digging canals: the path rules of the second edition (2025). Barahshum's canal starts in its own
 // homeland, which needs no water yet.
 export function pathBlock(
     state: HydratedUrGameState,
@@ -121,6 +122,50 @@ export function pathBlock(
     }
     if (!withinBudget(pathCost(state, path), budget)) return PathBlock.TooLong
     return undefined
+}
+
+// Whether a canal being laid out, area by area, can still become one the budget may dig: as it
+// stands, or carried on from its last area. Only its two ends decide its water and junctions, so
+// the shortest way on to each possible end is the cheapest, and the only one worth trying.
+export function canFinishPath(
+    state: HydratedUrGameState,
+    path: HexId[],
+    budget: DiggingBudget
+): boolean {
+    if (path.length === 0) return false
+    if (path.length >= 2 && pathBlock(state, path, budget) === undefined) return true
+    if (budget.kind === 'barahshum') {
+        // Barahshum digs a single canal: two areas, its homeland allowed among them.
+        return (
+            path.length === 1 &&
+            neighbours(path[0]).some(
+                (next) => pathBlock(state, [path[0], next], budget) === undefined
+            )
+        )
+    }
+    const last = path[path.length - 1]
+    // Carrying on puts the last area in the middle, where a canal cannot cross water.
+    if (path.length >= 2 && holdsWater(state, last)) return false
+    const taken = new Set(path)
+    const before = new Map<HexId, HexId>()
+    const queue = [last]
+    const seen = new Set<HexId>([last])
+    for (let at = queue.shift(); at !== undefined; at = queue.shift()) {
+        for (const next of neighbours(at)) {
+            if (seen.has(next) || taken.has(next)) continue
+            seen.add(next)
+            before.set(next, at)
+            const route: HexId[] = [next]
+            for (let step: HexId | undefined = at; step !== undefined && step !== last;) {
+                route.unshift(step)
+                step = before.get(step)
+            }
+            if (pathBlock(state, [...path, ...route], budget) === undefined) return true
+            // Only plain land carries a canal on: no river, canal or independent nation.
+            if (!holdsWater(state, next) && !isNationLand(state, next)) queue.push(next)
+        }
+    }
+    return false
 }
 
 export function digPath(state: HydratedUrGameState, path: HexId[]): CanalId[] {

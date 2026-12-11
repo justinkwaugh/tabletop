@@ -57,7 +57,7 @@ export class UrColorizer extends DefaultColorizer {
         return 'text-[#2b2420]'
     }
 
-    override getBorderContrastColor(color?: Color): string {
+    override getBorderContrastColor(_color?: Color): string {
         return 'border-[#2b2420]'
     }
 }

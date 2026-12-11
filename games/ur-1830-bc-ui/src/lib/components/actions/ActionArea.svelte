@@ -1,18 +1,13 @@
 <script lang="ts">
     import { MachineState } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { describeAction } from '$lib/utils/describe.js'
     import ActionPanel from './ActionPanel.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import WaitingView from './WaitingView.svelte'
 
     const session = getGameSession()
 
-    const shownStep = $derived(
-        session.currentAction
-            ? describeAction(session.currentAction, (playerId) => session.nameOf(playerId))
-            : undefined
-    )
+    const shownStep = $derived(session.historyStep?.text)
 </script>
 
 <!-- The scribe's tablet: what to decide now, or what the table waits on. -->
