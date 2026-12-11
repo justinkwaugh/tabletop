@@ -24,15 +24,15 @@
     const ship = $derived(session.selectedShip)
 </script>
 
-<!-- With no ship of the player's at home, ending loses: the button says so, and every other
-     choice stays in reach, as a move may still bring a ship home. -->
+<!-- When ending the turn would lose or draw the game, the button says so. With no ship of the
+     player's at home every other choice stays in reach, as a move may still bring a ship home. -->
 {#snippet endButton(label: string)}
     <button
         type="button"
         class="inline"
-        class:loses={session.endingLoses}
+        class:loses={session.endingOutcome === 'lose'}
         onclick={() => session.endTurn()}
-        >{session.endingLoses ? `${label} and lose` : label}</button
+        >{session.endingOutcome ? `${label} and ${session.endingOutcome}` : label}</button
     >
 {/snippet}
 
@@ -65,7 +65,7 @@
         {/if}
     {:else if machineState === MachineState.FinishingTurn}
         <span
-            >{session.endingLoses && !blowUp ? 'No ship of yours at home:' : 'Blow up a system or'}
+            >{session.outAtHome && !blowUp ? 'No ship of yours at home:' : 'Blow up a system or'}
             {@render endButton('End turn')}</span
         >
     {:else if ship !== undefined && session.selectedPower === ShipPower.Travel}

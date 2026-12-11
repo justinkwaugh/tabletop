@@ -51,6 +51,9 @@ import {
 } from './selection.js'
 import { TokenPresence, drawHolder, tokenHolder, winnerHolder } from './turnToken.svelte.js'
 
+// The game is drawn the third time a position comes round, as the rules count it.
+const REPETITIONS_TO_DRAW = 3
+
 // Lets the session stop the move the board animator is playing, and have it fly a homeworld pick.
 export type MoveInterrupter = {
     // Lands the move at once; the rest of its replay still plays.
@@ -459,9 +462,25 @@ export class HomeworldsGameSession extends GameSession<
     sacrificeLeft: number = $derived(this.gameState.sacrifice?.remaining ?? 0)
 
     // Whether ending the turn now would leave the player without a ship at home.
-    endingLoses: boolean = $derived(
+    outAtHome: boolean = $derived(
         this.myPlayer !== undefined && this.canEndTurn && this.gameState.isOut(this.myPlayer.id)
     )
+
+    // What ending the turn now would do to the game: lose it, with no ship of the player's at
+    // home; draw it, with neither player's ship at home, or with the position the opponent then
+    // faces coming round the third time.
+    endingOutcome: 'lose' | 'draw' | undefined = $derived.by(() => {
+        const me = this.myPlayer?.id
+        if (me === undefined || !this.canEndTurn) return undefined
+        const state = this.gameState
+        const out = state.players.filter((player) => state.isOut(player.playerId))
+        if (out.length === state.players.length) return 'draw'
+        if (state.isOut(me)) return 'lose'
+        if (out.length > 0) return undefined
+        const faced = state.positionKey(state.opponentOf(me))
+        const seen = state.positions.filter((key) => key === faced).length
+        return seen + 1 >= REPETITIONS_TO_DRAW ? 'draw' : undefined
+    })
 
     // Taps on the board while a committed move is still being shown are ignored.
     private get quiet(): boolean {

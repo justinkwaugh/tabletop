@@ -263,7 +263,7 @@ test("a won game puts the winner token in the turn token's place", async ({ page
 
 test('a drawn game puts the draw token on both cards', async ({ page }) => {
     await openScenario(page, 'Third repetition')
-    await page.getByRole('button', { name: 'Pass', exact: true }).click()
+    await page.getByRole('button', { name: 'Pass and draw', exact: true }).click()
     const draw = page.getByRole('img', { name: 'Draw token' })
     await expect(draw).toHaveCount(2, { timeout: 300 })
     expect(await draw.first().evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(0)
