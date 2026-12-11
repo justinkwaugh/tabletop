@@ -67,7 +67,7 @@
 - **One board surface.**
     - The board is one SVG under `ScalingWrapper`'s `renderAtViewScale`.
     - Tilted, the board is seen in perspective from 6900 units away (`PERSPECTIVE_DISTANCE`): Kadon's far rim shows about 93.5% as wide as its near one. Stones, their targets and the ghost stone are scaled by their depth (`scaleAt`), and the wood is painted pixel by pixel for that view.
-    - The lines, hexagons and labels are printed on the wood. Lines are filled strips laid out in plan and projected. Labels are squashed by the tilt and scaled by depth. Lines across the view look thinner, and far marks look smaller.
+    - The lines, hexagons and labels are printed on the wood. Lines are filled strips laid out in plan and projected, in near-black lacquer standing a little proud of the wood: a shadow below and a cream highlight above, both clipped to the board, and a faint sheen along the top. Labels are squashed by the tilt and scaled by depth. Lines across the view look thinner, and far marks look smaller.
     - These are pre-rendered WebP images by `scripts/render-looks.mjs` from the `/looks` page: the wood top and edge, the stones (lit pixel by pixel), and the board's shadow on the table (`boardShadow.ts`, 0.5 px per unit).
     - Stone shadows are radial gradients.
     - No filters or masks.

@@ -52,7 +52,7 @@
     --y-panel-rule: color-mix(in srgb, var(--y-panel), #3a2410 20%);
     /* The ring round a toggle that is on. */
     --y-toggle-on: #0a8fb0;
-    --y-line: #1c150d;
+    --y-line: #120d08;
     --y-label: #3a2c1d;
     --y-ink: #1f160c;
     --y-ink-quiet: #6b5a48;
