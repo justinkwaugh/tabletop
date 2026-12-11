@@ -13,7 +13,7 @@
     import { FIGURE_SHIP, figureBounds } from '$lib/board/figure.js'
     import PieceFigure from './PieceFigure.svelte'
     import TurnToken from './TurnToken.svelte'
-    import WinnerToken from './WinnerToken.svelte'
+    import EndToken from './EndToken.svelte'
     import { cardOutline, socketCentre, socketEdgeAt } from './cardOutline.js'
     import starsNear from '$lib/images/stars-near.webp'
     import starsFar from '$lib/images/stars-far.webp'
@@ -187,25 +187,34 @@
             </svg>
         </span>
     {/if}
-    <!-- When the game is won, the winner token is put in the turn token's place on the winner's
-         card. -->
-    {#if session.winnerToken.holds(playerId)}
-        <span
-            class="token"
-            role="img"
-            aria-label="Winner token"
-            {@attach session.winnerToken.at(playerId)}
-        >
-            <svg
-                viewBox="{-TOKEN_RADIUS - 4} {-TOKEN_RADIUS - 4} {TOKEN_RADIUS * 2 +
-                    8} {TOKEN_RADIUS * 2 + 8}"
-                width={TOKEN_RADIUS * 2 + 8}
-                height={TOKEN_RADIUS * 2 + 8}
+    <!-- When the game is over, the winner token is put in the turn token's place on the winner's
+         card, or the draw token on both cards. -->
+    {#each [{ presence: session.winnerToken, kind: 'win' as const, label: 'Winner token' }, { presence: session.drawToken, kind: 'draw' as const, label: 'Draw token' }] as ending (ending.kind)}
+        {#if ending.presence.holds(playerId)}
+            <span
+                class="token"
+                role="img"
+                aria-label={ending.label}
+                {@attach ending.presence.at(playerId)}
             >
-                <WinnerToken radius={TOKEN_RADIUS} uid="{uid}-winner" />
-            </svg>
-        </span>
-    {/if}
+                <svg
+                    viewBox="{-TOKEN_RADIUS - 4} {-TOKEN_RADIUS - 4} {TOKEN_RADIUS * 2 +
+                        8} {TOKEN_RADIUS * 2 + 8}"
+                    width={TOKEN_RADIUS * 2 + 8}
+                    height={TOKEN_RADIUS * 2 + 8}
+                >
+                    <EndToken
+                        radius={TOKEN_RADIUS}
+                        uid="{uid}-{ending.kind}"
+                        kind={ending.kind}
+                        homes={session.gameState.players.map((player) =>
+                            session.homeStarsOf(player.playerId)
+                        )}
+                    />
+                </svg>
+            </span>
+        {/if}
+    {/each}
 </div>
 
 <style>

@@ -28,7 +28,9 @@ import {
     Trade,
     type HomeworldsGameState,
     type HomeworldsPreferences,
-    type HydratedHomeworldsGameState
+    type HydratedHomeworldsGameState,
+    isCreateHomeworld,
+    pieceKind
 } from '@tabletop/homeworlds'
 import { boardView, type BoardView } from '$lib/board/view.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
@@ -47,7 +49,7 @@ import {
     withShipColor,
     withStar
 } from './selection.js'
-import { TokenPresence, tokenHolder, winnerHolder } from './turnToken.svelte.js'
+import { TokenPresence, drawHolder, tokenHolder, winnerHolder } from './turnToken.svelte.js'
 
 // Lets the session stop the move the board animator is playing, and have it fly a homeworld pick.
 export type MoveInterrupter = {
@@ -97,9 +99,20 @@ export class HomeworldsGameSession extends GameSession<
     moveInterrupter: MoveInterrupter | undefined
 
     // The turn token on the player cards, which the board's animator passes on, and the winner
-    // token it puts in the token's place when the game is won.
+    // and draw tokens it puts in the token's place when the game is won or drawn.
     readonly turnToken = new TokenPresence(() => this.gameState, tokenHolder)
     readonly winnerToken = new TokenPresence(() => this.gameState, winnerHolder)
+    readonly drawToken = new TokenPresence(() => this.gameState, drawHolder)
+
+    // The stars a player founded their homeworld with, for the draw token's scales: from the action
+    // that built it, or the homeworld as it stands in a prepared position with no such action.
+    homeStarsOf(playerId: string): readonly PieceKind[] {
+        const built = this.actions.find(
+            (action) => isCreateHomeworld(action) && action.playerId === playerId
+        )
+        if (isCreateHomeworld(built)) return built.stars
+        return this.gameState.starMap.homeworldOf(playerId)?.stars.map(pieceKind) ?? []
+    }
 
     readonly preferences: TitlePreferences<typeof HomeworldsPreferences> = this.createPreferences(
         HomeworldsPreferenceDefinition
