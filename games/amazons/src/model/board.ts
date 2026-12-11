@@ -28,11 +28,13 @@ export const AmazonId = Type.Integer({ minimum: 0, maximum: AMAZON_COUNT - 1 })
 export type Amazon = Type.Static<typeof Amazon>
 export const Amazon = Type.Object({ id: AmazonId, square: Square })
 
-// An arrow's id is its place in the order shot; an arrow never moves.
+// An arrow's id is its place in the order shot; an arrow never moves. It lies leaning back towards
+// the square it was shot from.
 export type Arrow = Type.Static<typeof Arrow>
 export const Arrow = Type.Object({
     id: Type.Integer({ minimum: 0, maximum: MOST_ARROWS - 1 }),
-    square: Square
+    square: Square,
+    from: Square
 })
 
 export type AmazonsBoard = Type.Static<typeof AmazonsBoard>
@@ -142,7 +144,7 @@ export class HydratedAmazonsBoard extends Hydratable<typeof AmazonsBoard> implem
 
     shoot(from: Square, to: Square): Arrow {
         assert(this.canReach(from, to), `No arrow from ${from} reaches ${to}`)
-        const arrow = { id: this.arrows.length, square: to }
+        const arrow = { id: this.arrows.length, square: to, from }
         this.arrows.push(arrow)
         derived.delete(this)
         return arrow

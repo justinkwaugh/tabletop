@@ -10,8 +10,6 @@ import { GameEnding } from '../model/ending.js'
 export type ShootArrowMetadata = Type.Static<typeof ShootArrowMetadata>
 export const ShootArrowMetadata = Type.Object({
     amazonId: AmazonId,
-    // Where the amazon stood as she shot.
-    from: Square,
     arrow: Arrow,
     ending: Type.Optional(GameEnding)
 })
@@ -49,8 +47,8 @@ export class HydratedShootArrow extends HydratableAction<typeof ShootArrow> impl
         if (!this.isValid(state)) {
             throw Error('Invalid ShootArrow action')
         }
-        const { shooterId, from, arrow } = state.shootArrow(this.to)
-        this.metadata = { amazonId: shooterId, from, arrow: structuredClone(arrow) }
+        const { shooterId, arrow } = state.shootArrow(this.to)
+        this.metadata = { amazonId: shooterId, arrow: structuredClone(arrow) }
     }
 
     isValid(state: HydratedAmazonsGameState): boolean {

@@ -1,0 +1,174 @@
+{
+    "game": {
+        "id": "scenario-seal-to-win",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "amazons",
+        "deleted": false,
+        "name": "Seal to win",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "setup": "Default",
+            "opening": "PieRule",
+            "whitePlayer": "Random",
+            "endWhenSealed": true
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-11T19:00:36.575Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-11T19:00:36.575Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 arrows shot"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Yge7atvMPny98D3fvj8Jr",
+        "gameId": "scenario-seal-to-win",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "black"
+            }
+        ],
+        "machineState": "MovingAmazon",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "amazons": [
+                {
+                    "id": 0,
+                    "square": 3
+                },
+                {
+                    "id": 1,
+                    "square": 6
+                },
+                {
+                    "id": 2,
+                    "square": 30
+                },
+                {
+                    "id": 3,
+                    "square": 39
+                },
+                {
+                    "id": 4,
+                    "square": 60
+                },
+                {
+                    "id": 5,
+                    "square": 69
+                },
+                {
+                    "id": 6,
+                    "square": 93
+                },
+                {
+                    "id": 7,
+                    "square": 96
+                }
+            ],
+            "arrows": [
+                {
+                    "id": 0,
+                    "square": 50,
+                    "from": 90
+                },
+                {
+                    "id": 1,
+                    "square": 51,
+                    "from": 1
+                },
+                {
+                    "id": 2,
+                    "square": 52,
+                    "from": 92
+                },
+                {
+                    "id": 3,
+                    "square": 53,
+                    "from": 3
+                },
+                {
+                    "id": 4,
+                    "square": 54,
+                    "from": 94
+                },
+                {
+                    "id": 5,
+                    "square": 55,
+                    "from": 5
+                },
+                {
+                    "id": 6,
+                    "square": 56,
+                    "from": 96
+                },
+                {
+                    "id": 7,
+                    "square": 57,
+                    "from": 7
+                },
+                {
+                    "id": 8,
+                    "square": 58,
+                    "from": 98
+                }
+            ]
+        },
+        "swapped": false
+    },
+    "actions": []
+}

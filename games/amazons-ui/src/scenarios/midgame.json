@@ -1,0 +1,279 @@
+{
+    "game": {
+        "id": "scenario-midgame",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "amazons",
+        "deleted": false,
+        "name": "Midgame",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "setup": "Default",
+            "opening": "Unbalanced",
+            "whitePlayer": "Random",
+            "endWhenSealed": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-11T19:00:36.538Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-11T19:00:36.538Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 arrows shot"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "-FC1GuX7pt-A6Mafu1wnw",
+        "gameId": "scenario-midgame",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "black"
+            }
+        ],
+        "machineState": "MovingAmazon",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 15,
+                "player-2": 15
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "amazons": [
+                {
+                    "id": 0,
+                    "square": 34
+                },
+                {
+                    "id": 1,
+                    "square": 6
+                },
+                {
+                    "id": 2,
+                    "square": 30
+                },
+                {
+                    "id": 3,
+                    "square": 39
+                },
+                {
+                    "id": 4,
+                    "square": 60
+                },
+                {
+                    "id": 5,
+                    "square": 58
+                },
+                {
+                    "id": 6,
+                    "square": 93
+                },
+                {
+                    "id": 7,
+                    "square": 99
+                }
+            ],
+            "arrows": [
+                {
+                    "id": 0,
+                    "square": 14,
+                    "from": 4
+                },
+                {
+                    "id": 1,
+                    "square": 86,
+                    "from": 42
+                },
+                {
+                    "id": 2,
+                    "square": 73,
+                    "from": 3
+                },
+                {
+                    "id": 3,
+                    "square": 42,
+                    "from": 60
+                },
+                {
+                    "id": 4,
+                    "square": 56,
+                    "from": 23
+                },
+                {
+                    "id": 5,
+                    "square": 11,
+                    "from": 61
+                },
+                {
+                    "id": 6,
+                    "square": 62,
+                    "from": 26
+                },
+                {
+                    "id": 7,
+                    "square": 51,
+                    "from": 31
+                },
+                {
+                    "id": 8,
+                    "square": 33,
+                    "from": 36
+                },
+                {
+                    "id": 9,
+                    "square": 76,
+                    "from": 32
+                },
+                {
+                    "id": 10,
+                    "square": 52,
+                    "from": 25
+                },
+                {
+                    "id": 11,
+                    "square": 61,
+                    "from": 50
+                },
+                {
+                    "id": 12,
+                    "square": 26,
+                    "from": 16
+                },
+                {
+                    "id": 13,
+                    "square": 50,
+                    "from": 60
+                },
+                {
+                    "id": 14,
+                    "square": 18,
+                    "from": 17
+                },
+                {
+                    "id": 15,
+                    "square": 70,
+                    "from": 71
+                },
+                {
+                    "id": 16,
+                    "square": 88,
+                    "from": 97
+                },
+                {
+                    "id": 17,
+                    "square": 81,
+                    "from": 80
+                },
+                {
+                    "id": 18,
+                    "square": 78,
+                    "from": 77
+                },
+                {
+                    "id": 19,
+                    "square": 72,
+                    "from": 71
+                },
+                {
+                    "id": 20,
+                    "square": 47,
+                    "from": 44
+                },
+                {
+                    "id": 21,
+                    "square": 71,
+                    "from": 60
+                },
+                {
+                    "id": 22,
+                    "square": 24,
+                    "from": 84
+                },
+                {
+                    "id": 23,
+                    "square": 67,
+                    "from": 87
+                },
+                {
+                    "id": 24,
+                    "square": 85,
+                    "from": 75
+                },
+                {
+                    "id": 25,
+                    "square": 59,
+                    "from": 58
+                },
+                {
+                    "id": 26,
+                    "square": 15,
+                    "from": 25
+                },
+                {
+                    "id": 27,
+                    "square": 96,
+                    "from": 98
+                },
+                {
+                    "id": 28,
+                    "square": 23,
+                    "from": 34
+                },
+                {
+                    "id": 29,
+                    "square": 89,
+                    "from": 99
+                }
+            ]
+        },
+        "swapped": false
+    },
+    "actions": []
+}

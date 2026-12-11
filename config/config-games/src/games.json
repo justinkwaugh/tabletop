@@ -298,5 +298,9 @@
     {
         "gameId": "kings-valley",
         "packageId": "kings-valley"
+    },
+    {
+        "gameId": "amazons",
+        "packageId": "amazons"
     }
 ]

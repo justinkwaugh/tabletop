@@ -1,0 +1,527 @@
+<script lang="ts">
+    import type { Attachment } from 'svelte/attachments'
+    import { Color } from '@tabletop/common'
+    import {
+        AMAZON_COUNT,
+        amazonColor,
+        squareName,
+        type AmazonId,
+        type Region,
+        type Amazon,
+        type Arrow,
+        type Square
+    } from '@tabletop/amazons'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { boardView, CELL, LABEL_SIZE, pathOf, round, BOARD_DEPTH } from '$lib/board/view.js'
+    import {
+        amazonLook,
+        arrowLook,
+        boardTopLook,
+        FLYING_ARROW,
+        headingOf
+    } from '$lib/board/looks.js'
+    import { ellipsesPath, squaresPath, targetsPath } from '$lib/board/marks.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
+    import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
+    import { arrowKey, BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+    import { lastTurn } from '$lib/history/lastTurn.js'
+    import LookImage from './LookImage.svelte'
+
+    const session = getGameSession()
+    const animator = new BoardAnimator(session)
+
+    const view = $derived(boardView(session.flatBoard, session.quarterTurns))
+    const topUrl = $derived(LOOK_URLS[boardTopLook(view)])
+    const faceUrl = LOOK_URLS['board-face']
+    const shadowUrl = LOOK_URLS['board-shadow']
+    // The board on show, then the pieces, then the pictures of the other views at low priority.
+    const loadLooks: Attachment = () => {
+        void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
+            Promise.all(
+                [faceUrl, shadowUrl, ...Object.values(LOOK_URLS)].map((url) =>
+                    decodeImage(url, 'low')
+                )
+            )
+        )
+    }
+    const boardReady = $derived(isDecoded(topUrl))
+
+    // The shadow's picture is the board's plan with room round it, lying on the table under the
+    // plinth.
+    const shadowBox = $derived.by(() => {
+        const room = 1.2 * CELL
+        return {
+            x: view.top.x - room,
+            y: view.top.y - room * view.tilt + (view.flat ? 0 : view.lift(BOARD_DEPTH)),
+            width: view.top.width + 2 * room,
+            height: view.top.height + 2 * room * view.tilt
+        }
+    })
+
+    // Every piece, far ones first so nearer ones stand in front; amazons on the move come last.
+    type Piece = { kind: 'amazon'; amazon: Amazon } | { kind: 'arrow'; arrow: Arrow }
+    const pieces: (Piece & { depth: number })[] = $derived(
+        [
+            ...animator.amazons
+                .filter((amazon) => !animator.moving.has(amazon.id))
+                .map((amazon) => ({
+                    kind: 'amazon' as const,
+                    amazon,
+                    depth: view.depthOf(amazon.square)
+                })),
+            ...animator.arrows.map((arrow) => ({
+                kind: 'arrow' as const,
+                arrow,
+                depth: view.depthOf(arrow.square)
+            }))
+        ].toSorted((a, b) => a.depth - b.depth)
+    )
+    const moving = $derived(animator.amazons.filter((amazon) => animator.moving.has(amazon.id)))
+
+    const territory = $derived(session.gameState.board.regions())
+    // Each amazon's region, once the board has split: while every amazon shares one, the badges
+    // would all say the same.
+    const roomRegions: ReadonlyMap<AmazonId, Region> = $derived(
+        territory.some((region) => region.amazonIds.length === AMAZON_COUNT)
+            ? new Map()
+            : new Map(territory.flatMap((region) => region.amazonIds.map((id) => [id, region])))
+    )
+    const sealedPaths = $derived({
+        white: squaresPath(
+            view,
+            territory.filter((region) => region.owner === Color.White).flatMap((r) => r.empty)
+        ),
+        black: squaresPath(
+            view,
+            territory.filter((region) => region.owner === Color.Black).flatMap((r) => r.empty)
+        )
+    })
+
+    const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
+    const recentPath = $derived(
+        squaresPath(
+            view,
+            [recent.from, recent.to].filter((square) => square !== undefined),
+            0.04
+        )
+    )
+
+    const movableSquares = $derived(session.movable.map((amazon) => amazon.square))
+    const chosenSquare = $derived(session.chosen?.square)
+
+    let hovered: Square | undefined = $state()
+    const hoveredDestination = $derived(
+        hovered !== undefined && session.destinations.has(hovered) && !session.updatingVisibleState
+            ? hovered
+            : undefined
+    )
+    const hoveredTarget = $derived(
+        hovered !== undefined && session.targets.has(hovered) && !session.updatingVisibleState
+            ? hovered
+            : undefined
+    )
+
+    const clickable = $derived(
+        new Set<Square>([...movableSquares, ...session.destinations, ...session.targets])
+    )
+
+    function labelOf(square: Square): string {
+        const name = squareName(square)
+        if (session.destinations.has(square)) return `move to ${name}`
+        if (session.targets.has(square)) return `shoot at ${name}`
+        return `amazon ${name}`
+    }
+
+    function onPointerEnter(event: PointerEvent, square: Square) {
+        // A tap fires enter and leave round its click; only a real pointer hovers.
+        if (event.pointerType === 'touch') return
+        hovered = square
+    }
+
+    function choose(square: Square) {
+        hovered = undefined
+        void session.chooseSquare(square)
+    }
+
+    function onKey(event: KeyboardEvent, square: Square) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            choose(square)
+        }
+    }
+
+    // A tap on anything that cannot be chosen lets go of the chosen amazon; Undo lets go from the
+    // keyboard.
+    function onTapOff(event: MouseEvent) {
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[role="button"]:not([aria-disabled="true"])')
+        ) {
+            return
+        }
+        session.letGo()
+    }
+
+    const badgeAt = { x: 0.27 * CELL, y: 0.2 * CELL }
+</script>
+
+{#snippet amazonPiece(amazon: Amazon, ghost: boolean)}
+    {@const color = amazonColor(amazon.id)}
+    <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'piece')}>
+        <ellipse
+            cx={0.06 * CELL}
+            cy={0.05 * CELL * view.tilt}
+            rx={0.4 * CELL}
+            ry={0.4 * CELL * view.tilt}
+            fill="url(#amazons-piece-shadow)"
+            class="piece-shadow"
+        ></ellipse>
+        <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'body')}>
+            <LookImage look={amazonLook(color, view.flat)} />
+        </g>
+    </g>
+{/snippet}
+
+<div class="tap-off" role="presentation" onclick={onTapOff}>
+    <svg
+        class="amazons-board"
+        viewBox={view.viewBox}
+        width={view.frame.width}
+        height={view.frame.height}
+        role="group"
+        aria-label="Amazons board"
+        {@attach animator.attach}
+        {@attach loadLooks}
+    >
+        <defs>
+            <!-- Soft shadows as gradients rather than a blur filter: WebKit leaves the pixels of a
+                 removed piece under a filter on screen until something else repaints there. -->
+            <radialGradient id="amazons-piece-shadow">
+                <stop offset="0.35" stop-color="#140d05" stop-opacity="0.5"></stop>
+                <stop offset="1" stop-color="#140d05" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="amazons-dust">
+                <stop offset="0" stop-color="#d9ccb0" stop-opacity="0.8"></stop>
+                <stop offset="1" stop-color="#d9ccb0" stop-opacity="0"></stop>
+            </radialGradient>
+        </defs>
+
+        {#if boardReady}
+            <image
+                href={shadowUrl}
+                x={shadowBox.x}
+                y={shadowBox.y}
+                width={shadowBox.width}
+                height={shadowBox.height}
+                preserveAspectRatio="none"
+                class="still"
+            ></image>
+            {#if !view.flat}
+                <image
+                    href={faceUrl}
+                    x={view.face.x}
+                    y={view.face.y}
+                    width={view.face.width}
+                    height={view.face.height}
+                    preserveAspectRatio="none"
+                    class="still"
+                ></image>
+            {/if}
+            <image
+                href={topUrl}
+                x={view.top.x}
+                y={view.top.y}
+                width={view.top.width}
+                height={view.top.height}
+                preserveAspectRatio="none"
+                class="still"
+            ></image>
+
+            {#if session.showTerritory}
+                <path d={sealedPaths.white} class="territory white"></path>
+                <path d={sealedPaths.black} class="territory black"></path>
+            {/if}
+            <path d={recentPath} class="recent"></path>
+
+            {#if session.showCoordinates}
+                {#each view.labels as label (label.key)}
+                    <text
+                        transform="translate({round(label.at.x)} {round(
+                            label.at.y
+                        )}) scale(1 {view.tilt})"
+                        dy={LABEL_SIZE * 0.35}
+                        class="coordinate-label">{label.text}</text
+                    >
+                {/each}
+            {/if}
+
+            <!-- Choices lie on the board under the pieces. -->
+            <path
+                d={ellipsesPath(view, movableSquares, 0.42)}
+                class="mark ring under"
+                {@attach animator.mark}
+            ></path>
+            <path
+                d={ellipsesPath(view, movableSquares, 0.42)}
+                class="mark ring over"
+                {@attach animator.mark}
+            ></path>
+            {#if chosenSquare !== undefined}
+                <path
+                    d={ellipsesPath(view, [chosenSquare], 0.44)}
+                    class="mark chosen"
+                    {@attach animator.mark}
+                ></path>
+            {/if}
+            <path
+                d={ellipsesPath(view, session.destinations, 0.1)}
+                class="mark dot"
+                {@attach animator.mark}
+            ></path>
+            <path
+                d={targetsPath(view, session.targets, 0.17)}
+                class="mark target"
+                {@attach animator.mark}
+            ></path>
+
+            {#each pieces as piece (piece.kind === 'amazon' ? `a${piece.amazon.id}` : arrowKey(piece.arrow))}
+                {#if piece.kind === 'amazon'}
+                    {@const at = view.centre(piece.amazon.square)}
+                    <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                        {@render amazonPiece(piece.amazon, false)}
+                    </g>
+                {:else}
+                    {@const at = view.centre(piece.arrow.square)}
+                    <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                        <g {@attach animator.arrow(piece.arrow)}>
+                            <LookImage
+                                look={arrowLook(
+                                    headingOf(view, piece.arrow.from, piece.arrow.square),
+                                    view.flat
+                                )}
+                            />
+                        </g>
+                    </g>
+                {/if}
+            {/each}
+
+            {#if hoveredDestination !== undefined && session.chosen}
+                {@const at = view.centre(hoveredDestination)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
+                    {@render amazonPiece({ ...session.chosen, square: hoveredDestination }, true)}
+                </g>
+            {/if}
+            {#if hoveredTarget !== undefined && session.shooter}
+                {@const at = view.centre(hoveredTarget)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
+                    <LookImage
+                        look={arrowLook(
+                            headingOf(view, session.shooter.square, hoveredTarget),
+                            view.flat
+                        )}
+                    />
+                </g>
+            {/if}
+
+            <!-- Each amazon's room, above the pieces so nothing nearer hides it. -->
+            {#if session.showRoom}
+                {#each animator.amazons as amazon (amazon.id)}
+                    {@const region = roomRegions.get(amazon.id)}
+                    {#if region && !animator.moving.has(amazon.id)}
+                        {@const at = view.centre(amazon.square)}
+                        <g
+                            transform="translate({round(at.x + badgeAt.x)} {round(
+                                at.y + badgeAt.y * view.tilt
+                            )})"
+                            class="badge"
+                        >
+                            <circle r="7.5" class:sealed={region.owner !== undefined}></circle>
+                            <text dy={3.5} class="badge-text">{region.empty.length}</text>
+                        </g>
+                    {/if}
+                {/each}
+            {/if}
+
+            <!-- Above everything: amazons on the move, arrows in flight and their dust. -->
+            {#each moving as amazon (amazon.id)}
+                {@const at = view.centre(amazon.square)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                    {@render amazonPiece(amazon, false)}
+                </g>
+            {/each}
+            {#each animator.dust as puff (puff.key)}
+                <g transform="translate({round(puff.at.x)} {round(puff.at.y)})" class="piece">
+                    <g {@attach animator.dustPuff(puff.key)} opacity="0">
+                        <ellipse
+                            rx={0.5 * CELL}
+                            ry={0.5 * CELL * view.tilt}
+                            fill="url(#amazons-dust)"
+                        ></ellipse>
+                    </g>
+                </g>
+            {/each}
+            {#each animator.flights as flight (flight.id)}
+                <g {@attach animator.flier(flight.id, 'shadow')} opacity="0" class="piece">
+                    <ellipse
+                        rx={0.32 * CELL}
+                        ry={0.1 * CELL * view.tilt}
+                        fill="url(#amazons-piece-shadow)"
+                    ></ellipse>
+                </g>
+                <g {@attach animator.flier(flight.id, 'body')} opacity="0" class="piece">
+                    <LookImage look={FLYING_ARROW} />
+                </g>
+            {/each}
+
+            <g class="targets">
+                {#each clickable as square (square)}
+                    <path
+                        d={pathOf(view.squareCorners(square))}
+                        class="target-area"
+                        role="button"
+                        tabindex="0"
+                        aria-label={labelOf(square)}
+                        onclick={() => choose(square)}
+                        onkeydown={(event) => onKey(event, square)}
+                        onpointerenter={(event) => onPointerEnter(event, square)}
+                        onpointerleave={() => (hovered = undefined)}
+                    ></path>
+                {/each}
+            </g>
+        {/if}
+    </svg>
+</div>
+
+<style>
+    .tap-off {
+        display: contents;
+    }
+
+    .amazons-board {
+        overflow: visible;
+        user-select: none;
+    }
+
+    .still,
+    .piece,
+    .ghost,
+    .territory,
+    .recent,
+    .mark,
+    .coordinate-label {
+        pointer-events: none;
+    }
+
+    .ghost {
+        opacity: 0.55;
+    }
+
+    .territory {
+        stroke-linejoin: round;
+    }
+
+    .territory.white {
+        fill: #fff7e4;
+        fill-opacity: 0.32;
+        stroke: #fff7e4;
+        stroke-opacity: 0.5;
+        stroke-width: 1;
+    }
+
+    .territory.black {
+        fill: #0f0b08;
+        fill-opacity: 0.3;
+        stroke: #0f0b08;
+        stroke-opacity: 0.4;
+        stroke-width: 1;
+    }
+
+    .recent {
+        fill: var(--amazons-recent);
+        fill-opacity: 0.26;
+        stroke: var(--amazons-recent);
+        stroke-opacity: 0.7;
+        stroke-width: 1.2;
+    }
+
+    /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,
+       as WebKit misplaces a central baseline under the board's zoom. */
+    .coordinate-label {
+        fill: #2a2318;
+        fill-opacity: 0.72;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-anchor: middle;
+    }
+
+    /* Choices are cyan over a dark band, so they read on pale and dark stone alike. */
+    .mark {
+        fill: none;
+    }
+
+    .mark.ring.under {
+        stroke: rgb(0 0 0 / 0.75);
+        stroke-width: 3.6;
+    }
+
+    .mark.ring.over {
+        stroke: var(--amazons-mark);
+        stroke-width: 1.6;
+    }
+
+    .mark.chosen {
+        fill: var(--amazons-mark);
+        fill-opacity: 0.3;
+        stroke: var(--amazons-mark);
+        stroke-width: 2.6;
+    }
+
+    .mark.dot {
+        fill: var(--amazons-mark);
+        stroke: rgb(0 0 0 / 0.75);
+        stroke-width: 1.6;
+        paint-order: stroke;
+    }
+
+    .mark.target {
+        fill: var(--amazons-target);
+        stroke: rgb(0 0 0 / 0.8);
+        stroke-width: 1.6;
+        paint-order: stroke;
+        stroke-linejoin: round;
+    }
+
+    .badge {
+        pointer-events: none;
+    }
+
+    .badge circle {
+        fill: #f3ecdc;
+        stroke: #2a2318;
+        stroke-width: 1;
+    }
+
+    .badge circle.sealed {
+        fill: #e9d48f;
+    }
+
+    .badge-text {
+        fill: #1d170f;
+        font-size: 10px;
+        font-weight: 700;
+        text-anchor: middle;
+    }
+
+    .target-area {
+        fill: transparent;
+        cursor: pointer;
+        outline: none;
+    }
+
+    .target-area:focus-visible {
+        stroke: var(--amazons-mark);
+        stroke-width: 2;
+    }
+</style>

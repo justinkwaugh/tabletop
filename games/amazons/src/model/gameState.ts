@@ -131,7 +131,7 @@ export class HydratedAmazonsGameState
         const arrow = this.board.shoot(from, to)
         const shooterId = this.shooterId
         this.shooterId = undefined
-        return { shooterId, from, arrow }
+        return { shooterId, arrow }
     }
 
     endReason(): EndReason {
