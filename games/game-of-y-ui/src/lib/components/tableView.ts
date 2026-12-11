@@ -87,11 +87,15 @@ export function layTable(get: () => BoardView) {
             moved.observe(el, { attributes: true, attributeFilter: ['style', 'role'] })
         }
         addEventListener('resize', schedule)
+        // A column scrolling inside the scroller carries the board with it. Scroll events don't
+        // bubble, but the scroller catches its descendants' as they pass on their way down.
+        scroller.addEventListener('scroll', schedule, { capture: true, passive: true })
         schedule()
         return () => {
             resized.disconnect()
             moved.disconnect()
             removeEventListener('resize', schedule)
+            scroller.removeEventListener('scroll', schedule, { capture: true })
             if (frameId) cancelAnimationFrame(frameId)
             for (const target of shown.keys()) {
                 for (const property of PROPERTIES) target.style.removeProperty(property)
