@@ -10,7 +10,10 @@
         shadedOutline,
         shadedTriangles
     } from '$lib/board/boardLines.js'
+    import { loadLookSheet } from '$lib/board/lookSheet.svelte.js'
+    import LookImage from './LookImage.svelte'
     import Piece from './Piece.svelte'
+    import TurningLook from './TurningLook.svelte'
     import { restingHeading } from '$lib/board/headings.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { pieceLook } from '$lib/board/pieces.js'
@@ -183,7 +186,7 @@
 <div class="tap-off" role="presentation" onclick={onBoardClick}>
     <svg
         {@attach animator.attach}
-        {@attach animator.preload}
+        {@attach loadLookSheet}
         class="volo-board"
         viewBox={frame.viewBox}
         width={frame.width}
@@ -255,15 +258,8 @@
             {@const shadowLook = pieceLook(view, 'shadow', headingOf(bird))}
             <g transform="translate({center.x} {center.y})" class="piece-shadow">
                 <g {@attach animator.part(bird.id, 'shadow')}>
-                    <image
-                        href={shadowLook.url}
-                        x={shadowLook.x}
-                        y={shadowLook.y}
-                        width={shadowLook.width}
-                        height={shadowLook.height}
-                        class="rest"
-                    ></image>
-                    <image class="turning" style="display: none"></image>
+                    <LookImage look={shadowLook} class="rest" />
+                    <TurningLook />
                 </g>
             </g>
         {/each}
