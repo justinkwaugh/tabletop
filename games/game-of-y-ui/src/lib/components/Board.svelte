@@ -10,6 +10,7 @@
     import { keepStonesDecoded } from '$lib/board/decodedStones.js'
     import { stoneOffsets } from '$lib/board/jitter.js'
     import { stoneKey } from '$lib/board/stoneKey.js'
+    import { layTable } from './tableView.js'
 
     const session = getGameSession()
 
@@ -142,6 +143,7 @@
     aria-label="Game of Y board"
     {@attach animator.attach}
     {@attach keepStonesDecoded}
+    {@attach layTable(() => layout)}
 >
     <defs>
         <clipPath id="y-wood-clip">

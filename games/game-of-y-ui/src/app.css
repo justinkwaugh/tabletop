@@ -40,9 +40,12 @@
 }
 
 :root {
-    /* A pale table, so the wooden board and both colours of stone stand out on it. */
-    --y-table: #e6dfd2;
-    --y-table-deep: #d6ccba;
+    /* The board stands on green-gold tatami (board/tatami.ts), laid under it by the board
+       (components/tableView.ts): the mat's own colour, its shade past the mat's images, and the
+       soft pool of light round the board. */
+    --y-table: #bfbd84;
+    --y-table-deep: #a9a670;
+    --y-table-light: rgb(255 250 225 / 0.18);
     /* Cards and controls on light panels, lifted by a soft shadow. */
     --y-panel: #f8f4ec;
     --y-panel-edge: rgb(60 40 20 / 0.16);
