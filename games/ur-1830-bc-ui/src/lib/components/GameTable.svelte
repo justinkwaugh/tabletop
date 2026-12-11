@@ -1,0 +1,178 @@
+<script lang="ts">
+    import { untrack } from 'svelte'
+    import { MediaQuery } from 'svelte/reactivity'
+    import {
+        CustomFont,
+        DefaultTableLayout,
+        DefaultTabs,
+        GameChat,
+        HistoryControls,
+        ScalingWrapper,
+        type GameSession
+    } from '@tabletop/frontend-components'
+    import { assert } from '@tabletop/common'
+    import type { HydratedUrGameState, UrGameState } from '@tabletop/ur-1830-bc'
+    import { UrGameSession } from '$lib/model/session.svelte.js'
+    import { setGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { tableVariant } from '$lib/utils/variant.svelte.js'
+    import cinzel from '$lib/fonts/Cinzel-Latin.woff2'
+    import inter from '$lib/fonts/Inter-Variable-Latin.woff2'
+    import garamond from '$lib/fonts/EBGaramond-Latin.woff2'
+    import ruqaa from '$lib/fonts/ArefRuqaa-Latin.woff2'
+    import { printedBoardSize } from './printed/PrintedBoard.svelte'
+    import ActionArea from './actions/ActionArea.svelte'
+    import Header from './Header.svelte'
+    import History from './History.svelte'
+    import PlayersPanel from './PlayersPanel.svelte'
+    import RealmPanel from './RealmPanel.svelte'
+    import TableBoard from './TableBoard.svelte'
+
+    let { gameSession }: { gameSession: GameSession<UrGameState, HydratedUrGameState> } = $props()
+    const session = untrack(() => {
+        assert(gameSession instanceof UrGameSession, 'Ur, 1830 BC needs its own session')
+        return gameSession
+    })
+    setGameSession(session)
+
+    // Wide enough for the states and nations in a pane of their own beside the map; narrower,
+    // they follow the map down the column.
+    const realmPane = new MediaQuery('(min-width: 1280px)')
+
+    const boardAspect = $derived.by(() => {
+        if (tableVariant.current === 'earth') return '1551 / 1066'
+        const size = printedBoardSize(tableVariant.current === 'board' ? 'board' : 'pencil')
+        return `${size.width} / ${size.height}`
+    })
+</script>
+
+<CustomFont fontFamily="Ur Cinzel" url={cinzel} format="woff2" fontWeight="400 900" />
+<CustomFont fontFamily="Ur Ruqaa" url={ruqaa} format="woff2" fontWeight="400" />
+<CustomFont fontFamily="Ur Garamond" url={garamond} format="woff2" fontWeight="400 800" />
+<CustomFont fontFamily="Ur Inter" url={inter} format="woff2" fontWeight="100 900" />
+
+<div
+    class="ur-table {tableVariant.current}"
+    data-testid="ur-table"
+    style:--board-aspect={boardAspect}
+>
+    <DefaultTableLayout showEndSidebar={realmPane.current}>
+        {#snippet mobileControlsContent()}
+            <HistoryControls
+                enabledColor="text-[var(--ur-shell)]"
+                disabledColor="text-[var(--ur-shell)]/40"
+                borderClass="border-b border-[var(--ur-shell)]/30"
+            />
+        {/snippet}
+        {#snippet sideContent()}
+            <div class="max-sm:hidden">
+                <HistoryControls
+                    enabledColor="text-[var(--ur-shell)]"
+                    disabledColor="text-[var(--ur-shell)]/40"
+                    borderClass="rounded-[6px] border border-[var(--ur-shell)]/30"
+                />
+            </div>
+            <DefaultTabs
+                playersTitle="Players"
+                activeTabClass="py-1 px-3 rounded-[6px] bg-[var(--ur-shell)] text-[var(--ur-bitumen)] font-bold"
+                inactiveTabClass="py-1 px-3 rounded-[6px] text-[var(--ur-shell)] font-bold hover:bg-[var(--ur-shell)]/15"
+            >
+                {#snippet playersPanel()}
+                    <PlayersPanel />
+                {/snippet}
+                {#snippet history()}
+                    <History />
+                {/snippet}
+                {#snippet chat()}
+                    <GameChat
+                        timeColor="text-[var(--ur-bitumen)]/70"
+                        messageTextColor="text-[var(--ur-bitumen)]"
+                        composerTextColor="text-[var(--ur-bitumen)]"
+                        messageHoverColor="hover:bg-[var(--ur-clay)]/40"
+                        bgColor="bg-[var(--ur-shell)]"
+                        inputBgColor="bg-[var(--ur-shell)]"
+                        inputBorderColor="border-[var(--ur-bitumen)]/30"
+                        borderColor="border-[var(--ur-bitumen)]/30"
+                    />
+                {/snippet}
+            </DefaultTabs>
+        {/snippet}
+        {#snippet endContent()}
+            <div class="pane">
+                <RealmPanel />
+            </div>
+        {/snippet}
+        {#snippet gameContent()}
+            <div class="column">
+                <Header />
+                <div class="action-area">
+                    <ActionArea />
+                </div>
+                <div class="board-frame" class:alone={realmPane.current}>
+                    <ScalingWrapper justify="center" controls="bottom-left" maxScale={2} expandable>
+                        <TableBoard />
+                    </ScalingWrapper>
+                </div>
+                {#if !realmPane.current}
+                    <div class="under">
+                        <RealmPanel />
+                    </div>
+                {/if}
+            </div>
+        {/snippet}
+    </DefaultTableLayout>
+</div>
+
+<style>
+    .ur-table {
+        background: var(--ur-page);
+        color: var(--ur-text);
+    }
+    .column {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .pane {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .under {
+        margin: 0 8px 8px;
+    }
+    /* The scribe's tablet: shell, bordered in bitumen. */
+    .action-area {
+        flex-shrink: 0;
+        margin: 4px 8px 0;
+        border: 2px solid var(--ur-tablet-edge, var(--ur-bitumen));
+        border-radius: 8px;
+        background: var(--ur-tablet, var(--ur-shell));
+    }
+    /* Under the map the realm follows, so the frame is as tall as the map fitted to its width. */
+    .board-frame {
+        position: relative;
+        flex: 0 0 auto;
+        aspect-ratio: var(--board-aspect);
+        max-height: 80dvh;
+        margin: 8px 8px 8px;
+        overflow: hidden;
+        border-radius: 8px;
+    }
+    /* Beside the realm's pane the map takes the rest of the column. */
+    .board-frame.alone {
+        flex: 1 1 auto;
+        aspect-ratio: auto;
+        max-height: none;
+        min-height: 50dvh;
+    }
+    @media (max-width: 639px) {
+        .action-area {
+            margin: 4px 6px 0;
+        }
+        .board-frame {
+            margin: 6px;
+        }
+    }
+</style>

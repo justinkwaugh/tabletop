@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+/* Ur's palette: the inlays of the Standard of Ur (lapis, shell, red limestone, bitumen) over
+   unbaked clay. */
+:root {
+    --ur-bitumen: #2b2420;
+    --ur-shell: #f1e8d4;
+    --ur-lapis: #24457e;
+    --ur-lapis-deep: #1a335f;
+    --ur-carnelian: #b2452c;
+    --ur-gold: #c8a03c;
+    --ur-clay: #d9bf94;
+    --ur-clay-dark: #b99a6c;
+    --ur-canal: #5fa3c8;
+}
+
+.ur-table {
+    font-family: 'Ur Inter', sans-serif;
+}
+
+.ur-table.printed {
+    --ur-ground: #3e2419;
+    --ur-panel: #5a3626;
+    --ur-text: #e9c98f;
+    --ur-page: #26160f;
+    --ur-button: #b9782a;
+    --ur-button-ink: #1c120c;
+    --ur-button-warm: #9c3b22;
+    --ur-button-warm-ink: #f4ecda;
+    --ur-tablet: #f4ecda;
+    --ur-tablet-edge: #5a3626;
+}
+
+.ur-table.board {
+    --ur-ground: #4f2f2d;
+    --ur-panel: #6f4542;
+    --ur-text: #f3dfc4;
+    --ur-page: #2b1918;
+    --ur-button: #dfa64d;
+    --ur-button-ink: #2a1a12;
+    --ur-button-warm: #b8433a;
+    --ur-button-warm-ink: #fbf3e4;
+    --ur-tablet: #fbf6ec;
+    --ur-tablet-edge: #6f4542;
+}
+
+.ur-table.earth {
+    --ur-ground: #3e2419;
+    --ur-panel: #5a3626;
+    --ur-text: var(--ur-shell);
+    --ur-page: #26160f;
+}
+
+.ur-button {
+    background: var(--ur-button, var(--ur-lapis));
+    color: var(--ur-button-ink, var(--ur-shell));
+    font-weight: 700;
+    padding: 5px 14px;
+    border-radius: 6px;
+    border: 2px solid var(--ur-bitumen);
+}
+
+.ur-button.warm {
+    background: var(--ur-button-warm, var(--ur-carnelian));
+    color: var(--ur-button-warm-ink, var(--ur-shell));
+}
+
+.ur-button.plain {
+    background: var(--ur-shell);
+    color: var(--ur-bitumen);
+}
+
+.ur-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}

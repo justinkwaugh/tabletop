@@ -266,5 +266,9 @@
     {
         "gameId": "1839",
         "packageId": "1839"
+    },
+    {
+        "gameId": "ur-1830-bc",
+        "packageId": "ur-1830-bc"
     }
 ]
