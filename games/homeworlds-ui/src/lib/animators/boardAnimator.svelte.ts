@@ -1384,7 +1384,8 @@ export class BoardAnimator implements MoveInterrupter {
                     duration: quick ? QUICK : WINNER.set,
                     ease: 'power2.in'
                 },
-                turnPass ? passAt + pass : at
+                // A quick step sets it down as the turn token goes, keeping within its time.
+                turnPass && !quick ? passAt + pass : at
             )
         }
 

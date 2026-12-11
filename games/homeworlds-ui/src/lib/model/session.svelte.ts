@@ -30,7 +30,10 @@ import {
     type HomeworldsPreferences,
     type HydratedHomeworldsGameState,
     isCreateHomeworld,
-    pieceKind
+    pieceKind,
+    FIRST_GAME_HOMEWORLDS,
+    Setup,
+    setupFromConfig
 } from '@tabletop/homeworlds'
 import { boardView, type BoardView } from '$lib/board/view.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
@@ -107,13 +110,19 @@ export class HomeworldsGameSession extends GameSession<
     readonly winnerToken = new TokenPresence(() => this.gameState, winnerHolder)
     readonly drawToken = new TokenPresence(() => this.gameState, drawHolder)
 
-    // The stars a player founded their homeworld with, for the draw token's scales: from the action
-    // that built it, or the homeworld as it stands in a prepared position with no such action.
+    // The stars a player founded their homeworld with, for the draw token's scales, though a
+    // catastrophe has since taken one: from the action that built it, from the First Game preset
+    // for their seat, or the homeworld as it stands in a prepared position with neither.
     homeStarsOf(playerId: string): readonly PieceKind[] {
         const built = this.actions.find(
             (action) => isCreateHomeworld(action) && action.playerId === playerId
         )
         if (isCreateHomeworld(built)) return built.stars
+        if (setupFromConfig(this.game.config) === Setup.FirstGame) {
+            const seat = this.gameState.turnManager.turnOrder.indexOf(playerId)
+            const preset = FIRST_GAME_HOMEWORLDS[seat]
+            if (preset) return preset.stars
+        }
         return this.gameState.starMap.homeworldOf(playerId)?.stars.map(pieceKind) ?? []
     }
 
