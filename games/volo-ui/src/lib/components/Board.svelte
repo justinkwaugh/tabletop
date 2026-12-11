@@ -34,6 +34,26 @@
             .join(' ')
     )
     const shadedEdge = $derived(view.path(shadedOutline()))
+    // The lines and edges as single paths, each drawn once per layer of the lacquer.
+    const linesPath = $derived(
+        lines.map((line) => `M${line.from.x} ${line.from.y}L${line.to.x} ${line.to.y}`).join('')
+    )
+    const outlinePath = $derived(view.path(skyOutline()))
+    const edgesPath = $derived(`${shadedEdge} ${outlinePath} ${hole}`)
+    // The board's shadow, in the hole and past its near edges: three crisp, evenly spaced bands
+    // of flat tone reaching 21 units down, together darkening the table by 42%. Each band
+    // takes an equal share of the darkness.
+    const SHADE = { depth: 21, strength: 0.42, bands: 3 }
+    const shadeOpacity = 1 - Math.pow(1 - SHADE.strength, 1 / SHADE.bands)
+    const shadeSteps = Array.from(
+        { length: SHADE.bands },
+        (_, i) => (SHADE.depth * (i + 1)) / SHADE.bands
+    )
+    // An outline of the board moved `by` down the screen.
+    function shifted(outline: readonly AxialCoordinates[], by: number): string {
+        const corners = outline.map((corner) => view.center(corner))
+        return corners.map(({ x, y }, i) => `${i === 0 ? 'M' : 'L'}${x} ${y + by}`).join(' ') + ' Z'
+    }
 
     // Each region to choose from, tinted in its own colour: its triangles and a patch round
     // every point, so a region of a single point shows too. All of it is one path, every part
@@ -196,8 +216,24 @@
     >
         <defs>
             <clipPath id="{prefix}-sky"><path d={sky} clip-rule="evenodd"></path></clipPath>
+            <clipPath id="{prefix}-hole"><path d={hole}></path></clipPath>
         </defs>
+        <!-- The board's shadow past its near edges: the board moved down, less the board, which
+        is drawn over it. -->
+        <g class="shade" style:--band={shadeOpacity}>
+            {#each shadeSteps as step (step)}
+                <path d={`${outlinePath} ${shifted(skyOutline(), step)}`} fill-rule="evenodd"
+                ></path>
+            {/each}
+        </g>
         <path d={sky} class="sky" fill-rule="evenodd"></path>
+        <!-- The same shadow on the table seen through the hole, under its far rim: the hole less
+        the hole moved down, kept inside the hole. -->
+        <g clip-path="url(#{prefix}-hole)" class="shade" style:--band={shadeOpacity}>
+            {#each shadeSteps as step (step)}
+                <path d={`${hole} ${shifted(holeOutline(), step)}`} fill-rule="evenodd"></path>
+            {/each}
+        </g>
         <path d={shaded} class="band"></path>
 
         {#each regionTints as tint, index (index)}
@@ -211,14 +247,27 @@
             ></path>
         {/each}
 
-        <g class="lines">
-            {#each lines as line, index (index)}
-                <line x1={line.from.x} y1={line.from.y} x2={line.to.x} y2={line.to.y}></line>
-            {/each}
+        <!-- Lacquered lines standing a little proud of the board: a highlight on the far side, a
+        shadow on the near side, a faint sheen along the top. The highlight and shadow stay on the
+        board: past its edges they would fall on the table as a pale rim. -->
+        <g clip-path="url(#{prefix}-sky)">
+            <g class="relief-shadow" transform="translate(0.5 1)">
+                <path d={linesPath} class="line"></path>
+                <path d={edgesPath} class="edge"></path>
+            </g>
+            <g class="relief-light" transform="translate(-0.3 -0.8)">
+                <path d={linesPath} class="line"></path>
+                <path d={edgesPath} class="edge"></path>
+            </g>
         </g>
-        <path d={shadedEdge} class="edge"></path>
-        <path d={view.path(skyOutline())} class="edge"></path>
-        <path d={hole} class="edge"></path>
+        <g class="ink">
+            <path d={linesPath} class="line"></path>
+            <path d={edgesPath} class="edge"></path>
+        </g>
+        <g class="sheen" transform="translate(0 -0.35)">
+            <path d={linesPath} class="line"></path>
+            <path d={edgesPath} class="edge"></path>
+        </g>
 
         {#if session.showCoordinates}
             {#each session.notation.labels as label (label.key)}
@@ -408,16 +457,57 @@
         fill-opacity: 0.1;
     }
 
-    .lines line {
-        stroke: var(--volo-line);
-        stroke-width: 1.9;
-    }
-
+    /* Near-black lacquer, with a shadow, a highlight and a sheen in their own colours. */
+    .line,
     .edge {
         fill: none;
-        stroke: var(--volo-line);
-        stroke-width: 3.6;
         stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+    .ink .line {
+        stroke: #161a20;
+        stroke-width: 1.7;
+    }
+    .ink .edge {
+        stroke: #161a20;
+        stroke-width: 3.2;
+    }
+    .relief-shadow .line,
+    .relief-shadow .edge {
+        stroke: #14283c;
+        stroke-opacity: 0.3;
+    }
+    .relief-shadow .line {
+        stroke-width: 2.6;
+    }
+    .relief-shadow .edge {
+        stroke-width: 4.2;
+    }
+    .relief-light .line,
+    .relief-light .edge {
+        stroke: #ffffff;
+        stroke-opacity: 0.9;
+    }
+    .relief-light .line {
+        stroke-width: 1.8;
+    }
+    .relief-light .edge {
+        stroke-width: 3.3;
+    }
+    .sheen .line,
+    .sheen .edge {
+        stroke: #6b7684;
+        stroke-opacity: 0.8;
+    }
+    .sheen .line {
+        stroke-width: 0.45;
+    }
+    .sheen .edge {
+        stroke-width: 0.9;
+    }
+    .shade path {
+        fill: #14304c;
+        fill-opacity: var(--band);
     }
 
     .vacant {
