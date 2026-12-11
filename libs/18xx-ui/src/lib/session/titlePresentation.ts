@@ -289,6 +289,8 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * and leads the private's name wherever it is listed.
      */
     privateColors?: Readonly<Record<string, string>>
+    /** Lists the spreadsheet's privates legend in the title's private order, as 1839's by colour. */
+    privateLegendInTitleOrder?: true
     /** Lists minor companies a player owns among their privates, as 1846 sells them in its draft. */
     minorsAsPrivates?: true
     operatingSteps?: readonly TitleOperatingStep<State>[]

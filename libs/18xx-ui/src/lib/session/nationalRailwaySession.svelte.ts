@@ -52,7 +52,7 @@ export class NationalRailwaySession<
     protected override titleAwaitedDecision(state: State): AwaitedDecision | undefined {
         const names = {
             playerName: (id: string) => this.getPlayerName(id),
-            companyName: (id: string) => this.companyName(id)
+            companyName: (id: string) => this.historyCompanyName(id)
         }
         return (
             this.trainless.awaitedDecision(state, names) ??

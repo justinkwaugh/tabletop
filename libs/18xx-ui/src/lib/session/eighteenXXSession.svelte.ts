@@ -966,8 +966,11 @@ export class EighteenXXSession<
     }
     private decisionNames(state: State): AwaitedDecisionNames {
         return {
-            companyName: (companyId) => this.companyName(companyId),
-            ownerName: (owner) => this.ownerName(owner),
+            companyName: (companyId) => this.historyCompanyName(companyId),
+            ownerName: (owner) =>
+                owner.kind === 'company'
+                    ? this.historyCompanyName(owner.companyId)
+                    : this.ownerName(owner),
             trainName: (trainId) => this.trainName(state, trainId),
             stationPlace: (stationId) => {
                 const station = state.stations.find((entry) => entry.id === stationId)

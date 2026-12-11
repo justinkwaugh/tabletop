@@ -126,6 +126,7 @@ export const Presentation1839: TitlePresentation<State1839> = {
     privateIncomeShown: (_state, privateId) =>
         privateId === HandelsvereenigingId ? -HandelsvereenigingCharge : undefined,
     privateColors: PrivateColors1839,
+    privateLegendInTitleOrder: true,
     // Not in the auction: Crédit Mobilier becomes it (§14.2.3.2.3).
     privateOffSale: (_state, privateId) =>
         privateId === HandelsvereenigingId ? 'From Crédit Mobilier in dark brown' : undefined,

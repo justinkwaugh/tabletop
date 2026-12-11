@@ -94,10 +94,10 @@ export class Session1870 extends BaseSession {
             return {
                 title: 'Connection run',
                 companyId: run.companyId,
-                text: `${this.companyName(run.companyId)} chooses what becomes of its destination station`
+                text: `${this.historyCompanyName(run.companyId)} chooses what becomes of its destination station`
             }
         return this.shareActions.awaitedDecision(state, {
-            companyName: (companyId) => this.companyName(companyId),
+            companyName: (companyId) => this.historyCompanyName(companyId),
             companyInitials: (companyId) => this.companyInitials(companyId),
             playerName: (playerId) => this.getPlayerName(playerId),
             money: this.presentation.money

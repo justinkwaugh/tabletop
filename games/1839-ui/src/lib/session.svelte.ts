@@ -563,7 +563,7 @@ export class Session1839 extends BaseSession {
     protected override titleAwaitedDecision(state: HydratedState1839): AwaitedDecision | undefined {
         const names = {
             playerName: (id: string) => this.getPlayerName(id),
-            companyName: (id: string) => this.companyName(id),
+            companyName: (id: string) => this.historyCompanyName(id),
             place: placeReference,
             money: this.presentation.money
         }

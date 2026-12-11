@@ -347,7 +347,7 @@ export class EighteenThirtyTwoSession extends BaseSession {
     )
     protected override titleAwaitedDecision(state: HydratedEighteenThirtyTwoState) {
         const names = {
-            companyName: (companyId: string) => this.companyName(companyId),
+            companyName: (companyId: string) => this.historyCompanyName(companyId),
             companyInitials: (companyId: string) => this.companyInitials(companyId),
             playerName: (playerId: string) => this.getPlayerName(playerId),
             money: this.presentation.money

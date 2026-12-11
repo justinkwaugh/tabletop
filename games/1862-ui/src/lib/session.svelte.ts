@@ -414,9 +414,9 @@ export class Session1862 extends BaseSession {
                 title: 'Parliament',
                 text:
                     parliament.kind === 'charter'
-                        ? `${name(parliament.playerId)} sets the par of ${this.companyName(parliament.companyId)}`
+                        ? `${name(parliament.playerId)} sets the par of ${this.historyCompanyName(parliament.companyId)}`
                         : parliament.kind === 'bid'
-                          ? `${name(parliament.playerId)} may raise the bid for ${this.companyName(parliament.companyId)}`
+                          ? `${name(parliament.playerId)} may raise the bid for ${this.historyCompanyName(parliament.companyId)}`
                           : `${name(parliament.playerId)} may petition for a charter`
             }
         if (state.stationPurchase) {
@@ -424,7 +424,7 @@ export class Session1862 extends BaseSession {
             return {
                 title: 'Stations',
                 companyId: state.stationPurchase,
-                text: `${playerId ? name(playerId) : 'The director'} chooses how many stations ${this.companyName(state.stationPurchase)} buys`
+                text: `${playerId ? name(playerId) : 'The director'} chooses how many stations ${this.historyCompanyName(state.stationPurchase)} buys`
             }
         }
         const fine = state.fines?.[0]
@@ -438,7 +438,7 @@ export class Session1862 extends BaseSession {
             return {
                 title: 'Merger',
                 companyId: state.mergerProposal.partnerId,
-                text: `${name(merger.playerId)} decides whether ${this.companyName(state.mergerProposal.partnerId)} merges with ${this.companyName(state.mergerProposal.companyId)}`
+                text: `${name(merger.playerId)} decides whether ${this.historyCompanyName(state.mergerProposal.partnerId)} merges with ${this.historyCompanyName(state.mergerProposal.companyId)}`
             }
         if (merger?.kind === 'option' && state.shareMerge?.option)
             return {

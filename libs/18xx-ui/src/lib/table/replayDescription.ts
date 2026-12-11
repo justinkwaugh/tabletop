@@ -33,9 +33,7 @@ export function describeActionRow(
     extraNotes: readonly string[] = []
 ): ActionRowDisplay {
     try {
-        const description = describeLastAction(session, action, describeAction, {
-            companyName: (id) => session.historyCompanyName(id)
-        })
+        const description = describeLastAction(session, action, describeAction)
         const notes: string[] = []
         if (description.detail) notes.push(description.detail)
         notes.push(...extraNotes)

@@ -105,14 +105,15 @@
                       statusLabels.BuyingTrains
                     : statusLabels[gameState.machineState]
     )
-    function companyName(id: string) {
-        return session.companyName(id)
-    }
     function describe(action: GameAction): HistoryDescription {
         return describeLastAction(session, action, describeAction)
     }
     const labels = $derived(
-        companyLabels(gameState.companies, (id) => session.companyInitials(id), companyName)
+        companyLabels(
+            gameState.companies,
+            (id) => session.companyInitials(id),
+            (id) => session.companyName(id)
+        )
     )
     const step = $derived(lastNotableStep(actions, (action) => !!describe(action).routine))
     function trainCardsFor(action: GameAction, description: HistoryDescription) {
@@ -175,7 +176,7 @@
               : (description.afterActorText ?? description.text)
         const actor =
             credit?.kind === 'company'
-                ? companyName(credit.companyId)
+                ? session.historyCompanyName(credit.companyId)
                 : credit
                   ? session.getPlayerName(credit.playerId)
                   : undefined

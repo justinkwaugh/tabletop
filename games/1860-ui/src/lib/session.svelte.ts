@@ -235,7 +235,7 @@ export class Session1860 extends BaseSession {
             return {
                 title: 'Home tile',
                 companyId: homeCompanyId,
-                text: `${playerId ? name(playerId) : 'The director'} lays ${this.companyName(homeCompanyId)}’s home tile`
+                text: `${playerId ? name(playerId) : 'The director'} lays ${this.historyCompanyName(homeCompanyId)}’s home tile`
             }
         }
         const overLimit =
@@ -245,7 +245,7 @@ export class Session1860 extends BaseSession {
             return {
                 title: 'Train limit',
                 companyId: overLimit,
-                text: `${playerId ? name(playerId) : 'The director'} returns a train of ${this.companyName(overLimit)} to the bank`
+                text: `${playerId ? name(playerId) : 'The director'} returns a train of ${this.historyCompanyName(overLimit)} to the bank`
             }
         }
         return undefined

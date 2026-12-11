@@ -27,32 +27,28 @@ export type Company1839 = {
     extraCapital?: number
 }
 
-/** The eight Spoorwegmaatschappijen, parred on the major market (Table 14.1). */
+/**
+ * The eight Spoorwegmaatschappijen, parred on the major market (Table 14.1), named by the
+ * distinctive part of their charter names rather than the "Spoorweg-Maatschappij" they share.
+ */
 export const Majors1839: readonly Company1839[] = [
-    { id: 'AMS', name: 'Aken-Maastrichtsche Spoorweg-Maatschappij', stations: 5 },
-    {
-        id: 'HIJSM',
-        name: 'Hollandsche IJzeren Spoorweg-Maatschappij',
-        stations: 5,
-        extraCapital: 100
-    },
-    { id: 'MSS', name: 'Maatschappij tot Exploitatie van Staatsspoorwegen', stations: 5 },
-    { id: 'NBDS', name: 'Noord-Brabantsch-Duitsche Spoorweg-Maatschappij', stations: 4 },
-    { id: 'NCS', name: 'Nederlandsche Centraal-Spoorweg-Maatschappij', stations: 3 },
-    { id: 'NRS', name: 'Nederlandsche Rhijnspoorweg-Maatschappij', stations: 3 },
-    { id: 'NWS', name: 'Nederlandsch-Westfaalsche Spoorweg-Maatschappij', stations: 5 },
-    {
-        id: 'ZHESM',
-        name: 'Zuid-Hollandsche Electrische Spoorweg-Maatschappij',
-        stations: 5,
-        extraCapital: 100
-    }
+    { id: 'AMS', name: 'Aken-Maastricht', stations: 5 },
+    { id: 'HIJSM', name: 'Hollandsche IJzeren', stations: 5, extraCapital: 100 },
+    { id: 'MSS', name: 'Staatsspoorwegen', stations: 5 },
+    { id: 'NBDS', name: 'Noord-Brabant', stations: 4 },
+    { id: 'NCS', name: 'Nederlandsche Centraal', stations: 3 },
+    { id: 'NRS', name: 'Rhijnspoorweg', stations: 3 },
+    { id: 'NWS', name: 'Westfaalsche', stations: 5 },
+    { id: 'ZHESM', name: 'Zuid-Hollandsche', stations: 5, extraCapital: 100 }
 ]
 
-/** The eight Lokaalspoorwegen, parred on the local market (Table 14.1). */
+/**
+ * The eight Lokaalspoorwegen, parred on the local market (Table 14.1). Named as the Local Public
+ * Companies they become once parred (§14.3.1), not by their charters' "Lokaalspoorwegen #N".
+ */
 export const Locals1839: readonly Company1839[] = Array.from({ length: 8 }, (_, index) => ({
     id: `L${index + 1}`,
-    name: `Lokaalspoorwegen #${index + 1}`,
+    name: `Local #${index + 1}`,
     stations: 3
 }))
 

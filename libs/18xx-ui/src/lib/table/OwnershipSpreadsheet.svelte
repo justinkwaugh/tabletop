@@ -700,9 +700,11 @@
         )
     )
     const legendPrivates = $derived(
-        heldPrivates.toSorted((a, b) =>
-            privateName(a.company.id).localeCompare(privateName(b.company.id))
-        )
+        session.presentation.privateLegendInTitleOrder
+            ? heldPrivates
+            : heldPrivates.toSorted((a, b) =>
+                  privateName(a.company.id).localeCompare(privateName(b.company.id))
+              )
     )
     const showLegend = $derived(heldPrivates.length > 0)
     const showOwnerPrivates = $derived(heldPrivates.some((held) => held.side === 'owner'))

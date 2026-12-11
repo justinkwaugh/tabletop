@@ -186,7 +186,7 @@ export class Session1856 extends BaseSession {
             return {
                 title: 'Canadian Government Railways',
                 companyId: decision.companyIds[0],
-                text: `${waiting} decides whether to repay ${decision.companyIds.map((id) => this.companyName(id)).join(' and ')}’s loans or let the CGR absorb ${decision.companyIds.length === 1 ? 'it' : 'them'}.`
+                text: `${waiting} decides whether to repay ${decision.companyIds.map((id) => this.historyCompanyName(id)).join(' and ')}’s loans or let the CGR absorb ${decision.companyIds.length === 1 ? 'it' : 'them'}.`
             }
         }
         return {

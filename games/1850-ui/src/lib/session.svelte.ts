@@ -80,7 +80,7 @@ export class Session1850 extends BaseSession {
 
     protected override titleAwaitedDecision(state: HydratedState1850): AwaitedDecision | undefined {
         return this.shareActions.awaitedDecision(state, {
-            companyName: (companyId) => this.companyName(companyId),
+            companyName: (companyId) => this.historyCompanyName(companyId),
             companyInitials: (companyId) => this.companyInitials(companyId),
             playerName: (playerId) => this.getPlayerName(playerId),
             money: this.presentation.money

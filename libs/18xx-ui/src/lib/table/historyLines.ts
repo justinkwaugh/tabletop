@@ -218,7 +218,6 @@ export function historyLines(
             if (isStartOperatingTurn(action))
                 return operatingTurnLine(session, action, operators.get(action.id))
             const description = describeLastAction(session, action, describeAction, {
-                companyName: (id) => session.historyCompanyName(id),
                 companyChanges: companyChanges.get(action.id)
             })
             return historyLine(
