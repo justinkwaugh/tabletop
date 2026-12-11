@@ -334,6 +334,40 @@ test.describe('the view toggles in a short, wide window', () => {
     }
 })
 
+test.describe('a short desktop window', () => {
+    test.use({ viewport: { width: 1000, height: 300 } })
+
+    test('the table follows the board as its column scrolls', async ({ page }) => {
+        await createGame(page)
+        // The board's top on screen, and the table's (the scroller's second background layer).
+        const tops = () =>
+            page.evaluate(() => {
+                const scroller = document.querySelector<HTMLElement>('.table-scroller')
+                const board = document.querySelector('svg.tak-board')
+                const layer = scroller ? getComputedStyle(scroller).backgroundPosition : ''
+                return {
+                    board: board?.getBoundingClientRect().top ?? NaN,
+                    table: parseFloat(layer.split(',')[1]?.trim().split(' ')[1] ?? 'NaN')
+                }
+            })
+        const before = await tops()
+        const scrolled = await page.evaluate(() => {
+            const column = document.querySelector<HTMLElement>('.game-column')
+            if (!column) return 0
+            column.scrollTop = 30
+            return column.scrollTop
+        })
+        expect(scrolled).toBeGreaterThan(0)
+        await expect
+            .poll(async () => {
+                const after = await tops()
+                return Math.round(after.table - before.table - (after.board - before.board))
+            })
+            .toBe(0)
+        expect((await tops()).board).toBeLessThan(before.board)
+    })
+})
+
 test.describe('a phone held sideways', () => {
     test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
 
