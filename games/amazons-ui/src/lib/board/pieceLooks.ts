@@ -2,7 +2,7 @@
 // them at once. Sizes and anchors are in squares.
 import sheetUrl from '../images/looks/sheet.webp'
 
-export const LOOK_SHEET = { url: sheetUrl, width: 12.6, height: 2.15 }
+export const LOOK_SHEET = { url: sheetUrl, width: 12.644, height: 1.944 }
 
 export type PieceLook = {
     // The look's top-left corner from the piece's anchor, and its size.
@@ -32,20 +32,20 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         sheetX: 0.8,
         sheetY: 0.037
     },
-    'arrow-0': { x: -0.406, y: -0.656, width: 1.012, height: 1.006, sheetX: 5.7, sheetY: 0.037 },
-    'arrow-1': { x: -0.388, y: -0.531, width: 0.956, height: 0.931, sheetX: 10.575, sheetY: 0.037 },
-    'arrow-2': { x: -0.406, y: -0.469, width: 0.931, height: 0.912, sheetX: 0.037, sheetY: 1.2 },
-    'arrow-3': { x: -0.35, y: -0.506, width: 0.838, height: 0.963, sheetX: 9.662, sheetY: 0.037 },
-    'arrow-4': { x: -0.394, y: -0.613, width: 0.881, height: 1.063, sheetX: 3.656, sheetY: 0.037 },
-    'arrow-5': { x: -0.356, y: -0.719, width: 0.925, height: 1.069, sheetX: 1.563, sheetY: 0.037 },
-    'arrow-6': { x: -0.406, y: -0.781, width: 1.019, height: 1.069, sheetX: 2.563, sheetY: 0.037 },
-    'arrow-7': { x: -0.4, y: -0.762, width: 1.012, height: 1.063, sheetX: 4.612, sheetY: 0.037 },
+    'arrow-0': { x: -0.113, y: -0.656, width: 0.719, height: 1.006, sheetX: 5.1, sheetY: 0.037 },
+    'arrow-1': { x: -0.113, y: -0.531, width: 0.681, height: 0.931, sheetX: 6.775, sheetY: 0.037 },
+    'arrow-2': { x: -0.131, y: -0.469, width: 0.656, height: 0.912, sheetX: 7.531, sheetY: 0.037 },
+    'arrow-3': { x: -0.319, y: -0.506, width: 0.806, height: 0.963, sheetX: 5.894, sheetY: 0.037 },
+    'arrow-4': { x: -0.394, y: -0.613, width: 0.881, height: 1.063, sheetX: 3.344, sheetY: 0.037 },
+    'arrow-5': { x: -0.319, y: -0.719, width: 0.887, height: 1.069, sheetX: 1.563, sheetY: 0.037 },
+    'arrow-6': { x: -0.131, y: -0.781, width: 0.744, height: 1.069, sheetX: 2.525, sheetY: 0.037 },
+    'arrow-7': { x: -0.113, y: -0.762, width: 0.725, height: 1.063, sheetX: 4.3, sheetY: 0.037 },
     'amazon-white-flat': {
         x: -0.344,
         y: -0.344,
         width: 0.688,
         height: 0.688,
-        sheetX: 5.313,
+        sheetX: 0.769,
         sheetY: 1.2
     },
     'amazon-black-flat': {
@@ -53,65 +53,72 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
         y: -0.344,
         width: 0.688,
         height: 0.688,
-        sheetX: 6.075,
+        sheetX: 1.531,
         sheetY: 1.2
     },
     'arrow-0-flat': {
-        x: -0.406,
-        y: -0.362,
-        width: 1.012,
-        height: 0.825,
-        sheetX: 3.138,
+        x: -0.113,
+        y: -0.206,
+        width: 0.719,
+        height: 0.669,
+        sheetX: 2.294,
         sheetY: 1.2
     },
     'arrow-1-flat': {
-        x: -0.388,
-        y: -0.394,
-        width: 0.956,
-        height: 0.925,
-        sheetX: 11.606,
-        sheetY: 0.037
+        x: -0.113,
+        y: -0.113,
+        width: 0.681,
+        height: 0.644,
+        sheetX: 3.087,
+        sheetY: 1.2
     },
-    'arrow-2-flat': { x: -0.406, y: -0.406, width: 0.931, height: 1, sheetX: 6.787, sheetY: 0.037 },
+    'arrow-2-flat': {
+        x: -0.131,
+        y: -0.113,
+        width: 0.656,
+        height: 0.706,
+        sheetX: 0.037,
+        sheetY: 1.2
+    },
     'arrow-3-flat': {
-        x: -0.35,
-        y: -0.356,
-        width: 0.838,
-        height: 0.969,
-        sheetX: 8.75,
+        x: -0.319,
+        y: -0.113,
+        width: 0.806,
+        height: 0.725,
+        sheetX: 11.8,
         sheetY: 0.037
     },
     'arrow-4-flat': {
         x: -0.394,
-        y: -0.375,
+        y: -0.206,
         width: 0.881,
-        height: 0.975,
-        sheetX: 7.794,
+        height: 0.806,
+        sheetX: 10.044,
         sheetY: 0.037
     },
     'arrow-5-flat': {
-        x: -0.356,
-        y: -0.406,
-        width: 0.925,
-        height: 0.875,
-        sheetX: 1.044,
-        sheetY: 1.2
+        x: -0.319,
+        y: -0.388,
+        width: 0.887,
+        height: 0.856,
+        sheetX: 8.262,
+        sheetY: 0.037
     },
     'arrow-6-flat': {
-        x: -0.406,
+        x: -0.131,
         y: -0.463,
-        width: 1.019,
+        width: 0.744,
         height: 0.844,
-        sheetX: 2.044,
-        sheetY: 1.2
+        sheetX: 9.225,
+        sheetY: 0.037
     },
-    'arrow-7-flat': { x: -0.4, y: -0.4, width: 1.012, height: 0.806, sheetX: 4.225, sheetY: 1.2 },
+    'arrow-7-flat': { x: -0.113, y: -0.4, width: 0.725, height: 0.806, sheetX: 11, sheetY: 0.037 },
     'arrow-flying': {
         x: -0.563,
-        y: -0.081,
+        y: -0.212,
         width: 1.125,
-        height: 0.231,
-        sheetX: 6.838,
+        height: 0.419,
+        sheetX: 3.844,
         sheetY: 1.2
     }
 }

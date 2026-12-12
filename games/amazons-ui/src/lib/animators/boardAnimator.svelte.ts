@@ -22,6 +22,7 @@ import { assertExists, type Point } from '@tabletop/common'
 import type { AmazonsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { boardView, CELL, type BoardView } from '$lib/board/view.js'
 import { poseOf, REST, setPose } from './svgPose.js'
+import { arrowSink } from '$lib/board/craters.svelte.js'
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -96,6 +97,7 @@ export class BoardAnimator implements MoveInterrupter {
 
     private readonly amazonNodes = new Map<AmazonId, { piece?: SVGGElement; body?: SVGGElement }>()
     private readonly arrowNodes = new Map<string, SVGGElement>()
+    private readonly scarNodes = new Map<string, SVGGElement>()
     private readonly flierNodes = new Map<number, { body?: SVGGElement; shadow?: SVGGElement }>()
     private readonly dustNodes = new Map<string, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
@@ -154,6 +156,11 @@ export class BoardAnimator implements MoveInterrupter {
 
     arrow(arrow: Arrow): Attachment<SVGGElement> {
         return this.register(this.arrowNodes, arrowKey(arrow))
+    }
+
+    // The struck flagstone under an arrow, which breaks as the arrow lands.
+    scar(arrow: Arrow): Attachment<SVGGElement> {
+        return this.register(this.scarNodes, arrowKey(arrow))
     }
 
     flier(id: number, part: 'body' | 'shadow'): Attachment<SVGGElement> {
@@ -359,6 +366,7 @@ export class BoardAnimator implements MoveInterrupter {
         touched: Set<SVGElement>
     ) {
         const landed = this.arrowNode(arrow, touched)
+        const scar = this.scarNode(arrow, touched)
         const { body, shadow } = this.flierNodes.get(arrow.id) ?? {}
         const dust = this.dustNodes.get(`dust-${arrow.id}`)
         if (body === undefined || shadow === undefined || dust === undefined) {
@@ -371,7 +379,9 @@ export class BoardAnimator implements MoveInterrupter {
         const distance = this.squaresBetween(arrow.from, arrow.square)
         const time = Math.min(SHOT.most, SHOT.base + SHOT.perSquare * distance)
         const start = view.centre(arrow.from)
-        const end = view.centre(arrow.square)
+        const centre = view.centre(arrow.square)
+        // Its point goes into the crater's floor.
+        const end = { x: centre.x, y: centre.y + arrowSink(view) }
         const span = Math.hypot(end.x - start.x, (end.y - start.y) / view.tilt) / CELL
         const peak = Math.max(SHOT.lowest, SHOT.arc * span + SHOT.from)
         const height = (t: number) =>
@@ -429,6 +439,10 @@ export class BoardAnimator implements MoveInterrupter {
         // The strike: the flier gives way to the arrow standing in the stone, which shudders.
         timeline.set([body, shadow], { opacity: 0 }, time)
         timeline.set(landed, { opacity: 1 }, time)
+        if (scar !== undefined) {
+            gsap.set(scar, { opacity: 0 })
+            timeline.set(scar, { opacity: 1 }, time)
+        }
         const shudder = poseOf(landed)
         timeline.fromTo(
             shudder,
@@ -451,8 +465,26 @@ export class BoardAnimator implements MoveInterrupter {
         )
     }
 
+    // The scar fades with its arrow; drawn only once the board's pictures are in.
+    private scarNode(arrow: Arrow, touched: Set<SVGElement>): SVGGElement | undefined {
+        const node = this.scarNodes.get(arrowKey(arrow))
+        if (node === undefined) return undefined
+        touched.add(node)
+        this.tweened.add(node)
+        return node
+    }
+
     private dropIn(arrow: Arrow, timeline: Timeline, touched: Set<SVGElement>) {
         const node = this.arrowNode(arrow, touched)
+        const scar = this.scarNode(arrow, touched)
+        if (scar !== undefined) {
+            timeline.fromTo(
+                scar,
+                { opacity: 0 },
+                { opacity: 1, duration: QUICK, ease: 'power1.in', immediateRender: true },
+                0
+            )
+        }
         timeline.fromTo(
             node,
             { opacity: 0 },
@@ -469,6 +501,10 @@ export class BoardAnimator implements MoveInterrupter {
 
     private pullOut(arrow: Arrow, timeline: Timeline, touched: Set<SVGElement>) {
         const node = this.arrowNode(arrow, touched)
+        const scar = this.scarNode(arrow, touched)
+        if (scar !== undefined) {
+            timeline.to(scar, { opacity: 0, duration: QUICK, ease: 'power2.in' }, 0)
+        }
         timeline.to(poseOf(node), { y: -LIFT, duration: QUICK, ease: 'power1.out' }, 0)
         timeline.to(node, { opacity: 0, duration: QUICK, ease: 'power2.in' }, 0)
     }

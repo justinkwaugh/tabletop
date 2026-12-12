@@ -4,7 +4,7 @@
 
 - **Choose an amazon.** On the viewer's turn, each of their amazons that can move stands in a cyan ring over a dark band on the board. Tapping one (or Enter or Space on its square) chooses her: her ring fills with a cyan wash and every square she can reach as a queen shows a cyan dot. Tapping her again, or anything on the board that cannot be chosen, lets her go; tapping another of the viewer's amazons switches to her. The prompt reads "Choose an amazon to move", then "Move the amazon on D1 like a queen".
 - **Move her.** Tapping a dot moves her there. A mouse or pen over a dot shows a faint amazon on that square. The amazon lifts a little (grows a little in the flat view), glides along her line and settles with a dip, 0.26 s plus 0.035 s a square, at most 0.56 s.
-- **Shoot.** After a move, the prompt reads "Shoot an arrow from G7", and every square the amazon can reach shows an amber four-pointed star. A mouse or pen over one shows a faint arrow standing there. Tapping it shoots: the amazon rocks back, a stone arrow leaves her crown, flies an arc as high as the shot is long, turning to follow it, and buries its point in the square, which cracks; it shudders as it strikes and a puff of dust spreads and fades. Arrows lean back towards the square they were shot from.
+- **Shoot.** After a move, the prompt reads "Shoot an arrow from G7", and every square the amazon can reach shows an amber four-pointed star. A mouse or pen over one shows a faint arrow standing there. Tapping it shoots: the amazon rocks back, a stone arrow leaves her crown, flies an arc as high as the shot is long, turning to follow it, and buries its point in the square; it shudders as it strikes and a puff of dust spreads and fades. As it strikes, the square's flagstone breaks into a crater: rings stepping down from just inside its joints to the slot the point went into, split by radial cracks that crowd away from the shooter, so a blocked square reads as one however its arrow leans over its neighbours. The arrow stands in the crater's floor. Arrows lean back towards the square they were shot from.
 - **No first shot.** Under that option, White's opening move ends the turn with no shot.
 - **Swap.** On Black's first turn under the pie rule, the prompt reads "Choose an amazon to move, or [Swap] to play White". The board's choices stay live beside the button.
 - **Last turn.** The squares the latest move left and reached carry an amber wash and edge, read from the actions that led to the state shown.
@@ -18,6 +18,7 @@
 
 ## Coexistence and precedence
 
+- **Craters under everything.** A crater is part of the board: territory, the last-turn wash and every mark draw over it. It appears as its arrow lands, drops in and is pulled out with it.
 - **Badges over pieces.** Badges are drawn in a layer above every piece, so an arrow standing nearer the viewer never hides one. An amazon on the move has no badge until she lands.
 - **Pieces on the move over pieces at rest.** A moving amazon, a flying arrow and its dust are drawn above every other piece until the step lands, then take their place in the far-to-near order.
 - **Choices and a step playing.** Rings, dots and stars fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghosts hide while a step plays.
@@ -45,7 +46,7 @@
 ## Render ownership
 
 - **Pieces.** Each amazon and arrow is a window on one sprite sheet (`LookImage.svelte`, `board/pieceLooks.ts`), pre-rendered by `pnpm run render-looks` from the ray-marched shapes in `board/art/pieceLight.ts`. Each look's pixels are lit by a sun fixed to the screen, so every quarter turn shows the same light; arrows have eight looks, one for each way they lean.
-- **Board.** The top (two chequer parities, as a quarter turn swaps which squares are dark on screen), the plinth's face and the shadow are pictures from `board/art/boardLight.ts`, the top drawn squashed by the tilt.
+- **Board.** The top (two chequer parities, as a quarter turn swaps which squares are dark on screen), the plinth's face and the shadow are pictures from `board/art/boardLight.ts`, the top drawn squashed by the tilt. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The dev harness's Craters panel switches between the styles being compared (`craterChoice`); a game shows the first.
 - **Motion.** Owned by `BoardAnimator`, on the step's timeline; every moving node goes through a pose (`svgPose.ts`) that writes `translate()`, `rotate()` and `scale()`, never `matrix()`. Shadows are radial-gradient ellipses. Steps without an action finish within 0.18 s: amazons slide, arrows drop in or are pulled out as they fade.
 - **Marks.** Each kind of mark is one path over all its squares (`board/marks.ts`), faded node by node.
 

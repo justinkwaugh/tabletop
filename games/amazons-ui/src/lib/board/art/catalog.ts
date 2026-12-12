@@ -13,10 +13,18 @@ import {
     renderPiece,
     type Material
 } from './pieceLight.js'
-import { drawBoardFace, drawBoardShadow, drawBoardTop } from './boardLight.js'
+import {
+    drawBoardFace,
+    drawBoardShadow,
+    drawBoardTop,
+    drawRubble,
+    RUBBLE_STYLE,
+    type RubbleStyle
+} from './boardLight.js'
+import { drawCrater, type CraterStyle } from './craterLight.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { CELL, TILT } from '../view.js'
-import { ARROW_HEADINGS, amazonLook, arrowLook, FLYING_ARROW } from '../looks.js'
+import { ARROW_HEADINGS, amazonLook, arrowLook, craterLook, FLYING_ARROW } from '../looks.js'
 
 const material = (hex: string, rest: Omit<Material, 'albedo'>): Material => ({
     albedo: linear(hex),
@@ -136,24 +144,27 @@ export function arrowRaster(
         pixels,
         radius: 0.62,
         top: ARROW_LENGTH,
-        ground: impact(heading + 3),
+        ground: impact(),
         seed: heading,
         supersample
     })
 }
 
-// Seen level from the side, its point to the right, placed by its middle so the board can turn
-// it about there along its arc.
+// Seen from the side and a little above, as the board is, so its shaft and fins show round; its
+// point to the right, placed by its middle so the board can turn it about there along its arc.
+const FLIGHT_TILT = 0.45
+const FLIGHT_HEIGHT = 0.3
 export function flyingRaster(variant: ArrowVariant, pixels = pieceScale): Raster {
     const raster = renderPiece({
-        field: flyingArrow(),
+        field: flyingArrow(FLIGHT_HEIGHT),
         materials: [ARROW_VARIANTS[variant].stone],
-        camera: { tilt: 0 },
+        camera: { tilt: FLIGHT_TILT },
         pixels,
         radius: ARROW_LENGTH / 2 + 0.03,
-        top: 0.3
+        top: 2 * FLIGHT_HEIGHT
     })
-    return { ...raster, anchorY: raster.anchorY - Math.round(0.15 * pixels) }
+    const rise = Math.sqrt(1 - FLIGHT_TILT * FLIGHT_TILT)
+    return { ...raster, anchorY: raster.anchorY - Math.round(FLIGHT_HEIGHT * rise * pixels) }
 }
 
 export function* pieceLooks(amazon: AmazonVariant, arrow: ArrowVariant): Generator<Look> {
@@ -166,6 +177,197 @@ export function* pieceLooks(amazon: AmazonVariant, arrow: ArrowVariant): Generat
         }
     }
     yield { name: FLYING_ARROW, raster: flyingRaster(arrow) }
+}
+
+export function rubbleRaster(
+    variant: ArrowVariant,
+    dark: boolean,
+    seed: number,
+    pixels: number,
+    style = RUBBLE_STYLE
+): Raster {
+    return drawRubble(dark, seed * 7 + 5, ARROW_VARIANTS[variant].stone.albedo, pixels, style)
+}
+
+// The craters /looks?crater shows side by side, after the flat struck flagstone chosen as the
+// best of the first round.
+const terraces: CraterStyle = {
+    depth: 0.3,
+    rings: 4,
+    slot: 0.08,
+    crack: 1,
+    rays: [7, 9],
+    bright: 1
+}
+const WEB = { cells: 18, dark: 0.5 }
+export const CRATER_OPTIONS: Record<string, CraterStyle> = {
+    '1 · Stepped rings, own stone': terraces,
+    '2 · Stepped rings, spider web': { ...terraces, web: WEB },
+    '3 · Web, red dust in the cracks': { ...terraces, web: WEB, red: { cracks: 0.75 } },
+    '4 · Red stain at the point': { ...terraces, red: { stain: 0.6, cracks: 0.4 } },
+    '5 · Web, the whole square reddened': {
+        ...terraces,
+        web: WEB,
+        red: { tint: 0.28, stain: 0.3, cracks: 0.6 }
+    },
+    '6 · Three deeper rings, web, scorched': {
+        ...terraces,
+        depth: 0.36,
+        rings: 3,
+        web: WEB,
+        scorch: 0.55
+    },
+    '7 · Two bold steps, web, red cracks': {
+        ...terraces,
+        depth: 0.3,
+        rings: 2,
+        crack: 1.4,
+        rays: [6, 7],
+        web: WEB,
+        red: { cracks: 0.75 }
+    },
+    '9 · Round rings, web, red cracks': {
+        ...terraces,
+        round: true,
+        web: WEB,
+        red: { cracks: 0.75 }
+    },
+    '10 · Round rings, red stain, no web': {
+        ...terraces,
+        round: true,
+        red: { stain: 0.5, cracks: 0.5 }
+    },
+    '8 · Dense dark web, red': {
+        ...terraces,
+        web: { cells: 26, dark: 0.85 },
+        red: { cracks: 0.8, stain: 0.3 }
+    }
+}
+
+export function craterRaster(
+    variant: ArrowVariant,
+    dark: boolean,
+    seed: number,
+    heading: number,
+    pixels: number,
+    flat: boolean,
+    style: CraterStyle
+): Raster {
+    const dust = ARROW_VARIANTS[variant].stone.albedo
+    const lean = ARROW_HEADINGS[heading]
+    return drawCrater(dark, seed * 7 + 5, dust, lean, pixels, flat ? 1 : TILT, style)
+}
+
+// The craters the harness compares on the board, each on a sheet of its own.
+export const CRATER_CHOICES: Record<string, { label: string; style: CraterStyle }> = {
+    '1': { label: 'Stepped rings', style: CRATER_OPTIONS['1 · Stepped rings, own stone'] },
+    '3': { label: 'Web, red cracks', style: CRATER_OPTIONS['3 · Web, red dust in the cracks'] },
+    '5': {
+        label: 'Web, reddened',
+        style: CRATER_OPTIONS['5 · Web, the whole square reddened']
+    },
+    '8': { label: 'Dense dark web', style: CRATER_OPTIONS['8 · Dense dark web, red'] }
+}
+
+// Every crater of a style: each way an arrow leans, in pale and dark stone, in either view, as
+// fine as the pieces, so crazing still shows.
+export function* craterLooks(arrow: ArrowVariant, style: CraterStyle): Generator<Look> {
+    for (const flat of [false, true]) {
+        for (const dark of [false, true]) {
+            for (let heading = 0; heading < ARROW_HEADINGS.length; heading++) {
+                yield {
+                    name: craterLook(dark, heading, flat),
+                    raster: craterRaster(
+                        arrow,
+                        dark,
+                        heading * 3 + (dark ? 1 : 0),
+                        heading,
+                        pieceScale,
+                        flat,
+                        style
+                    )
+                }
+            }
+        }
+    }
+}
+
+const SOOT = linear('#2a2420')
+const POWDER = linear('#d3cdbf')
+const quiet = { rings: false, crazing: false, chips: false }
+
+// The struck flagstones /looks?rubble shows side by side, loudest first.
+export const RUBBLE_OPTIONS: Record<string, RubbleStyle> = {
+    'A · Shattered, dust-stained (now)': RUBBLE_STYLE,
+    'B · Shattered, light stain': {
+        ...RUBBLE_STYLE,
+        stain: 0.45,
+        bright: 1.25,
+        crack: 0.85,
+        rays: [6, 8],
+        crazing: false,
+        chips: false,
+        tip: 0.12,
+        sunk: 0.2
+    },
+    'C · Soot-blackened': {
+        ...RUBBLE_STYLE,
+        stain: 0,
+        wash: { color: SOOT, amount: 0.6 },
+        rays: [6, 8],
+        crazing: false,
+        tip: 0.12
+    },
+    'D · Ground to pale powder': {
+        ...RUBBLE_STYLE,
+        stain: 0.15,
+        wash: { color: POWDER, amount: 0.55 },
+        bright: 1.3,
+        crack: 0.9,
+        rays: [6, 8],
+        crazing: false,
+        tip: 0.1
+    },
+    'E · Soot, sunk, few cracks': {
+        ...RUBBLE_STYLE,
+        ...quiet,
+        stain: 0.2,
+        wash: { color: SOOT, amount: 0.45 },
+        crack: 0.8,
+        rays: [5, 7],
+        tip: 0.08,
+        sunk: 0.6
+    },
+    'F · Pale powder, few cracks': {
+        ...RUBBLE_STYLE,
+        ...quiet,
+        stain: 0,
+        wash: { color: POWDER, amount: 0.4 },
+        bright: 1.3,
+        crack: 0.6,
+        rays: [5, 6],
+        tip: 0.06,
+        sunk: 0.3
+    },
+    'G · Sunken slab, own stone': {
+        ...RUBBLE_STYLE,
+        ...quiet,
+        stain: 0,
+        bright: 1.1,
+        crack: 0.6,
+        rays: [4, 5],
+        tip: 0.04,
+        sunk: 0.8
+    },
+    'H · Cracks only, own stone': {
+        ...RUBBLE_STYLE,
+        ...quiet,
+        stain: 0,
+        bright: 1.5,
+        crack: 0.7,
+        rays: [5, 6],
+        tip: 0.06
+    }
 }
 
 const boardScale = BOARD_PIXELS * CELL

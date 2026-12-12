@@ -21,7 +21,7 @@ import {
 import { SUN } from './light.js'
 import { BOARD_DEPTH, RIM_WIDTH } from '../view.js'
 
-const STONE = {
+export const STONE = {
     pale: linear('#b4a585'),
     paleDeep: linear('#998a6b'),
     dark: linear('#66705a'),
@@ -35,10 +35,10 @@ const STONE = {
 }
 const WHITE: Rgb = [1, 1, 1]
 
-const swell = fractal2(noise2(3), 5)
-const grain = fractal2(noise2(17), 4)
-const mossy = fractal2(noise2(23), 4)
-const wobble = fractal2(noise2(41), 3)
+export const swell = fractal2(noise2(3), 5)
+export const grain = fractal2(noise2(17), 4)
+export const mossy = fractal2(noise2(23), 4)
+export const wobble = fractal2(noise2(41), 3)
 const pits = cellular(57)
 const lichenSpots = fractal2(noise2(61), 3)
 
@@ -54,7 +54,7 @@ type Spot = {
     height: number
 }
 
-const JOINT = 0.026
+export const JOINT = 0.026
 const BEVEL = 0.08
 const DEPTH = 0.035
 
@@ -232,5 +232,167 @@ export function drawBoardShadow(pixels: number): Raster {
         const outside = Math.hypot(dx, dy)
         const cover = 0.55 * (1 - smoothstep(0, 0.9, outside))
         return [linear('#120d06'), cover]
+    })
+}
+
+// A flagstone an arrow has struck, square to the screen and anchored at its centre: broken into
+// shards round a crater where the point went in, the shards sunk towards it and tipped, the
+// cracks between them open to the dirt, and the whole stone darkened and stained with the
+// arrow's dust, so a blocked square reads as one at a glance however its arrow leans. The joints
+// round it are left clear for the board's own moss to show. `dark` picks the flagstone's stone.
+export const RUBBLE_REACH = 0.5
+
+// How a struck flagstone is drawn, for weighing how loud it should be against its arrow.
+export type RubbleStyle = {
+    // The arrow's dust over the stone, 1 as thick as it goes.
+    stain: number
+    // A wash over the whole stone, whatever the arrow: soot, or stone ground to powder.
+    wash?: { color: Rgb; amount: number }
+    // How bright the broken stone stays.
+    bright: number
+    // How wide the cracks open, and how many run out from the point.
+    crack: number
+    rays: [number, number]
+    // A second break across most shards, fine crazing on the outer ones, chips thrown up.
+    rings: boolean
+    crazing: boolean
+    chips: boolean
+    // How far each shard tips its own way.
+    tip: number
+    // The stone sunk below its neighbours: shade inside its edge.
+    sunk: number
+}
+
+export const RUBBLE_STYLE: RubbleStyle = {
+    stain: 1,
+    bright: 1,
+    crack: 1,
+    rays: [7, 9],
+    rings: true,
+    crazing: true,
+    chips: true,
+    tip: 0.16,
+    sunk: 0
+}
+
+export function drawRubble(
+    dark: boolean,
+    seed: number,
+    dust: Rgb,
+    pixels: number,
+    style: RubbleStyle = RUBBLE_STYLE
+): Raster {
+    const size = Math.round(2 * RUBBLE_REACH * pixels)
+    const centre = {
+        x: (random(seed, 11) - 0.5) * 0.1,
+        y: (random(seed, 12) - 0.5) * 0.1
+    }
+    const rays = style.rays[0] + Math.floor(random(seed, 13) * (style.rays[1] - style.rays[0] + 1))
+    const turn = random(seed, 14) * Math.PI * 2
+    const rayAngles = Array.from(
+        { length: rays },
+        (_, k) => turn + ((k + 0.5 + (random(seed, 20 + k) - 0.5) * 0.6) * Math.PI * 2) / rays
+    )
+    const crater = 0.15 + random(seed, 15) * 0.03
+    const ring = 0.3 + random(seed, 16) * 0.06
+    const chips = cellular(seed + 71)
+    const craze = cellular(seed + 83)
+    const bend = fractal2(noise2(seed + 97), 3)
+
+    // Which shard a point lies on, how far it is from the nearest crack, and its height.
+    const shardAt = (x: number, y: number) => {
+        const dx = x - centre.x
+        const dy = y - centre.y
+        const r = Math.hypot(dx, dy)
+        const angle = Math.atan2(dy, dx) + (bend(x * 3, y * 3) - 0.5) * 0.5
+        // The shard's sector is the ray the point lies past, counting round.
+        let sector = 0
+        let past = Infinity
+        let toRay = Infinity
+        for (let k = 0; k < rays; k++) {
+            const off = Math.atan2(Math.sin(angle - rayAngles[k]), Math.cos(angle - rayAngles[k]))
+            toRay = Math.min(toRay, Math.abs(off) * r)
+            const round = (off + Math.PI * 2) % (Math.PI * 2)
+            if (round < past) {
+                past = round
+                sector = k
+            }
+        }
+        // Most sectors break again across, each at its own distance.
+        const ringAt =
+            ring + (random(seed, 120 + sector) - 0.5) * 0.12 + (bend(angle * 2 + 9, 3) - 0.5) * 0.1
+        const broken = style.rings && random(seed, 140 + sector) < 0.75
+        const outer = broken && r > ringAt
+        const toRing = broken ? Math.abs(r - ringAt) : Infinity
+        const id = sector * 2 + (outer ? 1 : 0)
+        // Cracks open widest by the crater and close as they run out.
+        const width = (0.01 + 0.022 * (1 - smoothstep(crater, 0.6, r))) * style.crack
+        const fine = craze(x * 9 + seed, y * 9)
+        const crack = Math.min(toRay, toRing) - width
+        const crazing = outer && style.crazing ? fine.edge - 0.035 : 1
+        let height: number
+        if (r < crater) {
+            height = -0.05 * (1 - (r / crater) ** 2) - 0.02
+        } else {
+            // Each shard sinks towards the crater and tips its own way.
+            const sink = -0.028 * (1 - smoothstep(crater, 0.7, r))
+            const tipX = (random(seed, 40 + id) - 0.5) * style.tip
+            const tipY = (random(seed, 60 + id) - 0.5) * style.tip
+            height = sink + tipX * dx + tipY * dy + (random(seed, 80 + id) - 0.5) * 0.01
+            if (crack < 0) height = -0.035
+            else if (crazing < 0) height -= 0.004
+            // Chips of stone thrown up round the crater.
+            const chip = chips(x * 16, y * 16)
+            if (style.chips && chip.id > 0.8 && chip.near < 0.2 && r < 0.42) {
+                height = Math.max(height, 0.012 * (1 - chip.near / 0.2))
+            }
+        }
+        return { r, id, crack, crazing, height }
+    }
+
+    const e = 0.5 / pixels
+    const base = dark ? [STONE.dark, STONE.darkDeep] : [STONE.pale, STONE.paleDeep]
+    const pit = mix(STONE.dirt, [0.01, 0.008, 0.006], 0.5)
+    return rasterOf(size, size, size / 2, size / 2, (i, j) => {
+        const x = -RUBBLE_REACH + (i + 0.5) / pixels
+        const y = -RUBBLE_REACH + (j + 0.5) / pixels
+        const inside = RUBBLE_REACH - Math.max(Math.abs(x), Math.abs(y))
+        const joint = JOINT + (wobble(x * 3 + seed, y * 3) - 0.5) * 0.018
+        // The joint: left to the board, but for the arrow's dust settled in it.
+        if (inside < joint) {
+            const near = 1 - smoothstep(0.25, 0.6, Math.hypot(x - centre.x, y - centre.y))
+            return [mix(STONE.dirt, dust, 0.4), near * 0.45 * style.stain]
+        }
+        const here = shardAt(x, y)
+        const nx = -(shardAt(x + e, y).height - shardAt(x - e, y).height) / (2 * e)
+        const ny = -(shardAt(x, y + e).height - shardAt(x, y - e).height) / (2 * e)
+        let color = mix(base[0], base[1], swell(x * 1.3 + seed, y * 1.3) * 0.7)
+        color = scale(
+            color,
+            (0.9 + grain(x * 30, y * 30) * 0.2) *
+                (0.5 + random(seed, 100 + here.id) * 0.14) *
+                style.bright
+        )
+        if (style.wash) color = mix(color, style.wash.color, style.wash.amount)
+        // The arrow's dust over all the stone, thickest round the crater, in streaks along the
+        // cracks.
+        const streak = 1 - smoothstep(0, 0.04, here.crack)
+        const stain = clamp(
+            0.38 +
+                0.45 * (1 - smoothstep(crater, 0.55, here.r)) +
+                0.2 * streak +
+                0.2 * (mossy(x * 11 + seed, y * 11) - 0.45)
+        )
+        color = mix(color, dust, stain * style.stain)
+        if (here.r < crater) {
+            color = mix(pit, dust, (0.25 + 0.35 * (here.r / crater) ** 2) * style.stain)
+        } else if (here.crack < 0) color = pit
+        else if (here.crazing < 0) color = scale(color, 0.7)
+        const occluded =
+            (here.crack < 0 || here.r < crater ? 0.25 : 0) +
+            style.sunk * (1 - smoothstep(joint, joint + 0.12, inside))
+        // The stone round the edge fades into the board's own, so the square keeps its outline.
+        const edge = smoothstep(joint, joint + 0.02, inside)
+        return [lit(color, nx, ny, occluded), edge]
     })
 }

@@ -31,6 +31,19 @@ export function headingOf(view: BoardView, from: Square, to: Square): number {
     return (Math.round(angle / (Math.PI / 4)) + 8) % 8
 }
 
+// The crater an arrow leaves in its square, as this view sees it: one for each way an arrow can
+// lean, in the stone the board's picture shows there (a quarter turn swaps which squares are
+// dark on screen, as boardTopLook's pictures do).
+export function craterLook(dark: boolean, heading: number, flat: boolean): string {
+    return `crater-${dark ? 'dark' : 'pale'}-${heading}${flat ? '-flat' : ''}`
+}
+
+export function craterLookAt(view: BoardView, from: Square, square: Square): string {
+    const { column, row } = view.screenCell(square)
+    const dark = (column + row + (view.quarterTurns % 2)) % 2 === 1
+    return craterLook(dark, headingOf(view, from, square), view.flat)
+}
+
 export function boardTopLook(view: BoardView): string {
     return `board-top-${view.quarterTurns % 2}`
 }

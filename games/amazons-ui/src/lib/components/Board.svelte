@@ -18,8 +18,11 @@
         arrowLook,
         boardTopLook,
         FLYING_ARROW,
+        craterLookAt,
         headingOf
     } from '$lib/board/looks.js'
+    import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
+    import { arrowSink, craters } from '$lib/board/craters.svelte.js'
     import { ellipsesPath, squaresPath, targetsPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
@@ -39,13 +42,18 @@
     const loadLooks: Attachment = () => {
         void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
             Promise.all(
-                [faceUrl, shadowUrl, ...Object.values(LOOK_URLS)].map((url) =>
-                    decodeImage(url, 'low')
-                )
+                [
+                    faceUrl,
+                    shadowUrl,
+                    ...Object.values(LOOK_URLS),
+                    ...Object.values(CRATER_LOOKS).map((looks) => looks.sheet.url)
+                ].map((url) => decodeImage(url, 'low'))
             )
         )
     }
     const boardReady = $derived(isDecoded(topUrl))
+    const crater = $derived(craters())
+    const sink = $derived(arrowSink(view))
 
     // The shadow's picture is the board's plan with room round it, lying on the table under the
     // plinth.
@@ -238,6 +246,20 @@
                 class="still"
             ></image>
 
+            <!-- The crater each arrow left, part of the board under every mark. -->
+            {#each animator.arrows as arrow (arrowKey(arrow))}
+                {@const at = view.centre(arrow.square)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="still">
+                    <g {@attach animator.scar(arrow)}>
+                        <LookImage
+                            look={craterLookAt(view, arrow.from, arrow.square)}
+                            sheet={crater.sheet}
+                            looks={crater.looks}
+                        />
+                    </g>
+                </g>
+            {/each}
+
             {#if session.showTerritory}
                 <path d={sealedPaths.white} class="territory white"></path>
                 <path d={sealedPaths.black} class="territory black"></path>
@@ -293,7 +315,7 @@
                     </g>
                 {:else}
                     {@const at = view.centre(piece.arrow.square)}
-                    <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                    <g transform="translate({round(at.x)} {round(at.y + sink)})" class="piece">
                         <g {@attach animator.arrow(piece.arrow)}>
                             <LookImage
                                 look={arrowLook(

@@ -286,10 +286,11 @@ export function buriedArrow(dx: number, dy: number): Field {
     return dartIn(frameOf(tip, back))
 }
 
-// An arrow in flight, its point to the right, lying level across the view: the flier the board
-// turns to follow its arc.
-export function flyingArrow(): Field {
-    return dartIn(frameOf({ x: ARROW_LENGTH / 2, y: 0, z: 0 }, { x: -1, y: 0, z: 0 }))
+// An arrow in flight, its point to the right, lying level across the view `height` above the
+// table, clear of it so the marcher's table cuts none of it off: the flier the board turns to
+// follow its arc.
+export function flyingArrow(height: number): Field {
+    return dartIn(frameOf({ x: ARROW_LENGTH / 2, y: 0, z: height }, { x: -1, y: 0, z: 0 }))
 }
 
 // --- Marching and shading -----------------------------------------------------------------------
@@ -475,23 +476,16 @@ export function renderPiece(render: PieceRender): Raster {
     })
 }
 
-// The ground round a buried arrow: the stone crazed and dented where it struck, and the arrow's
-// own shadow, as darkenings of whatever the board shows there.
-export function impact(seed: number) {
-    const crack = fractal3(noise3(seed), 3)
+// The ground round a buried arrow: its shadow, and the dark of the hole its point went into, as
+// darkenings of whatever the board shows there. The struck flagstone under it is drawn on the
+// board (boardLight.ts drawRubble).
+export function impact() {
     const dark: Rgb = linear('#1d1712')
     return (x: number, y: number, lit: () => number): [Rgb, number] | undefined => {
         const r = Math.hypot(x, y)
-        const angle = Math.atan2(y, x)
         const shadow = r < 0.62 ? (1 - lit()) * 0.5 * (1 - smoothstep(0.45, 0.62, r)) : 0
-        const dent = 0.35 * (1 - smoothstep(0.05, 0.16, r))
-        // Cracks run out from the point, wandering, fading as they go.
-        const rays = 5 + Math.floor(crack(seed, 0, 0) * 3)
-        const wander = (crack(x * 6, y * 6, 1) - 0.5) * 1.6
-        const along = Math.abs(Math.sin((angle + wander * 0.25) * rays * 0.5 + seed))
-        const crackLine =
-            (1 - smoothstep(0.0, 0.05 + r * 0.06, along)) * (1 - smoothstep(0.14, 0.42, r))
-        const cover = clamp(Math.max(shadow, dent, crackLine * 0.9))
+        const hole = 0.45 * (1 - smoothstep(0.04, 0.12, r))
+        const cover = clamp(Math.max(shadow, hole))
         if (cover < 0.004) return undefined
         return [dark, cover]
     }

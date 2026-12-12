@@ -10,6 +10,12 @@
         amazonRaster,
         arrowRaster,
         boardLooks,
+        rubbleRaster,
+        RUBBLE_OPTIONS,
+        CRATER_OPTIONS,
+        CRATER_CHOICES,
+        craterLooks,
+        craterRaster,
         pieceLooks,
         type AmazonVariant,
         type ArrowVariant,
@@ -21,6 +27,8 @@
 
     const params = new URL(window.location.href).searchParams
     const explore = params.has('explore')
+    const rubble = params.has('rubble')
+    const crater = params.has('crater')
     const amazonVariants = Object.keys(AMAZON_VARIANTS).filter(
         (key): key is AmazonVariant => key in AMAZON_VARIANTS
     )
@@ -71,16 +79,40 @@
             shown = [...shown, { name: look.name, url: dataUrl }]
             await nextFrame()
         }
-        Reflect.set(window, 'amazonsLooks', {
-            pieces: pieces.map(({ name, raster }) => ({
+        const craters: Record<string, Look[]> = {}
+        for (const [key, { style }] of Object.entries(CRATER_CHOICES)) {
+            craters[key] = []
+            for (const look of craterLooks(arrow, style)) {
+                craters[key].push(look)
+                shown = [
+                    ...shown,
+                    { name: `${key} ${look.name}`, url: canvasOf(look.raster).toDataURL() }
+                ]
+                await nextFrame()
+            }
+        }
+        const saved = (looks: Look[]) =>
+            looks.map(({ name, raster }) => ({
                 name,
                 width: raster.width,
                 height: raster.height,
                 anchorX: raster.anchorX,
                 anchorY: raster.anchorY,
                 rgba: base64(raster.rgba)
-            })),
-            boards
+            }))
+        Reflect.set(window, 'amazonsLooks', {
+            pieces: saved(pieces),
+            boards,
+            craters: Object.fromEntries(
+                Object.entries(craters).map(([key, looks]) => [
+                    key,
+                    {
+                        label: CRATER_CHOICES[key].label,
+                        depth: CRATER_CHOICES[key].style.depth,
+                        looks: saved(looks)
+                    }
+                ])
+            )
         })
         status = 'ready'
     }
@@ -119,6 +151,25 @@
                         lift + (row + 0.5) * SAMPLE * TILT - raster.anchorY
                     )
                 }
+                // A struck flagstone lies flat, squashed by the tilt as the board is.
+                const strike = (column: number, row: number) => {
+                    const raster = rubbleRaster(
+                        arrowVariant,
+                        (column + row) % 2 === 0,
+                        column + row,
+                        SAMPLE
+                    )
+                    context.drawImage(
+                        canvasOf(raster),
+                        column * SAMPLE,
+                        lift + row * SAMPLE * TILT,
+                        SAMPLE,
+                        SAMPLE * TILT
+                    )
+                }
+                strike(1, 0)
+                strike(3, 1)
+                strike(1, 2)
                 place(arrowRaster(arrowVariant, 4, false, SAMPLE, 2), 1, 0)
                 place(arrowRaster(arrowVariant, 2, false, SAMPLE, 2), 3, 1)
                 place(amazonRaster(variant, Color.White, false, SAMPLE, 2), 0, 1)
@@ -140,11 +191,170 @@
         status = 'ready'
     }
 
+    // One busy patch of board, six squares by four, for each struck flagstone: arrows side by
+    // side and leaning over amazons, at a desktop's size and a phone's.
+    const PATCH: { arrows: [number, number, number][]; amazons: [number, number, boolean][] } = {
+        arrows: [
+            [1, 0, 4],
+            [2, 0, 2],
+            [1, 1, 7],
+            [2, 1, 3],
+            [5, 0, 5],
+            [4, 2, 6],
+            [3, 3, 1],
+            [0, 3, 0]
+        ],
+        amazons: [
+            [0, 2, true],
+            [4, 1, false],
+            [2, 2, true],
+            [5, 3, false]
+        ]
+    }
+    // A struck flagstone for a square: drawn flat for the board's squash, or as the view sees it.
+    // An arrow standing in a crater stands as deep as its floor, `sink` squares down.
+    type Strike = (
+        dark: boolean,
+        seed: number,
+        size: number,
+        heading: number
+    ) => { raster: Raster; flat: boolean; sink: number }
+    function rubbleOptions(): [string, Strike][] {
+        return Object.entries(RUBBLE_OPTIONS).map(([name, style]) => [
+            name,
+            (dark, seed, size) => ({
+                raster: rubbleRaster(arrow, dark, seed, size, style),
+                flat: true,
+                sink: 0
+            })
+        ])
+    }
+    function craterOptions(): [string, Strike][] {
+        const reference = RUBBLE_OPTIONS['F · Pale powder, few cracks']
+        return [
+            [
+                'F · Flat, pale powder, few cracks (last round)',
+                (dark, seed, size) => ({
+                    raster: rubbleRaster(arrow, dark, seed, size, reference),
+                    flat: true,
+                    sink: 0
+                })
+            ],
+            ...Object.entries(CRATER_OPTIONS).map(([name, style]): [string, Strike] => [
+                name,
+                (dark, seed, size, heading) => ({
+                    raster: craterRaster(arrow, dark, seed, heading, size, false, style),
+                    flat: false,
+                    sink: style.depth
+                })
+            ])
+        ]
+    }
+    async function drawPatches(options: [string, Strike][]): Promise<void> {
+        const scales = [64, 32]
+        const tops = new Map(scales.map((size) => [size, canvasOf(drawBoardTop(0, size))]))
+        // Each piece drawn once, with its anchor, for every option.
+        const pieces = new Map<string, { image: HTMLCanvasElement; x: number; y: number }>()
+        const piece = (key: string, draw: () => Raster) => {
+            let drawn = pieces.get(key)
+            if (drawn === undefined) {
+                const raster = draw()
+                drawn = { image: canvasOf(raster), x: raster.anchorX, y: raster.anchorY }
+                pieces.set(key, drawn)
+            }
+            return drawn
+        }
+        for (const [name, strike] of options) {
+            const canvas = document.createElement('canvas')
+            const cols = 6
+            const rows = 4
+            canvas.width = cols * 64 + 16 + cols * 32
+            canvas.height = Math.round(rows * 64 * TILT) + 64
+            const context = canvas.getContext('2d')
+            if (context === null) throw Error('No canvas')
+            let left = 0
+            for (const size of scales) {
+                const top = tops.get(size)
+                if (top === undefined) throw Error('No top')
+                const lift = size
+                const offset = RIM_WIDTH * size
+                context.drawImage(
+                    top,
+                    offset + 2 * size,
+                    offset + 3 * size,
+                    cols * size,
+                    rows * size,
+                    left,
+                    lift,
+                    cols * size,
+                    rows * size * TILT
+                )
+                const sinks = new Map<string, number>()
+                for (const [column, row, heading] of PATCH.arrows) {
+                    const { raster, flat, sink } = strike(
+                        (column + row) % 2 === 0,
+                        column * 3 + row,
+                        size,
+                        heading
+                    )
+                    sinks.set(`${column},${row}`, sink)
+                    const x = left + column * size
+                    const y = lift + row * size * TILT
+                    if (flat) {
+                        context.drawImage(canvasOf(raster), x, y, size, size * TILT)
+                    } else {
+                        context.drawImage(
+                            canvasOf(raster),
+                            x + size / 2 - raster.anchorX,
+                            y + (size * TILT) / 2 - raster.anchorY
+                        )
+                    }
+                }
+                const standing = [
+                    ...PATCH.arrows.map(([column, row, heading]) => ({
+                        column,
+                        row,
+                        raster: () => arrowRaster(arrow, heading, false, size, 2),
+                        key: `arrow-${heading}-${size}`
+                    })),
+                    ...PATCH.amazons.map(([column, row, white]) => ({
+                        column,
+                        row,
+                        raster: () =>
+                            amazonRaster(amazon, white ? Color.White : Color.Black, false, size, 2),
+                        key: `amazon-${white}-${size}`
+                    }))
+                ].toSorted((a, b) => a.row - b.row || a.column - b.column)
+                for (const { column, row, raster, key } of standing) {
+                    const { image, x, y } = piece(key, raster)
+                    context.drawImage(
+                        image,
+                        left + (column + 0.5) * size - x,
+                        lift +
+                            (row + 0.5) * size * TILT -
+                            y +
+                            (sinks.get(`${column},${row}`) ?? 0) * size * Math.sqrt(1 - TILT * TILT)
+                    )
+                }
+                left += cols * 64 + 16
+            }
+            shown = [...shown, { name, url: canvas.toDataURL() }]
+            await nextFrame()
+        }
+        status = 'ready'
+    }
+
     let started = false
     const start: Attachment = () => {
         if (started) return
         started = true
-        void (explore ? drawSamples() : drawAll())
+        void (crater
+            ? drawPatches(craterOptions())
+            : rubble
+              ? drawPatches(rubbleOptions())
+              : explore
+                ? drawSamples()
+                : drawAll())
     }
 </script>
 
