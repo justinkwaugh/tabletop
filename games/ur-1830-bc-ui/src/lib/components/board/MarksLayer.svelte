@@ -1,26 +1,8 @@
-<script lang="ts">
-    import { HEX_IDS, type HexId } from '@tabletop/ur-1830-bc'
+<script lang="ts" module>
+    import type { HexId } from '@tabletop/ur-1830-bc'
     import { HexMark } from '$lib/model/session.svelte.js'
-    import { HEX_RADIUS, hexCentre, hexPoints } from '$lib/utils/hexGeometry.js'
-    import { DIM, Ink } from '$lib/utils/palette.js'
-    import { areaName } from '$lib/utils/areas.js'
 
-    let {
-        marks,
-        trace = [],
-        path,
-        pumpWater,
-        onHex,
-        areas = HEX_IDS.map((hexId) => ({ hexId, points: hexPoints(hexId) }))
-    }: {
-        marks: Map<HexId, HexMark>
-        // Where the action history shows happened: outlined, never pressable.
-        trace?: HexId[]
-        path: HexId[]
-        pumpWater: Map<HexId, number>
-        onHex?: (hexId: HexId) => void
-        areas?: { hexId: HexId; points: string }[]
-    } = $props()
+    export type MarkArea = { hexId: HexId; points: string }
 
     const CHOICES = new Set([
         HexMark.Buy,
@@ -35,6 +17,37 @@
         HexMark.Watered,
         HexMark.Remove
     ])
+
+    // While a choice is made, the areas without a mark dim. The map draws this wash under the
+    // water, so the drops and the sea's figure stay bright over it.
+    export function choiceWash(marks: Map<HexId, HexMark>, areas: MarkArea[]): string {
+        if (![...marks.values()].some((mark) => CHOICES.has(mark))) return ''
+        return areas
+            .filter((area) => !marks.has(area.hexId))
+            .map((area) => `M${area.points.replaceAll(' ', ' L')} Z`)
+            .join(' ')
+    }
+</script>
+
+<script lang="ts">
+    import { HEX_RADIUS, hexCentre, hexPoints } from '$lib/utils/hexGeometry.js'
+    import { Ink } from '$lib/utils/palette.js'
+    import { areaName } from '$lib/utils/areas.js'
+
+    let {
+        marks,
+        trace = [],
+        path,
+        pumpWater,
+        onHex
+    }: {
+        marks: Map<HexId, HexMark>
+        // Where the action history shows happened: outlined, never pressable.
+        trace?: HexId[]
+        path: HexId[]
+        pumpWater: Map<HexId, number>
+        onHex?: (hexId: HexId) => void
+    } = $props()
     // Marked to show, not to press.
     const FIXED = new Set([HexMark.OwnLand])
     const WATERED = { stroke: Ink.river, fill: 'rgba(61, 110, 196, 0.32)' }
@@ -59,16 +72,6 @@
         return `M${x - PLUS},${y} H${x + PLUS} M${x},${y - PLUS} V${y + PLUS}`
     }
 
-    const choosing = $derived([...marks.values()].some((mark) => CHOICES.has(mark)))
-    const wash = $derived(
-        choosing
-            ? areas
-                  .filter((area) => !marks.has(area.hexId))
-                  .map((area) => `M${area.points.replaceAll(' ', ' L')} Z`)
-                  .join(' ')
-            : ''
-    )
-
     const pathPoints = $derived(
         path
             .map(hexCentre)
@@ -78,10 +81,6 @@
 </script>
 
 <g class="press-marks">
-    {#if wash}
-        <path d={wash} fill={DIM} pointer-events="none"></path>
-    {/if}
-
     {#if path.length > 1}
         <polyline
             points={pathPoints}

@@ -39,7 +39,7 @@
     import SeaForecast from './SeaForecast.svelte'
     import MarkersLayer from './MarkersLayer.svelte'
     import WaterLayer from './WaterLayer.svelte'
-    import MarksLayer from './MarksLayer.svelte'
+    import MarksLayer, { choiceWash } from './MarksLayer.svelte'
 
     // The land between the rivers as the second edition (2025) board draws it: a rectangle of flat
     // land colours with their small drawings, a dark river ribbon with its flow marked, the states
@@ -86,7 +86,7 @@
 
     // Each state's border line is drawn twice as wide as it shows and clipped to the state, so
     // two states' colours lie side by side where they meet.
-    const BORDER = 3.5
+    const BORDER = 4.5
     const states = stateOutlines().map((outline) => ({
         ...outline,
         color: StateColor[outline.kingdomId]
@@ -100,6 +100,7 @@
     const markAreas = cells
         .filter((cell) => cell.hexId !== undefined)
         .map((cell) => ({ hexId: cell.nearest, points: cellPoints(cell.centre) }))
+    const choosingWash = $derived(choiceWash(marks, markAreas))
     const offMap = cells
         .filter((cell) => cell.hexId === undefined)
         .map(cellPath)
@@ -195,6 +196,28 @@
             ></polygon>
         {/each}
 
+        <!-- State borders, and the frame where each state meets it, under the canals and rivers -->
+        {#each states as state (state.kingdomId)}
+            <g clip-path="url(#ur-state-{state.kingdomId})">
+                <path
+                    d={state.rim}
+                    fill="none"
+                    stroke={state.color}
+                    stroke-width={BORDER * 2}
+                    stroke-linecap="round"
+                ></path>
+                <rect
+                    x={MAP_FRAME.left}
+                    y={MAP_FRAME.top}
+                    width={WIDTH}
+                    height={HEIGHT}
+                    fill="none"
+                    stroke={state.color}
+                    stroke-width={BORDER * 2}
+                ></rect>
+            </g>
+        {/each}
+
         <MapGround {gameState} canalInk={RIVER} />
 
         <!-- The rivers: one even ribbon, navy with a pale line just inside its edge, each layer laid
@@ -230,28 +253,6 @@
 
         <!-- The half areas at the sides, outside the game -->
         <path d={offMap} fill={DIM} pointer-events="none"></path>
-
-        <!-- State borders, and the frame where each state meets it -->
-        {#each states as state (state.kingdomId)}
-            <g clip-path="url(#ur-state-{state.kingdomId})">
-                <path
-                    d={state.rim}
-                    fill="none"
-                    stroke={state.color}
-                    stroke-width={BORDER * 2}
-                    stroke-linecap="round"
-                ></path>
-                <rect
-                    x={MAP_FRAME.left}
-                    y={MAP_FRAME.top}
-                    width={WIDTH}
-                    height={HEIGHT}
-                    fill="none"
-                    stroke={state.color}
-                    stroke-width={BORDER * 2}
-                ></rect>
-            </g>
-        {/each}
 
         <!-- Each river's number, on the water beside it near its source -->
         {#each sources as source (source.riverId)}
@@ -302,7 +303,17 @@
         <MapTokens {gameState} />
         <MarkersLayer {lowered} />
     </g>
-    <!-- The wash dims the map around a spotlit state or nation; the water stays bright over it -->
+    <!-- The washes dim the areas out of a choice and the map around a spotlit state or nation;
+         the water stays bright over them -->
+    {#if choosingWash}
+        <path
+            class="press-marks choice-wash"
+            d={choosingWash}
+            fill={DIM}
+            clip-path="url(#ur-board-frame)"
+            pointer-events="none"
+        ></path>
+    {/if}
     {#if spotlightLand}
         <path
             class="spotlight-wash"
@@ -317,7 +328,7 @@
     <SeaForecast />
     <g clip-path="url(#ur-board-frame)">
         <CostTags />
-        <MarksLayer {marks} {trace} {path} {pumpWater} {onHex} areas={markAreas} />
+        <MarksLayer {marks} {trace} {path} {pumpWater} {onHex} />
     </g>
 </svg>
 

@@ -42,11 +42,18 @@ test('spotlight and choices: the wash takes no press', async ({ page }) => {
         window.urSession.spotlight = { kingdomId: window.urSession.gameState.kingdoms[0].id }
     })
     await expect(wash(page)).toHaveCount(1)
-    // The water and the sea's figure stay bright: drawn after the wash.
+    // The water and the sea's figure stay bright: drawn after both washes.
     const waterAbove = await page.evaluate(() => {
         const washPath = document.querySelector('path.spotlight-wash')
+        const choiceWash = document.querySelector('path.choice-wash')
         const sea = document.querySelector('.sea')
-        return !!washPath && !!sea && !!(washPath.compareDocumentPosition(sea) & 4)
+        return (
+            !!washPath &&
+            !!choiceWash &&
+            !!sea &&
+            !!(washPath.compareDocumentPosition(sea) & 4) &&
+            !!(choiceWash.compareDocumentPosition(sea) & 4)
+        )
     })
     expect(waterAbove).toBe(true)
     const before = await actionCount(page)
