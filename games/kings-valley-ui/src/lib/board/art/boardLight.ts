@@ -177,25 +177,42 @@ function lit(color: Rgb, nx: number, ny: number, occluded: number): Rgb {
 function heightAt(floor: Floor, x: number, y: number): number {
     const spot = floor.spot(x, y)
     if (spot.kind === 'off') return -0.05
+    // The brass strip stands level with the stones' faces, a little proud of the joints.
+    if (onOutline(floor.geometry, x, y)) return Math.max(spot.height, DEPTH * 0.8)
     if (spot.kind === 'cell' && spot.cell === floor.geometry.valley) {
         return spot.height + crownInlay(x, y).height
     }
     return spot.height
 }
 
-// Which cells are dark slate: a chequer on the square boards; on the hex board, as Logy Games'
-// board marks them, two stripes down the files either side of the valley's, B2–B4 and D2–D4.
-// Either way a board turned half round shows the same.
+// Which cells are dark slate, as Logy Games' boards mark them: on the square boards a ring of
+// eight round the valley, every cell two steps from it, the kings' first cells among them; on the
+// hex board two stripes down the files either side of the valley's, B2–B4 and D2–D4. Either way
+// a board turned half round shows the same.
 function isDark(geometry: Geometry, cell: number): boolean {
     const mid = (geometry.size - 1) / 2
-    const dc = geometry.columnOf(cell) - mid
-    const dr = geometry.rowOf(cell) - mid
-    if (geometry.shape === CellShape.Square) return (dc + dr + 2 * mid) % 2 === 1
-    return Math.abs(dc) === 1 && Math.abs(dr) <= 1
+    const dc = Math.abs(geometry.columnOf(cell) - mid)
+    const dr = Math.abs(geometry.rowOf(cell) - mid)
+    if (geometry.shape === CellShape.Hex) return dc === 1 && dr <= 1
+    return dc + dr === 2
+}
+
+// The Labyrinth's boards outline the classic board's 5×5 in their middle with a strip of brass
+// inlaid in the joints round it.
+const CLASSIC_HALF = 2.5
+function onOutline(geometry: Geometry, x: number, y: number): boolean {
+    if (geometry.shape !== CellShape.Square || geometry.size <= 5) return false
+    const out = Math.max(Math.abs(x), Math.abs(y))
+    return (
+        Math.abs(out - CLASSIC_HALF) < 0.028 &&
+        Math.min(Math.abs(x), Math.abs(y)) < CLASSIC_HALF + 0.028
+    )
 }
 
 function colorAt(floor: Floor, x: number, y: number, spot: Exclude<Spot, { kind: 'off' }>): Rgb {
     const joint = JOINT + (wobble(x * 3, y * 3) - 0.5) * 0.014
+    if (onOutline(floor.geometry, x, y))
+        return mix(STONE.goldDeep, STONE.gold, grain(x * 40, y * 40))
     if (spot.inside < joint) return STONE.joint
     if (spot.kind === 'rim') {
         const base = mix(STONE.rim, STONE.rimDeep, swell(x * 2 + 40, y * 2))
