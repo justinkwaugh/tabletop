@@ -18,6 +18,7 @@ import { Era, WaterworkKind } from '../components/eras.js'
 import { KingdomId } from '../components/kingdoms.js'
 import { Terrain, type HexId } from '../components/map.js'
 import { NationId } from '../components/nations.js'
+import { PRICE_TRACK } from '../components/prices.js'
 import { MachineState } from '../definition/states.js'
 import { HydratedUrPlayerState, UrPlayerState } from './playerState.js'
 
@@ -140,8 +141,8 @@ export const DevelopmentRequest = Type.Union([PumpRequest, AssimilationRequest])
 export type Development = Type.Static<typeof Development>
 export const Development = Type.Object({
     order: Type.Array(Type.Enum(KingdomId)),
-    // How many states have finished their turn.
-    finished: Type.Integer({ minimum: 0 }),
+    // The states that have finished their turn.
+    finished: Type.Array(Type.Enum(KingdomId)),
     eriduDone: Type.Boolean(),
     // Whether the Barahshum owner has been asked before the current state's turn.
     barahshumAsked: Type.Boolean(),
@@ -152,6 +153,8 @@ export const Development = Type.Object({
 
 export type WaterFrame = Type.Static<typeof WaterFrame>
 export const WaterFrame = Type.Object({
+    // The waterwork's area after those of the frames that sent the water, one root at a time.
+    id: Type.String(),
     hexId: Type.String(),
     amount: Type.Integer({ minimum: 0 }),
     // Pumps this water has already been at.
@@ -159,7 +162,7 @@ export const WaterFrame = Type.Object({
     // Whether the waterwork has decided where its water goes.
     decided: Type.Boolean(),
     // The frame that sent this water, which takes back what cannot be used.
-    parent: Type.Optional(Type.Integer({ minimum: 0 }))
+    parentId: Type.Optional(Type.String())
 })
 
 export enum RainStage {
@@ -173,8 +176,8 @@ export enum RainStage {
 export type Rain = Type.Static<typeof Rain>
 export const Rain = Type.Object({
     stage: Type.Enum(RainStage),
-    // The next river area of the stage the water reaches.
-    position: Type.Integer({ minimum: 0 }),
+    // The river area of the stage the water last reached; none before it reaches the first.
+    reached: Type.Optional(Type.String()),
     water: Type.Integer({ minimum: 0 }),
     // Water waiting at junction 4 and junction 5.
     atJunctionFour: Type.Integer({ minimum: 0 }),
@@ -197,6 +200,20 @@ export enum EndReason {
 }
 
 export type UrGameState = Type.Static<typeof UrGameState>
+export type CardsLeft = Type.Static<typeof CardsLeft>
+export const CardsLeft = Type.Object({
+    [Era.One]: Type.Integer({ minimum: 0 }),
+    [Era.Two]: Type.Integer({ minimum: 0 }),
+    [Era.Three]: Type.Integer({ minimum: 0 }),
+    [Era.Four]: Type.Integer({ minimum: 0 })
+})
+
+// A price as printed on the land price bar.
+const Price = Type.Integer({
+    minimum: PRICE_TRACK[0],
+    maximum: PRICE_TRACK[PRICE_TRACK.length - 1]
+})
+
 export const UrGameState = Type.Evaluate(
     Type.Intersect([
         Type.Omit(GameState, ['players', 'machineState']),
@@ -206,18 +223,19 @@ export const UrGameState = Type.Evaluate(
             rounds: RoundManager,
             phases: PhaseManager,
             land: Type.Record(Type.String(), LandMarker),
+            // The printed price each land type's marker stands on.
             prices: Type.Object({
-                [Terrain.Hills]: Type.Integer({ minimum: 0 }),
-                [Terrain.Forest]: Type.Integer({ minimum: 0 }),
-                [Terrain.Savannah]: Type.Integer({ minimum: 0 }),
-                [Terrain.Desert]: Type.Integer({ minimum: 0 })
+                [Terrain.Hills]: Price,
+                [Terrain.Forest]: Price,
+                [Terrain.Savannah]: Price,
+                [Terrain.Desert]: Price
             }),
             kingdoms: Type.Array(Kingdom),
             nations: Type.Array(NationState),
             waterworks: Type.Array(Waterwork),
             canals: Type.Array(Type.String()),
-            // Cards left in each era's stack, era I first; the Millennium stack never runs out.
-            cardsLeft: Type.Array(Type.Integer({ minimum: 0 })),
+            // Cards left in each era's stack; the Millennium stack never runs out.
+            cardsLeft: CardsLeft,
             era: Type.Enum(Era),
             nextCrewNumber: Type.Integer({ minimum: 1 }),
             primogeniture: Primogeniture,
@@ -259,7 +277,7 @@ export class HydratedUrGameState
     declare nations: NationState[]
     declare waterworks: Waterwork[]
     declare canals: string[]
-    declare cardsLeft: number[]
+    declare cardsLeft: CardsLeft
     declare era: Era
     declare nextCrewNumber: number
     declare primogeniture: Primogeniture

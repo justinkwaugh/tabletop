@@ -3,6 +3,7 @@
         KINGDOMS,
         NATIONS,
         NationStatus,
+        heldInKingdom,
         heldLand,
         landValue,
         markersLeft
@@ -21,9 +22,20 @@
             lands: heldLand(gameState, player.playerId).length,
             landValue: landValue(gameState, player.playerId),
             markersLeft: markersLeft(gameState, player.playerId),
-            crownIds: gameState.kingdoms
-                .filter((kingdom) => kingdom.monarchId === player.playerId)
-                .map((kingdom) => kingdom.id),
+            // The states the player holds land in, those they rule first, then by land held.
+            states: gameState.kingdoms
+                .map((kingdom) => ({
+                    kingdomId: kingdom.id,
+                    held: heldInKingdom(gameState, player.playerId, kingdom.id),
+                    monarch: kingdom.monarchId === player.playerId
+                }))
+                .filter((state) => state.held > 0)
+                .toSorted(
+                    (a, b) =>
+                        Number(b.monarch) - Number(a.monarch) ||
+                        b.held - a.held ||
+                        KINGDOMS[a.kingdomId].number - KINGDOMS[b.kingdomId].number
+                ),
             nations: gameState.nations
                 .filter(
                     (nation) =>
@@ -50,7 +62,7 @@
             lands={player.lands}
             landValue={player.landValue}
             markersLeft={player.markersLeft}
-            crowns={player.crownIds.map((id) => KINGDOMS[id].name)}
+            states={player.states}
             nations={player.nations}
             held={player.held}
             primogeniture={gameState.primogeniture.holderId === player.playerId}

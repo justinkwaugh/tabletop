@@ -10,7 +10,7 @@ export const UrInfo: GameInfo = {
         hasScores: true,
         designer: 'Jeroen Doumen, Joris Wiersinga',
         description:
-            'Settle the land between the Tigris and the Euphrates, rule its states, and dig the canals that carry the rains to your fields before the Southern Peoples come. First published by Splotter Spellen.',
+            'Settle the land between the Tigris and the Euphrates, rule its states, and dig the canals that carry the rains to your fields before the Southern Peoples come.',
         year: '2001',
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,

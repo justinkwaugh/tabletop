@@ -38,7 +38,9 @@
     type="button"
     class="chip"
     popovertarget="{id}-card"
-    aria-label="{NATIONS[nationId].name} card">{NATIONS[nationId].name}</button
+    title="{NATIONS[nationId].name} pays {NATIONS[nationId].yield} SPL tribute a round"
+    aria-label="{NATIONS[nationId].name} card, tribute {NATIONS[nationId].yield} SPL"
+    >{NATIONS[nationId].name} <span class="tribute">+{NATIONS[nationId].yield}</span></button
 >
 <div
     id="{id}-card"
@@ -66,6 +68,10 @@
         padding: 0 6px;
         font: inherit;
         cursor: pointer;
+    }
+    .tribute {
+        font-weight: 600;
+        opacity: 0.75;
     }
     .chip:hover {
         text-decoration: underline;

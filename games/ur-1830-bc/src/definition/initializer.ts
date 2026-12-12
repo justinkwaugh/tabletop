@@ -11,15 +11,21 @@ import {
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
-import { ERAS, ERA_DEFINITIONS, Era } from '../components/eras.js'
+import { ERA_DEFINITIONS, Era, type LimitedEra } from '../components/eras.js'
 import { KINGDOM_IDS } from '../components/kingdoms.js'
 import { NATION_IDS, NATIONS, NationId } from '../components/nations.js'
-import { COLONIZATION_BOX } from '../components/prices.js'
+import { COLONIZATION_PRICE } from '../components/prices.js'
 import { startingMoney } from '../components/setup.js'
 import { HydratedUrGameState, NationStatus, type UrGameState } from '../model/gameState.js'
 import { HydratedUrPlayerState } from '../model/playerState.js'
 import { SEAT_COLORS_UP_TO_FIVE, SIXTH_SEAT_COLOR } from './colors.js'
 import { MachineState } from './states.js'
+
+function stackOf(era: LimitedEra): number {
+    const cards = ERA_DEFINITIONS[era].cards
+    assertExists(cards, 'An era before the Millennium has a stack of cards')
+    return cards
+}
 
 export class UrGameInitializer
     extends BaseGameInitializer<UrGameState, HydratedUrGameState>
@@ -57,12 +63,17 @@ export class UrGameInitializer
             rounds: HydratedRoundManager.generate(),
             phases: HydratedPhaseManager.generate(),
             land: {},
-            prices: { ...COLONIZATION_BOX },
+            prices: { ...COLONIZATION_PRICE },
             kingdoms: KINGDOM_IDS.map((id) => ({ id, active: false, treasury: 0, crews: [] })),
             nations: NATION_IDS.map((id) => ({ id, status: NationStatus.Independent, offers: [] })),
             waterworks: [],
             canals: [],
-            cardsLeft: ERAS.map((era) => ERA_DEFINITIONS[era].cards ?? 0),
+            cardsLeft: {
+                [Era.One]: stackOf(Era.One),
+                [Era.Two]: stackOf(Era.Two),
+                [Era.Three]: stackOf(Era.Three),
+                [Era.Four]: stackOf(Era.Four)
+            },
             era: Era.One,
             nextCrewNumber: 1,
             primogeniture: { holderId: firstSeatId },

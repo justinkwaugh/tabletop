@@ -117,6 +117,7 @@
                         controls="bottom-left"
                         maxScale={2}
                         coverBelowScale={0.4}
+                        renderAtViewScale
                         expandable
                     >
                         {#snippet toolbar()}

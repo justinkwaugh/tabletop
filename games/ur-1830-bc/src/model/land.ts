@@ -12,10 +12,11 @@ import {
 } from '../components/map.js'
 import { NationId } from '../components/nations.js'
 import {
-    COLONIZATION_BOX,
+    COLONIZATION_PRICE,
     INTERVENTION_BOX,
     MAX_DROP_PER_SALE,
     TOP_BOX,
+    boxOf,
     priceAt
 } from '../components/prices.js'
 import { OWNERSHIP_MARKERS } from '../components/setup.js'
@@ -25,22 +26,20 @@ type PriceState = Pick<UrGameState, 'prices'>
 
 // City prices: a city costs the next highest land price on the bar, or its own when no marker
 // is higher.
-function nextHigherBox(boxes: Record<LandType, number>, type: LandType): number {
-    const own = boxes[type]
-    const higher = LAND_TYPES.map((other) => boxes[other]).filter((box) => box > own)
+export function nextHigherPrice(prices: Record<LandType, number>, type: LandType): number {
+    const own = prices[type]
+    const higher = LAND_TYPES.map((other) => prices[other]).filter((price) => price > own)
     return higher.length > 0 ? Math.min(...higher) : own
 }
 
 export function salePrice(state: PriceState, hexId: HexId): number {
     const type = landType(hexId)
-    const box = hex(hexId).city ? nextHigherBox(state.prices, type) : state.prices[type]
-    return priceAt(box)
+    return hex(hexId).city ? nextHigherPrice(state.prices, type) : state.prices[type]
 }
 
 export function colonizationPrice(hexId: HexId): number {
     const type = landType(hexId)
-    const box = hex(hexId).city ? nextHigherBox(COLONIZATION_BOX, type) : COLONIZATION_BOX[type]
-    return priceAt(box)
+    return hex(hexId).city ? nextHigherPrice(COLONIZATION_PRICE, type) : COLONIZATION_PRICE[type]
 }
 
 export function hasBeenSettled(state: Pick<UrGameState, 'land'>, hexId: HexId): boolean {
@@ -53,14 +52,15 @@ export function purchasePrice(state: Pick<UrGameState, 'land' | 'prices'>, hexId
 
 // Each selling action drops its land type one box per area sold, at most three; a price above
 // the intervention zone stops at its first box, a price inside it drops one box.
-export function boxAfterSale(box: number, areasSold: number): number {
-    if (areasSold === 0) return box
-    if (box <= INTERVENTION_BOX) return Math.max(0, box - 1)
-    return Math.max(INTERVENTION_BOX, box - Math.min(areasSold, MAX_DROP_PER_SALE))
+export function priceAfterSale(price: number, areasSold: number): number {
+    const box = boxOf(price)
+    if (areasSold === 0) return price
+    if (box <= INTERVENTION_BOX) return priceAt(Math.max(0, box - 1))
+    return priceAt(Math.max(INTERVENTION_BOX, box - Math.min(areasSold, MAX_DROP_PER_SALE)))
 }
 
-export function boxAfterRise(box: number, steps: number): number {
-    return Math.min(TOP_BOX, box + steps)
+export function priceAfterRise(price: number, steps: number): number {
+    return priceAt(Math.min(TOP_BOX, boxOf(price) + steps))
 }
 
 export function kingdomLand(kingdomId: KingdomId): HexId[] {
@@ -267,7 +267,7 @@ export function sellLand(state: HydratedUrGameState, playerId: string, hexIds: H
         marker.flipped = true
         state.getPlayerState(playerId).money += sale.price
     }
-    state.prices[type] = boxAfterSale(state.prices[type], hexIds.length)
+    state.prices[type] = priceAfterSale(state.prices[type], hexIds.length)
     for (const kingdomId of new Set(hexIds.map((hexId) => hex(hexId).kingdom))) {
         crownAfterLoss(state, kingdomId)
     }

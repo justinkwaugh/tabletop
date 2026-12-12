@@ -72,7 +72,7 @@ export function startDevelopment(state: HydratedUrGameState): {
     const order = developmentOrder(state)
     state.development = {
         order,
-        finished: 0,
+        finished: [],
         eriduDone: false,
         barahshumAsked: false,
         building: false

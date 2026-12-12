@@ -5,10 +5,11 @@
 <script lang="ts">
     import { CentralShift, centredBaseline } from '$lib/utils/textBaseline.js'
     import {
-        COLONIZATION_BOX,
+        COLONIZATION_PRICE,
         INTERVENTION_BOX,
         LAND_TYPES,
         PRICE_TRACK,
+        boxOf,
         type LandType,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
@@ -52,11 +53,16 @@
     const OCHRE = '#efe0bf'
     const RED = '#c9483f'
 
-    const colonization = new Map(LAND_TYPES.map((type) => [COLONIZATION_BOX[type], type] as const))
+    const colonization = new Map(
+        LAND_TYPES.map((type) => [boxOf(COLONIZATION_PRICE[type]), type] as const)
+    )
 
     const markersAt = $derived.by(() => {
         const at = new Map<number, (typeof LAND_TYPES)[number][]>()
-        for (const type of LAND_TYPES) at.set(prices[type], [...(at.get(prices[type]) ?? []), type])
+        for (const type of LAND_TYPES) {
+            const box = boxOf(prices[type])
+            at.set(box, [...(at.get(box) ?? []), type])
+        }
         return at
     })
 </script>

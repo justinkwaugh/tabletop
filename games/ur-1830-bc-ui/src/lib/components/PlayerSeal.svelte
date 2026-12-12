@@ -1,7 +1,9 @@
 <script lang="ts">
     import type { Color } from '@tabletop/common'
     import { Ink, SealFill, SealInk } from '$lib/utils/palette.js'
-    import type { NationId } from '@tabletop/ur-1830-bc'
+    import { KINGDOMS, type KingdomId, type NationId } from '@tabletop/ur-1830-bc'
+    import { StateColor, StateInk } from '$lib/utils/palette.js'
+    import { stateShape } from '$lib/utils/stateShape.js'
     import OwnershipMarker from './board/OwnershipMarker.svelte'
     import NationChip from './NationChip.svelte'
 
@@ -12,7 +14,7 @@
         markersLeft,
         lands,
         landValue,
-        crowns,
+        states,
         nations,
         held = [],
         primogeniture,
@@ -24,7 +26,7 @@
         markersLeft: number
         lands: number
         landValue: number
-        crowns: string[]
+        states: { kingdomId: KingdomId; held: number; monarch: boolean }[]
         nations: NationId[]
         held?: { nation: string; amount: number }[]
         primogeniture: boolean
@@ -54,16 +56,47 @@
     <div class="ledger">
         <div><b>{money}</b><small>SPL</small></div>
         <div><b>{lands}</b><small>lands · {landValue}</small></div>
-        <div><b>{markersLeft}</b><small>seals left</small></div>
+        <div title="Ownership markers left to place">
+            <b>{markersLeft}</b><small>markers</small>
+        </div>
     </div>
-    {#if crowns.length > 0 || nations.length > 0 || held.length > 0}
-        <div class="titles">
-            {#each crowns as crown (crown)}<span class="crown">♛ {crown}</span>{/each}
-            {#each nations as nationId (nationId)}<NationChip {nationId} />{/each}
-            {#each held as offer (offer.nation)}<span
-                    class="held"
-                    title="Offer held on {offer.nation}">{offer.amount} on {offer.nation}</span
-                >{/each}
+    {#if states.length > 0 || nations.length > 0 || held.length > 0}
+        <div class="holdings">
+            {#if states.length > 0}
+                <span class="label">Land</span>
+                <ul class="states" aria-label="Land held by state">
+                    {#each states as state (state.kingdomId)}
+                        {@const shape = stateShape(state.kingdomId)}
+                        {@const name = KINGDOMS[state.kingdomId].name}
+                        <li
+                            class="state"
+                            style:background={StateColor[state.kingdomId]}
+                            style:color={StateInk[state.kingdomId]}
+                            title="{state.held} {state.held === 1
+                                ? 'area'
+                                : 'areas'} in {name}{state.monarch ? ', ruled as monarch' : ''}"
+                        >
+                            <svg viewBox={shape.viewBox} class="shape" aria-hidden="true">
+                                <path d={shape.outline} fill="currentColor"></path>
+                            </svg>
+                            {#if state.monarch}<span aria-hidden="true">♛</span>{/if}
+                            <span class="state-name">{name}</span>
+                            <b>{state.held}</b>
+                        </li>
+                    {/each}
+                </ul>
+            {/if}
+            {#if nations.length > 0 || held.length > 0}
+                <span class="label">Nations</span>
+                <div class="titles">
+                    {#each nations as nationId (nationId)}<NationChip {nationId} />{/each}
+                    {#each held as offer (offer.nation)}<span
+                            class="held"
+                            title="Offer held on {offer.nation}"
+                            >{offer.amount} on {offer.nation}</span
+                        >{/each}
+                </div>
+            {/if}
         </div>
     {/if}
     <div class="impression" aria-hidden="true"></div>
@@ -136,11 +169,55 @@
         font-weight: 600;
         opacity: 0.8;
     }
+    /* What the player holds, under a hairline: a small caps label down the left of each row. */
+    .holdings {
+        display: grid;
+        /* One label width on every card, so the chips line up from card to card. */
+        grid-template-columns: 56px 1fr;
+        column-gap: 6px;
+        row-gap: 6px;
+        border-top: 1px solid color-mix(in srgb, var(--seal-ink) 28%, transparent);
+        padding: 6px 0 6px;
+    }
+    .label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        line-height: 18px;
+        opacity: 0.7;
+    }
+    .states {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 12px;
+        font-weight: 700;
+    }
+    .state {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border-radius: 4px;
+        box-shadow: 0 0 0 1px rgba(28, 18, 12, 0.55);
+        padding: 0 6px 0 4px;
+        line-height: 18px;
+    }
+    .state .shape {
+        flex: none;
+        width: 14px;
+        height: 14px;
+    }
+    .state b {
+        font-size: 13px;
+    }
     .titles {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
-        padding-bottom: 4px;
         font-size: 12px;
         font-weight: 700;
     }

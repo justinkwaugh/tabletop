@@ -5,7 +5,7 @@ import { gsap } from 'gsap'
 import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import { WaterworkKind, type HexId, type HydratedUrGameState } from '@tabletop/ur-1830-bc'
 import type { UrGameSession } from '$lib/model/session.svelte.js'
-import { ACTION_KINDS, listening } from './animation.js'
+import { ACTION_KINDS, STEP_KINDS, listening } from './animation.js'
 import {
     hexCentre,
     pieceCentre,
@@ -28,7 +28,8 @@ import {
 // The rainy season played out: each river's drop flows down to the waterworks on it, the water
 // they send leaves as discs that follow the canals to the land they irrigate or the pumps they
 // reach, and the drops wait and flow together where the rivers meet. Moves without an action
-// (undo, stepping through history) show the water as it ends up, unmoved.
+// (undo, stepping through history) slide each drop straight to where it ends up, fading in or
+// out the drops that come or go, and show the water on land and pumps as it ends up.
 
 // Seconds for a drop to flow one stretch of river, an area's length.
 const FLOW = 0.2
@@ -40,6 +41,8 @@ const DISC_MIN = 0.22
 const FADE = 0.12
 // The beat between one thing the water does and the next.
 const BEAT = 0.06
+// A step without an action ends within QUICK.
+const QUICK = 0.18
 
 // Where things sit: the irrigated disc and a pump's held water are placed as in MapTokens.
 const PUMP_RISE = 22
@@ -105,14 +108,9 @@ export class WaterAnimator {
     }
 
     private async present({ kind, from, to, action, animationContext }: Step) {
-        if (
-            from === undefined ||
-            action === undefined ||
-            !ACTION_KINDS.has(kind) ||
-            prefersReducedMotion.current
-        ) {
-            return
-        }
+        if (from === undefined || !STEP_KINDS.has(kind) || prefersReducedMotion.current) return
+        if (action === undefined) return this.settle(from, to, animationContext)
+        if (!ACTION_KINDS.has(kind)) return
         const events = waterEvents(from, action)
         if (events.length === 0) return
         this.stop()
@@ -160,12 +158,8 @@ export class WaterAnimator {
 
         // A drop's moving part sits at an offset from where its state draws it.
         const placeDrop = (key: DropKey, stretch: number) => {
-            const node = this.dropNodes.get(key)
-            if (!node) return
-            const home = this.dropPoint(key, origin.get(key) ?? 0)
-            const at = this.dropPoint(key, stretch)
-            node.setAttribute('transform', `translate(${at.x - home.x} ${at.y - home.y})`)
-            offsets.set(key, { x: at.x - home.x, y: at.y - home.y })
+            const offset = this.placeDrop(key, origin.get(key) ?? 0, stretch)
+            if (offset) offsets.set(key, offset)
         }
         const showDrop = (key: DropKey, shown: boolean, at: number) => {
             const node = this.dropNodes.get(key)
@@ -319,6 +313,89 @@ export class WaterAnimator {
         }
         this.landing = land
         animationContext.afterAnimations(land)
+    }
+
+    // Without an action: each drop goes straight from where it was to where it ends up.
+    private async settle(
+        from: HydratedUrGameState,
+        to: HydratedUrGameState,
+        animationContext: AnimationContext
+    ) {
+        const before = new Map(dropsOf(from).map((drop) => [drop.key, drop]))
+        const after = new Map(dropsOf(to).map((drop) => [drop.key, drop]))
+        const keys = [...new Set([...before.keys(), ...after.keys()])]
+        const unchanged = keys.every((key) => before.get(key)?.stretch === after.get(key)?.stretch)
+        if (unchanged) return
+
+        this.stop()
+        const shown = this.session.gameState
+        // Every drop either state holds, where it was and with the water it ends with.
+        this.drops = keys.map((key) => {
+            const was = before.get(key)
+            const will = after.get(key)
+            return {
+                key,
+                stretch: (was ?? will)!.stretch,
+                amount: (will ?? was)!.amount
+            }
+        })
+        this.held = heldAt(to)
+        this.irrigated = irrigatedOf(to)
+        await tick()
+
+        const timeline = gsap.timeline()
+        animationContext.actionTimeline.add(timeline, 0)
+        this.timeline = timeline
+        for (const key of keys) {
+            const node = this.dropNodes.get(key)
+            const was = before.get(key)
+            const will = after.get(key)
+            if (!node) continue
+            if (was && will) {
+                const pose = { stretch: was.stretch }
+                timeline.to(
+                    pose,
+                    {
+                        stretch: will.stretch,
+                        duration: QUICK,
+                        ease: 'power1.inOut',
+                        onUpdate: () => this.placeDrop(key, was.stretch, pose.stretch)
+                    },
+                    0
+                )
+            } else {
+                timeline.fromTo(
+                    node,
+                    { opacity: was ? 1 : 0 },
+                    { opacity: was ? 0 : 1, duration: QUICK, immediateRender: true },
+                    0
+                )
+            }
+        }
+
+        const land = () => {
+            if (this.landing === land) this.landing = undefined
+            if (this.timeline === timeline) this.timeline = undefined
+            for (const node of this.dropNodes.values()) {
+                node.removeAttribute('transform')
+                gsap.set(node, { opacity: 1 })
+            }
+            if (this.session.gameState !== shown) return
+            this.drops = dropsOf(to)
+        }
+        this.landing = land
+        animationContext.afterAnimations(land)
+    }
+
+    // Offsets a drop's moving part from where its state draws it, at `home`.
+    private placeDrop(key: DropKey, home: number, stretch: number): Point | undefined {
+        const node = this.dropNodes.get(key)
+        if (!node) return undefined
+        const start = this.dropPoint(key, home)
+        const at = this.dropPoint(key, stretch)
+        const offset = { x: at.x - start.x, y: at.y - start.y }
+        node.setAttribute('transform', `translate(${offset.x} ${offset.y})`)
+        return offset
     }
 
     private moveDisc(

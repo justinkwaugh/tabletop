@@ -13,6 +13,7 @@
         OWNER_YIELD,
         WaterworkKind,
         availableEra,
+        isLimitedEra,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
     import { StateColor, StateInk } from '$lib/utils/palette.js'
@@ -234,8 +235,7 @@
 
     {#each tiles as tile (tile.era)}
         {@const definition = ERA_DEFINITIONS[tile.era]}
-        {@const left =
-            definition.cards === undefined ? undefined : gameState.cardsLeft[tile.era - 1]}
+        {@const left = isLimitedEra(tile.era) ? gameState.cardsLeft[tile.era] : undefined}
         {@const spent = left === 0}
         {@const lit = tile.era === current}
         {@const values = [definition.yieldPerArea, OWNER_YIELD, definition.waterPerRiver]}

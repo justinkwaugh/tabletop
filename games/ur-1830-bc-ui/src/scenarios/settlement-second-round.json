@@ -1,3124 +1,3348 @@
 {
- "game": {
-  "id": "scenario-settlement-second-round",
-  "isPublic": false,
-  "status": "waitingForPlayers",
-  "typeId": "ur-1830-bc",
-  "deleted": false,
-  "name": "Good Game",
-  "ownerId": "owner",
-  "players": [
-   {
-    "id": "ninsun",
-    "name": "Ninsun",
-    "isHuman": true,
-    "status": "joined"
-   },
-   {
-    "id": "gudea",
-    "name": "Gudea",
-    "isHuman": true,
-    "status": "joined"
-   },
-   {
-    "id": "enheduanna",
-    "name": "Enheduanna",
-    "isHuman": true,
-    "status": "joined"
-   },
-   {
-    "id": "ishbi",
-    "name": "Ishbi",
-    "isHuman": true,
-    "status": "joined"
-   }
-  ],
-  "config": {},
-  "hotseat": false,
-  "winningPlayerIds": [],
-  "seed": 11,
-  "activePlayerIds": [],
-  "createdAt": "2026-12-11T15:37:27.997Z",
-  "storage": "remote",
-  "category": "standard"
- },
- "state": {
-  "systemVersion": 3,
-  "id": "nOp1v034BDa-Fa6nNDFvT",
-  "gameId": "scenario-settlement-second-round",
-  "seed": 3367980177,
-  "prng": {
-   "seed": 3367980177,
-   "invocations": 287
-  },
-  "protectedPrng": {
-   "algorithm": "chacha20-v1",
-   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
-   "invocations": 0
-  },
-  "masterSeed": "0123456789abcdef0123456789abcdef",
-  "activePlayerIds": [
-   "ishbi"
-  ],
-  "winningPlayerIds": [],
-  "actionCount": 47,
-  "actionChecksum": 821522218,
-  "players": [
-   {
-    "playerId": "gudea",
-    "color": "white",
-    "money": 177
-   },
-   {
-    "playerId": "ninsun",
-    "color": "pink",
-    "money": 235
-   },
-   {
-    "playerId": "ishbi",
-    "color": "blue",
-    "money": 157
-   },
-   {
-    "playerId": "enheduanna",
-    "color": "yellow",
-    "money": 210
-   }
-  ],
-  "machineState": "Settlement",
-  "turnManager": {
-   "series": [
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 0,
-     "end": 1
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 1,
-     "end": 2
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 2,
-     "end": 3
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 3,
-     "end": 4
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 4,
-     "end": 5
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 5,
-     "end": 6
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 6,
-     "end": 7
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 7,
-     "end": 8
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 8,
-     "end": 9
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 9,
-     "end": 10
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 13,
-     "end": 16
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 16,
-     "end": 17
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 17,
-     "end": 19
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 19,
-     "end": 20
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 20,
-     "end": 22
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 22,
-     "end": 23
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 23,
-     "end": 25
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 25,
-     "end": 26
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 26,
-     "end": 28
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 28,
-     "end": 29
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 29,
-     "end": 31
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 31,
-     "end": 32
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 32,
-     "end": 34
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 34,
-     "end": 35
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 35,
-     "end": 37
-    },
-    {
-     "type": "turn",
-     "playerId": "ninsun",
-     "start": 37,
-     "end": 38
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 38,
-     "end": 39
-    },
-    {
-     "type": "turn",
-     "playerId": "enheduanna",
-     "start": 39,
-     "end": 40
-    },
-    {
-     "type": "turn",
-     "playerId": "gudea",
-     "start": 40,
-     "end": 41
-    },
-    {
-     "type": "turn",
-     "playerId": "ishbi",
-     "start": 46
-    }
-   ],
-   "turnOrder": [
-    "ishbi",
-    "enheduanna",
-    "gudea",
-    "ninsun"
-   ],
-   "turnCounts": {
-    "ninsun": 7,
-    "gudea": 8,
-    "enheduanna": 7,
-    "ishbi": 7
-   }
-  },
-  "rounds": {
-   "series": [
-    {
-     "type": "round",
-     "start": 13,
-     "number": 1,
-     "end": 47
-    },
-    {
-     "type": "round",
-     "start": 46,
-     "number": 2
-    }
-   ]
-  },
-  "phases": {
-   "series": [
-    {
-     "type": "phase",
-     "start": 13,
-     "name": "settlement",
-     "end": 42
-    },
-    {
-     "type": "phase",
-     "start": 42,
-     "name": "development",
-     "end": 45
-    },
-    {
-     "type": "phase",
-     "start": 44,
-     "name": "rain",
-     "end": 47
-    },
-    {
-     "type": "phase",
-     "start": 46,
-     "name": "settlement"
-    }
-   ]
-  },
-  "land": {
-   "E4": {
-    "playerId": "enheduanna",
-    "flipped": false
-   },
-   "E5": {
-    "playerId": "enheduanna",
-    "flipped": false
-   },
-   "E6": {
-    "playerId": "enheduanna",
-    "flipped": false
-   },
-   "A10": {
-    "playerId": "ishbi",
-    "flipped": false
-   },
-   "H3": {
-    "playerId": "gudea",
-    "flipped": false
-   },
-   "I3": {
-    "playerId": "ishbi",
-    "flipped": false
-   },
-   "H7": {
-    "playerId": "gudea",
-    "flipped": false
-   },
-   "D6": {
-    "playerId": "ishbi",
-    "flipped": false
-   },
-   "H1": {
-    "playerId": "gudea",
-    "flipped": false
-   },
-   "G10": {
-    "playerId": "ishbi",
-    "flipped": false
-   },
-   "F6": {
-    "playerId": "gudea",
-    "flipped": false
-   }
-  },
-  "prices": {
-   "hills": 14,
-   "forest": 12,
-   "savannah": 10,
-   "desert": 8
-  },
-  "kingdoms": [
-   {
-    "id": "elam",
-    "active": false,
-    "treasury": 60,
-    "crews": [],
-    "monarchId": "ishbi"
-   },
-   {
-    "id": "sumer",
-    "active": false,
-    "treasury": 284,
-    "crews": [],
-    "monarchId": "gudea"
-   },
-   {
-    "id": "akkad",
-    "active": false,
-    "treasury": 312,
-    "crews": [],
-    "monarchId": "enheduanna"
-   },
-   {
-    "id": "babylon",
-    "active": false,
-    "treasury": 60,
-    "crews": [],
-    "monarchId": "gudea"
-   },
-   {
-    "id": "persia",
-    "active": false,
-    "treasury": 60,
-    "crews": [],
-    "monarchId": "ishbi"
-   },
-   {
-    "id": "urartu",
-    "active": false,
-    "treasury": 0,
-    "crews": []
-   }
-  ],
-  "nations": [
-   {
-    "id": "ashur",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "ninsun"
-   },
-   {
-    "id": "barahshum",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "ishbi"
-   },
-   {
-    "id": "calah",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "enheduanna"
-   },
-   {
-    "id": "der",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "ninsun"
-   },
-   {
-    "id": "eridu",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "ninsun"
-   },
-   {
-    "id": "firstAkkadians",
-    "status": "independent",
-    "offers": [],
-    "ownerPlayerId": "enheduanna"
-   }
-  ],
-  "waterworks": [],
-  "canals": [
-   "G6-H6"
-  ],
-  "cardsLeft": [
-   10,
-   8,
-   7,
-   5,
-   0
-  ],
-  "era": 1,
-  "nextCrewNumber": 1,
-  "primogeniture": {
-   "holderId": "ishbi"
-  },
-  "revolutions": [],
-  "endReasons": [],
-  "settlement": {
-   "passesInRow": 0,
-   "sales": [],
-   "turn": {
-    "bought": false,
-    "acted": false
-   }
-  }
- },
- "actions": [
-  {
-   "id": "bot-0",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "PassNations",
-   "createdAt": "2026-12-11T15:37:28.002Z",
-   "index": 0,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 0
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 0
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/0/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/1"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 0
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-1",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "AcquireNation",
-   "nationId": "ashur",
-   "createdAt": "2026-12-11T15:37:28.003Z",
-   "metadata": {
-    "price": 20
-   },
-   "index": 1,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 1
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1222549003
-    },
-    {
-     "op": "replace",
-     "path": "/players/1/money",
-     "value": 450
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/1/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/2"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 0
-    },
-    {
-     "op": "remove",
-     "path": "/nations/0/ownerPlayerId"
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 1
-    }
-   ]
-  },
-  {
-   "id": "bot-2",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "AcquireNation",
-   "nationId": "barahshum",
-   "createdAt": "2026-12-11T15:37:28.003Z",
-   "metadata": {
-    "price": 40
-   },
-   "index": 2,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 2
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 192620780
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 450
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/2/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/3"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 0
-    },
-    {
-     "op": "remove",
-     "path": "/nations/1/ownerPlayerId"
-    }
-   ]
-  },
-  {
-   "id": "bot-3",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "AcquireNation",
-   "nationId": "calah",
-   "createdAt": "2026-12-11T15:37:28.004Z",
-   "metadata": {
-    "price": 70
-   },
-   "index": 3,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 3
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1480576150
-    },
-    {
-     "op": "replace",
-     "path": "/players/3/money",
-     "value": 450
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/3/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/4"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 0
-    },
-    {
-     "op": "remove",
-     "path": "/nations/2/ownerPlayerId"
-    }
-   ]
-  },
-  {
-   "id": "bot-4",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "PassNations",
-   "createdAt": "2026-12-11T15:37:28.004Z",
-   "index": 4,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 4
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 371014351
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/4/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/5"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 1
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-5",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "AcquireNation",
-   "nationId": "der",
-   "createdAt": "2026-12-11T15:37:28.004Z",
-   "metadata": {
-    "price": 110
-   },
-   "index": 5,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 5
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1246605951
-    },
-    {
-     "op": "replace",
-     "path": "/players/1/money",
-     "value": 430
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/5/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/6"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 1
-    },
-    {
-     "op": "remove",
-     "path": "/nations/3/ownerPlayerId"
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 1
-    }
-   ]
-  },
-  {
-   "id": "bot-6",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "OfferForNation",
-   "nationId": "firstAkkadians",
-   "amount": 225,
-   "createdAt": "2026-12-11T15:37:28.005Z",
-   "index": 6,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 6
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 492466747
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 410
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/6/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/7"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 1
-    },
-    {
-     "op": "remove",
-     "path": "/nations/5/offers/0"
-    }
-   ]
-  },
-  {
-   "id": "bot-7",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "OfferForNation",
-   "nationId": "firstAkkadians",
-   "amount": 230,
-   "createdAt": "2026-12-11T15:37:28.005Z",
-   "index": 7,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 7
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2079095192
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 185
-    },
-    {
-     "op": "replace",
-     "path": "/players/3/money",
-     "value": 380
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/7/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/8"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 1
-    },
-    {
-     "op": "remove",
-     "path": "/nations/5/offers/1"
-    }
-   ]
-  },
-  {
-   "id": "bot-8",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "PassNations",
-   "createdAt": "2026-12-11T15:37:28.006Z",
-   "index": 8,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 8
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 445261802
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/8/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/9"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 2
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-9",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "AcquireNation",
-   "nationId": "eridu",
-   "createdAt": "2026-12-11T15:37:28.006Z",
-   "metadata": {
-    "price": 160
-   },
-   "index": 9,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 7
-    },
-    {
-     "op": "add",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 9
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 950208763
-    },
-    {
-     "op": "replace",
-     "path": "/players/1/money",
-     "value": 320
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/9/end"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 2
-    },
-    {
-     "op": "remove",
-     "path": "/nations/4/ownerPlayerId"
-    },
-    {
-     "op": "replace",
-     "path": "/division/passesInRow",
-     "value": 1
-    }
-   ]
-  },
-  {
-   "id": "xbg1z7cets1nPj2H8lIrz",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "SettleNation",
-   "createdAt": "2026-12-11T15:37:28.006Z",
-   "metadata": {
-    "kind": "auctionOpened",
-    "nationId": "firstAkkadians",
-    "bidderIds": [
-     "ishbi",
-     "enheduanna"
-    ],
-    "amount": 230
-   },
-   "index": 10,
-   "undoPatch": [
-    {
-     "op": "remove",
-     "path": "/activePlayerIds/0"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 10
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 609439401
-    },
-    {
-     "op": "replace",
-     "path": "/players/3/money",
-     "value": 150
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "DividingNations"
-    },
-    {
-     "op": "replace",
-     "path": "/nations/5/offers",
-     "value": [
-      {
-       "playerId": "ishbi",
-       "amount": 225
-      },
-      {
-       "playerId": "enheduanna",
-       "amount": 230
-      }
-     ]
-    },
-    {
-     "op": "remove",
-     "path": "/division/auction"
-    }
-   ]
-  },
-  {
-   "id": "bot-11",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "DeclineNation",
-   "createdAt": "2026-12-11T15:37:28.008Z",
-   "index": 11,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 42
-    },
-    {
-     "op": "add",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 11
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -66201954
-    },
-    {
-     "op": "replace",
-     "path": "/division/auction/bidding/participants/0/passed",
-     "value": false
-    }
-   ]
-  },
-  {
-   "id": "v9NQuyIv6GgFj8xNnwdo0",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "SettleNation",
-   "createdAt": "2026-12-11T15:37:28.008Z",
-   "metadata": {
-    "kind": "auctionWon",
-    "nationId": "firstAkkadians",
-    "playerId": "enheduanna",
-    "amount": 230
-   },
-   "index": 12,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 77
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 12
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -682586482
-    },
-    {
-     "op": "replace",
-     "path": "/players/3/money",
-     "value": 380
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "NationAuction"
-    },
-    {
-     "op": "replace",
-     "path": "/land",
-     "value": {}
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/2",
-     "value": {
-      "id": "akkad",
-      "active": false,
-      "treasury": 0,
-      "crews": []
-     }
-    },
-    {
-     "op": "remove",
-     "path": "/nations/5/ownerPlayerId"
-    },
-    {
-     "op": "add",
-     "path": "/division/auction",
-     "value": {
-      "nationId": "firstAkkadians",
-      "bidding": {
-       "id": "nation-firstAkkadians",
-       "type": "simple",
-       "auctioneerId": "enheduanna",
-       "highBid": 230,
-       "participants": [
+    "game": {
+        "id": "scenario-settlement-second-round",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "ur-1830-bc",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ninsun",
+                "name": "Ninsun",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "gudea",
+                "name": "Gudea",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "enheduanna",
+                "name": "Enheduanna",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "ishbi",
+                "name": "Ishbi",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-11T23:56:18.455Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "K8kpqpim8kF26e3pjjrzX",
+        "gameId": "scenario-settlement-second-round",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 287
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["ninsun"],
+        "winningPlayerIds": [],
+        "actionCount": 50,
+        "actionChecksum": -129398667,
+        "players": [
+            {
+                "playerId": "gudea",
+                "color": "white",
+                "money": 148
+            },
+            {
+                "playerId": "ninsun",
+                "color": "pink",
+                "money": 235
+            },
+            {
+                "playerId": "ishbi",
+                "color": "blue",
+                "money": 150
+            },
+            {
+                "playerId": "enheduanna",
+                "color": "yellow",
+                "money": 281
+            }
+        ],
+        "machineState": "Settlement",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 1,
+                    "end": 2
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 2,
+                    "end": 3
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 3,
+                    "end": 4
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 4,
+                    "end": 5
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 5,
+                    "end": 6
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 6,
+                    "end": 7
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 7,
+                    "end": 8
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 8,
+                    "end": 9
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 9,
+                    "end": 10
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 13,
+                    "end": 16
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 16,
+                    "end": 17
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 17,
+                    "end": 18
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 18,
+                    "end": 19
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 19,
+                    "end": 21
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 21,
+                    "end": 22
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 22,
+                    "end": 24
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 24,
+                    "end": 25
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 25,
+                    "end": 27
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 27,
+                    "end": 28
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 28,
+                    "end": 30
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 30,
+                    "end": 31
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 31,
+                    "end": 33
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 33,
+                    "end": 34
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 34,
+                    "end": 36
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 36,
+                    "end": 37
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 37,
+                    "end": 38
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 38,
+                    "end": 40
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 40,
+                    "end": 41
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 41,
+                    "end": 42
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 42,
+                    "end": 43
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 43,
+                    "end": 44
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 49
+                }
+            ],
+            "turnOrder": ["ninsun", "ishbi", "enheduanna", "gudea"],
+            "turnCounts": {
+                "ninsun": 8,
+                "gudea": 8,
+                "enheduanna": 8,
+                "ishbi": 8
+            }
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 13,
+                    "number": 1,
+                    "end": 50
+                },
+                {
+                    "type": "round",
+                    "start": 49,
+                    "number": 2
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 13,
+                    "name": "settlement",
+                    "end": 45
+                },
+                {
+                    "type": "phase",
+                    "start": 45,
+                    "name": "development",
+                    "end": 48
+                },
+                {
+                    "type": "phase",
+                    "start": 47,
+                    "name": "rain",
+                    "end": 50
+                },
+                {
+                    "type": "phase",
+                    "start": 49,
+                    "name": "settlement"
+                }
+            ]
+        },
+        "land": {
+            "E4": {
+                "playerId": "enheduanna",
+                "flipped": false
+            },
+            "E5": {
+                "playerId": "enheduanna",
+                "flipped": false
+            },
+            "E6": {
+                "playerId": "enheduanna",
+                "flipped": true
+            },
+            "A10": {
+                "playerId": "ishbi",
+                "flipped": false
+            },
+            "H3": {
+                "playerId": "gudea",
+                "flipped": false
+            },
+            "C1": {
+                "playerId": "ishbi",
+                "flipped": false
+            },
+            "C9": {
+                "playerId": "gudea",
+                "flipped": false
+            },
+            "G1": {
+                "playerId": "ishbi",
+                "flipped": false
+            },
+            "H6": {
+                "playerId": "gudea",
+                "flipped": false
+            },
+            "G10": {
+                "playerId": "ishbi",
+                "flipped": false
+            },
+            "F9": {
+                "playerId": "gudea",
+                "flipped": false
+            }
+        },
+        "prices": {
+            "hills": 100,
+            "forest": 82,
+            "savannah": 67,
+            "desert": 60
+        },
+        "kingdoms": [
+            {
+                "id": "elam",
+                "active": false,
+                "treasury": 120,
+                "crews": [],
+                "monarchId": "ishbi"
+            },
+            {
+                "id": "sumer",
+                "active": false,
+                "treasury": 142,
+                "crews": [],
+                "monarchId": "gudea"
+            },
+            {
+                "id": "akkad",
+                "active": false,
+                "treasury": 230,
+                "crews": [],
+                "monarchId": "enheduanna"
+            },
+            {
+                "id": "babylon",
+                "active": false,
+                "treasury": 60,
+                "crews": [],
+                "monarchId": "ishbi"
+            },
+            {
+                "id": "persia",
+                "active": false,
+                "treasury": 160,
+                "crews": [],
+                "monarchId": "ishbi"
+            },
+            {
+                "id": "urartu",
+                "active": false,
+                "treasury": 100,
+                "crews": [],
+                "monarchId": "ishbi"
+            }
+        ],
+        "nations": [
+            {
+                "id": "ashur",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "ninsun"
+            },
+            {
+                "id": "barahshum",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "ishbi"
+            },
+            {
+                "id": "calah",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "enheduanna"
+            },
+            {
+                "id": "der",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "ninsun"
+            },
+            {
+                "id": "eridu",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "ninsun"
+            },
+            {
+                "id": "firstAkkadians",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "enheduanna"
+            }
+        ],
+        "waterworks": [],
+        "canals": ["C9-D10"],
+        "cardsLeft": {
+            "1": 10,
+            "2": 8,
+            "3": 7,
+            "4": 5
+        },
+        "era": 1,
+        "nextCrewNumber": 1,
+        "primogeniture": {
+            "holderId": "ninsun"
+        },
+        "revolutions": [],
+        "endReasons": [],
+        "settlement": {
+            "passesInRow": 0,
+            "sales": [],
+            "turn": {
+                "bought": false,
+                "acted": false
+            }
+        }
+    },
+    "actions": [
         {
-         "playerId": "ishbi",
-         "passed": true
+            "id": "bot-0",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "PassNations",
+            "createdAt": "2026-12-11T23:56:18.460Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 0
+                }
+            ]
         },
         {
-         "playerId": "enheduanna",
-         "passed": false,
-         "bid": 230
+            "id": "bot-1",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "AcquireNation",
+            "nationId": "ashur",
+            "createdAt": "2026-12-11T23:56:18.461Z",
+            "metadata": {
+                "price": 20
+            },
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1222549003
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/0/ownerPlayerId"
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-2",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "AcquireNation",
+            "nationId": "barahshum",
+            "createdAt": "2026-12-11T23:56:18.462Z",
+            "metadata": {
+                "price": 40
+            },
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 192620780
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/1/ownerPlayerId"
+                }
+            ]
+        },
+        {
+            "id": "bot-3",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "AcquireNation",
+            "nationId": "calah",
+            "createdAt": "2026-12-11T23:56:18.462Z",
+            "metadata": {
+                "price": 70
+            },
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1480576150
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/2/ownerPlayerId"
+                }
+            ]
+        },
+        {
+            "id": "bot-4",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "PassNations",
+            "createdAt": "2026-12-11T23:56:18.462Z",
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 371014351
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-5",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "AcquireNation",
+            "nationId": "der",
+            "createdAt": "2026-12-11T23:56:18.463Z",
+            "metadata": {
+                "price": 110
+            },
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1246605951
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 430
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/3/ownerPlayerId"
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-6",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "OfferForNation",
+            "nationId": "firstAkkadians",
+            "amount": 225,
+            "createdAt": "2026-12-11T23:56:18.463Z",
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 492466747
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 410
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/6/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/7"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/5/offers/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-7",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "OfferForNation",
+            "nationId": "firstAkkadians",
+            "amount": 230,
+            "createdAt": "2026-12-11T23:56:18.463Z",
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2079095192
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 185
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 380
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/7/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/5/offers/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-8",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "PassNations",
+            "createdAt": "2026-12-11T23:56:18.464Z",
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 445261802
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/8/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-9",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "AcquireNation",
+            "nationId": "eridu",
+            "createdAt": "2026-12-11T23:56:18.464Z",
+            "metadata": {
+                "price": 160
+            },
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 950208763
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 320
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/9/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/4/ownerPlayerId"
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "xbg1z7cets1nPj2H8lIrz",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "SettleNation",
+            "createdAt": "2026-12-11T23:56:18.464Z",
+            "metadata": {
+                "kind": "auctionOpened",
+                "nationId": "firstAkkadians",
+                "bidderIds": ["ishbi", "enheduanna"],
+                "amount": 230
+            },
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 609439401
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 150
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DividingNations"
+                },
+                {
+                    "op": "replace",
+                    "path": "/nations/5/offers",
+                    "value": [
+                        {
+                            "playerId": "ishbi",
+                            "amount": 225
+                        },
+                        {
+                            "playerId": "enheduanna",
+                            "amount": 230
+                        }
+                    ]
+                },
+                {
+                    "op": "remove",
+                    "path": "/division/auction"
+                }
+            ]
+        },
+        {
+            "id": "bot-11",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "DeclineNation",
+            "createdAt": "2026-12-11T23:56:18.466Z",
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 42
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -66201954
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/auction/bidding/participants/0/passed",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "v9NQuyIv6GgFj8xNnwdo0",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "SettleNation",
+            "createdAt": "2026-12-11T23:56:18.466Z",
+            "metadata": {
+                "kind": "auctionWon",
+                "nationId": "firstAkkadians",
+                "playerId": "enheduanna",
+                "amount": 230
+            },
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 77
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -682586482
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 380
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "NationAuction"
+                },
+                {
+                    "op": "replace",
+                    "path": "/land",
+                    "value": {}
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/2",
+                    "value": {
+                        "id": "akkad",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/5/ownerPlayerId"
+                },
+                {
+                    "op": "add",
+                    "path": "/division/auction",
+                    "value": {
+                        "nationId": "firstAkkadians",
+                        "bidding": {
+                            "id": "nation-firstAkkadians",
+                            "type": "simple",
+                            "auctioneerId": "enheduanna",
+                            "highBid": 230,
+                            "participants": [
+                                {
+                                    "playerId": "ishbi",
+                                    "passed": true
+                                },
+                                {
+                                    "playerId": "enheduanna",
+                                    "passed": false,
+                                    "bid": 230
+                                }
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "tXcGAM4hhN24pqazHkA9Y",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "GrantPrimogeniture",
+            "createdAt": "2026-12-11T23:56:18.466Z",
+            "metadata": {
+                "playerId": "ishbi"
+            },
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 979004234
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DividingNations"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["gudea", "ninsun", "ishbi", "enheduanna"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/primogeniture/holderId",
+                    "value": "gudea"
+                },
+                {
+                    "op": "remove",
+                    "path": "/settlement"
+                },
+                {
+                    "op": "add",
+                    "path": "/division",
+                    "value": {
+                        "ashurPrice": 20,
+                        "passesInRow": 0
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-14",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "BuyLand",
+            "hexId": "A10",
+            "createdAt": "2026-12-11T23:56:18.468Z",
+            "metadata": {
+                "price": 60,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu"
+                    }
+                ]
+            },
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1030056780
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 410
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/A10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/4",
+                    "value": {
+                        "id": "persia",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-15",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.469Z",
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 135973342
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/10/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": true,
+                        "acted": true
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-16",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.469Z",
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1576342426
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/11/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/12"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-17",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "BuyLand",
+            "hexId": "H3",
+            "createdAt": "2026-12-11T23:56:18.471Z",
+            "metadata": {
+                "price": 71,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu"
+                    }
+                ],
+                "endedTurn": true
+            },
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2039448945
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/12/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/13"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/H3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/1",
+                    "value": {
+                        "id": "sumer",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-18",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "BidPrimogeniture",
+            "amount": 1,
+            "createdAt": "2026-12-11T23:56:18.472Z",
+            "metadata": {},
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1736976354
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 160
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/13/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/14"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/primogeniture",
+                    "value": {
+                        "holderId": "ishbi"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-19",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "BuyLand",
+            "hexId": "C1",
+            "createdAt": "2026-12-11T23:56:18.472Z",
+            "metadata": {
+                "price": 100,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 501793852
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 350
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/C1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/5",
+                    "value": {
+                        "id": "urartu",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-20",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.473Z",
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2026256797
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/14/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/15"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": true,
+                        "acted": true
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-21",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.473Z",
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2021420989
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/15/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/16"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-22",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "BuyLand",
+            "hexId": "C9",
+            "createdAt": "2026-12-11T23:56:18.473Z",
+            "metadata": {
+                "price": 100,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1499023659
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 379
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/C9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/4/treasury",
+                    "value": 60
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-23",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.474Z",
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1643633313
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/16/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/17"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 1,
+                        "sales": [],
+                        "turn": {
+                            "bought": true,
+                            "acted": true
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-24",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.474Z",
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 510157888
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/17/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/18"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-25",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "BuyLand",
+            "hexId": "G1",
+            "createdAt": "2026-12-11T23:56:18.475Z",
+            "metadata": {
+                "price": 60,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 352703892
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 250
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/G1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/3",
+                    "value": {
+                        "id": "babylon",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-26",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.475Z",
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1048449749
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/18/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/19"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 1,
+                        "sales": [],
+                        "turn": {
+                            "bought": true,
+                            "acted": true
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-27",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.476Z",
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2140253248
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/19/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/20"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-28",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "BuyLand",
+            "hexId": "H6",
+            "createdAt": "2026-12-11T23:56:18.476Z",
+            "metadata": {
+                "price": 71,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -790119870
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 279
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/H6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/1/treasury",
+                    "value": 71
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-29",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.477Z",
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 370085585
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/20/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/21"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 1,
+                        "sales": [],
+                        "turn": {
+                            "bought": true,
+                            "acted": true
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-30",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.477Z",
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -245507993
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/21/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/22"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-31",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "BuyLand",
+            "hexId": "G10",
+            "createdAt": "2026-12-11T23:56:18.478Z",
+            "metadata": {
+                "price": 60,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1723877960
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 190
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/G10"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/0",
+                    "value": {
+                        "id": "elam",
+                        "active": false,
+                        "treasury": 0,
+                        "crews": []
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-32",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.478Z",
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -120578629
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/22/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/23"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 1,
+                        "sales": [],
+                        "turn": {
+                            "bought": true,
+                            "acted": true
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-33",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.478Z",
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -349208897
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/23/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/24"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-34",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "BuyLand",
+            "hexId": "F9",
+            "createdAt": "2026-12-11T23:56:18.479Z",
+            "metadata": {
+                "price": 60,
+                "toKingdom": true,
+                "monarchs": [
+                    {
+                        "kingdomId": "elam",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 413158005
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 208
+                },
+                {
+                    "op": "remove",
+                    "path": "/land/F9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/kingdoms/0/treasury",
+                    "value": 60
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn",
+                    "value": {
+                        "bought": false,
+                        "acted": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-35",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.479Z",
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -998054191
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/24/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/25"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 1,
+                        "sales": [],
+                        "turn": {
+                            "bought": true,
+                            "acted": true
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-36",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.480Z",
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1347195745
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/25/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/26"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-37",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.480Z",
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1493656089
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/26/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/27"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-38",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "SellLand",
+            "hexIds": ["E6"],
+            "createdAt": "2026-12-11T23:56:18.481Z",
+            "metadata": {
+                "sales": [
+                    {
+                        "hexId": "E6",
+                        "price": 71
+                    }
+                ],
+                "price": {
+                    "from": 71,
+                    "to": 67
+                },
+                "monarchs": [
+                    {
+                        "kingdomId": "elam",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "sumer",
+                        "monarchId": "gudea"
+                    },
+                    {
+                        "kingdomId": "akkad",
+                        "monarchId": "enheduanna"
+                    },
+                    {
+                        "kingdomId": "babylon",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "persia",
+                        "monarchId": "ishbi"
+                    },
+                    {
+                        "kingdomId": "urartu",
+                        "monarchId": "ishbi"
+                    }
+                ]
+            },
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1310930761
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 150
+                },
+                {
+                    "op": "replace",
+                    "path": "/land/E6/flipped",
+                    "value": false
+                },
+                {
+                    "op": "replace",
+                    "path": "/prices/savannah",
+                    "value": 71
+                },
+                {
+                    "op": "remove",
+                    "path": "/settlement/sales/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn/acted",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "bot-39",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "EndSettlementTurn",
+            "createdAt": "2026-12-11T23:56:18.482Z",
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1622398079
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/27/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/28"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/turn/acted",
+                    "value": true
+                }
+            ]
+        },
+        {
+            "id": "bot-40",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.482Z",
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 55616331
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/28/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/29"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-41",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.483Z",
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -405484951
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/29/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/30"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-42",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.483Z",
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 972479449
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/30/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/31"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 2
+                }
+            ]
+        },
+        {
+            "id": "bot-43",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "PassSettlement",
+            "createdAt": "2026-12-11T23:56:18.483Z",
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 112
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 23730438
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/31/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/settlement/passesInRow",
+                    "value": 3
+                }
+            ]
+        },
+        {
+            "id": "2TiGAiIvQbwUvCkxANmcd",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "EndSettlement",
+            "createdAt": "2026-12-11T23:56:18.483Z",
+            "metadata": {
+                "refund": {
+                    "playerId": "ninsun",
+                    "amount": 1
+                },
+                "activated": []
+            },
+            "index": 44,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 147
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 44
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1504425436
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 159
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Settlement"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/0/end"
+                },
+                {
+                    "op": "add",
+                    "path": "/primogeniture/bid",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/settlement",
+                    "value": {
+                        "passesInRow": 4,
+                        "sales": [
+                            {
+                                "playerId": "enheduanna",
+                                "types": ["savannah"],
+                                "kingdoms": ["akkad"]
+                            }
+                        ],
+                        "turn": {
+                            "bought": false,
+                            "acted": false
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "id": "wFN0HgvMy43YGK6bacMbT",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "PayTribute",
+            "createdAt": "2026-12-11T23:56:18.484Z",
+            "metadata": {
+                "order": [],
+                "tributes": [
+                    {
+                        "nationId": "ashur",
+                        "amount": 10,
+                        "playerId": "ninsun"
+                    },
+                    {
+                        "nationId": "barahshum",
+                        "amount": 20,
+                        "playerId": "ishbi"
+                    },
+                    {
+                        "nationId": "calah",
+                        "amount": 25,
+                        "playerId": "enheduanna"
+                    },
+                    {
+                        "nationId": "der",
+                        "amount": 30,
+                        "playerId": "ninsun"
+                    },
+                    {
+                        "nationId": "eridu",
+                        "amount": 35,
+                        "playerId": "ninsun"
+                    },
+                    {
+                        "nationId": "firstAkkadians",
+                        "amount": 35,
+                        "playerId": "enheduanna"
+                    }
+                ]
+            },
+            "index": 45,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 45
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 437857058
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 160
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/money",
+                    "value": 130
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 221
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "PayingTribute"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/development"
+                }
+            ]
+        },
+        {
+            "id": "bot-46",
+            "gameId": "scenario-settlement-second-round",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "DigCanal",
+            "path": ["C9", "D10"],
+            "createdAt": "2026-12-11T23:56:18.486Z",
+            "metadata": {
+                "canals": ["C9-D10"],
+                "junctions": 1
+            },
+            "index": 46,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 182
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 46
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2040227113
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "EriduDigging"
+                },
+                {
+                    "op": "remove",
+                    "path": "/canals/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/development/eriduDone",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "pfkzxSPnInCmLcy625Dfj",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "FlowWater",
+            "createdAt": "2026-12-11T23:56:18.486Z",
+            "metadata": {
+                "started": true,
+                "steps": [],
+                "stop": "done",
+                "outflow": 18
+            },
+            "index": 47,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 217
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 47
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1469797796
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "FlowingWater"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/rain"
+                }
+            ]
+        },
+        {
+            "id": "WLrSPQil8tjeAeWL075yK",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "CollectHarvests",
+            "createdAt": "2026-12-11T23:56:18.486Z",
+            "metadata": {
+                "owners": [],
+                "harvests": [],
+                "distributed": []
+            },
+            "index": 48,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 252
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 48
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2006882310
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "CollectingHarvests"
+                },
+                {
+                    "op": "remove",
+                    "path": "/harvests"
+                }
+            ]
+        },
+        {
+            "id": "W8nkFviujYeOdOTs8Lo3y",
+            "gameId": "scenario-settlement-second-round",
+            "source": "system",
+            "type": "RaisePrices",
+            "createdAt": "2026-12-11T23:56:18.487Z",
+            "metadata": {
+                "rises": [
+                    {
+                        "type": "hills",
+                        "regions": 0,
+                        "from": 100,
+                        "to": 100
+                    },
+                    {
+                        "type": "forest",
+                        "regions": 0,
+                        "from": 82,
+                        "to": 82
+                    },
+                    {
+                        "type": "savannah",
+                        "regions": 0,
+                        "from": 67,
+                        "to": 67
+                    },
+                    {
+                        "type": "desert",
+                        "regions": 0,
+                        "from": 60,
+                        "to": 60
+                    }
+                ],
+                "endReasons": []
+            },
+            "index": 49,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 49
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1240499465
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "ChoosingHarvestUse"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/32"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["ishbi", "enheduanna", "gudea", "ninsun"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/settlement"
+                },
+                {
+                    "op": "add",
+                    "path": "/development",
+                    "value": {
+                        "order": [],
+                        "finished": [],
+                        "eriduDone": true,
+                        "barahshumAsked": false,
+                        "building": false
+                    }
+                },
+                {
+                    "op": "add",
+                    "path": "/rain",
+                    "value": {
+                        "stage": "mouth",
+                        "water": 0,
+                        "atJunctionFour": 0,
+                        "atJunctionFive": 0,
+                        "frames": [],
+                        "irrigated": [],
+                        "reached": "I4",
+                        "outflow": 18
+                    }
+                },
+                {
+                    "op": "add",
+                    "path": "/harvests",
+                    "value": []
+                }
+            ]
         }
-       ]
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "tXcGAM4hhN24pqazHkA9Y",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "GrantPrimogeniture",
-   "createdAt": "2026-12-11T15:37:28.008Z",
-   "metadata": {
-    "playerId": "ishbi"
-   },
-   "index": 13,
-   "undoPatch": [
-    {
-     "op": "remove",
-     "path": "/activePlayerIds/0"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 13
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 979004234
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "DividingNations"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/10"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnOrder",
-     "value": [
-      "gudea",
-      "ninsun",
-      "ishbi",
-      "enheduanna"
-     ]
-    },
-    {
-     "op": "remove",
-     "path": "/rounds/series/0"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/0"
-    },
-    {
-     "op": "replace",
-     "path": "/primogeniture/holderId",
-     "value": "gudea"
-    },
-    {
-     "op": "remove",
-     "path": "/settlement"
-    },
-    {
-     "op": "add",
-     "path": "/division",
-     "value": {
-      "ashurPrice": 20,
-      "passesInRow": 0
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-14",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "BuyLand",
-   "hexId": "A10",
-   "createdAt": "2026-12-11T15:37:28.010Z",
-   "metadata": {
-    "price": 60,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
     ]
-   },
-   "index": 14,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 14
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1030056780
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 410
-    },
-    {
-     "op": "remove",
-     "path": "/land/A10"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/4",
-     "value": {
-      "id": "persia",
-      "active": false,
-      "treasury": 0,
-      "crews": []
-     }
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-15",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.011Z",
-   "index": 15,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 15
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 135973342
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/10/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/11"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 2
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": true,
-      "acted": true
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-16",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.012Z",
-   "index": 16,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 16
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1576342426
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/11/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/12"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 2
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-17",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "BuyLand",
-   "hexId": "H3",
-   "createdAt": "2026-12-11T15:37:28.012Z",
-   "metadata": {
-    "price": 71,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 17,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 17
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2039448945
-    },
-    {
-     "op": "replace",
-     "path": "/players/0/money",
-     "value": 450
-    },
-    {
-     "op": "remove",
-     "path": "/land/H3"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/1",
-     "value": {
-      "id": "sumer",
-      "active": false,
-      "treasury": 0,
-      "crews": []
-     }
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-18",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.013Z",
-   "index": 18,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 18
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1736976354
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/12/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/13"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 3
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-19",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.013Z",
-   "index": 19,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 19
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 501793852
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/13/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/14"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 3
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-20",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "BuyLand",
-   "hexId": "I3",
-   "createdAt": "2026-12-11T15:37:28.014Z",
-   "metadata": {
-    "price": 71,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 20,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 20
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2026256797
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 350
-    },
-    {
-     "op": "remove",
-     "path": "/land/I3"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/1/treasury",
-     "value": 71
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-21",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.014Z",
-   "index": 21,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 21
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2021420989
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/14/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/15"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 3
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-22",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.014Z",
-   "index": 22,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 22
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1499023659
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/15/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/16"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 3
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-23",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "BuyLand",
-   "hexId": "H7",
-   "createdAt": "2026-12-11T15:37:28.015Z",
-   "metadata": {
-    "price": 71,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 23,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 23
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1643633313
-    },
-    {
-     "op": "replace",
-     "path": "/players/0/money",
-     "value": 379
-    },
-    {
-     "op": "remove",
-     "path": "/land/H7"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/1/treasury",
-     "value": 142
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-24",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.015Z",
-   "index": 24,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 24
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 510157888
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/16/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/17"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 4
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-25",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.016Z",
-   "index": 25,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 25
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 352703892
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/17/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/18"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 4
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-26",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "BuyLand",
-   "hexId": "D6",
-   "createdAt": "2026-12-11T15:37:28.016Z",
-   "metadata": {
-    "price": 82,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 26,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 26
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1048449749
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 279
-    },
-    {
-     "op": "remove",
-     "path": "/land/D6"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/2/treasury",
-     "value": 230
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-27",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.017Z",
-   "index": 27,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 27
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2140253248
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/18/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/19"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 4
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-28",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.017Z",
-   "index": 28,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 28
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -790119870
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/19/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/20"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 4
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-29",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "BuyLand",
-   "hexId": "H1",
-   "createdAt": "2026-12-11T15:37:28.017Z",
-   "metadata": {
-    "price": 60,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 29,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 29
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 370085585
-    },
-    {
-     "op": "replace",
-     "path": "/players/0/money",
-     "value": 308
-    },
-    {
-     "op": "remove",
-     "path": "/land/H1"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/3",
-     "value": {
-      "id": "babylon",
-      "active": false,
-      "treasury": 0,
-      "crews": []
-     }
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-30",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.018Z",
-   "index": 30,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 30
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -245507993
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/20/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/21"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 5
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-31",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.018Z",
-   "index": 31,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 31
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1723877960
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/21/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/22"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 5
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-32",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "BuyLand",
-   "hexId": "G10",
-   "createdAt": "2026-12-11T15:37:28.019Z",
-   "metadata": {
-    "price": 60,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 32,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 32
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -120578629
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 197
-    },
-    {
-     "op": "remove",
-     "path": "/land/G10"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/0",
-     "value": {
-      "id": "elam",
-      "active": false,
-      "treasury": 0,
-      "crews": []
-     }
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-33",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.019Z",
-   "index": 33,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 33
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -349208897
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/22/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/23"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 5
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-34",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.020Z",
-   "index": 34,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 34
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 413158005
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/23/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/24"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 5
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-35",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "BuyLand",
-   "hexId": "F6",
-   "createdAt": "2026-12-11T15:37:28.020Z",
-   "metadata": {
-    "price": 71,
-    "toKingdom": true,
-    "monarchs": [
-     {
-      "kingdomId": "elam",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "sumer",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "akkad",
-      "monarchId": "enheduanna"
-     },
-     {
-      "kingdomId": "babylon",
-      "monarchId": "gudea"
-     },
-     {
-      "kingdomId": "persia",
-      "monarchId": "ishbi"
-     },
-     {
-      "kingdomId": "urartu"
-     }
-    ]
-   },
-   "index": 35,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 35
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -998054191
-    },
-    {
-     "op": "replace",
-     "path": "/players/0/money",
-     "value": 248
-    },
-    {
-     "op": "remove",
-     "path": "/land/F6"
-    },
-    {
-     "op": "replace",
-     "path": "/kingdoms/1/treasury",
-     "value": 213
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/turn",
-     "value": {
-      "bought": false,
-      "acted": false
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-36",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "EndSettlementTurn",
-   "createdAt": "2026-12-11T15:37:28.020Z",
-   "index": 36,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 36
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1347195745
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/24/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/25"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 6
-    },
-    {
-     "op": "replace",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 1,
-      "sales": [],
-      "turn": {
-       "bought": true,
-       "acted": true
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "bot-37",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.021Z",
-   "index": 37,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 37
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1493656089
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/25/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/26"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ninsun",
-     "value": 6
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 0
-    }
-   ]
-  },
-  {
-   "id": "bot-38",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ishbi",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.022Z",
-   "index": 38,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "ishbi"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 38
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1310930761
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/26/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/27"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/ishbi",
-     "value": 6
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 1
-    }
-   ]
-  },
-  {
-   "id": "bot-39",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "enheduanna",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.023Z",
-   "index": 39,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/activePlayerIds/0",
-     "value": "enheduanna"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 39
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 1622398079
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/27/end"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/28"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/enheduanna",
-     "value": 6
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 2
-    }
-   ]
-  },
-  {
-   "id": "bot-40",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "gudea",
-   "type": "PassSettlement",
-   "createdAt": "2026-12-11T15:37:28.023Z",
-   "index": 40,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 112
-    },
-    {
-     "op": "add",
-     "path": "/activePlayerIds/0",
-     "value": "gudea"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 40
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 55616331
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/28/end"
-    },
-    {
-     "op": "replace",
-     "path": "/turnManager/turnCounts/gudea",
-     "value": 7
-    },
-    {
-     "op": "replace",
-     "path": "/settlement/passesInRow",
-     "value": 3
-    }
-   ]
-  },
-  {
-   "id": "2TiGAiIvQbwUvCkxANmcd",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "EndSettlement",
-   "createdAt": "2026-12-11T15:37:28.023Z",
-   "metadata": {
-    "activated": []
-   },
-   "index": 41,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 147
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 41
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -405484951
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "Settlement"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/0/end"
-    },
-    {
-     "op": "add",
-     "path": "/settlement",
-     "value": {
-      "passesInRow": 4,
-      "sales": [],
-      "turn": {
-       "bought": false,
-       "acted": false
-      }
-     }
-    }
-   ]
-  },
-  {
-   "id": "wFN0HgvMy43YGK6bacMbT",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "PayTribute",
-   "createdAt": "2026-12-11T15:37:28.024Z",
-   "metadata": {
-    "order": [],
-    "tributes": [
-     {
-      "nationId": "ashur",
-      "amount": 10,
-      "playerId": "ninsun"
-     },
-     {
-      "nationId": "barahshum",
-      "amount": 20,
-      "playerId": "ishbi"
-     },
-     {
-      "nationId": "calah",
-      "amount": 25,
-      "playerId": "enheduanna"
-     },
-     {
-      "nationId": "der",
-      "amount": 30,
-      "playerId": "ninsun"
-     },
-     {
-      "nationId": "eridu",
-      "amount": 35,
-      "playerId": "ninsun"
-     },
-     {
-      "nationId": "firstAkkadians",
-      "amount": 35,
-      "playerId": "enheduanna"
-     }
-    ]
-   },
-   "index": 42,
-   "undoPatch": [
-    {
-     "op": "remove",
-     "path": "/activePlayerIds/0"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 42
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1536795640
-    },
-    {
-     "op": "replace",
-     "path": "/players/1/money",
-     "value": 160
-    },
-    {
-     "op": "replace",
-     "path": "/players/2/money",
-     "value": 137
-    },
-    {
-     "op": "replace",
-     "path": "/players/3/money",
-     "value": 150
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "PayingTribute"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/1"
-    },
-    {
-     "op": "remove",
-     "path": "/development"
-    }
-   ]
-  },
-  {
-   "id": "bot-43",
-   "gameId": "scenario-settlement-second-round",
-   "source": "user",
-   "playerId": "ninsun",
-   "type": "DigCanal",
-   "path": [
-    "G6",
-    "H6"
-   ],
-   "createdAt": "2026-12-11T15:37:28.026Z",
-   "metadata": {
-    "canals": [
-     "G6-H6"
-    ],
-    "junctions": 1
-   },
-   "index": 43,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 182
-    },
-    {
-     "op": "add",
-     "path": "/activePlayerIds/0",
-     "value": "ninsun"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 43
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -941353606
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "EriduDigging"
-    },
-    {
-     "op": "remove",
-     "path": "/canals/0"
-    },
-    {
-     "op": "replace",
-     "path": "/development/eriduDone",
-     "value": false
-    }
-   ]
-  },
-  {
-   "id": "pfkzxSPnInCmLcy625Dfj",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "FlowWater",
-   "createdAt": "2026-12-11T15:37:28.026Z",
-   "metadata": {
-    "started": true,
-    "steps": [],
-    "stop": "done",
-    "outflow": 18
-   },
-   "index": 44,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 217
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 44
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1624917600
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "FlowingWater"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/1/end"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/2"
-    },
-    {
-     "op": "remove",
-     "path": "/rain"
-    }
-   ]
-  },
-  {
-   "id": "WLrSPQil8tjeAeWL075yK",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "CollectHarvests",
-   "createdAt": "2026-12-11T15:37:28.026Z",
-   "metadata": {
-    "owners": [],
-    "harvests": [],
-    "distributed": []
-   },
-   "index": 45,
-   "undoPatch": [
-    {
-     "op": "replace",
-     "path": "/prng/invocations",
-     "value": 252
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 45
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": -1088391553
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "CollectingHarvests"
-    },
-    {
-     "op": "remove",
-     "path": "/harvests"
-    }
-   ]
-  },
-  {
-   "id": "W8nkFviujYeOdOTs8Lo3y",
-   "gameId": "scenario-settlement-second-round",
-   "source": "system",
-   "type": "RaisePrices",
-   "createdAt": "2026-12-11T15:37:28.027Z",
-   "metadata": {
-    "rises": [
-     {
-      "type": "hills",
-      "regions": 0,
-      "from": 14,
-      "to": 14
-     },
-     {
-      "type": "forest",
-      "regions": 0,
-      "from": 12,
-      "to": 12
-     },
-     {
-      "type": "savannah",
-      "regions": 0,
-      "from": 10,
-      "to": 10
-     },
-     {
-      "type": "desert",
-      "regions": 0,
-      "from": 8,
-      "to": 8
-     }
-    ],
-    "endReasons": []
-   },
-   "index": 46,
-   "undoPatch": [
-    {
-     "op": "remove",
-     "path": "/activePlayerIds/0"
-    },
-    {
-     "op": "replace",
-     "path": "/actionCount",
-     "value": 46
-    },
-    {
-     "op": "replace",
-     "path": "/actionChecksum",
-     "value": 2125570037
-    },
-    {
-     "op": "replace",
-     "path": "/machineState",
-     "value": "ChoosingHarvestUse"
-    },
-    {
-     "op": "remove",
-     "path": "/turnManager/series/29"
-    },
-    {
-     "op": "remove",
-     "path": "/rounds/series/0/end"
-    },
-    {
-     "op": "remove",
-     "path": "/rounds/series/1"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/2/end"
-    },
-    {
-     "op": "remove",
-     "path": "/phases/series/3"
-    },
-    {
-     "op": "remove",
-     "path": "/settlement"
-    },
-    {
-     "op": "add",
-     "path": "/development",
-     "value": {
-      "order": [],
-      "finished": 0,
-      "eriduDone": true,
-      "barahshumAsked": false,
-      "building": false
-     }
-    },
-    {
-     "op": "add",
-     "path": "/rain",
-     "value": {
-      "stage": "mouth",
-      "position": 2,
-      "water": 0,
-      "atJunctionFour": 0,
-      "atJunctionFive": 0,
-      "frames": [],
-      "irrigated": [],
-      "outflow": 18
-     }
-    },
-    {
-     "op": "add",
-     "path": "/harvests",
-     "value": []
-    }
-   ]
-  }
- ]
 }

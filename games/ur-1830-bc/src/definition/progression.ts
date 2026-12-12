@@ -10,7 +10,7 @@ export class UrProgression implements GameProgression<UrGameState> {
     progress(state: UrGameState): GameProgress {
         const round = state.rounds.series.length
         if (round === 0) return { fraction: 0, label: 'Dividing the nations' }
-        const left = state.cardsLeft.reduce((total, cards) => total + cards, 0)
+        const left = Object.values(state.cardsLeft).reduce((total, cards) => total + cards, 0)
         const sold = TOTAL_CARDS - left
         const era = ERA_DEFINITIONS[state.era].name
         return {

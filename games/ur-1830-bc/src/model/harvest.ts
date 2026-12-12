@@ -3,7 +3,7 @@ import { ERA_DEFINITIONS, OWNER_YIELD, waterworkFigure } from '../components/era
 import { KingdomId } from '../components/kingdoms.js'
 import { LAND_TYPES, REGIONS, hex, landType, type HexId, type LandType } from '../components/map.js'
 import type { Harvest, HydratedUrGameState, Waterwork } from './gameState.js'
-import { boxAfterRise, landOf, playerOwnedInKingdom } from './land.js'
+import { landOf, playerOwnedInKingdom, priceAfterRise } from './land.js'
 import { rainOf } from './water.js'
 
 const CITY_FACTOR = 2
@@ -110,7 +110,7 @@ export function forcedToDistribute(state: HydratedUrGameState, kingdomId: Kingdo
 export type PriceRise = { type: LandType; regions: number; from: number; to: number }
 
 // Effect of irrigation on land prices: each type rises one box for every region of that type
-// with an irrigated area.
+// with an irrigated area. Prices are the printed figures, from and to.
 export function raisePrices(state: HydratedUrGameState): PriceRise[] {
     const irrigated = new Set(rainOf(state).irrigated.map((entry) => entry.hexId))
     return LAND_TYPES.map((type) => {
@@ -118,7 +118,7 @@ export function raisePrices(state: HydratedUrGameState): PriceRise[] {
             (region) => landType(region[0]) === type && region.some((hexId) => irrigated.has(hexId))
         ).length
         const from = state.prices[type]
-        const to = boxAfterRise(from, regions)
+        const to = priceAfterRise(from, regions)
         state.prices[type] = to
         return { type, regions, from, to }
     })

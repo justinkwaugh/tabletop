@@ -7,6 +7,7 @@ import {
     Era,
     TOKENS_PER_STATE,
     WaterworkKind,
+    isLimitedEra,
     cardPrice,
     tokenFigure,
     type Figure
@@ -17,10 +18,7 @@ import { NationStatus, type Crew, type HydratedUrGameState } from './gameState.j
 
 // Waterworks and digging crews: the most primitive cards must be bought first.
 export function availableEra(state: Pick<HydratedUrGameState, 'cardsLeft'>): Era {
-    const era = ERAS.find((candidate) => {
-        const cards = ERA_DEFINITIONS[candidate].cards
-        return cards === undefined || state.cardsLeft[candidate - 1] > 0
-    })
+    const era = ERAS.find((candidate) => !isLimitedEra(candidate) || state.cardsLeft[candidate] > 0)
     assertExists(era, 'The Millennium stack never runs out')
     return era
 }
@@ -57,9 +55,7 @@ export type EraDawn = {
 // Takes the next card from the stack; the first card of a set starts a new era.
 export function drawCard(state: HydratedUrGameState): { era: Era; dawn?: EraDawn } {
     const era = availableEra(state)
-    if (ERA_DEFINITIONS[era].cards !== undefined) {
-        state.cardsLeft[era - 1] -= 1
-    }
+    if (isLimitedEra(era)) state.cardsLeft[era] -= 1
     if (era <= state.era) return { era }
     state.era = era
     return { era, dawn: dawnOfEra(state, era) }

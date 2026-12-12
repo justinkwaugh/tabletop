@@ -45,9 +45,13 @@ export class Table {
     state: UrGameState
     processed: GameAction[] = []
 
-    constructor(count: number, seed = 11) {
+    // `order` seats the players as a tournament assigns them, first seat first.
+    constructor(count: number, seed = 11, order?: string[]) {
         this.game = createGame(count, seed)
-        this.state = engine.startGame(this.game, { masterSeed }).initialState
+        this.state = engine.startGame(this.game, {
+            masterSeed,
+            ...(order ? { startingPositions: { playerIds: order } } : {})
+        }).initialState
     }
 
     get hydrated(): HydratedUrGameState {

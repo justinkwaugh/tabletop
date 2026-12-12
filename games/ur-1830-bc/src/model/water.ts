@@ -33,7 +33,6 @@ export const STAGE_COURSES: Record<RainStage, HexId[]> = {
 export function startRain(state: HydratedUrGameState): Rain {
     return {
         stage: RainStage.RiverOne,
-        position: 0,
         water: ERA_DEFINITIONS[state.era].waterPerRiver,
         atJunctionFour: 0,
         atJunctionFive: 0,
@@ -269,11 +268,12 @@ export function applyAllocation(
         waterwork.kind === WaterworkKind.Pump ? [...frame.visited, frame.hexId] : frame.visited
     for (const entry of allocation.forward.toReversed()) {
         rain.frames.push({
+            id: `${frame.id}>${entry.hexId}`,
             hexId: entry.hexId,
             amount: entry.amount,
             visited,
             decided: false,
-            parent: frameIndex
+            parentId: frame.id
         })
     }
 }
@@ -323,12 +323,12 @@ export function flowWater(state: HydratedUrGameState): { stop: FlowStop; steps: 
 // own excess joins the main flow.
 function returnWater(state: HydratedUrGameState, frame: WaterFrame, steps: FlowStep[]) {
     const rain = rainOf(state)
-    if (frame.parent === undefined) {
+    if (frame.parentId === undefined) {
         rain.water += frame.amount
         steps.push({ kind: 'returned', hexId: frame.hexId, amount: frame.amount })
         return
     }
-    const parent = rain.frames[frame.parent]
+    const parent = rain.frames.find((candidate) => candidate.id === frame.parentId)
     assertExists(parent, 'Returned water goes back to the waterwork that sent it')
     parent.amount += frame.amount
     parent.decided = false
@@ -354,15 +354,16 @@ function advanceRiver(state: HydratedUrGameState, steps: FlowStep[]): boolean {
     const rain = rainOf(state)
     if (rain.outflow !== undefined) return false
     const course = STAGE_COURSES[rain.stage]
-    if (rain.position < course.length) {
-        const hexId = course[rain.position]
-        rain.position += 1
+    const position = stagePosition(rain)
+    if (position < course.length) {
+        const hexId = course[position]
+        rain.reached = hexId
         const reservoir = state.waterworkAt(hexId)
         if (reservoir?.kind === WaterworkKind.Reservoir && rain.water > 0) {
             const capacity = waterworkFigure(reservoir.era, reservoir.kind)
             const amount = capacity === 'M' ? rain.water : Math.min(capacity, rain.water)
             rain.water -= amount
-            rain.frames.push({ hexId, amount, visited: [], decided: false })
+            rain.frames.push({ id: hexId, hexId, amount, visited: [], decided: false })
             steps.push({ kind: 'reservoir', hexId, amount })
         }
         return true
@@ -402,7 +403,15 @@ function endStage(state: HydratedUrGameState) {
     const next = STAGE_ORDER[STAGE_ORDER.indexOf(rain.stage) + 1]
     assert(next !== undefined, 'The mouth is the last stage')
     rain.stage = next
-    rain.position = 0
+    delete rain.reached
+}
+
+// How far along its stage's course the water is: the next river area it reaches.
+export function stagePosition(rain: Pick<Rain, 'stage' | 'reached'>): number {
+    if (rain.reached === undefined) return 0
+    const reached = STAGE_COURSES[rain.stage].indexOf(rain.reached)
+    assert(reached >= 0, 'The water has reached an area on its course')
+    return reached + 1
 }
 
 export function pendingFrame(state: HydratedUrGameState): { frame: WaterFrame; index: number } {

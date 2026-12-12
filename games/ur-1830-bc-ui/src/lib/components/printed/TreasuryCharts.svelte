@@ -15,8 +15,8 @@
     import { onDestroy } from 'svelte'
 
     // The six states, one card each: a header in the state's colour with its shape, name and
-    // number; its treasury; its settled land, or once it has risen its digging crews; and its
-    // monarch.
+    // number; its treasury; its settled land, or once it has risen its digging crews; and who
+    // holds land in it, the monarch first.
     let {
         gameState,
         colorOf,
@@ -39,6 +39,26 @@
 
     function settled(kingdomId: KingdomId) {
         return landOf(kingdomId).filter((hexId) => gameState.land[hexId] !== undefined).length
+    }
+
+    // Who holds land in the state and how much: the monarch first, then the most land, then seat.
+    function holdings(kingdomId: KingdomId, monarchId: string | undefined) {
+        const counts = new Map<string, number>()
+        for (const hexId of landOf(kingdomId)) {
+            const marker = gameState.land[hexId]
+            if (marker && !marker.flipped)
+                counts.set(marker.playerId, (counts.get(marker.playerId) ?? 0) + 1)
+        }
+        const seat = (playerId: string) =>
+            gameState.players.findIndex((player) => player.playerId === playerId)
+        return [...counts]
+            .map(([playerId, count]) => ({ playerId, count, monarch: playerId === monarchId }))
+            .toSorted(
+                (a, b) =>
+                    Number(b.monarch) - Number(a.monarch) ||
+                    b.count - a.count ||
+                    seat(a.playerId) - seat(b.playerId)
+            )
     }
 
     onDestroy(() => onSpotlight?.(undefined))
@@ -134,21 +154,35 @@
                             </svg>
                         {/if}
                     </div>
-                    <div class="row monarch">
-                        {#if kingdom.monarchId}
-                            <svg viewBox="-12 -12 24 24" class="marker" aria-hidden="true">
-                                <OwnershipMarker
-                                    x={0}
-                                    y={0}
-                                    size={22}
-                                    color={colorOf(kingdom.monarchId)}
-                                />
-                            </svg>
-                            <span class="who">{nameOf(kingdom.monarchId)}</span>
+                    <ul class="holders" aria-label="Land held">
+                        {#each holdings(kingdomId, kingdom.monarchId) as holder (holder.playerId)}
+                            <li
+                                class:monarch={holder.monarch}
+                                title="{nameOf(holder.playerId)}{holder.monarch
+                                    ? ', monarch,'
+                                    : ''} holds {holder.count} {holder.count === 1
+                                    ? 'land'
+                                    : 'lands'} here"
+                            >
+                                <svg viewBox="-12 -12 24 24" class="marker" aria-hidden="true">
+                                    <OwnershipMarker
+                                        x={0}
+                                        y={0}
+                                        size={22}
+                                        color={colorOf(holder.playerId)}
+                                    />
+                                </svg>
+                                <span class="who"
+                                    >{#if holder.monarch}<span class="crown">♛</span>{/if}{nameOf(
+                                        holder.playerId
+                                    )}</span
+                                >
+                                <b class="count">{holder.count}</b>
+                            </li>
                         {:else}
-                            <span class="muted">no monarch</span>
-                        {/if}
-                    </div>
+                            <li class="muted">no settlers</li>
+                        {/each}
+                    </ul>
                 </div>
             </div>
         {/if}
@@ -270,10 +304,41 @@
         width: 9px;
         height: 13px;
     }
+    .holders {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .holders li {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 18px;
+    }
     .marker {
         flex: none;
-        width: 22px;
-        height: 22px;
+        width: 16px;
+        height: 16px;
+    }
+    .holders .who {
+        flex: 1;
+        font-size: 12px;
+        font-weight: 600;
+    }
+    .holders .monarch .who {
+        font-weight: 800;
+    }
+    .crown {
+        margin-right: 3px;
+    }
+    .count {
+        font-family: 'Ur Garamond', serif;
+        font-size: 15px;
+        font-weight: 700;
+        font-variant-numeric: lining-nums tabular-nums;
     }
     .who {
         min-width: 0;

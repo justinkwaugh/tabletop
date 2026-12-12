@@ -305,6 +305,7 @@
 
         {#if spotlightLand}
             <path
+                class="spotlight-wash"
                 d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
                 fill="rgba(20, 12, 8, 0.5)"
                 fill-rule="evenodd"

@@ -8,6 +8,10 @@ export enum Era {
 
 export const ERAS: Era[] = [Era.One, Era.Two, Era.Three, Era.Four, Era.Millennium]
 
+// The eras whose stacks of cards can run out.
+export type LimitedEra = Era.One | Era.Two | Era.Three | Era.Four
+export const isLimitedEra = (era: Era): era is LimitedEra => era !== Era.Millennium
+
 export enum WaterworkKind {
     Reservoir = 'reservoir',
     Pump = 'pump'

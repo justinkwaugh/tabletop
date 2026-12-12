@@ -10,6 +10,7 @@ import {
     isDistributeWater,
     isFlowWater,
     isRiver,
+    stagePosition,
     waterworkFigure,
     type HexId,
     type UrGameState
@@ -116,7 +117,7 @@ export function dropsOf(state: UrGameState): Drop[] {
         // The water a reservoir holds is still the river's, until it is sent on.
         const reservoir = rain.frames[0]
         const amount = rain.water + (reservoir?.amount ?? 0)
-        const stretch = stretchAt(rain.stage, rain.position) - (reservoir ? BESIDE : 0)
+        const stretch = stretchAt(rain.stage, stagePosition(rain)) - (reservoir ? BESIDE : 0)
         if (amount > 0) drops.push({ key: STAGE_KEY[rain.stage], stretch, amount })
     }
     return drops
@@ -126,7 +127,7 @@ export function dropsOf(state: UrGameState): Drop[] {
 export function heldAt(state: UrGameState): Map<HexId, number> {
     const held = new Map<HexId, number>()
     for (const frame of state.rain?.frames ?? []) {
-        if (frame.parent === undefined || frame.amount === 0) continue
+        if (frame.parentId === undefined || frame.amount === 0) continue
         held.set(frame.hexId, (held.get(frame.hexId) ?? 0) + frame.amount)
     }
     return held

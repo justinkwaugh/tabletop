@@ -11,8 +11,9 @@ import {
     type CanalId,
     type HexId
 } from '../components/map.js'
-import type { Waterwork } from './gameState.js'
-import { wetCanals } from './water.js'
+import { Table } from '../testing/table.js'
+import { RainStage, type HydratedUrGameState, type Waterwork } from './gameState.js'
+import { allocationProblem, applyAllocation, flowWater, pendingFrame, wetCanals } from './water.js'
 
 // A river area and a run of land areas leading away from it, clear of other rivers and of the
 // board's own canals.
@@ -78,5 +79,68 @@ describe('canals water can reach', () => {
         expect(wetOf([reservoir, pump, waterwork(b, WaterworkKind.Pump, Era.Millennium)])).toEqual(
             run
         )
+    })
+})
+
+// A rainy season in which a reservoir on the river holds three water, with a pump on the first
+// land of the run; the players own the pump's land and the next.
+function rainAtReservoir(): HydratedUrGameState {
+    const state = new Table(3).hydrated
+    const [owner] = state.seatOrder
+    state.canals = [...run]
+    state.waterworks = [
+        waterwork(river, WaterworkKind.Reservoir, Era.Three),
+        waterwork(a, WaterworkKind.Pump, Era.One)
+    ]
+    state.land = {
+        [a]: { playerId: owner, flipped: false },
+        [b]: { playerId: owner, flipped: false }
+    }
+    state.rain = {
+        stage: RainStage.RiverOne,
+        reached: river,
+        water: 0,
+        atJunctionFour: 0,
+        atJunctionFive: 0,
+        frames: [{ id: river, hexId: river, amount: 3, visited: [], decided: false }],
+        irrigated: []
+    }
+    return state
+}
+
+describe('dividing the water (docs/rulings.md)', () => {
+    it('uses all of a reservoir’s water at once (t3210605)', () => {
+        const state = rainAtReservoir()
+        const { frame } = pendingFrame(state)
+        expect(
+            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 2 }] })
+        ).toBe('All the water that can be used must be used')
+        expect(
+            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 3 }] })
+        ).toBeUndefined()
+    })
+
+    it('sends pumps their water in the order they are listed (open question 1)', () => {
+        const state = rainAtReservoir()
+        state.waterworks.push(waterwork(c, WaterworkKind.Pump, Era.One))
+        applyAllocation(state, 0, {
+            irrigate: [],
+            forward: [
+                { hexId: c, amount: 1 },
+                { hexId: a, amount: 2 }
+            ]
+        })
+        expect(pendingFrame(state).frame).toMatchObject({ hexId: c, amount: 1, parentId: river })
+    })
+
+    it('divides returned water again, and lets what it cannot place run downstream (2003 rules; 2e 6.1)', () => {
+        const state = rainAtReservoir()
+        const { steps } = flowWater(state)
+
+        expect(steps.filter((step) => step.kind === 'returned')).toEqual([
+            { kind: 'returned', hexId: a, amount: 1, toHexId: river },
+            { kind: 'returned', hexId: river, amount: 1 }
+        ])
+        expect(state.rain?.irrigated.map((entry) => entry.hexId)).toEqual([a, b])
     })
 })

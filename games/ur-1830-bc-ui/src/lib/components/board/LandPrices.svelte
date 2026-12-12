@@ -1,8 +1,8 @@
 <script lang="ts">
     import {
-        INTERVENTION_BOX,
+        INTERVENTION_PRICE,
         LAND_TYPES,
-        priceAt,
+        nextHigherPrice,
         type LandType,
         type UrGameState
     } from '@tabletop/ur-1830-bc'
@@ -20,18 +20,12 @@
         desert: 'Desert'
     }
 
-    // A city takes the next highest box among the land markers, or its own when none is higher.
-    function cityBox(boxes: Record<LandType, number>, type: LandType): number {
-        const higher = LAND_TYPES.map((other) => boxes[other]).filter((box) => box > boxes[type])
-        return higher.length > 0 ? Math.min(...higher) : boxes[type]
-    }
-
     const cells = $derived(
         LAND_TYPES.toReversed().map((type) => ({
             type,
-            land: priceAt(prices[type]),
-            city: priceAt(cityBox(prices, type)),
-            low: prices[type] <= INTERVENTION_BOX
+            land: prices[type],
+            city: nextHigherPrice(prices, type),
+            low: prices[type] <= INTERVENTION_PRICE
         }))
     )
 </script>

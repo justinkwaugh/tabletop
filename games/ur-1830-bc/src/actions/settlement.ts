@@ -107,7 +107,7 @@ export class HydratedBuyLand extends HydratableAction<typeof BuyLand> implements
 export type SellLandMetadata = Type.Static<typeof SellLandMetadata>
 export const SellLandMetadata = Type.Object({
     sales: Type.Array(Sale),
-    priceBox: Type.Object({ from: Type.Integer(), to: Type.Integer() }),
+    price: Type.Object({ from: Type.Integer(), to: Type.Integer() }),
     monarchs: BuyLandMetadata.properties.monarchs,
     endedTurn: Type.Optional(Type.Boolean())
 })
@@ -162,7 +162,7 @@ export class HydratedSellLand extends HydratableAction<typeof SellLand> implemen
         const sales = sellLand(state, this.playerId, this.hexIds)
         this.metadata = {
             sales,
-            priceBox: { from, to: state.prices[type] },
+            price: { from, to: state.prices[type] },
             monarchs: monarchs(state)
         }
         if (settling && endTurnIfSpent(state, this.playerId)) this.metadata.endedTurn = true

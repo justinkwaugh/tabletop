@@ -79,19 +79,59 @@ inside the map's frame clip, above the pieces and below the choice marks.
 
 ## Verification scenarios
 
-- Settlement second round: hover the Sumer card. Sumer's land shows in full colour,
-  the rest of the map is dimmed; move off the card and the map is whole again.
-- Same position: hover the Sumer card and press a lit choice outside Sumer; the choice is taken.
-- Same position: hover the Eridu card. Its three homeland areas on the bottom edge show in full
-  colour, the rest of the map is dimmed.
-- Same position: hover an area of First Akkadians land; the tooltip reads "Akkad · First Akkadians".
-- State turn mid-game: step back five actions. The line reads "Ninsun settled a forest in Urartu
-  for 82 SPL" and that forest is outlined; step back once more and both stay.
-- Risky sites: press Reservoir. Eleven areas stay lit, seven of them outlined red, and the panel
-  line says building there would make a Southern invasion possible, or certain.
-- Invasion within reach: build on the red site. The invasion warning appears as the panel's top
-  band and the sea forecast turns red with its range.
-- Raising money for a crew: the panel reads Crew cost 400, Treasury pays 110, You pay 290, To
-  raise 59. Gudea's land has red outlines; press one and it fills red, the figures add This sale
-  67 and You keep 8, and land of the same kind that would raise more than needed is no longer
-  marked. After the sale the panel offers only Hire a crew.
+Each scenario names its harness scenario, the input, what shows, what shows after cancelling or
+leaving, and how it is checked. Automated ones are in `tests/contract.spec.ts` (and
+`tests/table.spec.ts`, `tests/phone.spec.ts`); manual ones are checked in the harness.
+
+1. **Spotlight.** Settlement second round. Hover the Sumer card: Sumer's land shows in full
+   colour, the rest of the map is dimmed. Leave the card: the map is whole again. Automated.
+2. **Spotlight with a nation.** Same position: hover the Eridu card. Its three homeland areas on
+   the bottom edge show in full colour, the rest is dimmed; leaving the card clears it. Manual.
+3. **Spotlight and choices.** Same position, a state spotlit as a seal's nation card leaves it:
+   press a lit area outside the state. The purchase is made through the wash; closing the card
+   clears the wash. Automated.
+4. **Area and waterwork tooltips.** Same position: hover an area of First Akkadians land; the
+   tooltip reads "Akkad · First Akkadians". Hover a waterwork: its state, era and figure. With a
+   state spotlit the tooltips still show. Leaving the area hides it. Manual.
+5. **History trace.** State turn mid game: step back once. The line reads "Ninsun dug 1 canal in
+   Persia" and the canal's two areas are outlined; with a state spotlit the outline lies above
+   the wash. Step back through the passes and bids: no outline, nothing to press. Go to current:
+   the outline is gone and the choices return. Automated (outline, order, exit); the wording is
+   manual.
+6. **Operating state.** State turn mid game: the card of the state taking its turn, and only it,
+   has the gold outline. Ending the turn moves it to the next state. Automated (outline); the
+   move is manual.
+7. **Sea forecast.** Settlement second round: the pill shows under the river's mouth. Water to
+   distribute: no pill while the water flows. Game end: no pill. Automated.
+8. **Choice marks and invasion warning.** Invasion within reach: press Reservoir. Red-outlined
+   sites stay as bright as the safe ones. Press a red site: the invasion warning is the panel's top
+   band and the sea forecast turns red. Undo: the warning and the red go. Automated.
+9. **Choice marks, cancelled.** Risky sites: press Reservoir. Eleven areas stay lit, seven of them
+   outlined red, and the panel line says building there would make a Southern invasion possible,
+   or certain. Undo: the card is put back, no area is marked, no action was taken. Automated
+   (marks, Undo); the counts and wording are manual.
+10. **Crew ledger and sale marks.** Raising money for a crew: the panel reads Crew cost 400,
+    Treasury pays 110, You pay 290, To raise 59. Gudea's land has red outlines; press one and it
+    fills red, the figures add This sale 67 and You keep 8, and land of the same kind that would
+    raise more than needed is no longer marked. Press the picked land again: it is unpicked and
+    the figures return. After the sale the panel offers only Hire a crew. Automated (ledger, pick);
+    the figures, unpicking and the sale are manual.
+11. **Dig path marks.** Risky sites: press Dig M. Every area the canal can start from is lit;
+    a press marks it as the course and lights the areas it can run on to; Undo takes back the last
+    pick, and the next Undo the crew. Manual.
+12. **Water marks and the send button.** Water to distribute: the button on the waterwork's token
+    shows the water left; land to irrigate and pumps are lit. Place all of it: the button shows an
+    arrow and sends the water. The division is one draft, so Undo drops all of it. Automated
+    (count, disabled, marks); placing and Undo are manual.
+13. **Remove marks.** A harvest stored by a state with more than one waterwork it could give up:
+    press Store it and those waterworks are lit; Undo puts the choice back. With one or none the
+    store goes through at once (Harvest to use). Manual; no scenario yet reaches the choice.
+14. **Cost tags.** Settlement second round, with motion: buy land. A tag with the price rises
+    from the area and fades. Undo: no tag. Automated.
+15. **Order of development.** State turn mid game, with motion: step back and forward over a
+    purchase that changes the order. The chips slide, pop in or fall away after the marker lands;
+    stepping through history makes the same changes quickly; a rapid run of steps ends with the
+    strip matching the state shown. Manual.
+16. **Nothing to press in history or after the end.** State turn mid game: step back; no area
+    is lit. Game end: no area is lit, no forecast or warning shows. Automated (history); the
+    ending is manual.

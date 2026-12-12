@@ -100,13 +100,16 @@ export class MarkerAnimator {
         const timeline = gsap.timeline()
         animationContext.actionTimeline.add(timeline, 0)
         this.timeline = timeline
-        const touched: PiecePose[] = []
+        // One pose a marker, so a marker that both turns and slides writes one transform.
+        const touched = new Map<string, { node: SVGGElement; pose: PiecePose }>()
         const poseOf = (key: string) => {
+            const known = touched.get(key)
+            if (known) return known
             const node = this.nodes.get(key)
             if (!node) return undefined
-            const pose = new PiecePose(node)
-            touched.push(pose)
-            return { node, pose }
+            const parts = { node, pose: new PiecePose(node) }
+            touched.set(key, parts)
+            return parts
         }
 
         // Land changing hands: the old marker lifts off before the new one drops on.
@@ -167,7 +170,7 @@ export class MarkerAnimator {
         const land = () => {
             if (this.landing === land) this.landing = undefined
             if (this.timeline === timeline) this.timeline = undefined
-            for (const pose of touched) pose.reset()
+            for (const { pose } of touched.values()) pose.reset()
             // A switch of view while the markers moved has already shown another state.
             if (this.session.gameState !== shown) return
             this.markers = [...after.values()]

@@ -67,7 +67,7 @@ function orderOf(
 
 export function currentKingdomId(state: HydratedUrGameState): KingdomId | undefined {
     const development = developmentOf(state)
-    return development.order[development.finished]
+    return development.order.find((kingdomId) => !development.finished.includes(kingdomId))
 }
 
 export function turnKingdomId(state: HydratedUrGameState): KingdomId {
@@ -258,7 +258,7 @@ export function revolt(state: HydratedUrGameState, kingdomId: KingdomId): Sale[]
 
 export function finishStateTurn(state: HydratedUrGameState) {
     const development = developmentOf(state)
-    development.finished += 1
+    development.finished.push(turnKingdomId(state))
     development.building = false
     development.barahshumAsked = false
 }
