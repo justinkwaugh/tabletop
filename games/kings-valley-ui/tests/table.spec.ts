@@ -1,0 +1,117 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+    actionCount,
+    createGame,
+    expectNoErrors,
+    openScenario,
+    press,
+    settle,
+    undoButton,
+    watchErrors
+} from './harness.js'
+
+test.use({ reducedMotion: 'reduce' })
+
+test.beforeEach(({ page }) => watchErrors(page))
+test.afterEach(({ page }) => expectNoErrors(page))
+
+function activePlayer(page: Page) {
+    return page.evaluate(() => window.kingsValleySession.gameState.activePlayerIds[0])
+}
+
+test('a move slides a soldier as far as it goes, and Undo takes it back a step at a time', async ({
+    page
+}) => {
+    await createGame(page)
+    const mover = await activePlayer(page)
+    // The opening must be a soldier: the king offers nothing.
+    await expect(page.getByRole('button', { name: 'king C1' })).toHaveCount(0)
+    await press(page, 'soldier B1')
+    await expect(page.getByRole('button', { name: 'slide to B3' })).toHaveCount(0)
+    await press(page, 'slide to B4')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    expect(await activePlayer(page)).not.toBe(mover)
+
+    // Undoing the move sends the soldier home still chosen; the next Undo lets it go.
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(1)
+    await undoButton(page).click()
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
+})
+
+test('a tap off the choices lets go of the chosen piece', async ({ page }) => {
+    await createGame(page)
+    await press(page, 'soldier B1')
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(1)
+    await page.locator('svg.kv-board').click({ position: { x: 5, y: 5 } })
+    await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(0)
+})
+
+test("a tap on a cell's centre reaches it, among pieces on every side", async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    const piece = page.getByRole('button', { name: /^(soldier|king) / }).first()
+    const box = await piece.boundingBox()
+    expect(box).not.toBeNull()
+    if (box === null) return
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    const target = page.getByRole('button', { name: /^slide to / }).first()
+    await expect(target).toHaveCount(1)
+    const cell = await target.boundingBox()
+    expect(cell).not.toBeNull()
+    if (cell === null) return
+    await page.mouse.click(cell.x + cell.width / 2, cell.y + cell.height / 2)
+    await settle(page)
+    expect(await actionCount(page)).toBe(1)
+})
+
+test('a king come to rest in the valley wins', async ({ page }) => {
+    await openScenario(page, 'Into the valley')
+    await press(page, 'king C1')
+    await press(page, 'slide to C3')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
+    await expect(page.getByText('the king rests in the valley')).toBeVisible()
+})
+
+test('shutting in the other king wins', async ({ page }) => {
+    await openScenario(page, 'Trap the king')
+    await press(page, 'soldier E5')
+    await press(page, 'slide to B5')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
+    await expect(page.getByText("Bob's king is trapped")).toBeVisible()
+})
+
+test('a moon pushes a pillar a step, and the push can win', async ({ page }) => {
+    await openScenario(page, 'Moon push')
+    await press(page, 'pillar C6')
+    await expect(page.getByRole('button', { name: 'push to B6' })).toHaveCount(1)
+    await press(page, 'push to B6')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
+})
+
+test('the hex board slides six ways', async ({ page }) => {
+    await openScenario(page, 'Hex valley')
+    await press(page, 'king C1')
+    await expect(page.getByRole('button', { name: /^slide to / })).toHaveCount(2)
+    await press(page, 'slide to C3')
+    await settle(page)
+    await expect(page.getByText('Alice wins')).toBeVisible()
+})
+
+test('the toggles turn and flatten the board and hide the slide paths', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    const board = page.locator('svg.kv-board')
+    const piece = page.getByRole('button', { name: /^(soldier|king) / }).first()
+    await piece.press('Enter')
+    await expect(board.locator('.mark.path')).toHaveCount(2)
+    await page.getByRole('button', { name: 'Slide paths' }).click()
+    await expect(board.locator('.mark.path')).toHaveCount(0)
+    const viewBox = await board.getAttribute('viewBox')
+    await page.getByRole('button', { name: 'Flat board' }).click()
+    await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
+    await page.getByRole('button', { name: 'Turn board' }).click()
+    await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true)
+})

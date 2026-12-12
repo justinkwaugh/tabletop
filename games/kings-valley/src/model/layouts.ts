@@ -74,7 +74,7 @@ export class Geometry {
         readonly layout: Layout,
         readonly shape: CellShape,
         readonly size: number,
-        private readonly steps: readonly Step[],
+        private readonly ways: readonly Step[],
         fixedPillars: readonly string[] = []
     ) {
         const middle = (size - 1) / 2
@@ -94,11 +94,11 @@ export class Geometry {
 
     // The ways a piece slides: eight on a square board, six on the hex board.
     get directions(): number {
-        return this.steps.length
+        return this.ways.length
     }
 
     neighbor(cell: Cell, direction: number): Cell | undefined {
-        return this.stepped(cell, this.steps[direction])
+        return this.stepped(cell, this.ways[direction])
     }
 
     // The cells a pillar stone may be pushed to: a step along a row or file.
@@ -128,6 +128,15 @@ export class Geometry {
             throw Error(`${name} is not a cell of the ${this.layout} board`)
         }
         return cell
+    }
+
+    // The fewest single steps from one cell to another, a step being one of the ways a piece
+    // slides.
+    steps(from: Cell, to: Cell): number {
+        const dc = this.columnOf(to) - this.columnOf(from)
+        const dr = this.rowOf(to) - this.rowOf(from)
+        if (this.shape === CellShape.Square) return Math.max(Math.abs(dc), Math.abs(dr))
+        return (Math.abs(dc) + Math.abs(dr) + Math.abs(dc - dr)) / 2
     }
 
     isCell(value: number): value is Cell {

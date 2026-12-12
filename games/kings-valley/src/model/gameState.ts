@@ -138,6 +138,20 @@ export class HydratedKingsValleyGameState
         return player
     }
 
+    // How the game ended, read from the final position.
+    endReason(): EndReason {
+        assert(this.result === GameResult.Win, 'The game has ended with a winner')
+        const [winnerId] = this.winningPlayerIds
+        assertExists(winnerId, 'The game has a winner')
+        if (this.board.kingInValley(this.sideOf(winnerId))) return EndReason.Valley
+        const loser = this.board.kingOf(this.sideOf(this.opponentOf(winnerId)))
+        assert(
+            !this.board.canMove(loser.id),
+            "A game not won in the valley ends with the loser's king trapped"
+        )
+        return EndReason.Trapped
+    }
+
     // After a move or push: the mover wins with their king in the valley; otherwise the player to move
     // next loses if their king cannot move, as their turn begins.
     endingAfterMove(moverId: string): GameEnding | undefined {

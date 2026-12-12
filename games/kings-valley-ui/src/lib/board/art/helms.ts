@@ -1,0 +1,396 @@
+// The pieces: close helms of plate for two sides, after a painting of a stag-crested knight and
+// a dragon-crested one. The stag side's helms are bright steel, rimmed in gold, the visor peaked
+// and cut with one sight, a wedge comb arcing over the skull; its king's helm carries antlers.
+// The dragon side's are black, laced and piped in crimson, a short neck guard behind; its king's
+// helm spreads bat wings. Every helm stands on a heavy gorget, which is what meets another piece
+// in a slam. The Labyrinths' pillars are small stone towers.
+//
+// Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
+// /looks page runs this; `pnpm run render-looks` saves what it draws.
+import { clamp, fractal3, noise3, type Vec } from './noise.js'
+import { smin, type Field, type Hit } from './pieceLight.js'
+
+// Each side's materials, by role: the helm's plate, its trim, its crest, the dark inside, as the
+// catalog orders each side's list.
+export const PLATE = 0
+export const TRIM = 1
+export const CREST = 2
+export const SHADOW = 3
+
+const hit = (distance: number, material: number): Hit => ({ distance, material })
+
+function nearest(...hits: Hit[]): Hit {
+    let best = hits[0]
+    for (const candidate of hits) if (candidate.distance < best.distance) best = candidate
+    return best
+}
+
+const wear = fractal3(noise3(131), 3)
+
+type CloseHelm = { half: number; height: number }
+
+function cone(p: Vec, a: Vec, ra: number, b: Vec, rb: number): number {
+    const bx = b.x - a.x
+    const by = b.y - a.y
+    const bz = b.z - a.z
+    const px = p.x - a.x
+    const py = p.y - a.y
+    const pz = p.z - a.z
+    const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz))
+    const r = ra + (rb - ra) * t
+    return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - r
+}
+
+function ellipsoid(p: Vec, c: Vec, r: Vec): number {
+    const x = (p.x - c.x) / r.x
+    const y = (p.y - c.y) / r.y
+    const z = (p.z - c.z) / r.z
+    const k0 = Math.hypot(x, y, z)
+    const k1 = Math.hypot(x / r.x, y / r.y, z / r.z)
+    return k1 === 0 ? -Math.min(r.x, r.y, r.z) : (k0 * (k0 - 1)) / k1
+}
+
+function weathered(d: number, p: Vec, amount = 0.002): number {
+    if (d > 0.01) return d
+    return d + (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount
+}
+
+// A cylinder standing on the board, `radius` round and `height` tall, its edges rounded by
+// `round`.
+function drum(p: Vec, radius: number, bottom: number, height: number, round: number): number {
+    const dx = Math.hypot(p.x, p.y) - radius + round
+    const dz = Math.abs(p.z - bottom - height / 2) - height / 2 + round
+    return Math.min(Math.max(dx, dz), 0) + Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) - round
+}
+
+// The distance to a polygon in a plane, iq's even-odd method.
+function polygon(a: number, b: number, points: readonly [number, number][]): number {
+    let d = (a - points[0][0]) ** 2 + (b - points[0][1]) ** 2
+    let sign = 1
+    for (let i = 0, j = points.length - 1; i < points.length; j = i, i++) {
+        const [xi, yi] = points[i]
+        const [xj, yj] = points[j]
+        const ex = xj - xi
+        const ey = yj - yi
+        const wx = a - xi
+        const wy = b - yi
+        const t = clamp((wx * ex + wy * ey) / (ex * ex + ey * ey))
+        d = Math.min(d, (wx - ex * t) ** 2 + (wy - ey * t) ** 2)
+        const c1 = b >= yi
+        const c2 = b < yj
+        const c3 = ex * wy > ey * wx
+        if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) sign = -sign
+    }
+    return sign * Math.sqrt(d)
+}
+
+// A cone along a bent path: from `a` through `m` to `b`, tapering from `ra` to `rb`.
+function bent(p: Vec, a: Vec, m: Vec, b: Vec, ra: number, rb: number): number {
+    const rm = (ra + rb) / 2
+    return Math.min(cone(p, a, ra, m, rm), cone(p, m, rm, b, rb))
+}
+
+// A close helm's shell: the skull an egg over the brow, narrowing to the neck and flaring out
+// again into a heavy gorget round its foot, which is what meets another piece in a slam.
+function closeShell(p: Vec, { half, height }: CloseHelm): number {
+    const skull = ellipsoid(
+        p,
+        { x: 0, y: -0.01, z: height * 0.6 },
+        { x: half, y: half * 1.1, z: height * 0.42 }
+    )
+    const neck = height * 0.26
+    const gorget = cone(
+        p,
+        { x: 0, y: 0, z: 0.012 },
+        half * 1.1,
+        { x: 0, y: 0, z: neck },
+        half * 0.86
+    )
+    const foot = Math.max(gorget, -p.z)
+    return smin(skull, foot, 0.06)
+}
+
+function skullOf(p: Vec, { half, height }: CloseHelm, grow = 0): number {
+    return ellipsoid(
+        p,
+        { x: 0, y: -0.01, z: height * 0.6 },
+        { x: half + grow, y: half * 1.1 + grow, z: height * 0.42 + grow }
+    )
+}
+
+// A comb arcing over the skull from brow to nape, wedge-shaped in section: broad where it meets
+// the skull, narrowing to an edge `rise` above it.
+function wedgeComb(p: Vec, helm: CloseHelm, rise: number, base: number): number {
+    const out = skullOf(p, helm)
+    const wedge = Math.abs(p.x) - base * (1 - clamp(out / rise))
+    return Math.max(
+        wedge,
+        skullOf(p, helm, rise),
+        -out - 0.02,
+        helm.height * 0.42 - p.z,
+        -p.y - helm.half * 1.05
+    )
+}
+
+// A close helm with a visor drawn to a peak down its middle: the shell, the visor and the visor's
+// own distance, for cutting slits into it.
+function peakedVisor(p: Vec, helm: CloseHelm): number {
+    const { half, height } = helm
+    return Math.max(
+        Math.abs(p.x) * 0.75 + (p.y - half * 1.18) * 0.66,
+        Math.abs(p.z - height * 0.55) - height * 0.22,
+        -p.y + half * 0.2,
+        skullOf(p, helm) - 0.05
+    )
+}
+
+// Antlers sweeping out from the temples and curving up in a crescent, long slender tines rising
+// from the beam's upper side, the last two forking at its tip.
+function sweepingAntlers(p: Vec, top: number): number {
+    let d = 1e3
+    for (const side of [-1, 1]) {
+        const s = (x: number, y: number, z: number) => ({ x: side * x, y, z: top + z })
+        const beam = [
+            s(0.12, -0.02, -0.08),
+            s(0.25, -0.04, -0.02),
+            s(0.37, -0.07, 0.07),
+            s(0.45, -0.1, 0.2),
+            s(0.47, -0.12, 0.36),
+            s(0.42, -0.13, 0.52)
+        ]
+        const radii = [0.038, 0.032, 0.027, 0.022, 0.017, 0.012]
+        for (let k = 0; k < beam.length - 1; k++)
+            d = smin(d, cone(p, beam[k], radii[k], beam[k + 1], radii[k + 1]), 0.01)
+        const tine = (from: Vec, mid: Vec, to: Vec, r: number) => {
+            d = smin(d, bent(p, from, mid, to, r, 0.004), 0.008)
+        }
+        tine(beam[1], s(0.27, 0.06, 0.06), s(0.24, 0.13, 0.2), 0.018)
+        tine(beam[2], s(0.36, 0.0, 0.2), s(0.31, -0.01, 0.34), 0.016)
+        tine(beam[3], s(0.42, -0.06, 0.33), s(0.37, -0.07, 0.47), 0.014)
+        tine(beam[4], s(0.5, -0.1, 0.47), s(0.53, -0.1, 0.6), 0.012)
+        tine(beam[5], s(0.39, -0.12, 0.6), s(0.33, -0.12, 0.67), 0.011)
+    }
+    return d
+}
+
+// Bat wings with a web: from each side a spar sweeps up and out to the wrist, four fingers fan
+// from it to sharp points, and the web between them is bitten into sharp scallops.
+function webbedWings(p: Vec, root: Vec, size: number): { web: number; bones: number } {
+    let web = 1e3
+    let bones = 1e3
+    const spread = 0.42
+    const lean = 0.5
+    for (const side of [-1, 1]) {
+        const e1 = { x: side * Math.cos(spread), y: 0, z: Math.sin(spread) }
+        let e2 = { x: 0, y: -Math.sin(lean), z: Math.cos(lean) }
+        const k = e2.x * e1.x + e2.y * e1.y + e2.z * e1.z
+        e2 = { x: e2.x - k * e1.x, y: e2.y - k * e1.y, z: e2.z - k * e1.z }
+        const l2 = Math.hypot(e2.x, e2.y, e2.z)
+        e2 = { x: e2.x / l2, y: e2.y / l2, z: e2.z / l2 }
+        const n = {
+            x: e1.y * e2.z - e1.z * e2.y,
+            y: e1.z * e2.x - e1.x * e2.z,
+            z: e1.x * e2.y - e1.y * e2.x
+        }
+        const o = { x: side * root.x, y: root.y, z: root.z }
+        const d = { x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }
+        const a = (d.x * e1.x + d.y * e1.y + d.z * e1.z) / size
+        const b = (d.x * e2.x + d.y * e2.y + d.z * e2.z) / size
+        const off = d.x * n.x + d.y * n.y + d.z * n.z
+        const at = (pa: number, pb: number) => ({
+            x: o.x + (e1.x * pa + e2.x * pb) * size,
+            y: o.y + (e1.y * pa + e2.y * pb) * size,
+            z: o.z + (e1.z * pa + e2.z * pb) * size
+        })
+        const wrist: [number, number] = [0.42, 0.62]
+        const tips: [number, number][] = [
+            [0.66, 1.02],
+            [1.02, 0.86],
+            [1.16, 0.48],
+            [0.98, 0.12]
+        ]
+        let flat = polygon(a, b, [[0, -0.04], [0.06, 0.3], wrist, ...tips, [0.36, -0.06]])
+        // Sharp scallops: arcs bitten between each pair of tips, and between the last tip and the
+        // body.
+        const bites: [number, number][] = [
+            [0.98, 1.12],
+            [1.26, 0.76],
+            [1.24, 0.22],
+            [0.7, -0.14]
+        ]
+        bites.forEach(([ca, cb], i) => {
+            const from = i < tips.length ? tips[i] : tips[tips.length - 1]
+            const to = i + 1 < tips.length ? tips[i + 1] : [0.36, -0.06]
+            const r = Math.hypot(from[0] - ca, from[1] - cb) * 0.98
+            void to
+            flat = Math.max(flat, -(Math.hypot(a - ca, b - cb) - r))
+        })
+        web = Math.min(web, Math.hypot(Math.max(flat, 0) * size, off) - 0.006)
+        // The bones lie in the web, standing just proud of it as ridges.
+        const r = 0.011
+        bones = Math.min(
+            bones,
+            cone(p, at(0, 0), r * 1.5, at(...wrist), r * 1.2),
+            ...tips.map((tip) => cone(p, at(...wrist), r, at(...tip), 0.006)),
+            ellipsoid(p, at(...wrist), { x: r * 1.4, y: r * 1.4, z: r * 1.4 })
+        )
+    }
+    return { web, bones }
+}
+
+function stagHelm(p: Vec, helm: CloseHelm): Hit[] {
+    const { half, height } = helm
+    const visor = peakedVisor(p, helm)
+    let shell = smin(closeShell(p, helm), visor, 0.01)
+    shell = smin(shell, wedgeComb(p, helm, 0.05, 0.032), 0.008)
+    const sight = Math.max(
+        Math.abs(p.z - height * 0.63) - 0.014,
+        Math.abs(p.x) - half * 0.85,
+        -p.y + half * 0.25
+    )
+    let breaths = 1e3
+    for (let k = 0; k < 3; k++) {
+        breaths = Math.min(
+            breaths,
+            Math.max(
+                Math.abs(p.z - height * (0.44 - k * 0.045)) - 0.007,
+                Math.abs(Math.abs(p.x) - half * 0.4) - half * 0.16,
+                -p.y + half * 0.25
+            )
+        )
+    }
+    const dark = sight < 0.004 || breaths < 0.004
+    shell = Math.max(shell, -sight, -breaths)
+    // Gold round the gorget's rim.
+    const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, closeShell(p, helm) - 0.014)
+    return [hit(weathered(shell, p, 0.0008), dark ? SHADOW : PLATE), hit(rim, TRIM)]
+}
+
+// The dragon's helm: the same close helm in black, its comb crimson, a short neck guard of two
+// lames laced in crimson round the back, and a red-lacquered visor peaked down its middle with two
+// slits slanting to the peak.
+function dragonHelm(p: Vec, helm: CloseHelm): Hit[] {
+    const { half, height } = helm
+    // The visor takes the whole front of the face, standing a little proud, and its peak.
+    const prow = peakedVisor(p, helm)
+    const visor = Math.max(
+        Math.min(skullOf(p, helm, 0.006), prow),
+        Math.abs(p.z - height * 0.55) - height * 0.22,
+        -p.y + half * 0.2
+    )
+    let shell = closeShell(p, helm)
+    // The neck guard: two lames flaring out behind and at the sides, above the gorget.
+    let lacing = 1e3
+    const behind = p.y - half * 0.2
+    for (let k = 0; k < 2; k++) {
+        const top = height * (0.5 - k * 0.12)
+        const bottom = top - height * 0.13
+        const lame = cone(
+            p,
+            { x: 0, y: -0.01, z: bottom },
+            half * (1.2 + k * 0.1),
+            { x: 0, y: -0.01, z: top },
+            half * (1.04 + k * 0.08)
+        )
+        shell = Math.min(shell, Math.max(lame, behind))
+        lacing = Math.min(
+            lacing,
+            Math.max(Math.abs(p.z - bottom - 0.01) - 0.008, lame - 0.006, behind)
+        )
+    }
+    let face = visor
+    let dark = false
+    let piping = 1e3
+    for (const side of [-1, 1]) {
+        const slit = Math.max(
+            Math.abs(p.z - height * 0.62 + side * p.x * 0.4) - 0.011,
+            Math.abs(p.x - side * half * 0.42) - half * 0.3,
+            -p.y + half * 0.25
+        )
+        if (slit < 0) {
+            face = Math.max(face, -slit)
+            dark = true
+        }
+        // Crimson piping round each slit's mouth.
+        piping = Math.min(
+            piping,
+            Math.max(Math.abs(slit - 0.006) - 0.006, visor - 0.008, -visor - 0.02)
+        )
+    }
+    const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, closeShell(p, helm) - 0.014)
+    return [
+        hit(weathered(Math.min(shell, face), p, 0.0008), dark ? SHADOW : PLATE),
+        hit(Math.min(piping, rim, lacing), TRIM)
+    ]
+}
+
+const SOLDIER_HELM: CloseHelm = { half: 0.19, height: 0.56 }
+const KING_HELM: CloseHelm = { half: 0.2, height: 0.6 }
+
+const stagSoldier: Field = (p) => {
+    const reach = Math.max(Math.hypot(p.x, p.y) - 0.3, p.z - 0.68)
+    if (reach > 0.05) return hit(reach, PLATE)
+    return nearest(...stagHelm(p, SOLDIER_HELM))
+}
+
+const stagKing: Field = (p) => {
+    const reach = Math.max(Math.hypot(p.x, p.y) - 0.6, p.z - 1.3)
+    if (reach > 0.05) return hit(reach, PLATE)
+    return nearest(
+        ...stagHelm(p, KING_HELM),
+        hit(sweepingAntlers(p, KING_HELM.height * 0.9), CREST)
+    )
+}
+
+const dragonSoldier: Field = (p) => {
+    const reach = Math.max(Math.hypot(p.x, p.y) - 0.32, p.z - 0.7)
+    if (reach > 0.05) return hit(reach, PLATE)
+    return nearest(...dragonHelm(p, SOLDIER_HELM))
+}
+
+const dragonKing: Field = (p) => {
+    const reach = Math.max(Math.hypot(p.x, p.y) - 0.7, p.z - 1.25)
+    if (reach > 0.05) return hit(reach, PLATE)
+    const { web, bones } = webbedWings(p, { x: 0.15, y: -0.04, z: KING_HELM.height * 0.66 }, 0.42)
+    return nearest(...dragonHelm(p, KING_HELM), hit(web, CREST), hit(bones, PLATE))
+}
+
+// A pillar of the Labyrinth: a squat round tower of dressed stone, its parapet crenellated.
+const tower: Field = (p) => {
+    const reach = Math.hypot(p.x, p.y) - 0.34
+    if (reach > 0.05) return hit(reach, PLATE)
+    let stone = drum(p, 0.28, 0, 0.66, 0.02)
+    stone = Math.min(stone, drum(p, 0.31, 0.6, 0.08, 0.015))
+    stone = Math.min(stone, drum(p, 0.31, 0, 0.06, 0.015))
+    // The merlons: the parapet cut down between them.
+    const angle = Math.atan2(p.y, p.x)
+    const merlon = Math.abs((((angle / (2 * Math.PI)) * 8 + 8.25) % 1) - 0.5) < 0.22
+    const parapet = Math.max(
+        drum(p, 0.31, 0.6, merlon ? 0.2 : 0.12, 0.012),
+        0.24 - Math.hypot(p.x, p.y)
+    )
+    stone = Math.min(
+        Math.max(stone, -(0.24 - Math.hypot(p.x, p.y)) - (p.z > 0.62 ? 0 : 1)),
+        parapet
+    )
+    // Courses of stone: shallow joints round it and between blocks.
+    if (stone < 0.01) {
+        const course = (p.z * 14) % 1
+        const block = ((angle / (2 * Math.PI)) * 12 + (Math.floor(p.z * 14) % 2) * 0.5 + 12) % 1
+        stone +=
+            0.004 * Math.max(clamp(1 - course / 0.08), clamp(1 - Math.min(block, 1 - block) / 0.04))
+        stone = weathered(stone, p, 0.003)
+    }
+    return hit(stone, PLATE)
+}
+
+export type PieceShape = { field: Field; radius: number; top: number }
+
+export const HELMS = {
+    stagKing: { field: stagKing, radius: 0.6, top: 1.28 },
+    stagSoldier: { field: stagSoldier, radius: 0.3, top: 0.68 },
+    dragonKing: { field: dragonKing, radius: 0.7, top: 1.22 },
+    dragonSoldier: { field: dragonSoldier, radius: 0.32, top: 0.7 }
+} satisfies Record<string, PieceShape>
+
+export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }

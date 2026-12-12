@@ -1,0 +1,114 @@
+<script lang="ts">
+    // Draws the looks for scripts/render-looks.mjs to save (`window.kingsValleyLooks`): with
+    // `?look=<name>` that one piece look, with `?part=boards` the board's pictures, and with no
+    // query every look, shown for a look over.
+    import type { Attachment } from 'svelte/attachments'
+    import { boardLooks, pieceLooks, type Look } from '$lib/board/art/catalog.js'
+    import type { Raster } from '$lib/board/art/noise.js'
+
+    const params = new URL(window.location.href).searchParams
+    const only = params.get('look')
+    const boards = params.get('part') === 'boards'
+
+    let status = $state('drawing')
+    let shown: { name: string; url: string }[] = $state([])
+
+    function canvasOf(raster: Raster): HTMLCanvasElement {
+        const canvas = document.createElement('canvas')
+        canvas.width = raster.width
+        canvas.height = raster.height
+        const context = canvas.getContext('2d')
+        if (context === null) throw Error('No canvas')
+        context.putImageData(
+            new ImageData(Uint8ClampedArray.from(raster.rgba), raster.width, raster.height),
+            0,
+            0
+        )
+        return canvas
+    }
+
+    function base64(bytes: Uint8ClampedArray): string {
+        let text = ''
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+            text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+        }
+        return btoa(text)
+    }
+
+    const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+    function saved({ name, raster }: Look) {
+        return {
+            name,
+            width: raster.width,
+            height: raster.height,
+            anchorX: raster.anchorX,
+            anchorY: raster.anchorY,
+            rgba: base64(raster.rgba)
+        }
+    }
+
+    async function drawAll() {
+        const pieces = []
+        const pictures = []
+        if (!boards) {
+            for (const look of pieceLooks()) {
+                if (only !== null && look.name !== only) continue
+                pieces.push(saved(look))
+                shown = [...shown, { name: look.name, url: canvasOf(look.raster).toDataURL() }]
+                await nextFrame()
+            }
+        }
+        if (boards || only === null) {
+            for (const look of boardLooks()) {
+                const dataUrl = canvasOf(look.raster).toDataURL('image/webp', 0.86)
+                pictures.push({ name: look.name, dataUrl })
+                shown = [...shown, { name: look.name, url: dataUrl }]
+                await nextFrame()
+            }
+        }
+        Reflect.set(window, 'kingsValleyLooks', { pieces, boards: pictures })
+        status = 'ready'
+    }
+
+    const start: Attachment = () => {
+        void drawAll()
+    }
+</script>
+
+<main {@attach start}>
+    <h1>King's Valley looks: {status}</h1>
+    <div class="grid">
+        {#each shown as look (look.name)}
+            <figure>
+                <img src={look.url} alt={look.name} />
+                <figcaption>{look.name}</figcaption>
+            </figure>
+        {/each}
+    </div>
+</main>
+
+<style>
+    main {
+        padding: 16px;
+        background: #6b6356;
+        min-height: 100vh;
+        color: #f4efe4;
+        font-family: system-ui, sans-serif;
+    }
+
+    .grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    figure {
+        margin: 0;
+    }
+
+    img {
+        max-width: 480px;
+        background: repeating-conic-gradient(#5d564a 0 25%, #73695b 0 50%) 0 0 / 16px 16px;
+    }
+</style>

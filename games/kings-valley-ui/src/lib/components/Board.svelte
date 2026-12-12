@@ -1,0 +1,445 @@
+<script lang="ts">
+    import type { Attachment } from 'svelte/attachments'
+    import type { Cell, Piece, Pillar } from '@tabletop/kings-valley'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { CELL, LABEL_SIZE, round, BOARD_DEPTH } from '$lib/board/view.js'
+    import { boardShadowLook, boardTopLook, pieceLook, pillarLook } from '$lib/board/looks.js'
+    import { cellsPath, chevronsPath, ellipsesPath, slidesPath } from '$lib/board/marks.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
+    import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
+    import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
+    import { lastTurn } from '$lib/history/lastTurn.js'
+    import LookImage from './LookImage.svelte'
+
+    const session = getGameSession()
+    const animator = new BoardAnimator(session)
+
+    const view = $derived(session.view)
+    const board = $derived(session.gameState.board)
+    const geometry = $derived(view.geometry)
+    const topUrl = $derived(LOOK_URLS[boardTopLook(view)])
+    const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
+    // The board on show and the pieces first, then the board's shadow at low priority.
+    const loadLooks: Attachment = () => {
+        void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
+            decodeImage(shadowUrl, 'low')
+        )
+    }
+    const boardReady = $derived(isDecoded(topUrl) && isDecoded(LOOK_SHEET.url))
+
+    // The shadow's picture is the board's outline with a cell of room round it, lying on the
+    // table under the plinth.
+    const shadowBox = $derived({
+        x: view.top.x - CELL,
+        y: view.top.y - CELL * view.tilt + (view.flat ? 0 : view.lift(BOARD_DEPTH)),
+        width: view.top.width + 2 * CELL,
+        height: view.top.height + 2 * CELL * view.tilt
+    })
+
+    // Everything standing on the board, far ones first so nearer ones stand in front; whatever is
+    // on the move comes last.
+    type Standing =
+        | { kind: 'piece'; key: string; piece: Piece; cell: Cell }
+        | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell }
+    const standing: Standing[] = $derived(
+        [
+            ...animator.pieces.map((piece): Standing => ({
+                kind: 'piece',
+                key: pieceKey(piece),
+                piece,
+                cell: piece.cell
+            })),
+            ...animator.pillars.map((pillar): Standing => ({
+                kind: 'pillar',
+                key: pillarKey(pillar),
+                pillar,
+                cell: pillar.cell
+            })),
+            ...[...geometry.fixedPillars].map((cell): Standing => ({
+                kind: 'pillar',
+                key: `fixed-${cell}`,
+                cell
+            }))
+        ].toSorted((a, b) => view.depthOf(a.cell) - view.depthOf(b.cell))
+    )
+    const resting = $derived(standing.filter((thing) => !animator.moving.has(thing.key)))
+    const moving = $derived(standing.filter((thing) => animator.moving.has(thing.key)))
+
+    const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
+    const recentPath = $derived(
+        cellsPath(
+            view,
+            [recent.from, recent.to].filter((cell) => cell !== undefined),
+            0.04
+        )
+    )
+
+    const movableCells = $derived(session.movable.map((piece) => piece.cell))
+    const pushableCells = $derived(session.pushable.map((pillar) => pillar.cell))
+    const chosenCell = $derived(session.chosenPiece?.cell ?? session.chosenPillar?.cell)
+    const stops = $derived([...session.slides.keys()])
+    const pushSteps = $derived(
+        session.chosenPillar
+            ? [...session.pushTargets].map((cell) => ({
+                  cell,
+                  heading: view.heading(session.chosenPillar?.cell ?? cell, cell)
+              }))
+            : []
+    )
+
+    let hovered: Cell | undefined = $state()
+    const ghost = $derived.by(() => {
+        if (hovered === undefined || session.updatingVisibleState) return undefined
+        if (session.chosenPiece && session.slides.has(hovered)) {
+            return { cell: hovered, look: lookOfPiece(session.chosenPiece) }
+        }
+        if (session.chosenPillar && session.pushTargets.has(hovered)) {
+            return { cell: hovered, look: pillarLook(view.flat) }
+        }
+        return undefined
+    })
+
+    const clickable = $derived(
+        new Set<Cell>([...movableCells, ...pushableCells, ...stops, ...session.pushTargets])
+    )
+
+    function lookOfPiece(piece: Piece): string {
+        return pieceLook(
+            board.isKing(piece.id) ? 'king' : 'soldier',
+            board.sideOf(piece.id),
+            view.flat
+        )
+    }
+
+    function labelOf(cell: Cell): string {
+        const name = geometry.name(cell)
+        if (session.slides.has(cell)) return `slide to ${name}`
+        if (session.pushTargets.has(cell)) return `push to ${name}`
+        if (pushableCells.includes(cell)) return `pillar ${name}`
+        const piece = board.pieceAt(cell)
+        return `${piece && board.isKing(piece.id) ? 'king' : 'soldier'} ${name}`
+    }
+
+    function onPointerEnter(event: PointerEvent, cell: Cell) {
+        // A tap fires enter and leave round its click; only a real pointer hovers.
+        if (event.pointerType === 'touch') return
+        hovered = cell
+    }
+
+    function choose(cell: Cell) {
+        hovered = undefined
+        void session.chooseCell(cell)
+    }
+
+    function onKey(event: KeyboardEvent, cell: Cell) {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            choose(cell)
+        }
+    }
+
+    // A tap on anything that cannot be chosen lets go of the chosen piece; Undo lets go from the
+    // keyboard.
+    function onTapOff(event: MouseEvent) {
+        if (
+            event.target instanceof Element &&
+            event.target.closest('[role="button"]:not([aria-disabled="true"])')
+        ) {
+            return
+        }
+        session.letGo()
+    }
+
+    const shadowR = 0.34 * CELL
+</script>
+
+{#snippet thing(item: Standing)}
+    {@const at = view.centre(item.cell)}
+    <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+        <g {@attach animator.node(item.key, 'piece')}>
+            <ellipse
+                cx={0.05 * CELL}
+                cy={0.04 * CELL * view.tilt}
+                rx={shadowR}
+                ry={shadowR * view.tilt}
+                fill="url(#kv-piece-shadow)"
+            ></ellipse>
+            <g {@attach animator.node(item.key, 'body')}>
+                <LookImage
+                    look={item.kind === 'piece' ? lookOfPiece(item.piece) : pillarLook(view.flat)}
+                />
+            </g>
+        </g>
+    </g>
+{/snippet}
+
+<div class="tap-off" role="presentation" onclick={onTapOff}>
+    <svg
+        class="kv-board"
+        viewBox={view.viewBox}
+        width={view.frame.width}
+        height={view.frame.height}
+        role="group"
+        aria-label="King's Valley board"
+        {@attach animator.attach}
+        {@attach loadLooks}
+    >
+        <defs>
+            <!-- Soft shadows as gradients rather than a blur filter: WebKit leaves the pixels of a
+                 removed piece under a filter on screen until something else repaints there. -->
+            <radialGradient id="kv-piece-shadow">
+                <stop offset="0.35" stop-color="#0c0a08" stop-opacity="0.55"></stop>
+                <stop offset="1" stop-color="#0c0a08" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="kv-dust">
+                <stop offset="0" stop-color="#d8d2c4" stop-opacity="0.85"></stop>
+                <stop offset="1" stop-color="#d8d2c4" stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="kv-flare">
+                <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9"></stop>
+                <stop offset="0.45" stop-color="#e8b84a" stop-opacity="0.45"></stop>
+                <stop offset="1" stop-color="#e8b84a" stop-opacity="0"></stop>
+            </radialGradient>
+            <linearGradient id="kv-face" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#5f5a52"></stop>
+                <stop offset="1" stop-color="#2f2c27"></stop>
+            </linearGradient>
+        </defs>
+
+        {#if boardReady}
+            {#if isDecoded(shadowUrl)}
+                <image
+                    href={shadowUrl}
+                    x={shadowBox.x}
+                    y={shadowBox.y}
+                    width={shadowBox.width}
+                    height={shadowBox.height}
+                    preserveAspectRatio="none"
+                    class="still"
+                ></image>
+            {/if}
+            {#each view.faces as face, index (index)}
+                <path d={face.path} fill="url(#kv-face)" class="still"></path>
+                <path
+                    d={face.path}
+                    fill="#000"
+                    fill-opacity={round(0.35 * (1 - face.facing))}
+                    class="still"
+                ></path>
+            {/each}
+            <image
+                href={topUrl}
+                x={view.top.x}
+                y={view.top.y}
+                width={view.top.width}
+                height={view.top.height}
+                preserveAspectRatio="none"
+                class="still"
+            ></image>
+
+            <path d={recentPath} class="recent"></path>
+
+            {#if session.showCoordinates}
+                {#each view.labels as label (label.key)}
+                    <text
+                        transform="translate({round(label.at.x)} {round(
+                            label.at.y
+                        )}) scale(1 {view.tilt})"
+                        dy={LABEL_SIZE * 0.35}
+                        class="coordinate-label">{label.text}</text
+                    >
+                {/each}
+            {/if}
+
+            <!-- Choices lie on the board under the pieces. -->
+            <path
+                d={ellipsesPath(view, [...movableCells, ...pushableCells], 0.42)}
+                class="mark ring under"
+                {@attach animator.mark}
+            ></path>
+            <path
+                d={ellipsesPath(view, [...movableCells, ...pushableCells], 0.42)}
+                class="mark ring over"
+                {@attach animator.mark}
+            ></path>
+            {#if chosenCell !== undefined}
+                <path
+                    d={ellipsesPath(view, [chosenCell], 0.44)}
+                    class="mark chosen"
+                    {@attach animator.mark}
+                ></path>
+                {#if session.showPaths && session.chosenPiece}
+                    <path
+                        d={slidesPath(view, chosenCell, stops)}
+                        class="mark path under"
+                        {@attach animator.mark}
+                    ></path>
+                    <path
+                        d={slidesPath(view, chosenCell, stops)}
+                        class="mark path over"
+                        {@attach animator.mark}
+                    ></path>
+                {/if}
+            {/if}
+            <path d={ellipsesPath(view, stops, 0.12)} class="mark dot" {@attach animator.mark}
+            ></path>
+            <path d={chevronsPath(view, pushSteps, 0.2)} class="mark push" {@attach animator.mark}
+            ></path>
+
+            {#each resting as item (item.key)}
+                {@render thing(item)}
+            {/each}
+
+            {#if ghost}
+                {@const at = view.centre(ghost.cell)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
+                    <LookImage look={ghost.look} />
+                </g>
+            {/if}
+
+            <!-- Above everything: whatever is on the move, its dust, and the valley's flare. -->
+            {#each moving as item (item.key)}
+                {@render thing(item)}
+            {/each}
+            {#each animator.dust as puff (puff.key)}
+                <g transform="translate({round(puff.at.x)} {round(puff.at.y)})" class="piece">
+                    <g {@attach animator.dustPuff(puff.key)} opacity="0">
+                        <ellipse rx={0.42 * CELL} ry={0.42 * CELL * view.tilt} fill="url(#kv-dust)"
+                        ></ellipse>
+                    </g>
+                </g>
+            {/each}
+            {#if animator.crowning}
+                {@const at = view.centre(geometry.valley)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                    <g {@attach animator.flare} opacity="0">
+                        <ellipse rx={1.1 * CELL} ry={1.1 * CELL * view.tilt} fill="url(#kv-flare)"
+                        ></ellipse>
+                    </g>
+                </g>
+            {/if}
+
+            <g class="targets">
+                {#each clickable as cell (cell)}
+                    <path
+                        d={cellsPath(view, [cell])}
+                        class="target-area"
+                        role="button"
+                        tabindex="0"
+                        aria-label={labelOf(cell)}
+                        onclick={() => choose(cell)}
+                        onkeydown={(event) => onKey(event, cell)}
+                        onpointerenter={(event) => onPointerEnter(event, cell)}
+                        onpointerleave={() => (hovered = undefined)}
+                    ></path>
+                {/each}
+            </g>
+        {/if}
+    </svg>
+</div>
+
+<style>
+    .tap-off {
+        display: contents;
+    }
+
+    .kv-board {
+        overflow: visible;
+        user-select: none;
+    }
+
+    .still,
+    .piece,
+    .ghost,
+    .recent,
+    .mark,
+    .coordinate-label {
+        pointer-events: none;
+    }
+
+    .ghost {
+        opacity: 0.55;
+    }
+
+    .recent {
+        fill: var(--kv-recent);
+        fill-opacity: 0.24;
+        stroke: var(--kv-recent);
+        stroke-opacity: 0.7;
+        stroke-width: 1.2;
+    }
+
+    /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,
+       as WebKit misplaces a central baseline under the board's zoom. */
+    .coordinate-label {
+        fill: #1f1d1a;
+        fill-opacity: 0.7;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-anchor: middle;
+    }
+
+    /* Choices are cyan over a dark band, so they read on pale and dark stone alike. */
+    .mark {
+        fill: none;
+    }
+
+    .mark.ring.under {
+        stroke: rgb(0 0 0 / 0.75);
+        stroke-width: 3.6;
+    }
+
+    .mark.ring.over {
+        stroke: var(--kv-mark);
+        stroke-width: 1.6;
+    }
+
+    .mark.chosen {
+        fill: var(--kv-mark);
+        fill-opacity: 0.3;
+        stroke: var(--kv-mark);
+        stroke-width: 2.6;
+    }
+
+    .mark.path.under {
+        stroke: rgb(0 0 0 / 0.6);
+        stroke-width: 3.4;
+        stroke-linecap: round;
+    }
+
+    .mark.path.over {
+        stroke: var(--kv-mark);
+        stroke-opacity: 0.85;
+        stroke-width: 1.4;
+        stroke-linecap: round;
+        stroke-dasharray: 1 4;
+    }
+
+    .mark.dot {
+        fill: var(--kv-mark);
+        stroke: rgb(0 0 0 / 0.75);
+        stroke-width: 1.6;
+        paint-order: stroke;
+    }
+
+    .mark.push {
+        fill: var(--kv-target);
+        stroke: rgb(0 0 0 / 0.8);
+        stroke-width: 1.6;
+        paint-order: stroke;
+        stroke-linejoin: round;
+    }
+
+    .target-area {
+        fill: transparent;
+        cursor: pointer;
+        outline: none;
+    }
+
+    .target-area:focus-visible {
+        stroke: var(--kv-mark);
+        stroke-width: 2;
+    }
+</style>

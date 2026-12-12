@@ -245,6 +245,16 @@ describe('The boards', () => {
         }
     })
 
+    it('counts the steps between cells, six ways on the hex board', () => {
+        const square = geometryOf(Layout.Classic)
+        expect(square.steps(square.cellNamed('C1'), square.valley)).toBe(2)
+        expect(square.steps(square.cellNamed('A1'), square.valley)).toBe(2)
+        const hex = geometryOf(Layout.Hex)
+        expect(hex.steps(hex.cellNamed('C1'), hex.valley)).toBe(2)
+        expect(hex.steps(hex.cellNamed('A1'), hex.valley)).toBe(2)
+        expect(hex.steps(hex.cellNamed('E1'), hex.valley)).toBe(4)
+    })
+
     it('names cells A1 upwards and refuses names off the board', () => {
         const geometry = geometryOf(Layout.Classic)
         expect(geometry.cellNamed('E5')).toBe(24)

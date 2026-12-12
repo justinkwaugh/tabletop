@@ -1,0 +1,76 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    /* A great hall's dark oak floor by torchlight, so the grey stone board and both sides'
+       helms stand out on it. */
+    --kv-table: radial-gradient(ellipse at 50% 35%, #3b2a1f 0%, #271b13 55%, #170f0a 100%);
+    --kv-table-deep: #170f0a;
+    /* Cards and controls on parchment panels, lifted by a soft shadow. */
+    --kv-panel: #ebe2cc;
+    --kv-panel-edge: rgb(40 25 10 / 0.22);
+    --kv-panel-shadow: 0 2px 8px rgb(10 5 0 / 0.4);
+    --kv-panel-hover: color-mix(in srgb, var(--kv-panel), #2a1a0a 8%);
+    --kv-panel-inset: color-mix(in srgb, var(--kv-panel), #ffffff 50%);
+    --kv-panel-rule: color-mix(in srgb, var(--kv-panel), #2a1a0a 22%);
+    /* The prompt's slab: the board's pale stone, worn smooth. */
+    --kv-slab: linear-gradient(170deg, #d6d1c6 0%, #c3bdb0 55%, #b2ab9d 100%);
+    /* Each side's banner: the stag's gold field edged in black, the dragon's black edged in
+       crimson. */
+    --kv-stag-field: linear-gradient(170deg, #e2b43c 0%, #c9962a 100%);
+    --kv-stag-edge: #1c1a17;
+    --kv-dragon-field: linear-gradient(170deg, #2a2f2e 0%, #141817 100%);
+    --kv-dragon-edge: #a3171c;
+    --kv-banner-ink: #17140f;
+    --kv-banner-ink-dark: #f1e6dc;
+    /* The ring round a toggle that is on. */
+    --kv-toggle-on: #0a8fb0;
+    --kv-ink: #1d1a12;
+    --kv-ink-quiet: #5d5644;
+    --kv-control-off: #a39b85;
+    /* Text standing straight on the table. */
+    --kv-table-ink: #eadfcd;
+    /* Choices, drawn over a dark band so they read on pale and dark stone. */
+    --kv-mark: #5ef0ff;
+    --kv-target: #ffb547;
+    /* The cells the latest move touched. */
+    --kv-recent: #f2c14e;
+}
