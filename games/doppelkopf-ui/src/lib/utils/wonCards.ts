@@ -1,4 +1,4 @@
-import { isFox, type Side } from '@tabletop/doppelkopf'
+import { isClubQueen, isFox, type Side } from '@tabletop/doppelkopf'
 import { trickOnTable, type TrickTable } from './trickMotion.js'
 
 // The cards lying face down in a player's pile: every trick they won, the last once it has left
@@ -34,4 +34,27 @@ export function caughtFoxes(
             }
             return catcher === owner ? [] : ['opposing']
         })
+}
+
+// A silent Hochzeit is a solo, so its foxes score nothing. Everyone knows it once one player has
+// played both Queens of Clubs; its holder knows it from the deal.
+export function silentHochzeitKnown(
+    table: TrickTable,
+    viewerId: string | undefined,
+    viewerHand: readonly string[]
+): boolean {
+    const queenPlayers = [
+        ...table.tricks.flatMap((trick) => trick.plays),
+        ...(table.trick?.plays ?? [])
+    ]
+        .filter((play) => isClubQueen(play.cardId))
+        .map((play) => play.playerId)
+    if (queenPlayers.length === 2 && queenPlayers[0] === queenPlayers[1]) {
+        return true
+    }
+    if (viewerId === undefined) {
+        return false
+    }
+    const played = queenPlayers.filter((playerId) => playerId === viewerId).length
+    return played + viewerHand.filter(isClubQueen).length === 2
 }

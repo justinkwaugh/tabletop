@@ -122,6 +122,12 @@ test('gives an Armut, takes it, and gives three cards back', async ({ page }) =>
     const actions = page.locator('.action-area')
     await expect(actions).toContainText('Choose 3 cards to pass')
     await expect(page.locator('.hand .card.chosen')).toHaveCount(3)
+    // Three trumps fill the Armut: another card cannot be added to it.
+    await page
+        .locator('.hand .card:not(.chosen)')
+        .first()
+        .click({ position: { x: 8, y: 40 }, force: true })
+    await expect(page.locator('.hand .card.chosen')).toHaveCount(3)
     await page.getByRole('button', { name: 'Pass' }).click()
     await expect(actions).toContainText('Armut?')
     await page.getByRole('button', { name: 'Take' }).click()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Side } from '@tabletop/doppelkopf'
-import { caughtFoxes, wonCardCount } from './wonCards.js'
+import { caughtFoxes, silentHochzeitKnown, wonCardCount } from './wonCards.js'
 
 const trick = (winnerId: string) => ({
     winnerId,
@@ -46,5 +46,41 @@ describe('the foxes a player caught', () => {
     it('leave out a trick still kept on the table', () => {
         const tricks = [foxTrick('a', 'b')]
         expect(caughtFoxes({ tricks }, 'a', sides({}), true)).toEqual([])
+    })
+})
+
+describe('a silent Hochzeit', () => {
+    const queens = (first: string, second: string) => [
+        {
+            winnerId: 'a',
+            plays: [
+                { playerId: first, cardId: 'clubs-Q-1' },
+                { playerId: 'x', cardId: 'clubs-9-1' }
+            ]
+        },
+        {
+            winnerId: 'a',
+            plays: [
+                { playerId: second, cardId: 'clubs-Q-2' },
+                { playerId: 'x', cardId: 'clubs-9-2' }
+            ]
+        }
+    ]
+
+    it('is known to all once one player has played both Queens of Clubs', () => {
+        expect(silentHochzeitKnown({ tricks: queens('b', 'b') }, 'a', [])).toBe(true)
+        expect(silentHochzeitKnown({ tricks: queens('b', 'c') }, 'a', [])).toBe(false)
+        expect(silentHochzeitKnown({ tricks: queens('b', 'b').slice(0, 1) }, 'a', [])).toBe(false)
+    })
+
+    it('is known to its holder from the deal', () => {
+        expect(silentHochzeitKnown({ tricks: [] }, 'a', ['clubs-Q-1', 'clubs-Q-2'])).toBe(true)
+        expect(
+            silentHochzeitKnown({ tricks: queens('a', 'b').slice(0, 1) }, 'a', ['clubs-Q-2'])
+        ).toBe(true)
+        expect(silentHochzeitKnown({ tricks: [] }, 'a', ['clubs-Q-1'])).toBe(false)
+        expect(silentHochzeitKnown({ tricks: [] }, undefined, ['clubs-Q-1', 'clubs-Q-2'])).toBe(
+            false
+        )
     })
 })

@@ -11,7 +11,9 @@ import {
     type Pig,
     DoppelkopfPreferenceDefinition,
     isAnnounce,
+    isDealHand,
     isEndHand,
+    GameKind,
     isSolo,
     isTrump,
     MachineState,
@@ -41,7 +43,12 @@ import { sortHand } from '$lib/utils/handOrder.js'
 import { panelFacts, type PanelFacts } from '$lib/utils/panelFacts.js'
 import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { shownTrickOf, type ShownTrick } from '$lib/utils/trickMotion.js'
-import { caughtFoxes, wonCardCount, type CaughtFox } from '$lib/utils/wonCards.js'
+import {
+    caughtFoxes,
+    silentHochzeitKnown,
+    wonCardCount,
+    type CaughtFox
+} from '$lib/utils/wonCards.js'
 import {
     pickedToPlay,
     pickToPlay,
@@ -165,8 +172,11 @@ export class DoppelkopfGameSession extends GameSession<
             : []
     )
 
+    // Room for picks beside the trumps that must go: none when three trumps already fill it.
+    private readonly armutRoom: number = $derived(ArmutCount - this.armutTrumps.length)
+
     readonly armutChoosable: string[] = $derived(
-        this.armutStep === undefined
+        this.armutStep === undefined || this.armutRoom <= 0
             ? []
             : this.myHand.filter((cardId) => !this.armutTrumps.includes(cardId))
     )
@@ -187,8 +197,7 @@ export class DoppelkopfGameSession extends GameSession<
             this.armutPicks = this.armutPicks.filter((picked) => picked !== cardId)
             return
         }
-        const room = ArmutCount - this.armutTrumps.length
-        this.armutPicks = [...this.armutPicks, cardId].slice(-room)
+        this.armutPicks = [...this.armutPicks, cardId].slice(-this.armutRoom)
     }
 
     async passArmut() {
@@ -220,10 +229,13 @@ export class DoppelkopfGameSession extends GameSession<
 
     // ----- Schweine -----
 
-    private readonly dealShown = $derived(this.gameState.dealNumber())
+    // Each deal, a hand dealt again after five nines or a declined Armut among them.
+    private readonly dealShown = $derived(
+        `${this.gameState.dealNumber()}:${this.actions.findLast(isDealHand)?.id ?? ''}`
+    )
 
     // "Declare": playing the first of a pair declares Schweine or Hyperschweine; on again for each
-    // hand.
+    // deal.
     declaresPigs = $derived.by(() => {
         void this.dealShown
         return true
@@ -338,13 +350,14 @@ export class DoppelkopfGameSession extends GameSession<
         const state = this.gameState
         const kind = state.contract?.kind
         const settled = state.hochzeitSettled()
+        const me = this.myPlayer?.id
         const solo =
             (kind !== undefined && isSolo(kind)) ||
-            (settled !== undefined && settled.partnerId === undefined)
+            (settled !== undefined && settled.partnerId === undefined) ||
+            (kind === GameKind.Normal && silentHochzeitKnown(state, me, this.myHand))
         if (solo) {
             return []
         }
-        const me = this.myPlayer?.id
         const sideOf = (id: string) =>
             state.publicSideOf(id) ?? (id === me ? this.mySide : undefined)
         return caughtFoxes(state, playerId, sideOf, this.keepTricks)
