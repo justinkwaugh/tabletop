@@ -158,3 +158,28 @@ test.describe('with motion', () => {
         await expect(page.locator('text.cost')).toHaveCount(0)
     })
 })
+
+async function watchAsNonActivePlayer(page: Page) {
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+}
+
+test('division: a waiting player sees the offers with nothing to press', async ({ page }) => {
+    await openScenario(page, 'Dividing the nations')
+    await watchAsNonActivePlayer(page)
+    const division = page.locator('.watching')
+    await expect(division.locator('tr', { hasText: 'Der' }).locator('.bid')).toHaveCount(1)
+    await expect(page.getByText('Ninsun may take Ashur or offer on a later nation')).toBeVisible()
+    await expect(division.getByRole('button')).toHaveCount(0)
+})
+
+test('nation auction: a waiting player sees the bidding with nothing to press', async ({
+    page
+}) => {
+    await openScenario(page, 'Nation auction')
+    await watchAsNonActivePlayer(page)
+    const division = page.locator('.watching')
+    await expect(page.getByText('Gudea bids for Der')).toBeVisible()
+    await expect(division.locator('tr.stage', { hasText: 'High bid' })).toBeVisible()
+    await expect(division.getByRole('button')).toHaveCount(0)
+})

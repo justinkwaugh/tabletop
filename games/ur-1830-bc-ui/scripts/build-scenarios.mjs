@@ -26,6 +26,8 @@ import {
     forecastWith,
     invasionForecast,
     invasionRisk,
+    laterNationIds,
+    minimumOffer,
     nationController,
     needsCrew,
     placementBlock,
@@ -171,6 +173,35 @@ function canDissolveCalah(state) {
     )
 }
 
+// The opening players each offer on Der, at the least they may: one offer for the division,
+// two for an auction once Der's turn comes.
+function offerOnDer(offers) {
+    return (state, playerId) => {
+        const der = state.nations.find((nation) => nation.id === NationId.Der)
+        if (state.machineState !== MachineState.DividingNations) return undefined
+        if (!laterNationIds(hydrate(state)).includes(NationId.Der)) return undefined
+        if (der.offers.length >= offers || der.offers.some((offer) => offer.playerId === playerId))
+            return undefined
+        return {
+            id: `steer-${state.actionCount}`,
+            gameId: state.gameId,
+            source: ActionSource.User,
+            playerId,
+            type: ActionType.OfferForNation,
+            nationId: NationId.Der,
+            amount: minimumOffer(hydrate(state), NationId.Der)
+        }
+    }
+}
+const derOffered = (state) =>
+    state.machineState === MachineState.DividingNations &&
+    state.nations.some((nation) => nation.id === NationId.Der && nation.offers.length > 0)
+play('dividing-the-nations', { round: 0, stop: derOffered, steer: offerOnDer(1) })
+play('nation-auction', {
+    round: 0,
+    stop: at(MachineState.NationAuction),
+    steer: offerOnDer(2)
+})
 play('settlement-second-round', { round: 2, stop: at(MachineState.Settlement) })
 play('state-turn-mid-game', {
     round: 8,

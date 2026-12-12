@@ -1,7 +1,8 @@
 <script lang="ts">
-    import { KINGDOMS, MachineState } from '@tabletop/ur-1830-bc'
+    import { KINGDOMS, MachineState, NATIONS } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { describeAction } from '$lib/utils/describe.js'
+    import NationDivision from './NationDivision.svelte'
 
     const session = getGameSession()
     const gameState = $derived(session.gameState)
@@ -20,10 +21,22 @@
         const names = gameState.activePlayerIds.map((playerId) => session.nameOf(playerId))
         if (names.length === 0) return undefined
         const who = names.join(', ')
-        const kingdom = session.turnKingdomId ? KINGDOMS[session.turnKingdomId].name : undefined
+        const auction = session.nationAuction
+        const treaty = session.treatyNationId
+        const kingdomId = session.turnKingdomId
         switch (gameState.machineState) {
+            case MachineState.DividingNations:
+                return treaty
+                    ? `${who} may take ${NATIONS[treaty].name} or offer on a later nation`
+                    : `Waiting for ${who}`
+            case MachineState.NationAuction:
+                return auction
+                    ? `${who} bids for ${NATIONS[auction.nationId].name}`
+                    : `Waiting for ${who}`
             case MachineState.StateTurn:
-                return kingdom ? `${who} rules ${kingdom} this turn` : `Waiting for ${who}`
+                return kingdomId
+                    ? `${who} rules ${KINGDOMS[kingdomId].name} this turn`
+                    : `Waiting for ${who}`
             case MachineState.AnsweringRequest:
                 return `Waiting for ${who} to answer`
             case MachineState.DistributingWater:
@@ -44,6 +57,11 @@
     {#if last}<p class="last">{last}</p>{/if}
     {#if waitingFor}<p class="who">{waitingFor}</p>{/if}
 </div>
+{#if session.dividingNations}
+    <div class="watching">
+        <NationDivision />
+    </div>
+{/if}
 
 <style>
     .waiting {
@@ -54,6 +72,11 @@
     p {
         margin: 0;
     }
+    .watching {
+        padding: 0 14px 12px;
+        color: var(--ur-bitumen);
+        font-size: 15px;
+    }
     .last {
         font-size: 14px;
         padding-bottom: 4px;
@@ -63,5 +86,11 @@
         padding-top: 5px;
         font-size: 15px;
         font-weight: 600;
+    }
+    @media (max-width: 639px) {
+        .watching {
+            padding: 0 10px 8px;
+            font-size: 14px;
+        }
     }
 </style>

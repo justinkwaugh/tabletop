@@ -204,6 +204,11 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     // ── Dividing the nations ─────────────────────────────────────────────────────────────────
 
+    dividingNations = $derived(
+        this.gameState.machineState === MachineState.DividingNations ||
+            this.gameState.machineState === MachineState.NationAuction
+    )
+
     treatyNationId = $derived(this.gameState.division ? treatyNationId(this.gameState) : undefined)
 
     treatyPrice = $derived(
@@ -251,7 +256,7 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         this.send(this.createPlayerAction(PassNations, {}))
     }
 
-    // The auction for a nation several players offered the same for.
+    // The auction among the players holding offers on a nation when its turn comes.
     nationAuction = $derived.by(() => {
         const auction = this.gameState.division?.auction
         if (!auction) return undefined

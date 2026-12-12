@@ -22,6 +22,10 @@
 - **Sea forecast.** A pill on the board's bottom edge, centred under the river's mouth, gives the
   water the coming rainy season sends to the sea as the board stands, a figure or a range, then a
   down arrow. It turns red when that water can come to nothing; its tooltip explains the figure.
+- **Watching the division.** While the nations are divided, a player who is not deciding sees the
+  same nation table in the waiting panel: the treaty nation, every offer, and during an auction
+  the high bid and the bidders, with no Take, Offer, Bid, Pass or Withdraw controls. The line
+  under the last move names who is deciding and on what.
 - **Invasion warning.** While the board as it stands allows a Southern invasion, a red band across
   the top of the action panel says whether it is possible or certain, and that it ends the game.
 - **Crew ledger.** While a state must hire its crew and the monarch has to pay part of it, the
@@ -140,3 +144,7 @@ leaving, and how it is checked. Automated ones are in `tests/contract.spec.ts` (
 16. **Nothing to press in history or after the end.** State turn mid game: step back; no area
     is lit. Game end: no area is lit, no forecast or warning shows. Automated (history); the
     ending is manual.
+17. **Watching the division.** Dividing the nations, in Non-active view: Gudea's offer on Der
+    shows in the waiting panel's table, the line names Ninsun deciding on Ashur, and nothing in
+    the table can be pressed. Nation auction, in Non-active view: the high bid and the bidders
+    show with no Bid or Withdraw. Automated.

@@ -150,7 +150,7 @@
 {/snippet}
 
 <div class="panel">
-    {#if machineState === MachineState.DividingNations || session.nationAuction}
+    {#if session.dividingNations}
         {@render line(divisionLine)}
         <NationDivision />
     {:else if machineState === MachineState.Settlement}

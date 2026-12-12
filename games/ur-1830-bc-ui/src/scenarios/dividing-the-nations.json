@@ -1,0 +1,269 @@
+{
+    "game": {
+        "id": "scenario-dividing-the-nations",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "ur-1830-bc",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ninsun",
+                "name": "Ninsun",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "gudea",
+                "name": "Gudea",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "enheduanna",
+                "name": "Enheduanna",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "ishbi",
+                "name": "Ishbi",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-12T15:38:20.329Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Nki2kUI0mvXgLtauHiBrN",
+        "gameId": "scenario-dividing-the-nations",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 7
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["ninsun"],
+        "winningPlayerIds": [],
+        "actionCount": 1,
+        "actionChecksum": 2052186724,
+        "players": [
+            {
+                "playerId": "gudea",
+                "color": "white",
+                "money": 335
+            },
+            {
+                "playerId": "ninsun",
+                "color": "pink",
+                "money": 450
+            },
+            {
+                "playerId": "ishbi",
+                "color": "blue",
+                "money": 450
+            },
+            {
+                "playerId": "enheduanna",
+                "color": "yellow",
+                "money": 450
+            }
+        ],
+        "machineState": "DividingNations",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 1
+                }
+            ],
+            "turnOrder": ["gudea", "ninsun", "ishbi", "enheduanna"],
+            "turnCounts": {
+                "ninsun": 0,
+                "gudea": 1,
+                "enheduanna": 0,
+                "ishbi": 0
+            }
+        },
+        "rounds": {
+            "series": []
+        },
+        "phases": {
+            "series": []
+        },
+        "land": {},
+        "prices": {
+            "hills": 100,
+            "forest": 82,
+            "savannah": 71,
+            "desert": 60
+        },
+        "kingdoms": [
+            {
+                "id": "elam",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "sumer",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "akkad",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "babylon",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "persia",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "urartu",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            }
+        ],
+        "nations": [
+            {
+                "id": "ashur",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "barahshum",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "calah",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "der",
+                "status": "independent",
+                "offers": [
+                    {
+                        "playerId": "gudea",
+                        "amount": 115
+                    }
+                ]
+            },
+            {
+                "id": "eridu",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "firstAkkadians",
+                "status": "independent",
+                "offers": []
+            }
+        ],
+        "waterworks": [],
+        "canals": [],
+        "cardsLeft": {
+            "1": 10,
+            "2": 8,
+            "3": 7,
+            "4": 5
+        },
+        "era": 1,
+        "nextCrewNumber": 1,
+        "primogeniture": {
+            "holderId": "gudea"
+        },
+        "division": {
+            "ashurPrice": 20,
+            "passesInRow": 0
+        },
+        "revolutions": [],
+        "endReasons": []
+    },
+    "actions": [
+        {
+            "id": "steer-0",
+            "gameId": "scenario-dividing-the-nations",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "OfferForNation",
+            "nationId": "der",
+            "amount": 115,
+            "createdAt": "2026-12-12T15:38:20.333Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/3/offers/0"
+                }
+            ]
+        }
+    ]
+}
