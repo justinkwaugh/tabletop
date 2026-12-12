@@ -183,16 +183,15 @@ function heightAt(floor: Floor, x: number, y: number): number {
     return spot.height
 }
 
-// The cells take turns of pale and dark: a chequer on the square boards, rings round the valley
-// on the hex board, so a board turned half round shows the same.
+// Which cells are dark slate: a chequer on the square boards; on the hex board, as Logy Games'
+// board marks them, two stripes down the files either side of the valley's, B2–B4 and D2–D4.
+// Either way a board turned half round shows the same.
 function isDark(geometry: Geometry, cell: number): boolean {
     const mid = (geometry.size - 1) / 2
     const dc = geometry.columnOf(cell) - mid
     const dr = geometry.rowOf(cell) - mid
     if (geometry.shape === CellShape.Square) return (dc + dr + 2 * mid) % 2 === 1
-    // A hex cell's ring round the valley: its distance by steps.
-    const ring = (Math.abs(dc) + Math.abs(dr) + Math.abs(dc - dr)) / 2
-    return ring % 2 === 1
+    return Math.abs(dc) === 1 && Math.abs(dr) <= 1
 }
 
 function colorAt(floor: Floor, x: number, y: number, spot: Exclude<Spot, { kind: 'off' }>): Rgb {
