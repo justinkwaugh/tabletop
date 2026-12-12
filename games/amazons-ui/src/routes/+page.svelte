@@ -8,21 +8,32 @@
     import '../app.css'
     const definition = UiDefinition as unknown as GameUiDefinition<GameState, HydratedGameState>
 
-    // The harness only: which crater style the board shows, for comparing them in play.
+    // The harness only: which crater style the board shows, for comparing them in play, and
+    // whether with the arrow's red dust over it.
     const KEY = 'amazons-crater-style'
+    const RED_KEY = 'amazons-crater-red'
+    const styles = Object.entries(CRATER_LOOKS).filter(([key]) => !key.endsWith('r'))
     try {
         const saved = localStorage.getItem(KEY)
         if (saved !== null && saved in CRATER_LOOKS) craterChoice.style = saved
+        craterChoice.red = localStorage.getItem(RED_KEY) === 'true'
     } catch {
         // Without storage the board shows the first style.
     }
-    function choose(style: string) {
-        craterChoice.style = style
+    function save(key: string, value: string) {
         try {
-            localStorage.setItem(KEY, style)
+            localStorage.setItem(key, value)
         } catch {
             // The choice lasts until the page reloads.
         }
+    }
+    function choose(style: string) {
+        craterChoice.style = style
+        save(KEY, style)
+    }
+    function toggleRed() {
+        craterChoice.red = !craterChoice.red
+        save(RED_KEY, `${craterChoice.red}`)
     }
     let open = $state(true)
 </script>
@@ -34,7 +45,7 @@
         Craters {open ? '▾' : '▸'}
     </button>
     {#if open}
-        {#each Object.entries(CRATER_LOOKS) as [key, { label }] (key)}
+        {#each styles as [key, { label }] (key)}
             <button
                 class="choice"
                 class:chosen={craterChoice.style === key}
@@ -45,6 +56,15 @@
                 {label}
             </button>
         {/each}
+        <button
+            class="choice red"
+            class:chosen={craterChoice.red}
+            aria-pressed={craterChoice.red}
+            onclick={toggleRed}
+        >
+            <span class="key">{craterChoice.red ? '✓' : ''}</span>
+            Red dust
+        </button>
     {/if}
 </aside>
 
@@ -90,6 +110,10 @@
     .choice.chosen {
         background: #b5502f;
         color: #fff;
+    }
+
+    .choice.red {
+        margin-top: 4px;
     }
 
     .key {

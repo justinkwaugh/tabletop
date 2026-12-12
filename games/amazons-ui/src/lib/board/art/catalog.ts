@@ -202,6 +202,10 @@ const terraces: CraterStyle = {
     bright: 1
 }
 const WEB = { cells: 18, dark: 0.5 }
+const BOLD_WEB = { cells: 8, dark: 0.7, width: 0.1 }
+const DENSE_WEB = { cells: 26, dark: 0.85 }
+// The arrow's red dust over a crater, which the harness turns on and off over every style.
+const RED = { tint: 0.28, stain: 0.3, cracks: 0.6 }
 export const CRATER_OPTIONS: Record<string, CraterStyle> = {
     '1 · Stepped rings, own stone': terraces,
     '2 · Stepped rings, spider web': { ...terraces, web: WEB },
@@ -241,9 +245,10 @@ export const CRATER_OPTIONS: Record<string, CraterStyle> = {
     },
     '8 · Dense dark web, red': {
         ...terraces,
-        web: { cells: 26, dark: 0.85 },
+        web: DENSE_WEB,
         red: { cracks: 0.8, stain: 0.3 }
-    }
+    },
+    '11 · Bold web, fewer wider cracks': { ...terraces, web: BOLD_WEB }
 }
 
 export function craterRaster(
@@ -260,16 +265,21 @@ export function craterRaster(
     return drawCrater(dark, seed * 7 + 5, dust, lean, pixels, flat ? 1 : TILT, style)
 }
 
-// The craters the harness compares on the board, each on a sheet of its own.
-export const CRATER_CHOICES: Record<string, { label: string; style: CraterStyle }> = {
-    '1': { label: 'Stepped rings', style: CRATER_OPTIONS['1 · Stepped rings, own stone'] },
-    '3': { label: 'Web, red cracks', style: CRATER_OPTIONS['3 · Web, red dust in the cracks'] },
-    '5': {
-        label: 'Web, reddened',
-        style: CRATER_OPTIONS['5 · Web, the whole square reddened']
-    },
-    '8': { label: 'Dense dark web', style: CRATER_OPTIONS['8 · Dense dark web, red'] }
+// The craters the harness compares on the board, each on a sheet of its own, and each again
+// with the arrow's red dust over it, keyed with an `r` after the style's own key.
+const CRATER_STYLES: Record<string, { label: string; style: CraterStyle }> = {
+    '1': { label: 'Stepped rings', style: terraces },
+    '2': { label: 'Web', style: { ...terraces, web: WEB } },
+    '11': { label: 'Bold web', style: { ...terraces, web: BOLD_WEB } },
+    '8': { label: 'Dense dark web', style: { ...terraces, web: DENSE_WEB } }
 }
+export const CRATER_CHOICES: Record<string, { label: string; style: CraterStyle }> =
+    Object.fromEntries(
+        Object.entries(CRATER_STYLES).flatMap(([key, { label, style }]) => [
+            [key, { label, style }],
+            [`${key}r`, { label: `${label}, red`, style: { ...style, red: RED } }]
+        ])
+    )
 
 // Every crater of a style: each way an arrow leans, in pale and dark stone, in either view, as
 // fine as the pieces, so crazing still shows.

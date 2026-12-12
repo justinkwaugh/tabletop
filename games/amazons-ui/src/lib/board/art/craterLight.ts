@@ -31,8 +31,9 @@ export type CraterStyle = {
     // How wide the radial cracks open, and how many run out.
     crack: number
     rays: [number, number]
-    // Fine crazing over the broken stone, darkening it: cells to a square, and how dark.
-    web?: { cells: number; dark: number }
+    // Crazing over the broken stone, darkening it: cells to a square, how dark, and how wide its
+    // lines open, in cells.
+    web?: { cells: number; dark: number; width?: number }
     // The arrow's red dust: in the cracks and crazing, stained round the point, tinting the
     // whole square.
     red?: { cracks?: number; stain?: number; tint?: number }
@@ -146,7 +147,8 @@ function groundOf(style: CraterStyle, seed: number, travel: { x: number; y: numb
         if (crack < 0) height -= 0.02
 
         const fine = style.web ? craze(x * style.web.cells + seed, y * style.web.cells) : undefined
-        const web = fine ? fine.edge - 0.03 * (0.5 + 0.5 * (1 - out)) : 1
+        const width = style.web?.width ?? 0.03
+        const web = fine ? fine.edge - width * (0.5 + 0.5 * (1 - out)) : 1
         if (web < 0) height -= 0.004
 
         const a = (x * travel.x + y * travel.y + slot * 0.2) / (slot * 1.5)
