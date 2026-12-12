@@ -6,12 +6,16 @@ import { spaceName } from '@tabletop/tak'
 export const CELL = 100
 // The board runs this far past the grid on each side.
 export const BOARD_MARGIN = 40
-// Played on the points, the board runs this far past its outer lines: a square stone on an outer
-// point reaches where the edge's bevel begins (scripts/looks/boardLight.mjs BOARD.pointsMargin).
-export const POINTS_MARGIN = 46
+// Played on the points, the board runs this far past its outer lines, so it is the size it is played
+// in the squares (scripts/looks/boardLight.mjs BOARD.pointsMargin).
+export const POINTS_MARGIN = BOARD_MARGIN + CELL / 2
 export const BOARD_THICKNESS = 26
 // The bloodwood diamonds at the grid's corners, centre to tip.
 export const DIAMOND = 13
+// As the board is rendered (scripts/looks/boardLight.mjs BOARD): half a grid groove's width, and
+// how far a diamond's outline cut reaches along the diagonal from its corner, past its face.
+export const GROOVE_HALF = 2.3
+export const DIAMOND_REACH = 12.5 + 1.8 * Math.SQRT2
 // How wide a round stone is drawn, as a fraction of a square. The looks are rendered with a round
 // stone 0.62 across (scripts/looks/pieceLight.mjs); every piece is drawn scaled from that.
 export const PIECE_SIZE = 0.75

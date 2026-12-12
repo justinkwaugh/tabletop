@@ -237,6 +237,18 @@ for (const [width, height] of [
 
 const TOGGLES = ['Coordinates', 'Shaped pieces', 'On the points', 'Flat view', 'Corner on']
 
+test("the last move's space is shaded, in the squares and on the points", async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    await press(page, 'place a flat on A2')
+    await settle(page)
+    const shading = page.locator('.last-move path')
+    await expect(shading).toHaveCount(1)
+    await expect(shading).toHaveAttribute('fill-opacity', '1')
+
+    await page.getByRole('button', { name: 'On the points', exact: true }).first().click()
+    await expect(page.locator('.last-move path.strip')).toHaveCount(1)
+})
+
 test('every toggle and both turns redraw the board whole, mid-game', async ({ page }) => {
     await openScenario(page, 'Midgame')
     const held = await piecesHeld(page)

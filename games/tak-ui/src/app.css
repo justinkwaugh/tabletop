@@ -80,6 +80,8 @@
     --tak-select: #e3b24c;
     /* The winning road. */
     --tak-road: #ffd25e;
+    --tak-last-move: #e08a00;
+    --tak-last-move-edge: #8a4f00;
 }
 
 /* A frame of the board's cherry (scripts/render-bands.mjs) round a card or the prompt, its edges

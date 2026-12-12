@@ -55,6 +55,8 @@
     import { labelGlyph, labelTransform, numberGlyphs } from '$lib/board/labelText.js'
     import { TAK_LETTERING } from '$lib/board/takLettering.js'
     import { boardImageOf } from '$lib/board/viewImages.js'
+    import { pointStrip, spaceFace } from '$lib/board/lastMoveShape.js'
+    import { LEFT_SHADE, landedShades, type MoveSpaces } from '$lib/board/moveSpaces.js'
 
     // The scale the board is shown at, from its ScalingWrapper: labels are sized to stay readable.
     let { viewScale = 1 }: { viewScale?: number } = $props()
@@ -450,16 +452,70 @@
         return winner === undefined ? undefined : state.board.roadOf(state.colorOf(winner))
     })
 
+    function planOutline(coords: OffsetCoordinates, offsets: readonly Point[]): string {
+        const shown = offsets.map(({ x, y }) => view.project(view.planAt(coords, x, y)))
+        return `M ${shown.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`
+    }
+
     // A space's outline on the board's plane, inset from its cell.
     function cellOutline(coords: OffsetCoordinates, inset: number): string {
         const h = CELL / 2 - inset
-        const corners = [
-            [-h, -h],
-            [h, -h],
-            [h, h],
-            [-h, h]
-        ].map(([dx, dy]) => view.project(view.planAt(coords, dx, dy)))
-        return `M ${corners.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`
+        return planOutline(coords, [
+            { x: -h, y: -h },
+            { x: h, y: -h },
+            { x: h, y: h },
+            { x: -h, y: h }
+        ])
+    }
+
+    // Up to the grooves, the diamonds cut away, a face to each space. On the points a tile round
+    // the crossing, outlined; a move's spaces join in one strip from the space it left to the last
+    // it dropped on.
+    const SPACE_FACE = spaceFace()
+    function stripOutline({ from, landed }: MoveSpaces): string {
+        const start = from ?? landed[0]
+        const end = landed[landed.length - 1]
+        const reach = { x: (end.col - start.col) * CELL, y: (end.row - start.row) * CELL }
+        return planOutline(start, pointStrip(reach))
+    }
+    // Each space at its shade: the space a stack left at half strength, those it dropped on more
+    // strongly as more of the carry was put down.
+    function spaceFaces(spaces: MoveSpaces) {
+        const faces = (coords: OffsetCoordinates, shade: number) => [
+            { d: planOutline(coords, SPACE_FACE), opacity: shade }
+        ]
+        const shades = landedShades(spaces)
+        return [
+            ...(spaces.from ? faces(spaces.from, LEFT_SHADE) : []),
+            ...spaces.landed.flatMap((coords, index) => faces(coords, shades[index]))
+        ]
+    }
+    const uid = $props.id()
+    const rampId = `tak-last-move-ramp-${uid}`
+    // Along a move's strip on screen, a stop at each space's centre at its shade.
+    function rampOf(from: OffsetCoordinates, spaces: MoveSpaces) {
+        const start = centreOf(from)
+        const end = centreOf(spaces.landed[spaces.landed.length - 1])
+        const run = { x: end.x - start.x, y: end.y - start.y }
+        const along = (coords: OffsetCoordinates) => {
+            const at = centreOf(coords)
+            return ((at.x - start.x) * run.x + (at.y - start.y) * run.y) / (run.x ** 2 + run.y ** 2)
+        }
+        const shades = landedShades(spaces)
+        return {
+            start,
+            end,
+            stops: [
+                { offset: 0, shade: LEFT_SHADE },
+                ...spaces.landed.map((coords, index) => ({
+                    offset: along(coords),
+                    shade: shades[index]
+                }))
+            ]
+        }
+    }
+    function centreOf(coords: OffsetCoordinates): Point {
+        return view.project(view.planAt(coords, 0, 0))
     }
 
     // Choice marks inlaid in brass: a bar at each corner of a space you may tap, and a diamond on
@@ -639,6 +695,38 @@
                     class="coordinate-label"
                 ></path>
             {/each}
+        {/if}
+
+        {#if session.lastMove}
+            {@const move = session.lastMove}
+            <g class="last-move">
+                {#if view.points}
+                    {#if move.from}
+                        {@const ramp = rampOf(move.from, move)}
+                        <linearGradient
+                            id={rampId}
+                            gradientUnits="userSpaceOnUse"
+                            x1={ramp.start.x}
+                            y1={ramp.start.y}
+                            x2={ramp.end.x}
+                            y2={ramp.end.y}
+                        >
+                            {#each ramp.stops as { offset, shade }, index (index)}
+                                <stop {offset} class="ramp-stop" stop-opacity={shade}></stop>
+                            {/each}
+                        </linearGradient>
+                    {/if}
+                    <path
+                        d={stripOutline(move)}
+                        style:fill={move.from ? `url(#${rampId})` : undefined}
+                        class="strip"
+                    ></path>
+                {:else}
+                    {#each spaceFaces(move) as { d, opacity }, index (index)}
+                        <path {d} fill-opacity={opacity}></path>
+                    {/each}
+                {/if}
+            </g>
         {/if}
 
         <!-- The winning road, traced round its spaces once the game is won by one. -->
@@ -1001,6 +1089,21 @@
     .coordinate-label {
         fill: var(--tak-label);
         pointer-events: none;
+    }
+
+    .last-move {
+        fill: var(--tak-last-move);
+        pointer-events: none;
+    }
+
+    .last-move .strip {
+        stroke: var(--tak-last-move-edge);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+
+    .last-move .ramp-stop {
+        stop-color: var(--tak-last-move);
     }
 
     .road path {

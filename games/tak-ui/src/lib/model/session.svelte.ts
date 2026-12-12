@@ -32,6 +32,7 @@ import {
 } from './stagedSelection.js'
 import type { ShownBoard } from '$lib/board/pieceLayout.js'
 import { takSpaceOf } from '$lib/board/takCallout.js'
+import { isTakMove, moveSpacesOf, type MoveSpaces } from '$lib/board/moveSpaces.js'
 import {
     current,
     foldTaps,
@@ -224,6 +225,12 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         if (action === undefined || mover === undefined) return undefined
         if (this.gameState.activePlayerIds.includes(mover)) return undefined
         return takSpaceOf(this.gameState, action)
+    })
+
+    // The spaces of the action behind the state on screen, shaded on the board.
+    lastMove: MoveSpaces | undefined = $derived.by(() => {
+        const action = this.actions.at(-1)
+        return isTakMove(action) ? moveSpacesOf(action) : undefined
     })
 
     takThreatIn(state: HydratedTakGameState): boolean {
