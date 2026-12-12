@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import type { Cell, Piece, Pillar } from '@tabletop/kings-valley'
+    import { Color } from '@tabletop/common'
+    import { CellShape, type Cell, type Piece, type Pillar } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CELL, LABEL_SIZE, round, BOARD_DEPTH } from '$lib/board/view.js'
     import { boardShadowLook, boardTopLook, pieceLook, pillarLook } from '$lib/board/looks.js'
@@ -67,6 +68,18 @@
     const moving = $derived(standing.filter((thing) => animator.moving.has(thing.key)))
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
+    // On the hex board, as on Logy Games' own, each side's first row is washed in its colour: the
+    // Stag's gold, the Dragon's red. Laid over the board's picture, so it follows the cells
+    // whichever end the board is seen from.
+    const homePaths = $derived(
+        geometry.shape === CellShape.Hex
+            ? {
+                  stag: cellsPath(view, geometry.homes[Color.White], 0.03),
+                  dragon: cellsPath(view, geometry.homes[Color.Black], 0.03)
+              }
+            : undefined
+    )
+
     const recentPath = $derived(
         cellsPath(
             view,
@@ -238,6 +251,10 @@
                 class="still"
             ></image>
 
+            {#if homePaths}
+                <path d={homePaths.stag} class="home stag"></path>
+                <path d={homePaths.dragon} class="home dragon"></path>
+            {/if}
             <path d={recentPath} class="recent"></path>
 
             {#if session.showCoordinates}
@@ -360,6 +377,20 @@
 
     .ghost {
         opacity: 0.55;
+    }
+
+    .home {
+        pointer-events: none;
+    }
+
+    .home.stag {
+        fill: var(--kv-home-stag);
+        fill-opacity: 0.42;
+    }
+
+    .home.dragon {
+        fill: var(--kv-home-dragon);
+        fill-opacity: 0.34;
     }
 
     .recent {
