@@ -42,7 +42,7 @@
     class:treaty
     role="group"
     aria-label={definition.name}
-    onpointerenter={() => onSpotlight?.(nationId)}
+    onpointerenter={(event) => event.pointerType === 'mouse' && onSpotlight?.(nationId)}
     onpointerleave={() => onSpotlight?.(undefined)}
 >
     <div class="name">{definition.name}</div>

@@ -103,10 +103,7 @@
             y={centredBaseline(y + step / 2, 21, CentralShift.garamond)}
             text-anchor="end"
             class="price"
-            fill={low ? '#fbeee6' : '#2e1d0e'}
-            stroke={land ? BOARD_TERRAIN[land].paper : 'none'}
-            stroke-width="3"
-            paint-order="stroke">{price}</text
+            fill={low ? '#fbeee6' : '#2e1d0e'}>{price}</text
         >
         <rect
             x={BOX_X}

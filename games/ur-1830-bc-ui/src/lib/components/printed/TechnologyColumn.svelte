@@ -101,6 +101,40 @@
 
     const current = $derived(availableEra(gameState))
 
+    // The dots on each card line run from the end of its name and figure to the start of its
+    // price, measured once the card's fonts have loaded. Measured in the card's own units, so the
+    // board's zoom leaves them be. (A paper halo round the letters over a full-width row of dots
+    // would save measuring, but WebKit paints letter-spaced text a letter at a time and each
+    // letter's halo covers part of the one before.)
+    const LEADER_GAP = 5
+    const LINE_FONTS = [
+        '600 10.5px "Ur Cinzel"',
+        '700 17px "Ur Garamond"',
+        '600 16px "Ur Garamond"'
+    ]
+    let leaders: Record<string, { from: number; to: number }> = $state({})
+
+    function measureLeader(key: string) {
+        return (line: SVGGElement) => {
+            let attached = true
+            const fit = () => {
+                const [name, price] = line.querySelectorAll('text')
+                if (!attached || !name || !price) return
+                const named = name.getBBox()
+                leaders[key] = {
+                    from: named.x + named.width + LEADER_GAP,
+                    to: price.getBBox().x - LEADER_GAP
+                }
+            }
+            fit()
+            const fonts = line.ownerDocument.fonts
+            void Promise.all(LINE_FONTS.map((font) => fonts.load(font))).then(fit, fit)
+            return () => {
+                attached = false
+            }
+        }
+    }
+
     // Tiles are as tall as they need; what is left of the column is shared out between them.
     const tiles = $derived.by(() => {
         const heights = ERAS.map((era) => {
@@ -302,7 +336,7 @@
                         ></rect>
                     {/if}
                 {/each}
-                <!-- The card: paper with a fine rule inside its edge, drawn over the lines' halos -->
+                <!-- The card: paper with a fine rule inside its edge -->
                 <rect
                     x={CARD.x}
                     y={CARD.y}
@@ -315,16 +349,20 @@
                 <!-- Each line: its piece, its name and figure, dots leading to its price -->
                 {#each cardLines(definition) as line, row (line.kind)}
                     {@const y = ROW_Y[row]}
-                    <line
-                        x1={CARD.x + 30}
-                        y1={y + 4}
-                        x2={CARD.x + CARD.width - 12}
-                        y2={y + 4}
-                        stroke={RULE}
-                        stroke-width="1.3"
-                        stroke-linecap="round"
-                        stroke-dasharray="0.1 3.4"
-                    ></line>
+                    {@const key = `${tile.era}-${line.kind}`}
+                    {@const leader = leaders[key]}
+                    {#if leader && leader.to > leader.from}
+                        <line
+                            x1={leader.from}
+                            y1={y + 4}
+                            x2={leader.to}
+                            y2={y + 4}
+                            stroke={RULE}
+                            stroke-width="1.3"
+                            stroke-linecap="round"
+                            stroke-dasharray="0.1 3.4"
+                        ></line>
+                    {/if}
                     <g transform="translate({CARD.x + 17} {y})">
                         {#if line.kind === 'reservoir' || line.kind === 'pump'}
                             <!-- Its token on the map -->
@@ -349,26 +387,18 @@
                             ></path>
                         {/if}
                     </g>
-                    <text
-                        x={CARD.x + 30}
-                        y={y + 4.5}
-                        class="line-name"
-                        stroke={PAPER}
-                        stroke-width="10"
-                        stroke-linejoin="round"
-                        paint-order="stroke"
-                        >{line.name}<tspan class="line-figure" dx="4">{line.figure}</tspan></text
-                    >
-                    <text
-                        x={CARD.x + CARD.width - 11}
-                        y={y + 4.5}
-                        text-anchor="end"
-                        class="line-price"
-                        stroke={PAPER}
-                        stroke-width="10"
-                        stroke-linejoin="round"
-                        paint-order="stroke">{line.price}</text
-                    >
+                    <g {@attach measureLeader(key)}>
+                        <text x={CARD.x + 30} y={y + 4.5} class="line-name"
+                            >{line.name}<tspan class="line-figure" dx="4">{line.figure}</tspan
+                            ></text
+                        >
+                        <text
+                            x={CARD.x + CARD.width - 11}
+                            y={y + 4.5}
+                            text-anchor="end"
+                            class="line-price">{line.price}</text
+                        >
+                    </g>
                 {/each}
                 <rect
                     x={CARD.x + 3.5}

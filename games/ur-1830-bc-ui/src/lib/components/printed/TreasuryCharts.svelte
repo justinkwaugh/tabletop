@@ -80,7 +80,8 @@
                 aria-label={KINGDOMS[kingdomId].name}
                 class:emerging={!kingdom.active}
                 class:operating={kingdomId === operating}
-                onpointerenter={() => onSpotlight?.(kingdomId)}
+                onpointerenter={(event) =>
+                    event.pointerType === 'mouse' && onSpotlight?.(kingdomId)}
                 onpointerleave={() => onSpotlight?.(undefined)}
             >
                 <div class="band" style:background={color} style:color={ink}>

@@ -46,3 +46,22 @@ test('on a phone the map fills the frame and a tap buys land', async ({ page }) 
     await settle(page)
     expect(await actionCount(page)).toBe(before)
 })
+
+test('on a phone a touch on a state card does not dim the map', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    // The test browser keeps a mouse pointer where no phone has one, and scrolling would slide a
+    // card under it: park it in the corner first.
+    await page.mouse.move(1, 1)
+    const card = page.getByRole('group', { name: 'Sumer' })
+    await card.scrollIntoViewIfNeeded()
+    const box = await card.boundingBox()
+    if (!box) throw new Error('The Sumer card is not on screen')
+    // A finger resting on the card, as when it starts scrolling the panel: lifting it would
+    // clear the wash anyway, so look while it is still down.
+    const cdp = await page.context().newCDPSession(page)
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] })
+    await settle(page)
+    await expect(page.locator('path.spotlight-wash')).toHaveCount(0)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+})

@@ -268,24 +268,29 @@
 
         <!-- Nation names, printed on the land: pieces stand on top of them, as wooden pieces do on
              the board, once an assimilated nation's land opens up. Only the First Akkadians'
-             markers, there from the start, are kept clear of the name. -->
+             markers, there from the start, are kept clear of the name.
+             The edge round the letters is its own text underneath: WebKit paints letter-spaced
+             text a letter at a time, so a stroke drawn with paint-order would cover part of each
+             letter before it. -->
         {#each nations as nation (nation.id)}
             {@const label = nationLabel(nation.id)}
-            <text
-                transform="translate({label.x} {label.y}) rotate({label.angle})"
-                text-anchor="middle"
-                class="nation-label"
-                class:on-canal={label.onCanal}
-                fill={DARK}
-                stroke={NAME_EDGE}
-                stroke-width="3"
-                stroke-linejoin="round"
-                paint-order="stroke"
-            >
-                {#each label.lines as line, index (index)}
-                    <tspan x="0" y={index * 25 + (label.onCanal ? -7 : 0)}>{line}</tspan>
-                {/each}
-            </text>
+            {#each [true, false] as edge (edge)}
+                <text
+                    transform="translate({label.x} {label.y}) rotate({label.angle})"
+                    text-anchor="middle"
+                    class="nation-label"
+                    class:on-canal={label.onCanal}
+                    fill={edge ? 'none' : DARK}
+                    stroke={edge ? NAME_EDGE : 'none'}
+                    stroke-width={edge ? 3 : undefined}
+                    stroke-linejoin="round"
+                    aria-hidden={edge ? 'true' : undefined}
+                >
+                    {#each label.lines as line, index (index)}
+                        <tspan x="0" y={index * 25 + (label.onCanal ? -7 : 0)}>{line}</tspan>
+                    {/each}
+                </text>
+            {/each}
         {/each}
 
         {#each cells as cell (cell.hexId ?? `${cell.centre.x},${cell.centre.y}`)}
@@ -297,21 +302,21 @@
         <MapTokens {gameState} />
         <MarkersLayer {lowered} />
     </g>
+    <!-- The wash dims the map around a spotlit state or nation; the water stays bright over it -->
+    {#if spotlightLand}
+        <path
+            class="spotlight-wash"
+            d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
+            fill="rgba(20, 12, 8, 0.5)"
+            fill-rule="evenodd"
+            pointer-events="none"
+        ></path>
+    {/if}
     <!-- The water may hang off the board's edge: a drop at a river's source, the sea's figure -->
     <WaterLayer ink={RIVER} />
     <SeaForecast />
     <g clip-path="url(#ur-board-frame)">
         <CostTags />
-
-        {#if spotlightLand}
-            <path
-                class="spotlight-wash"
-                d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
-                fill="rgba(20, 12, 8, 0.5)"
-                fill-rule="evenodd"
-                pointer-events="none"
-            ></path>
-        {/if}
         <MarksLayer {marks} {trace} {path} {pumpWater} {onHex} areas={markAreas} />
     </g>
 </svg>

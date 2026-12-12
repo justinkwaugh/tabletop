@@ -3,9 +3,11 @@
 ## Visual intents
 
 - **Spotlight.** Hovering a state's card in the States panel lights that state's land on the map; hovering a nation's card in the Nations panel lights that nation's homeland. Everything
-  else on the map dims under one flat dark wash, pieces included. The map's choice marks and the
+  else on the map dims under one flat dark wash, pieces included. The water's drops, the held
+  water and the sea's figure stay above the wash, undimmed. The map's choice marks and the
   canal being laid out stay above the wash, undimmed and pressable. The cards, the technology column
-  and the market are unaffected. There is no keyboard or touch path; the state names are not printed
+  and the market are unaffected. Only a mouse lights a land: a tap on a phone or tablet does not, since
+  the wash would stay on after the finger lifts and hide the map. There is no keyboard path; the state names are not printed
   on the map, so the spotlight is how a player finds a state's land.
 - **Area tooltip.** Hovering an area of the map names its state and what holds it: a river, an
   independent nation's homeland, a player's land, or nothing more for open land. A waterwork's
@@ -75,7 +77,8 @@
 ## Render ownership
 
 The map owns the wash: a frame-sized path with the spotlit land cut out by the even-odd rule,
-inside the map's frame clip, above the pieces and below the choice marks.
+covering the map's frame, above the pieces and below the water layer, the sea's figure and the
+choice marks.
 
 ## Verification scenarios
 
