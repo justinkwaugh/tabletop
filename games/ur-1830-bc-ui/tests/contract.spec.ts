@@ -1,5 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { UrRuntime, landHoldings, landValue } from '@tabletop/ur-1830-bc'
+import {
+    ERAS,
+    ERA_DEFINITIONS,
+    UrRuntime,
+    isLimitedEra,
+    landHoldings,
+    landValue
+} from '@tabletop/ur-1830-bc'
 import { LAND_TYPE_NAME, MARKET_ORDER } from '../src/lib/utils/landTypes.js'
 import {
     actionCount,
@@ -209,4 +216,24 @@ test('player cards: land by type in four squares, its value under the Land label
             await expect(card.getByText(`${landValue(state, player.playerId)} SPL`)).toBeVisible()
         }
     }
+})
+
+test('cards left: a disc on each limited era gives the cards it has left', async ({ page }) => {
+    await openScenario(page, 'State turn mid game')
+    const state = UrRuntime.hydrator.hydrateState(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.gameState)))
+    )
+    const stacks = ERAS.flatMap((era) =>
+        isLimitedEra(era) && state.cardsLeft[era] > 0
+            ? [{ left: state.cardsLeft[era], cards: ERA_DEFINITIONS[era].cards }]
+            : []
+    )
+    const discs = page.locator('g.cards-left')
+    await expect(discs.locator('text')).toHaveText(stacks.map(({ left }) => String(left)))
+    await expect(discs.locator('title')).toHaveText(
+        stacks.map(({ left, cards }) => `${left} of ${cards} cards left`)
+    )
+    await expect(page.getByRole('img', { name: 'Technology' }).getByText('unlimited')).toHaveCount(
+        1
+    )
 })

@@ -294,18 +294,15 @@
                 class="era"
                 fill={CREAM}>{ROMAN[tile.index]}</text
             >
-            <text
-                x={TILE_WIDTH - 10}
-                y={centredBaseline(HEADER / 2 + 1, 13.5, CentralShift.garamond)}
-                text-anchor="end"
-                class="count"
-                fill={CREAM}
-                >{definition.cards === undefined
-                    ? 'unlimited'
-                    : spent
-                      ? 'none left'
-                      : `${left} of ${definition.cards} left`}</text
-            >
+            {#if definition.cards === undefined || spent}
+                <text
+                    x={TILE_WIDTH - 10}
+                    y={centredBaseline(HEADER / 2 + 1, 13.5, CentralShift.garamond)}
+                    text-anchor="end"
+                    class="count"
+                    fill={CREAM}>{definition.cards === undefined ? 'unlimited' : 'none left'}</text
+                >
+            {/if}
 
             {#if spent}
                 <rect
@@ -422,6 +419,19 @@
                 ></rect>
             {/if}
 
+            <!-- Cards left in the stack, on its corner: the column's most read figure, large enough for a phone -->
+            {#if definition.cards !== undefined && !spent}
+                <g class="cards-left" transform="translate({CARD.x + CARD.width} {CARD.y})">
+                    <title>{left} of {definition.cards} cards left</title>
+                    <circle r="13" fill={LIT} stroke={CREAM} stroke-width="2"></circle>
+                    <text
+                        y={centredBaseline(0, 17, CentralShift.garamond)}
+                        text-anchor="middle"
+                        class="count-badge"
+                        fill={CREAM}>{left}</text
+                    >
+                </g>
+            {/if}
             <!-- The era's figures, beside the card, one to a card row -->
             {#each FIGURES as figure, row (figure.symbol)}
                 <use
@@ -483,6 +493,12 @@
         font-size: 13.5px;
         font-variant-numeric: oldstyle-nums;
         opacity: 0.9;
+    }
+    .count-badge {
+        font-family: 'Ur Garamond', serif;
+        font-weight: 700;
+        font-size: 17px;
+        font-variant-numeric: lining-nums;
     }
     .line-name {
         font-family: 'Ur Cinzel', serif;

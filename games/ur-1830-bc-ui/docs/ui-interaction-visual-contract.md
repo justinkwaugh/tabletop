@@ -31,6 +31,10 @@
   (an empty type faint), and their own ownership marker beside the markers they have left. The
   squares are centred, so they line up from card to card. The land's value at market price sits
   under the Land label, at full strength.
+- **Cards left.** Each era's stack in the technology column carries the cards it has left as a
+  bold figure in a red disc with a cream ring on the stack's top-right corner, large enough to
+  read on a phone at the table's ordinary zoom; its tooltip says "5 of 6 cards left". An era
+  with no limit says "unlimited" in its band, and a spent era "none left", with no disc.
 - **Invasion warning.** While the board as it stands allows a Southern invasion, a red band across
   the top of the action panel says whether it is possible or certain, and that it ends the game.
 - **Crew ledger.** While a state must hire its crew and the monarch has to pay part of it, the
@@ -156,3 +160,5 @@ leaving, and how it is checked. Automated ones are in `tests/contract.spec.ts` (
 18. **Player cards.** State turn mid game: each card's four squares, in the market's order, give
     the player's areas of each type, and the Land label carries the land's value in SPL, both as
     the logic counts them. Automated.
+19. **Cards left.** State turn mid game: each limited era's disc gives the cards it has left, as
+    the logic counts them; the unlimited era has no disc and says so in its band. Automated.
