@@ -19,8 +19,8 @@
 ## Coexistence and precedence
 
 - **Craters under everything.** A crater is part of the board: the wall's shadow, territory, the last-turn wash and every mark draw over it. It appears as its arrow lands, drops in and is pulled out with it.
-- **The near wall in front of the nearest row.** In the tilted view the wall along the near edge is drawn again over every piece, mark and crater, moving and flying ones included, so it hides the feet of whatever stands on the nearest row as the board's own picture hides that row's near edge. Anything higher than the wall stays clear of it. The coordinates, badges and tap targets lie over it.
-- **Badges over pieces.** Badges are drawn in a layer above every piece and the near wall, so an arrow standing nearer the viewer never hides one. An amazon on the move has no badge until she lands.
+- **The near wall in front of the nearest row.** In the tilted view the wall along the near edge is drawn again over every piece, mark and crater, moving and flying ones included, so it hides the feet of whatever stands on the nearest row as the board's own picture hides that row's near edge. Anything higher than the wall stays clear of it. The coordinates and tap targets lie over it.
+- **Badges over pieces.** Badges are drawn in a layer above every piece, so an arrow standing nearer the viewer never hides one. A badge sits at its amazon's near right, but on the nearest row of the tilted view at her far right, clear of the wall. An amazon on the move has no badge until she lands.
 - **Pieces on the move over pieces at rest.** A moving amazon, a flying arrow and its dust are drawn above every other piece until the step lands, then take their place in the far-to-near order.
 - **Choices and a step playing.** Rings, dots and stars fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghosts hide while a step plays.
 - **Destinations over amazons.** A square's tap target lies over the pieces, so a dot on the square behind an amazon takes a tap on her crown there.

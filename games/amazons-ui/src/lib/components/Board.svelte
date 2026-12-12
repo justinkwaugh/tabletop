@@ -3,6 +3,7 @@
     import { Color } from '@tabletop/common'
     import {
         AMAZON_COUNT,
+        SIDE,
         amazonColor,
         squareName,
         type AmazonId,
@@ -176,7 +177,13 @@
         session.letGo()
     }
 
-    const badgeAt = { x: 0.27 * CELL, y: 0.2 * CELL }
+    // A badge sits at an amazon's near right, or her far right on the nearest row of the tilted
+    // view, clear of the wall in front of it.
+    function badgeAt(square: Square): { x: number; y: number } {
+        const at = view.centre(square)
+        const behind = !view.flat && view.screenCell(square).row === SIDE - 1
+        return { x: at.x + 0.27 * CELL, y: at.y + (behind ? -0.2 : 0.2) * CELL * view.tilt }
+    }
 </script>
 
 {#snippet amazonPiece(amazon: Amazon, ghost: boolean)}
@@ -348,6 +355,20 @@
                 </g>
             {/if}
 
+            <!-- Each amazon's room, above the pieces so nothing nearer hides it. -->
+            {#if session.showRoom}
+                {#each animator.amazons as amazon (amazon.id)}
+                    {@const region = roomRegions.get(amazon.id)}
+                    {#if region && !animator.moving.has(amazon.id)}
+                        {@const at = badgeAt(amazon.square)}
+                        <g transform="translate({round(at.x)} {round(at.y)})" class="badge">
+                            <circle r="7.5" class:sealed={region.owner !== undefined}></circle>
+                            <text dy={3.5} class="badge-text">{region.empty.length}</text>
+                        </g>
+                    {/if}
+                {/each}
+            {/if}
+
             <!-- Above the pieces at rest: amazons on the move, arrows in flight and their dust. -->
             {#each moving as amazon (amazon.id)}
                 {@const at = view.centre(amazon.square)}
@@ -401,25 +422,6 @@
                         dy={LABEL_SIZE * 0.35}
                         class="coordinate-label">{label.text}</text
                     >
-                {/each}
-            {/if}
-
-            <!-- Each amazon's room, above the pieces and the wall so nothing nearer hides it. -->
-            {#if session.showRoom}
-                {#each animator.amazons as amazon (amazon.id)}
-                    {@const region = roomRegions.get(amazon.id)}
-                    {#if region && !animator.moving.has(amazon.id)}
-                        {@const at = view.centre(amazon.square)}
-                        <g
-                            transform="translate({round(at.x + badgeAt.x)} {round(
-                                at.y + badgeAt.y * view.tilt
-                            )})"
-                            class="badge"
-                        >
-                            <circle r="7.5" class:sealed={region.owner !== undefined}></circle>
-                            <text dy={3.5} class="badge-text">{region.empty.length}</text>
-                        </g>
-                    {/if}
                 {/each}
             {/if}
 
