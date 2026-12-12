@@ -295,8 +295,23 @@ export function recordSales(state: HydratedUrGameState, playerId: string, hexIds
     }
 }
 
+export type LandHolding = { type: LandType; count: number; value: number }
+
+// What a player holds of each land type and what it would sell for, a city at its higher price.
+export function landHoldings(state: HydratedUrGameState, playerId: string): LandHolding[] {
+    const held = heldLand(state, playerId)
+    return LAND_TYPES.map((type) => {
+        const ofType = held.filter((hexId) => landType(hexId) === type)
+        return {
+            type,
+            count: ofType.length,
+            value: ofType.reduce((total, hexId) => total + salePrice(state, hexId), 0)
+        }
+    })
+}
+
 export function landValue(state: HydratedUrGameState, playerId: string): number {
-    return heldLand(state, playerId).reduce((total, hexId) => total + salePrice(state, hexId), 0)
+    return landHoldings(state, playerId).reduce((total, holding) => total + holding.value, 0)
 }
 
 export function firstAkkadianLand(): HexId[] {

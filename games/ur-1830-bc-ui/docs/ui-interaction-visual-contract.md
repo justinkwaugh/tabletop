@@ -26,6 +26,11 @@
   same nation table in the waiting panel: the treaty nation, every offer, and during an auction
   the high bid and the bidders, with no Take, Offer, Bid, Pass or Withdraw controls. The line
   under the last move names who is deciding and on what.
+- **Player cards.** Under each player's name, one line: their money, four squares in the market's
+  colours and order (desert, savannah, forest, hills) with the areas they hold of each type
+  (an empty type faint), and their own ownership marker beside the markers they have left. The
+  squares are centred, so they line up from card to card. The land's value at market price sits
+  under the Land label, at full strength.
 - **Invasion warning.** While the board as it stands allows a Southern invasion, a red band across
   the top of the action panel says whether it is possible or certain, and that it ends the game.
 - **Crew ledger.** While a state must hire its crew and the monarch has to pay part of it, the
@@ -148,3 +153,6 @@ leaving, and how it is checked. Automated ones are in `tests/contract.spec.ts` (
     shows in the waiting panel's table, the line names Ninsun deciding on Ashur, and nothing in
     the table can be pressed. Nation auction, in Non-active view: the high bid and the bidders
     show with no Bid or Withdraw. Automated.
+18. **Player cards.** State turn mid game: each card's four squares, in the market's order, give
+    the player's areas of each type, and the Land label carries the land's value in SPL, both as
+    the logic counts them. Automated.

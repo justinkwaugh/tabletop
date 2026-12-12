@@ -1,27 +1,15 @@
 <script lang="ts">
-    import {
-        INTERVENTION_PRICE,
-        LAND_TYPES,
-        nextHigherPrice,
-        type LandType,
-        type UrGameState
-    } from '@tabletop/ur-1830-bc'
+    import { INTERVENTION_PRICE, nextHigherPrice, type UrGameState } from '@tabletop/ur-1830-bc'
     import { BOARD_TERRAIN } from '$lib/utils/boardArt.js'
     import { ZIGGURAT } from './CityMark.svelte'
+    import { LAND_TYPE_NAME, MARKET_ORDER } from '$lib/utils/landTypes.js'
 
     // What settled land trades at, by type, cheapest type first: the ordinary price, then a
     // city's, the next price up the bar.
     let { prices }: { prices: UrGameState['prices'] } = $props()
 
-    const NAME: Record<LandType, string> = {
-        hills: 'Hills',
-        forest: 'Forest',
-        savannah: 'Savannah',
-        desert: 'Desert'
-    }
-
     const cells = $derived(
-        LAND_TYPES.toReversed().map((type) => ({
+        MARKET_ORDER.map((type) => ({
             type,
             land: prices[type],
             city: nextHigherPrice(prices, type),
@@ -40,7 +28,7 @@
                     class:low={cell.low}
                     role="cell"
                     style:--land={BOARD_TERRAIN[cell.type].paper}
-                    title="{NAME[cell.type]}: {cell.land}, city {cell.city}"
+                    title="{LAND_TYPE_NAME[cell.type]}: {cell.land}, city {cell.city}"
                 >
                     <span class="price">{cell.land}</span>
                     <span class="slash">/</span>

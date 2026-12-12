@@ -4,11 +4,12 @@
         NATIONS,
         NationStatus,
         heldInKingdom,
-        heldLand,
+        landHoldings,
         landValue,
         markersLeft
     } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { MARKET_ORDER } from '$lib/utils/landTypes.js'
     import PlayerSeal from './PlayerSeal.svelte'
 
     const session = getGameSession()
@@ -19,8 +20,10 @@
         gameState.players.map((player) => ({
             playerId: player.playerId,
             money: player.money,
-            lands: heldLand(gameState, player.playerId).length,
             landValue: landValue(gameState, player.playerId),
+            landHoldings: landHoldings(gameState, player.playerId).toSorted(
+                (a, b) => MARKET_ORDER.indexOf(a.type) - MARKET_ORDER.indexOf(b.type)
+            ),
             markersLeft: markersLeft(gameState, player.playerId),
             // The states the player holds land in, those they rule first, then by land held.
             states: gameState.kingdoms
@@ -59,8 +62,8 @@
             name={session.nameOf(player.playerId)}
             color={session.colors.getPlayerColor(player.playerId)}
             money={player.money}
-            lands={player.lands}
             landValue={player.landValue}
+            landHoldings={player.landHoldings}
             markersLeft={player.markersLeft}
             states={player.states}
             nations={player.nations}

@@ -1,4 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
+import { UrRuntime, landHoldings, landValue } from '@tabletop/ur-1830-bc'
+import { LAND_TYPE_NAME, MARKET_ORDER } from '../src/lib/utils/landTypes.js'
 import {
     actionCount,
     expectNoErrors,
@@ -182,4 +184,29 @@ test('nation auction: a waiting player sees the bidding with nothing to press', 
     await expect(page.getByText('Gudea bids for Der')).toBeVisible()
     await expect(division.locator('tr.stage', { hasText: 'High bid' })).toBeVisible()
     await expect(division.getByRole('button')).toHaveCount(0)
+})
+
+test('player cards: land by type in four squares, its value under the Land label', async ({
+    page
+}) => {
+    await openScenario(page, 'State turn mid game')
+    const state = UrRuntime.hydrator.hydrateState(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.gameState)))
+    )
+    const cards = page.locator('.players .seal')
+    await expect(cards).toHaveCount(state.players.length)
+    for (const [index, player] of state.players.entries()) {
+        const card = cards.nth(index)
+        const holdings = landHoldings(state, player.playerId)
+        const squares = card.getByRole('list', { name: 'Land held by type' }).getByRole('listitem')
+        await expect(squares).toHaveText(
+            MARKET_ORDER.map((type) => {
+                const count = holdings.find((holding) => holding.type === type)?.count
+                return `${count} ${LAND_TYPE_NAME[type]}`
+            })
+        )
+        if (holdings.some((holding) => holding.count > 0)) {
+            await expect(card.getByText(`${landValue(state, player.playerId)} SPL`)).toBeVisible()
+        }
+    }
 })
