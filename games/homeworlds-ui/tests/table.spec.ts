@@ -171,6 +171,15 @@ test('with no ship left at home, every choice stays and Pass says it loses', asy
     ])
 })
 
+test('Pass says it draws when the position would come round the third time', async ({ page }) => {
+    await openScenario(page, 'Third repetition')
+    const pass = page.getByRole('button', { name: 'Pass and draw', exact: true })
+    await expect(pass).toBeVisible()
+    await expect(pass).not.toHaveClass(/loses/)
+    await pass.click()
+    await expect.poll(() => page.evaluate(() => window.hwSession.gameState.result)).toBe('Draw')
+})
+
 test('a sacrifice gives three actions of its colour, and Undo takes it back', async ({ page }) => {
     await openScenario(page, 'Every power')
     await press(page, 'Ship Large green')
