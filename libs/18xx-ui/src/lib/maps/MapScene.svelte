@@ -776,14 +776,13 @@
                                         >
                                     </g>
                                 {/if}
-                                <image
-                                    data-map-placed-token={annotation.markerId}
-                                    href={annotation.imageUrl}
-                                    x={annotation.x - annotation.radius}
-                                    y={annotation.y - annotation.radius}
-                                    width={annotation.radius * 2}
-                                    height={annotation.radius * 2}
-                                    ><title>{annotation.label}</title></image
+                                <g data-map-placed-token={annotation.markerId}
+                                    ><title>{annotation.label}</title><CompanyToken
+                                        appearance={annotation.appearance}
+                                        x={annotation.x - annotation.radius}
+                                        y={annotation.y - annotation.radius}
+                                        size={annotation.radius * 2}
+                                    /></g
                                 >
                                 {@render tokenOutline(
                                     annotation,

@@ -13,6 +13,7 @@ import {
 } from '@tabletop/18xx'
 import { mapTrackJoins } from '../lib/maps/trackJoins.js'
 import { tilePathPoint } from '../lib/tiles/tileTrackGeometry.js'
+import type { StationAppearance } from '../lib/maps/stationPresentation.js'
 import {
     borderDash,
     createMapDrawing,
@@ -593,10 +594,39 @@ it('draws one marker in each location’s own art', () => {
         locationMarkerArt: { west: { ferry: token('west.svg') } }
     }).locations.map((entry) =>
         entry.revenueAnnotations.flatMap((annotation) =>
-            annotation.kind === 'token' ? [annotation.imageUrl] : []
+            annotation.kind === 'token' ? [annotation.appearance.imageUrl] : []
         )
     )
     expect(tokens).toEqual([['shared.svg'], ['west.svg']])
+})
+
+it('draws a marker naming a company as that company’s token', () => {
+    const map = new RailwayMap({
+        id: 'edge',
+        name: 'Edge',
+        orientation: HexOrientation.Flat,
+        locations: [
+            {
+                id: 'west',
+                coordinates: { q: 0, r: 0 },
+                buildable: true,
+                preprintedTile: createCityTileFace('white', [], 0, 1),
+                markers: [{ id: 'edge-token', label: 'GN edge token', description: 'Edge' }]
+            }
+        ]
+    })
+    const tokenLook = (stations: Readonly<Record<string, StationAppearance>>) =>
+        createMapDrawing(map, undefined, {
+            markerArt: { 'edge-token': { token: { companyId: 'GN', place: 'corner' } } },
+            stations
+        }).locations[0].revenueAnnotations.flatMap((annotation) =>
+            annotation.kind === 'token' ? [annotation.appearance] : []
+        )
+    const initials = { label: 'GN', color: '#7fb3d5' }
+    expect(tokenLook({ GN: { ...initials, imageUrl: 'gn.svg' } })).toEqual([
+        { ...initials, imageUrl: 'gn.svg' }
+    ])
+    expect(tokenLook({ GN: initials })).toEqual([initials])
 })
 
 it('stands a listed location’s terrain cost under its symbols', () => {

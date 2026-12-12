@@ -31,7 +31,7 @@ it('shows the bonus where the token stands: the Steamboat’s counts the port’
             revenueMarkers: [],
             steamboat: { companyId: 'IC', locationId }
         })[locationId]['IC:SC']
-        assert('token' in art, 'The Steamboat is drawn as a token')
+        assert('token' in art && 'imageUrl' in art.token, 'The Steamboat is drawn as a token')
         return decodeURIComponent(art.token.imageUrl).match(/>\+(\d+)</)?.[1]
     }
     expect(bonus('G19')).toBe('40')

@@ -391,7 +391,7 @@ export const MapView1822: MapViewDefinition = {
                 destinationMarkerKind(major.id),
                 {
                     token: {
-                        imageUrl: Logos1822[major.id],
+                        companyId: major.id,
                         place: DestinationMarkerPlaces[major.id] ?? ('corner' as const)
                     }
                 }

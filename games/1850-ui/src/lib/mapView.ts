@@ -4,7 +4,6 @@ import {
     StandardTileLayouts,
     SpecialStationOutline,
     companyInitialsMark,
-    stationLogo,
     towardTileEdge,
     type MapViewDefinition,
     type TileLayout
@@ -165,7 +164,7 @@ export const MapView1850: MapViewDefinition = {
                     edgeTokenKind(company.id),
                     {
                         token: {
-                            imageUrl: stationLogo(Stations, company.id),
+                            companyId: company.id,
                             place: edgePlace(company.id),
                             outline: SpecialStationOutline
                         }
@@ -177,7 +176,7 @@ export const MapView1850: MapViewDefinition = {
             Companies1850.flatMap((company) =>
                 MesabiPlaces.map((at, index) => [
                     mesabiKind(index, company.id),
-                    { token: { imageUrl: stationLogo(Stations, company.id), place: { at } } }
+                    { token: { companyId: company.id, place: { at } } }
                 ])
             )
         )
