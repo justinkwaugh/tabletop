@@ -19,7 +19,6 @@ import {
     isRunTrains,
     isSellFundingShares,
     isStartOperatingTurn,
-    recordedRoundEnd,
     type DistributeEarnings,
     type FloatCompany,
     type Owner
@@ -33,7 +32,7 @@ import {
     type HistoryDescription
 } from './historyDescription.js'
 import { isAutomaticStockDecision, isHistoryBookkeeping } from './historyNavigation.js'
-import { startsStockRound } from './roundProgress.js'
+import { beginsStockRound } from './roundProgress.js'
 
 export type LastActionCredit =
     { kind: 'company'; companyId: string } | { kind: 'player'; playerId: string }
@@ -77,23 +76,19 @@ export function turnRecap(
     playerId: string,
     routine: (action: GameAction) => boolean
 ): TurnRecapLine[] {
-    const roundStart = actions.findLastIndex(
-        (action) => startsStockRound(action) || recordedRoundEnd(action)?.round === 'opening'
-    )
+    const stockRoundBegan = actions.findLastIndex(beginsStockRound)
     const previousTurnEnd = actions.findLastIndex(
         (action) => isFinishStockTurn(action) && action.playerId === playerId
     )
-    // The player's last turn, or on their first turn the start of the stock round, so the recap
-    // never reaches back into an opening or operating round.
-    const recapStart = Math.max(previousTurnEnd, roundStart)
-    if (recapStart < 0) return []
-    const turnStart = Math.max(actions.findLastIndex(isFinishStockTurn), roundStart)
+    const recapAfter = Math.max(previousTurnEnd, stockRoundBegan)
+    if (recapAfter < 0) return []
+    const turnAfter = Math.max(actions.findLastIndex(isFinishStockTurn), stockRoundBegan)
     const actedThisTurn = actions
-        .slice(turnStart + 1)
+        .slice(turnAfter + 1)
         .some((action) => action.playerId === playerId && isPlayerDecision(action))
     if (actedThisTurn) return []
     const lines: TurnRecapLine[] = []
-    for (const action of actions.slice(recapStart + 1)) {
+    for (const action of actions.slice(recapAfter + 1)) {
         if (isFloatCompany(action)) {
             lines.push({ kind: 'float', action })
             continue
