@@ -15,6 +15,11 @@ import stoneBlack from '../images/looks/stone-black.webp'
 import stoneBlackFlat from '../images/looks/stone-black-flat.webp'
 import stoneWhite from '../images/looks/stone-white.webp'
 import stoneWhiteFlat from '../images/looks/stone-white-flat.webp'
+import tatami from '../images/looks/tatami.webp'
+import tatamiHex13 from '../images/looks/tatami-hex13.webp'
+import tatamiHex19 from '../images/looks/tatami-hex19.webp'
+import tatamiHex9 from '../images/looks/tatami-hex9.webp'
+import tatamiKadon from '../images/looks/tatami-kadon.webp'
 import woodHex13 from '../images/looks/wood-hex13.webp'
 import woodHex13Flat from '../images/looks/wood-hex13-flat.webp'
 import woodHex19 from '../images/looks/wood-hex19.webp'
@@ -41,6 +46,11 @@ export const LOOK_URLS: Record<string, string> = {
     'stone-black-flat': stoneBlackFlat,
     'stone-white': stoneWhite,
     'stone-white-flat': stoneWhiteFlat,
+    tatami: tatami,
+    'tatami-hex13': tatamiHex13,
+    'tatami-hex19': tatamiHex19,
+    'tatami-hex9': tatamiHex9,
+    'tatami-kadon': tatamiKadon,
     'wood-hex13': woodHex13,
     'wood-hex13-flat': woodHex13Flat,
     'wood-hex19': woodHex19,
