@@ -48,6 +48,14 @@ describe('boardNotation', () => {
         expect(tournament.name({ q: 4, r: -3 })).toBe('H4')
     })
 
+    it('names the nine columns of the 61 ring board', () => {
+        const large = boardNotation(layoutCoordinates(BoardLayout.Rings61))
+        expect(large.name({ q: -4, r: 4 })).toBe('A1')
+        expect(large.name({ q: 0, r: 4 })).toBe('E1')
+        expect(large.name({ q: 0, r: -4 })).toBe('E9')
+        expect(large.name({ q: 4, r: -4 })).toBe('I5')
+    })
+
     it('turns the board half round, keeping each label beyond its column', () => {
         const turned = boardNotation(layoutCoordinates(BoardLayout.Rings37), viewOf(true))
         const at = (labels: typeof standard.labels, key: string) =>

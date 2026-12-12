@@ -4,7 +4,7 @@ Choices made where the [rules](https://www.gipf.com/zertz/rules/rules.html) are 
 
 ## Setups
 
-- **Standard, Blitz and Tournament** are offered, Standard by default. Standard: 37 rings and 6 white, 8 grey and 10 black marbles; a player wins with 4 white, 5 grey, 6 black or 3 of each. Blitz: 37 rings, 5/7/9 marbles, and a win with 3 white, 4 grey, 5 black or 2 of each. Tournament: 48 rings, with the standard marbles and win, as the rules keep both on an enlarged board.
+- **Standard, Blitz, Tournament and ZÈRTZ+24** are offered, Standard by default. Standard: 37 rings and 6 white, 8 grey and 10 black marbles; a player wins with 4 white, 5 grey, 6 black or 3 of each. Blitz: 37 rings, 5/7/9 marbles, and a win with 3 white, 4 grey, 5 black or 2 of each. Tournament: 48 rings in an uneven hexagon whose sides alternate 4 and 5, with the standard marbles and win, as the rules keep both on an enlarged board. ZÈRTZ+24: 61 rings in a full hexagon of five a side, again with the standard marbles and win, which the rules leave unchanged however many rings are added.
 
 ## Turn order
 
