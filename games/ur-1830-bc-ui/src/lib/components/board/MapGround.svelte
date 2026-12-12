@@ -1,13 +1,7 @@
 <script lang="ts">
-    import {
-        HEX_IDS,
-        PRINTED_CANALS,
-        canalEnds,
-        hex,
-        wetCanals,
-        type UrGameState
-    } from '@tabletop/ur-1830-bc'
-    import { hexCentre, pieceCentre } from '$lib/utils/hexGeometry.js'
+    import { HEX_IDS, hex, wetCanals, type UrGameState } from '@tabletop/ur-1830-bc'
+    import { pieceCentre } from '$lib/utils/hexGeometry.js'
+    import { CANAL_WIDTH, canalLines } from '$lib/utils/mapLayout.js'
     import CityMark from './CityMark.svelte'
 
     // What is built into the land, under the rivers: the cities, then the canals, which run in
@@ -19,10 +13,7 @@
 
     const wet = $derived(wetCanals(gameState))
     const canals = $derived(
-        [...PRINTED_CANALS, ...gameState.canals].map((id) => {
-            const [a, b] = canalEnds(id).map(hexCentre)
-            return { id, a, b, wet: wet.has(id) }
-        })
+        canalLines(gameState.canals).map((line) => ({ ...line, wet: wet.has(line.id) }))
     )
 </script>
 
@@ -40,7 +31,7 @@
             x2={canal.b.x}
             y2={canal.b.y}
             stroke={canal.wet ? canalInk : DITCH}
-            stroke-width="7"
+            stroke-width={CANAL_WIDTH}
         ></line>
     {/each}
 </g>

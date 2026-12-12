@@ -5,9 +5,11 @@ import {
     RIVER_COURSES,
     RIVER_IDS,
     RiverId,
+    canalEnds,
     canalId,
     hex,
     homeland,
+    type CanalId,
     type HexId,
     type KingdomId,
     type NationId
@@ -29,6 +31,15 @@ import {
 import { SOURCE_STRETCH } from './waterScript.js'
 
 export const RIVER_WIDTH = 23
+export const CANAL_WIDTH = 7
+
+// Every canal on the map, the board's own and those dug since, from area centre to area centre.
+export function canalLines(dug: readonly CanalId[]): { id: CanalId; a: Point; b: Point }[] {
+    return [...PRINTED_CANALS, ...dug].map((id) => {
+        const [a, b] = canalEnds(id).map(hexCentre)
+        return { id, a, b }
+    })
+}
 
 export const MAP_CELLS = mapCells()
 

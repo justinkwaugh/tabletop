@@ -79,7 +79,8 @@
 The map owns both washes, above the pieces and below the water layer, the sea's figure and the
 choice marks: the spotlight wash, a frame-sized path with the spotlit land cut out by the
 even-odd rule, and the choice wash over the areas without a mark while a choice is made. State
-borders lie under the canals and rivers.
+borders lie over both washes, so a dimmed state keeps its border, with gaps where the rivers,
+canals and nation names cross them.
 
 ## Verification scenarios
 

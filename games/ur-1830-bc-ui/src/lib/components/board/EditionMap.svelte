@@ -22,8 +22,10 @@
         type MapCell
     } from '$lib/utils/hexGeometry.js'
     import {
+        CANAL_WIDTH,
         MAP_CELLS,
         RIVER_WIDTH,
+        canalLines,
         cellPath,
         fishPlaces,
         nationLabel,
@@ -142,6 +144,31 @@
     )
 </script>
 
+{#snippet nationName(
+    nationId: NationId,
+    fill: string,
+    stroke: string,
+    strokeWidth: number,
+    hidden: boolean
+)}
+    {@const label = nationLabel(nationId)}
+    <text
+        transform="translate({label.x} {label.y}) rotate({label.angle})"
+        text-anchor="middle"
+        class="nation-label"
+        class:on-canal={label.onCanal}
+        {fill}
+        {stroke}
+        stroke-width={strokeWidth || undefined}
+        stroke-linejoin="round"
+        aria-hidden={hidden ? 'true' : undefined}
+    >
+        {#each label.lines as line, index (index)}
+            <tspan x="0" y={index * 25 + (label.onCanal ? -7 : 0)}>{line}</tspan>
+        {/each}
+    </text>
+{/snippet}
+
 <svg
     viewBox="{MAP_FRAME.left} {MAP_FRAME.top} {WIDTH} {HEIGHT}"
     width={WIDTH}
@@ -178,6 +205,35 @@
                 <path d={state.land}></path>
             </clipPath>
         {/each}
+        <mask
+            id="ur-border-gaps"
+            maskUnits="userSpaceOnUse"
+            x={MAP_FRAME.left}
+            y={MAP_FRAME.top}
+            width={WIDTH}
+            height={HEIGHT}
+        >
+            <rect x={MAP_FRAME.left} y={MAP_FRAME.top} width={WIDTH} height={HEIGHT} fill="white"
+            ></rect>
+            <g fill="none" stroke="black" stroke-linecap="round" stroke-linejoin="round">
+                {#each rivers as river (river.id)}
+                    <path d={river.d} stroke-width={RIVER_WIDTH}></path>
+                {/each}
+                <!-- The nation names, with a little room round the letters -->
+                {#each nations as nation (nation.id)}
+                    {@render nationName(nation.id, 'black', 'black', 8, true)}
+                {/each}
+                {#each canalLines(gameState.canals) as canal (canal.id)}
+                    <line
+                        x1={canal.a.x}
+                        y1={canal.a.y}
+                        x2={canal.b.x}
+                        y2={canal.b.y}
+                        stroke-width={CANAL_WIDTH}
+                    ></line>
+                {/each}
+            </g>
+        </mask>
         <clipPath id="ur-board-frame">
             <rect x={MAP_FRAME.left} y={MAP_FRAME.top} width={WIDTH} height={HEIGHT}></rect>
         </clipPath>
@@ -194,28 +250,6 @@
                 stroke-opacity="0.35"
                 stroke-width="1.2"
             ></polygon>
-        {/each}
-
-        <!-- State borders, and the frame where each state meets it, under the canals and rivers -->
-        {#each states as state (state.kingdomId)}
-            <g clip-path="url(#ur-state-{state.kingdomId})">
-                <path
-                    d={state.rim}
-                    fill="none"
-                    stroke={state.color}
-                    stroke-width={BORDER * 2}
-                    stroke-linecap="round"
-                ></path>
-                <rect
-                    x={MAP_FRAME.left}
-                    y={MAP_FRAME.top}
-                    width={WIDTH}
-                    height={HEIGHT}
-                    fill="none"
-                    stroke={state.color}
-                    stroke-width={BORDER * 2}
-                ></rect>
-            </g>
         {/each}
 
         <MapGround {gameState} canalInk={RIVER} />
@@ -274,24 +308,8 @@
              text a letter at a time, so a stroke drawn with paint-order would cover part of each
              letter before it. -->
         {#each nations as nation (nation.id)}
-            {@const label = nationLabel(nation.id)}
-            {#each [true, false] as edge (edge)}
-                <text
-                    transform="translate({label.x} {label.y}) rotate({label.angle})"
-                    text-anchor="middle"
-                    class="nation-label"
-                    class:on-canal={label.onCanal}
-                    fill={edge ? 'none' : DARK}
-                    stroke={edge ? NAME_EDGE : 'none'}
-                    stroke-width={edge ? 3 : undefined}
-                    stroke-linejoin="round"
-                    aria-hidden={edge ? 'true' : undefined}
-                >
-                    {#each label.lines as line, index (index)}
-                        <tspan x="0" y={index * 25 + (label.onCanal ? -7 : 0)}>{line}</tspan>
-                    {/each}
-                </text>
-            {/each}
+            {@render nationName(nation.id, 'none', NAME_EDGE, 3, true)}
+            {@render nationName(nation.id, DARK, 'none', 0, false)}
         {/each}
 
         {#each cells as cell (cell.hexId ?? `${cell.centre.x},${cell.centre.y}`)}
@@ -323,6 +341,31 @@
             pointer-events="none"
         ></path>
     {/if}
+    <!-- State borders, and the frame where each state meets it: over the washes, so a dimmed
+         state keeps its border, and cut away where the rivers and canals cross, so those run
+         over it -->
+    <g clip-path="url(#ur-board-frame)" mask="url(#ur-border-gaps)" pointer-events="none">
+        {#each states as state (state.kingdomId)}
+            <g clip-path="url(#ur-state-{state.kingdomId})">
+                <path
+                    d={state.rim}
+                    fill="none"
+                    stroke={state.color}
+                    stroke-width={BORDER * 2}
+                    stroke-linecap="round"
+                ></path>
+                <rect
+                    x={MAP_FRAME.left}
+                    y={MAP_FRAME.top}
+                    width={WIDTH}
+                    height={HEIGHT}
+                    fill="none"
+                    stroke={state.color}
+                    stroke-width={BORDER * 2}
+                ></rect>
+            </g>
+        {/each}
+    </g>
     <!-- The water may hang off the board's edge: a drop at a river's source, the sea's figure -->
     <WaterLayer ink={RIVER} />
     <SeaForecast />
