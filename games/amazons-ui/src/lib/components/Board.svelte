@@ -13,7 +13,15 @@
         type Square
     } from '@tabletop/amazons'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { boardView, CELL, LABEL_SIZE, pathOf, round, BOARD_DEPTH } from '$lib/board/view.js'
+    import {
+        boardView,
+        CELL,
+        LABEL_SIZE,
+        pathOf,
+        round,
+        BOARD_DEPTH,
+        WALL_HEIGHT
+    } from '$lib/board/view.js'
     import {
         amazonLook,
         arrowLook,
@@ -177,12 +185,15 @@
         session.letGo()
     }
 
-    // A badge sits at an amazon's near right, or her far right on the nearest row of the tilted
-    // view, clear of the wall in front of it.
+    // A badge sits at an amazon's near right. On the nearest row of the tilted view the wall in
+    // front hides the foot of the square, so the badge rises until its number clears the wall's
+    // top, its rim tucked under it.
     function badgeAt(square: Square): { x: number; y: number } {
         const at = view.centre(square)
+        const below = 0.2 * CELL * view.tilt
+        const wall = 0.5 * CELL * view.tilt - view.lift(WALL_HEIGHT)
         const behind = !view.flat && view.screenCell(square).row === SIDE - 1
-        return { x: at.x + 0.27 * CELL, y: at.y + (behind ? -0.2 : 0.2) * CELL * view.tilt }
+        return { x: at.x + 0.27 * CELL, y: at.y + (behind ? Math.min(below, wall - 5) : below) }
     }
 </script>
 
