@@ -152,17 +152,57 @@ it('recaps a company floating, in its place among the turns', () => {
     ])
 })
 
-it('recaps nothing before the player has had a turn in this stock round', () => {
-    expect(turnRecap([buy('blair'), endTurn('blair')], 'alex', routine)).toEqual([])
-    const previousRound = [pass('alex'), startStockRound(), buy('blair'), endTurn('blair')]
-    expect(turnRecap(previousRound, 'alex', routine)).toEqual([])
+it("recaps the stock round so far on the player's first turn in it, not the operating round", () => {
+    const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
+    const blairBuys = buy('blair')
+    const actions = [
+        pass('alex'),
+        operating,
+        startStockRound(),
+        blairBuys,
+        endTurn('blair'),
+        pass('casey')
+    ]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([
+        { kind: 'decision', action: blairBuys },
+        { kind: 'passes', id: actions[5].id, playerIds: ['casey'] }
+    ])
 })
 
-it('recaps nothing before the player has had a turn in a stock round that interrupted operating', () => {
+it('recaps the stock round so far when it interrupted operating', () => {
     const interrupt = stockAction('InterruptOperatingTurn', undefined, automatic)
     const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
-    const previousRound = [pass('alex'), operating, interrupt, buy('blair'), endTurn('blair')]
-    expect(turnRecap(previousRound, 'alex', routine)).toEqual([])
+    const blairBuys = buy('blair')
+    const actions = [pass('alex'), operating, interrupt, blairBuys, endTurn('blair')]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([{ kind: 'decision', action: blairBuys }])
+})
+
+it('recaps the first stock round from the end of the opening round', () => {
+    const bid = stockAction('BidForChoice', 'alex')
+    const auctionEnd = stockAction('EndInitialAuction', undefined, {
+        ...automatic,
+        metadata: { roundEnd: { round: 'opening', playerNetWorth: {} } }
+    })
+    const blairBuys = buy('blair')
+    const actions = [
+        bid,
+        stockAction('BidForChoice', 'blair'),
+        auctionEnd,
+        blairBuys,
+        endTurn('blair')
+    ]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([{ kind: 'decision', action: blairBuys }])
+})
+
+it('recaps nothing on a first turn when no start of the stock round is recorded', () => {
+    const actions = [stockAction('BidForChoice', 'blair'), buy('blair'), endTurn('blair')]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([])
+})
+
+it('recaps nothing on a first turn when the player opens the stock round', () => {
+    const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
+    const actions = [pass('alex'), operating, startStockRound()]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([])
 })
 
 it('recaps nothing once the player has acted in their turn', () => {

@@ -19,6 +19,7 @@ import {
     isRunTrains,
     isSellFundingShares,
     isStartOperatingTurn,
+    recordedRoundEnd,
     type DistributeEarnings,
     type FloatCompany,
     type Owner
@@ -76,18 +77,23 @@ export function turnRecap(
     playerId: string,
     routine: (action: GameAction) => boolean
 ): TurnRecapLine[] {
-    const roundStart = actions.findLastIndex(startsStockRound)
+    const roundStart = actions.findLastIndex(
+        (action) => startsStockRound(action) || recordedRoundEnd(action)?.round === 'opening'
+    )
     const previousTurnEnd = actions.findLastIndex(
         (action) => isFinishStockTurn(action) && action.playerId === playerId
     )
-    if (previousTurnEnd < 0 || previousTurnEnd < roundStart) return []
-    const turnStart = actions.findLastIndex(isFinishStockTurn)
+    // The player's last turn, or on their first turn the start of the stock round, so the recap
+    // never reaches back into an opening or operating round.
+    const recapStart = Math.max(previousTurnEnd, roundStart)
+    if (recapStart < 0) return []
+    const turnStart = Math.max(actions.findLastIndex(isFinishStockTurn), roundStart)
     const actedThisTurn = actions
         .slice(turnStart + 1)
         .some((action) => action.playerId === playerId && isPlayerDecision(action))
     if (actedThisTurn) return []
     const lines: TurnRecapLine[] = []
-    for (const action of actions.slice(previousTurnEnd + 1)) {
+    for (const action of actions.slice(recapStart + 1)) {
         if (isFloatCompany(action)) {
             lines.push({ kind: 'float', action })
             continue

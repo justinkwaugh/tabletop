@@ -2735,10 +2735,11 @@ When a stock-round turn comes back to the viewer, the top of the current action 
 stock turn, in the history panel's wording, one line each with the player's dot. A run
 of passes folds into one line ("Casey and Drew passed"). Decisions made by standing
 instructions read the same as any other. It shows only with the turn signal above, so
-never in History View, exploration, after the game ends or for spectators. It is absent
-before the viewer's first turn in the stock round, so it never reaches back into an
-auction or operating round, and it goes away once the viewer acts in the turn. An
-answer the viewer gave off turn, such as a purchase response, does not shorten it.
+never in History View, exploration, after the game ends or for spectators. On the
+viewer's first turn in a stock round it starts where the round began, so it never reaches
+back into an auction or operating round, and is absent when no start of the round is
+recorded. It goes away once the viewer acts in the turn. An answer the viewer gave off
+turn, such as a purchase response, does not shorten it.
 A company that floated since then has its own line, its token beside the history
 panel's flotation text with company names in their history abbreviations.
 
