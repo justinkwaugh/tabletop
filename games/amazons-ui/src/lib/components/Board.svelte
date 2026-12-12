@@ -109,14 +109,18 @@
             ? new Map()
             : new Map(territory.flatMap((region) => region.amazonIds.map((id) => [id, region])))
     )
+    // Each sealed square's wash keeps to its own stone, stroke and all, clear of the joints, the
+    // wall and the craters beside it.
     const sealedPaths = $derived({
         white: squaresPath(
             view,
-            territory.filter((region) => region.owner === Color.White).flatMap((r) => r.empty)
+            territory.filter((region) => region.owner === Color.White).flatMap((r) => r.empty),
+            0.04
         ),
         black: squaresPath(
             view,
-            territory.filter((region) => region.owner === Color.Black).flatMap((r) => r.empty)
+            territory.filter((region) => region.owner === Color.Black).flatMap((r) => r.empty),
+            0.04
         )
     })
 
