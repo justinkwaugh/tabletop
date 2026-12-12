@@ -19,14 +19,30 @@ const query = new URLSearchParams()
 if (process.env.AMAZON) query.set('amazon', process.env.AMAZON)
 if (process.env.ARROW) query.set('arrow', process.env.ARROW)
 const browser = await chromium.launch()
-const page = await browser.newPage()
-await page.goto(`http://localhost:${process.env.PORT ?? 5235}/looks?${query}`, {
-    waitUntil: 'networkidle'
-})
-await page.waitForFunction(() => Reflect.has(window, 'amazonsLooks'), undefined, {
-    timeout: 1_800_000
-})
-const { pieces, boards, craters } = await page.evaluate(() => Reflect.get(window, 'amazonsLooks'))
+// Each share of the looks drawn on a page of its own, in a context of its own so each gets its
+// own process: drawn one after another they take longer than half an hour.
+const opened = async (part) => {
+    const context = await browser.newContext()
+    const page = await context.newPage()
+    const search = new URLSearchParams(query)
+    search.set('part', part)
+    await page.goto(`http://localhost:${process.env.PORT ?? 5235}/looks?${search}`, {
+        waitUntil: 'networkidle'
+    })
+    return page
+}
+const drawn = async (page) => {
+    await page.waitForFunction(() => Reflect.has(window, 'amazonsLooks'), undefined, {
+        timeout: 1_800_000
+    })
+    return page.evaluate(() => Reflect.get(window, 'amazonsLooks'))
+}
+const page = await opened('pieces')
+const keys = await page.evaluate(() => Reflect.get(window, 'amazonsCraterKeys'))
+const craterPages = await Promise.all(keys.map((key) => opened(`craters-${key}`)))
+const [{ pieces, boards }, ...parts] = await Promise.all([page, ...craterPages].map(drawn))
+const craters = Object.assign({}, ...parts.map((part) => part.craters))
+await Promise.all(craterPages.map((craterPage) => craterPage.context().close()))
 
 const unpacked = (looks) =>
     looks.map(({ name, width, height, anchorX, anchorY, rgba }) => ({

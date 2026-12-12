@@ -17,6 +17,8 @@ import {
     drawBoardFace,
     drawBoardShadow,
     drawBoardTop,
+    drawNearWall,
+    drawWallShade,
     drawRubble,
     RUBBLE_STYLE,
     type RubbleStyle
@@ -373,8 +375,13 @@ export const RUBBLE_OPTIONS: Record<string, RubbleStyle> = {
 const boardScale = BOARD_PIXELS * CELL
 
 export function* boardLooks(): Generator<Look> {
-    yield { name: 'board-top-0', raster: drawBoardTop(0, boardScale) }
-    yield { name: 'board-top-1', raster: drawBoardTop(1, boardScale) }
+    for (const parity of [0, 1]) {
+        yield { name: `board-top-${parity}`, raster: drawBoardTop(parity, boardScale, TILT) }
+        yield { name: `board-top-${parity}-flat`, raster: drawBoardTop(parity, boardScale) }
+    }
+    yield { name: 'board-shade', raster: drawWallShade(boardScale, TILT) }
+    yield { name: 'board-shade-flat', raster: drawWallShade(boardScale) }
+    yield { name: 'board-wall', raster: drawNearWall(boardScale, TILT) }
     yield { name: 'board-face', raster: drawBoardFace(Math.sqrt(1 - TILT * TILT), boardScale) }
     yield { name: 'board-shadow', raster: drawBoardShadow(BOARD_PIXELS * CELL * 0.25) }
 }

@@ -8,14 +8,17 @@ export const TILT = 0.75
 export const FLAT = 1
 
 // Heights and widths as shares of a square's width.
-// The carved border round the squares, level with them.
-export const RIM_WIDTH = 0.62
+// The wall round the squares: how wide, and how high it stands above them.
+export const RIM_WIDTH = 0.58
+export const WALL_HEIGHT = 0.3
+// Room above the squares for the wall's top, its corners standing proud and the leaves over it.
+export const WALL_TOP = 0.4
 // How far the board's plinth stands above the table.
 export const BOARD_DEPTH = 0.3
 // The tallest an amazon stands, which the far row needs room above it for.
 export const PIECE_TOP = 1.2
 
-// Coordinate labels are carved into the border, this tall in board units.
+// Coordinate labels are carved into the wall's top, this tall in board units.
 export const LABEL_SIZE = 15
 // Room round everything, and below for the zoom controls and toggles in the bottom corners.
 const MARGIN = 8
@@ -41,8 +44,9 @@ export class BoardView {
     readonly frame: Box
     readonly viewBox: string
     readonly labels: readonly Label[]
-    // The board's top, border included, and in the tilted view the face of its plinth below
-    // the near edge.
+    // The board's plan at the squares' level, the wall included; its top's picture, which in the
+    // tilted view reaches up over the far wall; and the face of its plinth below the near edge.
+    readonly plan: Box
     readonly top: Box
     readonly face: Box
 
@@ -54,10 +58,12 @@ export class BoardView {
         this.flat = tilt === FLAT
         const r = RIM_WIDTH * CELL
         const span = (SIDE + 2 * RIM_WIDTH) * CELL
-        this.top = { x: -r, y: -r * tilt, width: span, height: span * tilt }
+        this.plan = { x: -r, y: -r * tilt, width: span, height: span * tilt }
+        const above = this.lift(WALL_TOP)
+        this.top = { ...this.plan, y: this.plan.y - above, height: this.plan.height + above }
         this.face = {
             x: -r,
-            y: this.top.y + this.top.height,
+            y: this.plan.y + this.plan.height,
             width: span,
             height: this.lift(BOARD_DEPTH)
         }
@@ -117,7 +123,7 @@ export class BoardView {
     }
 
     // Letters along one end of the files and numbers along one end of the ranks, carved in the
-    // border: at whichever end lies nearest you, and on your left.
+    // wall's top: at whichever end lies nearest you, and on your left.
     private makeLabels(): Label[] {
         const n = SIDE
         const middle = RIM_WIDTH / 2
@@ -131,18 +137,22 @@ export class BoardView {
         const labels: Label[] = []
         for (let i = 0; i < n; i += 1) {
             labels.push(
-                { key: `f-${i}`, text: columnName(i), at: this.at(i + 0.5, fileEnd) },
-                { key: `r-${i}`, text: `${i + 1}`, at: this.at(rankEnd, i + 0.5) }
+                {
+                    key: `f-${i}`,
+                    text: columnName(i),
+                    at: this.at(i + 0.5, fileEnd, WALL_HEIGHT)
+                },
+                { key: `r-${i}`, text: `${i + 1}`, at: this.at(rankEnd, i + 0.5, WALL_HEIGHT) }
             )
         }
         return labels
     }
 
     private makeFrame(): Box {
-        const top = this.top
-        const left = top.x - MARGIN
-        const upper = top.y - this.lift(PIECE_TOP) - MARGIN
-        const right = top.x + top.width + MARGIN
+        const plan = this.plan
+        const left = plan.x - MARGIN
+        const upper = plan.y - this.lift(PIECE_TOP) - MARGIN
+        const right = plan.x + plan.width + MARGIN
         const bottom = this.face.y + this.face.height + MARGIN + CONTROLS_ROOM
         return { x: left, y: upper, width: right - left, height: bottom - upper }
     }

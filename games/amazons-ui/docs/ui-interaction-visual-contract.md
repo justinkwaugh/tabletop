@@ -11,15 +11,16 @@
 - **Territory.** A region is the squares joined by a king's step, arrows aside. A region only one side's amazons stand in is sealed: its empty squares carry a pale wash for White, a dark one for Black. The player cards count each side's sealed squares and the amazons still free to move. Once no region holds both sides, the action panel adds "Sealed · White 46 – 36 Black".
 - **Room badges.** Once the board has split into more than one region, each amazon carries a badge with the empty squares of her region, gold when the region is sealed. While every amazon still shares one region, no badge shows: all would say the same.
 - **The end.** The action panel names the winner and why: "Alice wins · Bob cannot move", or "sealed off, 46 to 36" for a game set to end when sealed off.
-- **Board views.** Toggles at the board's bottom right: coordinates (A1), territory, room badges (9), turn the board a quarter, and flat or tilted (tilted by default). Each is a title preference. Coordinates are carved into the border: letters at the end of the files nearest the viewer, numbers on the left.
+- **Board views.** Toggles at the board's bottom right: coordinates (A1), territory, room badges (9), turn the board a quarter, and flat or tilted (tilted by default). Each is a title preference. Coordinates are carved into the top of the wall round the squares: letters at the end of the files nearest the viewer, numbers on the left.
 - **Rules reference.** A (?) chip in the header opens the goal, a turn, the opening rule in force, and how territory is counted, with what the chosen ending does.
 - **Replay a turn.** A turn in the History panel is a button that replays it on the board. Swaps and called games are listed, not replayed.
 - **At rest.** Page loads, server syncs and view switches show the board as it is. Reduced motion shows every state at rest.
 
 ## Coexistence and precedence
 
-- **Craters under everything.** A crater is part of the board: territory, the last-turn wash and every mark draw over it. It appears as its arrow lands, drops in and is pulled out with it.
-- **Badges over pieces.** Badges are drawn in a layer above every piece, so an arrow standing nearer the viewer never hides one. An amazon on the move has no badge until she lands.
+- **Craters under everything.** A crater is part of the board: the wall's shadow, territory, the last-turn wash and every mark draw over it. It appears as its arrow lands, drops in and is pulled out with it.
+- **The near wall in front of the nearest row.** In the tilted view the wall along the near edge is drawn again over every piece, mark and crater, moving and flying ones included, so it hides the feet of whatever stands on the nearest row as the board's own picture hides that row's near edge. Anything higher than the wall stays clear of it. The coordinates, badges and tap targets lie over it.
+- **Badges over pieces.** Badges are drawn in a layer above every piece and the near wall, so an arrow standing nearer the viewer never hides one. An amazon on the move has no badge until she lands.
 - **Pieces on the move over pieces at rest.** A moving amazon, a flying arrow and its dust are drawn above every other piece until the step lands, then take their place in the far-to-near order.
 - **Choices and a step playing.** Rings, dots and stars fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghosts hide while a step plays.
 - **Destinations over amazons.** A square's tap target lies over the pieces, so a dot on the square behind an amazon takes a tap on her crown there.
@@ -46,7 +47,7 @@
 ## Render ownership
 
 - **Pieces.** Each amazon and arrow is a window on one sprite sheet (`LookImage.svelte`, `board/pieceLooks.ts`), pre-rendered by `pnpm run render-looks` from the ray-marched shapes in `board/art/pieceLight.ts`. Each look's pixels are lit by a sun fixed to the screen, so every quarter turn shows the same light; arrows have eight looks, one for each way they lean.
-- **Board.** The top (two chequer parities, as a quarter turn swaps which squares are dark on screen), the plinth's face and the shadow are pictures from `board/art/boardLight.ts`, the top drawn squashed by the tilt. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The dev harness's Craters panel switches between the styles being compared (`craterChoice`); a game shows the first.
+- **Board.** The top with its wall (two chequer parities, as a quarter turn swaps which squares are dark on screen, each ray-marched as the tilted view and as the flat one sees it), the wall's shadow over the squares, the near wall alone, the plinth's face and the shadow on the table are pictures from `board/art/boardLight.ts`. The top, the shade and the near wall share one box (`BoardView.top`), which reaches above the plan (`BoardView.plan`) by the wall's height. The board draws once the top, the shade and, tilted, the near wall have decoded. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The dev harness's Craters panel switches between the styles being compared (`craterChoice`); a game shows the first.
 - **Motion.** Owned by `BoardAnimator`, on the step's timeline; every moving node goes through a pose (`svgPose.ts`) that writes `translate()`, `rotate()` and `scale()`, never `matrix()`. Shadows are radial-gradient ellipses. Steps without an action finish within 0.18 s: amazons slide, arrows drop in or are pulled out as they fade.
 - **Marks.** Each kind of mark is one path over all its squares (`board/marks.ts`), faded node by node.
 
@@ -64,3 +65,4 @@
 | Steps without an action within 0.2 s, an exploration's arrow pulled out and dropped in                           | `tests/undo-timing.spec.ts`              |
 | Taps ignored while a step plays; a choice belongs to its maker                                                   | `session.spec.ts`                        |
 | Pieces look right on phones and at every quarter turn                                                            | manual                                   |
+| The near wall hides the feet of pieces and craters on the nearest row, tilted, at every quarter turn             | manual                                   |

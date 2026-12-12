@@ -45,5 +45,10 @@ export function craterLookAt(view: BoardView, from: Square, square: Square): str
 }
 
 export function boardTopLook(view: BoardView): string {
-    return `board-top-${view.quarterTurns % 2}`
+    return `board-top-${view.quarterTurns % 2}${view.flat ? '-flat' : ''}`
+}
+
+// The wall's shadow over the squares, laid over the craters as well as the board's top.
+export function wallShadeLook(view: BoardView): string {
+    return `board-shade${view.flat ? '-flat' : ''}`
 }

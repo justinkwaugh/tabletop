@@ -17,6 +17,7 @@
         amazonLook,
         arrowLook,
         boardTopLook,
+        wallShadeLook,
         FLYING_ARROW,
         craterLookAt,
         headingOf
@@ -36,11 +37,15 @@
 
     const view = $derived(boardView(session.flatBoard, session.quarterTurns))
     const topUrl = $derived(LOOK_URLS[boardTopLook(view)])
+    const shadeUrl = $derived(LOOK_URLS[wallShadeLook(view)])
+    const wallUrl = LOOK_URLS['board-wall']
     const faceUrl = LOOK_URLS['board-face']
     const shadowUrl = LOOK_URLS['board-shadow']
-    // The board on show, then the pieces, then the pictures of the other views at low priority.
+    // The board on show, the near wall that stands in front of its pieces included, then the
+    // pieces, then the pictures of the other views at low priority.
+    const boardUrls = $derived(view.flat ? [topUrl, shadeUrl] : [topUrl, shadeUrl, wallUrl])
     const loadLooks: Attachment = () => {
-        void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
+        void Promise.all([...boardUrls, LOOK_SHEET.url].map((url) => decodeImage(url))).then(() =>
             Promise.all(
                 [
                     faceUrl,
@@ -51,7 +56,7 @@
             )
         )
     }
-    const boardReady = $derived(isDecoded(topUrl))
+    const boardReady = $derived(boardUrls.every(isDecoded))
     const crater = $derived(craters())
     const sink = $derived(arrowSink(view))
 
@@ -60,10 +65,10 @@
     const shadowBox = $derived.by(() => {
         const room = 1.2 * CELL
         return {
-            x: view.top.x - room,
-            y: view.top.y - room * view.tilt + (view.flat ? 0 : view.lift(BOARD_DEPTH)),
-            width: view.top.width + 2 * room,
-            height: view.top.height + 2 * room * view.tilt
+            x: view.plan.x - room,
+            y: view.plan.y - room * view.tilt + (view.flat ? 0 : view.lift(BOARD_DEPTH)),
+            width: view.plan.width + 2 * room,
+            height: view.plan.height + 2 * room * view.tilt
         }
     })
 
@@ -259,24 +264,21 @@
                     </g>
                 </g>
             {/each}
+            <image
+                href={shadeUrl}
+                x={view.top.x}
+                y={view.top.y}
+                width={view.top.width}
+                height={view.top.height}
+                preserveAspectRatio="none"
+                class="still"
+            ></image>
 
             {#if session.showTerritory}
                 <path d={sealedPaths.white} class="territory white"></path>
                 <path d={sealedPaths.black} class="territory black"></path>
             {/if}
             <path d={recentPath} class="recent"></path>
-
-            {#if session.showCoordinates}
-                {#each view.labels as label (label.key)}
-                    <text
-                        transform="translate({round(label.at.x)} {round(
-                            label.at.y
-                        )}) scale(1 {view.tilt})"
-                        dy={LABEL_SIZE * 0.35}
-                        class="coordinate-label">{label.text}</text
-                    >
-                {/each}
-            {/if}
 
             <!-- Choices lie on the board under the pieces. -->
             <path
@@ -346,26 +348,7 @@
                 </g>
             {/if}
 
-            <!-- Each amazon's room, above the pieces so nothing nearer hides it. -->
-            {#if session.showRoom}
-                {#each animator.amazons as amazon (amazon.id)}
-                    {@const region = roomRegions.get(amazon.id)}
-                    {#if region && !animator.moving.has(amazon.id)}
-                        {@const at = view.centre(amazon.square)}
-                        <g
-                            transform="translate({round(at.x + badgeAt.x)} {round(
-                                at.y + badgeAt.y * view.tilt
-                            )})"
-                            class="badge"
-                        >
-                            <circle r="7.5" class:sealed={region.owner !== undefined}></circle>
-                            <text dy={3.5} class="badge-text">{region.empty.length}</text>
-                        </g>
-                    {/if}
-                {/each}
-            {/if}
-
-            <!-- Above everything: amazons on the move, arrows in flight and their dust. -->
+            <!-- Above the pieces at rest: amazons on the move, arrows in flight and their dust. -->
             {#each moving as amazon (amazon.id)}
                 {@const at = view.centre(amazon.square)}
                 <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
@@ -395,6 +378,50 @@
                     <LookImage look={FLYING_ARROW} />
                 </g>
             {/each}
+
+            <!-- The near wall stands in front of the nearest row, hiding the feet of whatever is
+                 on it, but for what flies higher. -->
+            {#if !view.flat}
+                <image
+                    href={wallUrl}
+                    x={view.top.x}
+                    y={view.top.y}
+                    width={view.top.width}
+                    height={view.top.height}
+                    preserveAspectRatio="none"
+                    class="still"
+                ></image>
+            {/if}
+            {#if session.showCoordinates}
+                {#each view.labels as label (label.key)}
+                    <text
+                        transform="translate({round(label.at.x)} {round(
+                            label.at.y
+                        )}) scale(1 {view.tilt})"
+                        dy={LABEL_SIZE * 0.35}
+                        class="coordinate-label">{label.text}</text
+                    >
+                {/each}
+            {/if}
+
+            <!-- Each amazon's room, above the pieces and the wall so nothing nearer hides it. -->
+            {#if session.showRoom}
+                {#each animator.amazons as amazon (amazon.id)}
+                    {@const region = roomRegions.get(amazon.id)}
+                    {#if region && !animator.moving.has(amazon.id)}
+                        {@const at = view.centre(amazon.square)}
+                        <g
+                            transform="translate({round(at.x + badgeAt.x)} {round(
+                                at.y + badgeAt.y * view.tilt
+                            )})"
+                            class="badge"
+                        >
+                            <circle r="7.5" class:sealed={region.owner !== undefined}></circle>
+                            <text dy={3.5} class="badge-text">{region.empty.length}</text>
+                        </g>
+                    {/if}
+                {/each}
+            {/if}
 
             <g class="targets">
                 {#each clickable as square (square)}

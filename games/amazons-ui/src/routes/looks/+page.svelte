@@ -1,7 +1,8 @@
 <script lang="ts">
     // Draws every look for scripts/render-looks.mjs to save (`window.amazonsLooks`), or, with
     // `?explore`, a side-by-side of each material on a piece of the board for choosing between.
-    // `?amazon=` and `?arrow=` pick the materials the saved looks use.
+    // `?amazon=` and `?arrow=` pick the materials the saved looks use; `?part=pieces` or
+    // `?part=craters-<key>` draws only that share of them, so the script can draw them side by side.
     import type { Attachment } from 'svelte/attachments'
     import { Color } from '@tabletop/common'
     import {
@@ -37,6 +38,11 @@
     )
     const amazon = amazonVariants.find((key) => key === params.get('amazon')) ?? 'ivory'
     const arrow = arrowVariants.find((key) => key === params.get('arrow')) ?? 'jasper'
+    const part = params.get('part')
+    const craterKeys = Object.keys(CRATER_CHOICES).filter(
+        (key) => part === null || part === `craters-${key}`
+    )
+    Reflect.set(window, 'amazonsCraterKeys', Object.keys(CRATER_CHOICES))
 
     let status = $state('drawing')
     let shown: { name: string; url: string }[] = $state([])
@@ -67,22 +73,23 @@
 
     async function drawAll() {
         const pieces: Look[] = []
-        for (const look of pieceLooks(amazon, arrow)) {
+        const drawPieces = part === null || part === 'pieces'
+        for (const look of drawPieces ? pieceLooks(amazon, arrow) : []) {
             pieces.push(look)
             shown = [...shown, { name: look.name, url: canvasOf(look.raster).toDataURL() }]
             await nextFrame()
         }
         const boards: { name: string; dataUrl: string }[] = []
-        for (const look of boardLooks()) {
+        for (const look of drawPieces ? boardLooks() : []) {
             const dataUrl = canvasOf(look.raster).toDataURL('image/webp', 0.86)
             boards.push({ name: look.name, dataUrl })
             shown = [...shown, { name: look.name, url: dataUrl }]
             await nextFrame()
         }
         const craters: Record<string, Look[]> = {}
-        for (const [key, { style }] of Object.entries(CRATER_CHOICES)) {
+        for (const key of craterKeys) {
             craters[key] = []
-            for (const look of craterLooks(arrow, style)) {
+            for (const look of craterLooks(arrow, CRATER_CHOICES[key].style)) {
                 craters[key].push(look)
                 shown = [
                     ...shown,
