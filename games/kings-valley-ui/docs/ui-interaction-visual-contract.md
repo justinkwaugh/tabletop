@@ -1,66 +1,64 @@
-# Amazons UI interaction visual contract
+# King's Valley UI interaction visual contract
 
 ## Visual intents
 
-- **Choose an amazon.** On the viewer's turn, each of their amazons that can move stands in a cyan ring over a dark band on the board. Tapping one (or Enter or Space on its square) chooses her: her ring fills with a cyan wash and every square she can reach as a queen shows a cyan dot. Tapping her again, or anything on the board that cannot be chosen, lets her go; tapping another of the viewer's amazons switches to her. The prompt reads "Choose an amazon to move", then "Move the amazon on D1 like a queen".
-- **Move her.** Tapping a dot moves her there. A mouse or pen over a dot shows a faint amazon on that square. The amazon lifts a little (grows a little in the flat view), glides along her line and settles with a dip, 0.26 s plus 0.035 s a square, at most 0.56 s.
-- **Shoot.** After a move, the prompt reads "Shoot an arrow from G7", and every square the amazon can reach shows an amber four-pointed star. A mouse or pen over one shows a faint arrow standing there. Tapping it shoots: the amazon rocks back, a stone arrow leaves her crown, flies an arc as high as the shot is long, turning to follow it, and buries its point in the square; it shudders as it strikes and a puff of dust spreads and fades. As it strikes, the square's flagstone breaks into a crater: rings stepping down from just inside its joints to the slot the point went into, split by radial cracks that crowd away from the shooter, so a blocked square reads as one however its arrow leans over its neighbours. The arrow stands in the crater's floor. Arrows lean back towards the square they were shot from.
-- **No first shot.** Under that option, White's opening move ends the turn with no shot.
-- **Swap.** On Black's first turn under the pie rule, the prompt reads "Choose an amazon to move, or [Swap] to play White". The board's choices stay live beside the button.
-- **Last turn.** The squares the latest move left and reached carry an amber wash and edge, read from the actions that led to the state shown.
-- **Territory.** A region is the squares joined by a king's step, arrows aside. A region only one side's amazons stand in is sealed: its empty squares carry a pale wash for White, a dark one for Black. The player cards count each side's sealed squares and the amazons still free to move. Once no region holds both sides, the action panel adds "Sealed · White 46 – 36 Black".
-- **Room badges.** Once the board has split into more than one region, each amazon carries a badge with the empty squares of her region, gold when the region is sealed. While every amazon still shares one region, no badge shows: all would say the same.
-- **The end.** The action panel names the winner and why: "Alice wins · Bob cannot move", or "sealed off, 46 to 36" for a game set to end when sealed off.
-- **Board views.** Toggles at the board's bottom right: coordinates (A1), territory, room badges (9), turn the board a quarter, and flat or tilted (tilted by default). Each is a title preference. Coordinates are carved into the border: letters at the end of the files nearest the viewer, numbers on the left.
-- **Rules reference.** A (?) chip in the header opens the goal, a turn, the opening rule in force, and how territory is counted, with what the chosen ending does.
-- **Replay a turn.** A turn in the History panel is a button that replays it on the board. Swaps and called games are listed, not replayed.
+- **Choose a piece.** On the viewer's turn, each of their pieces that can slide stands in a cyan ring over a dark band on the board. Tapping one (or Enter or Space on its cell) chooses it: its ring fills with a cyan wash, a cyan dot marks where each of its slides stops, and, with slide paths on, a dotted cyan line runs from it to each dot. Tapping it again, or anything on the board that cannot be chosen, lets it go; tapping another of the viewer's pieces switches to it. The prompt reads "Choose a piece to slide", "Open with a soldier" on the Stag's first move, then "Slide the king on C1 as far as it goes".
+- **Slide it.** Tapping a dot slides the piece there. A mouse or pen over a dot shows a faint piece on that cell. The piece rocks back as it is pushed off (0.07 s), gathers speed all the way along its line (`power2.in`, 0.2 s for the first cell and 0.075 s for each further one, at most 0.6 s), and slams into whatever stopped it: it carries a little into the stop and springs back, the piece or moving pillar it struck is knocked along and shudders, and a puff of dust spreads and fades where they met, or at the board's edge.
+- **Push a pillar.** In the Moon Labyrinth, a player with moons left sees a cyan ring round each pillar they could push. Choosing one marks each cell it may go to with an amber chevron pointing the way; tapping one grinds the pillar a cell along over 0.5 s, shaking as it goes. The prompt reads "Move a piece, or spend a moon to push a pillar", then "Push the pillar on C6 a step".
+- **The valley.** The centre cell carries a gold crown inlaid in the stone. A king that comes to rest there sets a gold flare spreading from it as the slide lands.
+- **Trapped.** A king left unable to move as its player's turn begins rocks side to side as the move that trapped it lands.
+- **Last move.** The cells the latest move left and reached carry an amber wash and edge, read from the actions that led to the state shown.
+- **Player cards.** Each player's banner is their side's: the Stag's gold edged in black, the Dragon's black edged in crimson, with the side's king, the steps its king has still to go to the valley, and, in the Moon Labyrinth, the moons left. The banner of the player to move, and the winner's, is raised.
+- **The end.** The action panel names the winner and why: "Alice wins · the king rests in the valley", or "Bob's king is trapped".
+- **Board views.** Toggles at the board's bottom right: coordinates (A1), slide paths, turn the board half round, and flat or tilted (tilted by default). Each is a title preference. A player sees the board from their own side's end; turning it shows it from the other. Hotseat play and spectators see it from the Stag's end. Coordinates are carved into the border: letters along the near edge, numbers along the left.
+- **Rules reference.** A (?) chip in the header opens the goal, a turn, the setup in force, moon tokens in the Moon Labyrinth, and the trapped rule.
+- **Replay a move.** A move or push in the History panel is a button that replays it on the board. Called games are listed, not replayed.
 - **At rest.** Page loads, server syncs and view switches show the board as it is. Reduced motion shows every state at rest.
 
 ## Coexistence and precedence
 
-- **Craters under everything.** A crater is part of the board: territory, the last-turn wash and every mark draw over it. It appears as its arrow lands, drops in and is pulled out with it.
-- **Badges over pieces.** Badges are drawn in a layer above every piece, so an arrow standing nearer the viewer never hides one. An amazon on the move has no badge until she lands.
-- **Pieces on the move over pieces at rest.** A moving amazon, a flying arrow and its dust are drawn above every other piece until the step lands, then take their place in the far-to-near order.
-- **Choices and a step playing.** Rings, dots and stars fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghosts hide while a step plays.
-- **Destinations over amazons.** A square's tap target lies over the pieces, so a dot on the square behind an amazon takes a tap on her crown there.
-- **History View.** Nothing is chosen or offered; territory, badges and the last-turn wash follow the state shown.
-- **Board views and a step in flight.** Coordinates, flat or tilted, and turning the board change where pieces lie, so each lands a playing step at once (`moveInterrupter.interrupt()`). Territory and badges move nothing and leave it playing. A view switch lands the step and drops the rest of its replay (`abandon()`).
-- **One arrow id on two squares.** An arrow's id is its place in the order shot, so an exploration and the game can put one id on different squares. The board keys arrows by id and square (`arrowKey`), so the one that goes is pulled out while the other drops in.
+- **Marks under the pieces.** Rings, dots, paths and chevrons lie on the board under every piece, so a nearer piece covers the marks behind it.
+- **Things on the move over things at rest.** A sliding piece, a pillar being pushed, the dust and the valley's flare are drawn above every other piece until the step lands, then take their place in the far-to-near order.
+- **Choices and a step playing.** Rings, dots, paths and chevrons fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghost hides while a step plays.
+- **Destinations over pieces.** A cell's tap target lies over the pieces, so a dot on a cell behind a tall king takes a tap on the king's crest there.
+- **History View.** Nothing is chosen or offered; the last-move wash follows the state shown.
+- **Board views and a step in flight.** Coordinates, flat or tilted, and turning the board change where pieces lie, so each lands a playing step at once (`moveInterrupter.interrupt()`). Slide paths move nothing and leave it playing. A view switch lands the step and drops the rest of its replay (`abandon()`).
 
 ## Shared visual state
 
-- **Board pieces** (`BoardAnimator.amazons`, `arrows`, `moving`, `flights`, `dust`).
-    - _Meaning:_ the pieces the board draws, which amazons are on the move, which arrows are in the air.
+- **Board pieces** (`BoardAnimator.pieces`, `pillars`, `moving`, `dust`, `crowning`).
+    - _Meaning:_ the pieces and moving pillars the board draws, which are on the move, the dust of a slam and the valley's flare.
     - _Producer and consumers:_ produced by `BoardAnimator.present` from the step's `from` and `to` boards, diffed by id; read by `Board.svelte`.
     - _Lifetime and validity:_ writable deriveds of the state shown, set to it again when the step lands (`afterAnimations`) or on an error. A landing after a view switch leaves the pieces to the state now shown.
-- **Chosen amazon** (`AmazonsGameSession.selection`, registered with `localSelections`).
-    - _Meaning:_ the amazon to move. It belongs to the player who chose her (`selectionOwner`).
-    - _Lifetime and validity:_ cleared when a state is published; your own Undo of a move chooses her again (`restagedMove`), and the next Undo lets her go. Valid only while she can still move.
-- **Hovered square** (`Board.svelte` `hovered`).
-    - _Effect:_ the ghost amazon on a destination, or the ghost arrow on a target. A touch never sets it.
-- **Board view preferences** (`showCoordinates`, `flatBoard`, `quarterTurns`, `showTerritory`, `showRoom`).
+- **Chosen piece or pillar** (`KingsValleyGameSession.selection`, by the cell it stands on, registered with `localSelections`).
+    - _Meaning:_ the piece to slide or the pillar to push. It belongs to the player who chose it (`selectionOwner`).
+    - _Lifetime and validity:_ cleared when a state is published; your own Undo of a move chooses its piece again (`restagedAction`), and the next Undo lets it go. Valid only while it can still move.
+- **Hovered cell** (`Board.svelte` `hovered`).
+    - _Effect:_ the ghost piece or pillar on a destination. A touch never sets it.
+- **Board view preferences** (`showCoordinates`, `flatBoard`, `turned`, `showPaths`).
     - _Lifetime and validity:_ per viewer, kept across games, unaffected by history.
 - **Decoded images** (`board/decodedImages.svelte.ts`).
-    - _Meaning:_ the board's picture on show and the looks' sheet, decoded before the board and its pieces draw; the other views' pictures follow at low priority.
+    - _Meaning:_ the board's picture on show and the looks' sheet, decoded before the board and its pieces draw; the board's shadow follows at low priority.
 
 ## Render ownership
 
-- **Pieces.** Each amazon and arrow is a window on one sprite sheet (`LookImage.svelte`, `board/pieceLooks.ts`), pre-rendered by `pnpm run render-looks` from the ray-marched shapes in `board/art/pieceLight.ts`. Each look's pixels are lit by a sun fixed to the screen, so every quarter turn shows the same light; arrows have eight looks, one for each way they lean.
-- **Board.** The top (two chequer parities, as a quarter turn swaps which squares are dark on screen), the plinth's face and the shadow are pictures from `board/art/boardLight.ts`, the top drawn squashed by the tilt. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The dev harness's Craters panel switches between the styles being compared (`craterChoice`); a game shows the first.
-- **Motion.** Owned by `BoardAnimator`, on the step's timeline; every moving node goes through a pose (`svgPose.ts`) that writes `translate()`, `rotate()` and `scale()`, never `matrix()`. Shadows are radial-gradient ellipses. Steps without an action finish within 0.18 s: amazons slide, arrows drop in or are pulled out as they fade.
-- **Marks.** Each kind of mark is one path over all its squares (`board/marks.ts`), faded node by node.
+- **Pieces.** Each helm and pillar is a window on one sprite sheet (`LookImage.svelte`, `board/pieceLooks.ts`), pre-rendered by `pnpm run render-looks` from the ray-marched shapes in `board/art/helms.ts`. Each look's pixels are lit by a sun fixed to the screen, so the board turned round shows the same light.
+- **Board.** Each board shape's top (square 5, square 7, hex) and its shadow are pictures from `board/art/boardLight.ts`, the top drawn squashed by the tilt; every board is the same turned half round, so one picture serves both ends. The plinth's sides facing the viewer are shaded paths.
+- **Motion.** Owned by `BoardAnimator`, on the step's timeline; every moving node goes through a pose (`svgPose.ts`) that writes `translate()`, `rotate()` and `scale()`, never `matrix()`. Shadows are radial-gradient ellipses. Steps without an action finish within 0.18 s: pieces and pillars slide straight to their cells.
+- **Marks.** Each kind of mark is one path over all its cells (`board/marks.ts`), faded node by node.
 
 ## Regression checklist
 
-| Check                                                                                                            | Verified                                 |
-| ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| A turn moves, shoots, and Undo takes back the shot, then the move with the amazon still chosen, then lets her go | `tests/table.spec.ts`, `session.spec.ts` |
-| A tap off the choices lets go                                                                                    | `tests/table.spec.ts`, `session.spec.ts` |
-| A tap on a square's centre reaches it among pieces                                                               | `tests/table.spec.ts`                    |
-| Swap, and Undo offers it again                                                                                   | `tests/table.spec.ts`                    |
-| Both endings show their reason                                                                                   | `tests/table.spec.ts`                    |
-| Toggles hide territory and badges, flatten and turn the board                                                    | `tests/table.spec.ts`                    |
-| No `matrix()` with an offset, every node back at rest, in both views                                             | `tests/motion.spec.ts`                   |
-| Steps without an action within 0.2 s, an exploration's arrow pulled out and dropped in                           | `tests/undo-timing.spec.ts`              |
-| Taps ignored while a step plays; a choice belongs to its maker                                                   | `session.spec.ts`                        |
-| Pieces look right on phones and at every quarter turn                                                            | manual                                   |
+| Check                                                                                       | Verified                                 |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| A move slides a piece, Undo takes it back with the piece still chosen, then lets it go      | `tests/table.spec.ts`, `session.spec.ts` |
+| The Stag's first move offers no king                                                        | `tests/table.spec.ts`                    |
+| A tap off the choices lets go                                                               | `tests/table.spec.ts`, `session.spec.ts` |
+| A tap on a cell's centre reaches it among pieces                                            | `tests/table.spec.ts`                    |
+| Both endings show their reason; a moon push can win                                         | `tests/table.spec.ts`                    |
+| The hex board slides six ways                                                               | `tests/table.spec.ts`                    |
+| Toggles hide the slide paths, flatten and turn the board                                    | `tests/table.spec.ts`, `session.spec.ts` |
+| No `matrix()` with an offset, every node back at rest, in both views, for slides and pushes | `tests/motion.spec.ts`                   |
+| Steps without an action within 0.2 s                                                        | `tests/undo-timing.spec.ts`              |
+| Taps ignored while a step plays; a choice belongs to its maker                              | `session.spec.ts`                        |
+| Pieces look right on phones and from either end of the board                                | manual                                   |

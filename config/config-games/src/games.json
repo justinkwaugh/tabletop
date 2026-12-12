@@ -270,5 +270,9 @@
     {
         "gameId": "ur-1830-bc",
         "packageId": "ur-1830-bc"
+    },
+    {
+        "gameId": "kings-valley",
+        "packageId": "kings-valley"
     }
 ]
