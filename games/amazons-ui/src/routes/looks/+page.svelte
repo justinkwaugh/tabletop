@@ -5,6 +5,7 @@
     // `?part=craters-<key>` draws only that share of them, so the script can draw them side by side.
     import type { Attachment } from 'svelte/attachments'
     import { Color } from '@tabletop/common'
+    import type { AmazonColor } from '@tabletop/amazons'
     import {
         AMAZON_VARIANTS,
         ARROW_VARIANTS,
@@ -17,12 +18,15 @@
         CRATER_CHOICES,
         craterLooks,
         craterRaster,
+        designRaster,
         pieceLooks,
         type AmazonVariant,
         type ArrowVariant,
         type Look
     } from '$lib/board/art/catalog.js'
     import { drawBoardTop } from '$lib/board/art/boardLight.js'
+    import { AMAZON_DESIGNS, facing, type AmazonDesign } from '$lib/board/art/amazonDesigns.js'
+    import { AMAZON_RADIUS, AMAZON_TOP, amazonField } from '$lib/board/art/pieceLight.js'
     import type { Raster } from '$lib/board/art/noise.js'
     import { RIM_WIDTH, TILT } from '$lib/board/view.js'
 
@@ -30,6 +34,8 @@
     const explore = params.has('explore')
     const rubble = params.has('rubble')
     const crater = params.has('crater')
+    const designs = params.has('amazons')
+    const headings = params.get('headings')
     const amazonVariants = Object.keys(AMAZON_VARIANTS).filter(
         (key): key is AmazonVariant => key in AMAZON_VARIANTS
     )
@@ -351,17 +357,87 @@
         status = 'ready'
     }
 
+    // The amazons being tried, white and black, close up and at the size the board saves them,
+    // after the one the board has now. `?amazons=A,C` draws only those.
+    async function drawDesigns(): Promise<void> {
+        const now: AmazonDesign = {
+            label: 'Now',
+            field: amazonField,
+            radius: AMAZON_RADIUS + 0.01,
+            top: AMAZON_TOP
+        }
+        const only = params
+            .get('amazons')
+            ?.split(',')
+            .filter((key) => key !== '')
+        const chosen = Object.entries(AMAZON_DESIGNS).filter(
+            ([key]) => only === undefined || only.length === 0 || only.includes(key)
+        )
+        const close = Number(params.get('close') ?? 420)
+        for (const design of [now, ...chosen.map(([, design]) => design)]) {
+            const rasters = [
+                designRaster(design, Color.White, false, close, 2),
+                designRaster(design, Color.Black, false, close, 2),
+                designRaster(design, Color.White, false, 160, 3),
+                designRaster(design, Color.Black, false, 160, 3),
+                designRaster(design, Color.White, true, 160, 3)
+            ]
+            const canvas = document.createElement('canvas')
+            canvas.width = rasters.reduce((sum, raster) => sum + raster.width + 12, 0)
+            canvas.height = Math.max(...rasters.map((raster) => raster.height))
+            const context = canvas.getContext('2d')
+            if (context === null) throw Error('No canvas')
+            let left = 0
+            for (const raster of rasters) {
+                context.drawImage(canvasOf(raster), left, canvas.height - raster.height)
+                left += raster.width + 12
+            }
+            shown = [...shown, { name: design.label, url: canvas.toDataURL() }]
+            await nextFrame()
+        }
+        status = 'ready'
+    }
+
+    // One amazon facing each of the eight ways she can move or shoot, from +x round towards the
+    // viewer, white and black: `?headings=B`.
+    async function drawHeadings(key: string): Promise<void> {
+        const design = AMAZON_DESIGNS[key]
+        const size = Number(params.get('close') ?? 240)
+        for (const color of [Color.White, Color.Black] satisfies AmazonColor[]) {
+            const rasters = Array.from({ length: 8 }, (_, k) =>
+                designRaster(facing(design, (k * Math.PI) / 4), color, false, size, 2)
+            )
+            const canvas = document.createElement('canvas')
+            canvas.width = rasters.reduce((sum, raster) => sum + raster.width + 8, 0)
+            canvas.height = Math.max(...rasters.map((raster) => raster.height))
+            const context = canvas.getContext('2d')
+            if (context === null) throw Error('No canvas')
+            let left = 0
+            for (const raster of rasters) {
+                context.drawImage(canvasOf(raster), left, canvas.height - raster.height)
+                left += raster.width + 8
+            }
+            shown = [...shown, { name: `${design.label}, ${color}`, url: canvas.toDataURL() }]
+            await nextFrame()
+        }
+        status = 'ready'
+    }
+
     let started = false
     const start: Attachment = () => {
         if (started) return
         started = true
-        void (crater
-            ? drawPatches(craterOptions())
-            : rubble
-              ? drawPatches(rubbleOptions())
-              : explore
-                ? drawSamples()
-                : drawAll())
+        void (headings !== null
+            ? drawHeadings(headings)
+            : designs
+              ? drawDesigns()
+              : crater
+                ? drawPatches(craterOptions())
+                : rubble
+                  ? drawPatches(rubbleOptions())
+                  : explore
+                    ? drawSamples()
+                    : drawAll())
     }
 </script>
 
@@ -397,7 +473,7 @@
     }
 
     img {
-        max-width: 900px;
+        max-width: min(100%, 1600px);
         background: repeating-conic-gradient(#6a7a5a 0% 25%, #59684b 0% 50%) 50% / 20px 20px;
     }
 

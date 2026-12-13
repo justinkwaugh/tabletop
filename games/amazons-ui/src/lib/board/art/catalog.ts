@@ -23,6 +23,7 @@ import {
     RUBBLE_STYLE,
     type RubbleStyle
 } from './boardLight.js'
+import type { AmazonDesign } from './amazonDesigns.js'
 import { drawCrater, type CraterStyle } from './craterLight.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { CELL, TILT } from '../view.js'
@@ -127,6 +128,26 @@ export function amazonRaster(
         pixels,
         radius: AMAZON_RADIUS + 0.01,
         top: AMAZON_TOP,
+        supersample
+    })
+}
+
+// An amazon being tried, in the ivory set's materials.
+export function designRaster(
+    design: AmazonDesign,
+    color: AmazonColor,
+    flat: boolean,
+    pixels = pieceScale,
+    supersample = 3
+): Raster {
+    const look = AMAZON_VARIANTS.ivory
+    return renderPiece({
+        field: design.field,
+        materials: [look.body[color], look.trim],
+        camera: { tilt: flat ? 1 : TILT },
+        pixels,
+        radius: design.radius,
+        top: design.top,
         supersample
     })
 }

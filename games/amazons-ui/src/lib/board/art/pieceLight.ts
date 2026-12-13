@@ -47,21 +47,25 @@ const SUNLIGHT: Rgb = [1.05, 1.0, 0.92]
 
 // --- Shapes -----------------------------------------------------------------------------------
 
-function smin(a: number, b: number, k: number): number {
+export function smin(a: number, b: number, k: number): number {
     const h = clamp(0.5 + (0.5 * (b - a)) / k)
     return b + (a - b) * h - k * h * (1 - h)
 }
 
-function torus(p: Vec, z: number, major: number, minor: number): number {
+export function torus(p: Vec, z: number, major: number, minor: number): number {
     return Math.hypot(Math.hypot(p.x, p.y) - major, p.z - z) - minor
 }
 
-function sphere(p: Vec, c: Vec, r: number): number {
+export function sphere(p: Vec, c: Vec, r: number): number {
     return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - r
 }
 
-// A turned body: its radius at each height from a smooth curve through the given points.
-function lathe(points: readonly [number, number][]) {
+// A turned body: its radius at each height from a smooth curve through the given points, less
+// any folds cut into it at each angle and height.
+export function lathe(
+    points: readonly [number, number][],
+    folds?: (angle: number, z: number) => number
+) {
     const SAMPLES = 400
     const bottom = points[0][1]
     const top = points[points.length - 1][1]
@@ -95,7 +99,9 @@ function lathe(points: readonly [number, number][]) {
         const rho = Math.hypot(p.x, p.y)
         const r = radiusAt(p.z)
         const slope = (radiusAt(p.z + step) - radiusAt(p.z - step)) / (2 * step)
-        const side = (rho - r) / Math.sqrt(1 + slope * slope)
+        const fold = folds ? folds(Math.atan2(p.y, p.x), p.z) : 0
+        // Folds steepen the surface, so the distance to it is taken short.
+        const side = ((rho - r + fold) / Math.sqrt(1 + slope * slope)) * (folds ? 0.55 : 1)
         return Math.max(side, bottom - p.z, p.z - top)
     }
 }
