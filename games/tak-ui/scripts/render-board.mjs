@@ -24,7 +24,8 @@ const OUT = join(LIB, 'images', 'boards')
 // grain alone would need.
 const SCALE = 2.6
 const VIEWS = { tilted: 0.75, flat: 1 }
-// From the near side, the eye is BOARD.perspective of the board's half widths away.
+// From the near side, the eye is BOARD.perspective of the board's half widths away: the board the
+// game is played on in the squares, so on the points the stones show where they do in the squares.
 const perspective = (squares, margin) => BOARD.perspective * ((squares * BOARD.cell) / 2 + margin)
 
 // The board turned 45 degrees on the table, seen from the near side only: an eighth turn, and
@@ -43,7 +44,7 @@ const jobs = boards.flatMap(({ game, squares, margin, kind }) => [
             tilt,
             vertical,
             angle: 0,
-            distance: tilt < 1 ? perspective(squares, margin) : Infinity,
+            distance: tilt < 1 ? perspective(game, BOARD.margin) : Infinity,
             // Straight down, its shadow on the table as short and sharp as the pieces'.
             ...(view === 'flat' ? { shadow: { lean: FLAT_SHADOW, sharpen: FLAT_SHARPEN } } : {}),
             name: `${view}-${game}${kind}-${vertical ? 'vertical' : 'level'}`
@@ -56,7 +57,7 @@ const jobs = boards.flatMap(({ game, squares, margin, kind }) => [
         tilt: VIEWS.tilted,
         vertical: false,
         angle: (eighths * Math.PI) / 4,
-        distance: perspective(squares, margin),
+        distance: perspective(game, BOARD.margin),
         name: `tilted45-${game}${kind}-${eighths === 1 ? 'level' : 'vertical'}`
     }))
 ])

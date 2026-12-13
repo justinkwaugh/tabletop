@@ -6,9 +6,11 @@ import { spaceName } from '@tabletop/tak'
 export const CELL = 100
 // The board runs this far past the grid on each side.
 export const BOARD_MARGIN = 40
-// Played on the points, the board runs this far past its outer lines, so it is the size it is played
-// in the squares (scripts/looks/boardLight.mjs BOARD.pointsMargin).
-export const POINTS_MARGIN = BOARD_MARGIN + CELL / 2
+// Played on the points, the board runs this far past its outer lines: a square stone on an outer
+// point stands as far from its edge as from the next stone (scripts/looks/boardLight.mjs
+// BOARD.pointsMargin). It is framed, and seen in perspective, as the board played in the squares,
+// so the stones stand where they do there.
+export const POINTS_MARGIN = 65
 export const BOARD_THICKNESS = 26
 // The bloodwood diamonds at the grid's corners, centre to tip.
 export const DIAMOND = 13
@@ -92,6 +94,9 @@ export class BoardView {
     // Half the board's width, and half its grid's: its squares', or on the points, the lines'.
     readonly half: number
     readonly gridHalf: number
+    // Half the width of the board the game is played on in the squares, which the frame is made
+    // round: on the points too, so the stones stand where they do in the squares.
+    readonly frameHalf: number
     readonly labels: Label[]
     readonly frame: Frame
     // How far the board is turned on the table, anticlockwise seen from above, in radians.
@@ -111,12 +116,13 @@ export class BoardView {
         this.rise = tilt < 1 ? Math.sqrt(1 - tilt ** 2) : FLAT_RISE
         this.gridHalf = ((points ? size - 1 : size) * CELL) / 2
         this.half = this.gridHalf + (points ? POINTS_MARGIN : BOARD_MARGIN)
+        this.frameHalf = (size * CELL) / 2 + BOARD_MARGIN
         this.angle = (turns * Math.PI) / 2 + (diagonal ? Math.PI / 4 : 0)
         this.reach = diagonal ? Math.SQRT2 : 1
         this.labels = labelled ? (diagonal ? this.makeDiagonalLabels() : this.makeLabels()) : []
 
-        // The board's top corners on screen, each with how large things show there.
-        const corners = this.corners().map((plan) => ({
+        // The squares board's top corners on screen, each with how large things show there.
+        const corners = this.corners(this.frameHalf).map((plan) => ({
             ...this.project(plan),
             scale: this.scaleAt(plan)
         }))
@@ -216,12 +222,10 @@ export class BoardView {
         }
     }
 
-    // The board's top corners on its plane, after the turn.
-    private corners(): Point[] {
+    // The top corners on its plane, after the turn, of a board `half` across.
+    private corners(half: number): Point[] {
         const signs = [-1, 1]
-        return signs.flatMap((sx) =>
-            signs.map((sy) => this.turn({ x: sx * this.half, y: sy * this.half }))
-        )
+        return signs.flatMap((sx) => signs.map((sy) => this.turn({ x: sx * half, y: sy * half })))
     }
 
     // The space at a plan position after the turn, if any: for labels along the edges.
@@ -298,11 +302,12 @@ export class BoardView {
     }
 
     // What the board covers on screen, round its top, its near edges and its labels: the view
-    // toggles keep clear of it.
+    // toggles keep clear of it. On the points, round the squares board, so they stand where they
+    // do in the squares.
     outline(): Point[] {
         const drop = BOARD_THICKNESS * this.rise
         const signs = [-1, 1]
-        const edges = this.corners().flatMap((plan) => {
+        const edges = this.corners(this.frameHalf).flatMap((plan) => {
             const corner = this.project(plan)
             return [corner, { x: corner.x, y: corner.y + drop * this.scaleAt(plan) }]
         })
@@ -368,9 +373,8 @@ export function viewFor(
     const key = `${size}-${flat}-${turns}-${corner}-${labelled}-${points}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        const half =
-            ((points ? size - 1 : size) * CELL) / 2 + (points ? POINTS_MARGIN : BOARD_MARGIN)
-        const distance = flat ? Infinity : PERSPECTIVE * half
+        // Seen from as far as the board played in the squares, on the points too.
+        const distance = flat ? Infinity : PERSPECTIVE * ((size * CELL) / 2 + BOARD_MARGIN)
         view = new BoardView(size, flat ? 1 : TILT, turns, corner, labelled, points, distance)
         VIEWS.set(key, view)
     }

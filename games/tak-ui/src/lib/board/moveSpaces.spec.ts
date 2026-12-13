@@ -45,8 +45,8 @@ describe('the spaces a move marks', () => {
             landed: [s('C2'), s('D2'), s('E2')],
             dropped: [0.5, 0.75, 1]
         }
-        expect(landedShades(spaces)).toEqual([0.75, 0.875, 1])
-        expect(landedShades({ landed: [s('C3')], dropped: [1] })).toEqual([1])
+        expect(landedShades(spaces).map((shade) => +shade.toFixed(6))).toEqual([0.6, 0.7, 0.8])
+        expect(landedShades({ landed: [s('C3')], dropped: [1] })).toEqual([0.8])
     })
 
     it('come only from a placement or a move', () => {

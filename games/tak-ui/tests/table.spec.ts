@@ -243,7 +243,7 @@ test("the last move's space is shaded, in the squares and on the points", async 
     await settle(page)
     const shading = page.locator('.last-move path')
     await expect(shading).toHaveCount(1)
-    await expect(shading).toHaveAttribute('fill-opacity', '1')
+    await expect(shading).toHaveAttribute('fill-opacity', '0.8')
 
     await page.getByRole('button', { name: 'On the points', exact: true }).first().click()
     await expect(page.locator('.last-move path.strip')).toHaveCount(1)
@@ -298,14 +298,19 @@ for (const view of ['tilted', 'Flat view', 'Corner on', 'On the points'] as cons
 }
 
 // Where the corner would put them over the labels, the toggles run along the bottom of a board
-// seen from the side and up the right of one seen from above.
+// seen from the side on the points and up the right of one in the squares seen from above.
 test.describe('the view toggles in a short, wide window', () => {
     test.use({ viewport: { width: 1000, height: 800 } })
 
     for (const view of ['tilted', 'Corner on', 'Flat view'] as const) {
         test(`keep clear of the coordinates, ${view}`, async ({ page }) => {
             await openScenario(page, 'Midgame')
-            for (const toggle of ['On the points', ...(view === 'tilted' ? [] : [view])]) {
+            const toggles = {
+                tilted: ['On the points'],
+                'Corner on': ['On the points', view],
+                'Flat view': [view]
+            }[view]
+            for (const toggle of toggles) {
                 const button = page.getByRole('button', { name: toggle })
                 await button.click()
                 // The view changes once its images have loaded.

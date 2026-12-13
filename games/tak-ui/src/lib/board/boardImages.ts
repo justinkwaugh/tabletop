@@ -85,45 +85,45 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
     },
     'tilted-5-points-level': {
         url: boardTilted5PointsLevel,
-        x: -326.674,
-        y: -223.233,
-        width: 671.956,
-        height: 486.017
+        x: -299.946,
+        y: -205.78,
+        width: 618.444,
+        height: 448.465
     },
     'tilted-5-points-vertical': {
         url: boardTilted5PointsVertical,
-        x: -326.674,
-        y: -223.233,
-        width: 671.956,
-        height: 486.017
+        x: -299.946,
+        y: -205.78,
+        width: 618.444,
+        height: 448.465
     },
     'flat-5-points-level': {
         url: boardFlat5PointsLevel,
-        x: -316.0,
-        y: -332.0,
-        width: 650.0,
-        height: 648.0
+        x: -291.0,
+        y: -307.0,
+        width: 600.0,
+        height: 598.0
     },
     'flat-5-points-vertical': {
         url: boardFlat5PointsVertical,
-        x: -316.0,
-        y: -332.0,
-        width: 650.0,
-        height: 648.0
+        x: -291.0,
+        y: -307.0,
+        width: 600.0,
+        height: 598.0
     },
     'tilted45-5-points-level': {
         url: boardTilted455PointsLevel,
-        x: -457.33,
-        y: -305.779,
-        width: 933.535,
-        height: 666.81
+        x: -418.486,
+        y: -281.707,
+        width: 855.768,
+        height: 613.529
     },
     'tilted45-5-points-vertical': {
         url: boardTilted455PointsVertical,
-        x: -457.33,
-        y: -305.779,
-        width: 933.535,
-        height: 666.81
+        x: -418.486,
+        y: -281.707,
+        width: 855.768,
+        height: 613.529
     },
     'tilted-6-level': {
         url: boardTilted6Level,
@@ -169,45 +169,45 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
     },
     'tilted-6-points-level': {
         url: boardTilted6PointsLevel,
-        x: -378.386,
-        y: -259.545,
-        width: 775.381,
-        height: 561.113
+        x: -351.656,
+        y: -242.074,
+        width: 721.874,
+        height: 523.551
     },
     'tilted-6-points-vertical': {
         url: boardTilted6PointsVertical,
-        x: -378.386,
-        y: -259.545,
-        width: 775.381,
-        height: 561.113
+        x: -351.656,
+        y: -242.074,
+        width: 721.874,
+        height: 523.551
     },
     'flat-6-points-level': {
         url: boardFlat6PointsLevel,
-        x: -366.0,
-        y: -382.0,
-        width: 750.0,
-        height: 748.0
+        x: -341.0,
+        y: -357.0,
+        width: 700.0,
+        height: 698.0
     },
     'flat-6-points-vertical': {
         url: boardFlat6PointsVertical,
-        x: -366.0,
-        y: -382.0,
-        width: 750.0,
-        height: 748.0
+        x: -341.0,
+        y: -357.0,
+        width: 700.0,
+        height: 698.0
     },
     'tilted45-6-points-level': {
         url: boardTilted456PointsLevel,
-        x: -531.512,
-        y: -356.453,
-        width: 1081.9,
-        height: 773.122
+        x: -492.658,
+        y: -332.363,
+        width: 1004.125,
+        height: 719.826
     },
     'tilted45-6-points-vertical': {
         url: boardTilted456PointsVertical,
-        x: -531.512,
-        y: -356.453,
-        width: 1081.9,
-        height: 773.122
+        x: -492.658,
+        y: -332.363,
+        width: 1004.125,
+        height: 719.826
     },
     'tilted-7-level': {
         url: boardTilted7Level,
@@ -253,44 +253,44 @@ export const BOARD_IMAGES: Record<string, BoardImage> = {
     },
     'tilted-7-points-level': {
         url: boardTilted7PointsLevel,
-        x: -430.097,
-        y: -295.853,
-        width: 878.804,
-        height: 636.206
+        x: -403.366,
+        y: -278.37,
+        width: 825.301,
+        height: 598.636
     },
     'tilted-7-points-vertical': {
         url: boardTilted7PointsVertical,
-        x: -430.097,
-        y: -295.853,
-        width: 878.804,
-        height: 636.206
+        x: -403.366,
+        y: -278.37,
+        width: 825.301,
+        height: 598.636
     },
     'flat-7-points-level': {
         url: boardFlat7PointsLevel,
-        x: -416.0,
-        y: -432.0,
-        width: 850.0,
-        height: 848.0
+        x: -391.0,
+        y: -407.0,
+        width: 800.0,
+        height: 798.0
     },
     'flat-7-points-vertical': {
         url: boardFlat7PointsVertical,
-        x: -416.0,
-        y: -432.0,
-        width: 850.0,
-        height: 848.0
+        x: -391.0,
+        y: -407.0,
+        width: 800.0,
+        height: 798.0
     },
     'tilted45-7-points-level': {
         url: boardTilted457PointsLevel,
-        x: -605.693,
-        y: -407.125,
-        width: 1230.264,
-        height: 879.431
+        x: -566.832,
+        y: -383.02,
+        width: 1152.483,
+        height: 826.124
     },
     'tilted45-7-points-vertical': {
         url: boardTilted457PointsVertical,
-        x: -605.693,
-        y: -407.125,
-        width: 1230.264,
-        height: 879.431
+        x: -566.832,
+        y: -383.02,
+        width: 1152.483,
+        height: 826.124
     }
 }

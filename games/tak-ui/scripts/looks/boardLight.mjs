@@ -9,11 +9,10 @@ import { fbm, linearToSrgb, noise3, srgbToLinear } from './pieceLight.mjs'
 export const BOARD = {
     cell: 100,
     margin: 40,
-    // Played on the points, the rim is as wide as keeps the board the size it is played in the
-    // squares, a square smaller: half a square more than `margin`. A stone on an outer point then
-    // stands as far in from the bevel as one on an outer square. geometry.ts POINTS_MARGIN is the
-    // same.
-    pointsMargin: 90,
+    // Played on the points, the rim leaves a square stone on an outer point as far from the board's
+    // edge as it stands from the next stone: a square less half a stone (58 across, drawn at 0.75
+    // / 0.62). geometry.ts POINTS_MARGIN is the same.
+    pointsMargin: 65,
     // 1/2" on the 10" 5x5 board, its top edge bevelled at 45 degrees.
     thickness: 26,
     bevel: 11,

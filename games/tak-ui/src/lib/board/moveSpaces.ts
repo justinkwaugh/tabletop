@@ -10,13 +10,15 @@ export type MoveSpaces = {
     dropped: number[]
 }
 
-// How strongly a space is shaded: the space a stack left at half, each it dropped on from there to
-// full by how much of the carry had been put down there.
-export const LEFT_SHADE = 0.5
+// How strongly a space is shaded: a placement's space at full, the space a stack left at half, each
+// it dropped on from there to full by how much of the carry had been put down there. Full lets the
+// board show through a little.
+export const FULL_SHADE = 0.8
+export const LEFT_SHADE = FULL_SHADE / 2
 
 export function landedShades(spaces: MoveSpaces): number[] {
-    if (!spaces.from) return spaces.dropped.map(() => 1)
-    return spaces.dropped.map((share) => LEFT_SHADE + (1 - LEFT_SHADE) * share)
+    if (!spaces.from) return spaces.dropped.map(() => FULL_SHADE)
+    return spaces.dropped.map((share) => LEFT_SHADE + (FULL_SHADE - LEFT_SHADE) * share)
 }
 
 export function isTakMove(action: GameAction | undefined): action is TakMove {

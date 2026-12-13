@@ -96,11 +96,12 @@ describe('the board played on the points', () => {
         expect(points.plan({ col: 5, row: 5 })).toEqual(squares.plan({ col: 5, row: 5 }))
     })
 
-    it('draws a grid a square smaller on a board the same size, its rim wider', () => {
+    it('draws a grid a square smaller on a smaller board, framed as the squares board', () => {
         const [flatSquares, flatPoints] = [straight(6, false), straight(6, false, true)]
         expect(points.gridHalf).toBe(250)
         expect(points.half).toBe(250 + POINTS_MARGIN)
-        expect(points.half).toBe(squares.half)
+        expect(points.half).toBeLessThan(squares.half)
+        expect(points.frameHalf).toBe(squares.half)
         expect(flatPoints.frame).toEqual(flatSquares.frame)
     })
 

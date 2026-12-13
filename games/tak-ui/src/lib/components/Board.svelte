@@ -56,7 +56,7 @@
     import { TAK_LETTERING } from '$lib/board/takLettering.js'
     import { boardImageOf } from '$lib/board/viewImages.js'
     import { pointStrip, spaceFace } from '$lib/board/lastMoveShape.js'
-    import { LEFT_SHADE, landedShades, type MoveSpaces } from '$lib/board/moveSpaces.js'
+    import { FULL_SHADE, LEFT_SHADE, landedShades, type MoveSpaces } from '$lib/board/moveSpaces.js'
 
     // The scale the board is shown at, from its ScalingWrapper: labels are sized to stay readable.
     let { viewScale = 1 }: { viewScale?: number } = $props()
@@ -719,6 +719,7 @@
                     <path
                         d={stripOutline(move)}
                         style:fill={move.from ? `url(#${rampId})` : undefined}
+                        fill-opacity={move.from ? undefined : FULL_SHADE}
                         class="strip"
                     ></path>
                 {:else}

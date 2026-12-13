@@ -57,7 +57,7 @@ describe('placeToggles', () => {
     })
 
     it('stands two columns at the right of a board seen from above', () => {
-        const toggles = place(desktop, viewFor(6, true, 0, false, true, true))
+        const toggles = place(desktop, viewFor(6, true, 0, false, true))
         expect(toggles.layout).toBe('columns')
     })
 
