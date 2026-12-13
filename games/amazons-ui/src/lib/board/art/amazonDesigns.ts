@@ -13,6 +13,11 @@ const add = (a: Vec, b: Vec, t: number): Vec => ({
 })
 const dotv = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z
 const length = (v: Vec) => Math.hypot(v.x, v.y, v.z)
+const cross = (a: Vec, b: Vec): Vec => ({
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x
+})
 
 function capsule(p: Vec, a: Vec, b: Vec, r: number): number {
     const pa = sub(p, a)
@@ -212,18 +217,19 @@ const AIM = normalize({ x: 0.985, y: 0, z: 0.174 })
 const LIMBS = { x: -AIM.z, y: 0, z: AIM.x }
 const SIDE = { x: 0, y: 1, z: 0 }
 const NOCK = { x: 0.0, y: 0.085, z: 0.835 }
-const GRIP = add(NOCK, AIM, 0.3)
+const GRIP = add(NOCK, AIM, 0.33)
 const BOW_LINE = add(GRIP, AIM, 0.012)
 const BOW_THICK = 0.0125
 // The arrow passes the bow on her thumb's side, resting on her thumb, its head clear of her fist.
 const ARROW = normalize(sub(add(BOW_LINE, SIDE, BOW_THICK + 0.0065), NOCK))
-const ARROW_HEAD = add(NOCK, ARROW, 0.345)
+const ARROW_HEAD = add(NOCK, ARROW, length(sub(BOW_LINE, NOCK)) + 0.033)
 const ARROW_TIP = add(ARROW_HEAD, ARROW, 0.042)
 const ARROW_ACROSS = normalize(add(SIDE, ARROW, -ARROW.y))
 const SHOULDER_L = { x: 0.088, y: 0, z: 0.75 }
 const SHOULDER_R = { x: -0.088, y: 0, z: 0.75 }
-// The drawing elbow out behind her right shoulder, in line with the arrow.
-const ELBOW_R = { x: -0.205, y: 0.05, z: 0.8 }
+// The drawing elbow out behind her right shoulder, in line with the arrow, her upper arm and
+// forearm as long as her bow arm's.
+const ELBOW_R = { x: -0.174, y: 0.076, z: 0.821 }
 
 // A point of the leaning upper body, found in the body as it stands before it leans.
 function leaned(p: Vec): Vec {
@@ -272,36 +278,57 @@ function drawnBow(p: Vec): { bow: number; arrow: number } {
     const first = bowPoints[0]
     const last = bowPoints[bowPoints.length - 1]
     bow = Math.min(bow, capsule(p, first, NOCK, 0.0035), capsule(p, last, NOCK, 0.0035))
-    // The arrow on the string, its fletching at the nock and its head past her fist.
-    let arrow = capsule(p, NOCK, ARROW_HEAD, 0.005)
+    // The arrow's butt on the string, its fletching ahead of her fingers and its head past her fist.
+    let arrow = capsule(p, add(NOCK, ARROW, 0.004), ARROW_HEAD, 0.005)
     arrow = Math.min(arrow, arrowHead(p))
-    arrow = Math.min(
-        arrow,
-        Math.max(capsule(p, NOCK, add(NOCK, ARROW, 0.05), 0.014), Math.abs(p.y - NOCK.y) - 0.003)
-    )
+    arrow = Math.min(arrow, vanes(p, FLETCH_AT, ARROW, LIMBS, ARROW_ACROSS, FLETCHING, 0.0014))
     return { bow, arrow }
 }
 
-// A Scythian head of three blades, barbed at the back and narrowing to its point.
-const HEAD_OUTLINE: [number, number][] = [
+// A Scythian head of three blades, barbed at the back and narrowing to its point, and the three
+// feathers of an arrow's fletching, each an outline in (along the arrow, out from it).
+type Outline = [number, number][]
+const HEAD_OUTLINE: Outline = [
     [-0.006, 0],
     [-0.006, 0.0055],
     [0, 0.0105],
     [0.042, 0]
 ]
-function arrowHead(p: Vec): number {
-    const d = sub(p, ARROW_HEAD)
-    const t = dotv(d, ARROW)
-    const u = dotv(d, LIMBS)
-    const v = dotv(d, ARROW_ACROSS)
-    // Folded onto the nearest of the three blades.
+const FLETCHING: Outline = [
+    [0, 0],
+    [0, 0.0095],
+    [0.04, 0.0075],
+    [0.048, 0]
+]
+const FLETCH_AT = add(NOCK, ARROW, 0.026)
+
+// Three blades round an arrow at `base`, pointing along `along`, one of them towards `up`.
+function vanes(
+    p: Vec,
+    base: Vec,
+    along: Vec,
+    up: Vec,
+    across: Vec,
+    shape: Outline,
+    thickness: number
+): number {
+    const d = sub(p, base)
+    const t = dotv(d, along)
+    const u = dotv(d, up)
+    const v = dotv(d, across)
+    // Folded onto the nearest blade.
     const sector = (2 * Math.PI) / 3
     const angle = Math.atan2(v, u)
     const turn = angle - sector * Math.round(angle / sector)
     const radial = Math.hypot(u, v)
-    const along = radial * Math.cos(turn)
-    const across = Math.abs(radial * Math.sin(turn))
-    const blade = Math.max(outline(t, along), across - 0.0012)
+    return Math.max(
+        outline(shape, t, radial * Math.cos(turn)),
+        Math.abs(radial * Math.sin(turn)) - thickness
+    )
+}
+
+function arrowHead(p: Vec): number {
+    const blades = vanes(p, ARROW_HEAD, ARROW, LIMBS, ARROW_ACROSS, HEAD_OUTLINE, 0.0012)
     // Its socket, round where the blades meet.
     const socket = roundCone(
         p,
@@ -310,17 +337,16 @@ function arrowHead(p: Vec): number {
         0.0048,
         0.0018
     )
-    return Math.min(blade, socket)
+    return Math.min(blades, socket)
 }
 
-// Signed distance to HEAD_OUTLINE, a convex outline in (along the arrow, out from it).
-function outline(t: number, r: number): number {
+// Signed distance to a convex outline, given clockwise in (t, r).
+function outline(shape: Outline, t: number, r: number): number {
     let inside = -Infinity
     let edge = Infinity
-    const n = HEAD_OUTLINE.length
-    for (let i = 0; i < n; i++) {
-        const [ax, ay] = HEAD_OUTLINE[i]
-        const [bx, by] = HEAD_OUTLINE[(i + 1) % n]
+    for (let i = 0; i < shape.length; i++) {
+        const [ax, ay] = shape[i]
+        const [bx, by] = shape[(i + 1) % shape.length]
         const ex = bx - ax
         const ey = by - ay
         const span = Math.hypot(ex, ey)
@@ -345,7 +371,11 @@ const QUIVER_ARROWS = [
     { x: -0.004, y: -0.007, z: 0 }
 ].map((offset) => {
     const from = add(add(QUIVER.high, QUIVER_AXIS, -0.05), offset, 1)
-    return { from, to: add(add(from, QUIVER_AXIS, 0.15), offset, 1.4) }
+    const to = add(add(from, QUIVER_AXIS, 0.15), offset, 1.4)
+    // Nock uppermost, pointing down into the quiver.
+    const along = normalize(sub(from, to))
+    const up = normalize(cross(along, { x: 1, y: 0, z: 0 }))
+    return { from, to, along, up, across: cross(along, up) }
 })
 function quiver(p: Vec): { case: number; mouth: number; arrows: number } {
     const d = sub(p, QUIVER.low)
@@ -360,12 +390,11 @@ function quiver(p: Vec): { case: number; mouth: number; arrows: number } {
         Math.abs(t - QUIVER_LENGTH + 0.008) - 0.009
     )
     let arrows = Infinity
-    for (const { from, to } of QUIVER_ARROWS) {
+    for (const { from, to, along, up, across } of QUIVER_ARROWS) {
         arrows = Math.min(arrows, capsule(p, from, to, 0.0045))
-        // Its fletching.
         arrows = Math.min(
             arrows,
-            ellipsoid(p, add(to, QUIVER_AXIS, -0.018), { x: 0.005, y: 0.011, z: 0.02 })
+            vanes(p, add(to, along, 0.006), along, up, across, FLETCHING, 0.0014)
         )
     }
     return { case: caseDistance, mouth, arrows }
@@ -439,8 +468,8 @@ function bowHand(q: Vec): number {
     let hand = block(
         q,
         at(BOW_LINE, -0.01, -0.032, -0.017),
-        { x: 0.022, y: 0.016, z: 0.0065 },
-        0.005
+        { x: 0.022, y: 0.016, z: 0.0085 },
+        0.0055
     )
     const bend = BOW_THICK + FINGER - 0.0008
     for (const [up, to] of [
@@ -464,46 +493,43 @@ function bowHand(q: Vec): number {
     return smin(hand, thumb, 0.003)
 }
 
-// Her right hand drawing with the pinch of the vases: the arrow's end held between the side of
-// her first finger, curled over it, and the pad of her thumb, her second finger under it and the
-// rest curled into her palm.
-const DRAW_WRIST = at(NOCK, -0.04, -0.006, 0.004)
+// Her right hand drawing with the pinch of the vases, behind the fletching: the arrow's butt
+// held between her first finger, lying along its near side, and the pad of her thumb on its far
+// side, her second finger curled under it and the rest into her palm.
+const DRAW_WRIST = at(NOCK, -0.042, -0.008, 0.004)
 function drawHand(q: Vec): number {
-    let hand = block(q, at(NOCK, -0.026, -0.008, 0.007), { x: 0.018, y: 0.013, z: 0.0055 }, 0.005)
+    let hand = block(q, at(NOCK, -0.028, -0.01, 0.005), { x: 0.018, y: 0.014, z: 0.0075 }, 0.0055)
     const fingers = [
-        // Her first finger over the arrow, its tip down beside it on her outer side.
         [
-            at(NOCK, -0.014, 0.008, 0.009),
-            at(NOCK, -0.002, 0.011, 0.01),
-            at(NOCK, 0.007, 0.003, 0.009)
-        ],
-        // Her second finger under it.
-        [
-            at(NOCK, -0.014, -0.006, 0.01),
-            at(NOCK, -0.001, -0.01, 0.01),
-            at(NOCK, 0.002, -0.006, 0.003)
+            at(NOCK, -0.016, 0.006, 0.011),
+            at(NOCK, 0.0, 0.006, 0.0095),
+            at(NOCK, 0.016, 0.003, 0.0085)
         ],
         [
-            at(NOCK, -0.015, -0.017, 0.01),
-            at(NOCK, -0.006, -0.022, 0.009),
+            at(NOCK, -0.016, -0.007, 0.01),
+            at(NOCK, -0.002, -0.011, 0.009),
+            at(NOCK, 0.006, -0.007, 0.003)
+        ],
+        [
+            at(NOCK, -0.017, -0.018, 0.01),
+            at(NOCK, -0.007, -0.022, 0.009),
             at(NOCK, -0.012, -0.024, 0.002)
         ],
         [
-            at(NOCK, -0.017, -0.026, 0.009),
-            at(NOCK, -0.01, -0.03, 0.008),
-            at(NOCK, -0.016, -0.031, 0.002)
+            at(NOCK, -0.019, -0.027, 0.009),
+            at(NOCK, -0.011, -0.031, 0.008),
+            at(NOCK, -0.017, -0.032, 0.002)
         ]
     ]
     for (const finger of fingers) hand = smin(hand, jointed(q, finger, 0.0054, 0.0044), 0.003)
-    // Her thumb from the inner side, its pad against the arrow opposite her first finger.
     const thumb = jointed(
         q,
         [
-            at(NOCK, -0.028, -0.01, 0.0),
-            at(NOCK, -0.012, -0.006, -0.008),
-            at(NOCK, 0.004, 0.0, -0.009)
+            at(NOCK, -0.028, -0.008, -0.002),
+            at(NOCK, -0.01, -0.002, -0.0095),
+            at(NOCK, 0.012, 0.002, -0.0095)
         ],
-        0.0062,
+        0.0064,
         0.005
     )
     return smin(hand, thumb, 0.003)
@@ -521,11 +547,11 @@ const ELBOW_POINT = add(
 )
 function arms(q: Vec): number {
     const bowArm = Math.min(
-        roundCone(q, SHOULDER_L, ELBOW_L, 0.025, 0.0185),
-        roundCone(q, ELBOW_L, BOW_WRIST, 0.0185, 0.0135)
+        roundCone(q, SHOULDER_L, ELBOW_L, 0.029, 0.021),
+        roundCone(q, ELBOW_L, BOW_WRIST, 0.021, 0.0155)
     )
-    const upper = roundCone(q, SHOULDER_R, ELBOW_R, 0.025, 0.0185)
-    const fore = roundCone(q, ELBOW_R, DRAW_WRIST, 0.0185, 0.0135)
+    const upper = roundCone(q, SHOULDER_R, ELBOW_R, 0.029, 0.021)
+    const fore = roundCone(q, ELBOW_R, DRAW_WRIST, 0.021, 0.0155)
     const drawArm = smin(smin(upper, fore, 0.006), sphere(q, ELBOW_POINT, 0.01), 0.008)
     return Math.min(bowArm, drawArm)
 }
@@ -590,8 +616,9 @@ const matteiArcher: Field = (p) => {
     // Her head turned to look along the arrow.
     body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
     body = Math.min(body, hair(q))
-    body = smin(body, arms(q), 0.015)
-    body = smin(body, hands(q), 0.006)
+    // Her hands grow from her wrists, but are kept from melting into her body.
+    const limbs = arms(q)
+    body = Math.min(smin(body, limbs, 0.015), smin(limbs, hands(q), 0.012))
     const { case: quiverCase, mouth, arrows } = quiver(q)
     const { bow, arrow } = drawnBow(q)
     body = Math.min(body, quiverCase)
@@ -789,7 +816,7 @@ export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
         label: 'B · Mattei amazon drawing her bow, in a stephane',
         field: matteiArcher,
         radius: 0.35,
-        top: 1.17
+        top: 1.19
     },
     C: {
         label: 'C · Penthesilea: helmet, shield, spear',
