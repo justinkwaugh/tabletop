@@ -409,7 +409,8 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
                 this.createPlayerAction(SetAutopass, {
                     outOfTurn: true,
                     supersedable: true,
-                    ...(stops ? { stops } : {})
+                    // A plain copy: replaying a replacement clones it, and ticks may be $state.
+                    ...(stops ? { stops: [...stops] } : {})
                 })
             )
         )

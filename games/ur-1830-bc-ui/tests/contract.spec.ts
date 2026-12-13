@@ -330,4 +330,12 @@ test('autopass: enabled after buying, it starts on your next turn', async ({ pag
     await settle(page)
     expect(await myAutopass(page)).toBeNull()
     await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    // And enabling it again replaces the withdrawal.
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+    await expect(autopass(page).getByRole('button', { name: 'Stop autopass' })).toBeVisible()
+    expect((await myAutopass(page))?.stops).toEqual(['outbid', 'monarchy'])
 })
