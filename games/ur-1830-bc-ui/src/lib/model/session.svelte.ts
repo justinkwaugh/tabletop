@@ -399,16 +399,19 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
             (this.validActionTypes.includes('SetAutopass') || this.autopassStanding)
     )
 
-    // Declares an autopass with the given stops, replacing the viewer's last one; no stops
-    // withdraws it. Unlike the turn's actions, a waiting player may send it.
+    // Declares an autopass with the given stops, replacing the viewer's last one, which it must
+    // name (ADR 0008); no stops withdraws it. Unlike the turn's actions, a waiting player may
+    // send it.
     setAutopass(stops: AutopassStop[] | undefined) {
         if (!this.canSetAutopass) return
         void this.applyAction(
-            this.createPlayerAction(SetAutopass, {
-                outOfTurn: true,
-                supersedable: true,
-                ...(stops ? { stops } : {})
-            })
+            this.withSupersededAction(
+                this.createPlayerAction(SetAutopass, {
+                    outOfTurn: true,
+                    supersedable: true,
+                    ...(stops ? { stops } : {})
+                })
+            )
         )
     }
 

@@ -325,5 +325,9 @@ test('autopass: enabled after buying, it starts on your next turn', async ({ pag
     await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
     await settle(page)
     expect(await activePlayer(page)).toBe('ninsun')
-    await expect(autopass(page).getByRole('button', { name: 'Stop autopass' })).toBeVisible()
+    // Stopping it names the declaration it withdraws, which is the latest action.
+    await autopass(page).getByRole('button', { name: 'Stop autopass' }).click()
+    await settle(page)
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
 })
