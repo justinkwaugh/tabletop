@@ -37,7 +37,9 @@ export type Material = {
     mottle: number
 }
 
-export type Hit = { distance: number; material: number }
+// What a field finds nearest at a point, and of what material; `blend`, where the surface shades
+// from that material into another, `by` of the way there.
+export type Hit = { distance: number; material: number; blend?: { material: number; by: number } }
 export type Field = (p: Vec) => Hit
 
 const SKY: Rgb = linear('#c9d8e6')
@@ -199,6 +201,23 @@ function shade(field: Field, material: Material, p: Vec, view: Vec, seed: number
     return color
 }
 
+function mixed(a: Material, b: Material, by: number): Material {
+    const between = (x: number, y: number) => x + (y - x) * by
+    return {
+        albedo: [
+            between(a.albedo[0], b.albedo[0]),
+            between(a.albedo[1], b.albedo[1]),
+            between(a.albedo[2], b.albedo[2])
+        ],
+        wrap: between(a.wrap, b.wrap),
+        specular: between(a.specular, b.specular),
+        shininess: between(a.shininess, b.shininess),
+        reflect: between(a.reflect, b.reflect),
+        metal: by < 0.5 ? a.metal : b.metal,
+        mottle: between(a.mottle, b.mottle)
+    }
+}
+
 export type PieceRender = {
     field: Field
     materials: readonly Material[]
@@ -245,7 +264,10 @@ export function renderPiece(render: PieceRender): Raster {
             if (p.z < 0) break
             const hit = field(p)
             if (hit.distance < 0.0007) {
-                return [shade(field, materials[hit.material], p, view, seed), 1]
+                const material = hit.blend
+                    ? mixed(materials[hit.material], materials[hit.blend.material], hit.blend.by)
+                    : materials[hit.material]
+                return [shade(field, material, p, view, seed), 1]
             }
             t += hit.distance * 0.8
             if (t > 6) break

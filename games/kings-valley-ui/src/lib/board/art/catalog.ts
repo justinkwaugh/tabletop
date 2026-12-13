@@ -78,8 +78,9 @@ const BLACK_MARBLE = material('#141213', {
     mottle: 0.35
 })
 const GOLD = metal('#d6a62c', { specular: 0.9, shininess: 45, mottle: 0.1 })
-// Set iron, dull and dark under the swords; the blades bright steel, their fullers duller.
-const IRON = material('#2e2c2b', { specular: 1, shininess: 60, reflect: 0.1, mottle: 0.3 })
+// Steel scorched dark where the swords' feet melted, shading up into the blades' bright steel;
+// their fullers duller.
+const SCORCHED = metal('#565a62', { specular: 1, shininess: 60, reflect: 0.3, mottle: 0.35 })
 const BLADE = metal('#c8ccd2', { specular: 1, shininess: 80, reflect: 0.45, mottle: 0.1 })
 const FULLER = metal('#9a9fa6', { specular: 0.9, shininess: 70, reflect: 0.35, mottle: 0.15 })
 
@@ -143,7 +144,7 @@ export function pillarRaster(
         case 'column':
             return shaped(COLUMN, [BLACK_MARBLE, GOLD, GOLD, INSIDE], flat, pixels, supersample)
         case 'thicket':
-            return shaped(THICKET, [IRON, BLADE, FULLER, INSIDE], flat, pixels, supersample)
+            return shaped(THICKET, [SCORCHED, BLADE, FULLER, INSIDE], flat, pixels, supersample)
         case 'pillar':
             return shaped(TOWER, [STONE, STONE, STONE, INSIDE], flat, pixels, supersample)
     }
