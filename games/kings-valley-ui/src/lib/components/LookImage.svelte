@@ -29,6 +29,7 @@
         width={part.width * CELL}
         height={part.height * CELL}
         viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
+        data-look={look}
     >
         <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
     </svg>

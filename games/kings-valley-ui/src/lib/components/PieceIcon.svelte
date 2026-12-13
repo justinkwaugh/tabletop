@@ -1,12 +1,12 @@
 <script lang="ts">
     import type { Side } from '@tabletop/kings-valley'
     import { LOOK_SHEET, PIECE_LOOKS } from '$lib/board/pieceLooks.js'
-    import { pieceLook, type PieceKind } from '$lib/board/looks.js'
+    import { FACING_VIEWER, pieceLook, type PieceKind } from '$lib/board/looks.js'
 
-    // A piece as the tilted board shows it, from the looks' sheet, filling its box.
+    // A piece as the tilted board shows it, facing out, from the looks' sheet, filling its box.
     let { side, kind = 'king' }: { side: Side; kind?: PieceKind } = $props()
 
-    const part = $derived(PIECE_LOOKS[pieceLook(kind, side, false)])
+    const part = $derived(PIECE_LOOKS[pieceLook(kind, side, false, FACING_VIEWER)])
 </script>
 
 <svg

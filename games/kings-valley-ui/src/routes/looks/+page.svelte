@@ -1,14 +1,17 @@
 <script lang="ts">
     // Draws the looks for scripts/render-looks.mjs to save (`window.kingsValleyLooks`): with
-    // `?look=<name>` that one piece look, with `?part=boards` the board's pictures, and with no
+    // `?look=<name>` that one piece look, with `?part=boards` the board's pictures (`&style=<name>`
+    // for one style's), and with no
     // query every look, shown for a look over.
     import type { Attachment } from 'svelte/attachments'
-    import { boardLooks, pieceLooks, type Look } from '$lib/board/art/catalog.js'
+    import { BOARD_STYLES } from '@tabletop/kings-valley'
+    import { boardLooks, pieceLooks } from '$lib/board/art/catalog.js'
     import type { Raster } from '$lib/board/art/noise.js'
 
     const params = new URL(window.location.href).searchParams
     const only = params.get('look')
     const boards = params.get('part') === 'boards'
+    const style = BOARD_STYLES.find((name) => name === params.get('style'))
 
     let status = $state('drawing')
     let shown: { name: string; url: string }[] = $state([])
@@ -37,7 +40,7 @@
 
     const nextFrame = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-    function saved({ name, raster }: Look) {
+    function saved(name: string, raster: Raster) {
         return {
             name,
             width: raster.width,
@@ -54,14 +57,15 @@
         if (!boards) {
             for (const look of pieceLooks()) {
                 if (only !== null && look.name !== only) continue
-                pieces.push(saved(look))
-                shown = [...shown, { name: look.name, url: canvasOf(look.raster).toDataURL() }]
+                const raster = look.draw()
+                pieces.push(saved(look.name, raster))
+                shown = [...shown, { name: look.name, url: canvasOf(raster).toDataURL() }]
                 await nextFrame()
             }
         }
         if (boards || only === null) {
-            for (const look of boardLooks()) {
-                const dataUrl = canvasOf(look.raster).toDataURL('image/webp', 0.86)
+            for (const look of boardLooks(style)) {
+                const dataUrl = canvasOf(look.draw()).toDataURL('image/webp', 0.86)
                 pictures.push({ name: look.name, dataUrl })
                 shown = [...shown, { name: look.name, url: dataUrl }]
                 await nextFrame()

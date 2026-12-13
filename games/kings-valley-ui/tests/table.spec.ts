@@ -24,6 +24,9 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
 }) => {
     await createGame(page)
     const mover = await activePlayer(page)
+    // The two sides face each other across the board.
+    await expect(page.locator('[data-look="soldier-light-90"]')).toHaveCount(4)
+    await expect(page.locator('[data-look="soldier-dark-270"]')).toHaveCount(4)
     // The opening must be a soldier: the king offers nothing.
     await expect(page.getByRole('button', { name: 'king C1' })).toHaveCount(0)
     await press(page, 'soldier B1')
@@ -99,6 +102,12 @@ test('the hex board slides six ways', async ({ page }) => {
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
+    // The king faces the way it slid, up the board's leaning line, from whichever end.
+    await expect(
+        page.locator(
+            '[data-look^="king-"][data-look$="-120"], [data-look^="king-"][data-look$="-300"]'
+        )
+    ).toHaveCount(1)
 })
 
 test('the toggles turn and flatten the board and hide the slide paths', async ({ page }) => {

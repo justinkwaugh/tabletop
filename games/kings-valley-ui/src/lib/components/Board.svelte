@@ -1,26 +1,54 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
     import { Color } from '@tabletop/common'
-    import { CellShape, type Cell, type Piece, type Pillar } from '@tabletop/kings-valley'
+    import {
+        CellShape,
+        type BoardStyle,
+        type Cell,
+        type Piece,
+        type Pillar
+    } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CELL, LABEL_SIZE, round, BOARD_DEPTH } from '$lib/board/view.js'
-    import { boardShadowLook, boardTopLook, pieceLook, pillarLook } from '$lib/board/looks.js'
+    import {
+        boardShadowLook,
+        boardTopLook,
+        pieceLook,
+        pillarKind,
+        pillarLook
+    } from '$lib/board/looks.js'
     import { cellsPath, chevronsPath, ellipsesPath, slidesPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
+    import { lookTrials } from '$lib/board/lookTrials.svelte.js'
+    import { facingOf, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
     const session = getGameSession()
+
+    // The plinth's sides under each style's ground: cut stone, earth, black marble, the table's
+    // wood, dark rock.
+    const FACE_COLORS: Record<BoardStyle, [string, string]> = {
+        castle: ['#5f5a52', '#2f2c27'],
+        trident: ['#4e3d2a', '#261d14'],
+        throne: ['#2a2627', '#0f0d0e'],
+        table: ['#5a3a22', '#2a190d'],
+        strongholds: ['#3c3f43', '#141516']
+    }
     const animator = new BoardAnimator(session)
 
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
     const geometry = $derived(view.geometry)
-    const topUrl = $derived(LOOK_URLS[boardTopLook(view)])
+    const topUrl = $derived(
+        LOOK_URLS[boardTopLook(view, session.boardStyle, lookTrials.throneJoints)]
+    )
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
+    const faceColors = $derived(FACE_COLORS[session.boardStyle])
+    const pillar = $derived(pillarKind(session.boardStyle))
     // The board on show and the pieces first, then the board's shadow at low priority.
     const loadLooks: Attachment = () => {
         void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
@@ -105,10 +133,11 @@
     const ghost = $derived.by(() => {
         if (hovered === undefined || session.updatingVisibleState) return undefined
         if (session.chosenPiece && session.slides.has(hovered)) {
-            return { cell: hovered, look: lookOfPiece(session.chosenPiece) }
+            const piece = session.chosenPiece
+            return { cell: hovered, look: lookOfPiece(piece, headingOf(view, piece.cell, hovered)) }
         }
         if (session.chosenPillar && session.pushTargets.has(hovered)) {
-            return { cell: hovered, look: pillarLook(view.flat) }
+            return { cell: hovered, look: pillarLook(view.flat, pillar) }
         }
         return undefined
     })
@@ -117,11 +146,21 @@
         new Set<Cell>([...movableCells, ...pushableCells, ...stops, ...session.pushTargets])
     )
 
-    function lookOfPiece(piece: Piece): string {
+    // A piece faces the way it last moved, or across at the other side before it has, turning as
+    // it sets off.
+    function facingOfPiece(piece: Piece): number {
+        return (
+            animator.turning.get(pieceKey(piece)) ??
+            facingOf(view, board.sideOf(piece.id), animator.moves.get(piece.id))
+        )
+    }
+
+    function lookOfPiece(piece: Piece, heading = facingOfPiece(piece)): string {
         return pieceLook(
             board.isKing(piece.id) ? 'king' : 'soldier',
             board.sideOf(piece.id),
-            view.flat
+            view.flat,
+            heading
         )
     }
 
@@ -180,7 +219,9 @@
             ></ellipse>
             <g {@attach animator.node(item.key, 'body')}>
                 <LookImage
-                    look={item.kind === 'piece' ? lookOfPiece(item.piece) : pillarLook(view.flat)}
+                    look={item.kind === 'piece'
+                        ? lookOfPiece(item.piece)
+                        : pillarLook(view.flat, pillar)}
                 />
             </g>
         </g>
@@ -215,8 +256,8 @@
                 <stop offset="1" stop-color="#e8b84a" stop-opacity="0"></stop>
             </radialGradient>
             <linearGradient id="kv-face" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stop-color="#5f5a52"></stop>
-                <stop offset="1" stop-color="#2f2c27"></stop>
+                <stop offset="0" stop-color={faceColors[0]}></stop>
+                <stop offset="1" stop-color={faceColors[1]}></stop>
             </linearGradient>
         </defs>
 

@@ -69,8 +69,15 @@ type Spot =
     | { kind: 'rim'; seed: number; inside: number; height: number }
     | { kind: 'off' }
 
+// Where a point of the plan lies: on a cell, how far inside it, or on the border, how far in from
+// the board's edge and how far out from the nearest cell.
+export type Place =
+    | { kind: 'cell'; cell: number; inside: number }
+    | { kind: 'rim'; cell: number; inside: number; out: number }
+    | { kind: 'off' }
+
 // The board's plan, from the board's geometry: which cell a point lies on and how far inside it.
-class Floor {
+export class Floor {
     private readonly outline: Point[]
 
     constructor(readonly geometry: Geometry) {
@@ -92,9 +99,16 @@ class Floor {
         return polygonDistance(x, y, this.outline)
     }
 
-    spot(x: number, y: number): Spot {
-        const out = this.edge(x, y)
-        if (out > 0) return { kind: 'off' }
+    place(x: number, y: number): Place {
+        const edge = this.edge(x, y)
+        if (edge > 0) return { kind: 'off' }
+        const { cell, inside } = this.nearest(x, y)
+        if (inside >= 0) return { kind: 'cell', cell, inside }
+        return { kind: 'rim', cell, inside: -edge, out: -inside }
+    }
+
+    // The cell nearest a point, and how far inside it the point lies, negative outside.
+    nearest(x: number, y: number): { cell: number; inside: number } {
         let best = 0
         let near = Infinity
         this.geometry.cells.forEach((c, i) => {
@@ -104,13 +118,23 @@ class Floor {
                 best = i
             }
         })
-        const c = this.geometry.cells[best]
+        return { cell: best, inside: this.insideOf(best, x, y) }
+    }
+
+    // How far inside a cell a point lies, negative outside, measured square to its sides.
+    insideOf(cell: number, x: number, y: number): number {
+        const c = this.geometry.cells[cell]
         const dx = x - c.x
         const dy = y - c.y
-        const inside =
-            this.geometry.shape === CellShape.Square
-                ? 0.5 - Math.max(Math.abs(dx), Math.abs(dy))
-                : 0.5 - Math.max(...HEX_NORMALS.map((n) => Math.abs(dx * n.x + dy * n.y)))
+        return this.geometry.shape === CellShape.Square
+            ? 0.5 - Math.max(Math.abs(dx), Math.abs(dy))
+            : 0.5 - Math.max(...HEX_NORMALS.map((n) => Math.abs(dx * n.x + dy * n.y)))
+    }
+
+    spot(x: number, y: number): Spot {
+        const out = this.edge(x, y)
+        if (out > 0) return { kind: 'off' }
+        const { cell: best, inside } = this.nearest(x, y)
         if (inside > 0) {
             return {
                 kind: 'cell',
@@ -150,7 +174,7 @@ class Floor {
 // A crown inlaid in the valley, seen from above: a circlet with eight points standing out round
 // it, a pearl at each point and a red stone between, the same from either side of the board. Its
 // height above the stone, and how much of it is gold (1) or stone set in it (0.3).
-function crownInlay(x: number, y: number): { height: number; gold: number } {
+export function crownInlay(x: number, y: number): { height: number; gold: number } {
     const r = Math.hypot(x, y) / 0.42
     const angle = Math.atan2(y, x)
     const points = 8
@@ -164,7 +188,7 @@ function crownInlay(x: number, y: number): { height: number; gold: number } {
     return { height: gold * 0.012 - gem * 0.004, gold: gem ? 0.3 : gold }
 }
 
-function lit(color: Rgb, nx: number, ny: number, occluded: number): Rgb {
+export function lit(color: Rgb, nx: number, ny: number, occluded: number): Rgb {
     const length = Math.hypot(nx, ny, 1)
     // The plan's y runs away from the viewer; the light's y runs towards them.
     const facing = (nx * SUN.x - ny * SUN.y + SUN.z) / length
@@ -189,7 +213,7 @@ function heightAt(floor: Floor, x: number, y: number): number {
 // eight round the valley, every cell two steps from it, the kings' first cells among them; on the
 // hex board two stripes down the files either side of the valley's, B2–B4 and D2–D4. Either way
 // a board turned half round shows the same.
-function isDark(geometry: Geometry, cell: number): boolean {
+export function isDark(geometry: Geometry, cell: number): boolean {
     const mid = (geometry.size - 1) / 2
     const dc = Math.abs(geometry.columnOf(cell) - mid)
     const dr = Math.abs(geometry.rowOf(cell) - mid)
@@ -201,12 +225,16 @@ function isDark(geometry: Geometry, cell: number): boolean {
 // inlaid in the joints round it.
 const CLASSIC_HALF = 2.5
 function onOutline(geometry: Geometry, x: number, y: number): boolean {
-    if (geometry.shape !== CellShape.Square || geometry.size <= 5) return false
+    return outlineDistance(geometry, x, y) < 0.028
+}
+
+// How far a point lies from the line round the Labyrinth boards' middle 5×5; on other boards,
+// always far.
+export function outlineDistance(geometry: Geometry, x: number, y: number): number {
+    if (geometry.shape !== CellShape.Square || geometry.size <= 5) return Infinity
     const out = Math.max(Math.abs(x), Math.abs(y))
-    return (
-        Math.abs(out - CLASSIC_HALF) < 0.028 &&
-        Math.min(Math.abs(x), Math.abs(y)) < CLASSIC_HALF + 0.028
-    )
+    const along = Math.min(Math.abs(x), Math.abs(y))
+    return Math.max(Math.abs(out - CLASSIC_HALF), along - CLASSIC_HALF)
 }
 
 function colorAt(floor: Floor, x: number, y: number, spot: Exclude<Spot, { kind: 'off' }>): Rgb {

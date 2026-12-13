@@ -3,12 +3,13 @@
 // and cut with one sight, a wedge comb arcing over the skull; its king's helm carries antlers.
 // The dragon side's are black, laced and piped in crimson, a short neck guard behind; its king's
 // helm spreads bat wings. Every helm stands on a heavy gorget, which is what meets another piece
-// in a slam. The Labyrinths' pillars are small stone towers.
+// in a slam. The Labyrinths' pillars are small stone towers, or, in the throne room, columns of
+// black marble and gold or swords fused by a dragon's fire.
 //
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
-import { clamp, fractal3, noise3, type Vec } from './noise.js'
-import { smin, type Field, type Hit } from './pieceLight.js'
+import { clamp, fractal3, noise3, random, type Vec } from './noise.js'
+import { smin, torus, type Field, type Hit } from './pieceLight.js'
 
 // Each side's materials, by role: the helm's plate, its trim, its crest, the dark inside, as the
 // catalog orders each side's list.
@@ -384,6 +385,318 @@ const tower: Field = (p) => {
     return hit(stone, PLATE)
 }
 
+// A box standing on the board, centred over the piece's base, `half` its half sizes, its edges
+// rounded by `round`.
+function block(p: Vec, half: Vec, bottom: number, round: number): number {
+    const qx = Math.abs(p.x) - half.x + round
+    const qy = Math.abs(p.y) - half.y + round
+    const qz = Math.abs(p.z - bottom - half.z) - half.z + round
+    const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0))
+    return outside + Math.min(Math.max(qx, qy, qz), 0) - round
+}
+
+// A pillar of the throne room: a fluted column of black marble on a square plinth, a gold torus
+// at its foot and a gold-rimmed round abacus on top.
+const column: Field = (p) => {
+    const reach = Math.hypot(p.x, p.y) - 0.42
+    if (reach > 0.05) return hit(reach, PLATE)
+    const rho = Math.hypot(p.x, p.y)
+    const plinth = block(p, { x: 0.27, y: 0.27, z: 0.04 }, 0, 0.012)
+    const abacus = drum(p, 0.235, 0.9, 0.05, 0.012)
+    // The shaft narrows a little as it rises, sixteen flutes cut down it.
+    const t = clamp((p.z - 0.1) / 0.75)
+    const flutes = Math.max(0, Math.cos(Math.atan2(p.y, p.x) * 16)) ** 2 * 0.012
+    const shaft = Math.max(rho - (0.19 - 0.025 * t) + flutes, 0.1 - p.z, p.z - 0.86)
+    const echinus = Math.max(
+        rho - (0.17 + 0.07 * clamp((p.z - 0.84) / 0.06) ** 0.7),
+        0.84 - p.z,
+        p.z - 0.905
+    )
+    let marble = Math.min(plinth, shaft, abacus, echinus)
+    marble = weathered(marble, p, 0.0012)
+    const gold = Math.min(
+        torus(p, 0.095, 0.2, 0.022),
+        torus(p, 0.83, 0.172, 0.016),
+        torus(p, 0.95, 0.215, 0.018)
+    )
+    return nearest(hit(marble, PLATE), hit(gold, TRIM))
+}
+
+// A sword of the sword pillar, straight and rigid: its guard at `hilt`, fused into the mound, its
+// blade running `length` along `along`, the blade's width along `edge` and its thickness along
+// `flat`; its quillons `quillons` long each side, and its grip sunk in the iron below. Its blade
+// curls along `curl` as it runs, further the nearer its point, as a flame's tongue does.
+type PillarSword = {
+    hilt: Vec
+    along: Vec
+    edge: Vec
+    flat: Vec
+    length: number
+    width: number
+    thick: number
+    point: number
+    taper: number
+    quillons: number
+    curl: Vec
+}
+
+// One ring of swords about the pillar: `count` of them, turned `phase` of a step round, their
+// guards `at` out from the middle, between `shortest` and `tallest` long, `width` wide, leaning in
+// by `lean`, their points curling back up by `curl` of their lengths.
+type SwordRing = {
+    count: number
+    phase: number
+    at: number
+    shortest: number
+    tallest: number
+    width: number
+    lean: number
+    curl: number
+}
+
+// How the sword pillar is made: a mound of melted iron, `mound`, the swords' guards fused into
+// its face in `rings`, each sword leaning round the same way by `spiral` so that together they
+// twist up as a flame; each turned about its own length at random by up to `turn`; their blades
+// as much as `broadness` broader or narrower than their ring's, so that broadswords stand among
+// slender ones; each blade `thickness` of its width thick and narrowing to its point over the last
+// `point` of its half widths, and narrowing by `taper` from the guard to the point's foot; their
+// quillons `quillons` of their blades' half widths long, or no guards at all
+// when it is 0; and the melted iron run `fused` up their blades.
+export type SwordPillarRecipe = {
+    mound: { radius: number; height: number }
+    spiral: number
+    turn: number
+    broadness: number
+    thickness: number
+    point: number
+    taper: number
+    quillons: number
+    fused: number
+    rings: SwordRing[]
+}
+
+function cross(a: Vec, b: Vec): Vec {
+    return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x }
+}
+
+function normal(v: Vec): Vec {
+    const length = Math.hypot(v.x, v.y, v.z)
+    return { x: v.x / length, y: v.y / length, z: v.z / length }
+}
+
+// The mound's face at `r` out from the middle.
+function moundHeight(mound: SwordPillarRecipe['mound'], r: number): number {
+    return mound.height * Math.sqrt(Math.max(0, 1 - (r / mound.radius) ** 2))
+}
+
+function pillarSwords(recipe: SwordPillarRecipe): PillarSword[] {
+    return recipe.rings.flatMap((ring, g) =>
+        Array.from({ length: ring.count }, (_, k) => {
+            const n = g * 32 + k
+            const angle =
+                ((k + ring.phase + (random(41, n) - 0.5) * 0.4) / Math.max(1, ring.count)) *
+                2 *
+                Math.PI
+            const out = { x: Math.cos(angle), y: Math.sin(angle), z: 0 }
+            const round = { x: -out.y, y: out.x, z: 0 }
+            const at = ring.at * (0.9 + random(43, n) * 0.2)
+            const lean = ring.lean * (0.6 + random(47, n) * 0.8)
+            const spiral = recipe.spiral * (0.7 + random(53, n) * 0.6)
+            const along = normal({
+                x: round.x * spiral - out.x * lean,
+                y: round.y * spiral - out.y * lean,
+                z: 1
+            })
+            // Turned about its length: square to the way round, give or take.
+            const twist = (random(59, n) - 0.5) * 2 * recipe.turn
+            const facing = {
+                x: round.x * Math.cos(twist) + out.x * Math.sin(twist),
+                y: round.y * Math.cos(twist) + out.y * Math.sin(twist),
+                z: 0
+            }
+            const flat = normal(cross(along, facing))
+            const length = ring.shortest + random(61, n) * (ring.tallest - ring.shortest)
+            // Curling back against its lean, its point turning up to the sky and in.
+            const back = normal({ x: -along.x - out.x * 0.5, y: -along.y - out.y * 0.5, z: 0 })
+            const curl = ring.curl * length * (0.7 + random(71, n) * 0.6)
+            // Broad blades run parallel nearly to a short point, as a broadsword's; slender ones
+            // narrow all their length to a long one, as a longsword's.
+            const broad = random(67, n)
+            const width = ring.width * (1 + (broad * 2 - 1) * recipe.broadness)
+            // Bare blades are sunk deeper, their tangs lost in the iron.
+            const sunk = recipe.quillons > 0 ? 0.01 : 0.04
+            return {
+                hilt: { x: out.x * at, y: out.y * at, z: moundHeight(recipe.mound, at) - sunk },
+                along,
+                edge: cross(flat, along),
+                flat,
+                length,
+                width,
+                thick: width * recipe.thickness,
+                point: width * recipe.point * (1.2 - broad * 0.4),
+                taper: recipe.taper * (1.6 - broad * 1.2),
+                quillons: ring.width * recipe.quillons,
+                curl: { x: back.x * curl, y: back.y * curl, z: 0 }
+            }
+        })
+    )
+}
+
+// One sword: its blade, bevelled at its edges with a fuller down each face, narrowing to its point;
+// its guard, a bar thickest at the middle with a knob at each end; and its grip.
+function pillarSword(p: Vec, sword: PillarSword) {
+    const o = { x: p.x - sword.hilt.x, y: p.y - sword.hilt.y, z: p.z - sword.hilt.z }
+    const run = clamp(
+        (o.x * sword.along.x + o.y * sword.along.y + o.z * sword.along.z) / sword.length
+    )
+    const bend = run * run
+    const q = { x: o.x - sword.curl.x * bend, y: o.y - sword.curl.y * bend, z: o.z }
+    const a = q.x * sword.along.x + q.y * sword.along.y + q.z * sword.along.z
+    const b = q.x * sword.edge.x + q.y * sword.edge.y + q.z * sword.edge.z
+    const c = q.x * sword.flat.x + q.y * sword.flat.y + q.z * sword.flat.z
+    const L = sword.length
+    const width = sword.width
+    const toPoint = Math.max(0, L - a)
+    const up = clamp(a / L)
+    // The edges swell a little as they run into the point, rather than meeting it straight.
+    const pointing = Math.min(1, toPoint / sword.point)
+    const half = width * (1 - sword.taper * up) * pointing * (1.4 - 0.4 * pointing) + 0.002
+    // Thickest at the guard and thinning to the point, as a forged blade does.
+    const thick = sword.thick * (1 - 0.45 * up) * Math.min(1, toPoint / (sword.point * 1.5)) + 0.001
+    // Flat faces ground down to a bevel along each edge, so that each edge catches its own line
+    // of light, as a sword's does.
+    const bevel = half * 0.45
+    const flats = Math.max(
+        Math.abs(c) - thick,
+        ((Math.abs(b) - half) * thick + Math.abs(c) * bevel) / Math.hypot(thick, bevel)
+    )
+    // And a fuller cut down the middle of each face, a rounded channel a quarter of the blade
+    // wide, running out before the point and at the guard. Its steel is duller than the polished
+    // faces, as it is on a real blade.
+    const across = half * 0.25
+    const depth = thick * 0.45
+    const bore = (across * across + depth * depth) / (2 * depth)
+    const channel = Math.hypot(b, Math.abs(c) - (thick - depth + bore)) - bore
+    const running = clamp((toPoint - sword.point * 1.2) / 0.08) * clamp(a / 0.04)
+    const section = Math.max(flats, -channel - (1 - running) * 0.03)
+    const grooved = channel < 0.002 && running > 0.3
+    // The curl stretches space, so distances are taken shorter to march safely.
+    const safe = 0.8 / (1 + (2 * Math.hypot(sword.curl.x, sword.curl.y)) / L)
+    const blade = Math.max(section, -a, a - L) * safe
+    if (sword.quillons === 0) return { blade, grooved, guard: 1e3 }
+    const outward = Math.min(1, Math.abs(b) / sword.quillons)
+    const bar =
+        Math.hypot(Math.max(Math.abs(b) - sword.quillons, 0), c, a + 0.014) -
+        (0.017 - 0.006 * outward)
+    const knob = Math.hypot(Math.abs(b) - sword.quillons, c, a + 0.014) - 0.02
+    const grip = Math.max(Math.hypot(b, c) - 0.016, a + 0.02, -a - 0.15)
+    return { blade, grooved, guard: Math.min(bar, knob, grip) * 0.8 }
+}
+
+export function swordPillarOf(recipe: SwordPillarRecipe): Field {
+    const swords = pillarSwords(recipe)
+    const { mound } = recipe
+    const top =
+        Math.max(...swords.map((sword) => sword.hilt.z + sword.along.z * sword.length)) + 0.05
+    const reach = swords.map((sword) => sword.length + Math.hypot(sword.curl.x, sword.curl.y) + 0.1)
+    return (p) => {
+        const bound = Math.max(Math.hypot(p.x, p.y) - 0.45, p.z - top)
+        if (bound > 0.05) return hit(bound, PLATE)
+        // The mound: iron run molten and set, slumped and lumpy.
+        let iron = ellipsoid(
+            p,
+            { x: 0, y: 0, z: 0 },
+            { x: mound.radius, y: mound.radius, z: mound.height }
+        )
+        for (let k = 0; k < 6; k++) {
+            const around = k * 1.047 + random(37, k) * 0.7
+            const r = mound.radius * 0.7
+            iron = smin(
+                iron,
+                ellipsoid(
+                    p,
+                    { x: Math.cos(around) * r, y: Math.sin(around) * r, z: 0 },
+                    {
+                        x: mound.radius * 0.35,
+                        y: mound.radius * 0.35,
+                        z: mound.height * (0.5 + random(23, k) * 0.4)
+                    }
+                ),
+                0.05
+            )
+        }
+        iron = weathered(iron, p, 0.004)
+        let blades = 1e3
+        let grooved = false
+        let guards = 1e3
+        for (let k = 0; k < swords.length; k++) {
+            const sword = swords[k]
+            const near = Math.hypot(p.x - sword.hilt.x, p.y - sword.hilt.y, p.z - sword.hilt.z)
+            if (near - reach[k] > Math.min(blades, guards)) continue
+            const part = pillarSword(p, sword)
+            if (part.blade < blades) {
+                blades = part.blade
+                grooved = part.grooved
+            }
+            guards = Math.min(guards, part.guard)
+        }
+        // The iron runs up the blades' feet where they were fused; the blades are steel only
+        // where they stand clear of it, so the iron's fillet stays iron.
+        const melted = recipe.fused > 0 ? smin(iron, blades, recipe.fused) : iron
+        const steel = grooved ? CREST : TRIM
+        return nearest(hit(melted, blades * 3 < iron ? steel : PLATE), hit(guards, CREST))
+    }
+}
+
+// A pillar of the throne room's Labyrinth: bare blades, broadswords and longswords, fused by a
+// dragon's fire into a mound of melted iron, the tallest in the middle, all leaning round the same
+// way so that they twist up as a flame, their points to the sky, with gaps between them through
+// which the blades behind show.
+const swordPillar = swordPillarOf({
+    mound: { radius: 0.23, height: 0.2 },
+    spiral: 0.3,
+    turn: 0.6,
+    broadness: 0.45,
+    thickness: 0.25,
+    point: 3.2,
+    taper: 0.2,
+    quillons: 0,
+    fused: 0.03,
+    rings: [
+        { count: 1, phase: 0, at: 0, shortest: 0.9, tallest: 0.9, width: 0.045, lean: 0, curl: 0 },
+        {
+            count: 4,
+            phase: 0,
+            at: 0.08,
+            shortest: 0.7,
+            tallest: 0.82,
+            width: 0.042,
+            lean: 0.02,
+            curl: 0.1
+        },
+        {
+            count: 6,
+            phase: 0.5,
+            at: 0.15,
+            shortest: 0.56,
+            tallest: 0.7,
+            width: 0.04,
+            lean: 0.02,
+            curl: 0.1
+        },
+        {
+            count: 8,
+            phase: 0.25,
+            at: 0.215,
+            shortest: 0.42,
+            tallest: 0.56,
+            width: 0.038,
+            lean: 0.02,
+            curl: 0.1
+        }
+    ]
+})
+
 export type PieceShape = { field: Field; radius: number; top: number }
 
 export const HELMS = {
@@ -394,3 +707,5 @@ export const HELMS = {
 } satisfies Record<string, PieceShape>
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
+export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
+export const THICKET: PieceShape = { field: swordPillar, radius: 0.42, top: 1.2 }

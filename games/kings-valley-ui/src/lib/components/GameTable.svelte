@@ -115,6 +115,17 @@
         </svg>
     </OverlayToggle>
     <OverlayToggle
+        label="Board style"
+        pressed={session.boardStyle !== 'castle'}
+        onToggle={() => session.nextBoardStyle()}
+    >
+        <!-- Water running past. -->
+        <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true">
+            <path d="M1 5 Q5 2 9 5 T17 5" class="line"></path>
+            <path d="M1 10 Q5 7 9 10 T17 10" class="line"></path>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
         label="Flat board"
         pressed={session.flatBoard}
         onToggle={() => session.toggleFlatBoard()}

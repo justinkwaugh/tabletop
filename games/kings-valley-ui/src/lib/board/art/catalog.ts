@@ -1,13 +1,34 @@
 // Every look the game shows, drawn by the /looks page for scripts/render-looks.mjs to save.
 import { Color } from '@tabletop/common'
-import { geometryOf, type Side } from '@tabletop/kings-valley'
+import {
+    BOARD_STYLES,
+    geometryOf,
+    type BoardStyle,
+    type Geometry,
+    type Side
+} from '@tabletop/kings-valley'
 import { linear, type Raster } from './noise.js'
 import { renderPiece, type Material } from './pieceLight.js'
-import { HELMS, TOWER, type PieceShape } from './helms.js'
+import { COLUMN, HELMS, THICKET, TOWER, type PieceShape } from './helms.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { drawBoardShadow, drawBoardTop } from './boardLight.js'
+import { drawTridentTop } from './tridentLight.js'
+import { drawThroneTop } from './throneLight.js'
+import { drawTableTop } from './tableLight.js'
+import { drawStrongholdsTop } from './strongholdsLight.js'
 import { CELL, TILT } from '../view.js'
-import { BOARD_KINDS, pieceLook, pillarLook, type PieceKind } from '../looks.js'
+import {
+    BOARD_KINDS,
+    JOINT_STYLES,
+    styleVariants,
+    ONE_WAY_STYLES,
+    FACING_VIEWER,
+    HEADINGS,
+    pieceLook,
+    pillarLook,
+    type PillarKind,
+    type PieceKind
+} from '../looks.js'
 
 const material = (hex: string, rest: Partial<Material> = {}): Material => ({
     albedo: linear(hex),
@@ -50,20 +71,43 @@ export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
 }
 
 const STONE = material('#8f8a80', { mottle: 0.5 })
+const BLACK_MARBLE = material('#141213', {
+    specular: 0.55,
+    shininess: 70,
+    reflect: 0.06,
+    mottle: 0.35
+})
+const GOLD = metal('#d6a62c', { specular: 0.9, shininess: 45, mottle: 0.1 })
+// Set iron, dull and dark under the swords; the blades bright steel, their fullers duller.
+const IRON = material('#2e2c2b', { specular: 1, shininess: 60, reflect: 0.1, mottle: 0.3 })
+const BLADE = metal('#c8ccd2', { specular: 1, shininess: 80, reflect: 0.45, mottle: 0.1 })
+const FULLER = metal('#9a9fa6', { specular: 0.9, shininess: 70, reflect: 0.35, mottle: 0.15 })
 
-export type Look = { name: string; raster: Raster }
+// Each look drawn only when asked for: a page drawing one look skips the rest.
+export type Look = { name: string; draw: () => Raster }
 
 export const pieceScale = PIECE_PIXELS * CELL
+
+// A shape turned about its upright to face `heading` on screen; it is built facing the viewer.
+function turned(shape: PieceShape, heading: number): PieceShape['field'] {
+    const turn = ((heading - FACING_VIEWER) * Math.PI) / 180
+    if (turn === 0) return shape.field
+    const cos = Math.cos(turn)
+    const sin = Math.sin(turn)
+    // Piece space's y runs down the screen, so a turn anticlockwise on screen is clockwise in it.
+    return (p) => shape.field({ x: cos * p.x - sin * p.y, y: sin * p.x + cos * p.y, z: p.z })
+}
 
 function shaped(
     shape: PieceShape,
     materials: readonly Material[],
     flat: boolean,
     pixels: number,
-    supersample: number
+    supersample: number,
+    heading = FACING_VIEWER
 ): Raster {
     return renderPiece({
-        field: shape.field,
+        field: turned(shape, heading),
         materials,
         camera: { tilt: flat ? 1 : TILT },
         pixels,
@@ -82,34 +126,89 @@ export function pieceRaster(
     kind: PieceKind,
     side: Side,
     flat: boolean,
+    heading = FACING_VIEWER,
     pixels = pieceScale,
     supersample = 3
 ): Raster {
-    return shaped(SHAPES[side][kind], SIDE_MATERIALS[side], flat, pixels, supersample)
+    return shaped(SHAPES[side][kind], SIDE_MATERIALS[side], flat, pixels, supersample, heading)
 }
 
-export function pillarRaster(flat: boolean, pixels = pieceScale, supersample = 3): Raster {
-    return shaped(TOWER, [STONE, STONE, STONE, INSIDE], flat, pixels, supersample)
+export function pillarRaster(
+    flat: boolean,
+    kind: PillarKind = 'pillar',
+    pixels = pieceScale,
+    supersample = 3
+): Raster {
+    switch (kind) {
+        case 'column':
+            return shaped(COLUMN, [BLACK_MARBLE, GOLD, GOLD, INSIDE], flat, pixels, supersample)
+        case 'thicket':
+            return shaped(THICKET, [IRON, BLADE, FULLER, INSIDE], flat, pixels, supersample)
+        case 'pillar':
+            return shaped(TOWER, [STONE, STONE, STONE, INSIDE], flat, pixels, supersample)
+    }
 }
 
 export function* pieceLooks(): Generator<Look> {
     for (const flat of [false, true]) {
         for (const side of [Color.White, Color.Black] as const) {
             for (const kind of ['king', 'soldier'] as const) {
-                yield { name: pieceLook(kind, side, flat), raster: pieceRaster(kind, side, flat) }
+                for (const heading of HEADINGS) {
+                    yield {
+                        name: pieceLook(kind, side, flat, heading),
+                        draw: () => pieceRaster(kind, side, flat, heading)
+                    }
+                }
             }
         }
-        yield { name: pillarLook(flat), raster: pillarRaster(flat) }
+        for (const kind of ['pillar', 'column', 'thicket'] as const) {
+            yield { name: pillarLook(flat, kind), draw: () => pillarRaster(flat, kind) }
+        }
     }
 }
 
 const boardScale = BOARD_PIXELS * CELL
 
-// The board's pictures: each board shape's top and its shadow on the table.
-export function* boardLooks(): Generator<Look> {
+const BOARD_TOPS: Record<
+    BoardStyle,
+    (geometry: Geometry, pixels: number, turned: boolean, variant: string) => Raster
+> = {
+    castle: drawBoardTop,
+    trident: drawTridentTop,
+    throne: (geometry, pixels, _turned, variant) =>
+        drawThroneTop(
+            geometry,
+            pixels,
+            JOINT_STYLES.find((joints) => joints === variant) ?? 'grout'
+        ),
+    table: drawTableTop,
+    strongholds: drawStrongholdsTop
+}
+
+// The board's pictures: each board shape's top in each style, from each end for a style not the
+// same turned round, and its shadow on the table. Only those of one style, if one is given.
+export function* boardLooks(only?: BoardStyle): Generator<Look> {
     for (const { key, layout } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
-        yield { name: `board-top-${key}`, raster: drawBoardTop(geometry, boardScale) }
-        yield { name: `board-shadow-${key}`, raster: drawBoardShadow(geometry, boardScale / 4) }
+        for (const style of BOARD_STYLES) {
+            if (only !== undefined && style !== only) continue
+            const draw = BOARD_TOPS[style]
+            for (const variant of styleVariants(style)) {
+                const name = `board-top-${style}${variant ? `-${variant}` : ''}-${key}`
+                yield { name, draw: () => draw(geometry, boardScale, false, variant) }
+                if (ONE_WAY_STYLES.has(style)) {
+                    yield {
+                        name: `${name}-turned`,
+                        draw: () => draw(geometry, boardScale, true, variant)
+                    }
+                }
+            }
+        }
+        if (only === undefined || only === 'castle') {
+            yield {
+                name: `board-shadow-${key}`,
+                draw: () => drawBoardShadow(geometry, boardScale / 4)
+            }
+        }
     }
 }

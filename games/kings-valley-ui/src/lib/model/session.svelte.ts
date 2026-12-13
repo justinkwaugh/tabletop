@@ -7,11 +7,13 @@ import {
 import { Color, type GameAction } from '@tabletop/common'
 import {
     ActionType,
+    BOARD_STYLES,
     isMovePiece,
     isPushPillar,
     KingsValleyPreferenceDefinition,
     MovePiece,
     PushPillar,
+    type BoardStyle,
     type Cell,
     type HydratedKingsValleyGameState,
     type KingsValleyGameState,
@@ -114,6 +116,14 @@ export class KingsValleyGameSession extends GameSession<
 
     togglePaths() {
         this.preferences.set({ showPaths: !this.showPaths })
+    }
+
+    // The board's ground, in turn through each style. Nothing moves, so a move in flight plays on.
+    boardStyle: BoardStyle = $derived(this.preferences.values.boardStyle)
+
+    nextBoardStyle() {
+        const next = (BOARD_STYLES.indexOf(this.boardStyle) + 1) % BOARD_STYLES.length
+        this.preferences.set({ boardStyle: BOARD_STYLES[next] })
     }
 
     view: BoardView = $derived(boardView(this.gameState.board.layout, this.flatBoard, this.turned))

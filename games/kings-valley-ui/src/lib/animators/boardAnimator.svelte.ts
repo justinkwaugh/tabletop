@@ -14,11 +14,20 @@ import {
     type Cell,
     type HydratedKingsValleyGameState,
     type Piece,
+    type PieceId,
     type Pillar
 } from '@tabletop/kings-valley'
 import type { Point } from '@tabletop/common'
 import type { KingsValleyGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { CELL, type BoardView } from '$lib/board/view.js'
+import {
+    facingOf,
+    headingOf,
+    lastMoves,
+    turnBetween,
+    type Move,
+    type Turn
+} from '$lib/board/facing.js'
 import { poseOf, REST, setPose, type Pose } from './svgPose.js'
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
@@ -48,6 +57,9 @@ const SLIDE = {
     shudder: 0.3,
     dust: 0.45
 }
+// A piece turns to face its way before it sets off, the further round the longer, lifting a
+// little off the board as it turns.
+const TURN = { least: 0.06, half: 0.16, lift: 1.6 }
 // A pillar stone grinds a cell along, slowly, shaking as it goes.
 const PUSH = { time: 0.5, shake: 0.9 }
 // A king come to rest in the valley: the crown's light flares round him.
@@ -86,6 +98,13 @@ export class BoardAnimator implements MoveInterrupter {
     dust: readonly Dust[] = $derived.by(() => {
         void this.session.gameState
         return []
+    })
+    // Each piece's latest move, which is the way it faces, as of the state the pieces stand in.
+    moves: ReadonlyMap<PieceId, Move> = $derived.by(() => this.movesAt(this.session.gameState))
+    // The heading a piece shows while it turns to set off, by key.
+    turning: ReadonlyMap<string, number> = $derived.by(() => {
+        void this.session.gameState
+        return new Map<string, number>()
     })
     // The valley's flare as a king comes to rest in it.
     crowning: boolean = $derived.by(() => {
@@ -183,8 +202,14 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    private movesAt(state: HydratedKingsValleyGameState): ReadonlyMap<PieceId, Move> {
+        return lastMoves(this.session.actions.slice(0, state.actionCount))
+    }
+
     private rest(state: HydratedKingsValleyGameState) {
         this.pieces = state.board.pieces
+        this.moves = this.movesAt(state)
+        this.turning = new Map()
         this.pillars = state.board.pillars
         this.moving = new Set()
         this.dust = []
@@ -216,6 +241,7 @@ export class BoardAnimator implements MoveInterrupter {
         // Every piece where it starts, those on the move lifted above the rest.
         this.pieces = from.board.pieces
         this.pillars = from.board.pillars
+        this.moves = this.movesAt(from)
         this.moving = new Set(runs.map((run) => run.key))
         const impact = slide ? this.impactOf(view, from, slide.from, slide.to) : undefined
         this.dust = impact
@@ -235,8 +261,26 @@ export class BoardAnimator implements MoveInterrupter {
         let landed = 0
         for (const run of runs) {
             const delta = this.offset(view, run.from, run.to)
-            if (run === slide && impact) {
-                landed = this.slam(run.key, delta, run.distance, impact, view, timeline, touched)
+            if (run === slide && impact && isMovePiece(action)) {
+                const turn = turnBetween(
+                    facingOf(
+                        view,
+                        from.board.sideOf(action.pieceId),
+                        this.moves.get(action.pieceId)
+                    ),
+                    headingOf(view, run.from, run.to)
+                )
+                const turned = this.turn(run.key, turn, timeline, touched)
+                landed = this.slam(
+                    run.key,
+                    delta,
+                    run.distance,
+                    impact,
+                    view,
+                    timeline,
+                    touched,
+                    turned
+                )
             } else if (run === push) {
                 landed = this.grind(run.key, delta, timeline, touched)
             } else {
@@ -263,6 +307,7 @@ export class BoardAnimator implements MoveInterrupter {
             // A switch of view while the move played has already shown another state, which
             // this move's board must not cover.
             if (this.session.gameState !== shown) {
+                this.turning = new Map()
                 this.moving = new Set()
                 this.dust = []
                 this.crowning = false
@@ -340,8 +385,29 @@ export class BoardAnimator implements MoveInterrupter {
         return { piece: poseOf(piece), body: poseOf(body) }
     }
 
+    // The piece turns through each heading on its way round to face where it goes, lifted a
+    // little off the board meanwhile. Returns when it faces its way.
+    private turn(key: string, turn: Turn, timeline: Timeline, touched: Set<SVGElement>): number {
+        if (turn.through.length === 0) return 0
+        const { body } = this.nodesOf(key, touched)
+        const time = TURN.least + ((TURN.half - TURN.least) * Math.abs(turn.sweep)) / 180
+        for (const { heading, at } of turn.through) {
+            timeline.call(
+                () => {
+                    this.turning = new Map([[key, heading]])
+                },
+                undefined,
+                at * time
+            )
+        }
+        timeline.to(body, { y: -TURN.lift, duration: time / 2, ease: 'power1.out' }, 0)
+        timeline.to(body, { y: 0, duration: time / 2, ease: 'power1.in' }, time / 2)
+        return time
+    }
+
     // The slide: rock back, gather speed along the line, carry a little into the stop and spring
-    // back as the thing struck is knocked along and shudders. Returns when it has settled.
+    // back as the thing struck is knocked along and shudders. Starts at `begin`; returns when it
+    // has settled.
     private slam(
         key: string,
         delta: Point,
@@ -349,7 +415,8 @@ export class BoardAnimator implements MoveInterrupter {
         impact: { at: Point; heading: Point; across: Point; struck: string | undefined },
         view: BoardView,
         timeline: Timeline,
-        touched: Set<SVGElement>
+        touched: Set<SVGElement>,
+        begin: number
     ): number {
         const { piece, body } = this.nodesOf(key, touched)
         const h = { x: impact.heading.x, y: impact.heading.y * view.tilt }
@@ -362,10 +429,14 @@ export class BoardAnimator implements MoveInterrupter {
                 duration: SLIDE.windup,
                 ease: 'power1.out'
             },
-            0
+            begin
         )
-        timeline.to(body, { x: 0, y: 0, duration: SLIDE.windup, ease: 'power1.in' }, SLIDE.windup)
-        const start = SLIDE.windup
+        timeline.to(
+            body,
+            { x: 0, y: 0, duration: SLIDE.windup, ease: 'power1.in' },
+            begin + SLIDE.windup
+        )
+        const start = begin + SLIDE.windup
         timeline.to(piece, { x: delta.x, y: delta.y, duration: time, ease: 'power2.in' }, start)
         const hit = start + time
         // Into the stop and back.
