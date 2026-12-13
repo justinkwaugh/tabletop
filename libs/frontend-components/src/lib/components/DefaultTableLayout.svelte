@@ -30,6 +30,7 @@
         debugContent,
         showSidebar = true,
         showEndSidebar = false,
+        sideWidth,
         phoneColumns = {},
         horizontalPadding = 8,
         topPadding = 8
@@ -43,6 +44,8 @@
         debugContent?: Snippet
         showSidebar?: boolean
         showEndSidebar?: boolean
+        /** The side and end columns' CSS width above phone width, in place of 320px. */
+        sideWidth?: string
         phoneColumns?: PhoneColumns
         horizontalPadding?: number
         topPadding?: number
@@ -115,9 +118,10 @@
                 class="p-2 w-full h-full flex flex-row justify-between items-start"
                 style:padding-top={topPadding + 'px'}
                 style:padding-inline={horizontalPadding + 'px'}
+                style:--side-width={sideWidth}
             >
                 {#if showSidebar}<div
-                        class="side-column flex flex-col gap-2 shrink-0 grow-0 w-[320px] min-w-[320px] max-w-[90vw] {tableInnerHeightDesktopClass} {tableInnerHeightMobileClass}"
+                        class="side-column flex flex-col gap-2 shrink-0 grow-0 max-w-[90vw] {tableInnerHeightDesktopClass} {tableInnerHeightMobileClass}"
                         class:foldable-side={offersSideFold}
                         class:folded
                     >
@@ -164,7 +168,7 @@
                     {/if}
                 </div>
                 {#if showEndSidebar}<div
-                        class="end-column flex flex-col gap-2 shrink-0 grow-0 box-content w-[320px] min-w-[320px] max-w-[90vw] {tableInnerHeightDesktopClass} {tableInnerHeightMobileClass}"
+                        class="end-column flex flex-col gap-2 shrink-0 grow-0 box-content max-w-[90vw] {tableInnerHeightDesktopClass} {tableInnerHeightMobileClass}"
                         style:--table-inline-padding={`${horizontalPadding}px`}
                     >
                         {#if endContent}
@@ -241,6 +245,11 @@
     /* Contains visually hidden labels, which otherwise escape the scroller's clip and widen the page. */
     .table-scroller {
         position: relative;
+    }
+    .side-column,
+    .end-column {
+        width: var(--side-width, 320px);
+        min-width: var(--side-width, 320px);
     }
     /* Beside the sidebar the row scrolls sideways, and a scroller drops its end padding. */
     @media (width < 40rem) {
