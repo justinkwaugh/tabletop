@@ -22,7 +22,7 @@ import { assertExists, type Point } from '@tabletop/common'
 import type { AmazonsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { boardView, CELL, type BoardView } from '$lib/board/view.js'
 import { poseOf, REST, setPose } from './svgPose.js'
-import { arrowSink } from '$lib/board/craters.svelte.js'
+import { arrowSink } from '$lib/board/craters.js'
 
 // A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([

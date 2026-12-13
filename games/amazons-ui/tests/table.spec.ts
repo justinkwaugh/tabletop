@@ -107,7 +107,9 @@ test('sealing the board ends a game set to end when sealed off', async ({ page }
     await expect(page.getByText('sealed off, 46 to 36')).toBeVisible()
 })
 
-test('the toggles turn and flatten the board, and hide territory and badges', async ({ page }) => {
+test('the toggles turn and flatten the board, hide territory and badges, and dust the craters red', async ({
+    page
+}) => {
     await openScenario(page, 'Sealed regions')
     const board = page.locator('svg.amazons-board')
     await expect(board.locator('.territory')).toHaveCount(2)
@@ -116,6 +118,9 @@ test('the toggles turn and flatten the board, and hide territory and badges', as
     await page.getByRole('button', { name: 'Room badges' }).click()
     await expect(board.locator('.territory')).toHaveCount(0)
     await expect(board.locator('.badge')).toHaveCount(0)
+    await expect(board.locator('image[href*="craters-red"]')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Red dust' }).click()
+    await expect(board.locator('image[href*="craters-red"]').first()).toBeAttached()
     const viewBox = await board.getAttribute('viewBox')
     await page.getByRole('button', { name: 'Flat board' }).click()
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)

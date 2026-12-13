@@ -77,7 +77,7 @@ writeFileSync(
 )
 console.log(`sheet ${sheet.width}x${sheet.height}, ${Math.round(sheetBytes.length / 1024)} KB`)
 
-// The craters the harness compares, a sheet to each, as fine as the pieces: PIECE_SCALE.
+// The craters, plain and red-dusted, a sheet to each, as fine as the pieces: PIECE_SCALE.
 const CRATER_SCALE = PIECE_SCALE
 const units = (px) => Number((px / CRATER_SCALE).toFixed(3))
 const craterTables = []

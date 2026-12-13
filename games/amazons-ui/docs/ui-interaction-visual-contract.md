@@ -11,7 +11,7 @@
 - **Territory.** A region is the squares joined by a king's step, arrows aside. A region only one side's amazons stand in is sealed: its empty squares carry a pale wash for White, a dark one for Black, each kept to its own stone inside the joints. The player cards count each side's sealed squares and the amazons still free to move. Once no region holds both sides, the action panel adds "Sealed · White 46 – 36 Black".
 - **Room badges.** Once the board has split into more than one region, each amazon carries a badge with the empty squares of her region, gold when the region is sealed. While every amazon still shares one region, no badge shows: all would say the same.
 - **The end.** The action panel names the winner and why: "Alice wins · Bob cannot move", or "sealed off, 46 to 36" for a game set to end when sealed off.
-- **Board views.** Toggles at the board's bottom right: coordinates (A1), territory, room badges (9), turn the board a quarter, and flat or tilted (tilted by default). Each is a title preference. Coordinates are carved into the top of the wall round the squares: letters at the end of the files nearest the viewer, numbers on the left.
+- **Board views.** Toggles at the board's bottom right: coordinates (A1), territory, room badges (9), the arrows' red dust over their craters (off by default), turn the board a quarter, and flat or tilted (tilted by default). Each is a title preference. Coordinates are carved into the top of the wall round the squares: letters at the end of the files nearest the viewer, numbers on the left.
 - **Rules reference.** A (?) chip in the header opens the goal, a turn, the opening rule in force, and how territory is counted, with what the chosen ending does.
 - **Replay a turn.** A turn in the History panel is a button that replays it on the board. Swaps and called games are listed, not replayed.
 - **At rest.** Page loads, server syncs and view switches show the board as it is. Reduced motion shows every state at rest.
@@ -25,7 +25,7 @@
 - **Choices and a step playing.** Rings, dots and stars fade over 0.12 s as the step they led to starts; taps on them do nothing until the new state lands (`updatingVisibleState`). The pointer ghosts hide while a step plays.
 - **Destinations over amazons.** A square's tap target lies over the pieces, so a dot on the square behind an amazon takes a tap on her crown there.
 - **History View.** Nothing is chosen or offered; territory, badges and the last-turn wash follow the state shown.
-- **Board views and a step in flight.** Coordinates, flat or tilted, and turning the board change where pieces lie, so each lands a playing step at once (`moveInterrupter.interrupt()`). Territory and badges move nothing and leave it playing. A view switch lands the step and drops the rest of its replay (`abandon()`).
+- **Board views and a step in flight.** Coordinates, flat or tilted, and turning the board change where pieces lie, so each lands a playing step at once (`moveInterrupter.interrupt()`). Territory, badges and red dust move nothing and leave it playing. A view switch lands the step and drops the rest of its replay (`abandon()`).
 - **One arrow id on two squares.** An arrow's id is its place in the order shot, so an exploration and the game can put one id on different squares. The board keys arrows by id and square (`arrowKey`), so the one that goes is pulled out while the other drops in.
 
 ## Shared visual state
@@ -39,7 +39,7 @@
     - _Lifetime and validity:_ cleared when a state is published; your own Undo of a move chooses her again (`restagedMove`), and the next Undo lets her go. Valid only while she can still move.
 - **Hovered square** (`Board.svelte` `hovered`).
     - _Effect:_ the ghost amazon on a destination, or the ghost arrow on a target. A touch never sets it.
-- **Board view preferences** (`showCoordinates`, `flatBoard`, `quarterTurns`, `showTerritory`, `showRoom`).
+- **Board view preferences** (`showCoordinates`, `flatBoard`, `quarterTurns`, `showTerritory`, `showRoom`, `redDust`).
     - _Lifetime and validity:_ per viewer, kept across games, unaffected by history.
 - **Decoded images** (`board/decodedImages.svelte.ts`).
     - _Meaning:_ the board's picture on show and the looks' sheet, decoded before the board and its pieces draw; the other views' pictures follow at low priority.
@@ -47,7 +47,7 @@
 ## Render ownership
 
 - **Pieces.** Each amazon and arrow is a window on one sprite sheet (`LookImage.svelte`, `board/pieceLooks.ts`), pre-rendered by `pnpm run render-looks` from the ray-marched shapes in `board/art/pieceLight.ts`. Each look's pixels are lit by a sun fixed to the screen, so every quarter turn shows the same light; arrows have eight looks, one for each way they lean.
-- **Board.** The top with its wall (two chequer parities, as a quarter turn swaps which squares are dark on screen, each ray-marched as the tilted view and as the flat one sees it), the wall's shadow over the squares, the near wall alone, the plinth's face and the shadow on the table are pictures from `board/art/boardLight.ts`. The top, the shade and the near wall share one box (`BoardView.top`), which reaches above the plan (`BoardView.plan`) by the wall's height. The board draws once the top, the shade and, tilted, the near wall have decoded. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The dev harness's Craters panel switches between the styles being compared and turns the arrow's red dust over them on and off (`craterChoice`; each style has a red sheet of its own); a game shows the first, without red.
+- **Board.** The top with its wall (two chequer parities, as a quarter turn swaps which squares are dark on screen, each ray-marched as the tilted view and as the flat one sees it), the wall's shadow over the squares, the near wall alone, the plinth's face and the shadow on the table are pictures from `board/art/boardLight.ts`. The top, the shade and the near wall share one box (`BoardView.top`), which reaches above the plan (`BoardView.plan`) by the wall's height. The board draws once the top, the shade and, tilted, the near wall have decoded. Each arrow's crater is a look on a sheet of its own (`board/art/craterLight.ts`, a height field drawn as each view sees it; one for each way an arrow leans, in pale and dark stone), chosen by `craterLookAt` and placed by `BoardAnimator.scar`. The crater has two sheets, plain and with the arrow's red dust over it; the Red dust toggle chooses between them (`craters`).
 - **Motion.** Owned by `BoardAnimator`, on the step's timeline; every moving node goes through a pose (`svgPose.ts`) that writes `translate()`, `rotate()` and `scale()`, never `matrix()`. Shadows are radial-gradient ellipses. Steps without an action finish within 0.18 s: amazons slide, arrows drop in or are pulled out as they fade.
 - **Marks.** Each kind of mark is one path over all its squares (`board/marks.ts`), faded node by node.
 

@@ -7,7 +7,8 @@ export const AmazonsPreferences = Type.Object(
         flatBoard: Type.Boolean(),
         quarterTurns: Type.Integer({ minimum: 0, maximum: 3 }),
         showTerritory: Type.Boolean(),
-        showRoom: Type.Boolean()
+        showRoom: Type.Boolean(),
+        redDust: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -20,7 +21,8 @@ export const AmazonsPreferenceDefinition = {
             flatBoard: false,
             quarterTurns: 0,
             showTerritory: true,
-            showRoom: true
+            showRoom: true,
+            redDust: false
         },
         version: 1
     }

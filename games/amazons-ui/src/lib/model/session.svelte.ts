@@ -102,6 +102,13 @@ export class AmazonsGameSession extends GameSession<AmazonsGameState, HydratedAm
         this.preferences.set({ showRoom: !this.showRoom })
     }
 
+    // The arrows' red dust over the craters they leave.
+    redDust: boolean = $derived(this.preferences.values.redDust)
+
+    toggleRedDust() {
+        this.preferences.set({ redDust: !this.redDust })
+    }
+
     canMove = $derived(this.canAct(ActionType.MoveAmazon))
     canShoot = $derived(this.canAct(ActionType.ShootArrow))
     canSwap = $derived(this.canAct(ActionType.SwapColors))

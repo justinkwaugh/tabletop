@@ -248,16 +248,21 @@ describe('A choice belongs to its maker', () => {
 })
 
 describe('The preferences', () => {
-    it('turn the board a quarter at a time and toggle territory and badges', async () => {
+    it('turn the board a quarter at a time and toggle territory, badges and red dust', async () => {
         const session = await aliceSession()
         expect(session.quarterTurns).toBe(0)
         for (const turns of [1, 2, 3, 0]) {
             session.turnBoard()
             expect(session.quarterTurns).toBe(turns)
         }
-        const { showTerritory, showRoom } = session
+        const { showTerritory, showRoom, redDust } = session
         session.toggleTerritory()
         session.toggleRoom()
-        expect([session.showTerritory, session.showRoom]).toEqual([!showTerritory, !showRoom])
+        session.toggleRedDust()
+        expect([session.showTerritory, session.showRoom, session.redDust]).toEqual([
+            !showTerritory,
+            !showRoom,
+            !redDust
+        ])
     })
 })

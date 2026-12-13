@@ -107,6 +107,19 @@
         onToggle={() => session.toggleRoom()}
     />
     <OverlayToggle
+        label="Red dust"
+        pressed={session.redDust}
+        onToggle={() => session.toggleRedDust()}
+    >
+        <!-- A struck square: a crater cracked across, dusted at its point. -->
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+            <circle cx="8" cy="8" r="6" class="line"></circle>
+            <path d="M8 2 L8 5 M13.2 5 L10.6 6.5 M13.2 11 L10.6 9.5 M2.8 11 L5.4 9.5" class="line"
+            ></path>
+            <circle cx="8" cy="8" r="2.6" fill="currentColor"></circle>
+        </svg>
+    </OverlayToggle>
+    <OverlayToggle
         label="Turn board"
         pressed={session.quarterTurns !== 0}
         onToggle={() => session.turnBoard()}

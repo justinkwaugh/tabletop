@@ -191,64 +191,23 @@ export function rubbleRaster(
     return drawRubble(dark, seed * 7 + 5, ARROW_VARIANTS[variant].stone.albedo, pixels, style)
 }
 
-// The craters /looks?crater shows side by side, after the flat struck flagstone chosen as the
-// best of the first round.
-const terraces: CraterStyle = {
+// The crater an arrow leaves: rings stepping down to the point's slot, crazed by a web of a
+// few bold cracks.
+const CRATER: CraterStyle = {
     depth: 0.3,
     rings: 4,
     slot: 0.08,
     crack: 1,
     rays: [7, 9],
-    bright: 1
+    bright: 1,
+    web: { cells: 8, dark: 0.7, width: 0.1 }
 }
-const WEB = { cells: 18, dark: 0.5 }
-const BOLD_WEB = { cells: 8, dark: 0.7, width: 0.1 }
-const DENSE_WEB = { cells: 26, dark: 0.85 }
-// The arrow's red dust over a crater, which the harness turns on and off over every style.
+// The arrow's red dust over it, which a player may turn on.
 const RED = { tint: 0.28, stain: 0.3, cracks: 0.6 }
+// /looks?crater shows them side by side.
 export const CRATER_OPTIONS: Record<string, CraterStyle> = {
-    '1 · Stepped rings, own stone': terraces,
-    '2 · Stepped rings, spider web': { ...terraces, web: WEB },
-    '3 · Web, red dust in the cracks': { ...terraces, web: WEB, red: { cracks: 0.75 } },
-    '4 · Red stain at the point': { ...terraces, red: { stain: 0.6, cracks: 0.4 } },
-    '5 · Web, the whole square reddened': {
-        ...terraces,
-        web: WEB,
-        red: { tint: 0.28, stain: 0.3, cracks: 0.6 }
-    },
-    '6 · Three deeper rings, web, scorched': {
-        ...terraces,
-        depth: 0.36,
-        rings: 3,
-        web: WEB,
-        scorch: 0.55
-    },
-    '7 · Two bold steps, web, red cracks': {
-        ...terraces,
-        depth: 0.3,
-        rings: 2,
-        crack: 1.4,
-        rays: [6, 7],
-        web: WEB,
-        red: { cracks: 0.75 }
-    },
-    '9 · Round rings, web, red cracks': {
-        ...terraces,
-        round: true,
-        web: WEB,
-        red: { cracks: 0.75 }
-    },
-    '10 · Round rings, red stain, no web': {
-        ...terraces,
-        round: true,
-        red: { stain: 0.5, cracks: 0.5 }
-    },
-    '8 · Dense dark web, red': {
-        ...terraces,
-        web: DENSE_WEB,
-        red: { cracks: 0.8, stain: 0.3 }
-    },
-    '11 · Bold web, fewer wider cracks': { ...terraces, web: BOLD_WEB }
+    'Bold web': CRATER,
+    'Bold web, red dust': { ...CRATER, red: RED }
 }
 
 export function craterRaster(
@@ -265,21 +224,11 @@ export function craterRaster(
     return drawCrater(dark, seed * 7 + 5, dust, lean, pixels, flat ? 1 : TILT, style)
 }
 
-// The craters the harness compares on the board, each on a sheet of its own, and each again
-// with the arrow's red dust over it, keyed with an `r` after the style's own key.
-const CRATER_STYLES: Record<string, { label: string; style: CraterStyle }> = {
-    '1': { label: 'Stepped rings', style: terraces },
-    '2': { label: 'Web', style: { ...terraces, web: WEB } },
-    '11': { label: 'Bold web', style: { ...terraces, web: BOLD_WEB } },
-    '8': { label: 'Dense dark web', style: { ...terraces, web: DENSE_WEB } }
+// The crater's two sheets, without the red dust and with it.
+export const CRATER_CHOICES: Record<string, { label: string; style: CraterStyle }> = {
+    plain: { label: 'Bold web', style: CRATER },
+    red: { label: 'Bold web, red dust', style: { ...CRATER, red: RED } }
 }
-export const CRATER_CHOICES: Record<string, { label: string; style: CraterStyle }> =
-    Object.fromEntries(
-        Object.entries(CRATER_STYLES).flatMap(([key, { label, style }]) => [
-            [key, { label, style }],
-            [`${key}r`, { label: `${label}, red`, style: { ...style, red: RED } }]
-        ])
-    )
 
 // Every crater of a style: each way an arrow leans, in pale and dark stone, in either view, as
 // fine as the pieces, so crazing still shows.

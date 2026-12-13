@@ -32,7 +32,7 @@
         headingOf
     } from '$lib/board/looks.js'
     import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
-    import { arrowSink, craters } from '$lib/board/craters.svelte.js'
+    import { arrowSink, craters } from '$lib/board/craters.js'
     import { ellipsesPath, squaresPath, targetsPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
@@ -66,7 +66,7 @@
         )
     }
     const boardReady = $derived(boardUrls.every(isDecoded))
-    const crater = $derived(craters())
+    const crater = $derived(craters(session.redDust))
     const sink = $derived(arrowSink(view))
 
     // The shadow's picture is the board's plan with room round it, lying on the table under the
