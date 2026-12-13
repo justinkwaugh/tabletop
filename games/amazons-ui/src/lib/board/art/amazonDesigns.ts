@@ -88,11 +88,6 @@ function coronet(
     return Math.max(shell, low - p.z, p.z - (rim + reach * leaf ** 1.5))
 }
 
-// A cloth band lying on a body: the body's surface thickened, kept to a slab tilted across it.
-function band(body: number, p: Vec, centre: Vec, normal: Vec, half: number, thick: number) {
-    return Math.max(body - thick, Math.abs(dotv(sub(p, centre), normal)) - half)
-}
-
 // The chiton's upper layer folded down over the belt, ending in a hem of its own.
 function overfold(hem: number, belt: number, flare: number, waist: number) {
     const fold = lathe(
@@ -150,13 +145,12 @@ const CHITON: [number, number][] = [
     [0.168, 0.168],
     [0.155, 0.25],
     [0.138, 0.35],
-    [0.12, 0.45],
-    [0.105, 0.53],
-    [0.096, 0.59]
+    [0.118, 0.45],
+    [0.1, 0.53],
+    [0.078, 0.6]
 ]
 const chiton = lathe(CHITON, pleats(13, FOOT_TOP, 0.58, 0.02, 0.005))
-const chitonFold = overfold(0.43, 0.6, 0.142, 0.1)
-const DRAPE = normalize({ x: -0.6, y: 0, z: 1 })
+const chitonFold = overfold(0.43, 0.6, 0.142, 0.072)
 
 function figure(p: Vec, torsoAt: number) {
     const torso = ellipsoid(p, { x: 0, y: 0, z: torsoAt }, { x: 0.094, y: 0.07, z: 0.1 })
@@ -279,15 +273,31 @@ function quiver(p: Vec): { case: number; mouth: number; arrows: number } {
     return { case: caseDistance, mouth, arrows }
 }
 
+// The chiton's top, pinned on her right shoulder, the one that drops as she leans, and slanting
+// down under her left arm, so nothing lies across the bow side for the string to catch.
+function drape(upper: Vec, body: number): number {
+    const edge = 0.726 - 1.23 * upper.x
+    const below = (upper.z - edge) * 0.63
+    // Folds falling from the pin.
+    const folds = 0.003 * Math.cos(90 * (upper.x * 0.5 + upper.z))
+    const cloth = Math.max(body - 0.008 - folds, below)
+    // Its hem rolled along the slant.
+    const hem = Math.max(body - 0.012, Math.abs(below) - 0.005)
+    return Math.min(cloth, hem)
+}
+
 const matteiArcher: Field = (p) => {
     const reach = Math.hypot(p.x, p.y) - 0.34
     if (reach > 0.05) return { distance: reach, material: BODY }
     const q = leaned(p)
     let dress = smin(chiton(p), bead(p), 0.01)
     dress = Math.min(dress, chitonFold(p))
-    const { torso, body: upper } = figure(q, 0.68)
-    dress = smin(dress, upper, 0.03)
-    dress = Math.min(dress, band(torso, q, { x: 0, y: 0, z: 0.69 }, DRAPE, 0.028, 0.011))
+    const { body: upper } = figure(q, 0.68)
+    // Her waist, narrowing from the hips to the ribs, so the dress meets her without a ledge.
+    const waist = ellipsoid(q, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
+    const torso = smin(upper, waist, 0.04)
+    dress = smin(dress, torso, 0.03)
+    dress = Math.min(dress, drape(q, torso))
     let body = dress
     // Her head turned to look along the arrow, her hair knotted behind.
     body = Math.min(
@@ -307,7 +317,7 @@ const matteiArcher: Field = (p) => {
     const { bow, arrow } = drawnBow(q)
     body = Math.min(body, quiverCase, arrows, arrow)
     // A belt drawn tight round the dress at her waist.
-    let trim = Math.max(dress - 0.007, -dress - 0.004, Math.abs(p.z - 0.584) - 0.009)
+    let trim = Math.max(dress - 0.007, -dress - 0.004, Math.abs(p.z - 0.597) - 0.007)
     trim = Math.min(
         trim,
         coronet(q, { x: 0.012, y: 0.004 }, 0.925, 0.95, 7, 0.064, 0.07, 0.04, 0.009)
