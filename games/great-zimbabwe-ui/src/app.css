@@ -1,0 +1,121 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+/* The Great Zimbabwe's palette: charred earth and rusted iron under bone and ochre, the colours
+   of the cards and of the Great Enclosure's walls at dusk. */
+.gz-table {
+    --gz-char: #17110e;
+    --gz-earth: #2a1f19;
+    --gz-earth-high: #3b2b22;
+    --gz-edge: #5d4535;
+    --gz-bone: #f0e4cd;
+    --gz-bone-dim: #bdac93;
+    --gz-ochre: #e0a63a;
+    --gz-ochre-deep: #b77d1f;
+    --gz-ochre-ink: #241608;
+    --gz-oxblood: #a2382a;
+    --gz-water: #3f93c4;
+    --gz-display: 'GZ Skranji', 'Trebuchet MS', sans-serif;
+    --gz-text: 'GZ Inter', system-ui, sans-serif;
+    font-family: var(--gz-text);
+    background: var(--gz-char);
+    color: var(--gz-bone);
+}
+
+/* The chevron courses of the Great Enclosure's wall, as a band between regions. */
+.gz-frieze {
+    height: 9px;
+    flex-shrink: 0;
+    background-color: var(--gz-earth);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='9' viewBox='0 0 18 9'%3E%3Cpath d='M0 7.5 4.5 3 9 7.5 13.5 3 18 7.5' fill='none' stroke='%23e0a63a' stroke-width='1.6'/%3E%3Cpath d='M0 3 4.5 -1.5 9 3 13.5 -1.5 18 3' fill='none' stroke='%235d4535' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-repeat: repeat-x;
+    background-position: center;
+}
+
+.gz-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 5px 14px;
+    border: 2px solid var(--gz-ochre-ink);
+    border-radius: 6px;
+    background: var(--gz-ochre);
+    color: var(--gz-ochre-ink);
+    font-family: var(--gz-text);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.15;
+    cursor: pointer;
+}
+
+.gz-button.quiet {
+    border-color: var(--gz-edge);
+    background: var(--gz-earth-high);
+    color: var(--gz-bone);
+}
+
+.gz-button.warm {
+    background: var(--gz-oxblood);
+    color: var(--gz-bone);
+}
+
+.gz-button.on {
+    border-color: var(--gz-bone);
+    background: var(--gz-bone);
+    color: var(--gz-ochre-ink);
+}
+
+.gz-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.gz-display {
+    font-family: var(--gz-display);
+}
+
+/* Over a map, what dims everything but the pieces a step of the history touched. */
+.gz-shade {
+    fill: rgb(18 13 10 / 0.62);
+    pointer-events: none;
+}

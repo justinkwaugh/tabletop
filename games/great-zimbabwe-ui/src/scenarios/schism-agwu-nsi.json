@@ -1,0 +1,269 @@
+{
+    "game": {
+        "id": "scenario-schism-agwu-nsi",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "great-zimbabwe",
+        "deleted": false,
+        "name": "Schism agwu nsi",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "nyatsimba",
+                "name": "Nyatsimba",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "sundiata",
+                "name": "Sundiata",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "amina",
+                "name": "Amina",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "shaka",
+                "name": "Shaka",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "makeda",
+                "name": "Makeda",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": ["shaka"],
+        "createdAt": "2026-12-13T21:43:45.884Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "ptRRyHqim40suhOZ80P5c",
+        "gameId": "scenario-schism-agwu-nsi",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 72
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["shaka"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "nyatsimba",
+                "color": "yellow",
+                "cattle": 12
+            },
+            {
+                "playerId": "shaka",
+                "color": "green",
+                "cattle": 12
+            },
+            {
+                "playerId": "sundiata",
+                "color": "black",
+                "cattle": 12
+            },
+            {
+                "playerId": "makeda",
+                "color": "white",
+                "cattle": 12
+            },
+            {
+                "playerId": "amina",
+                "color": "red",
+                "cattle": 12
+            }
+        ],
+        "machineState": "ReligionAndCulture",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "shaka",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["shaka", "amina", "nyatsimba", "sundiata", "makeda"],
+            "turnCounts": {
+                "nyatsimba": 2,
+                "sundiata": 2,
+                "amina": 3,
+                "shaka": 2,
+                "makeda": 2
+            },
+            "seriesKeeps": "latest"
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 0,
+                    "number": 1
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 0,
+                    "name": "culture"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": "start",
+                "rotation": 3,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": "t7",
+                "rotation": 3,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": "t9",
+                "rotation": 1,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": "t5",
+                "rotation": 3,
+                "column": 2,
+                "row": 0
+            },
+            {
+                "tileId": "t1",
+                "rotation": 0,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": "t6",
+                "rotation": 2,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": "t8",
+                "rotation": 2,
+                "column": 0,
+                "row": 2
+            },
+            {
+                "tileId": "t3",
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": "t4",
+                "rotation": 1,
+                "column": 2,
+                "row": 2
+            }
+        ],
+        "monuments": [
+            {
+                "cell": "9,15",
+                "playerId": "nyatsimba",
+                "level": 1
+            },
+            {
+                "cell": "5,9",
+                "playerId": "shaka",
+                "level": 1
+            },
+            {
+                "cell": "2,9",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "16,1",
+                "playerId": "makeda",
+                "level": 1
+            },
+            {
+                "cell": "14,11",
+                "playerId": "amina",
+                "level": 1
+            }
+        ],
+        "craftsmen": [
+            {
+                "id": "potter:1",
+                "type": "potter",
+                "playerId": "nyatsimba",
+                "cell": "4,8",
+                "turned": false
+            }
+        ],
+        "waterTiles": [],
+        "resourceTiles": [],
+        "used": {
+            "4,7": 1,
+            "6,5": 1
+        },
+        "technologies": [
+            {
+                "cardId": "potter:1",
+                "playerId": "nyatsimba",
+                "price": 2,
+                "cattle": 0
+            }
+        ],
+        "specialists": [],
+        "godsInPlay": [
+            "agwuNsi",
+            "aja",
+            "ajeShaluga",
+            "alajire",
+            "anyanwu",
+            "ekwensu",
+            "ogun",
+            "ovia"
+        ],
+        "gods": [
+            {
+                "id": "agwuNsi",
+                "playerId": "shaka",
+                "cattle": 0
+            }
+        ],
+        "requirementMarkers": ["amina", "makeda", "sundiata", "shaka", "nyatsimba"],
+        "turn": {
+            "cardChosen": false,
+            "specialistsUsed": [],
+            "monumentsBuilt": [],
+            "craftsmenPlaced": [],
+            "monumentsRaised": [],
+            "started": false
+        }
+    },
+    "actions": []
+}

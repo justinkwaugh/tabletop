@@ -1,0 +1,116 @@
+import {
+    ActionSource,
+    GameEngine,
+    PlayerStatus,
+    assert,
+    assertExists,
+    type Game,
+    type GameAction,
+    type GameConfig,
+    type Prng
+} from '@tabletop/common'
+import { Definition } from '../definition/definition.js'
+import { ZimbabweRuntime } from '../definition/runtime.js'
+import type { MachineState } from '../definition/states.js'
+import { HydratedZimbabweGameState, type ZimbabweGameState } from '../model/gameState.js'
+import { botAction } from './bot.js'
+
+export const engine = new GameEngine(ZimbabweRuntime)
+export const masterSeed = '0123456789abcdef0123456789abcdef'
+
+export const SEATS = ['Nyatsimba', 'Sundiata', 'Amina', 'Shaka', 'Makeda'] as const
+
+export function createGame(count: number, seed = 11, config: GameConfig = {}): Game {
+    return ZimbabweRuntime.initializer.initializeGame(
+        {
+            id: 'zimbabwe-test',
+            typeId: Definition.info.id,
+            ownerId: 'owner',
+            seed,
+            config,
+            players: SEATS.slice(0, count).map((name) => ({
+                id: name.toLowerCase(),
+                name,
+                isHuman: true,
+                status: PlayerStatus.Joined
+            }))
+        },
+        Definition
+    )
+}
+
+type ActionFields = Record<string, unknown> & { type: string }
+
+export class Table {
+    readonly game: Game
+    state: ZimbabweGameState
+    processed: GameAction[] = []
+
+    constructor(count: number, seed = 11, seatedPlayerIds?: string[], config: GameConfig = {}) {
+        this.game = createGame(count, seed, config)
+        this.state = engine.startGame(this.game, {
+            masterSeed,
+            ...(seatedPlayerIds ? { startingPositions: { playerIds: seatedPlayerIds } } : {})
+        }).initialState
+    }
+
+    get hydrated(): HydratedZimbabweGameState {
+        return new HydratedZimbabweGameState(structuredClone(this.state))
+    }
+
+    get active(): string {
+        const [playerId] = this.state.activePlayerIds
+        assertExists(playerId, `Nobody is active in ${this.state.machineState}`)
+        return playerId
+    }
+
+    seat(index: number): string {
+        const player = this.state.players[index]
+        assertExists(player, 'No such seat')
+        return player.playerId
+    }
+
+    lastAction(): GameAction {
+        const action = this.processed.at(-1)
+        assertExists(action, 'No action has been processed')
+        return action
+    }
+
+    act(playerId: string, fields: ActionFields): GameAction[] {
+        const action = {
+            id: `a${this.state.actionCount}`,
+            gameId: this.state.gameId,
+            source: ActionSource.User,
+            playerId,
+            ...fields
+        }
+        const result = engine.executeCanonicalAction({ game: this.game, state: this.state, action })
+        this.state = result.updatedState
+        this.processed.push(...result.processedActions)
+        return result.processedActions
+    }
+
+    playBot(random: Prng): GameAction[] {
+        const {
+            id: _id,
+            gameId: _game,
+            source: _source,
+            ...fields
+        } = botAction(this.hydrated, this.active, random)
+        return this.act(this.active, fields)
+    }
+
+    playBotUntil(machineState: MachineState, random: Prng, steps = 400): this {
+        for (let step = 0; step < steps && this.state.machineState !== machineState; step++) {
+            this.playBot(random)
+        }
+        assert(this.state.machineState === machineState, `The bots never reached ${machineState}`)
+        return this
+    }
+
+    edit(change: (state: HydratedZimbabweGameState) => void) {
+        const hydrated = this.hydrated
+        change(hydrated)
+        this.state = hydrated.dehydrate()
+    }
+}

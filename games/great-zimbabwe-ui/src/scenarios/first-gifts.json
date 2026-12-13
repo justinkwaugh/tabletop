@@ -1,0 +1,454 @@
+{
+    "game": {
+        "id": "scenario-first-gifts",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "great-zimbabwe",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "nyatsimba",
+                "name": "Nyatsimba",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "sundiata",
+                "name": "Sundiata",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "amina",
+                "name": "Amina",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "shaka",
+                "name": "Shaka",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-13T21:43:45.234Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "AcP434syqiicxqcSA4Ak3",
+        "gameId": "scenario-first-gifts",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 34
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["amina"],
+        "winningPlayerIds": [],
+        "actionCount": 4,
+        "actionChecksum": 371014351,
+        "players": [
+            {
+                "playerId": "sundiata",
+                "color": "black",
+                "cattle": 3
+            },
+            {
+                "playerId": "nyatsimba",
+                "color": "yellow",
+                "cattle": 3
+            },
+            {
+                "playerId": "shaka",
+                "color": "green",
+                "cattle": 3
+            },
+            {
+                "playerId": "amina",
+                "color": "red",
+                "cattle": 3
+            }
+        ],
+        "machineState": "Generosity",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "sundiata",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "nyatsimba",
+                    "start": 1,
+                    "end": 2
+                },
+                {
+                    "type": "turn",
+                    "playerId": "shaka",
+                    "start": 2,
+                    "end": 3
+                },
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 3,
+                    "end": 4
+                },
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 4
+                }
+            ],
+            "turnOrder": ["amina", "shaka", "nyatsimba", "sundiata"],
+            "turnCounts": {
+                "nyatsimba": 1,
+                "sundiata": 1,
+                "amina": 1,
+                "shaka": 1
+            },
+            "seriesKeeps": "latest"
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 4,
+                    "number": 1
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 4,
+                    "name": "generosity"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": "start",
+                "rotation": 3,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": "t2",
+                "rotation": 3,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": "t7",
+                "rotation": 3,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": "t10",
+                "rotation": 1,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": "t5",
+                "rotation": 3,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": "t6",
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": "t3",
+                "rotation": 2,
+                "column": 2,
+                "row": 2
+            }
+        ],
+        "monuments": [
+            {
+                "cell": "11,11",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "8,11",
+                "playerId": "nyatsimba",
+                "level": 1
+            },
+            {
+                "cell": "6,6",
+                "playerId": "shaka",
+                "level": 1
+            },
+            {
+                "cell": "11,8",
+                "playerId": "amina",
+                "level": 1
+            }
+        ],
+        "craftsmen": [],
+        "waterTiles": [],
+        "resourceTiles": [],
+        "used": {},
+        "technologies": [],
+        "specialists": [],
+        "godsInPlay": [
+            "anansi",
+            "atete",
+            "dziva",
+            "engai",
+            "eshu",
+            "obatala",
+            "shadipinyi",
+            "xango"
+        ],
+        "gods": [],
+        "requirementMarkers": ["amina", "shaka", "nyatsimba", "sundiata"],
+        "generosity": {
+            "plaques": [
+                {
+                    "id": "amina",
+                    "playerId": "amina",
+                    "cattle": 0
+                },
+                {
+                    "id": "shaka",
+                    "playerId": "shaka",
+                    "cattle": 0
+                },
+                {
+                    "id": "nyatsimba",
+                    "playerId": "nyatsimba",
+                    "cattle": 0
+                },
+                {
+                    "id": "sundiata",
+                    "playerId": "sundiata",
+                    "cattle": 0
+                }
+            ],
+            "nextPlaqueId": "amina",
+            "highestGift": 0,
+            "passed": [],
+            "givers": []
+        }
+    },
+    "actions": [
+        {
+            "id": "bot-0",
+            "gameId": "scenario-first-gifts",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "PlaceFirstMonument",
+            "cell": "11,11",
+            "createdAt": "2026-12-13T21:43:45.235Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-1",
+            "gameId": "scenario-first-gifts",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PlaceFirstMonument",
+            "cell": "8,11",
+            "createdAt": "2026-12-13T21:43:45.237Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1222549003
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-2",
+            "gameId": "scenario-first-gifts",
+            "source": "user",
+            "playerId": "shaka",
+            "type": "PlaceFirstMonument",
+            "cell": "6,6",
+            "createdAt": "2026-12-13T21:43:45.237Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "shaka"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 192620780
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/shaka",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/2"
+                }
+            ]
+        },
+        {
+            "id": "bot-3",
+            "gameId": "scenario-first-gifts",
+            "source": "user",
+            "playerId": "amina",
+            "type": "PlaceFirstMonument",
+            "cell": "11,8",
+            "createdAt": "2026-12-13T21:43:45.238Z",
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1480576150
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "FirstMonuments"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["sundiata", "nyatsimba", "shaka", "amina"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity"
+                }
+            ]
+        }
+    ]
+}

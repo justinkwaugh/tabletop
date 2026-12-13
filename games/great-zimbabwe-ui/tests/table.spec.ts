@@ -1,0 +1,573 @@
+import { expect, test } from '@playwright/test'
+import {
+    actionCount,
+    activePlayer,
+    cattleOf,
+    expectNoErrors,
+    openScenario,
+    pressSquare,
+    pressTargets,
+    reachableSquares,
+    settle,
+    undoButton,
+    watchErrors
+} from './harness.js'
+
+test.use({ reducedMotion: 'reduce' })
+
+test.beforeEach(({ page }) => watchErrors(page))
+test.afterEach(({ page }) => expectNoErrors(page))
+
+test('a first monument takes one press on a marked start; Undo takes it back, Redo plays it again', async ({
+    page
+}) => {
+    await openScenario(page, 'First monuments')
+    const starts = await pressTargets(page).count()
+    expect(starts).toBeGreaterThan(3)
+    await pressTargets(page).first().dispatchEvent('keydown', { key: 'Enter' })
+    await settle(page)
+    expect(await actionCount(page)).toBe(1)
+    expect(await page.evaluate(() => window.gzSession.gameState.monuments.length)).toBe(1)
+
+    const redo = page.getByRole('button', { name: 'Redo', exact: true })
+    await expect(redo).toBeDisabled()
+    await undoButton(page).click()
+    await settle(page)
+    expect(await actionCount(page)).toBe(0)
+    await expect(pressTargets(page)).toHaveCount(starts)
+
+    await expect(undoButton(page)).toBeDisabled()
+    await redo.click()
+    await settle(page)
+    expect(await actionCount(page)).toBe(1)
+    expect(await page.evaluate(() => window.gzSession.gameState.monuments.length)).toBe(1)
+    await expect(redo).toBeDisabled()
+})
+
+test('Obatala’s player has the second monument in hand without a press, and may end the turn', async ({
+    page
+}) => {
+    await openScenario(page, 'First turn')
+    const monuments = () => page.evaluate(() => window.gzSession.gameState.monuments.length)
+    const built = await monuments()
+    await page.getByRole('button', { name: 'Take a card' }).click()
+    await page
+        .getByTestId('gz-cards')
+        .locator('li')
+        .filter({ hasText: 'Obatala' })
+        .getByRole('button', { name: /^Adore/ })
+        .click()
+    await settle(page)
+    const tile = page.locator('.tile.monument')
+    await tile.click()
+    await pressTargets(page).nth(3).dispatchEvent('keydown', { key: 'Enter' })
+    await settle(page)
+    expect(await monuments()).toBe(built + 1)
+
+    await expect(tile).toHaveAttribute('aria-pressed', 'true')
+    expect(await page.evaluate(() => window.gzSession.hasLocalSelection)).toBe(false)
+    await expect(page.getByText('Build a second monument, or end your turn.')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible()
+    expect(await pressTargets(page).count()).toBeGreaterThan(3)
+
+    await undoButton(page).click()
+    await settle(page)
+    expect(await monuments()).toBe(built)
+    await page.getByRole('button', { name: 'Redo', exact: true }).click()
+    await settle(page)
+    await pressTargets(page).nth(5).dispatchEvent('keydown', { key: 'Enter' })
+    await settle(page)
+    expect(await monuments()).toBe(built + 2)
+    await expect(tile).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByText('End your turn.')).toBeVisible()
+})
+
+test('a gift goes along the queue of plaques, and a passer moves to their place', async ({
+    page
+}) => {
+    await openScenario(page, 'First gifts')
+    const giver = await activePlayer(page)
+    const before = await cattleOf(page, giver)
+    const give = page.getByTestId('gz-give')
+    await page.getByRole('button', { name: 'Give more' }).click()
+    await expect(give).toHaveAccessibleName(/^Give 2 cattle/)
+    await page.getByRole('button', { name: 'Undo', exact: true }).click()
+    await expect(give).toHaveAccessibleName(/^Give 1 cattle/)
+    await page.getByRole('button', { name: 'Give more' }).click()
+    const endWith = Number((await give.locator('.after').innerText()).replace('end with', ''))
+    await expect(give).toHaveAccessibleName(`Give 2 cattle, to end with ${endWith}`)
+    await give.click()
+    await settle(page)
+    expect(await cattleOf(page, giver)).toBe(before - 2)
+    const onPlaque = await page.evaluate(
+        (playerId) =>
+            window.gzSession.gameState.generosity?.plaques.find(
+                (plaque) => plaque.playerId === playerId
+            )?.cattle,
+        giver
+    )
+    expect(before - 2 + (onPlaque ?? 0)).toBe(endWith)
+    expect(await page.evaluate(() => window.gzSession.gameState.generosity?.highestGift)).toBe(2)
+
+    const passer = await activePlayer(page)
+    await page.getByRole('button', { name: 'Pass', exact: true }).click()
+    await settle(page)
+    expect(await page.evaluate(() => window.gzSession.gameState.generosity?.passed.length)).toBe(1)
+    await expect(page.getByText('plays fourth')).toBeVisible()
+    await expect(page.locator('[data-testid^="gz-player-"]').last()).toHaveAttribute(
+        'data-testid',
+        `gz-player-${passer}`
+    )
+})
+
+test('a craftsman is chosen, sited and priced; Undo walks back a step at a time', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const before = await actionCount(page)
+    const player = await activePlayer(page)
+    const cattle = await cattleOf(page, player)
+
+    await page.getByRole('button', { name: /^Potter,/ }).click()
+    expect(await pressTargets(page).count()).toBeGreaterThan(10)
+    await pressTargets(page).nth(12).dispatchEvent('keydown', { key: 'Enter' })
+    const picker = page.getByTestId('gz-placement-picker')
+    await expect(picker).toBeVisible()
+
+    await undoButton(page).click()
+    await expect(picker).toHaveCount(0)
+    expect(await page.evaluate(() => window.gzSession.craftsmanType)).toBe('potter')
+    await undoButton(page).click()
+    expect(await page.evaluate(() => window.gzSession.tool)).toBeUndefined()
+    expect(await actionCount(page)).toBe(before)
+
+    await page.getByRole('button', { name: /^Potter,/ }).click()
+    await pressTargets(page).nth(12).dispatchEvent('keydown', { key: 'Enter' })
+    await picker.getByRole('button', { name: '2' }).click()
+    await settle(page)
+    expect(await cattleOf(page, player)).toBe(cattle - 2)
+    const placed = await page.evaluate(
+        ([id]) =>
+            window.gzSession.gameState.craftsmen.filter(
+                (craftsman) => craftsman.playerId === id && craftsman.type === 'potter'
+            ).length,
+        [player]
+    )
+    expect(placed).toBe(1)
+    expect(
+        await page.evaluate(
+            ([id]) =>
+                window.gzSession.gameState
+                    .technologiesOf(id)
+                    .find((technology) => technology.cardId.startsWith('potter'))?.price,
+            [player]
+        )
+    ).toBe(2)
+    await expect(picker).toHaveCount(0)
+
+    await undoButton(page).click()
+    await settle(page)
+    expect(await actionCount(page)).toBe(before)
+})
+
+test('a tile or a square in hand leaves every marked square in reach', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    await page.getByRole('button', { name: /^Potter,/ }).click()
+    const open = await reachableSquares(page)
+    expect(open.length).toBeGreaterThan(10)
+    const frame = await page.locator('.board-frame').boundingBox()
+
+    await pressTargets(page).nth(12).dispatchEvent('keydown', { key: 'Enter' })
+    await expect(page.getByTestId('gz-placement-picker')).toBeVisible()
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Take a card' })).toBeHidden()
+    expect(await reachableSquares(page)).toEqual(open)
+    expect(await page.locator('.board-frame').boundingBox()).toEqual(frame)
+
+    const reached = await page.evaluate(() => window.gzSession.placement?.reached.length ?? 0)
+    expect(reached).toBeGreaterThan(0)
+    await expect(page.locator('.reached')).toHaveCount(reached)
+    const lying = () =>
+        page.evaluate(() => {
+            const placement = window.gzSession.placement
+            return placement ? `${placement.cell}|${placement.turned}` : ''
+        })
+    const first = await lying()
+    await pressTargets(page).nth(12).dispatchEvent('keydown', { key: 'Enter' })
+    expect(await lying()).not.toBe(first)
+    await undoButton(page).click()
+    await pressTargets(page).nth(12).dispatchEvent('keydown', { key: 'Enter' })
+    expect(await lying()).toBe(first)
+
+    const held = await page.evaluate(() => window.gzSession.placement?.cell)
+    const other = open.find((id) => id !== `gz-press-${held}`)
+    if (!other) throw new Error('No other marked square')
+    await page.getByTestId(other).click()
+    expect(await page.evaluate(() => window.gzSession.placement?.cell)).not.toBe(held)
+
+    await undoButton(page).click()
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible()
+})
+
+test('pressing a marked monument offers a ritual, which raises it', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    const player = await activePlayer(page)
+    const cattle = await cattleOf(page, player)
+    const cell = await page.evaluate(() => [...window.gzSession.raisable][0])
+    const level = await page.evaluate(
+        ([at]) => window.gzSession.gameState.monumentAt(at)?.level,
+        [cell]
+    )
+    await pressSquare(page, cell)
+    const ritual = page.getByTestId('gz-ritual')
+    await expect(ritual).toBeVisible()
+    const cost = await page.evaluate(() => window.gzSession.ritual?.cost ?? 0)
+    expect(cost).toBeGreaterThan(0)
+
+    await ritual.getByRole('button', { name: `Raise for ${cost} cattle` }).click()
+    await settle(page)
+    expect(
+        await page.evaluate(([at]) => window.gzSession.gameState.monumentAt(at)?.level, [cell])
+    ).toBe((level ?? 0) + 1)
+    expect(await cattleOf(page, player)).toBe(cattle - cost)
+    await expect(ritual).toHaveCount(0)
+})
+
+test('pressing a craftsman of the ritual leaves it out, and Undo brings it back', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const cell = await page.evaluate(() => [...window.gzSession.raisable][0])
+    await pressSquare(page, cell)
+    const makers = () =>
+        page.evaluate(() => window.gzSession.ritual?.goods.map((offer) => offer.good.craftsmanId))
+    const first = await makers()
+    const left = await page.evaluate(() => {
+        const session = window.gzSession
+        const spare = [...(session.ritual?.spare ?? [])]
+        const id = spare.find((part) => part.startsWith('craftsman:'))?.slice('craftsman:'.length)
+        return id ? { id, cell: session.gameState.craftsman(id).cell } : undefined
+    })
+    expect(left).toBeDefined()
+    await pressSquare(page, left?.cell ?? '')
+    expect(await makers()).not.toContain(left?.id)
+    expect(await page.evaluate(() => [...(window.gzSession.ritual?.avoided ?? [])])).toEqual([
+        `craftsman:${left?.id}`
+    ])
+
+    await undoButton(page).click()
+    expect(await makers()).toEqual(first)
+    await undoButton(page).click()
+    expect(await page.evaluate(() => window.gzSession.ritual)).toBeUndefined()
+})
+
+test('every press a ritual offers leaves a ritual that can be held', async ({ page }) => {
+    await openScenario(page, 'Late game')
+    await pressSquare(page, '6,6')
+    const ritual = page.getByTestId('gz-ritual')
+    await expect(ritual).toBeVisible()
+    for (let step = 0; step < 12; step++) {
+        const offered = await page.evaluate(() => {
+            const session = window.gzSession
+            const parts = [...(session.ritual?.choices ?? []), ...(session.ritual?.spare ?? [])]
+            return parts.map((part) => {
+                const [kind, id] = part.split(/:(.*)/)
+                return {
+                    part,
+                    used: session.ritual?.used.has(part) ?? false,
+                    cell: kind === 'craftsman' ? session.gameState.craftsman(id).cell : id
+                }
+            })
+        })
+        expect(offered.length).toBeGreaterThan(0)
+        const pressed = offered[(step * 5 + 3) % offered.length]
+        await pressSquare(page, pressed.cell)
+        const after = await page.evaluate(() => [...(window.gzSession.ritual?.used ?? [])])
+        expect(after.includes(pressed.part)).toBe(!pressed.used)
+        await expect(ritual.getByRole('button', { name: /^Raise for \d+ cattle$/ })).toBeEnabled()
+    }
+})
+
+test('a god is taken from the cards, and the requirement moves', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    const player = await activePlayer(page)
+    await page.getByRole('button', { name: 'Take a card' }).click()
+    const cards = page.getByTestId('gz-cards')
+    await expect(cards).toBeFocused()
+    const gods = cards.locator('ul').first().locator('li')
+    const takeable = await gods
+        .filter({ has: page.getByRole('button', { name: /^Adore/ }) })
+        .count()
+    expect(takeable).toBeGreaterThan(0)
+    await expect(cards.locator('ul').first().locator('li:not(.dim)')).toHaveCount(takeable)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await cards
+        .getByRole('button', { name: /^Adore/ })
+        .first()
+        .click()
+    await settle(page)
+    await expect(cards.getByRole('button', { name: /^Adore/ })).toHaveCount(0)
+    await expect(cards.locator('ul').first().locator('li:not(.dim)')).toHaveCount(1)
+    await expect(cards.locator('ul').nth(1).locator('li:not(.dim)')).toHaveCount(0)
+    expect(
+        await page.evaluate(([id]) => window.gzSession.gameState.godOf(id), [player])
+    ).toBeTruthy()
+    await expect(page.getByRole('button', { name: 'Take a card' })).toHaveCount(0)
+})
+
+test('the Shaman is taken, then lays a resource where the player presses', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    const player = await activePlayer(page)
+    const cattle = await cattleOf(page, player)
+    await page.getByRole('button', { name: 'Take a card' }).click()
+    await page
+        .getByTestId('gz-cards')
+        .locator('li', { hasText: 'Shaman' })
+        .getByRole('button', { name: /Take and use/ })
+        .click()
+    await pressTargets(page).nth(20).dispatchEvent('keydown', { key: 'Enter' })
+    const picker = page.getByTestId('gz-resource-picker')
+    await expect(picker).toBeVisible()
+    await picker.getByRole('button', { name: /^Wood/ }).click()
+    await settle(page)
+    expect(await page.evaluate(() => window.gzSession.gameState.resourceTiles.length)).toBe(1)
+    expect(await cattleOf(page, player)).toBe(cattle - 2)
+    await expect(picker).toHaveCount(0)
+})
+
+test('ending the turn passes play on', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    const player = await activePlayer(page)
+    await page.getByRole('button', { name: 'End turn' }).click()
+    await settle(page)
+    expect(await activePlayer(page)).not.toBe(player)
+})
+
+test('stepping back through history shows the earlier state with nothing to press', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const end = await actionCount(page)
+    await page.getByRole('button', { name: 'step backwards' }).first().click()
+    await settle(page)
+    expect(await page.evaluate(() => window.gzSession.isViewingHistory)).toBe(true)
+    expect(await actionCount(page)).toBeLessThan(end)
+    await expect(pressTargets(page)).toHaveCount(0)
+    await expect(page.getByTestId('gz-culture')).toHaveCount(0)
+})
+
+test('a step shown in history is outlined on the map and filled in the list', async ({ page }) => {
+    await openScenario(page, 'Late game')
+    await page.getByText('History', { exact: true }).click()
+    const latest = (type: string) =>
+        page.evaluate(
+            (wanted) => window.gzSession.actions.findLast((each) => each.type === wanted)?.index,
+            type
+        )
+    const show = async (index: number | undefined) => {
+        expect(index).toBeDefined()
+        await page.evaluate((at) => window.gzSession.history.goToActionIndex(at ?? 0), index)
+        await settle(page)
+    }
+    const raise = await latest('RaiseMonument')
+
+    await show(await latest('EndTurn'))
+    await expect(page.locator('.line.shown')).toHaveCount(1)
+
+    await show(raise)
+    const traced = await page.evaluate(() => window.gzSession.historyTrace.length)
+    expect(traced).toBeGreaterThan(2)
+    await expect(page.locator('rect.trace')).toHaveCount(traced)
+    await expect(page.locator('.line.shown')).toHaveCount(1)
+})
+
+test('a history line that changed the map opens the map as it stood, and the table stays put', async ({
+    page
+}) => {
+    await openScenario(page, 'Late game')
+    await page.getByText('History', { exact: true }).click()
+    const before = await actionCount(page)
+
+    await page.locator('div.line').first().click()
+    await expect(page.getByTestId('gz-history-map')).toHaveCount(0)
+
+    await page.locator('button.line.mapped').filter({ hasText: 'Raised to level' }).last().click()
+    const map = page.getByTestId('gz-history-map')
+    await expect(map).toBeVisible()
+    const pieces = await page.evaluate(() => window.gzSession.historyMap?.pieces.length ?? 0)
+    expect(pieces).toBeGreaterThan(2)
+    await expect(map.locator('rect.picked')).toHaveCount(pieces)
+    expect(await page.evaluate(() => window.gzSession.isViewingHistory)).toBe(false)
+    expect(await actionCount(page)).toBe(before)
+
+    await map.getByRole('button', { name: 'Close' }).click()
+    await expect(map).toHaveCount(0)
+})
+
+test('the ? button opens the player aid over the table and Close puts it away', async ({
+    page
+}) => {
+    await openScenario(page, 'Three players')
+    const before = await actionCount(page)
+    await page.getByRole('button', { name: 'Player aid' }).click()
+    const aid = page.getByTestId('gz-aid')
+    await expect(aid).toBeVisible()
+    await expect(aid.locator('[aria-current="step"]')).toContainText('Religion and Culture')
+    await expect(aid.getByText('Raise monuments')).toBeVisible()
+    await expect(aid.getByRole('img', { name: /21 at level 5/ })).toBeVisible()
+    await aid.getByRole('button', { name: 'Close' }).click()
+    await expect(aid).toHaveCount(0)
+    expect(await actionCount(page)).toBe(before)
+})
+
+test('the end of the game names the winner and how far past the requirement each came', async ({
+    page
+}) => {
+    await openScenario(page, 'Game end')
+    await expect(page.locator('.winner')).toHaveText(/\S+\s+wins/)
+    await expect(page.locator('.winner img')).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Extra' })).toBeVisible()
+    await expect(pressTargets(page)).toHaveCount(0)
+})
+
+test('the Rain Ceremony lays water over two squares, one press each', async ({ page }) => {
+    await openScenario(page, 'Two players')
+    await page.getByRole('button', { name: 'Take a card' }).click()
+    await page
+        .getByTestId('gz-cards')
+        .locator('li', { hasText: 'Rain Ceremony' })
+        .getByRole('button', { name: /Take and use/ })
+        .click()
+    const before = await actionCount(page)
+    await pressTargets(page).nth(20).dispatchEvent('keydown', { key: 'Enter' })
+    const ends = await page.evaluate(() => [...window.gzSession.rainEnds])
+    expect(ends.length).toBeGreaterThan(0)
+    await expect(pressTargets(page)).toHaveCount(ends.length)
+    expect(await actionCount(page)).toBe(before)
+    await pressSquare(page, ends[0])
+    expect(await actionCount(page)).toBe(before + 1)
+    expect(await page.evaluate(() => window.gzSession.gameState.waterTiles.length)).toBe(1)
+})
+
+test('a price is raised from the panel and cannot be chosen lower', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    await page.getByRole('button', { name: 'Set prices', exact: true }).click()
+    const prices = page.getByTestId('gz-prices')
+    const set = prices.getByRole('button', { name: 'Confirm prices' })
+    await expect(set).toBeDisabled()
+    await prices.getByRole('button', { name: '3', exact: true }).click()
+    await set.click()
+    await settle(page)
+    await expect(prices).toHaveCount(0)
+    expect(
+        await page.evaluate(() => window.gzSession.gameState.technologies.map((card) => card.price))
+    ).toContain(3)
+})
+
+test('a player who is not to play sees whose turn it is and nothing to press', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByText('Non-active view', { exact: true }).click()
+    await expect(page.getByText(/is taking a turn$/)).toBeVisible()
+    await expect(pressTargets(page)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'End turn' })).toHaveCount(0)
+})
+
+test('the cards list each craftsman with who sells its good, and a seller’s card opens in full', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const crafts = page.getByTestId('gz-cards').locator('li.craft')
+    await expect(crafts).toHaveCount(7)
+    const potter = crafts.filter({ hasText: 'Potter' }).first()
+    await expect(potter).not.toBeInViewport()
+    await page.getByTestId('gz-cards').getByRole('button', { name: 'Technologies' }).click()
+    await expect(potter).toBeInViewport()
+    await expect(potter.getByText('Pottery')).toBeVisible()
+    const sellers = await page.evaluate(
+        () =>
+            window.gzSession.gameState.technologies.filter((card) =>
+                card.cardId.startsWith('potter')
+            ).length
+    )
+    expect(sellers).toBeGreaterThan(0)
+    await expect(potter.locator('.seller')).toHaveCount(sellers)
+    await expect(potter.locator('.vr')).toHaveText(/^VR \+\d$/)
+    const placed = await page.evaluate(
+        () =>
+            window.gzSession.gameState.craftsmen.filter((craftsman) => craftsman.type === 'potter')
+                .length
+    )
+    expect(placed).toBeGreaterThan(0)
+    const supply = potter.getByRole('img', { name: `${3 - placed} of 3 tiles left` })
+    await expect(supply.locator('img')).toHaveCount(3)
+    await expect(supply.locator('img.placed')).toHaveCount(placed)
+    await potter.locator('.seller').first().click()
+    const card = page.getByTestId('gz-card')
+    await expect(card.getByRole('heading', { name: 'Potter technology' })).toBeVisible()
+    await expect(card.locator('.piece')).toHaveCount(3)
+    await expect(card.locator('.piece.placed')).toHaveCount(placed)
+})
+
+test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' })
+
+    test('a monument is lowered onto its square and comes to rest; Undo fades it out', async ({
+        page
+    }) => {
+        await openScenario(page, 'First monuments')
+        await page.evaluate(() => {
+            const writes: string[] = []
+            window.gzPoses = writes
+            new MutationObserver((records) => {
+                for (const record of records) {
+                    if (!(record.target instanceof Element) || !record.attributeName) continue
+                    const value = record.target.getAttribute(record.attributeName)
+                    writes.push(`${record.attributeName}=${value}`)
+                }
+            }).observe(document.querySelector('[data-testid=gz-board]') ?? document.body, {
+                attributes: true,
+                subtree: true,
+                attributeFilter: ['transform', 'style']
+            })
+        })
+        const writes = () => page.evaluate(() => window.gzPoses ?? [])
+        const moving = page.locator('[data-testid=gz-board] g[transform*="scale"]')
+        const faded = page.locator('[data-testid=gz-board] g[style*="opacity"]')
+
+        await pressTargets(page).first().dispatchEvent('keydown', { key: 'Enter' })
+        await settle(page)
+        expect(await writes()).toContain('transform=translate(0 -38) scale(1.16)')
+        await expect(page.locator('[data-testid^="gz-monument-"]')).toHaveCount(1)
+        await expect(moving).toHaveCount(0)
+        await expect(faded).toHaveCount(0)
+
+        await undoButton(page).click()
+        await settle(page)
+        expect(await writes()).toContain('style=opacity: 0;')
+        await expect(page.locator('[data-testid^="gz-monument-"]')).toHaveCount(0)
+        await expect(moving).toHaveCount(0)
+    })
+})
+
+test('a card in an empire’s panel opens in full, with who holds it and what it does', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    await page.getByRole('button', { name: /^Potter technology of / }).click()
+    const card = page.getByTestId('gz-card')
+    await expect(card).toBeVisible()
+    await expect(card.getByRole('heading', { name: 'Potter technology' })).toBeVisible()
+    await expect(card.getByRole('term')).toHaveText([
+        'Held by',
+        'Price',
+        'VR',
+        'Needs',
+        'Tile',
+        'Scores'
+    ])
+    await expect(card.getByText('Clay within 3 steps')).toBeVisible()
+    await card.getByRole('button', { name: 'Close' }).click()
+    await expect(card).toBeHidden()
+    expect(await page.evaluate(() => window.gzSession.shownCard)).toBeUndefined()
+})

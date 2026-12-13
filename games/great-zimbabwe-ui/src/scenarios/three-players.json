@@ -1,0 +1,3511 @@
+{
+    "game": {
+        "id": "scenario-three-players",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "great-zimbabwe",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "nyatsimba",
+                "name": "Nyatsimba",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "sundiata",
+                "name": "Sundiata",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "amina",
+                "name": "Amina",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-13T21:43:45.624Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "wy8iMaw9bJ5AFvKeKq3m1",
+        "gameId": "scenario-three-players",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 347
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["amina"],
+        "winningPlayerIds": [],
+        "actionCount": 44,
+        "actionChecksum": -1955755721,
+        "players": [
+            {
+                "playerId": "nyatsimba",
+                "color": "yellow",
+                "cattle": 3
+            },
+            {
+                "playerId": "amina",
+                "color": "red",
+                "cattle": 2
+            },
+            {
+                "playerId": "sundiata",
+                "color": "black",
+                "cattle": 6
+            }
+        ],
+        "machineState": "ReligionAndCulture",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "sundiata",
+                    "start": 40,
+                    "end": 42
+                },
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 41,
+                    "end": 43
+                },
+                {
+                    "type": "turn",
+                    "playerId": "nyatsimba",
+                    "start": 42,
+                    "end": 44
+                },
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 44
+                }
+            ],
+            "turnOrder": ["amina", "nyatsimba", "sundiata"],
+            "turnCounts": {
+                "nyatsimba": 9,
+                "sundiata": 9,
+                "amina": 8
+            },
+            "seriesKeeps": "latest"
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 3,
+                    "number": 1,
+                    "end": 14
+                },
+                {
+                    "type": "round",
+                    "start": 14,
+                    "number": 2,
+                    "end": 25
+                },
+                {
+                    "type": "round",
+                    "start": 25,
+                    "number": 3,
+                    "end": 40
+                },
+                {
+                    "type": "round",
+                    "start": 40,
+                    "number": 4
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 3,
+                    "name": "generosity",
+                    "end": 6
+                },
+                {
+                    "type": "phase",
+                    "start": 5,
+                    "name": "culture",
+                    "end": 14
+                },
+                {
+                    "type": "phase",
+                    "start": 14,
+                    "name": "generosity",
+                    "end": 17
+                },
+                {
+                    "type": "phase",
+                    "start": 16,
+                    "name": "culture",
+                    "end": 25
+                },
+                {
+                    "type": "phase",
+                    "start": 25,
+                    "name": "generosity",
+                    "end": 32
+                },
+                {
+                    "type": "phase",
+                    "start": 31,
+                    "name": "culture",
+                    "end": 40
+                },
+                {
+                    "type": "phase",
+                    "start": 40,
+                    "name": "generosity",
+                    "end": 45
+                },
+                {
+                    "type": "phase",
+                    "start": 44,
+                    "name": "culture"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": "start",
+                "rotation": 1,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": "t4",
+                "rotation": 3,
+                "column": 2,
+                "row": 0
+            },
+            {
+                "tileId": "t10",
+                "rotation": 3,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": "t2",
+                "rotation": 3,
+                "column": 0,
+                "row": 2
+            },
+            {
+                "tileId": "t5",
+                "rotation": 1,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": "t6",
+                "rotation": 3,
+                "column": 2,
+                "row": 2
+            }
+        ],
+        "monuments": [
+            {
+                "cell": "11,11",
+                "playerId": "nyatsimba",
+                "level": 2
+            },
+            {
+                "cell": "8,11",
+                "playerId": "amina",
+                "level": 2
+            },
+            {
+                "cell": "6,6",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "2,15",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "3,17",
+                "playerId": "amina",
+                "level": 2
+            },
+            {
+                "cell": "17,3",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "5,15",
+                "playerId": "sundiata",
+                "level": 1
+            }
+        ],
+        "craftsmen": [
+            {
+                "id": "ivoryCarver:1",
+                "type": "ivoryCarver",
+                "playerId": "nyatsimba",
+                "cell": "13,14",
+                "turned": false
+            },
+            {
+                "id": "woodCarver:1",
+                "type": "woodCarver",
+                "playerId": "nyatsimba",
+                "cell": "16,3",
+                "turned": false
+            },
+            {
+                "id": "throneMaker:1",
+                "type": "throneMaker",
+                "playerId": "nyatsimba",
+                "cell": "6,17",
+                "turned": true
+            }
+        ],
+        "waterTiles": [],
+        "resourceTiles": [],
+        "used": {},
+        "technologies": [
+            {
+                "cardId": "ivoryCarver:1",
+                "playerId": "nyatsimba",
+                "price": 1,
+                "cattle": 0
+            },
+            {
+                "cardId": "woodCarver:1",
+                "playerId": "nyatsimba",
+                "price": 1,
+                "cattle": 0
+            },
+            {
+                "cardId": "throneMaker:1",
+                "playerId": "nyatsimba",
+                "price": 1,
+                "cattle": 0
+            }
+        ],
+        "specialists": [],
+        "godsInPlay": ["anansi", "atete", "dziva", "elegua", "engai", "eshu", "qamata", "tsuiGoab"],
+        "gods": [
+            {
+                "id": "anansi",
+                "playerId": "sundiata",
+                "cattle": 0
+            },
+            {
+                "id": "dziva",
+                "playerId": "amina",
+                "cattle": 0
+            }
+        ],
+        "requirementMarkers": ["sundiata", "amina", "nyatsimba"],
+        "turn": {
+            "cardChosen": false,
+            "specialistsUsed": [],
+            "monumentsBuilt": [],
+            "craftsmenPlaced": [],
+            "monumentsRaised": [],
+            "started": false
+        }
+    },
+    "actions": [
+        {
+            "id": "bot-0",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PlaceFirstMonument",
+            "cell": "11,11",
+            "createdAt": "2026-12-13T21:43:45.624Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-1",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "PlaceFirstMonument",
+            "cell": "8,11",
+            "createdAt": "2026-12-13T21:43:45.624Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1222549003
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-2",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "PlaceFirstMonument",
+            "cell": "6,6",
+            "createdAt": "2026-12-13T21:43:45.625Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 192620780
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "FirstMonuments"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["nyatsimba", "amina", "sundiata"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity"
+                }
+            ]
+        },
+        {
+            "id": "bot-3",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "PassBid",
+            "createdAt": "2026-12-13T21:43:45.625Z",
+            "metadata": {
+                "place": 3
+            },
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1480576150
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/2",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 2,
+                        "end": 3
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/3/playerId",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/passed/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-4",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "PassBid",
+            "createdAt": "2026-12-13T21:43:45.625Z",
+            "metadata": {
+                "place": 2,
+                "payouts": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 0
+                    }
+                ],
+                "playOrder": ["nyatsimba", "amina", "sundiata"]
+            },
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 371014351
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Generosity"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/1",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 1,
+                        "end": 2
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["sundiata", "amina", "nyatsimba"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn"
+                },
+                {
+                    "op": "add",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 0
+                            }
+                        ],
+                        "nextPlaqueId": "sundiata",
+                        "highestGift": 0,
+                        "passed": ["sundiata"],
+                        "givers": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-5",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PlaceCraftsman",
+            "craftsmanType": "ivoryCarver",
+            "cell": "13,14",
+            "turned": false,
+            "price": 1,
+            "createdAt": "2026-12-13T21:43:45.627Z",
+            "metadata": {
+                "craftsmanId": "ivoryCarver:1",
+                "cost": 2,
+                "toBuilder": 0,
+                "powers": [],
+                "cardId": "ivoryCarver:1",
+                "requirement": {
+                    "from": 20,
+                    "to": 22
+                }
+            },
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1246605951
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/craftsmen/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/technologies/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/craftsmenPlaced/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-6",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.628Z",
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 492466747
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 0,
+                        "end": 1
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/craftsmenPlaced/0",
+                    "value": "ivoryCarver:1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": true
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/mainAction",
+                    "value": "craftsmen"
+                }
+            ]
+        },
+        {
+            "id": "bot-7",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "RaiseMonument",
+            "cell": "8,11",
+            "goods": [
+                {
+                    "craftsmanId": "ivoryCarver:1",
+                    "resourceCell": "15,9"
+                }
+            ],
+            "createdAt": "2026-12-13T21:43:45.628Z",
+            "metadata": {
+                "level": 2,
+                "victoryPoints": 2,
+                "cost": 2,
+                "hubFees": 1,
+                "powers": [],
+                "deliveries": [
+                    {
+                        "type": "ivoryCarver",
+                        "payments": [
+                            {
+                                "cardId": "ivoryCarver:1",
+                                "playerId": "nyatsimba",
+                                "amount": 1,
+                                "toOvia": 0
+                            }
+                        ],
+                        "hubs": ["11,11"],
+                        "inputHubs": []
+                    }
+                ]
+            },
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2079095192
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/monuments/1/level",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/used/15,9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsRaised/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-8",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.629Z",
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 445261802
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/1",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 3,
+                        "end": 5
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/monumentsRaised/0",
+                    "value": "8,11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": true
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/mainAction",
+                    "value": "raise"
+                }
+            ]
+        },
+        {
+            "id": "bot-9",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "ChooseGod",
+            "godId": "anansi",
+            "createdAt": "2026-12-13T21:43:45.629Z",
+            "metadata": {
+                "requirement": {
+                    "from": 20,
+                    "to": 25
+                }
+            },
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 950208763
+                },
+                {
+                    "op": "remove",
+                    "path": "/gods/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/requirementMarkers",
+                    "value": ["sundiata", "amina", "nyatsimba"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/cardChosen",
+                    "value": false
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "bot-10",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "BuildMonument",
+            "cell": "2,15",
+            "createdAt": "2026-12-13T21:43:45.630Z",
+            "metadata": {
+                "powers": []
+            },
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 609439401
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsBuilt/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-11",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.630Z",
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 32
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1684038161
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "ReligionAndCulture"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 3,
+                        "end": 4
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/turn",
+                    "value": {
+                        "cardChosen": true,
+                        "specialistsUsed": [],
+                        "monumentsBuilt": ["2,15"],
+                        "craftsmenPlaced": [],
+                        "monumentsRaised": [],
+                        "started": true,
+                        "mainAction": "monument"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "gFj8xNnwdo067rv1xEg2r",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CollectRevenues",
+            "createdAt": "2026-12-13T21:43:45.630Z",
+            "metadata": {
+                "revenues": [
+                    {
+                        "playerId": "nyatsimba",
+                        "fromCards": 1,
+                        "income": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "fromCards": 0,
+                        "income": 2
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "fromCards": 0,
+                        "income": 1
+                    }
+                ]
+            },
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 67
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1329412609
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Revenues"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "24pqazHkA9YzWGvsj90uP",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CompareMythologies",
+            "createdAt": "2026-12-13T21:43:45.630Z",
+            "metadata": {
+                "standings": [
+                    {
+                        "playerId": "nyatsimba",
+                        "victoryPoints": 2,
+                        "requirement": 22,
+                        "margin": -20
+                    },
+                    {
+                        "playerId": "amina",
+                        "victoryPoints": 3,
+                        "requirement": 20,
+                        "margin": -17
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "victoryPoints": 2,
+                        "requirement": 25,
+                        "margin": -23
+                    }
+                ]
+            },
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1740504712
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Mythologies"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["nyatsimba", "amina", "sundiata"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/2"
+                },
+                {
+                    "op": "add",
+                    "path": "/used/15,9",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity"
+                }
+            ]
+        },
+        {
+            "id": "bot-14",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "PassBid",
+            "createdAt": "2026-12-13T21:43:45.630Z",
+            "metadata": {
+                "place": 3
+            },
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1373659423
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/2",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 8,
+                        "end": 12
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/3/playerId",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 3
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/passed/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-15",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PassBid",
+            "createdAt": "2026-12-13T21:43:45.631Z",
+            "metadata": {
+                "place": 2,
+                "payouts": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 0
+                    }
+                ],
+                "playOrder": ["amina", "nyatsimba", "sundiata"]
+            },
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1688191883
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Generosity"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 5,
+                        "end": 7
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["sundiata", "nyatsimba", "amina"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn"
+                },
+                {
+                    "op": "add",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 0
+                            }
+                        ],
+                        "nextPlaqueId": "sundiata",
+                        "highestGift": 0,
+                        "passed": ["sundiata"],
+                        "givers": []
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-16",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "ChooseGod",
+            "godId": "dziva",
+            "createdAt": "2026-12-13T21:43:45.631Z",
+            "metadata": {
+                "requirement": {
+                    "from": 20,
+                    "to": 22
+                }
+            },
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -829430221
+                },
+                {
+                    "op": "remove",
+                    "path": "/gods/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/requirementMarkers",
+                    "value": ["amina", "nyatsimba", "sundiata"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/cardChosen",
+                    "value": false
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "bot-17",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "BuildMonument",
+            "cell": "3,17",
+            "createdAt": "2026-12-13T21:43:45.632Z",
+            "metadata": {
+                "powers": []
+            },
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 353013540
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/4"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsBuilt/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-18",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.632Z",
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -185413045
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 6,
+                        "end": 9
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn",
+                    "value": {
+                        "cardChosen": true,
+                        "specialistsUsed": [],
+                        "monumentsBuilt": ["3,17"],
+                        "craftsmenPlaced": [],
+                        "monumentsRaised": [],
+                        "started": true,
+                        "mainAction": "monument"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-19",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "RaiseMonument",
+            "cell": "11,11",
+            "goods": [
+                {
+                    "craftsmanId": "ivoryCarver:1",
+                    "resourceCell": "15,9"
+                }
+            ],
+            "createdAt": "2026-12-13T21:43:45.632Z",
+            "metadata": {
+                "level": 2,
+                "victoryPoints": 2,
+                "cost": 1,
+                "hubFees": 0,
+                "powers": [],
+                "deliveries": [
+                    {
+                        "type": "ivoryCarver",
+                        "payments": [
+                            {
+                                "cardId": "ivoryCarver:1",
+                                "playerId": "nyatsimba",
+                                "amount": 1,
+                                "toOvia": 0
+                            }
+                        ],
+                        "hubs": [],
+                        "inputHubs": []
+                    }
+                ]
+            },
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1903021673
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/monuments/0/level",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/used/15,9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsRaised/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-20",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.633Z",
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 339948488
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/1",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 14,
+                        "end": 16
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/monumentsRaised/0",
+                    "value": "11,11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": true
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/mainAction",
+                    "value": "raise"
+                }
+            ]
+        },
+        {
+            "id": "bot-21",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "BuildMonument",
+            "cell": "17,3",
+            "createdAt": "2026-12-13T21:43:45.634Z",
+            "metadata": {
+                "powers": []
+            },
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 351888872
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsBuilt/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-22",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.634Z",
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 102
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 903627646
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "ReligionAndCulture"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 14,
+                        "end": 15
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/turn",
+                    "value": {
+                        "cardChosen": false,
+                        "specialistsUsed": [],
+                        "monumentsBuilt": ["17,3"],
+                        "craftsmenPlaced": [],
+                        "monumentsRaised": [],
+                        "started": true,
+                        "mainAction": "monument"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "wUvCkxANmcdF8P1VyR82U",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CollectRevenues",
+            "createdAt": "2026-12-13T21:43:45.634Z",
+            "metadata": {
+                "revenues": [
+                    {
+                        "playerId": "nyatsimba",
+                        "fromCards": 1,
+                        "income": 2
+                    },
+                    {
+                        "playerId": "amina",
+                        "fromCards": 0,
+                        "income": 2
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "fromCards": 0,
+                        "income": 1
+                    }
+                ]
+            },
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 137
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 225628404
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Revenues"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "3YGK6bacMbT3rIZtSFx8t",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CompareMythologies",
+            "createdAt": "2026-12-13T21:43:45.634Z",
+            "metadata": {
+                "standings": [
+                    {
+                        "playerId": "nyatsimba",
+                        "victoryPoints": 4,
+                        "requirement": 22,
+                        "margin": -18
+                    },
+                    {
+                        "playerId": "amina",
+                        "victoryPoints": 4,
+                        "requirement": 22,
+                        "margin": -18
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "victoryPoints": 3,
+                        "requirement": 25,
+                        "margin": -22
+                    }
+                ]
+            },
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1085497981
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Mythologies"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["amina", "nyatsimba", "sundiata"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/4"
+                },
+                {
+                    "op": "add",
+                    "path": "/used/15,9",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity"
+                }
+            ]
+        },
+        {
+            "id": "bot-25",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "Bid",
+            "amount": 1,
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 0
+                    }
+                ]
+            },
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -255579939
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/2",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 20,
+                        "end": 23
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/3/playerId",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/plaques/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/nextPlaqueId",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/highestGift",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/givers/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-26",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "Bid",
+            "amount": 2,
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 1
+                    }
+                ]
+            },
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -608178276
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/1",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 18,
+                        "end": 21
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 1
+                            },
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 0
+                            }
+                        ],
+                        "nextPlaqueId": "nyatsimba",
+                        "highestGift": 1,
+                        "passed": [],
+                        "givers": ["sundiata"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-27",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "Bid",
+            "amount": 3,
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 1
+                    }
+                ]
+            },
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1706012407
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 16,
+                        "end": 19
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/plaques/0/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/plaques/1/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/plaques/2/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/highestGift",
+                    "value": 2
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/givers/2"
+                }
+            ]
+        },
+        {
+            "id": "bot-28",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "Bid",
+            "amount": 4,
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 2
+                    },
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 1
+                    }
+                ]
+            },
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 172
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 891701003
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 25,
+                        "end": 26
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 2
+                            },
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 2
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 2
+                            }
+                        ],
+                        "nextPlaqueId": "sundiata",
+                        "highestGift": 3,
+                        "passed": [],
+                        "givers": ["sundiata", "nyatsimba", "amina"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "nCmLcy625Dfj9tOtySDEV",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "PassBid",
+            "playerId": "nyatsimba",
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "place": 3,
+                "forced": true
+            },
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 207
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -204541032
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 25,
+                        "end": 27
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 5
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/passed/0"
+                }
+            ]
+        },
+        {
+            "id": "jeAeWL075yK20o0UEZkDP",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "PassBid",
+            "playerId": "amina",
+            "createdAt": "2026-12-13T21:43:45.635Z",
+            "metadata": {
+                "place": 2,
+                "forced": true,
+                "payouts": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 3
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 3
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 4
+                    }
+                ],
+                "playOrder": ["sundiata", "amina", "nyatsimba"]
+            },
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2142779718
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Generosity"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 26,
+                        "end": 28
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["sundiata", "nyatsimba", "amina"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 5
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn"
+                },
+                {
+                    "op": "add",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 4
+                            },
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 3
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 3
+                            }
+                        ],
+                        "nextPlaqueId": "nyatsimba",
+                        "highestGift": 4,
+                        "passed": ["nyatsimba"],
+                        "givers": ["sundiata", "nyatsimba", "amina"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "bot-31",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "BuildMonument",
+            "cell": "5,15",
+            "createdAt": "2026-12-13T21:43:45.636Z",
+            "metadata": {
+                "powers": []
+            },
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1515403684
+                },
+                {
+                    "op": "remove",
+                    "path": "/monuments/6"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsBuilt/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-32",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.637Z",
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1002213801
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 27,
+                        "end": 29
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/monumentsBuilt/0",
+                    "value": "5,15"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": true
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/mainAction",
+                    "value": "monument"
+                }
+            ]
+        },
+        {
+            "id": "bot-33",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "RaiseMonument",
+            "cell": "3,17",
+            "goods": [
+                {
+                    "craftsmanId": "ivoryCarver:1",
+                    "resourceCell": "15,9"
+                }
+            ],
+            "createdAt": "2026-12-13T21:43:45.638Z",
+            "metadata": {
+                "level": 2,
+                "victoryPoints": 2,
+                "cost": 4,
+                "hubFees": 3,
+                "powers": [],
+                "deliveries": [
+                    {
+                        "type": "ivoryCarver",
+                        "payments": [
+                            {
+                                "cardId": "ivoryCarver:1",
+                                "playerId": "nyatsimba",
+                                "amount": 1,
+                                "toOvia": 0
+                            }
+                        ],
+                        "hubs": ["5,15", "8,11", "11,11"],
+                        "inputHubs": []
+                    }
+                ]
+            },
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -675541677
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/monuments/4/level",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/used/15,9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/monumentsRaised/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-34",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.638Z",
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 607336857
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/1",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 29,
+                        "end": 31
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/monumentsRaised/0",
+                    "value": "3,17"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": true
+                },
+                {
+                    "op": "add",
+                    "path": "/turn/mainAction",
+                    "value": "raise"
+                }
+            ]
+        },
+        {
+            "id": "bot-35",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PlaceCraftsman",
+            "craftsmanType": "woodCarver",
+            "cell": "16,3",
+            "turned": false,
+            "price": 1,
+            "createdAt": "2026-12-13T21:43:45.643Z",
+            "metadata": {
+                "craftsmanId": "woodCarver:1",
+                "cost": 2,
+                "toBuilder": 0,
+                "powers": [],
+                "cardId": "woodCarver:1",
+                "requirement": {
+                    "from": 22,
+                    "to": 25
+                }
+            },
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -133065411
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 6
+                },
+                {
+                    "op": "remove",
+                    "path": "/craftsmen/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/technologies/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/requirementMarkers",
+                    "value": ["nyatsimba", "sundiata", "amina"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/craftsmenPlaced/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turn/started",
+                    "value": false
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/mainAction"
+                }
+            ]
+        },
+        {
+            "id": "bot-36",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "PlaceCraftsman",
+            "craftsmanType": "throneMaker",
+            "cell": "6,17",
+            "turned": true,
+            "price": 1,
+            "createdAt": "2026-12-13T21:43:45.651Z",
+            "metadata": {
+                "craftsmanId": "throneMaker:1",
+                "cost": 4,
+                "toBuilder": 0,
+                "powers": [],
+                "cardId": "throneMaker:1",
+                "requirement": {
+                    "from": 25,
+                    "to": 28
+                }
+            },
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1826611341
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 4
+                },
+                {
+                    "op": "remove",
+                    "path": "/craftsmen/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/technologies/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn/craftsmenPlaced/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-37",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.652Z",
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 242
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1704202741
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "ReligionAndCulture"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 28,
+                        "end": 30
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/turn",
+                    "value": {
+                        "cardChosen": false,
+                        "specialistsUsed": [],
+                        "monumentsBuilt": [],
+                        "craftsmenPlaced": ["woodCarver:1", "throneMaker:1"],
+                        "monumentsRaised": [],
+                        "started": true,
+                        "mainAction": "craftsmen"
+                    }
+                }
+            ]
+        },
+        {
+            "id": "eOdOTs8Lo3yX3AsWPEao3",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CollectRevenues",
+            "createdAt": "2026-12-13T21:43:45.652Z",
+            "metadata": {
+                "revenues": [
+                    {
+                        "playerId": "nyatsimba",
+                        "fromCards": 1,
+                        "income": 2
+                    },
+                    {
+                        "playerId": "amina",
+                        "fromCards": 0,
+                        "income": 2
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "fromCards": 0,
+                        "income": 1
+                    }
+                ]
+            },
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 277
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1924154533
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Revenues"
+                },
+                {
+                    "op": "replace",
+                    "path": "/technologies/0/cattle",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "Bvplzk998Mm3tyXFnRqKu",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "CompareMythologies",
+            "createdAt": "2026-12-13T21:43:45.652Z",
+            "metadata": {
+                "standings": [
+                    {
+                        "playerId": "nyatsimba",
+                        "victoryPoints": 7,
+                        "requirement": 28,
+                        "margin": -21
+                    },
+                    {
+                        "playerId": "amina",
+                        "victoryPoints": 6,
+                        "requirement": 22,
+                        "margin": -16
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "victoryPoints": 4,
+                        "requirement": 25,
+                        "margin": -21
+                    }
+                ]
+            },
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -793843290
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Mythologies"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["sundiata", "amina", "nyatsimba"]
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/rounds/series/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/5/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/6"
+                },
+                {
+                    "op": "add",
+                    "path": "/used/15,9",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity"
+                }
+            ]
+        },
+        {
+            "id": "bot-40",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "Bid",
+            "amount": 1,
+            "createdAt": "2026-12-13T21:43:45.652Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 0
+                    }
+                ]
+            },
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -454441595
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/2",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 34,
+                        "end": 38
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/series/3/playerId",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/plaques/0/cattle",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/nextPlaqueId",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity/highestGift",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/givers/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-41",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "PassBid",
+            "createdAt": "2026-12-13T21:43:45.653Z",
+            "metadata": {
+                "place": 3
+            },
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 7187623
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "sundiata",
+                        "start": 31,
+                        "end": 33
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 8
+                },
+                {
+                    "op": "remove",
+                    "path": "/generosity/passed/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-42",
+            "gameId": "scenario-three-players",
+            "source": "user",
+            "playerId": "amina",
+            "type": "Bid",
+            "amount": 2,
+            "createdAt": "2026-12-13T21:43:45.653Z",
+            "metadata": {
+                "fromStock": 0,
+                "received": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 0
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 1
+                    }
+                ]
+            },
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 312
+                },
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "amina"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -565199593
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "amina",
+                        "start": 32,
+                        "end": 35
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/amina",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 1
+                            },
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 0
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 0
+                            }
+                        ],
+                        "nextPlaqueId": "sundiata",
+                        "highestGift": 1,
+                        "passed": ["sundiata"],
+                        "givers": ["nyatsimba"]
+                    }
+                }
+            ]
+        },
+        {
+            "id": "6byoVL1LT3uE4TPi6iUzp",
+            "gameId": "scenario-three-players",
+            "source": "system",
+            "type": "PassBid",
+            "playerId": "nyatsimba",
+            "createdAt": "2026-12-13T21:43:45.653Z",
+            "metadata": {
+                "place": 2,
+                "forced": true,
+                "payouts": [
+                    {
+                        "playerId": "nyatsimba",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "amina",
+                        "cattle": 1
+                    },
+                    {
+                        "playerId": "sundiata",
+                        "cattle": 1
+                    }
+                ],
+                "playOrder": ["amina", "nyatsimba", "sundiata"]
+            },
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -422346808
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/cattle",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/cattle",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/2/cattle",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Generosity"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "nyatsimba",
+                        "start": 40,
+                        "end": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnOrder",
+                    "value": ["nyatsimba", "sundiata", "amina"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 8
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/6/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/phases/series/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turn"
+                },
+                {
+                    "op": "add",
+                    "path": "/generosity",
+                    "value": {
+                        "plaques": [
+                            {
+                                "id": "nyatsimba",
+                                "playerId": "nyatsimba",
+                                "cattle": 1
+                            },
+                            {
+                                "id": "sundiata",
+                                "playerId": "sundiata",
+                                "cattle": 1
+                            },
+                            {
+                                "id": "amina",
+                                "playerId": "amina",
+                                "cattle": 1
+                            }
+                        ],
+                        "nextPlaqueId": "nyatsimba",
+                        "highestGift": 2,
+                        "passed": ["sundiata"],
+                        "givers": ["nyatsimba", "amina"]
+                    }
+                }
+            ]
+        }
+    ]
+}

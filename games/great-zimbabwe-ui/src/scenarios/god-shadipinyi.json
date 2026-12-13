@@ -1,0 +1,271 @@
+{
+    "game": {
+        "id": "scenario-god-shadipinyi",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "great-zimbabwe",
+        "deleted": false,
+        "name": "God shadipinyi",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "nyatsimba",
+                "name": "Nyatsimba",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "sundiata",
+                "name": "Sundiata",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "amina",
+                "name": "Amina",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "shaka",
+                "name": "Shaka",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "makeda",
+                "name": "Makeda",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": ["amina"],
+        "createdAt": "2026-12-13T21:43:45.852Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "Qg6Yl7AR5rmSQi22w7byv",
+        "gameId": "scenario-god-shadipinyi",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 37
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["amina"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "nyatsimba",
+                "color": "yellow",
+                "cattle": 8
+            },
+            {
+                "playerId": "shaka",
+                "color": "green",
+                "cattle": 8
+            },
+            {
+                "playerId": "sundiata",
+                "color": "black",
+                "cattle": 8
+            },
+            {
+                "playerId": "makeda",
+                "color": "white",
+                "cattle": 8
+            },
+            {
+                "playerId": "amina",
+                "color": "red",
+                "cattle": 8
+            }
+        ],
+        "machineState": "Generosity",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["amina", "makeda", "sundiata", "shaka", "nyatsimba"],
+            "turnCounts": {
+                "nyatsimba": 1,
+                "sundiata": 1,
+                "amina": 1,
+                "shaka": 1,
+                "makeda": 1
+            },
+            "seriesKeeps": "latest"
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 0,
+                    "number": 1
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 0,
+                    "name": "generosity"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": "start",
+                "rotation": 3,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": "t7",
+                "rotation": 3,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": "t9",
+                "rotation": 1,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": "t5",
+                "rotation": 3,
+                "column": 2,
+                "row": 0
+            },
+            {
+                "tileId": "t1",
+                "rotation": 0,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": "t6",
+                "rotation": 2,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": "t8",
+                "rotation": 2,
+                "column": 0,
+                "row": 2
+            },
+            {
+                "tileId": "t3",
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": "t4",
+                "rotation": 1,
+                "column": 2,
+                "row": 2
+            }
+        ],
+        "monuments": [
+            {
+                "cell": "9,15",
+                "playerId": "nyatsimba",
+                "level": 1
+            },
+            {
+                "cell": "5,9",
+                "playerId": "shaka",
+                "level": 1
+            },
+            {
+                "cell": "2,9",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "16,1",
+                "playerId": "makeda",
+                "level": 1
+            },
+            {
+                "cell": "14,11",
+                "playerId": "amina",
+                "level": 1
+            }
+        ],
+        "craftsmen": [],
+        "waterTiles": [],
+        "resourceTiles": [],
+        "used": {},
+        "technologies": [],
+        "specialists": [],
+        "godsInPlay": ["shadipinyi", "anansi", "atete", "dziva", "elegua", "engai", "eshu", "gu"],
+        "gods": [
+            {
+                "id": "shadipinyi",
+                "playerId": "amina",
+                "cattle": 0
+            }
+        ],
+        "requirementMarkers": ["amina", "makeda", "sundiata", "shaka", "nyatsimba"],
+        "generosity": {
+            "plaques": [
+                {
+                    "id": "shadipinyi",
+                    "cattle": 0
+                },
+                {
+                    "id": "amina",
+                    "playerId": "amina",
+                    "cattle": 0
+                },
+                {
+                    "id": "makeda",
+                    "playerId": "makeda",
+                    "cattle": 0
+                },
+                {
+                    "id": "sundiata",
+                    "playerId": "sundiata",
+                    "cattle": 0
+                },
+                {
+                    "id": "shaka",
+                    "playerId": "shaka",
+                    "cattle": 0
+                },
+                {
+                    "id": "nyatsimba",
+                    "playerId": "nyatsimba",
+                    "cattle": 0
+                }
+            ],
+            "nextPlaqueId": "shadipinyi",
+            "highestGift": 0,
+            "passed": [],
+            "givers": []
+        }
+    },
+    "actions": []
+}

@@ -1,0 +1,369 @@
+{
+    "game": {
+        "id": "scenario-god-xango",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "great-zimbabwe",
+        "deleted": false,
+        "name": "God xango",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "nyatsimba",
+                "name": "Nyatsimba",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "sundiata",
+                "name": "Sundiata",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "amina",
+                "name": "Amina",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "shaka",
+                "name": "Shaka",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": ["shaka"],
+        "createdAt": "2026-12-13T21:43:45.859Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "2cWKOKx4jEFwL29fg6mK7",
+        "gameId": "scenario-god-xango",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 34
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["amina"],
+        "winningPlayerIds": [],
+        "actionCount": 3,
+        "actionChecksum": 71941552,
+        "players": [
+            {
+                "playerId": "sundiata",
+                "color": "black",
+                "cattle": 12
+            },
+            {
+                "playerId": "nyatsimba",
+                "color": "yellow",
+                "cattle": 12
+            },
+            {
+                "playerId": "shaka",
+                "color": "green",
+                "cattle": 12
+            },
+            {
+                "playerId": "amina",
+                "color": "red",
+                "cattle": 12
+            }
+        ],
+        "machineState": "ReligionAndCulture",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "shaka",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "sundiata",
+                    "start": 0,
+                    "end": 2
+                },
+                {
+                    "type": "turn",
+                    "playerId": "nyatsimba",
+                    "start": 1,
+                    "end": 3
+                },
+                {
+                    "type": "turn",
+                    "playerId": "amina",
+                    "start": 2
+                }
+            ],
+            "turnOrder": ["shaka", "sundiata", "nyatsimba", "amina"],
+            "turnCounts": {
+                "nyatsimba": 3,
+                "sundiata": 3,
+                "amina": 2,
+                "shaka": 3
+            },
+            "seriesKeeps": "latest"
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 0,
+                    "number": 1
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 0,
+                    "name": "culture"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": "start",
+                "rotation": 3,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": "t2",
+                "rotation": 3,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": "t7",
+                "rotation": 3,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": "t10",
+                "rotation": 1,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": "t5",
+                "rotation": 3,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": "t6",
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": "t3",
+                "rotation": 2,
+                "column": 2,
+                "row": 2
+            }
+        ],
+        "monuments": [
+            {
+                "cell": "4,4",
+                "playerId": "shaka",
+                "level": 4
+            },
+            {
+                "cell": "8,4",
+                "playerId": "shaka",
+                "level": 3
+            },
+            {
+                "cell": "1,7",
+                "playerId": "amina",
+                "level": 4
+            },
+            {
+                "cell": "10,4",
+                "playerId": "amina",
+                "level": 2
+            },
+            {
+                "cell": "3,1",
+                "playerId": "amina",
+                "level": 1
+            },
+            {
+                "cell": "9,0",
+                "playerId": "amina",
+                "level": 1
+            },
+            {
+                "cell": "14,7",
+                "playerId": "sundiata",
+                "level": 1
+            },
+            {
+                "cell": "15,11",
+                "playerId": "nyatsimba",
+                "level": 1
+            }
+        ],
+        "craftsmen": [],
+        "waterTiles": [],
+        "resourceTiles": [],
+        "used": {},
+        "technologies": [],
+        "specialists": [],
+        "godsInPlay": ["xango", "anansi", "atete", "dziva", "elegua", "engai", "eshu", "gu"],
+        "gods": [
+            {
+                "id": "xango",
+                "playerId": "amina",
+                "cattle": 0
+            }
+        ],
+        "requirementMarkers": ["amina", "shaka", "nyatsimba", "sundiata"],
+        "turn": {
+            "cardChosen": false,
+            "specialistsUsed": [],
+            "monumentsBuilt": [],
+            "craftsmenPlaced": [],
+            "monumentsRaised": [],
+            "started": false
+        }
+    },
+    "actions": [
+        {
+            "id": "a0",
+            "gameId": "scenario-god-xango",
+            "source": "user",
+            "playerId": "shaka",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.863Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "shaka"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/shaka",
+                    "value": 2
+                }
+            ]
+        },
+        {
+            "id": "a1",
+            "gameId": "scenario-god-xango",
+            "source": "user",
+            "playerId": "sundiata",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.863Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "sundiata"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -110999630
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/sundiata",
+                    "value": 2
+                }
+            ]
+        },
+        {
+            "id": "a2",
+            "gameId": "scenario-god-xango",
+            "source": "user",
+            "playerId": "nyatsimba",
+            "type": "EndTurn",
+            "createdAt": "2026-12-13T21:43:45.863Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "nyatsimba"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 133782140
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/nyatsimba",
+                    "value": 2
+                }
+            ]
+        }
+    ]
+}
