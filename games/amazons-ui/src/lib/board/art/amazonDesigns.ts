@@ -38,6 +38,15 @@ function pick(body: number, trim: number): Hit {
     return body <= trim ? { distance: body, material: BODY } : { distance: trim, material: TRIM }
 }
 
+// The third material, after the body and the trim: the stone the board's arrows are cut from.
+export const ARROW_STONE = 2
+
+function pickOf(body: number, trim: number, stone: number): Hit {
+    return stone < Math.min(body, trim)
+        ? { distance: stone, material: ARROW_STONE }
+        : pick(body, trim)
+}
+
 // Staunton's foot: a turned base with a bead round its top.
 const FOOT: [number, number][] = [
     [0.27, 0.0],
@@ -201,7 +210,8 @@ function leaned(p: Vec): Vec {
 // the aim and its tip bent back towards her, as the amazons' bows are painted on the vases.
 const bowPoints: Vec[] = Array.from({ length: 21 }, (_, i) => {
     const s = (i / 20) * 2 - 1
-    const a = Math.abs(s)
+    // A straight grip for her fist, the limbs curving from either end of it.
+    const a = Math.max(0, (Math.abs(s) - 0.22) / 0.78)
     const out = 0.012 + 0.04 * Math.sin(Math.PI * a) - 0.045 * a * a
     return add(add(GRIP, LIMBS, 0.18 * s), AIM, out)
 })
@@ -228,7 +238,7 @@ function drawnBow(p: Vec): { bow: number; arrow: number } {
     let bow = Infinity
     for (let i = 0; i < bowPoints.length - 1; i++) {
         const middle = Math.abs(i / (bowPoints.length - 2) - 0.5) * 2
-        bow = Math.min(bow, capsule(p, bowPoints[i], bowPoints[i + 1], 0.011 - 0.005 * middle))
+        bow = Math.min(bow, capsule(p, bowPoints[i], bowPoints[i + 1], 0.0095 - 0.0035 * middle))
     }
     // The string drawn back to a point at the nock.
     const first = bowPoints[0]
@@ -286,6 +296,167 @@ function drape(upper: Vec, body: number): number {
     return Math.min(cloth, hem)
 }
 
+// A rounded block about `centre`, its half sizes along the bow's limbs, the aim and her side.
+const SIDE = { x: 0, y: 1, z: 0 }
+function block(p: Vec, centre: Vec, half: Vec, round: number): number {
+    const d = sub(p, centre)
+    const ox = Math.abs(dotv(d, LIMBS)) - (half.x - round)
+    const oy = Math.abs(dotv(d, AIM)) - (half.y - round)
+    const oz = Math.abs(dotv(d, SIDE)) - (half.z - round)
+    return (
+        Math.hypot(Math.max(ox, 0), Math.max(oy, 0), Math.max(oz, 0)) +
+        Math.min(Math.max(ox, oy, oz), 0) -
+        round
+    )
+}
+
+// A finger curled round an upright rod through `centre` (the bow's grip, or the string), `up`
+// along it, sweeping from angle `from` to `to` measured from the aim towards her side.
+function curled(p: Vec, centre: Vec, up: number, bend: number, from: number, to: number) {
+    const d = sub(p, centre)
+    const u = dotv(d, LIMBS) - up
+    const a = dotv(d, AIM)
+    const b = dotv(d, SIDE)
+    const angle = Math.atan2(b, a)
+    if (angle >= from && angle <= to) return Math.hypot(Math.hypot(a, b) - bend, u) - FINGER
+    let end = Infinity
+    for (const at of [from, to]) {
+        end = Math.min(
+            end,
+            Math.hypot(a - bend * Math.cos(at), b - bend * Math.sin(at), u) - FINGER
+        )
+    }
+    return end
+}
+const FINGER = 0.0052
+const at = (base: Vec, aim: number, limbs: number, side: number): Vec =>
+    add(add(add(base, AIM, aim), LIMBS, limbs), SIDE, side)
+
+// A finger or thumb bent at its joints, through `points`.
+function jointed(p: Vec, points: Vec[], r: number): number {
+    let d = Infinity
+    for (let i = 0; i < points.length - 1; i++)
+        d = Math.min(d, capsule(p, points[i], points[i + 1], r))
+    return d
+}
+
+// Her left hand round the bow's grip, the back of her hand towards her back: her fingers wrap
+// the grip from the target's side and end at its front, under the arrow, and her thumb lies up
+// across the front of the grip, its tip by the arrow.
+const BOW_LINE = add(GRIP, AIM, 0.012)
+const BOW_WRIST = at(BOW_LINE, -0.03, -0.02, -0.012)
+function bowHand(q: Vec): number {
+    let hand = block(
+        q,
+        at(BOW_LINE, -0.008, -0.021, -0.014),
+        { x: 0.021, y: 0.017, z: 0.006 },
+        0.005
+    )
+    for (const up of [-0.008, -0.0185, -0.029, -0.0395]) {
+        hand = smin(hand, curled(q, BOW_LINE, up, 0.0135, -1.9, 1.35), 0.004)
+    }
+    const thumb = jointed(
+        q,
+        [
+            at(BOW_LINE, -0.026, -0.026, -0.002),
+            at(BOW_LINE, -0.016, -0.016, 0.012),
+            at(BOW_LINE, -0.004, -0.005, 0.016)
+        ],
+        0.0062
+    )
+    return smin(hand, thumb, 0.005)
+}
+
+// Her right hand drawing with the pinch of the vases: the arrow's end held between the side of
+// her first finger, curled over it, and the pad of her thumb, her second finger under it and the
+// rest curled into her palm.
+const DRAW_WRIST = at(NOCK, -0.04, -0.006, 0.004)
+function drawHand(q: Vec): number {
+    let hand = block(q, at(NOCK, -0.026, -0.008, 0.007), { x: 0.019, y: 0.013, z: 0.006 }, 0.005)
+    const fingers = [
+        // Her first finger over the arrow, its tip down beside it on her outer side.
+        [
+            at(NOCK, -0.014, 0.008, 0.009),
+            at(NOCK, -0.002, 0.011, 0.01),
+            at(NOCK, 0.007, 0.003, 0.009)
+        ],
+        // Her second finger under it.
+        [
+            at(NOCK, -0.014, -0.006, 0.01),
+            at(NOCK, -0.001, -0.01, 0.01),
+            at(NOCK, 0.002, -0.006, 0.003)
+        ],
+        [
+            at(NOCK, -0.015, -0.017, 0.01),
+            at(NOCK, -0.006, -0.022, 0.009),
+            at(NOCK, -0.012, -0.024, 0.002)
+        ],
+        [
+            at(NOCK, -0.017, -0.026, 0.009),
+            at(NOCK, -0.01, -0.03, 0.008),
+            at(NOCK, -0.016, -0.031, 0.002)
+        ]
+    ]
+    for (const finger of fingers) hand = smin(hand, jointed(q, finger, 0.0052), 0.004)
+    // Her thumb from the inner side, its pad against the arrow opposite her first finger.
+    const thumb = jointed(
+        q,
+        [
+            at(NOCK, -0.028, -0.01, 0.0),
+            at(NOCK, -0.012, -0.006, -0.008),
+            at(NOCK, 0.004, 0.0, -0.009)
+        ],
+        0.0058
+    )
+    return smin(hand, thumb, 0.004)
+}
+
+const hands = (q: Vec) => Math.min(bowHand(q), drawHand(q))
+
+const HEAD = { x: 0.012, y: 0.004, z: 0.89 }
+const HAIR = { x: 0.069, y: 0.063, z: 0.077 }
+
+// Her curls, close over her head from the hairline, gathered in a low knot at her nape.
+function hair(q: Vec): number {
+    const d = sub(q, HEAD)
+    const curls =
+        Math.cos(160 * (d.x + 0.5 * d.z)) *
+        Math.cos(160 * (d.y - 0.4 * d.x)) *
+        Math.cos(160 * (d.z + 0.3 * d.y))
+    let cover = ellipsoid(d, { x: -0.004, y: 0, z: 0.004 }, HAIR)
+    // Clear of her face below the hairline, and of her neck.
+    cover = Math.max(cover, -Math.max(0.012 - d.x, d.z - 0.024))
+    cover = Math.max(cover, -0.018 - 0.026 * smoothstep(0, -0.045, d.x) - d.z)
+    const knot = ellipsoid(d, { x: -0.06, y: 0, z: -0.038 }, { x: 0.026, y: 0.03, z: 0.022 })
+    return (smin(cover, knot, 0.012) - 0.0035 * (0.5 + 0.5 * curls)) * 0.7
+}
+
+// The radius of her hair round her head, at `angle` from the front and `height` above its middle.
+function hairRadius(angle: number, height: number): number {
+    const across = 1 / Math.hypot(Math.cos(angle) / HAIR.x, Math.sin(angle) / HAIR.y)
+    return across * Math.sqrt(Math.max(0, 1 - (height / HAIR.z) ** 2)) + 0.004
+}
+
+// The stephane of Hera and the queens on the vases: a slim gold diadem set back on her curls,
+// rising to a pointed crescent over her brow, its edge rolled.
+function stephane(q: Vec): number {
+    const x = q.x - HEAD.x
+    const y = q.y - HEAD.y
+    const angle = Math.atan2(y, x)
+    const rho = Math.hypot(x, y)
+    const front = (0.5 + 0.5 * Math.cos(angle)) ** 4
+    // Lower behind, so it slants up over her brow as a tiara does.
+    const low = 0.906 + 0.016 * (0.5 + 0.5 * Math.cos(angle))
+    const rise = low + 0.006 + 0.034 * front
+    const z = clamp(q.z, low, rise)
+    // Leaning out a little as it rises, off her curls.
+    const surface = hairRadius(angle, z - HEAD.z) + 0.001 + 0.25 * (z - low)
+    const blade = Math.max(Math.abs(rho - surface) - 0.003, low - q.z, q.z - rise)
+    const rimAt = hairRadius(angle, rise - HEAD.z) + 0.001 + 0.25 * (rise - low)
+    const rim = Math.hypot(rho - rimAt, q.z - rise) - 0.0042
+    return Math.min(blade, rim)
+}
+
 const matteiArcher: Field = (p) => {
     const reach = Math.hypot(p.x, p.y) - 0.34
     if (reach > 0.05) return { distance: reach, material: BODY }
@@ -299,31 +470,23 @@ const matteiArcher: Field = (p) => {
     dress = smin(dress, torso, 0.03)
     dress = Math.min(dress, drape(q, torso))
     let body = dress
-    // Her head turned to look along the arrow, her hair knotted behind.
-    body = Math.min(
-        body,
-        ellipsoid(q, { x: 0.012, y: 0.004, z: 0.89 }, { x: 0.062, y: 0.056, z: 0.07 })
-    )
-    body = Math.min(body, sphere(q, { x: -0.048, y: -0.008, z: 0.915 }, 0.032))
+    // Her head turned to look along the arrow.
+    body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
+    body = Math.min(body, hair(q))
     // The bow arm all but straight out to the grip, bent a little at the elbow.
     const elbowL = add(add(SHOULDER_L, sub(GRIP, SHOULDER_L), 0.5), { x: 0, y: -1, z: 0 }, 0.012)
     body = smin(body, capsule(q, SHOULDER_L, elbowL, 0.026), 0.015)
-    body = smin(body, capsule(q, elbowL, GRIP, 0.022), 0.01)
-    body = Math.min(body, ellipsoid(q, GRIP, { x: 0.024, y: 0.022, z: 0.024 }))
+    body = smin(body, capsule(q, elbowL, BOW_WRIST, 0.02), 0.01)
     body = smin(body, capsule(q, SHOULDER_R, ELBOW_R, 0.026), 0.015)
-    body = smin(body, capsule(q, ELBOW_R, NOCK, 0.022), 0.01)
-    body = Math.min(body, sphere(q, add(NOCK, AIM, -0.012), 0.022))
+    body = smin(body, capsule(q, ELBOW_R, DRAW_WRIST, 0.02), 0.01)
+    body = smin(body, hands(q), 0.006)
     const { case: quiverCase, mouth, arrows } = quiver(q)
     const { bow, arrow } = drawnBow(q)
-    body = Math.min(body, quiverCase, arrows, arrow)
+    body = Math.min(body, quiverCase)
     // A belt drawn tight round the dress at her waist.
     let trim = Math.max(dress - 0.007, -dress - 0.004, Math.abs(p.z - 0.597) - 0.007)
-    trim = Math.min(
-        trim,
-        coronet(q, { x: 0.012, y: 0.004 }, 0.925, 0.95, 7, 0.064, 0.07, 0.04, 0.009)
-    )
-    trim = Math.min(trim, bow, mouth)
-    return pick(body, trim)
+    trim = Math.min(trim, stephane(q), bow, mouth)
+    return pickOf(body, trim, Math.min(arrows, arrow))
 }
 
 // The design turned to face `heading`, a direction on the board in radians from +x towards the
@@ -510,7 +673,12 @@ const penthesileaLegs: Field = (point) => {
 
 export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     A: { label: 'A · Staunton queen in a chiton', field: stauntonQueen, radius: 0.31, top: 1.15 },
-    B: { label: 'B · Mattei amazon drawing her bow', field: matteiArcher, radius: 0.35, top: 1.17 },
+    B: {
+        label: 'B · Mattei amazon drawing her bow, in a stephane',
+        field: matteiArcher,
+        radius: 0.35,
+        top: 1.17
+    },
     C: {
         label: 'C · Penthesilea: helmet, shield, spear',
         field: penthesilea,

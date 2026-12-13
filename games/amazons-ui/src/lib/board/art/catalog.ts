@@ -143,7 +143,7 @@ export function designRaster(
     const look = AMAZON_VARIANTS.ivory
     return renderPiece({
         field: design.field,
-        materials: [look.body[color], look.trim],
+        materials: [look.body[color], look.trim, ARROW_VARIANTS.jasper.stone],
         camera: { tilt: flat ? 1 : TILT },
         pixels,
         radius: design.radius,
