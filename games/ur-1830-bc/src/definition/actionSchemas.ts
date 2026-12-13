@@ -1,6 +1,7 @@
 import type * as Type from 'typebox'
 import { EndPassRound, GrantPrimogeniture, SettleNation } from '../actions/nations.js'
 import { EndSettlement } from '../actions/settlement.js'
+import { StopAutopass } from '../actions/autopass.js'
 import { PayTribute } from '../actions/development.js'
 import { CollectHarvests, FlowWater, RaisePrices } from '../actions/rain.js'
 import { ActionType } from './actions.js'
@@ -14,6 +15,7 @@ export const UrActionSchemas = {
     [ActionType.CollectHarvests]: CollectHarvests,
     [ActionType.GrantPrimogeniture]: GrantPrimogeniture,
     [ActionType.EndSettlement]: EndSettlement,
+    [ActionType.StopAutopass]: StopAutopass,
     [ActionType.SettleNation]: SettleNation,
     [ActionType.FlowWater]: FlowWater,
     [ActionType.PayTribute]: PayTribute

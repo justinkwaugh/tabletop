@@ -26,6 +26,11 @@ import {
     PassNations,
     PassSettlement,
     ProposeAssimilation,
+    DEFAULT_AUTOPASS_STOPS,
+    SetAutopass,
+    declaredAutopass,
+    type Autopass,
+    type AutopassStop,
     Revolt,
     SellLand,
     SkipEridu,
@@ -355,6 +360,56 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
 
     endSettlementTurn() {
         this.send(this.createPlayerAction(EndSettlementTurn, {}))
+    }
+
+    // The viewer's autopass, standing or stopped, which only they are shown.
+    myAutopass: Autopass | undefined = $derived(
+        this.myPlayerId && this.gameState.machineState === MachineState.Settlement
+            ? declaredAutopass(this.gameState, this.myPlayerId)
+            : undefined
+    )
+
+    autopassStanding = $derived(this.myAutopass !== undefined && !this.myAutopass.stopped)
+
+    // Why the viewer's autopass stopped, told only on the turn it stopped at.
+    autopassStoppedNow = $derived(
+        this.isMyTurn &&
+            this.myAutopass?.stoppedAtTurn === this.gameState.turnManager.currentTurn()?.start
+            ? this.myAutopass?.stopped
+            : undefined
+    )
+
+    // Declared in a turn the viewer has bought or sold in, it starts on their next turn.
+    autopassStartsNextTurn = $derived(
+        this.isMyTurn && this.gameState.settlement?.turn.acted === true
+    )
+
+    // The ticks for the next declaration, one set for both panels.
+    autopassStops: AutopassStop[] = $state([...DEFAULT_AUTOPASS_STOPS])
+
+    canSetAutopass = $derived(
+        !this.isViewingHistory &&
+            !this.busy &&
+            this.gameCall === undefined &&
+            this.validActionTypes.includes('SetAutopass')
+    )
+
+    showsAutopass = $derived(
+        !this.isViewingHistory &&
+            (this.validActionTypes.includes('SetAutopass') || this.autopassStanding)
+    )
+
+    // Declares an autopass with the given stops, replacing the viewer's last one; no stops
+    // withdraws it. Unlike the turn's actions, a waiting player may send it.
+    setAutopass(stops: AutopassStop[] | undefined) {
+        if (!this.canSetAutopass) return
+        void this.applyAction(
+            this.createPlayerAction(SetAutopass, {
+                outOfTurn: true,
+                supersedable: true,
+                ...(stops ? { stops } : {})
+            })
+        )
     }
 
     // ── Development ──────────────────────────────────────────────────────────────────────────

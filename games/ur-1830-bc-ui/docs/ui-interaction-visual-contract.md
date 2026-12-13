@@ -35,6 +35,16 @@
   bold figure in a red disc with a cream ring on the stack's top-right corner, large enough to
   read on a phone at the table's ordinary zoom; its tooltip says "5 of 6 cards left". An era
   with no limit says "unlimited" in its band, and a spent era "none left", with no disc.
+- **Autopass.** In the settlement phase a player can set their turns to pass by themselves for
+  the rest of the phase, on their own turn (below the action panel's divider) or while waiting.
+  Autopass opens the changes that stop it, outbid for primogeniture and a rival tying or taking
+  a state they rule ticked, land sold and Barahshum dissolved not, with an Enable button;
+  enabling closes them, and on their own turn passes at once, or, in a turn they have bought or
+  sold in, says it starts on their next turn. Both panels share one set of ticks. While it
+  stands the one button reads Stop autopass. When a change stops it, the turn it stops at opens
+  with "Autopass stopped." and why, and only that turn; Autopass reopens with the ticks they
+  had. Only its player sees it; its passes read as ordinary passes. Undoing Enable on their own
+  turn takes it back with its pass.
 - **Invasion warning.** While the board as it stands allows a Southern invasion, a red band across
   the top of the action panel says whether it is possible or certain, and that it ends the game.
 - **Crew ledger.** While a state must hire its crew and the monarch has to pay part of it, the
@@ -162,3 +172,9 @@ leaving, and how it is checked. Automated ones are in `tests/contract.spec.ts` (
     the logic counts them. Automated.
 19. **Cards left.** State turn mid game: each limited era's disc gives the cards it has left, as
     the logic counts them; the unlimited era has no disc and says so in its band. Automated.
+20. **Autopass.** Settlement second round: Ninsun opens Autopass, sees the two default stops
+    ticked and the other two not, and enables it; her turn passes. Ishbi bids, the others pass:
+    Ninsun's turn opens with "Autopass stopped. Ishbi outbid you for primogeniture."; once she
+    passes, the waiting panel no longer says so. In Non-active view after enabling, Ninsun sees
+    Stop autopass and pressing it ends the autopass. Undo after enabling gives Ninsun her turn
+    back with no autopass. Automated.

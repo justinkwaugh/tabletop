@@ -17,6 +17,8 @@ export enum ActionType {
     PassSettlement = 'PassSettlement',
     EndSettlementTurn = 'EndSettlementTurn',
     EndSettlement = 'EndSettlement',
+    SetAutopass = 'SetAutopass',
+    StopAutopass = 'StopAutopass',
     // Development phase.
     PayTribute = 'PayTribute',
     DigCanal = 'DigCanal',

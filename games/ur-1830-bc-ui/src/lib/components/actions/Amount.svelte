@@ -48,7 +48,9 @@
     button:disabled {
         opacity: 0.4;
     }
+    /* Centred, so a stepper stretched to a button's height keeps its figure in the middle. */
     .value {
+        align-self: center;
         min-width: 64px;
         padding: 3px 8px;
         text-align: center;

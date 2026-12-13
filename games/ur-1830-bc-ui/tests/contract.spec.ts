@@ -237,3 +237,93 @@ test('cards left: a disc on each limited era gives the cards it has left', async
         1
     )
 })
+
+const autopass = (page: Page) => page.getByRole('group', { name: 'Autopass' })
+const activePlayer = (page: Page) =>
+    page.evaluate(() => window.urSession.gameState.activePlayerIds.join())
+const myAutopass = (page: Page) =>
+    page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.myAutopass ?? null)))
+
+// Ninsun opens Autopass on her turn, keeps the stops it offers and enables it.
+async function enableAutopass(page: Page) {
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    const stops = autopass(page).getByRole('group', { name: 'Autopass stops on its own when' })
+    for (const [name, on] of [
+        ['I am outbid for primogeniture', true],
+        ['A rival ties or takes a state I rule', true],
+        ['Another player sells land', false],
+        ['Barahshum is dissolved', false]
+    ] as const) {
+        await expect(stops.getByRole('checkbox', { name })).toBeChecked({ checked: on })
+    }
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+}
+
+test('autopass: enabled on your turn it passes, and stops when you are outbid', async ({
+    page
+}) => {
+    await openScenario(page, 'Settlement second round')
+    expect(await activePlayer(page)).toBe('ninsun')
+    await enableAutopass(page)
+    expect(await activePlayer(page)).toBe('ishbi')
+    await page.getByRole('button', { name: 'Bid', exact: true }).click()
+    await settle(page)
+    while ((await activePlayer(page)) !== 'ninsun') {
+        await page.getByRole('button', { name: 'Pass', exact: true }).click()
+        await settle(page)
+    }
+    await expect(autopass(page).getByText('Autopass stopped.')).toBeVisible()
+    await expect(autopass(page)).toContainText('Ishbi outbid you for primogeniture.')
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    // Told on that turn only.
+    await page.getByRole('button', { name: 'Pass', exact: true }).click()
+    await settle(page)
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+    expect(await page.evaluate(() => window.urSession.myPlayerId)).toBe('ninsun')
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    await expect(page.getByText('Autopass stopped.')).toHaveCount(0)
+})
+
+test('autopass: a waiting player sees it on and can stop it', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await enableAutopass(page)
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+    expect(await page.evaluate(() => window.urSession.myPlayerId)).toBe('ninsun')
+    await autopass(page).getByRole('button', { name: 'Stop autopass' }).click()
+    await settle(page)
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+})
+
+// Undo takes back the Enable with the pass it made at once. An autopass that passes on a
+// later turn and is undone there stops instead; the logic's own specs cover that.
+test('autopass: undoing Enable on your turn takes the autopass back', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await enableAutopass(page)
+    expect(await activePlayer(page)).toBe('ishbi')
+    await undoButton(page).click()
+    await settle(page)
+    expect(await activePlayer(page)).toBe('ninsun')
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByText('Autopass stopped.')).toHaveCount(0)
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+})
+
+test('autopass: enabled after buying, it starts on your next turn', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await pressArea(page, 'buy')
+    expect(await activePlayer(page)).toBe('ninsun')
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    await expect(autopass(page).getByText('It starts on your next turn.')).toBeVisible()
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+    expect(await activePlayer(page)).toBe('ninsun')
+    await expect(autopass(page).getByRole('button', { name: 'Stop autopass' })).toBeVisible()
+})

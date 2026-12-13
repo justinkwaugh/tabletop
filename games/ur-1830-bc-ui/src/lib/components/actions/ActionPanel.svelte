@@ -17,6 +17,7 @@
     import { StateColor, StateInk } from '$lib/utils/palette.js'
     import { stateShape } from '$lib/utils/stateShape.js'
     import Amount from './Amount.svelte'
+    import AutopassControl from './AutopassControl.svelte'
     import NationDivision from './NationDivision.svelte'
 
     const session = getGameSession()
@@ -217,20 +218,26 @@
             <!-- Or the turn is a bid instead of play on the map -->
             <div class="row">
                 <span class="what">Or bid for primogeniture</span>
-                <Amount
-                    label="Bid for primogeniture"
-                    bind:value={primogenitureBid}
-                    min={session.minimumPrimogenitureBid}
-                    max={money}
-                    step={1}
-                />
-                <button
-                    class="ur-button plain"
-                    disabled={!session.canAct || primogenitureBid > money}
-                    onclick={() => session.bidPrimogeniture(primogenitureBid)}>Bid</button
-                >
+                <!-- The amount and its Bid button wrap together -->
+                <span class="bid">
+                    <Amount
+                        label="Bid for primogeniture"
+                        bind:value={primogenitureBid}
+                        min={session.minimumPrimogenitureBid}
+                        max={money}
+                        step={1}
+                    />
+                    <button
+                        class="ur-button plain"
+                        disabled={!session.canAct || primogenitureBid > money}
+                        onclick={() => session.bidPrimogeniture(primogenitureBid)}>Bid</button
+                    >
+                </span>
                 {@render settlementEnds()}
             </div>
+        {/if}
+        {#if session.showsAutopass}
+            <div class="autopass"><AutopassControl /></div>
         {/if}
     {:else if machineState === MachineState.EriduDigging}
         {@render line(
@@ -283,9 +290,12 @@
             </svg>
             <span class="state-name">{kingdomName}</span>
             <span class="spacer"></span>
-            <span class="figure"><small>Treasury</small> <b>{kingdom.treasury}</b> SPL</span>
+            <span class="figure"
+                ><small>Treasury</small> <span><b>{kingdom.treasury}</b> SPL</span></span
+            >
             {#if session.myPlayerId}
-                <span class="figure"><small>Your purse</small> <b>{money}</b> SPL</span>
+                <span class="figure"><small>Your purse</small> <span><b>{money}</b> SPL</span></span
+                >
             {/if}
         </header>
         {#if session.forcedToSell}
@@ -563,6 +573,15 @@
     .what {
         font-weight: 700;
     }
+    .bid {
+        display: flex;
+        gap: 8px;
+        align-items: stretch;
+    }
+    .autopass {
+        padding-top: 8px;
+        border-top: 1px solid color-mix(in srgb, var(--ur-bitumen) 25%, transparent);
+    }
     /* The state's band across the top of the panel, edge to edge. */
     .state-band {
         display: flex;
@@ -617,9 +636,26 @@
             padding: 8px 10px;
             font-size: 14px;
         }
+        /* One line on a phone: each figure's label stacks over its amount. */
         .state-band {
+            flex-wrap: nowrap;
             margin: -8px -10px 2px;
-            padding: 6px 10px;
+            padding: 5px 10px;
+        }
+        .state-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .state-band .figure {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: flex-end;
+            line-height: 1.05;
+        }
+        .state-band .figure small {
+            font-size: 10px;
         }
     }
 </style>

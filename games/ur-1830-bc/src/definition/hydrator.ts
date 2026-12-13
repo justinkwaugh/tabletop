@@ -69,6 +69,12 @@ import {
     isRaisePrices,
     isUseHarvest
 } from '../actions/rain.js'
+import {
+    HydratedSetAutopass,
+    HydratedStopAutopass,
+    isSetAutopass,
+    isStopAutopass
+} from '../actions/autopass.js'
 import { HydratedUrGameState, type UrGameState } from '../model/gameState.js'
 
 export class UrHydrator implements GameHydrator<UrGameState, HydratedUrGameState> {
@@ -104,6 +110,10 @@ export class UrHydrator implements GameHydrator<UrGameState, HydratedUrGameState
                 return new HydratedEndSettlementTurn(data)
             case isEndSettlement(data):
                 return new HydratedEndSettlement(data)
+            case isSetAutopass(data):
+                return new HydratedSetAutopass(data)
+            case isStopAutopass(data):
+                return new HydratedStopAutopass(data)
             case isPayTribute(data):
                 return new HydratedPayTribute(data)
             case isDigCanal(data):

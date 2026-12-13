@@ -2,6 +2,7 @@
     import { KINGDOMS, MachineState, NATIONS } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { describeAction } from '$lib/utils/describe.js'
+    import AutopassControl from './AutopassControl.svelte'
     import NationDivision from './NationDivision.svelte'
 
     const session = getGameSession()
@@ -57,6 +58,11 @@
     {#if last}<p class="last">{last}</p>{/if}
     {#if waitingFor}<p class="who">{waitingFor}</p>{/if}
 </div>
+{#if session.showsAutopass}
+    <div class="watching">
+        <AutopassControl />
+    </div>
+{/if}
 {#if session.dividingNations}
     <div class="watching">
         <NationDivision />

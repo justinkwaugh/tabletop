@@ -6,6 +6,7 @@ import { LAND_HEX_IDS, Terrain, landType, type HexId } from '../components/map.j
 import { NationId } from '../components/nations.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
+import { lookAgain } from '../model/autopass.js'
 import { forcedSaleBlock, turnKingdomId } from '../model/development.js'
 import { NationStatus, type HydratedUrGameState } from '../model/gameState.js'
 import { buyBlock, recordSales, saleBlock, sellLand, takeLand } from '../model/land.js'
@@ -155,7 +156,9 @@ export class HydratedSellLand extends HydratableAction<typeof SellLand> implemen
             const block = saleBlock(state, this.playerId, this.hexIds)
             assert(block === undefined, `That land cannot be sold: ${block}`)
             recordSales(state, this.playerId, this.hexIds)
-            settlementOf(state).turn.acted = true
+            const settlement = settlementOf(state)
+            settlement.turn.acted = true
+            settlement.saleCount = (settlement.saleCount ?? 0) + 1
         }
         const type = landType(this.hexIds[0])
         const from = state.prices[type]
@@ -331,6 +334,7 @@ export class HydratedPassSettlement
     apply(state: HydratedUrGameState, _context?: MachineContext) {
         assert(settlementTurnPlayerId(state) === this.playerId, 'It is not your turn')
         assert(!settlementOf(state).turn.acted, 'End your turn instead')
+        if (this.instructedBy !== undefined) lookAgain(state, this.playerId)
         endSettlementTurn(state, { passed: true })
     }
 
