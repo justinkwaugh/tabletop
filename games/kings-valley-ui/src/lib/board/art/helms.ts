@@ -810,4 +810,14 @@ export const HELMS = {
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
-export const THICKET: PieceShape = { field: swordPillar, radius: 0.46, top: 1.2 }
+// A shape grown about the foot of its upright, every measure of it by `by`.
+function grown(field: Field, by: number): Field {
+    return (p) => {
+        const hit = field({ x: p.x / by, y: p.y / by, z: p.z / by })
+        return { ...hit, distance: hit.distance * by }
+    }
+}
+
+// The thicket is grown to fill its square, its melted foot reaching nearly to the square's edges,
+// where the slimmer stone tower and marble column stand clear of theirs.
+export const THICKET: PieceShape = { field: grown(swordPillar, 1.4), radius: 0.65, top: 1.68 }
