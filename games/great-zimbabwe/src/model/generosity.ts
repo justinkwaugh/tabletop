@@ -126,21 +126,29 @@ export function cattleAfterGift(
 }
 
 export type PlaquePayout = Type.Static<typeof PlaquePayout>
-export const PlaquePayout = Type.Object({ playerId: Type.String(), cattle: Type.Integer() })
+export const PlaquePayout = Type.Object({
+    playerId: Type.String(),
+    cattle: Type.Integer(),
+    shadipinyiPlaque: Type.Optional(Type.Literal(true))
+})
 
 // The gifts end when one player is left, who leads the order of play; the others follow from the
 // last to pass back to the first.
 export function endGenerosity(state: HydratedZimbabweGameState): PlaquePayout[] {
     const generosity = generosityOf(state)
     state.turnManager.turnOrder = playOrderSoFar(generosity)
-    const shadipinyi = state.adoredGod(GodId.Shadipinyi)
-    const payouts = state.players.map((player) => ({ playerId: player.playerId, cattle: 0 }))
-    for (const plaque of generosity.plaques) {
-        const ownerId = plaque.playerId ?? shadipinyi?.playerId
-        const payout = payouts.find((candidate) => candidate.playerId === ownerId)
-        assertExists(payout, 'Every plaque belongs to a player')
-        payout.cattle += plaque.cattle
-    }
+    const shadipinyiPlayerId = state.adoredGod(GodId.Shadipinyi)?.playerId
+    const shadipinyiPlaque = generosity.plaques.find((plaque) => plaque.playerId === undefined)
+    const payouts = state.players.flatMap(({ playerId }): PlaquePayout[] => {
+        const ownPlaque = generosity.plaques.find((plaque) => plaque.playerId === playerId)
+        const fromOwn = { playerId, cattle: ownPlaque?.cattle ?? 0 }
+        return shadipinyiPlaque && shadipinyiPlayerId === playerId
+            ? [fromOwn, { playerId, cattle: shadipinyiPlaque.cattle, shadipinyiPlaque: true }]
+            : [fromOwn]
+    })
+    const cattleOn = (piles: readonly { cattle: number }[]) =>
+        piles.reduce((sum, pile) => sum + pile.cattle, 0)
+    assert(cattleOn(payouts) === cattleOn(generosity.plaques), 'Every plaque belongs to a player')
     for (const payout of payouts) state.getPlayerState(payout.playerId).cattle += payout.cattle
     state.generosity = undefined
     return payouts

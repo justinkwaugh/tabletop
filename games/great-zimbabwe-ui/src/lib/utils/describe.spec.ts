@@ -5,7 +5,8 @@ import {
     craftsmanCells,
     isPassBid,
     isPlaceCraftsman,
-    isRaiseMonument
+    isRaiseMonument,
+    type PassBid
 } from '@tabletop/great-zimbabwe'
 import { actionStory, storyText, tracedPieces } from './describe.js'
 
@@ -43,6 +44,36 @@ describe('the story of an action', () => {
         expect(story?.details[0]?.filter((part) => part.kind === 'player')).toHaveLength(
             new Set(actions.map((action) => action.playerId).filter(Boolean)).size
         )
+    })
+})
+
+describe('the plaques a round of gifts paid out', () => {
+    it('shows Shadipinyi’s plaque apart from its player’s own', () => {
+        const last = actions.find((action) => isPassBid(action) && action.metadata?.playOrder)
+        if (!isPassBid(last) || !last.metadata) throw new Error('The game has a round of gifts')
+        const paid: PassBid = {
+            ...last,
+            metadata: {
+                ...last.metadata,
+                payouts: [
+                    { playerId: 'amina', cattle: 2 },
+                    { playerId: 'amina', cattle: 1, shadipinyiPlaque: true },
+                    { playerId: 'shaka', cattle: 0 }
+                ]
+            }
+        }
+        const story = actionStory(paid)
+        const plaques = story?.details.find(
+            ([first]) => first.kind === 'text' && first.text === 'Plaques'
+        )
+        expect(plaques?.map((part) => part.kind)).toEqual([
+            'text',
+            'player',
+            'cattle',
+            'plaque',
+            'cattle'
+        ])
+        expect(story && storyText(story, nameOf)).toContain('Shadipinyi’s plaque 1 cattle')
     })
 })
 

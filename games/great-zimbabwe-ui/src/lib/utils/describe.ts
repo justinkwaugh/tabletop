@@ -4,6 +4,7 @@ import {
     CRAFTSMAN_TYPES,
     CRAFTSMEN,
     GODS,
+    GodId,
     RESOURCE_NAMES,
     SPECIALISTS,
     SpecialistId,
@@ -28,7 +29,14 @@ import {
     type RitualGood,
     type UseSpecialist
 } from '@tabletop/great-zimbabwe'
-import { craftsmanArt, godArt, resourceArt, specialistArt, waterArt } from './art.js'
+import {
+    craftsmanArt,
+    godArt,
+    resourceArt,
+    shadipinyiPlaqueArt,
+    specialistArt,
+    waterArt
+} from './art.js'
 
 export type NameOf = (playerId: string | undefined) => string
 
@@ -70,6 +78,7 @@ export type StoryPart =
     | { kind: 'picture'; picture: Picture }
     | { kind: 'requirement'; from: number; to: number }
     | { kind: 'player'; playerId: string; form: PlayerForm }
+    | { kind: 'plaque'; art: string; name: string }
 
 export type Share = {
     playerId: string
@@ -105,6 +114,12 @@ function player(playerId: string, form = PlayerForm.Named): StoryPart {
 
 function shown(picture: Picture): StoryPart {
     return { kind: 'picture', picture }
+}
+
+const SHADIPINYI_PLAQUE: StoryPart = {
+    kind: 'plaque',
+    art: shadipinyiPlaqueArt(),
+    name: `${GODS[GodId.Shadipinyi].name}’s plaque`
 }
 
 function craftsmanTile(type: CraftsmanType, name = CRAFTSMEN[type].name): Picture {
@@ -199,7 +214,9 @@ export function actionStory(action: GameAction): Story | undefined {
                           [
                               text('Plaques'),
                               ...payouts.flatMap((payout) => [
-                                  player(payout.playerId, PlayerForm.Plaque),
+                                  payout.shadipinyiPlaque
+                                      ? SHADIPINYI_PLAQUE
+                                      : player(payout.playerId, PlayerForm.Plaque),
                                   paid(payout.cattle)
                               ])
                           ]
@@ -361,6 +378,8 @@ function partText(part: StoryPart, nameOf: NameOf): string {
             return part.picture.kind === 'level' ? '' : part.picture.name
         case 'requirement':
             return `VR ${part.from} → ${part.to}`
+        case 'plaque':
+            return part.name
         case 'player':
             return part.form === PlayerForm.Possessive
                 ? `${nameOf(part.playerId)}’s`

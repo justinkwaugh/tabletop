@@ -7,6 +7,8 @@
 
     let { parts, opening = false }: { parts: readonly StoryPart[]; opening?: boolean } = $props()
 
+    const PLAQUE_PX = 18
+
     const session = getGameSession()
 
     function capital(text: string): string {
@@ -24,9 +26,18 @@
         <StoryPicture picture={part.picture} squarePx={10} cardHeightPx={22} />
     {:else if part.kind === 'requirement'}
         <span class="vr">VR {part.from} → {part.to}</span>
+    {:else if part.kind === 'plaque'}
+        <img
+            class="plaque"
+            src={part.art}
+            alt={part.name}
+            title={part.name}
+            width={PLAQUE_PX}
+            height={PLAQUE_PX}
+        />
     {:else if part.form === PlayerForm.Plaque}
         <span class="plaque" title={session.nameOf(part.playerId)}
-            ><Holder playerId={part.playerId} size={18} named={false} /></span
+            ><Holder playerId={part.playerId} size={PLAQUE_PX} named={false} /></span
         >
     {:else}
         <b>{session.nameOf(part.playerId)}{part.form === PlayerForm.Possessive ? '’s' : ''}</b>
@@ -35,6 +46,12 @@
 {/each}
 
 <style>
+    img.plaque {
+        display: inline-block;
+        border-radius: 3px;
+        object-fit: cover;
+        vertical-align: middle;
+    }
     .cattle {
         font-weight: 700;
         white-space: nowrap;

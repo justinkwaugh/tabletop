@@ -362,6 +362,45 @@ test('the Nomads may be taken in a turn that builds no monument', async ({ page 
     ).toBe(player)
 })
 
+test('with a monument in hand, the square under the mouse frames the craftsmen a monument there could use, with their hubs', async ({
+    page
+}) => {
+    await openScenario(page, 'Late game')
+    const inReach = page.locator('[data-testid^="gz-in-reach-"]')
+    await page.locator('.tile.monument').click()
+    await expect(inReach).toHaveCount(0)
+    await page.locator('[data-testid="gz-press-0,0"]').hover()
+    await expect(page.getByTestId('gz-pointed-site')).toBeVisible()
+    await expect(inReach).toHaveCount(3)
+    await expect(page.getByTestId('gz-hubs-vesselMaker@9,2')).toHaveText('1 hub')
+    await expect(page.getByTestId('gz-hubs-sculptor@9,13')).toHaveText('4 hubs')
+    await expect(page.getByTestId('gz-hubs-ivoryCarver@0,16')).toHaveText('7 hubs')
+    await expect(page.locator('[data-testid^="gz-in-reach-woodCarver"]')).toHaveCount(0)
+    expect(
+        await page.evaluate(() =>
+            window.gzSession.gameState.craftsmen
+                .filter((craftsman) => craftsman.type === 'potter')
+                .map((craftsman) => craftsman.id)
+        )
+    ).not.toEqual([])
+    await expect(page.locator('[data-testid^="gz-in-reach-potter"]')).toHaveCount(0)
+
+    await page.locator('[data-testid="gz-press-11,5"]').hover()
+    await expect(page.getByTestId('gz-in-reach-vesselMaker@9,2')).toBeVisible()
+    await expect(page.getByTestId('gz-hubs-vesselMaker@9,2')).toHaveCount(0)
+
+    await page.locator('.tile.monument').hover()
+    await expect(inReach).toHaveCount(0)
+    await expect(page.getByTestId('gz-pointed-site')).toHaveCount(0)
+})
+
+test('a first monument’s square is filled under the mouse', async ({ page }) => {
+    await openScenario(page, 'First monuments')
+    await expect(page.getByTestId('gz-pointed-site')).toHaveCount(0)
+    await pressTargets(page).first().hover()
+    await expect(page.getByTestId('gz-pointed-site')).toBeVisible()
+})
+
 test('ending the turn passes play on', async ({ page }) => {
     await openScenario(page, 'Mid game')
     const player = await activePlayer(page)

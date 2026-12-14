@@ -35,6 +35,21 @@
   when the player asks for less motion; a stop the player may not choose is dimmed and takes no
   press. The slide only sets what Confirm prices will send. Where a price is itself the answer (a
   craftsman placed with a new technology, Ogun's card), the prices stay three buttons.
+- **The square under the mouse.** While a monument is to be placed, a first monument or one
+  built with the Monument tile in hand, the marked square under the mouse is filled ochre.
+- **What a monument would reach.** With the Monument tile in hand, every craftsman a monument
+  on the square under the mouse could take a good from is framed in bone, cased dark: within
+  range, or by way of other monuments as hubs. A primary craftsman whose good a secondary on
+  the map now works on serves no ritual, so it is not framed, nor is a secondary with no
+  primary in its own reach. A craftsman reached only through hubs carries a plain dark tag,
+  "1 hub", "4 hubs": the fewest hubs between the square and that craftsman, not those a
+  secondary's own supply would add (the owner's choice, 2026-12-14). The tag sits across the
+  tile's top edge, half above it, so that on the smallest tile it hides neither the art nor
+  the price. The frames say reach only, not whether the craftsman has resources left this
+  round. They are the mouse's alone and nothing is staged: they go as the mouse leaves the
+  square, and as the squares on offer change. A touch shows none, since a tap builds; the
+  owner chose to leave it to the mouse (2026-12-14), against the rule of
+  `docs/game-ui-layout.md` that what a hover shows has a tap path.
 - **Raisable monuments.** With no tool in hand, each of the player's monuments that a ritual can
   raise now is marked twice, so it is found at a glance at map scale: a thick ochre frame with a
   dark edge that reaches a little past its square, filled ochre under the discs, and a dark round
@@ -121,7 +136,8 @@
   oxblood badge "VR 30 → 35". What followed from a step stands dim under it: hub fees, the
   price asked, each price changed with its tile, the notes of the cards at work. Gifts and
   passes are one line each, led by the giver's plaque; the last pass shows the order of play
-  as a row of plaques and what each plaque paid. Revenues are a table of plaque, name and the
+  as a row of plaques and what each plaque paid, Shadipinyi's plaque shown as itself after its
+  player's own. Revenues are a table of plaque, name and the
   sum collected, with income and cards apart where both paid. The step History View shows is
   filled ochre.
 - **Cards.** Every god in the game, every specialist, and the technologies are one list. Its
@@ -330,6 +346,10 @@
 
 ## Coexistence and precedence
 
+- **Reach frames and hub tags over the pieces.** The frames and tags of what a monument would
+  reach are drawn after every piece and mark of the map, the tags last, so no monument, tile or
+  used mark of the row above covers a tag. They never meet a ritual's or a plan's marks, which
+  need no tool in hand.
 - A tool and the raisable squares never show together: the squares need an empty hand. Choosing a
   tool while a ritual is in hand replaces the ritual. While a ritual is in hand the player's
   other raisable monuments are unmarked but still answer a press, which moves the ritual to
@@ -490,7 +510,8 @@ The plan of raises on the session, one stage of presses:
 - **Producer:** the board's animator, from the session's state-change steps; it tweens the
   pieces' own groups and writes no state while they move.
 - **Drives:** every piece layer of the map reads `pieces`; while `presenting`, the tile and the
-  square in hand are not drawn, as they lie over the site the piece lands on.
+  square in hand are not drawn, as they lie over the site the piece lands on, and neither are
+  the fill of the square under the mouse and what a monument there would reach.
 - **Lifetime:** `pieces` runs ahead of the session's state from the start of a step that lays
   pieces until that state arrives, and follows the session's at all other times; `presenting`
   ends as the step's motion does. Both are dropped with the board.
@@ -544,6 +565,13 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
 - Mid game: Set prices opens the price panel, each good shown by its craftsman's picture beside
   its name and a slide of three stops; the block slides to the stop pressed, a lower price is
   dimmed and cannot be chosen, Confirm prices sends it.
+- Late game: with the Monument tile in hand, the mouse over the top left square fills it and
+  frames the vessel maker ("1 hub"), the sculptor ("4 hubs") and the ivory carver ("7 hubs"),
+  and neither potter nor wood carver; over 11,5 the vessel maker is framed with no tag. Mid
+  game, over 3,3: the tags of the one-square-wide wood carvers lie across their top edges.
+- First monuments: the marked square under the mouse is filled.
+- God shadipinyi: give 4 and let the others pass; the Plaques line of the last pass shows
+  Shadipinyi's plaque with its own cattle after Amina's plaque.
 - Late game: in History View, a step whose last action is an end of turn fills one line of the
   list; a raise is outlined on its monument and on every craftsman and resource it used.
 - First monuments, with motion: a monument built is lowered onto its square and comes to rest; Undo

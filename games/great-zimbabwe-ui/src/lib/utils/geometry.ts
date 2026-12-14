@@ -27,3 +27,7 @@ export function boxOf(cells: readonly CellId[]): BoundingBox {
         height: Math.max(...origins.map((origin) => origin.y)) - y + SQUARE
     }
 }
+
+export function grow(box: BoundingBox, by: number): BoundingBox {
+    return { x: box.x - by, y: box.y - by, width: box.width + by * 2, height: box.height + by * 2 }
+}

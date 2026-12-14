@@ -1,5 +1,5 @@
 <script lang="ts" module>
-    import type { RectangleDimensions } from '@tabletop/common'
+    import type { BoundingBox, RectangleDimensions } from '@tabletop/common'
     import { mapLayout } from '@tabletop/great-zimbabwe'
     import { MARGIN, TILE } from '$lib/utils/geometry.js'
 
@@ -25,8 +25,9 @@
         shadeAround,
         stackBox
     } from '$lib/utils/boardPieces.js'
-    import { SQUARE, boxOf, squareCentre, squareOrigin } from '$lib/utils/geometry.js'
-    import { pieceColors } from '$lib/utils/palette.js'
+    import { SQUARE, boxOf, grow, squareCentre, squareOrigin } from '$lib/utils/geometry.js'
+    import { craftsmenInReach } from '$lib/utils/monumentReach.js'
+    import { SKRANJI_SHIFT, pieceColors } from '$lib/utils/palette.js'
     import { craftsmanPart, resourcePart } from '$lib/utils/ritualPlan.js'
     import { ROUTE_EASE, easedPath, routeLines } from '$lib/utils/routeLines.js'
     import CraftsmanTile from './CraftsmanTile.svelte'
@@ -36,6 +37,7 @@
     import UsedMarks from './UsedMarks.svelte'
 
     const RAISE_REACH = 4
+    const HUB_TAG = { height: 50, fontSize: 38, letter: 19, padding: 24 }
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
@@ -93,6 +95,61 @@
     )
     const firstMonuments = $derived(session.openStarts.length > 0)
 
+    // The hover is held with the squares that were on offer when the mouse came there, so it
+    // ends when they change, though a square taken from under a resting mouse sends no leave.
+    let pointed: { cell: CellId; sites: ReadonlySet<CellId> } | undefined = $state.raw()
+    const pointedSite = $derived(
+        pointed !== undefined &&
+            pointed.sites === session.siteCells &&
+            pointed.sites.has(pointed.cell) &&
+            !animator.presenting &&
+            (firstMonuments || session.tool === Tool.Monument)
+            ? pointed.cell
+            : undefined
+    )
+
+    function point(cell: CellId, event: PointerEvent) {
+        if (event.pointerType === 'touch') return
+        if (pointed?.cell !== cell || pointed.sites !== session.siteCells) {
+            pointed = { cell, sites: session.siteCells }
+        }
+    }
+
+    function hubTag(tile: BoundingBox, hubs: number) {
+        const words = hubs === 1 ? '1 hub' : `${hubs} hubs`
+        const width = HUB_TAG.padding + words.length * HUB_TAG.letter
+        const centre = tile.x + tile.width / 2
+        return {
+            words,
+            box: {
+                x: centre - width / 2,
+                y: tile.y - HUB_TAG.height / 2,
+                width,
+                height: HUB_TAG.height
+            },
+            centre,
+            baseline: tile.y + HUB_TAG.fontSize * SKRANJI_SHIFT
+        }
+    }
+
+    const inReach = $derived.by(() => {
+        if (pointedSite === undefined) return []
+        const tiles = new Map(craftsmen.map((craftsman) => [craftsman.id, craftsman.box]))
+        return craftsmenInReach(session.gameState, session.table, pointedSite).flatMap(
+            ({ craftsmanId, hubs }) => {
+                const tile = tiles.get(craftsmanId)
+                if (!tile) return []
+                return [
+                    {
+                        id: craftsmanId,
+                        frame: grow(tile, 4),
+                        tag: hubs > 0 ? hubTag(tile, hubs) : undefined
+                    }
+                ]
+            }
+        )
+    })
+
     // What the player has in hand lies over its site, so it goes as the step it became is shown.
     const placement = $derived.by(() => {
         const held = animator.presenting ? undefined : session.placement
@@ -100,12 +157,7 @@
             ? { box: boxOf(held.cells), href: craftsmanArt(held.type, held.turned) }
             : undefined
     })
-    const reached = $derived(
-        (animator.presenting ? [] : (session.placement?.reached ?? [])).map((resource) => ({
-            ...resource,
-            origin: squareOrigin(resource.cell)
-        }))
-    )
+    const reached = $derived(animator.presenting ? [] : (session.placement?.reached ?? []))
 
     const heldCell = $derived(
         animator.presenting ? undefined : (session.shamanCell ?? session.rainCell)
@@ -189,6 +241,13 @@
     const waterTool = $derived(session.tool === Tool.Rain)
 </script>
 
+{#snippet cased(box: BoundingBox, rx: number, kind = '')}
+    {#each ['casing', 'line'] as layer (layer)}
+        <rect class="{kind} {layer}" x={box.x} y={box.y} width={box.width} height={box.height} {rx}
+        ></rect>
+    {/each}
+{/snippet}
+
 <svg
     class="board"
     viewBox="0 0 {size.width} {size.height}"
@@ -199,6 +258,18 @@
 >
     <Ground state={gameState} motionOf={(key) => animator.piece(key)} />
 
+    {#if pointedSite !== undefined}
+        {@const origin = squareOrigin(pointedSite)}
+        <rect
+            class="pointed"
+            data-testid="gz-pointed-site"
+            x={origin.x + 3}
+            y={origin.y + 3}
+            width={SQUARE - 6}
+            height={SQUARE - 6}
+            rx="9"
+        ></rect>
+    {/if}
     {#each siteMarks as mark (mark.cell)}
         {#if firstMonuments}
             {@const origin = squareOrigin(mark.cell)}
@@ -243,17 +314,11 @@
                     height={craftsman.box.height + 6}
                 ></rect>
             {:else if craftsman.choice}
-                {#each ['casing', 'line'] as layer (layer)}
-                    <rect
-                        class="choice {layer}"
-                        class:avoided={craftsman.avoided}
-                        x={craftsman.box.x + 5}
-                        y={craftsman.box.y + 5}
-                        width={craftsman.box.width - 10}
-                        height={craftsman.box.height - 10}
-                        rx="9"
-                    ></rect>
-                {/each}
+                {@render cased(
+                    grow(craftsman.box, -5),
+                    9,
+                    craftsman.avoided ? 'choice avoided' : 'choice'
+                )}
             {/if}
         </Placed>
     {/each}
@@ -289,31 +354,17 @@
 
     {#each monuments as monument (monument.cell)}
         {#if monument.raisable || monument.chosen}
-            {@const origin = squareOrigin(monument.cell)}
-            {#each ['casing', 'line'] as layer (layer)}
-                <rect
-                    class="ready raise {layer}"
-                    class:chosen={monument.chosen}
-                    x={origin.x - RAISE_REACH}
-                    y={origin.y - RAISE_REACH}
-                    width={SQUARE + RAISE_REACH * 2}
-                    height={SQUARE + RAISE_REACH * 2}
-                    rx="12"
-                ></rect>
-            {/each}
+            {@render cased(
+                grow(boxOf([monument.cell]), RAISE_REACH),
+                12,
+                monument.chosen ? 'ready raise chosen' : 'ready raise'
+            )}
         {:else if monument.blocked || monument.addable}
-            {@const origin = squareOrigin(monument.cell)}
-            {#each ['casing', 'line'] as layer (layer)}
-                <rect
-                    class="choice {layer}"
-                    class:avoided={monument.blocked}
-                    x={origin.x + 1}
-                    y={origin.y + 1}
-                    width={SQUARE - 2}
-                    height={SQUARE - 2}
-                    rx="12"
-                ></rect>
-            {/each}
+            {@render cased(
+                grow(boxOf([monument.cell]), -1),
+                12,
+                monument.blocked ? 'choice avoided' : 'choice'
+            )}
         {/if}
         <g data-testid="gz-monument-{monument.cell}">
             <MonumentPiece
@@ -344,6 +395,28 @@
 
     <UsedMarks state={gameState} {twice} />
 
+    {#each inReach as craftsman (craftsman.id)}
+        <g class="in-reach" data-testid="gz-in-reach-{craftsman.id}">
+            {@render cased(craftsman.frame, 9)}
+        </g>
+    {/each}
+    {#each inReach as craftsman (craftsman.id)}
+        {#if craftsman.tag}
+            {@const tag = craftsman.tag}
+            <g class="hubs" data-testid="gz-hubs-{craftsman.id}">
+                <rect
+                    x={tag.box.x}
+                    y={tag.box.y}
+                    width={tag.box.width}
+                    height={tag.box.height}
+                    rx="7"
+                ></rect>
+                <text x={tag.centre} y={tag.baseline} font-size={HUB_TAG.fontSize}>{tag.words}</text
+                >
+            </g>
+        {/if}
+    {/each}
+
     {#if heldCell !== undefined}
         {@const origin = squareOrigin(heldCell)}
         <rect
@@ -358,16 +431,7 @@
 
     {#each reached as resource (resource.cell)}
         <g class="reached" class:shared={resource.shared}>
-            {#each ['casing', 'line'] as layer (layer)}
-                <rect
-                    class={layer}
-                    x={resource.origin.x + 3}
-                    y={resource.origin.y + 3}
-                    width={SQUARE - 6}
-                    height={SQUARE - 6}
-                    rx="9"
-                ></rect>
-            {/each}
+            {@render cased(grow(boxOf([resource.cell]), -3), 9)}
         </g>
     {/each}
 
@@ -413,6 +477,8 @@
             y={origin.y}
             width={SQUARE}
             height={SQUARE}
+            onpointermove={(event) => point(cell, event)}
+            onpointerleave={() => (pointed = undefined)}
             onclick={() => session.pressCell(cell)}
             onkeydown={(event) => {
                 if (event.key === 'Enter') session.pressCell(cell)
@@ -522,16 +588,22 @@
         fill: rgb(63 147 196 / 0.5);
         stroke: var(--gz-water);
     }
-    .reached rect {
+    .reached rect,
+    .in-reach rect {
         fill: none;
     }
-    .reached .casing {
+    .reached .casing,
+    .in-reach .casing {
         stroke: #17110e;
         stroke-width: 14;
     }
-    .reached .line {
+    .reached .line,
+    .in-reach .line {
         stroke: var(--gz-bone);
         stroke-width: 7;
+    }
+    .in-reach {
+        pointer-events: none;
     }
     .reached.shared .casing {
         stroke-width: 9;
@@ -540,6 +612,23 @@
     .reached.shared .line {
         stroke-width: 3.5;
         opacity: 0.75;
+    }
+    .pointed {
+        fill: var(--gz-ochre);
+        stroke: #17110e;
+        stroke-width: 3;
+    }
+    .hubs {
+        pointer-events: none;
+    }
+    .hubs rect {
+        fill: #17110e;
+    }
+    .hubs text {
+        fill: var(--gz-bone);
+        font-family: var(--gz-display);
+        font-weight: 700;
+        text-anchor: middle;
     }
     .placement image {
         opacity: 0.92;

@@ -9,6 +9,7 @@ import {
     requirementWithGod
 } from '../actions/cards.js'
 import { CraftsmanType, technologyCardId } from '../components/craftsmen.js'
+import { isPassBid } from '../actions/generosity.js'
 import { GodId } from '../components/gods.js'
 import { Resource } from '../components/map.js'
 import { SpecialistId } from '../components/specialists.js'
@@ -430,6 +431,29 @@ describe('gifts', () => {
         expect([first, second]).not.toContain(last)
         expect(table.state.turnManager.turnOrder).toEqual([last, second, first])
     })
+    it('records what Shadipinyi’s plaque paid apart from its player’s own plaque', () => {
+        const table = new Table(3)
+        table.playBotUntil(MachineState.Generosity, new Prng({ seed: 3, invocations: 0 }))
+        const giver = table.active
+        const [, adorer] = givingPlayers(generosityOf(table.hydrated))
+        table.edit((state) => {
+            state.gods = [{ id: GodId.Shadipinyi, playerId: adorer, cattle: 0 }]
+            for (const player of state.players) player.cattle = 10
+            startGenerosity(state)
+        })
+        const held = table.hydrated.cattle(adorer)
+        table.act(giver, { type: ActionType.Bid, amount: 5 })
+        table.act(table.active, { type: ActionType.PassBid })
+        const [last] = table.act(table.active, { type: ActionType.PassBid })
+        expect(isPassBid(last) && last.metadata?.payouts).toEqual(
+            table.state.players.flatMap(({ playerId }) => [
+                { playerId, cattle: 1 },
+                ...(playerId === adorer ? [{ playerId, cattle: 2, shadipinyiPlaque: true }] : [])
+            ])
+        )
+        expect(table.hydrated.cattle(adorer)).toBe(held + 3)
+    })
+
     it('knows each passer’s place at once: behind those still giving, ahead of earlier passers', () => {
         const table = new Table(4)
         table.playBotUntil(MachineState.Generosity, new Prng({ seed: 3, invocations: 0 }))
