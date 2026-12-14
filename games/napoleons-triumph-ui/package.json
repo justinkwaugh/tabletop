@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/napoleons-triumph-ui",
-    "version": "8.8.1",
+    "version": "8.9.0",
     "private": true,
     "type": "module",
     "prettier": "@tabletop/prettier-config",
