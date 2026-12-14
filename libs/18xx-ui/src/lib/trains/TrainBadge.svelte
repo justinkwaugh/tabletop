@@ -106,7 +106,7 @@
         background: currentColor;
         transform: rotate(-30deg);
     }
-    /* Hollow, in the train's own colour. */
+    /* Outlined rather than filled, so the colour still tells the train's type. */
     .marked {
         box-shadow: inset 0 0 0 1.5px var(--badge-color);
         color: var(--badge-color);

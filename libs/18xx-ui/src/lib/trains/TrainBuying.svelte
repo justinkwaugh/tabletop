@@ -241,6 +241,10 @@
                                 ><TrainBadge
                                     name={session.certificateName(purchase.definitionId)}
                                     color={trainColors[purchase.definitionId]}
+                                    mark={session.presentation.trainBadgeMark?.(
+                                        session.gameState,
+                                        purchase.train
+                                    )}
                                 />{#if purchase.sellerCompanyId}<span
                                         >{' '}from {session.ownerName({
                                             kind: 'company',

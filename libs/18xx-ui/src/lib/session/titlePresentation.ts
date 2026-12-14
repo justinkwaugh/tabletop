@@ -392,7 +392,10 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     companyTokenBadges?(state: State, companyId: string): readonly TokenBadge[]
     /** The tokens on a company's train. A title that draws them gives every train's, so badges line up at the top. */
     trainTokens?(state: State, train: Train): TrainTokens
-    /** A mark on a company's train, wherever its trains are listed. */
+    /**
+     * A mark on a company's train where the table lists a company's trains, in company-to-company
+     * train buying and among the trains bought this turn.
+     */
     trainBadgeMark?(state: State, train: Train): TrainBadgeMark | undefined
     /**
      * Whether a company's president's mark gives the size of the president's certificate in

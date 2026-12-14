@@ -194,6 +194,7 @@ export class TrainBuyingModule {
             .map((train) => ({
                 trainId: train.id,
                 definitionId: train.definitionId,
+                train,
                 sellerCompanyId: sellerCompanies.get(train.id)
             }))
     })

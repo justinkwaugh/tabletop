@@ -45,7 +45,7 @@ import {
     DiepenbrockTrain1839,
     LocalTrainId1839,
     Phases1839,
-    isRTrain,
+    rTrainYetToRun,
     phaseAtLeast
 } from './trains.js'
 
@@ -174,8 +174,8 @@ export const PhaseRules1839: PhaseRules = {
     // An R train that has not run stays until it has (§16.3.2.5).
     rustTiming(state, train) {
         const timing = Phases1839.rustTiming(state.phaseId, train.definitionId)
-        if (!timing || train.status !== 'owned' || !isRTrain(train.definitionId)) return timing
-        return requireState1839(state).ranTrainIds.includes(train.id) ? timing : 'after-operation'
+        if (!timing || train.status !== 'owned') return timing
+        return rTrainYetToRun(requireState1839(state), train) ? 'after-operation' : timing
     },
     discardOrder: (state, companyId) => marketDiscardOrder(Market1839, state, companyId),
     discardDestination: 'removed',
