@@ -399,26 +399,33 @@
     }
 
     // One amazon facing each of the eight ways she can move or shoot, from +x round towards the
-    // viewer, white and black: `?headings=B`.
-    async function drawHeadings(key: string): Promise<void> {
-        const design = AMAZON_DESIGNS[key]
+    // viewer, white and black: `?headings=B`, or several side by side with `?headings=B,B2`, and
+    // only one colour with `&color=white`.
+    async function drawHeadings(keys: string): Promise<void> {
         const size = Number(params.get('close') ?? 240)
-        for (const color of [Color.White, Color.Black] satisfies AmazonColor[]) {
-            const rasters = Array.from({ length: 8 }, (_, k) =>
-                designRaster(facing(design, (k * Math.PI) / 4), color, false, size, 2)
-            )
-            const canvas = document.createElement('canvas')
-            canvas.width = rasters.reduce((sum, raster) => sum + raster.width + 8, 0)
-            canvas.height = Math.max(...rasters.map((raster) => raster.height))
-            const context = canvas.getContext('2d')
-            if (context === null) throw Error('No canvas')
-            let left = 0
-            for (const raster of rasters) {
-                context.drawImage(canvasOf(raster), left, canvas.height - raster.height)
-                left += raster.width + 8
+        const colors = ([Color.White, Color.Black] satisfies AmazonColor[]).filter(
+            (color) => !params.has('color') || params.get('color') === color
+        )
+        for (const key of keys.split(',')) {
+            const design = AMAZON_DESIGNS[key]
+            if (design === undefined) continue
+            for (const color of colors) {
+                const rasters = Array.from({ length: 8 }, (_, k) =>
+                    designRaster(facing(design, (k * Math.PI) / 4), color, false, size, 2)
+                )
+                const canvas = document.createElement('canvas')
+                canvas.width = rasters.reduce((sum, raster) => sum + raster.width + 8, 0)
+                canvas.height = Math.max(...rasters.map((raster) => raster.height))
+                const context = canvas.getContext('2d')
+                if (context === null) throw Error('No canvas')
+                let left = 0
+                for (const raster of rasters) {
+                    context.drawImage(canvasOf(raster), left, canvas.height - raster.height)
+                    left += raster.width + 8
+                }
+                shown = [...shown, { name: `${design.label}, ${color}`, url: canvas.toDataURL() }]
+                await nextFrame()
             }
-            shown = [...shown, { name: `${design.label}, ${color}`, url: canvas.toDataURL() }]
-            await nextFrame()
         }
         status = 'ready'
     }

@@ -225,8 +225,12 @@ const ARROW = normalize(sub(add(BOW_LINE, SIDE, BOW_THICK + 0.0065), NOCK))
 const ARROW_HEAD = add(NOCK, ARROW, length(sub(BOW_LINE, NOCK)) + 0.033)
 const ARROW_TIP = add(ARROW_HEAD, ARROW, 0.042)
 const ARROW_ACROSS = normalize(add(SIDE, ARROW, -ARROW.y))
-const SHOULDER_L = { x: 0.088, y: 0, z: 0.75 }
-const SHOULDER_R = { x: -0.088, y: 0, z: 0.75 }
+// Her chest turned a little towards the target, as an archer stands open, so her head turns no
+// further over her bow shoulder than a neck can and her bow arm reaches forward of her back.
+const OPEN = (15 * Math.PI) / 180
+// Her shoulders a little forward of her middle, where the arms hang from a body, not its spine.
+const SHOULDER_L = turned({ x: 0.088, y: 0.01, z: 0.745 }, -OPEN)
+const SHOULDER_R = turned({ x: -0.088, y: 0.01, z: 0.745 }, -OPEN)
 // The drawing elbow out behind her right shoulder, in line with the arrow, her upper arm and
 // forearm as long as her bow arm's.
 const ELBOW_R = { x: -0.174, y: 0.076, z: 0.821 }
@@ -377,7 +381,7 @@ const QUIVER_ARROWS = [
     const up = normalize(cross(along, { x: 1, y: 0, z: 0 }))
     return { from, to, along, up, across: cross(along, up) }
 })
-function quiver(p: Vec): { case: number; mouth: number; arrows: number } {
+function quiver(p: Vec): { case: number; outer: number; mouth: number; arrows: number } {
     const d = sub(p, QUIVER.low)
     const t = dotv(d, QUIVER_AXIS)
     const radial = length(add(d, QUIVER_AXIS, -t))
@@ -397,7 +401,7 @@ function quiver(p: Vec): { case: number; mouth: number; arrows: number } {
             vanes(p, add(to, along, 0.006), along, up, across, FLETCHING, 0.0014)
         )
     }
-    return { case: caseDistance, mouth, arrows }
+    return { case: caseDistance, outer, mouth, arrows }
 }
 
 // The chiton's top, pinned on her right shoulder, the one that drops as she leans, and slanting
@@ -606,32 +610,155 @@ function stephane(q: Vec): number {
     return Math.min(blade, rim)
 }
 
-const matteiArcher: Field = (p) => {
-    const reach = Math.hypot(p.x, p.y) - 0.34
-    if (reach > 0.05) return { distance: reach, material: BODY }
-    const q = leaned(p)
-    let dress = smin(chiton(p), bead(p), 0.01)
-    dress = Math.min(dress, chitonFold(p))
-    const { body: upper } = figure(q, 0.68)
-    // Her waist, narrowing from the hips to the ribs, so the dress meets her without a ledge.
-    const waist = ellipsoid(q, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
-    const torso = smin(upper, waist, 0.04)
-    dress = smin(dress, torso, 0.03)
-    dress = Math.min(dress, drape(q, torso))
-    let body = dress
-    // Her head turned to look along the arrow.
-    body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
-    body = Math.min(body, hair(q))
-    // Her hands grow from her wrists, but are kept from melting into her body.
-    const limbs = arms(q)
-    body = Math.min(smin(body, limbs, 0.015), smin(limbs, hands(q), 0.012))
-    const { case: quiverCase, mouth, arrows } = quiver(q)
-    const { bow, arrow } = drawnBow(q)
-    body = Math.min(body, quiverCase)
-    // A belt drawn tight round the dress at her waist.
-    let trim = Math.max(dress - 0.007, -dress - 0.004, Math.abs(p.z - 0.597) - 0.007)
-    trim = Math.min(trim, stephane(q), bow, mouth)
-    return pickOf(body, trim, Math.min(arrows, arrow))
+// The skirt's front at height `z`, turned `angle` from straight ahead, found by walking in from
+// outside the dress.
+function skirtAt(angle: number, z: number, out: number): Vec {
+    const toward = { x: Math.sin(angle), y: Math.cos(angle), z: 0 }
+    const skirt = (r: number) => {
+        const p = { x: toward.x * r, y: toward.y * r, z }
+        return Math.min(chiton(p), chitonFold(p))
+    }
+    let inside = 0
+    let outside = 0.2
+    for (let i = 0; i < 30; i++) {
+        const middle = (inside + outside) / 2
+        if (skirt(middle) < 0) inside = middle
+        else outside = middle
+    }
+    return { x: toward.x * (inside + out), y: toward.y * (inside + out), z }
+}
+
+// What she wears round her waist, gold, given how far the point is from her clothes and from her
+// clothes and quiver together, so a belt can pass over the quiver and hold it to her back.
+type Belt = (p: Vec, t: Vec, clothed: number, girth: number) => number
+
+const BELT_Z = 0.597
+
+const band: Belt = (p, _t, _clothed, girth) =>
+    Math.max(girth - 0.007, -girth - 0.004, Math.abs(p.z - BELT_Z) - 0.007)
+
+// A round cord lying on the cloth.
+const cord = (p: Vec, girth: number, r: number) => Math.hypot(girth - 0.7 * r, p.z - BELT_Z) - r
+
+// A girdle of cord tied at her front, its two ends hanging over the fold with tassels.
+// A ring lying flat on her front, about the line out from her through `centre`.
+function ring(p: Vec, centre: Vec, radius: number, thick: number): number {
+    return Math.hypot(Math.hypot(p.x - centre.x, p.z - centre.z) - radius, p.y - centre.y) - thick
+}
+
+const KNOT = skirtAt(0, BELT_Z - 0.003, 0.007)
+// The knot's two loops, one each side, drawn tight over each other.
+const KNOT_LOOPS = [-1, 1].map((side) => add(KNOT, { x: 1, y: 0, z: 0.25 * side }, 0.0085 * side))
+const CORD_ENDS = [-1, 1].map((side) => {
+    const middle = skirtAt(side * 0.09, 0.545, 0.0045)
+    const end = skirtAt(side * 0.15, 0.49, 0.0045)
+    return { middle, end, tassel: add(end, { x: 0, y: 0, z: -1 }, 0.022) }
+})
+function knotted(p: Vec, girth: number): number {
+    let gold = cord(p, girth, 0.0055)
+    for (const loop of KNOT_LOOPS) gold = smin(gold, ring(p, loop, 0.0068, 0.0034), 0.003)
+    gold = smin(gold, ellipsoid(p, KNOT, { x: 0.006, y: 0.0065, z: 0.0075 }), 0.003)
+    for (const { middle, end, tassel } of CORD_ENDS) {
+        const hanging = Math.min(
+            roundCone(p, KNOT, middle, 0.005, 0.0046),
+            roundCone(p, middle, end, 0.0046, 0.0042)
+        )
+        gold = smin(gold, Math.min(hanging, roundCone(p, end, tassel, 0.0038, 0.0078)), 0.003)
+    }
+    return gold
+}
+const corded: Belt = (p, _t, _clothed, girth) => knotted(p, girth)
+
+// A broad belt with rolled edges, fastened at her front with a round clasp: a raised ring about
+// a boss.
+const CLASP = skirtAt(0, BELT_Z, 0.009)
+const clasped: Belt = (p, _t, _clothed, girth) => {
+    const dz = Math.abs(p.z - BELT_Z)
+    const strap = Math.max(girth - 0.0055, -girth - 0.004, dz - 0.012)
+    const edges = Math.hypot(girth - 0.0055, dz - 0.012) - 0.0028
+    const plate = Math.max(
+        Math.hypot(p.x - CLASP.x, p.z - CLASP.z) - 0.025,
+        Math.abs(p.y - CLASP.y + 0.002) - 0.0025
+    )
+    const clasp = Math.min(
+        ring(p, CLASP, 0.0205, 0.005),
+        sphere(p, add(CLASP, { x: 0, y: 1, z: 0 }, 0.002), 0.0095)
+    )
+    return Math.min(smin(strap, edges, 0.002), smin(plate, clasp, 0.002))
+}
+
+// A flat belt with gold medallions spaced round it, one at her front.
+const MEDALLIONS = 8
+const medallioned: Belt = (p, _t, _clothed, girth) => {
+    const dz = p.z - BELT_Z
+    const strap = Math.max(girth - 0.005, -girth - 0.004, Math.abs(dz) - 0.0135)
+    const step = (2 * Math.PI) / MEDALLIONS
+    const angle = Math.atan2(p.x, p.y)
+    const along = (angle - step * Math.round(angle / step)) * Math.hypot(p.x, p.y)
+    const across = Math.hypot(along, dz)
+    // Taller than the belt is broad, so they stand out of its edges.
+    const disc =
+        Math.hypot(Math.max(across - 0.0155, 0), Math.max(Math.abs(girth - 0.006) - 0.0019, 0)) -
+        0.0015
+    const rim = Math.hypot(across - 0.0155, girth - 0.0082) - 0.0018
+    const boss = Math.hypot(across, girth - 0.0075) - 0.0048
+    return Math.min(strap, smin(Math.min(disc, rim), boss, 0.0015))
+}
+
+// The knotted cord, and a strap for the quiver from her right shoulder across her chest to her
+// left hip, round her back under the quiver, its ends tucked into the belt.
+const STRAP_TOP = { x: -0.085, y: 0, z: 0.8 }
+const STRAP_ACROSS = normalize(
+    cross(
+        sub({ x: 0.06, y: 0.06, z: 0.61 }, STRAP_TOP),
+        sub({ x: 0.06, y: -0.06, z: 0.61 }, STRAP_TOP)
+    )
+)
+const baldric: Belt = (p, t, clothed, girth) => {
+    const strap = Math.max(
+        clothed - 0.0045,
+        -clothed - 0.003,
+        Math.abs(dotv(sub(t, STRAP_TOP), STRAP_ACROSS)) - 0.0075,
+        BELT_Z - p.z
+    )
+    return Math.min(knotted(p, girth), strap)
+}
+
+function matteiArcher(belt: Belt): Field {
+    return (p) => {
+        const reach = Math.hypot(p.x, p.y) - 0.34
+        if (reach > 0.05) return { distance: reach, material: BODY }
+        const q = leaned(p)
+        // Her body as it turns open, which her quiver and what she wears on it turn with.
+        const t = turned(q, OPEN)
+        let dress = smin(chiton(p), bead(p), 0.01)
+        dress = Math.min(dress, chitonFold(p))
+        const { body: figured } = figure(t, 0.68)
+        // A soft bust, so her front reads from her back.
+        const bust = Math.min(
+            sphere(t, { x: 0.037, y: 0.033, z: 0.7 }, 0.043),
+            sphere(t, { x: -0.037, y: 0.033, z: 0.7 }, 0.043)
+        )
+        const upper = smin(figured, bust, 0.03)
+        // Her waist, narrowing from the hips to the ribs, so the dress meets her without a ledge.
+        const waist = ellipsoid(t, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
+        const torso = smin(upper, waist, 0.04)
+        dress = smin(dress, torso, 0.03)
+        dress = Math.min(dress, drape(t, torso))
+        let body = dress
+        // Her head turned to look along the arrow.
+        body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
+        body = Math.min(body, hair(q))
+        // Her hands grow from her wrists, but are kept from melting into her body.
+        const limbs = arms(q)
+        body = Math.min(smin(body, limbs, 0.015), smin(limbs, hands(q), 0.012))
+        const { case: quiverCase, outer, mouth, arrows } = quiver(t)
+        const { bow, arrow } = drawnBow(q)
+        body = Math.min(body, quiverCase)
+        let trim = belt(p, t, dress, smin(dress, outer, 0.025))
+        trim = Math.min(trim, stephane(q), bow, mouth)
+        return pickOf(body, trim, Math.min(arrows, arrow))
+    }
 }
 
 // The design turned to face `heading`, a direction on the board in radians from +x towards the
@@ -820,7 +947,31 @@ export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     A: { label: 'A · Staunton queen in a chiton', field: stauntonQueen, radius: 0.31, top: 1.15 },
     B: {
         label: 'B · Mattei amazon drawing her bow, in a stephane',
-        field: matteiArcher,
+        field: matteiArcher(band),
+        radius: 0.35,
+        top: 1.19
+    },
+    B2: {
+        label: 'B2 · Mattei archer: knotted cord girdle',
+        field: matteiArcher(corded),
+        radius: 0.35,
+        top: 1.19
+    },
+    B3: {
+        label: 'B3 · Mattei archer: broad belt with a round clasp',
+        field: matteiArcher(clasped),
+        radius: 0.35,
+        top: 1.19
+    },
+    B4: {
+        label: 'B4 · Mattei archer: cord girdle and quiver strap',
+        field: matteiArcher(baldric),
+        radius: 0.35,
+        top: 1.19
+    },
+    B5: {
+        label: 'B5 · Mattei archer: flat belt with medallions',
+        field: matteiArcher(medallioned),
         radius: 0.35,
         top: 1.19
     },
