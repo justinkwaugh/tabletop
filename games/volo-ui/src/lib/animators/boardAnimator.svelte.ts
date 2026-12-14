@@ -1,4 +1,4 @@
-import { tick, untrack } from 'svelte'
+import { tick } from 'svelte'
 import { MediaQuery } from 'svelte/reactivity'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
@@ -18,8 +18,7 @@ import {
 } from '@tabletop/volo'
 import type { MoveInterrupter, VoloGameSession } from '$lib/model/session.svelte.js'
 import { restingHeading } from '$lib/board/headings.js'
-import { PEBBLE_THICKNESS, type BoardView } from '$lib/board/geometry.js'
-import { turnLooks } from '$lib/board/pieces.js'
+import { PEBBLE_THICKNESS } from '$lib/board/geometry.js'
 import { BirdPose, type BirdPart } from './birdPose.js'
 import {
     FLY_AWAY,
@@ -131,13 +130,6 @@ export class BoardAnimator implements MoveInterrupter {
                 this.stopHover(id)
             }
         }
-    }
-
-    // The turned looks show only while a bird takes off; loading them early keeps the first
-    // turn from flashing. Again for each view, as its looks differ.
-    readonly preload: Attachment = () => {
-        const view = this.session.view
-        untrack(() => preloadTurns(view))
     }
 
     // A bird's nodes: where it is on the board, its body, the look that turns, its shadow.
@@ -629,15 +621,6 @@ export class BoardAnimator implements MoveInterrupter {
 
 function hide(node: SVGElement, fade: MarkFade) {
     gsap.set(node, fade === 'fill' ? { fillOpacity: 0 } : { opacity: 0 })
-}
-
-function preloadTurns(view: BoardView) {
-    if (typeof Image === 'undefined') return
-    for (const look of turnLooks(view)) {
-        const image = new Image()
-        image.src = look.url
-        void image.decode().catch(() => undefined)
-    }
 }
 
 // The shortest turn from one way to another, in degrees, clockwise positive.

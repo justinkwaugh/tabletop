@@ -52,7 +52,8 @@ test('while a bird is held, the other hold rings fade and a tap holds one of the
     await expect(faded.first()).toHaveCSS('opacity', '0.4')
     expect(await faded.count()).toBe(await page.locator('.ring.role-flyable.dim').count())
 
-    await page.getByRole('button', { name: 'hold J6', exact: true }).click()
+    // A tap lands on the piece's own outline: its box spans the looks' sheet it shows through.
+    await page.getByRole('button', { name: 'hold J6', exact: true }).locator('path.hit').click()
     await expect(page.getByRole('button', { name: 'let go of J6', exact: true })).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'hold D2', exact: true })).toHaveCount(1)
     await expect(

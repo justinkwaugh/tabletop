@@ -11,17 +11,27 @@
         return playerId === session.myPlayer?.id ? 'You' : session.getPlayerName(playerId)
     }
 
-    const REASONS: Record<EndReason, string> = {
-        [EndReason.Flock]: 'All their birds form one flock',
-        [EndReason.OpponentFlock]: 'Clearing regions left them one flock',
-        [EndReason.Passes]: 'Both players passed'
+    // Worded for the winner: "your" when that is you, "their" otherwise.
+    function reasonFor(endReason: EndReason, winnerIsMe: boolean): string {
+        switch (endReason) {
+            case EndReason.Flock:
+                return winnerIsMe
+                    ? 'All your birds form one flock'
+                    : 'All their birds form one flock'
+            case EndReason.OpponentFlock:
+                return winnerIsMe
+                    ? 'Clearing regions left you one flock'
+                    : 'Clearing regions left them one flock'
+            case EndReason.Passes:
+                return 'Both players passed'
+        }
     }
 
     const reason = $derived.by(() => {
         if (session.gameCall) return undefined
         const endReason = session.gameState.endReason
         if (endReason === undefined) throw Error('A finished game records why it ended')
-        return REASONS[endReason]
+        return reasonFor(endReason, winners[0] !== undefined && winners[0] === session.myPlayer?.id)
     })
 
     const headline = $derived.by(() => {

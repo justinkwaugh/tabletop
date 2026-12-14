@@ -40,14 +40,13 @@
 }
 
 :root {
-    /* The nestorgames edition: a white mat printed with grey-blue lines, a pale blue hexagon
-       inside the outermost ring of triangles. The table is a pale sky, light enough that the
-       board's centre hole shows whiter than the band round it. */
-    --volo-table: #f4f9fc;
-    --volo-table-deep: #dceaf4;
+    /* The nestorgames edition: a white mat, a pale blue hexagon inside the outermost ring of
+       triangles; its lines are drawn as near-black lacquer in the board itself. The table is a
+       deeper sky blue, the board standing over it and shading it in the hole. */
+    --volo-table: #bcd5ea;
+    --volo-table-deep: #93b8d8;
     --volo-play: #ffffff;
     --volo-band: #d3e6f6;
-    --volo-line: #8d9ba6;
     --volo-label: #263240;
     --volo-panel: #ffffff;
     --volo-panel-edge: #b9c3cb;
