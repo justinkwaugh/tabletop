@@ -491,21 +491,98 @@ function flameCrest(p: Vec, helm: CloseHelm, scale: number): number {
     return Math.max((shape * scale) / 1.2, skin - raised, -skin - 0.006)
 }
 
-// Stylised wings, a winged messenger's as heraldry draws them, set on the visor's hinge and swept
-// back along the helm's sides, standing nearly upright: a small round shoulder over the hinge, and
-// from it the long feathers fanning out wide, from rising steeply behind to drooping below, the
-// middle ones longest, each bowed a little. Over their roots lies a row of short round-tipped
-// coverts. Nothing in it is a flat cut-out: the feathers overlap in layers, the upper over the
-// lower, and each is thickest along its spine and thins to its edges, the long feathers' spines
-// standing proud in crimson. Crimson also runs round the shoulder's front.
-function featheredWings(p: Vec, root: Vec, size: number): { wing: number; spines: number } {
+// Dragon wings, clean and stylised, set on the visor's hinge and swept back along the helm's sides,
+// standing nearly upright. A short arm bows back from the hinge and forward again to the wrist,
+// where the wing kinks into its long, thick leading spine, arching up and over to its point far
+// behind. Two more spines run back from the wrist, one level and one falling, and the web spans
+// them, its trailing
+// edge bitten into scallops between their points and the lesser points between them. The web is
+// no flat sheet: it cups out from the helm the further back it reaches, and each panel between two
+// spines is furled, rising to a fold midway between them that runs out to its lesser point. The web
+// meets each spine in a fillet, so the spines, in crimson, grow out of it.
+function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: number } {
     let wing = 1e3
     let spines = 1e3
+    const at = (u: number, v: number): Vec => ({ x: u * size, y: v * size, z: 0 })
+    type Bone = { from: Vec; bend: Vec; to: Vec; ra: number; rb: number }
+    const foot = at(0, 0)
+    const wrist = at(-0.02, 0.44)
+    const arm: Bone = { from: foot, bend: at(0.15, 0.18), to: wrist, ra: 0.018, rb: 0.017 }
+    const leading: Bone = {
+        from: wrist,
+        bend: at(0.22, 1.05),
+        to: at(0.87, 0.76),
+        ra: 0.018,
+        rb: 0.005
+    }
+    const level: Bone = {
+        from: wrist,
+        bend: at(0.42, 0.52),
+        to: at(0.88, 0.4),
+        ra: 0.012,
+        rb: 0.003
+    }
+    const falling: Bone = {
+        from: wrist,
+        bend: at(0.36, 0.27),
+        to: at(0.74, 0.0),
+        ra: 0.012,
+        rb: 0.003
+    }
+    const along = ({ from, bend, to }: Bone, t: number): [number, number] => {
+        const s = 1 - t
+        return [
+            s * s * from.x + 2 * s * t * bend.x + t * t * to.x,
+            s * s * from.y + 2 * s * t * bend.y + t * t * to.y
+        ]
+    }
+    // The trailing edge, from the leading spine's point to the tail running down behind the hinge.
+    const trailing = [
+        leading.to,
+        at(0.8, 0.57),
+        level.to,
+        at(0.76, 0.2),
+        falling.to,
+        at(0.5, -0.06),
+        at(0.3, -0.13)
+    ]
+    const steps = [0.25, 0.5, 0.75]
+    const outline: [number, number][] = [
+        [foot.x, foot.y],
+        ...steps.map((t) => along(arm, t)),
+        [wrist.x, wrist.y],
+        ...steps.map((t) => along(leading, t)),
+        ...trailing.map((q): [number, number] => [q.x, q.y])
+    ]
+    // A scallop between each pair of points along the trailing edge: a disc through both, standing
+    // beyond the edge, so that it bites an arc a third as deep as half the span.
+    const bites = trailing.slice(1).map((to, i) => {
+        const from = trailing[i]
+        const half = Math.hypot(to.x - from.x, to.y - from.y) / 2
+        const depth = half * 0.35
+        const r = (half * half + depth * depth) / (2 * depth)
+        let nx = from.y - to.y
+        let ny = to.x - from.x
+        const mx = (from.x + to.x) / 2
+        const my = (from.y + to.y) / 2
+        if (nx * (mx - wrist.x) + ny * (my - wrist.y) < 0) {
+            nx = -nx
+            ny = -ny
+        }
+        const l = Math.hypot(nx, ny)
+        return { x: mx + (nx / l) * (r - depth), y: my + (ny / l) * (r - depth), r }
+    })
+    const bearing = (q: Vec) => Math.atan2(q.y - wrist.y, q.x - wrist.x)
+    const panels: [Bone, Bone, number][] = [
+        [leading, level, bearing(level.to)],
+        [level, falling, bearing(falling.to)],
+        [falling, arm, -Math.PI]
+    ]
     for (const side of [-1, 1]) {
         const o = { x: side * root.x, y: root.y, z: root.z }
         const rel = { x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }
         // Far from the wing's reach, the distance to a ball round it will do.
-        const reach = Math.hypot(rel.x, rel.y, rel.z) - size * 1.05
+        const reach = Math.hypot(rel.x, rel.y, rel.z) - size * 1.2
         if (reach > 0.02) {
             wing = Math.min(wing, reach)
             spines = Math.min(spines, reach)
@@ -519,77 +596,31 @@ function featheredWings(p: Vec, root: Vec, size: number): { wing: number; spines
             z: back.x * up.y - back.y * up.x
         })
         if (normal.x * side < 0) normal = { x: -normal.x, y: -normal.y, z: -normal.z }
-        const u = (rel.x * back.x + rel.y * back.y + rel.z * back.z) / size
-        const v = (rel.x * up.x + rel.y * up.y + rel.z * up.z) / size
-        // Bowed a little out from the helm the further back it reaches.
-        const off = rel.x * normal.x + rel.y * normal.y + rel.z * normal.z - size * 0.12 * u * u
-        const flat = { x: u * size, y: v * size, z: 0 }
-        const at = (pu: number, pv: number) => ({ x: pu * size, y: pv * size, z: 0 })
-        // A feather fanned out from the shoulder at `angle` (radians up from straight back), from
-        // `start` to `length` out, `width` across, its point `tip` of its width, lying `layer` out
-        // from the wing's middle; bowed up by `bow` of its length.
-        const feather = (
-            angle: number,
-            start: number,
-            length: number,
-            width: number,
-            tip: number,
-            layer: number,
-            bow: number
-        ) => {
-            const du = Math.cos(angle)
-            const dv = Math.sin(angle)
-            const a = at(0.05 + du * start, 0.02 + dv * start)
-            const b = at(0.05 + du * length, 0.02 + dv * length)
-            const mid = (start + length) / 2
-            const c = at(0.05 + du * mid - dv * bow * length, 0.02 + dv * mid + du * bow * length)
-            const spine = curve(flat, a, c, b, 0.0001, 0.0001)
-            const outline = curve(flat, a, c, b, width * size, tip * width * size, 3)
-            const swell = clamp(1 - spine / (width * size * 0.9))
-            const thick = 0.0025 + 0.006 * swell
-            return {
-                body: Math.max(outline, Math.abs(off - layer) - thick) / 1.3,
-                spine: Math.max(spine - 0.0035, outline, Math.abs(off - layer) - 0.0095) / 1.3
-            }
-        }
-        const deg = Math.PI / 180
-        const long: [number, number, number][] = [
-            [60, 0.78, 0.09],
-            [45, 0.92, 0.095],
-            [31, 0.98, 0.095],
-            [18, 0.94, 0.09],
-            [5, 0.84, 0.085],
-            [-8, 0.7, 0.08],
-            [-21, 0.54, 0.07]
-        ]
-        long.forEach(([angle, length, width], k) => {
-            const { body, spine } = feather(
-                angle * deg,
-                0.04,
-                length,
-                width,
-                0.05,
-                0.0035 * (6 - k),
-                0.06
-            )
-            wing = Math.min(wing, body)
-            spines = Math.min(spines, spine)
-        })
-        for (const angle of [54, 37, 21, 6, -8]) {
-            const { body } = feather(angle * deg, 0.02, 0.36, 0.075, 0.45, 0.026, 0.04)
-            wing = Math.min(wing, body)
-        }
-        // The shoulder, the outermost layer, and the crimson round its front.
-        const shoulder = Math.hypot(u - 0.04, v - 0.03) * size - 0.075 * size
-        wing = Math.min(wing, Math.max(shoulder, Math.abs(off - 0.03) - 0.007) / 1.3)
-        spines = Math.min(
-            spines,
-            Math.max(
-                Math.abs(shoulder + 0.004) - 0.004,
-                (u - 0.05) * size,
-                Math.abs(off - 0.03) - 0.009
-            ) / 1.3
-        )
+        const u = rel.x * back.x + rel.y * back.y + rel.z * back.z
+        const v = rel.x * up.x + rel.y * up.y + rel.z * up.z
+        // Cupped out from the helm the further back it reaches.
+        const off = rel.x * normal.x + rel.y * normal.y + rel.z * normal.z - (0.12 * u * u) / size
+        const flat = { x: u, y: v, z: 0 }
+        const q = { x: u, y: v, z: off }
+        let shape = polygon(u, v, outline)
+        for (const bite of bites)
+            shape = Math.max(shape, bite.r - Math.hypot(u - bite.x, v - bite.y))
+        // The furl: across the panel the point lies in, the web rises from each spine to a fold
+        // midway between them, growing from nothing at the wrist.
+        const towards = bearing(flat)
+        const [a, b] = panels.find(([, , below]) => towards >= below) ?? panels[2]
+        const da = curve(flat, a.from, a.bend, a.to, 0, 0)
+        const db = curve(flat, b.from, b.bend, b.to, 0, 0)
+        const across = da / (da + db + 1e-6)
+        const out = clamp(Math.hypot(u - wrist.x, v - wrist.y) / size / 0.3)
+        const fold = 0.015 * out * (1 - Math.abs(2 * across - 1))
+        const web = Math.max(shape, Math.abs(off - fold) - 0.0022) / 2
+        const bone = (k: Bone) => curve(q, k.from, k.bend, k.to, k.ra, k.rb) / 1.1
+        const red = Math.min(bone(leading), bone(level), bone(falling))
+        const frame = Math.min(bone(arm), (Math.hypot(u - wrist.x, v - wrist.y, off) - 0.02) / 1.1)
+        // Filleted into the spines just below their surfaces, so the crimson stays on top.
+        wing = Math.min(wing, smin(web, Math.min(red, frame) + 0.003, 0.008), frame)
+        spines = Math.min(spines, red)
         // The pin the wing turns on, over the hinge.
         wing = Math.min(
             wing,
@@ -606,7 +637,7 @@ function featheredWings(p: Vec, root: Vec, size: number): { wing: number; spines
 // The sleek helm: an alternative for the dark side, streamlined, gunmetal, ribs standing proud of
 // its sides and radiating back from the boss on which its angular face plate hangs. The plate
 // juts to a prow and is pierced with breathing holes, and fine crimson piping runs round its
-// outline; a fiery crest licks up from the brow, and the king's helm spreads feathered wings.
+// outline; a fiery crest licks up from the brow, and the king's helm spreads dragon wings.
 function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     const { half, height } = helm
     const { plate, hollow, edges, sight } = hingedPlate(p, helm, SLEEK_FACE)
@@ -645,7 +676,7 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         hit(Math.max(flameCrest(p, helm, king ? 1.15 : 0.9), -sight), CREST)
     ]
     if (king) {
-        const { wing, spines } = featheredWings(
+        const { wing, spines } = dragonWings(
             p,
             { x: half * 0.93 + 0.014, y: hubAt.y, z: hubAt.z },
             0.45
