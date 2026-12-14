@@ -11,7 +11,7 @@ A Player Vote lets the Players of a Hosted Game decide a lifecycle question toge
 - The host tells a held-up Player once per vote, in a modal pointing to the strip, which also says they must answer before they can play again. The modal remembers which votes each account has seen in that browser.
 - Outside the game the Site Frontend treats a Game that holds the Player up as waiting on them, as it does their turn: the game card and series lobby show **Answer Request**, the browser tab says so, and the Game counts for the dashboard's turn filter and the next-game link.
 - The other Players receive an Attention Notice through web push and Discord.
-- Hotseat and Tournament Games have no votes. Finished Games do, since an Authorized Undo may reopen one.
+- Hotseat Games have no votes. Finished Games do, since an Authorized Undo may reopen one, except a finished Tournament Game, which is final: its Players may vote to undo only while it is In Progress, and a vote still open when it ends, by its rules or because the Tournament voids it, closes.
 - A passed vote runs the ordinary Undo path with the Player restrictions lifted. The unavailable-history check still applies. Undo restores the random-number position, so replaying draws the same dice and cards.
 
 ## Call Request and Concede
@@ -21,7 +21,7 @@ A Player Vote lets the Players of a Hosted Game decide a lifecycle question toge
 - Concede needs no vote: the other Player is the winner and the Game ends at once.
 - On passing, the host appends the reserved `callGame` System Action (ADR 0012). The result is a Win for the declared winner, or Abandoned with none. No final scores are recorded. The Game records the call in `Game.call` (kind `called` or `conceded`, the asker, the declared winner if any, approvals and declines), and the Action carries the same record for history.
 - Players cannot undo a Called Game and have no further votes on it; an administrator can undo it, which clears `Game.call`. A fork from before the call starts without it, and without any open vote.
-- Hotseat and Tournament Games refuse it.
+- Hotseat and Tournament Games refuse it, except that a Player may concede a Knockout Game.
 
 The shared rule for what a Player's own Undo reaches lives in `libs/common/src/game/engine/playerUndo.ts`. The host uses it to decide whether a request needs a vote, and the Game Session uses it for the Undo button and for the history position it reports.
 

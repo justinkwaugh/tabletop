@@ -337,21 +337,80 @@ describe('Undo votes', () => {
         expect(host.game.vote).toBeUndefined()
     })
 
-    it('refuses votes in hotseat and tournament games', async () => {
+    it('refuses votes in hotseat games', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))
         await host.apply(host.step('s2', 'p2'))
 
         host.game.hotseat = true
         await expect(host.preview(0, 'p1')).rejects.toBeInstanceOf(DisallowedPlayerVoteError)
-        host.game.hotseat = false
-        host.game.tournament = {
-            tournamentId: 't',
-            stageId: 's',
-            tableId: 'x',
-            scheduleId: 'y'
-        }
+    })
+
+    it('undoes a tournament game once every player agrees, until it ends', async () => {
+        const host = createHost()
+        host.game.tournament = { tournamentId: 't', stageId: 's', tableId: 'x', scheduleId: 'y' }
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+
+        await host.request(0, 'p1')
+        await host.vote(true, 'p2')
+        await host.vote(true, 'p3')
+        expect(host.summary()).toEqual([])
+        expect(host.game.vote).toBeUndefined()
+
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        host.game.status = GameStatus.Finished
         await expect(host.preview(0, 'p1')).rejects.toBeInstanceOf(DisallowedPlayerVoteError)
+    })
+
+    it('closes an open undo vote when a tournament game ends', async () => {
+        const host = createHost()
+        host.game.tournament = { tournamentId: 't', stageId: 's', tableId: 'x', scheduleId: 'y' }
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        await host.vote(true, 'p2')
+        await host.vote(true, 'p3')
+        expect(host.game.vote).toBeUndefined()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        await host.vote(true, 'p3')
+        const execute = GameEngine.prototype.executeCanonicalAction
+        vi.spyOn(GameEngine.prototype, 'executeCanonicalAction').mockImplementationOnce(function (
+            this: GameEngine,
+            input
+        ) {
+            const executed = execute.call(this, input)
+            executed.updatedState.result = GameResult.Win
+            executed.updatedState.winningPlayerIds = ['p1']
+            return executed
+        })
+        await host.apply(host.step('s3', 'p3'))
+        expect(host.game.status).toBe(GameStatus.Finished)
+        expect(host.game.vote).toBeUndefined()
+    })
+
+    it('keeps an open undo vote when an ordinary game ends, since agreeing reopens it', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        await host.apply(host.step('s2', 'p2'))
+        await host.request(0, 'p1')
+        await host.vote(true, 'p3')
+        const execute = GameEngine.prototype.executeCanonicalAction
+        vi.spyOn(GameEngine.prototype, 'executeCanonicalAction').mockImplementationOnce(function (
+            this: GameEngine,
+            input
+        ) {
+            const executed = execute.call(this, input)
+            executed.updatedState.result = GameResult.Win
+            executed.updatedState.winningPlayerIds = ['p1']
+            return executed
+        })
+        await host.apply(host.step('s3', 'p3'))
+        expect(host.game.status).toBe(GameStatus.Finished)
+        expect(host.game.vote).toMatchObject({ kind: PlayerVoteKind.Undo, targetActionId: 's1' })
     })
 
     it('retries the undo when another action lands at the same moment', async () => {

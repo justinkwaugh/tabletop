@@ -1516,7 +1516,9 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                             winningPlayerIds: [],
                             activePlayerIds: [],
                             finishedAt: now,
-                            updatedAt: now
+                            updatedAt: now,
+                            // A finished Tournament Game is final, so no open vote could pass.
+                            vote: undefined
                         }
                         this.recordTurnStarts(game, updates, now)
                         const updated = { ...structuredClone(game), ...updates }

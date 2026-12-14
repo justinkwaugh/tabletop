@@ -4,17 +4,18 @@ import { undoVoteHoldsUp } from './playerVote.js'
 
 type VotingGame = Pick<Game, 'hotseat' | 'tournament' | 'concedable' | 'status' | 'call'>
 
+/** Undo Votes, and answers to any open vote. A finished Tournament Game is final, so its votes end with it. */
 export function playerVoteIneligibility(game: VotingGame): string | undefined {
-    if (game.tournament) return 'tournament games are managed by the tournament'
+    if (game.tournament && game.status === GameStatus.Finished) {
+        return 'finished tournament games are final'
+    }
     return lifecycleIneligibility(game)
 }
 
 export function callRequestIneligibility(game: VotingGame): string | undefined {
-    // A Knockout Game may be conceded, though it has no other votes.
-    const reason =
-        game.tournament && game.concedable
-            ? lifecycleIneligibility(game)
-            : playerVoteIneligibility(game)
+    // Only a Knockout Game may be conceded; no other Tournament Game is called by its players.
+    if (game.tournament && !game.concedable) return 'tournament games are managed by the tournament'
+    const reason = lifecycleIneligibility(game)
     if (reason) return reason
     if (game.status !== GameStatus.Started) return 'the game is over'
     return undefined

@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi, type MockInst
 import {
     assertExists,
     GameStatus,
+    PlayerVoteKind,
     GameResult,
     NotificationCategory,
     ActionSource,
@@ -1464,6 +1465,22 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
                 started.stages[0].dispatch?.active.includes(table.id)
             )
             expect(activeTheirs.length).toBeGreaterThan(0)
+            const votedGameId = tournamentGameId(tournament, {
+                tournamentId: tournament.id,
+                stageId: 'main',
+                tableId: activeTheirs[0].id
+            })
+            // A finished Tournament Game is final, so a vote left open on it could never pass.
+            await db.doc(`games/${votedGameId}`).update({
+                vote: {
+                    id: 'open-vote',
+                    kind: PlayerVoteKind.Undo,
+                    initiatorPlayerId: 'p1',
+                    targetActionId: 'a1',
+                    targetActionIndex: 0,
+                    approvingPlayerIds: ['p1']
+                }
+            })
             await expect(
                 service.withdrawEntrant(
                     tournament.id,
@@ -1493,6 +1510,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST || !process.env.CACHE_TEST_
                 expect(game?.result).toBe(GameResult.Abandoned)
                 expect(game?.status).toBe(GameStatus.Finished)
                 expect(game?.state?.result).toBe(GameResult.Abandoned)
+                expect(game?.vote).toBeUndefined()
             }
             const finished = await playOut(tournament.id)
             expect(finished?.status).toBe('finished')

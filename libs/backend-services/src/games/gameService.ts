@@ -1847,7 +1847,11 @@ export class GameService {
                     if (lastPlayerAction) {
                         gameUpdates.lastActionPlayerId = lastPlayerAction.playerId
                     }
-                    if (newState.result && existingGame.vote?.kind === PlayerVoteKind.Call) {
+                    // A finished Tournament Game is final, so an Undo Vote cannot pass after it ends.
+                    if (
+                        newState.result &&
+                        (existingGame.vote?.kind === PlayerVoteKind.Call || existingGame.tournament)
+                    ) {
                         gameUpdates.vote = undefined
                     }
                     if (
