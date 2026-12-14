@@ -46,15 +46,14 @@ const game: Game = {
         turnManager: { series: [], turnOrder: ['seat-1', 'seat-2'], turnCounts: {} },
         machineState: 'start',
         winningPlayerIds: []
-    } as unknown as Game['state'],
+    },
     createdAt: new Date('2026-09-01'),
     winningPlayerIds: [],
     activePlayerIds: ['seat-1']
 }
 
-// A stand-in UI Artifact whose table fills the window below the site header, the way
-// DefaultTableLayout sizes a real table.
-const artifact = `
+// Sized like DefaultTableLayout sizes a real table.
+const fullHeightTableArtifact = `
 const store = (value) => ({ subscribe(run) { run(value); return () => {} }, set() {}, update() {} })
 class Session {
     static supportsDeferredHistory = true
@@ -114,9 +113,10 @@ test('a table still fits the window while the notifications banner shows', async
         route.fulfill({ json: { payload: { game, actions: [], historyComplete: true } } })
     )
     await page.route('**/games/landing-0/ui/1.0.0/index.js', (route) =>
-        route.fulfill({ contentType: 'text/javascript', body: artifact })
+        route.fulfill({ contentType: 'text/javascript', body: fullHeightTableArtifact })
     )
-    await page.setViewportSize({ width: 1280, height: 800 })
+    const viewportHeight = 800
+    await page.setViewportSize({ width: 1280, height: viewportHeight })
 
     await page.goto('/game/prompt-table')
     const table = page.locator('#stand-in-table')
@@ -124,6 +124,6 @@ test('a table still fits the window while the notifications banner shows', async
     await expect(page.locator('#default-banner')).toBeVisible()
 
     await expect
-        .poll(async () => (await table.boundingBox())!.y + (await table.boundingBox())!.height)
-        .toBe(800)
+        .poll(() => table.evaluate((element) => element.getBoundingClientRect().bottom))
+        .toBeCloseTo(viewportHeight, 0)
 })
