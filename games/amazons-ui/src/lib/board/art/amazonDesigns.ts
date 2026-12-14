@@ -497,46 +497,62 @@ function bowHand(q: Vec): number {
     return smin(hand, thumb, 0.003)
 }
 
-// Her right hand drawing with the pinch of the vases, behind the fletching: the arrow's butt
-// held between her first finger, lying along its near side, and the pad of her thumb on its far
-// side, her second finger curled under it and the rest into her palm.
-const DRAW_WRIST = at(NOCK, -0.042, -0.008, 0.004)
+// Her right hand drawing with the pinch of the vases, a loose fist behind the nock with its back
+// turned out: the arrow's butt held between the side of her bent first finger, under it, and the
+// pad of her thumb lying along it on top, the rest of her fingers curled into her palm below.
+const DRAW_WRIST = at(NOCK, -0.044, -0.019, 0.004)
+const DRAW_FINGERS = [
+    // Down the knuckles from the first finger: height, how far forward the knuckle, radius,
+    // length and how hard the finger bends at its knuckle.
+    { limbs: -0.0095, aim: -0.006, r: 0.0047, size: 1, bend: 50 },
+    { limbs: -0.0185, aim: -0.0055, r: 0.0049, size: 1.06, bend: 55 },
+    { limbs: -0.0275, aim: -0.0075, r: 0.0046, size: 0.98, bend: 60 },
+    { limbs: -0.036, aim: -0.0105, r: 0.0041, size: 0.8, bend: 65 }
+].map(({ limbs, aim, r, size, bend }) => {
+    const points = [{ aim, side: 0.009 }]
+    // Each joint turns the finger further from pointing at the target towards her face.
+    for (const [degrees, long] of [
+        [bend, 0.017],
+        [bend + 90, 0.011],
+        [bend + 145, 0.009]
+    ]) {
+        const turn = (degrees * Math.PI) / 180
+        const last = points[points.length - 1]
+        points.push({
+            aim: last.aim + Math.cos(turn) * long * size,
+            side: last.side - Math.sin(turn) * long * size
+        })
+    }
+    return {
+        r,
+        knuckle: at(NOCK, aim, limbs, 0.009),
+        joints: points.map((point) => at(NOCK, point.aim, limbs, point.side))
+    }
+})
 function drawHand(q: Vec): number {
-    let hand = block(q, at(NOCK, -0.028, -0.01, 0.005), { x: 0.018, y: 0.014, z: 0.0075 }, 0.0055)
-    const fingers = [
-        [
-            at(NOCK, -0.016, 0.006, 0.011),
-            at(NOCK, 0.0, 0.006, 0.0095),
-            at(NOCK, 0.016, 0.003, 0.0085)
-        ],
-        [
-            at(NOCK, -0.016, -0.007, 0.01),
-            at(NOCK, -0.002, -0.011, 0.009),
-            at(NOCK, 0.006, -0.007, 0.003)
-        ],
-        [
-            at(NOCK, -0.017, -0.018, 0.01),
-            at(NOCK, -0.007, -0.022, 0.009),
-            at(NOCK, -0.012, -0.024, 0.002)
-        ],
-        [
-            at(NOCK, -0.019, -0.027, 0.009),
-            at(NOCK, -0.011, -0.031, 0.008),
-            at(NOCK, -0.017, -0.032, 0.002)
-        ]
-    ]
-    for (const finger of fingers) hand = smin(hand, jointed(q, finger, 0.0054, 0.0044), 0.003)
+    let hand = block(
+        q,
+        at(NOCK, -0.024, -0.0225, 0.0045),
+        { x: 0.0175, y: 0.016, z: 0.0065 },
+        0.0055
+    )
+    for (const { r, knuckle, joints } of DRAW_FINGERS) {
+        hand = smin(hand, sphere(q, knuckle, r + 0.0009), 0.004)
+        hand = smin(hand, jointed(q, joints, r, r * 0.82), 0.0025)
+    }
+    // Her thumb from the heel of her hand, its pad on the arrow's butt.
     const thumb = jointed(
         q,
         [
-            at(NOCK, -0.028, -0.008, -0.002),
-            at(NOCK, -0.01, -0.002, -0.0095),
-            at(NOCK, 0.012, 0.002, -0.0095)
+            at(NOCK, -0.032, -0.002, -0.001),
+            at(NOCK, -0.018, 0.0065, -0.002),
+            at(NOCK, -0.007, 0.0095, -0.001),
+            at(NOCK, 0.003, 0.0095, 0.0)
         ],
-        0.0064,
-        0.005
+        0.0066,
+        0.0044
     )
-    return smin(hand, thumb, 0.003)
+    return smin(hand, thumb, 0.004)
 }
 
 const hands = (q: Vec) => Math.min(bowHand(q), drawHand(q))
