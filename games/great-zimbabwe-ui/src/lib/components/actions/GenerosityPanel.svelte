@@ -62,20 +62,16 @@
                             for {plaque.owner}
                         {:else if plaque.giving}
                             to bid
+                        {:else if plaque.highBid !== undefined}
+                            <span class="high" data-testid="gz-high-bid"
+                                ><span class="word">high&nbsp;</span>bid <Cattle
+                                    count={plaque.highBid}
+                                /></span
+                            >
                         {/if}
                     </span>
                 </div>
-                {#if plaque.highBid !== undefined}
-                    <span class="high" data-testid="gz-high-bid"
-                        ><span class="word">high&nbsp;</span>bid <Cattle
-                            count={plaque.highBid}
-                        /></span
-                    >
-                {/if}
-                {#if plaque.next}<span
-                        class="next"
-                        class:below={plaque.highBid !== undefined}
-                        title="Receives the next head of cattle"
+                {#if plaque.next}<span class="next" title="Receives the next head of cattle"
                     ></span>{/if}
             </li>
         {/each}
@@ -169,14 +165,14 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        padding: 2px 12px 9px;
+        padding: 8px 12px 9px;
     }
     .queue {
         display: flex;
         justify-content: safe center;
         gap: 6px;
         margin: 0;
-        padding: 9px 0 0;
+        padding: 0;
         list-style: none;
         overflow-x: auto;
     }
@@ -274,10 +270,6 @@
         border: 7px solid transparent;
         border-top-color: var(--gz-ochre);
     }
-    /* On the high bidder's plaque the marker hangs from the badge. */
-    .next.below {
-        top: 6px;
-    }
     .controls {
         display: flex;
         flex-wrap: wrap;
@@ -343,21 +335,18 @@
     .quiet .after {
         border-left-color: var(--gz-edge);
     }
-    /* The bid to beat sits on the top edge of its bidder's plaque, as a cost does on a tile, but
-       in bone: red is for VR. */
+    /* The bid to beat is a badge in its bidder's note, which is otherwise empty: a high bidder is
+       neither to bid nor out. Bone, as red is for VR. */
     .high {
-        position: absolute;
-        top: -9px;
-        left: 50%;
-        z-index: 1;
-        transform: translateX(-50%);
+        display: inline-block;
+        vertical-align: top;
         padding: 0 5px;
         border-radius: 4px;
         background: var(--gz-bone);
         color: #17110e;
         font-size: 11px;
         font-weight: 700;
-        line-height: 15px;
+        line-height: 13px;
         white-space: nowrap;
     }
     /* A plaque as narrow as a phone's says only "bid", so the amount is never cut off. */
@@ -397,7 +386,7 @@
     }
     @media (max-width: 639px) {
         .generosity {
-            padding: 0 6px 7px;
+            padding: 6px 6px 7px;
         }
         .queue {
             gap: 4px;
@@ -419,6 +408,11 @@
             min-height: 12px;
             padding-inline: 2px;
             font-size: 10.5px;
+        }
+        .high {
+            padding: 0 4px;
+            font-size: 10px;
+            line-height: 12px;
         }
         .held {
             font-size: 16px;
