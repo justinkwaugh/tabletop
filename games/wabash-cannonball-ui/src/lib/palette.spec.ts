@@ -175,12 +175,12 @@ describe('palette', () => {
         ])
     })
 
-    it('draws the railroads in engraving inks: PA red, B&O blue, NYC green, C&O gold and the Wabash black, apart from each other', () => {
+    it('draws the railroads in train colours: PA red, B&O blue, NYC green, C&O yellow and the Wabash black, apart from each other', () => {
         expect(railroadColours.map((colour) => colour.value)).toEqual([
-            '#9b2a24',
-            '#233f73',
-            '#2d5a35',
-            '#c9a227',
+            '#c92722',
+            '#1d3d9e',
+            '#1e8545',
+            '#f2d01a',
             '#1d1d1d'
         ])
         expect(closePairs(MinColourDifference, railroadColours)).toEqual([])
