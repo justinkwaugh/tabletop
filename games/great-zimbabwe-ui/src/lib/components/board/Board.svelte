@@ -158,6 +158,9 @@
             : undefined
     })
     const reached = $derived(animator.presenting ? [] : (session.placement?.reached ?? []))
+    const workedInRituals = $derived(
+        animator.presenting ? [] : (session.placement?.workedInRituals ?? [])
+    )
 
     const heldCell = $derived(
         animator.presenting ? undefined : (session.shamanCell ?? session.rainCell)
@@ -429,6 +432,11 @@
         ></rect>
     {/if}
 
+    {#each workedInRituals as cell (cell)}
+        <g class="reached ritual-only" data-testid="gz-ritual-only-{cell}">
+            {@render cased(grow(boxOf([cell]), -3), 9)}
+        </g>
+    {/each}
     {#each reached as resource (resource.cell)}
         <g class="reached" class:shared={resource.shared}>
             {@render cased(grow(boxOf([resource.cell]), -3), 9)}
@@ -612,6 +620,14 @@
     .reached.shared .line {
         stroke-width: 3.5;
         opacity: 0.75;
+    }
+    .reached.ritual-only .casing {
+        stroke-width: 7;
+        opacity: 0.55;
+    }
+    .reached.ritual-only .line {
+        stroke-width: 3;
+        stroke-dasharray: 9 6;
     }
     .pointed {
         fill: var(--gz-ochre);

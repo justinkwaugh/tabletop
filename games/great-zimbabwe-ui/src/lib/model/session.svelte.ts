@@ -69,6 +69,7 @@ import {
     pricingRight,
     raisableMonuments,
     reachedResources,
+    resourceKindsOf,
     raiseBlock,
     rebirthOpen,
     requirementWithGod,
@@ -158,6 +159,8 @@ export type TilePlacement = {
     newRequirement?: number
     turnsInPlace: boolean
     reached: ReachedResource[]
+    // Resources of other kinds in range, which Agwu Nsi lets it work in the placer's own rituals.
+    workedInRituals: CellId[]
 }
 
 export type Seat = {
@@ -525,9 +528,20 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             cells,
             newRequirement: this.newRequirement(type),
             turnsInPlace: canTurnInPlace(type, this.craftsmanSiteOptions, { cell, turned }),
-            reached: reachedResources(this.gameState, this.table, type, cells)
+            reached: reachedResources(this.gameState, this.table, type, cells),
+            workedInRituals: this.workedInRituals(type, cells)
         }
     })
+
+    private workedInRituals(type: CraftsmanType, cells: readonly CellId[]): CellId[] {
+        const playerId = this.myPlayerId
+        if (!playerId || !this.gameState.adores(playerId, GodId.AgwuNsi)) return []
+        const { board, transport, range } = this.table
+        const own = resourceKindsOf(type)
+        return RESOURCES.filter((resource) => !own.includes(resource)).flatMap((resource) =>
+            transport.cellsInRange(cells, board.resourceCells(resource), range)
+        )
+    }
 
     private pressCraftsmanSite(pressed: CellId) {
         const type = this.craftsmanType
@@ -1022,6 +1036,9 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             (cell) => state.monumentAt(cell)?.playerId !== playerId
         )
         if (others && this.tool === undefined) powers.push({ godId: GodId.Yemoja, playerId })
+        if (this.placement && this.placement.workedInRituals.length > 0) {
+            powers.push({ godId: GodId.AgwuNsi, playerId })
+        }
         const godId = travelGod(state)
         const type = this.craftsmanType
         if (godId !== undefined && type !== undefined) {

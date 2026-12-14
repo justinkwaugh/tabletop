@@ -112,6 +112,8 @@ function godOffered(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
             return `sites up to ${ESHU_RANGE} steps from their resources`
         case GodId.Simbi:
             return 'sites reaching across touching tiles'
+        case GodId.AgwuNsi:
+            return 'in your rituals it may also work the resources marked with dashes'
         case GodId.Dziva:
             return 'raise or lower your prices before anything else this turn'
         case GodId.Elegua:
