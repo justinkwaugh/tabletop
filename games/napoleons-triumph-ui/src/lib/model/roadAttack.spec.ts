@@ -12,6 +12,7 @@ import {
 } from '@tabletop/napoleons-triumph/testing'
 import {
     StageKind,
+    chooseFeint,
     emptyBattleSelections,
     nameAttackers,
     setAttackCommand,
@@ -211,6 +212,41 @@ describe('the command a road attack is made by', () => {
         const stage = feinting(plan)
         expect(stage).toMatchObject({ commandOptions: [CommandKind.Corps] })
         expect(stage).toHaveProperty('roadHalt', undefined)
+    })
+
+    it('is a feint, so cavalry that can only ride up is not offered once the attack is pressed', () => {
+        const game = new TestGame()
+        game.deployBoth()
+        game.act(ActionType.EndTurn, game.playerOf(Side.Allied))
+        arrangeBattlefield(game, [
+            rider('F-c1'),
+            { id: 'F-foot', side: Side.French, face: infantry(2), locale: NEAR },
+            line
+        ])
+        game.act(ActionType.ThreatenAttack, game.playerOf(Side.French), {
+            approach: game.hydrated.map.approachBetween(NEAR, TAKEN).id
+        })
+        defendWith(game, game.playerOf(Side.Allied), ['A-line'])
+        const feint = {
+            ...emptyBattleSelections(),
+            attackers: chooseFeint(emptyBattleSelections().attackers)
+        }
+        expect(stageOf(game, feint)).toMatchObject({
+            kind: StageKind.Feint,
+            pickableIds: ['F-foot', 'F-c1'],
+            groups: [{ label: 'In reserve' }, { label: 'Cavalry that can ride up by road' }]
+        })
+
+        game.act(ActionType.PressAttack, game.playerOf(Side.French))
+        game.act(ActionType.LeadDefense, game.playerOf(Side.Allied), { leaderIds: ['A-line'] })
+        const stage = stageOf(game)
+        expect(stage).toMatchObject({ kind: StageKind.Declaration, pickableIds: ['F-foot'] })
+        expect(stage).toHaveProperty('groups', [
+            expect.objectContaining({
+                label: 'In reserve',
+                units: [expect.objectContaining({ id: 'F-foot' })]
+            })
+        ])
     })
 })
 

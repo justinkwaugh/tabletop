@@ -22,6 +22,7 @@ export interface AttackerGroup {
     units: ProjectedUnit[]
 }
 
+/** Rule 11, step 3: an attack by road must be a feint, so `mayRide` is false once an attack is pressed. */
 export function attackerGroups(
     state: HydratedNapoleonsTriumphGameState,
     attack: VisibleAttack,
@@ -32,14 +33,16 @@ export function attackerGroups(
     const ridersListed = mayRide && rideOnAttackOrder(state, attack, riders) ? riders : []
     const commandable = (units: ProjectedUnit[]) =>
         units.filter((unit) => hasUsableCommand(state, unit) && !ridersListed.includes(unit))
-    const byRoad = state
-        .unitsOf(attack.attackerId)
-        .filter(
-            (unit) =>
-                unit.position?.locale !== locale &&
-                unit.face?.type === UnitType.Cavalry &&
-                roadAttackOrder(state, attack, [unit]) !== undefined
-        )
+    const byRoad = mayRide
+        ? state
+              .unitsOf(attack.attackerId)
+              .filter(
+                  (unit) =>
+                      unit.position?.locale !== locale &&
+                      unit.face?.type === UnitType.Cavalry &&
+                      roadAttackOrder(state, attack, [unit]) !== undefined
+              )
+        : []
     return [
         {
             label: 'On the approach',
