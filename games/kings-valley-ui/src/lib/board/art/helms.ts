@@ -580,14 +580,8 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
         const l = Math.hypot(nx, ny)
         return { x: mx + (nx / l) * (r - depth), y: my + (ny / l) * (r - depth), r }
     })
-    const bearing = (q: Vec) => Math.atan2(q.y - wrist.y, q.x - wrist.x)
-    // Each panel between two spines, and where it starts round from the wrist.
-    const panels: [Bone, Bone, number][] = [
-        [leading, level, bearing(level.to)],
-        [level, falling, bearing(falling.to)],
-        [falling, low, bearing(low.to)],
-        [low, arm, -Math.PI]
-    ]
+    // The spines in turn round from the leading one to the arm, each panel between two of them.
+    const fan = [leading, level, falling, low, arm]
     for (const side of [-1, 1]) {
         const o = { x: side * root.x, y: root.y, z: root.z }
         const rel = { x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }
@@ -616,15 +610,17 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
         for (const bite of bites)
             shape = Math.max(shape, bite.r - Math.hypot(u - bite.x, v - bite.y))
         // The furl: across the panel the point lies in, the web rises from each spine to a fold
-        // midway between them, growing from nothing at the wrist.
-        const towards = bearing(flat)
-        const [a, b] = panels.find(([, , below]) => towards >= below) ?? panels[3]
-        const da = curve(flat, a.from, a.bend, a.to, 0, 0)
-        const db = curve(flat, b.from, b.bend, b.to, 0, 0)
-        const across = da / (da + db + 1e-6)
+        // midway between them, growing from nothing at the wrist. The panel is the one between
+        // the two neighbouring spines nearest the point, so that the troughs follow the spines'
+        // curves exactly.
+        const near = fan.map((k) => curve(flat, k.from, k.bend, k.to, 0, 0))
+        let panel = 0
+        for (let k = 1; k + 1 < fan.length; k++)
+            if (near[k] + near[k + 1] < near[panel] + near[panel + 1]) panel = k
+        const across = near[panel] / (near[panel] + near[panel + 1] + 1e-6)
         const out = clamp(Math.hypot(u - wrist.x, v - wrist.y) / size / 0.3)
         const fold = 0.015 * out * (1 - Math.abs(2 * across - 1))
-        const web = Math.max(shape, Math.abs(off - fold) - 0.0022) / 2
+        const web = Math.max(shape, Math.abs(off - fold) - 0.0022) / 1.4
         const bone = (k: Bone) => curve(q, k.from, k.bend, k.to, k.ra, k.rb) / 1.1
         const knuckle = (Math.hypot(u - wrist.x, v - wrist.y, off) - 0.02) / 1.1
         const red = Math.min(
@@ -635,9 +631,9 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
             bone(low),
             knuckle
         )
-        // Filleted into the spines just below their surfaces, so the crimson stays on top out to
-        // their points.
-        wing = Math.min(wing, smin(web, red + 0.002, 0.006))
+        // Filleted into the spines well below their surfaces, so the crimson stays on top out to
+        // their points, even where the march stops a little short of them.
+        wing = Math.min(wing, smin(web, red + 0.004, 0.005))
         spines = Math.min(spines, red)
         // The pin the wing turns on, over the hinge.
         wing = Math.min(
