@@ -11,7 +11,8 @@ import { MarbleColor, type MarbleCounts } from '../model/marbles.js'
 export enum ZertzSetup {
     Standard = 'Standard',
     Blitz = 'Blitz',
-    Tournament = 'Tournament'
+    Tournament = 'Tournament',
+    Plus24 = 'Plus24'
 }
 
 export enum FirstPlayer {
@@ -28,7 +29,8 @@ export enum AutoJumpRule {
 
 export enum BoardLayout {
     Rings37 = 'Rings37',
-    Rings48 = 'Rings48'
+    Rings48 = 'Rings48',
+    Rings61 = 'Rings61'
 }
 
 export type WinCondition = {
@@ -71,6 +73,11 @@ export const SETUP_RULES: Record<ZertzSetup, SetupRules> = {
         board: BoardLayout.Rings48,
         pool: STANDARD_POOL,
         win: STANDARD_WIN
+    },
+    [ZertzSetup.Plus24]: {
+        board: BoardLayout.Rings61,
+        pool: STANDARD_POOL,
+        win: STANDARD_WIN
     }
 }
 
@@ -86,7 +93,10 @@ const standardDescription =
     '37 rings and 6 white, 8 grey and 10 black marbles. Win with 4 white, 5 grey, 6 black or 3 of each.'
 const blitzDescription =
     '37 rings and 5 white, 7 grey and 9 black marbles. Win with 3 white, 4 grey, 5 black or 2 of each.'
-const tournamentDescription = '48 rings, with the standard marbles and win.'
+const tournamentDescription =
+    '48 rings in an uneven hexagon whose sides alternate 4 and 5, with the standard marbles and win.'
+const plus24Description =
+    '61 rings in a full hexagon of 5 a side, with the standard marbles and win.'
 
 const optionalAutoJumpDescription =
     'Each player can turn auto-jump on in the game with the 🤖↷● chip beside A1, so their jumps with only one choice are made at once.'
@@ -100,7 +110,7 @@ export const ZertzGameConfigOptions: GameConfigOptions = [
         type: ConfigOptionType.List,
         name: 'Setup',
         // Older site forms show only this, so it describes every setup.
-        description: `Standard: ${standardDescription} Blitz: ${blitzDescription} Tournament: ${tournamentDescription}`,
+        description: `Standard: ${standardDescription} Blitz: ${blitzDescription} Tournament: ${tournamentDescription} ZÈRTZ+24: ${plus24Description}`,
         default: ZertzSetup.Standard,
         options: [
             {
@@ -113,6 +123,11 @@ export const ZertzGameConfigOptions: GameConfigOptions = [
                 name: 'Tournament (48 rings)',
                 value: ZertzSetup.Tournament,
                 description: tournamentDescription
+            },
+            {
+                name: 'ZÈRTZ+24 (61 rings)',
+                value: ZertzSetup.Plus24,
+                description: plus24Description
             }
         ],
         alwaysShow: true

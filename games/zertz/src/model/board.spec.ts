@@ -19,7 +19,8 @@ function line(length: number): AxialCoordinates[] {
 describe('layouts', () => {
     it.each([
         [BoardLayout.Rings37, 37],
-        [BoardLayout.Rings48, 48]
+        [BoardLayout.Rings48, 48],
+        [BoardLayout.Rings61, 61]
     ])('%s has %i distinct rings', (layout, count) => {
         const coords = layoutCoordinates(layout)
         expect(coords).toHaveLength(count)
@@ -32,6 +33,17 @@ describe('layouts', () => {
         )
         const large = layoutCoordinates(BoardLayout.Rings48)
         expect(large.filter((c) => base.has(coordinatesToNumber(c)))).toHaveLength(37)
+    })
+
+    it('the 61 ring board is a hexagon of five rings a side around the 37 ring board', () => {
+        const base = new Set(
+            layoutCoordinates(BoardLayout.Rings37).map((c) => coordinatesToNumber(c))
+        )
+        const full = layoutCoordinates(BoardLayout.Rings61)
+        expect(full.filter((c) => base.has(coordinatesToNumber(c)))).toHaveLength(37)
+        expect(
+            full.every((c) => Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(c.q + c.r)) <= 4)
+        ).toBe(true)
     })
 })
 
