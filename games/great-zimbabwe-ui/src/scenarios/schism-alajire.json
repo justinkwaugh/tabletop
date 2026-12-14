@@ -44,13 +44,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["shaka"],
-        "createdAt": "2026-12-13T21:43:45.895Z",
+        "createdAt": "2026-12-14T03:01:00.008Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "zTiUPS9VGQckjNG2QBew8",
+        "id": "EUt09d6-lrdZiTmNlluxb",
         "gameId": "scenario-schism-alajire",
         "seed": 3367980177,
         "prng": {

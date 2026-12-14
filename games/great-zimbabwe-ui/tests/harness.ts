@@ -92,3 +92,20 @@ export function activePlayer(page: Page) {
 export function cattleOf(page: Page, playerId: string) {
     return page.evaluate(([id]) => window.gzSession.gameState.cattle(id), [playerId])
 }
+
+// Places a craftsman on the nth marked square; `price` is asked of a type new to the player.
+export async function placeCraftsman(
+    page: Page,
+    craftsman: { name: string; type: string },
+    target: number,
+    price?: number
+) {
+    if ((await page.evaluate(() => window.gzSession.craftsmanType)) !== craftsman.type) {
+        await page.getByRole('button', { name: new RegExp(`^${craftsman.name},`) }).click()
+    }
+    await pressTargets(page).nth(target).dispatchEvent('keydown', { key: 'Enter' })
+    const picker = page.getByTestId('gz-placement-picker')
+    const press = price === undefined ? 'Place here' : `${price} cattle`
+    await picker.getByRole('button', { name: press }).click()
+    await settle(page)
+}

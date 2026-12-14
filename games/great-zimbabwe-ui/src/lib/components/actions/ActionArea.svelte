@@ -5,6 +5,7 @@
     import CulturePanel from './CulturePanel.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import GenerosityPanel from './GenerosityPanel.svelte'
+    import RaisePlanPanel from './RaisePlanPanel.svelte'
     import WaitingView from './WaitingView.svelte'
 
     const session = getGameSession()
@@ -23,8 +24,10 @@
     <GameEndPanel />
 {:else if state === MachineState.Generosity}
     <GenerosityPanel />
+    <RaisePlanPanel />
 {:else if !session.isMyTurn}
     <WaitingView />
+    <RaisePlanPanel />
 {:else if state === MachineState.FirstMonuments}
     <p class="line">Press a marked starting area to build your first monument.</p>
 {:else if state === MachineState.ReligionAndCulture}

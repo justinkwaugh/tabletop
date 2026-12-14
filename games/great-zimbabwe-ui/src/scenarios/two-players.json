@@ -26,13 +26,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-13T21:43:45.607Z",
+        "createdAt": "2026-12-14T03:00:59.707Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "3KVZ7M9ci_gbWhsVEphlu",
+        "id": "VpWOQOkyoVKdME_j5n6Qt",
         "gameId": "scenario-two-players",
         "seed": 3367980177,
         "prng": {
@@ -207,21 +207,21 @@
         ],
         "craftsmen": [
             {
-                "id": "woodCarver:1",
+                "id": "woodCarver@1,4",
                 "type": "woodCarver",
                 "playerId": "nyatsimba",
                 "cell": "1,4",
                 "turned": true
             },
             {
-                "id": "ivoryCarver:1",
+                "id": "ivoryCarver@4,1",
                 "type": "ivoryCarver",
                 "playerId": "sundiata",
                 "cell": "4,1",
                 "turned": false
             },
             {
-                "id": "sculptor:1",
+                "id": "sculptor@4,5",
                 "type": "sculptor",
                 "playerId": "sundiata",
                 "cell": "4,5",
@@ -278,7 +278,7 @@
             "playerId": "nyatsimba",
             "type": "PlaceFirstMonument",
             "cell": "3,5",
-            "createdAt": "2026-12-13T21:43:45.608Z",
+            "createdAt": "2026-12-14T03:00:59.708Z",
             "index": 0,
             "undoPatch": [
                 {
@@ -322,7 +322,7 @@
             "playerId": "sundiata",
             "type": "PlaceFirstMonument",
             "cell": "0,5",
-            "createdAt": "2026-12-13T21:43:45.608Z",
+            "createdAt": "2026-12-14T03:00:59.709Z",
             "index": 1,
             "undoPatch": [
                 {
@@ -382,7 +382,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "PassBid",
-            "createdAt": "2026-12-13T21:43:45.608Z",
+            "createdAt": "2026-12-14T03:00:59.709Z",
             "metadata": {
                 "place": 2,
                 "payouts": [
@@ -496,9 +496,9 @@
             "cell": "1,4",
             "turned": true,
             "price": 2,
-            "createdAt": "2026-12-13T21:43:45.612Z",
+            "createdAt": "2026-12-14T03:00:59.713Z",
             "metadata": {
-                "craftsmanId": "woodCarver:1",
+                "craftsmanId": "woodCarver@1,4",
                 "cost": 2,
                 "toBuilder": 0,
                 "powers": [],
@@ -554,7 +554,7 @@
             "source": "user",
             "playerId": "nyatsimba",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.612Z",
+            "createdAt": "2026-12-14T03:00:59.713Z",
             "index": 4,
             "undoPatch": [
                 {
@@ -598,7 +598,7 @@
                 {
                     "op": "add",
                     "path": "/turn/craftsmenPlaced/0",
-                    "value": "woodCarver:1"
+                    "value": "woodCarver@1,4"
                 },
                 {
                     "op": "replace",
@@ -621,11 +621,11 @@
             "cell": "0,5",
             "goods": [
                 {
-                    "craftsmanId": "woodCarver:1",
+                    "craftsmanId": "woodCarver@1,4",
                     "resourceCell": "3,2"
                 }
             ],
-            "createdAt": "2026-12-13T21:43:45.613Z",
+            "createdAt": "2026-12-14T03:00:59.714Z",
             "metadata": {
                 "level": 2,
                 "victoryPoints": 2,
@@ -700,7 +700,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.613Z",
+            "createdAt": "2026-12-14T03:00:59.714Z",
             "index": 6,
             "undoPatch": [
                 {
@@ -767,7 +767,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CollectRevenues",
-            "createdAt": "2026-12-13T21:43:45.613Z",
+            "createdAt": "2026-12-14T03:00:59.714Z",
             "metadata": {
                 "revenues": [
                     {
@@ -826,7 +826,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CompareMythologies",
-            "createdAt": "2026-12-13T21:43:45.613Z",
+            "createdAt": "2026-12-14T03:00:59.714Z",
             "metadata": {
                 "standings": [
                     {
@@ -902,7 +902,7 @@
             "playerId": "nyatsimba",
             "type": "Bid",
             "amount": 1,
-            "createdAt": "2026-12-13T21:43:45.613Z",
+            "createdAt": "2026-12-14T03:00:59.714Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -991,7 +991,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "PassBid",
-            "createdAt": "2026-12-13T21:43:45.614Z",
+            "createdAt": "2026-12-14T03:00:59.715Z",
             "metadata": {
                 "place": 2,
                 "payouts": [
@@ -1099,7 +1099,7 @@
             "playerId": "nyatsimba",
             "type": "ChooseGod",
             "godId": "engai",
-            "createdAt": "2026-12-13T21:43:45.614Z",
+            "createdAt": "2026-12-14T03:00:59.715Z",
             "metadata": {
                 "requirement": {
                     "from": 23,
@@ -1143,11 +1143,11 @@
             "cell": "3,5",
             "goods": [
                 {
-                    "craftsmanId": "woodCarver:1",
+                    "craftsmanId": "woodCarver@1,4",
                     "resourceCell": "3,2"
                 }
             ],
-            "createdAt": "2026-12-13T21:43:45.614Z",
+            "createdAt": "2026-12-14T03:00:59.715Z",
             "metadata": {
                 "level": 2,
                 "victoryPoints": 2,
@@ -1217,7 +1217,7 @@
             "source": "user",
             "playerId": "nyatsimba",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.615Z",
+            "createdAt": "2026-12-14T03:00:59.716Z",
             "index": 13,
             "undoPatch": [
                 {
@@ -1283,9 +1283,9 @@
             "cell": "4,1",
             "turned": false,
             "price": 1,
-            "createdAt": "2026-12-13T21:43:45.616Z",
+            "createdAt": "2026-12-14T03:00:59.717Z",
             "metadata": {
-                "craftsmanId": "ivoryCarver:1",
+                "craftsmanId": "ivoryCarver@4,1",
                 "cost": 2,
                 "toBuilder": 0,
                 "powers": [],
@@ -1346,7 +1346,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.617Z",
+            "createdAt": "2026-12-14T03:00:59.717Z",
             "index": 15,
             "undoPatch": [
                 {
@@ -1400,7 +1400,7 @@
                         "cardChosen": false,
                         "specialistsUsed": [],
                         "monumentsBuilt": [],
-                        "craftsmenPlaced": ["ivoryCarver:1"],
+                        "craftsmenPlaced": ["ivoryCarver@4,1"],
                         "monumentsRaised": [],
                         "started": true,
                         "mainAction": "craftsmen"
@@ -1413,7 +1413,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CollectRevenues",
-            "createdAt": "2026-12-13T21:43:45.617Z",
+            "createdAt": "2026-12-14T03:00:59.717Z",
             "metadata": {
                 "revenues": [
                     {
@@ -1473,7 +1473,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CompareMythologies",
-            "createdAt": "2026-12-13T21:43:45.617Z",
+            "createdAt": "2026-12-14T03:00:59.718Z",
             "metadata": {
                 "standings": [
                     {
@@ -1549,7 +1549,7 @@
             "playerId": "nyatsimba",
             "type": "Bid",
             "amount": 1,
-            "createdAt": "2026-12-13T21:43:45.617Z",
+            "createdAt": "2026-12-14T03:00:59.718Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -1639,7 +1639,7 @@
             "playerId": "sundiata",
             "type": "Bid",
             "amount": 2,
-            "createdAt": "2026-12-13T21:43:45.617Z",
+            "createdAt": "2026-12-14T03:00:59.718Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -1726,7 +1726,7 @@
             "playerId": "nyatsimba",
             "type": "Bid",
             "amount": 3,
-            "createdAt": "2026-12-13T21:43:45.618Z",
+            "createdAt": "2026-12-14T03:00:59.718Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -1820,7 +1820,7 @@
             "source": "system",
             "type": "PassBid",
             "playerId": "sundiata",
-            "createdAt": "2026-12-13T21:43:45.618Z",
+            "createdAt": "2026-12-14T03:00:59.718Z",
             "metadata": {
                 "place": 2,
                 "forced": true,
@@ -1936,15 +1936,15 @@
             "cell": "3,5",
             "goods": [
                 {
-                    "craftsmanId": "woodCarver:1",
+                    "craftsmanId": "woodCarver@1,4",
                     "resourceCell": "3,2"
                 },
                 {
-                    "craftsmanId": "ivoryCarver:1",
+                    "craftsmanId": "ivoryCarver@4,1",
                     "resourceCell": "8,2"
                 }
             ],
-            "createdAt": "2026-12-13T21:43:45.618Z",
+            "createdAt": "2026-12-14T03:00:59.719Z",
             "metadata": {
                 "level": 3,
                 "victoryPoints": 4,
@@ -2038,7 +2038,7 @@
             "source": "user",
             "playerId": "nyatsimba",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.619Z",
+            "createdAt": "2026-12-14T03:00:59.720Z",
             "index": 23,
             "undoPatch": [
                 {
@@ -2106,9 +2106,9 @@
             "cell": "4,5",
             "turned": false,
             "price": 3,
-            "createdAt": "2026-12-13T21:43:45.621Z",
+            "createdAt": "2026-12-14T03:00:59.722Z",
             "metadata": {
-                "craftsmanId": "sculptor:1",
+                "craftsmanId": "sculptor@4,5",
                 "cost": 4,
                 "toBuilder": 0,
                 "powers": [],
@@ -2164,7 +2164,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "EndTurn",
-            "createdAt": "2026-12-13T21:43:45.622Z",
+            "createdAt": "2026-12-14T03:00:59.723Z",
             "index": 25,
             "undoPatch": [
                 {
@@ -2218,7 +2218,7 @@
                         "cardChosen": false,
                         "specialistsUsed": [],
                         "monumentsBuilt": [],
-                        "craftsmenPlaced": ["sculptor:1"],
+                        "craftsmenPlaced": ["sculptor@4,5"],
                         "monumentsRaised": [],
                         "started": true,
                         "mainAction": "craftsmen"
@@ -2231,7 +2231,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CollectRevenues",
-            "createdAt": "2026-12-13T21:43:45.622Z",
+            "createdAt": "2026-12-14T03:00:59.723Z",
             "metadata": {
                 "revenues": [
                     {
@@ -2296,7 +2296,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CompareMythologies",
-            "createdAt": "2026-12-13T21:43:45.622Z",
+            "createdAt": "2026-12-14T03:00:59.723Z",
             "metadata": {
                 "standings": [
                     {
@@ -2375,7 +2375,7 @@
             "playerId": "nyatsimba",
             "type": "Bid",
             "amount": 1,
-            "createdAt": "2026-12-13T21:43:45.622Z",
+            "createdAt": "2026-12-14T03:00:59.723Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -2465,7 +2465,7 @@
             "playerId": "sundiata",
             "type": "Bid",
             "amount": 2,
-            "createdAt": "2026-12-13T21:43:45.622Z",
+            "createdAt": "2026-12-14T03:00:59.723Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -2552,7 +2552,7 @@
             "playerId": "nyatsimba",
             "type": "Bid",
             "amount": 3,
-            "createdAt": "2026-12-13T21:43:45.623Z",
+            "createdAt": "2026-12-14T03:00:59.724Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -2646,7 +2646,7 @@
             "source": "system",
             "type": "PassBid",
             "playerId": "sundiata",
-            "createdAt": "2026-12-13T21:43:45.623Z",
+            "createdAt": "2026-12-14T03:00:59.724Z",
             "metadata": {
                 "place": 2,
                 "forced": true,

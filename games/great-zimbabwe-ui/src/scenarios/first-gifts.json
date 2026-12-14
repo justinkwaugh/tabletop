@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-13T21:43:45.234Z",
+        "createdAt": "2026-12-14T03:00:59.341Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "AcP434syqiicxqcSA4Ak3",
+        "id": "lnykHiEnxc4KOw4EffX0T",
         "gameId": "scenario-first-gifts",
         "seed": 3367980177,
         "prng": {
@@ -264,7 +264,7 @@
             "playerId": "sundiata",
             "type": "PlaceFirstMonument",
             "cell": "11,11",
-            "createdAt": "2026-12-13T21:43:45.235Z",
+            "createdAt": "2026-12-14T03:00:59.343Z",
             "index": 0,
             "undoPatch": [
                 {
@@ -308,7 +308,7 @@
             "playerId": "nyatsimba",
             "type": "PlaceFirstMonument",
             "cell": "8,11",
-            "createdAt": "2026-12-13T21:43:45.237Z",
+            "createdAt": "2026-12-14T03:00:59.344Z",
             "index": 1,
             "undoPatch": [
                 {
@@ -352,7 +352,7 @@
             "playerId": "shaka",
             "type": "PlaceFirstMonument",
             "cell": "6,6",
-            "createdAt": "2026-12-13T21:43:45.237Z",
+            "createdAt": "2026-12-14T03:00:59.345Z",
             "index": 2,
             "undoPatch": [
                 {
@@ -396,7 +396,7 @@
             "playerId": "amina",
             "type": "PlaceFirstMonument",
             "cell": "11,8",
-            "createdAt": "2026-12-13T21:43:45.238Z",
+            "createdAt": "2026-12-14T03:00:59.346Z",
             "index": 3,
             "undoPatch": [
                 {

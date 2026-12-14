@@ -49,6 +49,10 @@
         session.myPlayerId !== undefined && gameState.adores(session.myPlayerId, GodId.Atete)
     )
     const ritual = $derived(session.ritual)
+    // The plan a player looks at before their turn draws its rituals as one in hand is drawn.
+    const plan = $derived(session.raisePlan?.rituals.length ? session.raisePlan : undefined)
+    const planned = $derived(new Map(plan?.rituals.map((rite) => [rite.monumentCell, rite])))
+    const leftOut = (part: string) => plan?.avoided.has(part) ?? false
 
     const craftsmen = $derived(
         craftsmanPieces(gameState, colorsOf).map((craftsman) => {
@@ -56,20 +60,29 @@
             return {
                 ...craftsman,
                 chosen: ritual?.chosen.has(part) ?? false,
-                choice: ritual?.choices.has(part) ?? false,
-                avoided: ritual?.avoided.has(part) ?? false
+                choice: ritual ? ritual.choices.has(part) : leftOut(part),
+                avoided: ritual ? ritual.avoided.has(part) : leftOut(part)
             }
         })
     )
 
     const monuments = $derived(
-        monumentStacks(gameState, colorsOf).map((monument) => ({
-            ...monument,
-            raisable:
-                (session.raisable.has(monument.cell) && session.tool === undefined) ||
-                session.sunCells.has(monument.cell),
-            chosen: ritual?.monumentCell === monument.cell
-        }))
+        monumentStacks(gameState, colorsOf).map((monument) => {
+            const rite = planned.get(monument.cell)
+            return {
+                ...monument,
+                raisable:
+                    (session.raisable.has(monument.cell) && session.tool === undefined) ||
+                    session.sunCells.has(monument.cell),
+                chosen:
+                    ritual?.monumentCell === monument.cell ||
+                    (rite !== undefined && rite.block === undefined),
+                // A monument of the plan that is not raised with the others, and one the
+                // player may add to a plan begun.
+                blocked: rite?.block !== undefined,
+                addable: plan !== undefined && !rite && session.planOpen.has(monument.cell)
+            }
+        })
     )
 
     const siteMarks = $derived(
@@ -98,32 +111,49 @@
         animator.presenting ? undefined : (session.shamanCell ?? session.rainCell)
     )
 
+    const rites = $derived.by(() => {
+        if (ritual)
+            return [{ table: session.table, cell: ritual.monumentCell, goods: ritual.goods }]
+        if (!plan) return []
+        const { table } = plan
+        return plan.rituals.map((rite) => ({ table, cell: rite.monumentCell, goods: rite.goods }))
+    })
+
     const routes = $derived.by(() => {
-        if (!ritual) return { carried: [], drawn: [], sources: [] }
-        const lines = routeLines(session.table, ritual.monumentCell, ritual.goods, (craftsmanId) =>
-            gameState.craftsman(craftsmanId)
+        const lines = rites.map((rite) =>
+            routeLines(rite.table, rite.cell, rite.goods, (craftsmanId) =>
+                gameState.craftsman(craftsmanId)
+            )
         )
         return {
-            carried: lines.carried.map((line) => easedPath(line, ROUTE_EASE)),
-            drawn: lines.drawn.map((line) => easedPath(line, ROUTE_EASE)),
-            sources: lines.sources.map((cell) => ({
-                cell,
-                centre: squareCentre(cell),
-                chosen: ritual.chosen.has(resourcePart(cell))
-            }))
+            carried: lines.flatMap((each) =>
+                each.carried.map((line) => easedPath(line, ROUTE_EASE))
+            ),
+            drawn: lines.flatMap((each) => each.drawn.map((line) => easedPath(line, ROUTE_EASE))),
+            sources: lines.flatMap((each) =>
+                each.sources.map((cell) => ({
+                    cell,
+                    centre: squareCentre(cell),
+                    chosen: ritual?.chosen.has(resourcePart(cell)) ?? false
+                }))
+            )
         }
     })
 
     const resourceChoices = $derived(
-        ritual
-            ? [...session.table.board.squares.values()]
-                  .filter((square) => ritual.choices.has(resourcePart(square.cell)))
-                  .map((square) => ({
-                      cell: square.cell,
-                      centre: squareCentre(square.cell),
-                      avoided: ritual.avoided.has(resourcePart(square.cell))
-                  }))
-            : []
+        [...session.table.board.squares.values()]
+            .filter((square) =>
+                ritual
+                    ? ritual.choices.has(resourcePart(square.cell))
+                    : leftOut(resourcePart(square.cell))
+            )
+            .map((square) => ({
+                cell: square.cell,
+                centre: squareCentre(square.cell),
+                avoided: ritual
+                    ? ritual.avoided.has(resourcePart(square.cell))
+                    : leftOut(resourcePart(square.cell))
+            }))
     )
 
     const pressCells = $derived([...session.pressCells])
@@ -268,6 +298,19 @@
                     y={origin.y - RAISE_REACH}
                     width={SQUARE + RAISE_REACH * 2}
                     height={SQUARE + RAISE_REACH * 2}
+                    rx="12"
+                ></rect>
+            {/each}
+        {:else if monument.blocked || monument.addable}
+            {@const origin = squareOrigin(monument.cell)}
+            {#each ['casing', 'line'] as layer (layer)}
+                <rect
+                    class="choice {layer}"
+                    class:avoided={monument.blocked}
+                    x={origin.x + 1}
+                    y={origin.y + 1}
+                    width={SQUARE - 2}
+                    height={SQUARE - 2}
                     rx="12"
                 ></rect>
             {/each}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { Prng } from '@tabletop/common'
+import { isPlaceCraftsman } from '../actions/building.js'
 import {
     PricingRight,
     chooseSpecialistBlock,
@@ -564,6 +565,29 @@ describe('cards', () => {
         const state = table.hydrated
         expect(state.specialist(SpecialistId.Builder)?.cattle).toBe(2 + 2 + 2)
         expect(state.cattle(me)).toBe(20 - 2 - 4 - 2)
+    })
+
+    it('names a craftsman by its kind and its square, whatever order the tiles are laid in', () => {
+        const sites = ['7,2', '3,3']
+        const namesBySite = (order: readonly string[]) => {
+            const { table, me } = cultureTable()
+            order.forEach((cell, index) => {
+                const [placed] = table.act(me, {
+                    type: ActionType.PlaceCraftsman,
+                    craftsmanType: CraftsmanType.WoodCarver,
+                    cell,
+                    turned: false,
+                    ...(index === 0 ? { price: 2 } : {})
+                })
+                expect(isPlaceCraftsman(placed) && placed.metadata?.craftsmanId).toBe(
+                    `woodCarver@${cell}`
+                )
+            })
+            const { craftsmen } = table.hydrated
+            return sites.map((cell) => craftsmen.find((held) => held.cell === cell)?.id)
+        }
+        expect(namesBySite(sites)).toEqual(['woodCarver@7,2', 'woodCarver@3,3'])
+        expect(namesBySite(sites.toReversed())).toEqual(namesBySite(sites))
     })
 
     it('pays the Nomads once for every monument built that turn', () => {

@@ -17,6 +17,7 @@ import {
     availableTechnologyCard,
     builderShare,
     craftsmanBlock,
+    craftsmanIdAt,
     craftsmanSites,
     heldTechnology,
     placeableTypes,
@@ -166,7 +167,7 @@ export class HydratedPlaceCraftsman
         assert(site === undefined, `A ${CRAFTSMEN[type].name} cannot stand there: ${site}`)
         const cost = CRAFTSMEN[type].cost
         const toBuilder = builderShare(state, type)
-        const craftsmanId = `${type}:${state.craftsmen.filter((held) => held.type === type).length + 1}`
+        const craftsmanId = craftsmanIdAt(type, this.cell)
         const powers: PowerAtWork[] = sitePower(state, this.playerId, type, this.cell, this.turned)
         if (toBuilder > 0) {
             powers.push({

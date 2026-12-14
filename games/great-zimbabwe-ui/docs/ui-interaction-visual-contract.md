@@ -163,9 +163,42 @@
   badge: on the tray's tiles, beside the cost of the tile in hand, and beside the name of every
   god, specialist and craftsman in the cards list.
 - **Waiting.** A player who is not to act sees who is, and the last thing that happened, where
-  the action panel would be. The map shows no dots or rings. During the gifts the queue of
-  plaques stays in that place for everyone, with who is to give and the last gift or pass
-  under it.
+  the action panel would be. The map shows no dots or rings but those of a plan. During the
+  gifts the queue of plaques stays in that place for everyone, with who is to give and the last
+  gift or pass under it.
+- **A plan of raises.** Before a player's own turn of Religion and Culture they may ask what
+  raising their monuments on that turn would cost: while they are to give, while others give,
+  and while others take their turns. It is looked at and never sent. A line under the gift or
+  waiting panel says so until a monument is pressed. A press on one of the player's monuments
+  (any monument, for Yemoja's player) takes it into the plan and a second press takes it out.
+  The plan's rituals are worked out together, as on that turn: no resource serves more often
+  than it may across all of them, and the map travels as it will on the player's own turn
+  (Eshu, Simbi). A player still to play this round plans for this round, where what has been
+  used stays used. A player who has played plans for the round after, where every resource
+  serves again; the panel is then headed "Plan for next round". They are the goods that lose the
+  least cattle for good and then cost the least, whatever the player holds; Ekwensu's plaque
+  is not counted.
+    - _On the map:_ every planned ritual is drawn as a ritual in hand is: a bone frame and
+      arrow on the monument, ochre lines to the craftsmen, bone lines and rings on the
+      resources. Once a plan is begun the player's other monuments carry a dashed bone frame.
+      A planned monument that is not raised carries a dashed oxblood frame and no lines.
+    - _Leaving a part out:_ a press on a craftsman or resource the plan uses leaves it out, as
+      when another player may take it first, and the plan is worked out again without it; it
+      then carries the dashed oxblood mark of a part left out, and a second press brings it
+      back. A part is left out of the whole plan, not of one ritual.
+    - _The plan panel:_ "Plan for your turn", then a chip for each monument in the order
+      pressed: the level it would reach, its goods as tiles, its cost. A monument that is not
+      raised says why in place of the goods and costs nothing: not enough goods reach it; the
+      monuments planned before it take what it needs; or, on a map with too many ways to count
+      in the work allowed, that it was too much to work out. Under the chips one line gives
+      the cost of the whole plan ("or less" when the search stopped early), what of it comes
+      back in Revenues, and the cattle the player would have for it beside what it needs:
+      what the gift in the stepper leaves, what the gifts so far leave, or what the player
+      holds. A plan for next round only says what the player holds now, since revenues and
+      gifts come before that turn. Clear plan puts the whole plan away.
+    - _Lifetime:_ the plan stays as other players give and play, and is worked out again on
+      each state. It is the plan for the player's next turn: it is gone once that turn begins,
+      and a plan made after the player's turn is for the round after.
 - **Player aid.** A round "?" button stands at the end of the header, after Undo and Redo, at
   every width and in every phase, so it keeps its place when Undo and Redo come and go. It opens
   a modal dialog with two cards. The first walks through the round as the published outline of
@@ -304,11 +337,40 @@
   cards are looked at, in the dialog or the column, and taking a card that sets a tool replaces
   it.
 - Undo always takes back the latest step: the tile's position, then the tool, or the latest
-  press on a ritual, then the ritual. With nothing in hand it takes back the last action sent.
-  There is no Back or Cancel control anywhere. Redo stands directly after Undo and sends again
+  press on a ritual, then the ritual. A press on a plan of raises is such a step: while the
+  player is to give, Undo takes back the latest press of the plan or of the gift's stepper,
+  whichever came last. With nothing in hand it takes back the last action sent. A plan's
+  presses made before the last thing that happened are no longer the latest step: Undo passes
+  them by, and they are changed by pressing again or by Clear plan.
+- A plan of raises and a ritual in hand never show together: nothing is planned on the
+  player's own turn of Religion and Culture, in History View, or once the game has ended.
+  There is no Back or Cancel control for what is in hand; the one Cancel is in the question
+  Restart turn asks. Redo stands directly after Undo and sends again
   the action the player's own Undo took back, one press an action; while either can be used
   both are drawn, the other disabled, so a second press on Undo never lands on Redo. Redo does
   not bring back a stage of what was in hand.
+- **The Redo list and Replay.** Redo is one button with a list behind it. While more than one
+  action waits to be redone, holding the button, a right press or the down arrow opens "Redo up
+  to": the undone actions in the order they were played, each told as the history tells it,
+  without the player's name unless the steps are several players'. A press on one redoes up to and with it; the × beside one leaves
+  it out, which turns the rest into a replay. Once the player plays something else in place
+  of redoing, the button reads Replay and a plain press opens "Replay up to": what is still to
+  be played again, each step tried against the game as it now stands, so it says what it would
+  cost now. A step the game no longer accepts reads "Not possible now" and cannot be pressed;
+  a step before the first one the game accepts is not listed. × removes a step and Clear the
+  list removes them all. The list lies under its button, inside the screen, and closes on
+  Escape or a press outside it.
+- **Restart turn.** In Religion and Culture, once the turn has more than one action that Undo
+  can reach, Restart turn stands before Undo: the words on a wide screen, a turning arrow on a
+  phone. It is not drawn for a single action, which Undo takes back, nor when Undo cannot
+  reach the start of the turn. A press asks first, under the button: whose turn, how many
+  actions it takes back, and that Redo brings them back; Cancel or a press outside leaves the
+  turn as it is. Confirmed, it is one request that takes back the turn's first action and all
+  after it, and the actions go to the Redo list like any undone.
+- **Where the two are drawn.** The list and the question are `ReplayList` and
+  `RestartTurnConfirm` of `@tabletop/frontend-components`, shared with other titles. The header
+  gives the list each step's line and the question its words; `app.css` gives both the table's
+  colours and display face through the `--header-popover-*` properties.
 
 ## Shared visual state
 
@@ -331,6 +393,20 @@ The staged selection on the session, in the stages tool, subject, site, picks:
   longer fits (the site was taken, the ritual became unaffordable) simply offers nothing and
   its button stays disabled. It is ignored in History View and for a player who is not to act,
   and is not restored by replay.
+
+The plan of raises on the session, one stage of presses:
+
+- **Meaning:** the monuments the player has taken into the plan, in order, and the parts left
+  out of it. Each press is one entry: a monument's press takes it in or out, a part's leaves
+  it out or brings it back.
+- **Producers:** presses on the map while a plan may be made, and Clear plan. **Consumers:**
+  the map's marks and the plan panel, through the one `raisePlan` derivation.
+- **Lifetime:** it is not a step of an action, so a new state does not clear it. It carries
+  the player and the turn it is for, and reads as empty for any other. Undo takes back the
+  presses made since the last state arrived, one at a time, in one order with the gift
+  stepper's.
+- **Validity:** worked out again from each game state. A monument that may no longer be raised
+  drops out; a part left out that no ritual would use changes nothing.
 
 `cardsOpen` on the session:
 
@@ -398,13 +474,20 @@ The staged selection on the session, in the stages tool, subject, site, picks:
   same whether a tile, a monument or a route is drawn over the square. Routes, rings and
   outlines take no pointer input.
 - The plan a ritual draws and the plan the panel lists are one derivation on the session; the
-  map and the panel never work out goods of their own.
+  map and the panel never work out goods of their own. The same holds for a plan of raises.
 
 ## Verification scenarios
 
 Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manual.
 
 - First monuments: a marked start takes one press; Undo takes it back; Redo plays it again.
+- Mid game: place two potters and a vessel maker; Restart turn asks, Cancel changes nothing,
+  and confirmed it takes all three back. A potter placed elsewhere turns Redo into Replay,
+  which lists the second potter and the vessel maker; pressing the last plays both.
+- Mid game: after Restart turn, the down arrow on Redo lists the three; × on the second leaves
+  a replay of the other two.
+- Phone: Restart turn is a sign no wider than a button of the header, and its question and
+  the Redo list lie inside the screen.
 - Mid game: choose a craftsman, press a dotted square, the ghost shows and the panel asks for a price; Undo walks
   back the site, then the tool, without sending anything.
 - Mid game: press a marked monument, the routes and the panel show the same goods; press one of
@@ -436,8 +519,18 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
   lifts; a press that starts on a control still presses it.
 - Three players: the "?" button opens the player aid with the round's steps described and the
   current phase marked; Close returns to the table with nothing changed.
-- Mid game, Non-active view: the waiting panel names the player to act and nothing can be
-  pressed.
+- Mid game, Non-active view: the waiting panel names the player to act and only the player's
+  own monuments can be pressed.
+- Gifts under way: two monuments pressed are planned together for 13 cattle, more than either
+  alone, with a line to a craftsman for each good; the vessel maker pressed is left out and
+  one monument says not enough goods reach it. Undo takes back the left-out part, then the
+  gift stepper's press made before it, then the monuments, and no action is sent.
+- Gifts under way, Non-active view: a plan of two monuments is still there once the gifts have
+  ended and the first turn has begun, at the same cost; Clear plan puts it away.
+- Late game, Non-active view: every monument pressed; one that is not raised is a dashed chip
+  with its reason, costs nothing, and carries a dashed oxblood frame on the map.
+- Phone, Gifts under way: the plan panel stays inside the column and the map keeps half the
+  screen.
 - Late game, History tab: press a "Raised to level" line; the map of that step opens with the
   monument, its craftsmen and its resources outlined and the rest dimmed; the table has not
   moved. Press a gift's line: nothing happens.

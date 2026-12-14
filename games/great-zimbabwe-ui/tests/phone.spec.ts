@@ -3,6 +3,7 @@ import {
     actionCount,
     expectNoErrors,
     openScenario,
+    placeCraftsman,
     pressTargets,
     reachableSquares,
     settle,
@@ -103,4 +104,55 @@ test('on a phone a card of an empire opens whole inside the screen', async ({ pa
     await expect(card.getByRole('term')).toHaveText(['Adored by', 'VR', 'Power'])
     await card.getByRole('button', { name: 'Close' }).click()
     await expect(card).toBeHidden()
+})
+
+test('on a phone Restart turn is a sign beside Undo, and its question and the Redo list stay on screen', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const potter = { name: 'Potter', type: 'potter' }
+    await placeCraftsman(page, potter, 12, 2)
+    await placeCraftsman(page, potter, 3)
+
+    const restart = page.getByRole('button', { name: 'Restart turn' })
+    expect((await restart.boundingBox())?.width ?? 0).toBeLessThanOrEqual(40)
+    const header = await page.locator('header.header').boundingBox()
+    expect((header?.x ?? 0) + (header?.width ?? 0)).toBeLessThanOrEqual(390)
+
+    await restart.click()
+    const confirm = page.getByRole('dialog', { name: 'Restart turn' })
+    const asked = await confirm.boundingBox()
+    expect(asked?.x ?? -1).toBeGreaterThanOrEqual(0)
+    expect((asked?.x ?? 0) + (asked?.width ?? 0)).toBeLessThanOrEqual(390)
+    await confirm.getByRole('button', { name: 'Restart turn' }).click()
+    await settle(page)
+
+    await page.getByRole('button', { name: 'Redo', exact: true }).press('ArrowDown')
+    const list = page.getByRole('dialog', { name: /^(Redo|Replay) up to$/ })
+    await expect(list.locator('button.step')).toHaveCount(2)
+    const listed = await list.boundingBox()
+    expect(listed?.x ?? -1).toBeGreaterThanOrEqual(0)
+    expect((listed?.x ?? 0) + (listed?.width ?? 0)).toBeLessThanOrEqual(390)
+})
+
+test('on a phone a plan of two monuments stays inside the column, with the map still in reach', async ({
+    page
+}) => {
+    await openScenario(page, 'Gifts under way')
+    for (const cell of ['6,6', '14,11']) {
+        await page.getByTestId(`gz-press-${cell}`).dispatchEvent('keydown', { key: 'Enter' })
+    }
+    const plan = page.getByTestId('gz-plan')
+    await expect(plan.getByRole('listitem')).toHaveCount(2)
+    const box = await plan.boundingBox()
+    expect(box?.x ?? -1).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390)
+    for (const part of ['.title', '.clear', '.rituals', '.sum']) {
+        const inner = await plan.locator(part).boundingBox()
+        expect((inner?.x ?? 0) + (inner?.width ?? 0)).toBeLessThanOrEqual(
+            (box?.x ?? 0) + (box?.width ?? 0)
+        )
+    }
+    const frame = await page.locator('.board-frame').boundingBox()
+    expect(frame?.height ?? 0).toBeGreaterThanOrEqual(844 / 2 - 1)
 })

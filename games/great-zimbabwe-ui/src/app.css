@@ -58,6 +58,25 @@
     font-family: var(--gz-text);
     background: var(--gz-char);
     color: var(--gz-bone);
+
+    --header-popover-border: 2px solid var(--gz-ochre);
+    --header-popover-surface: var(--gz-earth);
+    --header-popover-text: var(--gz-bone);
+    --header-popover-dim: var(--gz-bone-dim);
+    --header-popover-accent: var(--gz-ochre);
+    --header-popover-rule: var(--gz-edge);
+    --header-popover-hover: var(--gz-earth-high);
+    --header-popover-heading-font: var(--gz-display);
+    --header-popover-heading-size: 17px;
+    --header-popover-heading-weight: 400;
+    --header-popover-button-padding: 4px 12px;
+    --header-popover-button-border: 2px solid var(--gz-edge);
+    --header-popover-button-radius: 6px;
+    --header-popover-button-surface: var(--gz-earth-high);
+    --header-popover-button-weight: 700;
+    --header-popover-solid: var(--gz-ochre);
+    --header-popover-solid-text: var(--gz-ochre-ink);
+    --header-popover-solid-border: 2px solid var(--gz-ochre-ink);
 }
 
 /* The chevron courses of the Great Enclosure's wall, as a band between regions. */

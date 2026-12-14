@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-13T21:43:45.360Z",
+        "createdAt": "2026-12-14T03:00:59.459Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "lzEYLp6Hr5kJS78DC8FK-",
+        "id": "upgfklWLNT_OmGxVJu9VW",
         "gameId": "scenario-first-turn",
         "seed": 3367980177,
         "prng": {
@@ -250,7 +250,7 @@
             "playerId": "sundiata",
             "type": "PlaceFirstMonument",
             "cell": "11,11",
-            "createdAt": "2026-12-13T21:43:45.360Z",
+            "createdAt": "2026-12-14T03:00:59.459Z",
             "index": 0,
             "undoPatch": [
                 {
@@ -294,7 +294,7 @@
             "playerId": "nyatsimba",
             "type": "PlaceFirstMonument",
             "cell": "8,11",
-            "createdAt": "2026-12-13T21:43:45.361Z",
+            "createdAt": "2026-12-14T03:00:59.460Z",
             "index": 1,
             "undoPatch": [
                 {
@@ -338,7 +338,7 @@
             "playerId": "shaka",
             "type": "PlaceFirstMonument",
             "cell": "6,6",
-            "createdAt": "2026-12-13T21:43:45.361Z",
+            "createdAt": "2026-12-14T03:00:59.460Z",
             "index": 2,
             "undoPatch": [
                 {
@@ -382,7 +382,7 @@
             "playerId": "amina",
             "type": "PlaceFirstMonument",
             "cell": "11,8",
-            "createdAt": "2026-12-13T21:43:45.361Z",
+            "createdAt": "2026-12-14T03:00:59.460Z",
             "index": 3,
             "undoPatch": [
                 {
@@ -442,7 +442,7 @@
             "source": "user",
             "playerId": "amina",
             "type": "PassBid",
-            "createdAt": "2026-12-13T21:43:45.361Z",
+            "createdAt": "2026-12-14T03:00:59.461Z",
             "metadata": {
                 "place": 4
             },
@@ -496,7 +496,7 @@
             "playerId": "shaka",
             "type": "Bid",
             "amount": 1,
-            "createdAt": "2026-12-13T21:43:45.362Z",
+            "createdAt": "2026-12-14T03:00:59.461Z",
             "metadata": {
                 "fromStock": 0,
                 "received": [
@@ -590,7 +590,7 @@
             "source": "user",
             "playerId": "nyatsimba",
             "type": "PassBid",
-            "createdAt": "2026-12-13T21:43:45.362Z",
+            "createdAt": "2026-12-14T03:00:59.461Z",
             "metadata": {
                 "place": 3
             },
@@ -646,7 +646,7 @@
             "source": "user",
             "playerId": "sundiata",
             "type": "PassBid",
-            "createdAt": "2026-12-13T21:43:45.362Z",
+            "createdAt": "2026-12-14T03:00:59.462Z",
             "metadata": {
                 "place": 2,
                 "payouts": [

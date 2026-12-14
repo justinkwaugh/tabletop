@@ -1,10 +1,11 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import {
     actionCount,
     activePlayer,
     cattleOf,
     expectNoErrors,
     openScenario,
+    placeCraftsman,
     pressSquare,
     pressTargets,
     reachableSquares,
@@ -458,6 +459,96 @@ test('a raise opened from the history lists its goods, and a good pressed is tra
     await expect(map.locator('.gz-route')).toHaveCount(0)
 })
 
+const POTTER = { name: 'Potter', type: 'potter' }
+const VESSEL_MAKER = { name: 'Vessel maker', type: 'vesselMaker' }
+
+function placedThisTurn(page: Page) {
+    return page.evaluate(() => {
+        const { gameState } = window.gzSession
+        const placed = gameState.cultureTurn().craftsmenPlaced
+        return placed.map((id) => gameState.craftsman(id).type)
+    })
+}
+
+async function placeThree(page: Page) {
+    await placeCraftsman(page, POTTER, 12, 2)
+    await placeCraftsman(page, POTTER, 3)
+    await placeCraftsman(page, VESSEL_MAKER, 20, 3)
+}
+
+async function restartTurn(page: Page) {
+    await page.getByRole('button', { name: 'Restart turn' }).click()
+    const confirm = page.getByRole('dialog', { name: 'Restart turn' })
+    await confirm.getByRole('button', { name: 'Restart turn' }).click()
+    await settle(page)
+}
+
+test('Restart turn takes the whole turn back once confirmed, and a different move leaves the rest to replay', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const before = await actionCount(page)
+    const restart = page.getByRole('button', { name: 'Restart turn' })
+    const confirm = page.getByRole('dialog', { name: 'Restart turn' })
+
+    await placeCraftsman(page, POTTER, 12, 2)
+    await expect(restart).toHaveCount(0)
+    await placeCraftsman(page, POTTER, 3)
+    await placeCraftsman(page, VESSEL_MAKER, 20, 3)
+    expect(await placedThisTurn(page)).toEqual(['potter', 'potter', 'vesselMaker'])
+
+    await restart.click()
+    await expect(confirm).toContainText('your last 3 actions')
+    await confirm.getByRole('button', { name: 'Cancel' }).click()
+    await expect(confirm).toBeHidden()
+    expect(await actionCount(page)).toBe(before + 3)
+
+    await restartTurn(page)
+    expect(await actionCount(page)).toBe(before)
+    await expect(page.getByRole('button', { name: 'Redo', exact: true })).toBeEnabled()
+
+    await placeCraftsman(page, POTTER, 30, 3)
+    const replay = page.getByRole('button', { name: 'Replay', exact: true })
+    await replay.click()
+    const list = page.getByRole('dialog', { name: /^(Redo|Replay) up to$/ })
+    await expect(list).toContainText('Replay up to')
+    const steps = list.locator('button.step')
+    await expect(steps).toHaveCount(2)
+    await expect(steps.nth(0)).toContainText('Placed a potter')
+    await expect(steps.nth(1)).toContainText('Placed a vessel maker')
+
+    await steps.nth(1).click()
+    await settle(page)
+    await expect(list).toHaveCount(0)
+    expect(await actionCount(page)).toBe(before + 3)
+    expect(await placedThisTurn(page)).toEqual(['potter', 'potter', 'vesselMaker'])
+    await expect(replay).toHaveCount(0)
+})
+
+test('a step is left out of the Redo list, and the rest is replayed without it', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const before = await actionCount(page)
+    await placeThree(page)
+    await restartTurn(page)
+
+    await page.getByRole('button', { name: 'Redo', exact: true }).press('ArrowDown')
+    const list = page.getByRole('dialog', { name: /^(Redo|Replay) up to$/ })
+    await expect(list).toContainText('Redo up to')
+    await expect(list.locator('button.step')).toHaveCount(3)
+    await list.getByRole('button', { name: 'Leave this one out: step 2' }).click()
+
+    await expect(page.getByRole('button', { name: 'Replay', exact: true })).toBeEnabled()
+    await expect(list).toContainText('Replay up to')
+    const steps = list.locator('button.step')
+    await expect(steps).toHaveCount(2)
+    await steps.nth(1).click()
+    await settle(page)
+    expect(await actionCount(page)).toBe(before + 2)
+    expect(await placedThisTurn(page)).toEqual(['potter', 'vesselMaker'])
+})
+
 test('the ? button opens the player aid over the table and Close puts it away', async ({
     page
 }) => {
@@ -518,13 +609,132 @@ test('a price is raised from the panel and cannot be chosen lower', async ({ pag
     ).toContain(3)
 })
 
-test('a player who is not to play sees whose turn it is and nothing to press', async ({ page }) => {
+test('a player who is not to play sees whose turn it is, and may press only their own monuments', async ({
+    page
+}) => {
     await openScenario(page, 'Mid game')
     await page.getByRole('button', { name: 'Options' }).click()
     await page.getByText('Non-active view', { exact: true }).click()
     await expect(page.getByText(/is taking a turn$/)).toBeVisible()
-    await expect(pressTargets(page)).toHaveCount(0)
+    const mine = await page.evaluate(() => {
+        const { gameState, myPlayerId } = window.gzSession
+        return gameState.monuments
+            .filter((monument) => monument.playerId === myPlayerId)
+            .map((monument) => `gz-press-${monument.cell}`)
+            .sort()
+    })
+    expect(mine.length).toBeGreaterThan(0)
+    const pressed = await pressTargets(page).evaluateAll((targets) =>
+        targets.map((target) => target.getAttribute('data-testid') ?? '').sort()
+    )
+    expect(pressed).toEqual(mine)
     await expect(page.getByRole('button', { name: 'End turn' })).toHaveCount(0)
+})
+
+const planSum = (page: Page) => page.getByTestId('gz-plan-sum')
+const planned = (page: Page) => page.getByRole('list', { name: 'Monuments of the plan' })
+
+test('monuments pressed while giving are planned together, and Undo takes back the latest press of plan or gift', async ({
+    page
+}) => {
+    await openScenario(page, 'Gifts under way')
+    const before = await actionCount(page)
+    const plan = page.getByTestId('gz-plan')
+    await expect(plan).toContainText('Press a monument of yours')
+
+    await pressSquare(page, '6,6')
+    await expect(planned(page).getByRole('listitem')).toHaveCount(1)
+    const alone = await page.evaluate(() => window.gzSession.raisePlan?.cost)
+    await pressSquare(page, '14,11')
+    await expect(planned(page).getByRole('listitem')).toHaveCount(2)
+    await expect(planSum(page)).toContainText('Costs 13 cattle.')
+    await expect(planSum(page)).toContainText('This gift leaves you 4, 9 short of it.')
+    expect(alone).toBeLessThan(13)
+    // The two rituals are drawn at once: a line to a craftsman for each good.
+    await expect(page.locator('.gz-route.carried')).toHaveCount(
+        await page.evaluate(
+            () =>
+                window.gzSession.raisePlan?.rituals
+                    .flatMap((rite) => rite.goods.map((offer) => (offer.good.input ? 2 : 1)))
+                    .reduce((sum, lines) => sum + lines, 0) ?? 0
+        )
+    )
+
+    const give = page.getByTestId('gz-give')
+    await page.getByRole('button', { name: 'Give more' }).click()
+    await expect(give).toContainText('Give 6')
+    await pressSquare(page, '9,2')
+    await expect(planned(page)).toContainText('not enough goods reach it')
+    await expect(planSum(page)).toContainText('Costs 4 cattle.')
+
+    await undoButton(page).click()
+    await expect(planSum(page)).toContainText('Costs 13 cattle.')
+    await expect(give).toContainText('Give 6')
+    await undoButton(page).click()
+    await expect(give).toContainText('Give 5')
+    await expect(planned(page).getByRole('listitem')).toHaveCount(2)
+    await undoButton(page).click()
+    await expect(planned(page).getByRole('listitem')).toHaveCount(1)
+    await undoButton(page).click()
+    await expect(plan).toContainText('Press a monument of yours')
+    expect(await page.evaluate(() => window.gzSession.hasLocalSelection)).toBe(false)
+    expect(await actionCount(page)).toBe(before)
+})
+
+test('a plan made while another gives stays as the gifts end and turns begin, and Clear plan puts it away', async ({
+    page
+}) => {
+    await openScenario(page, 'Gifts under way')
+    const before = await actionCount(page)
+    const viewOffTurn = async () => {
+        await page.getByRole('button', { name: 'Options' }).click()
+        await page.getByText('Non-active view', { exact: true }).click()
+        await settle(page)
+    }
+    await viewOffTurn()
+    const [first, second] = await page.evaluate(() => [...window.gzSession.planOpen])
+    await pressSquare(page, first)
+    await pressSquare(page, second)
+    await expect(planned(page).getByRole('listitem')).toHaveCount(2)
+    await expect(planSum(page)).toContainText('The gifts so far leave you')
+    const cost = await page.evaluate(() => window.gzSession.raisePlan?.cost)
+
+    await viewOffTurn()
+    await expect(planned(page)).toHaveCount(0)
+    await page.getByTestId('gz-give').click()
+    await settle(page)
+    expect(await actionCount(page)).toBeGreaterThan(before)
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible()
+
+    await viewOffTurn()
+    await expect(planned(page).getByRole('listitem')).toHaveCount(2)
+    await expect(planSum(page)).toContainText('You hold')
+    expect(await page.evaluate(() => window.gzSession.raisePlan?.cost)).toBe(cost)
+    await page.getByRole('button', { name: 'Clear plan' }).click()
+    await expect(page.getByTestId('gz-plan')).toContainText('Press a monument of yours')
+})
+
+test('a monument the plan leaves nothing for is named with the reason, and costs nothing', async ({
+    page
+}) => {
+    await openScenario(page, 'Late game')
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByText('Non-active view', { exact: true }).click()
+    await settle(page)
+    const open = await page.evaluate(() => [...window.gzSession.planOpen])
+    for (const cell of open) await pressSquare(page, cell)
+    await expect(planned(page).getByRole('listitem')).toHaveCount(open.length)
+    const plan = await page.evaluate(() => {
+        const view = window.gzSession.raisePlan
+        return view?.rituals.map((rite) => ({ block: rite.block, cost: rite.cost })) ?? []
+    })
+    const blocked = plan.filter((rite) => rite.block !== undefined)
+    expect(blocked.length).toBeGreaterThan(0)
+    expect(blocked.every((rite) => rite.cost === 0)).toBe(true)
+    await expect(planned(page)).toContainText(
+        /not enough goods reach it|the others take what it needs/
+    )
+    await expect(page.locator('.choice.line.avoided')).toHaveCount(blocked.length)
 })
 
 test('the cards list each craftsman with who sells its good, and a seller’s card opens in full', async ({

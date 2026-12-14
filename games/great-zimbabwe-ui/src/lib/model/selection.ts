@@ -88,3 +88,26 @@ export function siteOf(key: string): { cell: string; turned: boolean } {
     const [cell, turn] = key.split('|')
     return { cell, turned: turn === 't' }
 }
+
+// The plan of rituals the player looks at before their turn. It is never sent, and it outlives
+// the states it was made in.
+export type PlanSelectionValues = {
+    // One entry a press: a monument taken into the plan or out of it, or a part left out or
+    // brought back.
+    presses: string[]
+}
+
+export type PlanSelection = StagedSelectionState<PlanSelectionValues>
+
+export const PlanStageOrder = ['presses'] as const satisfies readonly (keyof PlanSelectionValues)[]
+
+export function planPresses(selection: PlanSelection): string[] {
+    return getStagedSelectionValue<PlanSelectionValues, 'presses'>(selection, 'presses') ?? []
+}
+
+export function withPlanPress(selection: PlanSelection, press: string): PlanSelection {
+    return pushStagedSelectionValue(selection, PlanStageOrder, 'presses', [
+        ...planPresses(selection),
+        press
+    ])
+}

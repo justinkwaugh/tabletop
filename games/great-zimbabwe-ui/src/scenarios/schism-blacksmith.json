@@ -44,13 +44,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["shaka"],
-        "createdAt": "2026-12-13T21:43:45.911Z",
+        "createdAt": "2026-12-14T03:01:00.024Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "gN1AxmSpbx6F6075EAlKg",
+        "id": "nrTd_jju9ALaR9RV8v_5d",
         "gameId": "scenario-schism-blacksmith",
         "seed": 3367980177,
         "prng": {

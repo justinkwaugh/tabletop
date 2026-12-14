@@ -7,13 +7,14 @@
     import StoryParts from './StoryParts.svelte'
     import StoryPicture from './StoryPicture.svelte'
 
-    let { action }: { action: GameAction } = $props()
+    // `named` leads the line with whose action it was; without it the line opens on the deed.
+    let { action, named = true }: { action: GameAction; named?: boolean } = $props()
 
     const session = getGameSession()
     const story = $derived(actionStory(action))
     const notes = $derived(actionNotes(action, session.viewer))
     const subject: StoryPart[] = $derived(
-        story?.playerId !== undefined
+        named && story?.playerId !== undefined
             ? [{ kind: 'player', playerId: story.playerId, form: PlayerForm.Named }]
             : []
     )
@@ -30,7 +31,8 @@
     {#if story.lead}<span class="lead"><StoryPicture picture={story.lead} cardHeightPx={24} /></span
         >{/if}
     <span
-        ><StoryParts parts={[...subject, ...story.parts]} />{#if shares !== ''}: {shares}{/if}</span
+        ><StoryParts parts={[...subject, ...story.parts]} opening={!named} />{#if shares !== ''}:
+            {shares}{/if}</span
     >
     {#each story.details as row, index (index)}
         <span class="then">· <StoryParts parts={row} opening /></span>

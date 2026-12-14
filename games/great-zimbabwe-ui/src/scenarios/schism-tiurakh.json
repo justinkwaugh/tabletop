@@ -44,13 +44,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["shaka"],
-        "createdAt": "2026-12-13T21:43:45.927Z",
+        "createdAt": "2026-12-14T03:01:00.039Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "lJh8Xq5y30ZaJWYjVmLk9",
+        "id": "mi0qyZpXs1r3glhjCp9fP",
         "gameId": "scenario-schism-tiurakh",
         "seed": 3367980177,
         "prng": {

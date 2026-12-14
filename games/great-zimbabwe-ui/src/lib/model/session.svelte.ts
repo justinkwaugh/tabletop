@@ -29,6 +29,7 @@ import {
     ORTHOGONAL_STEPS,
     PRICES,
     PassBid,
+    PlanBlock,
     PlaceCraftsman,
     PlaceFirstMonument,
     PricingRight,
@@ -63,6 +64,8 @@ import {
     nomadsActive,
     openStartCells,
     plainTable,
+    planRaises,
+    plannableMonuments,
     pricingRight,
     raisableMonuments,
     reachedResources,
@@ -88,11 +91,15 @@ import {
     type PowerAtWork,
     type Price,
     type Standing,
+    type Table,
     type TechnologyCardId,
     type ZimbabweGameState
 } from '@tabletop/great-zimbabwe'
+import { latestPressFirst, type PressOrder } from './pressOrder.js'
 import {
+    PlanStageOrder,
     Tool,
+    planPresses,
     selectedPicks,
     selectedSite,
     selectedSubject,
@@ -100,10 +107,12 @@ import {
     siteKey,
     siteOf,
     withPick,
+    withPlanPress,
     withSite,
     withSubject,
     withTool,
     ZimbabweStageOrder,
+    type PlanSelection,
     type ZimbabweSelection
 } from './selection.js'
 import { plaqueArt } from '../utils/art.js'
@@ -111,8 +120,10 @@ import type { ShownCard } from '../utils/cardSheet.js'
 import { actionStory, isCraftsmanType, isTracedOnMap, tracedPieces } from '../utils/describe.js'
 import { historyGoods, type HistoryGood } from '../utils/historyGoods.js'
 import { pieceColors, type PieceColors } from '../utils/palette.js'
+import { monumentPress, pressedPlan } from '../utils/raisePlan.js'
 import { PowerSense, powerNotes, type PowerNote, type Viewer } from '../utils/powers.js'
 import { canTurnInPlace, pressedSite } from '../utils/tileTurns.js'
+import { turnRestart, type TurnRestart } from '../utils/turnRestart.js'
 import {
     craftsmanPart,
     partsOf,
@@ -182,6 +193,45 @@ export type RitualView = {
     spare: ReadonlySet<RitualPart>
 }
 
+export type PlannedRitual = {
+    monumentCell: CellId
+    level: number
+    // Yemoja's player may raise another player's monument.
+    ownerId?: string
+    // None when the monument is not raised with the others.
+    goods: Offer[]
+    cost: number
+    block?: PlanBlock
+}
+
+export enum PlanCattle {
+    // What the gift in hand would leave, the player's plaque counted.
+    AfterGift = 'afterGift',
+    // What the gifts given so far leave, the player's plaque counted.
+    AfterGifts = 'afterGifts',
+    Held = 'held',
+    // What the player holds now, a round's revenues and gifts before the turn planned for.
+    RoundBefore = 'roundBefore'
+}
+
+// What raising the monuments the player has pressed would take on a turn of their own. Looked
+// at before that turn, and never sent.
+export type RaisePlanView = {
+    rituals: PlannedRitual[]
+    // The map as it travels on the player's own turn.
+    table: Table
+    cost: number
+    returned: number
+    // False when the search stopped early: cheaper goods may exist.
+    cheapest: boolean
+    // The turn planned for is in the round after this one.
+    nextRound: boolean
+    cattle: number
+    cattleFrom: PlanCattle
+    used: ReadonlySet<RitualPart>
+    avoided: ReadonlySet<RitualPart>
+}
+
 export type PriceChoice = {
     cardId: TechnologyCardId
     type: CraftsmanType
@@ -220,15 +270,29 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     cardsColumn: CardsColumn | undefined = undefined
     shownCard: ShownCard | undefined = $state()
 
+    // The plan is for the player's next turn of Religion and Culture, which `turn` names: it is
+    // gone once that turn begins, and it is nobody else's.
+    private plan: { turn: string; selection: PlanSelection } = $state.raw({
+        turn: '',
+        selection: {}
+    })
+    private readonly presses: PressOrder
+
     constructor(options: SessionOptions) {
         super(options)
-        this.localSelections.register(
+        this.presses = latestPressFirst(
             undoableStagedSelection(
                 ZimbabweStageOrder,
                 () => this.selection,
                 (selection) => (this.selection = selection)
+            ),
+            undoableStagedSelection(
+                PlanStageOrder,
+                () => this.planSelection,
+                (selection) => this.keepPlan(selection)
             )
         )
+        this.localSelections.register(this.presses.selection)
     }
 
     myPlayerId = $derived(this.myPlayer?.id)
@@ -353,6 +417,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     chooseGift(amount: number) {
         if (!this.giving) return
         this.selection = withPick(this.selection, `${GIFT_PICK}${amount}`)
+        this.presses.pressed('passing')
     }
 
     giftNotes(amount: number): PowerNote[] {
@@ -566,6 +631,11 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         this.selection = withPick(this.selection, `${PLAQUE_PICK}${amount}`)
     }
 
+    private partAt(cell: CellId): RitualPart {
+        const craftsman = this.gameState.craftsmen.find((held) => cellsOf(held).includes(cell))
+        return craftsman ? craftsmanPart(craftsman.id) : resourcePart(cell)
+    }
+
     private pressRitualPart(cell: CellId) {
         const ritual = this.ritual
         if (!ritual) return
@@ -576,8 +646,7 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
                     : withSubject(withTool({}, Tool.Raise, 'auto'), cell)
             return
         }
-        const craftsman = this.gameState.craftsmen.find((held) => cellsOf(held).includes(cell))
-        const part = craftsman ? craftsmanPart(craftsman.id) : resourcePart(cell)
+        const part = this.partAt(cell)
         if (ritual.choices.has(part) || ritual.spare.has(part)) {
             this.selection = withPick(this.selection, part)
         }
@@ -593,6 +662,123 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
                 ...(ritual.fromPlaque > 0 ? { fromPlaque: ritual.fromPlaque } : {})
             })
         )
+    }
+
+    // The turn of Religion and Culture the player may plan for: their next one, counted in
+    // rounds. Nothing is planned on that turn itself, where the rituals are in hand. A player
+    // who has played this round plans for the round after.
+    private planTurn: { key: string; nextRound: boolean } | undefined = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const state = this.gameState
+        if (!playerId || this.isViewingHistory || state.result || this.gameCall !== undefined) {
+            return undefined
+        }
+        const round = state.rounds.series.length
+        if (state.machineState === MachineState.Generosity) {
+            return { key: `${playerId}:${round}`, nextRound: false }
+        }
+        if (state.machineState !== MachineState.ReligionAndCulture) return undefined
+        const turnPlayerId = state.turnPlayerId()
+        if (turnPlayerId === undefined || turnPlayerId === playerId) return undefined
+        const order = state.turnManager.turnOrder
+        const nextRound = order.indexOf(playerId) < order.indexOf(turnPlayerId)
+        return { key: `${playerId}:${nextRound ? round + 1 : round}`, nextRound }
+    })
+
+    private planSelection: PlanSelection = $derived(
+        this.plan.turn === this.planTurn?.key ? this.plan.selection : {}
+    )
+
+    private keepPlan(selection: PlanSelection) {
+        if (this.planTurn) this.plan = { turn: this.planTurn.key, selection }
+    }
+
+    // Monuments the player may take into the plan or out of it.
+    planOpen: ReadonlySet<CellId> = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (this.planTurn === undefined || !playerId) return new Set<CellId>()
+        return new Set(
+            plannableMonuments(this.gameState, playerId).map((monument) => monument.cell)
+        )
+    })
+
+    private planCattle(playerId: string, nextRound: boolean) {
+        const state = this.gameState
+        if (nextRound) return { cattle: state.cattle(playerId), cattleFrom: PlanCattle.RoundBefore }
+        if (this.giving) {
+            return {
+                cattle: cattleAfterGift(state, playerId, this.giftAmount),
+                cattleFrom: PlanCattle.AfterGift
+            }
+        }
+        return state.generosity
+            ? { cattle: cattleAfterGift(state, playerId, 0), cattleFrom: PlanCattle.AfterGifts }
+            : { cattle: state.cattle(playerId), cattleFrom: PlanCattle.Held }
+    }
+
+    // Kept apart from `raisePlan`: the gift's stepper changes none of it.
+    private plannedRaises = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const turn = this.planTurn
+        if (!playerId || !turn || this.planOpen.size === 0) return undefined
+        const pressed = pressedPlan(planPresses(this.planSelection))
+        const plan = planRaises(
+            this.gameState,
+            playerId,
+            pressed.cells.filter((cell) => this.planOpen.has(cell)),
+            {
+                allows: (offer) => !partsOf(offer).some((part) => pressed.avoided.has(part)),
+                nextRound: turn.nextRound
+            }
+        )
+        return { playerId, plan, avoided: pressed.avoided, nextRound: turn.nextRound }
+    })
+
+    raisePlan: RaisePlanView | undefined = $derived.by(() => {
+        const planned = this.plannedRaises
+        if (!planned) return undefined
+        const { playerId, plan, avoided, nextRound } = planned
+        const goods = plan.raises.flatMap((raise) => raise.goods ?? [])
+        const cost = goods.reduce((total, offer) => total + offer.cost, 0)
+        const lost = goods.reduce((total, offer) => total + offer.lost, 0)
+        return {
+            rituals: plan.raises.map((raise) => ({
+                monumentCell: raise.monument.cell,
+                level: raise.monument.level,
+                ...(raise.monument.playerId !== playerId
+                    ? { ownerId: raise.monument.playerId }
+                    : {}),
+                goods: raise.goods ?? [],
+                cost: (raise.goods ?? []).reduce((total, offer) => total + offer.cost, 0),
+                ...(raise.block !== undefined ? { block: raise.block } : {})
+            })),
+            table: plan.table,
+            cost,
+            returned: cost - lost,
+            cheapest: plan.cheapest,
+            nextRound,
+            ...this.planCattle(playerId, nextRound),
+            used: new Set(goods.flatMap(partsOf)),
+            avoided
+        }
+    })
+
+    private pressPlan(cell: CellId) {
+        const plan = this.raisePlan
+        if (!plan) return
+        const part = this.partAt(cell)
+        if (this.planOpen.has(cell)) {
+            this.keepPlan(withPlanPress(this.planSelection, monumentPress(cell)))
+        } else if (plan.used.has(part) || plan.avoided.has(part)) {
+            this.keepPlan(withPlanPress(this.planSelection, part))
+        } else {
+            return
+        }
+        this.presses.pressed('lasting')
+    }
+
+    clearPlan() {
+        this.keepPlan({})
     }
 
     // Said once above the cards, so no card repeats it as its own block.
@@ -910,6 +1096,10 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     )
 
     pressCell(cell: CellId) {
+        if (this.raisePlan) {
+            this.pressPlan(cell)
+            return
+        }
         if (!this.canAct) return
         if (this.acting(MachineState.FirstMonuments)) {
             if (this.siteCells.has(cell)) {
@@ -956,7 +1146,23 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         }
     }
 
+    private cellsOfParts(pressed: (part: RitualPart) => boolean): CellId[] {
+        return [
+            ...this.gameState.craftsmen
+                .filter((craftsman) => pressed(craftsmanPart(craftsman.id)))
+                .flatMap((craftsman) => cellsOf(craftsman)),
+            ...[...this.table.board.squares.values()]
+                .filter((square) => pressed(resourcePart(square.cell)))
+                .map((square) => square.cell)
+        ]
+    }
+
     pressCells: ReadonlySet<CellId> = $derived.by(() => {
+        const plan = this.raisePlan
+        if (plan) {
+            const parts = plan.rituals.length > 0 ? [...plan.used, ...plan.avoided] : []
+            return new Set([...this.planOpen, ...this.cellsOfParts((part) => parts.includes(part))])
+        }
         const cells = new Set<CellId>([...this.siteCells, ...this.rainEnds, ...this.sunCells])
         if (!this.canAct) return cells
         if (this.tool === undefined || this.tool === Tool.Raise) {
@@ -964,13 +1170,10 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         }
         const ritual = this.ritual
         if (!ritual) return cells
-        const pressed = (part: RitualPart) => ritual.choices.has(part) || ritual.spare.has(part)
-        for (const craftsman of this.gameState.craftsmen) {
-            if (!pressed(craftsmanPart(craftsman.id))) continue
-            for (const cell of cellsOf(craftsman)) cells.add(cell)
-        }
-        for (const square of this.table.board.squares.values()) {
-            if (pressed(resourcePart(square.cell))) cells.add(square.cell)
+        for (const cell of this.cellsOfParts(
+            (part) => ritual.choices.has(part) || ritual.spare.has(part)
+        )) {
+            cells.add(cell)
         }
         return cells
     })
@@ -1044,6 +1247,17 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
 
     closeHistoryMap() {
         this.historyMapOpened = undefined
+    }
+
+    turnRestart: TurnRestart | undefined = $derived.by(() => {
+        if (this.isViewingHistory) return undefined
+        const reach = this.actions.length - this.undoableActions({ stopAtReveal: false }).length
+        return turnRestart(this.actions, reach, this.undoableAction)
+    })
+
+    restartTurn() {
+        if (!this.turnRestart || this.busy) return
+        void this.undoCommittedAction(this.turnRestart.target)
     }
 
     private send(action: Parameters<typeof this.applyAction>[0]) {

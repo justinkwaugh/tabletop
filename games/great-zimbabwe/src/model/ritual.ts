@@ -147,7 +147,10 @@ export class Ritual {
         private readonly state: HydratedZimbabweGameState,
         private readonly playerId: string,
         private readonly monument: Monument,
-        table?: Table
+        table?: Table,
+        // How often each resource has served already: the round's count, unless the ritual is
+        // thought of for another round.
+        private readonly used: Readonly<Record<CellId, number>> = state.used
     ) {
         this.table = table ?? tableOf(state)
         this.resourceUses = state.adores(playerId, GodId.Atete) ? ATETE_RESOURCE_USES : 1
@@ -208,7 +211,7 @@ export class Ritual {
     }
 
     usesLeft(cell: CellId): number {
-        return this.resourceUses - (this.state.used[cell] ?? 0)
+        return this.resourceUses - (this.used[cell] ?? 0)
     }
 
     private resourcesFor(craftsman: Craftsman): CellId[] {

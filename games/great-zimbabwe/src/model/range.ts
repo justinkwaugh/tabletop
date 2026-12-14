@@ -41,6 +41,15 @@ export function tableOf(state: HydratedZimbabweGameState): Table {
     return tableWith(state, flowsLikeWater(state), transportRange(state))
 }
 
+// The map as it travels on that player's own turn of Religion and Culture, whoever plays now.
+export function tableOnTurnOf(state: HydratedZimbabweGameState, playerId: string): Table {
+    return tableWith(
+        state,
+        state.adores(playerId, GodId.Simbi),
+        state.adores(playerId, GodId.Eshu) ? ESHU_RANGE : TRANSPORT_RANGE
+    )
+}
+
 // The map as it travels with no god of travel: what Eshu or Simbi adds shows against it.
 export function plainTable(state: HydratedZimbabweGameState): Table {
     return tableWith(state, false, TRANSPORT_RANGE)

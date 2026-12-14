@@ -1,8 +1,15 @@
 <script lang="ts">
-    import { PlayerName } from '@tabletop/frontend-components'
+    import { onDestroy } from 'svelte'
+    import {
+        PlayerName,
+        ReplayList,
+        RestartTurnConfirm,
+        createReplayListTrigger
+    } from '@tabletop/frontend-components'
     import { MachineState } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { phaseName, shortPhaseName } from '$lib/utils/phase.js'
+    import ActionLine from './cards/ActionLine.svelte'
 
     const session = getGameSession()
     const gameState = $derived(session.gameState)
@@ -20,6 +27,28 @@
     const turnPlayerId = $derived(gameState.activePlayerIds[0])
 
     const canUndo = $derived(session.hasLocalSelection || !!session.undoableAction)
+
+    const headerId = $props.id()
+    const redoListId = `${headerId}-redo`
+    const restartId = `${headerId}-restart`
+    let redoButton: HTMLButtonElement | undefined = $state()
+    let restartButton: HTMLButtonElement | undefined = $state()
+
+    const restart = $derived(session.turnRestart)
+    const whose = $derived(
+        restart?.target.playerId === session.myPlayerId
+            ? 'your'
+            : `${session.nameOf(restart?.target.playerId)}’s`
+    )
+    const replayPlan = $derived(session.replayPlan)
+    const listPlan = $derived(replayPlan ?? session.redoPlan)
+    const reversalBlocked = $derived(session.busy || session.isViewingHistory)
+    const listsSteps = $derived(!reversalBlocked && !!listPlan && listPlan.runnableCount > 0)
+    const redoTrigger = createReplayListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
+    onDestroy(() => redoTrigger.destroy())
 
     const round = $derived(gameState.rounds.series.length)
     const phaseLine = (name: string) =>
@@ -49,7 +78,24 @@
     <button type="button" class="gz-button quiet cards" onclick={() => session.showCards()}
         >Cards</button
     >
-    {#if !ended && (canUndo || session.redoableAction)}
+    {#if !ended && (canUndo || session.redoableAction || replayPlan)}
+        {#if restart}
+            <button
+                bind:this={restartButton}
+                type="button"
+                class="gz-button quiet restart"
+                popovertarget={restartId}
+                aria-label="Restart turn"
+                title="Restart turn"
+                disabled={session.busy}
+            >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M4.2 10a5.8 5.8 0 1 0 1.9-4.3"></path>
+                    <path d="M3 2.6v3.6h3.6"></path>
+                </svg>
+                <span class="label">Restart turn</span>
+            </button>
+        {/if}
         <button
             type="button"
             class="gz-button quiet"
@@ -57,11 +103,40 @@
             onclick={() => session.undo()}>Undo</button
         >
         <button
+            bind:this={redoButton}
             type="button"
             class="gz-button quiet"
-            disabled={session.busy || session.isViewingHistory || !session.redoableAction}
-            onclick={() => session.redo()}>Redo</button
+            aria-haspopup={listsSteps ? 'dialog' : undefined}
+            aria-expanded={listsSteps ? session.replayListShown : undefined}
+            aria-controls={session.replayListShown ? redoListId : undefined}
+            {...redoTrigger.handlers}
+            disabled={replayPlan ? !listsSteps : reversalBlocked || !session.redoableAction}
+            >{replayPlan ? 'Replay' : 'Redo'}</button
         >
+        {#if listPlan && session.replayListShown}
+            <ReplayList
+                plan={listPlan}
+                list={replayPlan ? 'replay' : 'redo'}
+                id={redoListId}
+                anchor={redoButton}
+                width={360}
+                onclose={() => (session.replayListShown = false)}
+            >
+                {#snippet step(step, named)}
+                    <ActionLine action={step.describedAction} {named} />
+                {/snippet}
+            </ReplayList>
+        {/if}
+        {#if restart}
+            <RestartTurnConfirm
+                id={restartId}
+                anchor={restartButton}
+                question="Restart {whose} turn?"
+                detail="It takes back {whose} last {restart.undoneCount} actions. Redo brings them back."
+                disabled={session.busy}
+                onconfirm={() => session.restartTurn()}
+            />
+        {/if}
     {/if}
     <button
         type="button"
@@ -123,6 +198,16 @@
         border-radius: 50%;
         font-size: 17px;
     }
+    .restart svg {
+        display: none;
+        width: 17px;
+        height: 17px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
     .narrow {
         display: none;
     }
@@ -156,7 +241,18 @@
             font-size: 17px;
         }
         .phase {
+            max-width: 100%;
             font-size: 11.5px;
+        }
+        .header :global(.gz-button.restart) {
+            width: 34px;
+            padding: 0;
+        }
+        .restart svg {
+            display: block;
+        }
+        .restart .label {
+            display: none;
         }
     }
 </style>

@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-13T21:43:45.228Z",
+        "createdAt": "2026-12-14T03:00:59.335Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "bCdVoEUPXxyFriC52xczl",
+        "id": "fXk83tLEW7BRrj76ARcYx",
         "gameId": "scenario-first-monuments",
         "seed": 3367980177,
         "prng": {

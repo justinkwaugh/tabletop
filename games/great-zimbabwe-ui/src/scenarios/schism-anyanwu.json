@@ -44,13 +44,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["shaka"],
-        "createdAt": "2026-12-13T21:43:45.899Z",
+        "createdAt": "2026-12-14T03:01:00.012Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "wdFg8Lmwx6XhKC8nE6f2R",
+        "id": "P999vXR_bCTPw-9zNNAO-",
         "gameId": "scenario-schism-anyanwu",
         "seed": 3367980177,
         "prng": {

@@ -16,6 +16,12 @@ import { MainAction, type HydratedZimbabweGameState, type Technology } from './g
 import { tableOf, type Table } from './range.js'
 import { requirementAllows } from './requirements.js'
 
+// A craftsman never moves or leaves the map, so it is named by its kind and the square its tile
+// starts on: the same craftsman has the same name whatever order the tiles were laid in.
+export function craftsmanIdAt(type: CraftsmanType, cell: CellId): string {
+    return `${type}@${cell}`
+}
+
 export function heldTechnology(
     state: HydratedZimbabweGameState,
     playerId: string,
