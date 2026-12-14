@@ -681,6 +681,105 @@ function belt(p: Vec, girth: number): number {
     return Math.min(behind, smin(Math.min(disc, rim), boss, 0.0015))
 }
 
+// The point of her body given as she turns open, where it is as she stands.
+function standing(t: Vec): Vec {
+    const q = turned(t, -OPEN)
+    const c = Math.cos(LEAN)
+    const s = Math.sin(LEAN)
+    const x = q.x - WAIST.x
+    const z = q.z - WAIST.z
+    return { x: WAIST.x + x * c - z * s, y: q.y, z: WAIST.z + x * s + z * c }
+}
+
+// A woven cord: round, swelling and narrowing along its length as its plies twist.
+const PLY = 0.007
+const woven = (r: number, along: number, phase: number) =>
+    r * (1 + 0.18 * Math.cos((2 * Math.PI * along) / PLY + phase))
+
+// A woven cord through `points`.
+function cordThrough(p: Vec, points: Vec[], r: number, phase: number): number {
+    let nearest = Infinity
+    let run = 0
+    for (let i = 0; i + 1 < points.length; i++) {
+        const a = points[i]
+        const ba = sub(points[i + 1], a)
+        const span = length(ba)
+        const pa = sub(p, a)
+        const h = clamp(dotv(pa, ba) / (span * span))
+        const off = length(add(pa, ba, -h))
+        nearest = Math.min(nearest, off - woven(r, run + h * span, phase))
+        run += span
+    }
+    return nearest
+}
+
+// The quiver hangs from a loop of woven cord, wound twice round it below its mouth and passing
+// up over her right shoulder, on her chiton, to tuck under the cloth in front.
+const LOOP_CORD = 0.0026
+const LOOP_ON_QUIVER = add(QUIVER.low, QUIVER_AXIS, QUIVER_LENGTH - 0.035)
+const LOOP_ROUND = normalize(cross(QUIVER_AXIS, { x: 1, y: 0, z: 0 }))
+const LOOP_SHOULDER = { x: -0.07, y: 0, z: 0.75 }
+const LOOP_STRANDS = [-1, 1].map((side) => {
+    const x = LOOP_SHOULDER.x + side * 0.0045
+    const centre = { ...LOOP_SHOULDER, x }
+    const clothAt = (p: Vec) => dressed(standing(p)).dress
+    // On the cloth over her shoulder, `degrees` round from her front towards her back.
+    const onCloth = (degrees: number, lift: number) => {
+        const angle = (degrees * Math.PI) / 180
+        const out = { x: 0, y: Math.cos(angle), z: Math.sin(angle) }
+        let inside = 0
+        let outside = 0.1
+        for (let k = 0; k < 30; k++) {
+            const middle = (inside + outside) / 2
+            if (clothAt(add(centre, out, middle)) < 0) inside = middle
+            else outside = middle
+        }
+        return add(centre, out, inside + lift)
+    }
+    const leavingFor = (toward: Vec) => {
+        const along = sub(toward, LOOP_ON_QUIVER)
+        const round = normalize(add(along, QUIVER_AXIS, -dotv(along, QUIVER_AXIS)))
+        return add(
+            add(LOOP_ON_QUIVER, round, QUIVER_RADIUS + LOOP_CORD),
+            { x: 1, y: 0, z: 0 },
+            side * 0.0045
+        )
+    }
+    const clear = (a: Vec, b: Vec) =>
+        Array.from({ length: 24 }, (_, i) => add(a, sub(b, a), (i + 1) / 25)).every(
+            (p) => clothAt(p) > LOOP_CORD * 0.5
+        )
+    // Drawn taut, it runs straight from the quiver to where it first meets her shoulder, then
+    // lies on the cloth over it.
+    let touches = 150
+    for (let degrees = 150; degrees >= 50; degrees -= 2) {
+        const at = onCloth(degrees, LOOP_CORD * 0.8)
+        if (clear(leavingFor(at), at)) touches = degrees
+    }
+    const over = [touches]
+    for (let degrees = touches - 18; degrees > 40; degrees -= 18) over.push(degrees)
+    const resting = [...over, 40].map((degrees) => onCloth(degrees, LOOP_CORD * 0.8))
+    return [leavingFor(resting[0]), ...resting, onCloth(28, -0.002)]
+})
+function quiverLoop(t: Vec): number {
+    const d = sub(t, LOOP_ON_QUIVER)
+    const axial = dotv(d, QUIVER_AXIS)
+    const across = add(d, QUIVER_AXIS, -axial)
+    const radial = length(across)
+    const round =
+        Math.atan2(dotv(across, cross(QUIVER_AXIS, LOOP_ROUND)), dotv(across, LOOP_ROUND)) *
+        (QUIVER_RADIUS + LOOP_CORD)
+    let cord = Infinity
+    for (const turn of [-1, 1]) {
+        const off = Math.hypot(radial - QUIVER_RADIUS - LOOP_CORD * 0.7, axial - turn * 0.0027)
+        cord = Math.min(cord, off - woven(LOOP_CORD, round, turn * 1.5))
+    }
+    for (const [i, strand] of LOOP_STRANDS.entries()) {
+        cord = Math.min(cord, cordThrough(t, strand, LOOP_CORD, i * Math.PI))
+    }
+    return cord
+}
+
 const matteiArcher: Field = (p) => {
     const reach = Math.hypot(p.x, p.y) - 0.34
     if (reach > 0.05) return { distance: reach, material: BODY }
@@ -696,7 +795,7 @@ const matteiArcher: Field = (p) => {
     const { bow, arrow } = drawnBow(q)
     body = Math.min(body, quiverCase)
     let trim = belt(p, girthOf(dress, outer))
-    trim = Math.min(trim, stephane(q), bow, mouth)
+    trim = Math.min(trim, stephane(q), bow, mouth, quiverLoop(t))
     return pickOf(body, trim, Math.min(arrows, arrow))
 }
 
