@@ -111,6 +111,18 @@ export function replaceableStation(
 ): boolean {
     return neutral.replaceableCompanyIds?.includes(station.companyId) ?? false
 }
+/** Whether the station is a replaceable one in the space, which a station placed there removes. */
+export function replacedAt(
+    neutral: NeutralStations,
+    station: Station,
+    position: StationPosition
+): boolean {
+    return (
+        station.status === 'placed' &&
+        replaceableStation(neutral, station) &&
+        sameStationPosition(station.position, position)
+    )
+}
 /** For a placement that is only ever a company's own station, never a neutral one. */
 export const CompanyStationsOnly: NeutralStations = { neutralStations: [] }
 export const StationFields = {

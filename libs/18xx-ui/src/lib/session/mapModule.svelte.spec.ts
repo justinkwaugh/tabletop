@@ -14,10 +14,10 @@ import {
 } from '@tabletop/18xx/testing'
 import { isMapSelectionValid, type MapSelection } from '../maps/mapDrawing.js'
 import type { MapViewDefinition } from '../maps/stationPresentation.js'
-import { MapModule, type HomeOffer } from './mapModule.svelte.js'
-import { RoutesModule } from './routesModule.svelte.js'
-import { StationsModule } from './stationsModule.svelte.js'
-import { TrackModule } from './trackModule.svelte.js'
+import { MapModule, type HomeOffer, type MapSession } from './mapModule.svelte.js'
+import { RoutesModule, type RoutesSession } from './routesModule.svelte.js'
+import { StationsModule, type StationsSession } from './stationsModule.svelte.js'
+import { TrackModule, type TrackSession } from './trackModule.svelte.js'
 import { testSession } from './moduleTestSession.js'
 import { trackLessTwoCityHome } from './twoCityHomeBoard.js'
 
@@ -45,6 +45,35 @@ const noPlan = {
     stations: undefined,
     tap() {},
     clear() {}
+}
+
+type ModulesSession = MapSession & TrackSession & StationsSession & RoutesSession
+
+/** The map's modules over a session, with no title powers or auction homes. */
+function modules(session: ModulesSession, mapView: MapViewDefinition = view) {
+    const stations = new StationsModule(
+        session,
+        () => {},
+        () => false
+    )
+    const track = new TrackModule(
+        session,
+        () => mapView,
+        { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
+        { selectPrivateTile: () => {}, confirm: async () => {} },
+        () => {}
+    )
+    const routes = new RoutesModule(session, () => [])
+    const map = new MapModule(
+        session,
+        () => mapView,
+        track,
+        stations,
+        routes,
+        [noAuctionHomes],
+        noPlan
+    )
+    return { map, stations }
 }
 
 function table(
@@ -366,28 +395,7 @@ describe('MapModule', () => {
             }
         }
         const { session, applied } = testSession(state, choosingRules, ['ChooseHomeStation'])
-        const stations = new StationsModule(
-            session,
-            () => {},
-            () => false
-        )
-        const track = new TrackModule(
-            session,
-            () => view,
-            { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
-            { selectPrivateTile: () => {}, confirm: async () => {} },
-            () => {}
-        )
-        const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(
-            session,
-            () => view,
-            track,
-            stations,
-            routes,
-            [noAuctionHomes],
-            noPlan
-        )
+        const { map, stations } = modules(session)
         expect(stations.homeLocationIds).toEqual([TestTrackHomeLocationId])
         map.select({ kind: 'slot', ...home, slot: 0 })
         await Promise.resolve()
@@ -493,28 +501,7 @@ describe('MapModule', () => {
             'PlacePrivateStation',
             'DeclinePrivateStation'
         ])
-        const stations = new StationsModule(
-            session,
-            () => {},
-            () => false
-        )
-        const track = new TrackModule(
-            session,
-            () => view,
-            { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
-            { selectPrivateTile: () => {}, confirm: async () => {} },
-            () => {}
-        )
-        const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(
-            session,
-            () => view,
-            track,
-            stations,
-            routes,
-            [noAuctionHomes],
-            noPlan
-        )
+        const { map, stations } = modules(session)
         expect(stations.privateStationLocationIds).toEqual([TestTrackHomeLocationId])
         map.select({ kind: 'hex', locationId: TestTrackHomeLocationId })
         await Promise.resolve()
@@ -569,40 +556,19 @@ describe('MapModule', () => {
             ...rules,
             stationRules: { ...rules.stationRules, map: board, allowsDisconnected: () => true }
         }
-        const boardView = { ...view, map: board }
         const tap = async (selection: MapSelection) => {
             const { session, applied } = testSession(state, boardRules, [
                 'PlaceStation',
                 'FinishStations'
             ])
-            const stations = new StationsModule(
-                session,
-                () => {},
-                () => false
-            )
-            const track = new TrackModule(
-                session,
-                () => boardView,
-                { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
-                { selectPrivateTile: () => {}, confirm: async () => {} },
-                () => {}
-            )
-            const map = new MapModule(
-                session,
-                () => boardView,
-                track,
-                stations,
-                new RoutesModule(session, () => []),
-                [noAuctionHomes],
-                noPlan
-            )
-            map.select(selection)
+            modules(session, { ...view, map: board }).map.select(selection)
             await Promise.resolve()
-            return applied.map((action) => (action as { position?: unknown }).position)
+            return applied
         }
         const space = (slot: number) => ({ locationId: cityId, nodeId: 'city', slot })
-        expect(await tap({ kind: 'slot', ...space(1) })).toEqual([space(1)])
-        expect(await tap({ kind: 'slot', ...space(0) })).toEqual([space(0)])
-        expect(await tap({ kind: 'hex', locationId: cityId })).toEqual([space(1)])
+        const placed = (slot: number) => [{ type: 'PlaceStation', position: space(slot) }]
+        expect(await tap({ kind: 'slot', ...space(1) })).toMatchObject(placed(1))
+        expect(await tap({ kind: 'slot', ...space(0) })).toMatchObject(placed(0))
+        expect(await tap({ kind: 'hex', locationId: cityId })).toMatchObject(placed(1))
     })
 })
