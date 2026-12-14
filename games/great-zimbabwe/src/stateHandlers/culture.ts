@@ -1,5 +1,6 @@
 import { assertExists, type HydratedAction } from '@tabletop/common'
 import {
+    EndTurn,
     HydratedBuildMonument,
     HydratedPlaceCraftsman,
     HydratedRaiseMonument
@@ -49,6 +50,12 @@ export class ReligionAndCultureStateHandler extends ZimbabweStateHandler {
         const playerId = state.turnPlayerId()
         assertExists(playerId, 'A player is taking a turn')
         state.activePlayerIds = [playerId]
+        const somethingLeft = this.validActionsForPlayer(playerId, context).some((type) =>
+            type === ActionType.UseSpecialist
+                ? HydratedUseSpecialist.canUseToEffect(state, playerId)
+                : type !== ActionType.EndTurn
+        )
+        if (!somethingLeft) context.addSystemAction(EndTurn, { playerId })
     }
 
     onAction(_action: HydratedAction, context: ZimbabweContext): MachineState {

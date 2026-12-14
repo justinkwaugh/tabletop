@@ -14,6 +14,7 @@ import {
     isChooseSpecialist,
     isCollectRevenues,
     isCompareMythologies,
+    isEndTurn,
     isPassBid,
     isPlaceCraftsman,
     isPlaceFirstMonument,
@@ -159,6 +160,16 @@ function specialistWork(action: ChooseSpecialist | UseSpecialist): StoryPart[] {
         case SpecialistId.Nomads:
             return [text('paid'), paid(cost), text('· monuments may stand beside others this turn')]
     }
+}
+
+// The history passes over an End turn, but a list of steps to undo or redo has a line for it.
+export function stepStory(action: GameAction): Story | undefined {
+    return (
+        actionStory(action) ??
+        (isEndTurn(action)
+            ? { playerId: action.playerId, parts: [text('ended the turn')], details: [] }
+            : undefined)
+    )
 }
 
 export function actionStory(action: GameAction): Story | undefined {

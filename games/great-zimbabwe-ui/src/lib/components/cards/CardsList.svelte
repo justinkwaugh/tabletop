@@ -22,6 +22,10 @@
 
     const choosing = $derived(session.culture)
 
+    const gods = $derived(
+        session.godChoices.toSorted((a, b) => GODS[a.godId].name.localeCompare(GODS[b.godId].name))
+    )
+
     const SUPPLY_SQUARE_PX = 14
 
     const technologies = $derived(
@@ -68,7 +72,7 @@
     <p class="note under">{session.godNote}</p>
 {/if}
 <ul class="grid">
-    {#each session.godChoices as choice (choice.godId)}
+    {#each gods as choice (choice.godId)}
         {@const god = GODS[choice.godId]}
         {@const mine = choice.ownerId !== undefined && choice.ownerId === session.myPlayerId}
         <li class:dim={!mine && (choice.ownerId !== undefined || (choosing && !choice.canTake))}>
@@ -165,7 +169,7 @@
                 </span>
                 <span class="stats">
                     <span class="cost"><Cattle count={signed(-technology.cost)} /></span>
-                    <span>{technology.victoryPoints} VP each</span>
+                    <span class="points">+{technology.victoryPoints} VP</span>
                     <span
                         class="supply"
                         role="img"
@@ -380,6 +384,10 @@
         gap: 2px;
     }
     .cost {
+        font-weight: 700;
+        color: var(--gz-bone);
+    }
+    .points {
         font-weight: 700;
         color: var(--gz-ochre);
     }

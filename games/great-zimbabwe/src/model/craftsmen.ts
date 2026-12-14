@@ -77,16 +77,22 @@ export enum CraftsmanBlock {
     NoPrimary = 'noPrimary'
 }
 
+export function craftsmenOpen(state: HydratedZimbabweGameState, playerId: string): boolean {
+    const turn = state.turn
+    return (
+        turn !== undefined &&
+        state.turnPlayerId() === playerId &&
+        (turn.mainAction === undefined || turn.mainAction === MainAction.Craftsmen)
+    )
+}
+
 export function craftsmanBlock(
     state: HydratedZimbabweGameState,
     playerId: string,
     type: CraftsmanType
 ): CraftsmanBlock | undefined {
-    const turn = state.turn
-    if (!turn || state.turnPlayerId() !== playerId) return CraftsmanBlock.OtherAction
-    if (turn.mainAction !== undefined && turn.mainAction !== MainAction.Craftsmen) {
-        return CraftsmanBlock.OtherAction
-    }
+    if (!craftsmenOpen(state, playerId)) return CraftsmanBlock.OtherAction
+    const turn = state.cultureTurn()
     if (tilesLeft(state, type) === 0) return CraftsmanBlock.NoTiles
     if (!heldTechnology(state, playerId, type)) {
         const card = availableTechnologyCard(state, type)

@@ -88,6 +88,18 @@ ruling can be applied in one place. Thread numbers are BoardGameGeek forum threa
 16. **May Atete's player make a primary good and its secondary from one resource?** Yes: it
     follows from two uses of a resource, though only a players' FAQ says so. Code:
     `model/ritual.ts` (`Ritual.assess`). Spec: `model/rulings.spec.ts`.
+17. **Must a turn that pays the Nomads build a monument?** No. The rulebook: "You may pay the
+    nomads and choose not to place a monument this turn", which it gives as the way to take the
+    card in a turn that builds none; the designer's rulings agree that for the Builder and the
+    Nomads the payment is owed and the benefit is optional (t877062, t1047669). Oya's player may
+    so take them after raising, for the monument she still may build. Code:
+    `model/specialists.ts` (`specialistBlock`). Specs: `model/rulings.spec.ts`,
+    `model/schism.spec.ts`.
+18. **Must a turn be ended by hand?** No: when an action leaves the player nothing to do, the
+    turn ends with it as a System Action; while anything is left, ending is the player's choice.
+    A card that may still be taken is something to do; a Builder or Nomads that could now only
+    be paid for nothing (ruling 17) is not. Code: `stateHandlers/culture.ts`,
+    `model/specialists.ts` (`paidForNothing`). Spec: `stateHandlers/culture.spec.ts`.
 
 ## Schism, the fan expansion
 

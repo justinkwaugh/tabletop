@@ -30,6 +30,11 @@
   being set, the panel offers only that step's answer; Take a card, Set prices, the specialists
   and End turn are not drawn, and Undo in the header is the way back. With only a tool chosen and
   nothing yet on the map, they stay.
+- **Setting prices.** In the prices panel each good has one slide with a stop for each price,
+  1, 2 and 3 cattle. A bone block marks the chosen price and slides to the stop pressed, at once
+  when the player asks for less motion; a stop the player may not choose is dimmed and takes no
+  press. The slide only sets what Confirm prices will send. Where a price is itself the answer (a
+  craftsman placed with a new technology, Ogun's card), the prices stay three buttons.
 - **Raisable monuments.** With no tool in hand, each of the player's monuments that a ritual can
   raise now is marked twice, so it is found at a glance at map scale: a thick ochre frame with a
   dark edge that reaches a little past its square, filled ochre under the discs, and a dark round
@@ -211,10 +216,16 @@
   far its victory points are from its VR; the points and the VR themselves follow, smaller. An
   empire's panel says "−16" while short and "+2" once there, over "8 VP · VR 24", as the
   standings strip does.
-- **Cattle to pay.** Ochre cattle mostly mean cattle held or to come, so a cost carries a
+- **Cattle to pay.** A cost carries a
   minus wherever it is given as a figure: a tray tile reads "−2 🐂", as do a specialist's
   button, the tile or water in hand, and each craftsman and specialist in the cards list. A
   monument, which costs nothing, reads "free".
+- **Cattle bone, points ochre.** As in an empire's panel, where the cattle are bone and the
+  points ochre, a cost in cattle is bone in the tray above the map (its tiles, the tile or
+  water in hand, the player's specialists) and in the Technologies list, where what a tile
+  scores follows it in ochre, "+1 VP".
+- **Gods by name.** The Gods list is in alphabetical order, so a god is found by its name
+  whichever set it comes from.
 - **The price of a good.** A price is a dark tag with a bone figure and cow wherever it is
   shown off the map: in the corner of a technology card in an empire's panel, and beside each
   seller's name in the cards list. It is never bare ochre, which would read as a cost or as
@@ -225,6 +236,9 @@
   beside their figures so the two numbers are not read as one. The points and the VR run
   under the pair, against the panel's right edge. Income, cattle paid onto the empire's cards
   and its monuments keep the row below.
+- **The god adored, by name.** The head of an empire's panel names the god it adores, "Adores
+  Engai", on a line under the empire's name, so the god is known without telling its card from
+  the thumbnail. An empire with no god has no such line.
 - **Order of play in the making.** The empire panels and the phone's standings strip list the
   empires in the order of play. While the gifts are under way that is the order as far as it is
   settled: those still giving in the queue's order, then those who have passed, the first to
@@ -293,7 +307,8 @@
       monuments to raise, and sites only a god of travel puts in reach, shown once a craftsman
       is chosen.
     - _Prices:_ Dziva's picture is on the Set prices button while the right to lower is hers,
-      and her note heads the prices panel.
+      and her note heads the prices panel. Each good in the panel has its craftsman's picture
+      before its name, as on the map and the cards.
     - _Gifts:_ Elegua's note states how much of the gift now chosen the common stock pays;
       the "Give N to Aja" button carries Aja's picture.
     - _History and the waiting line:_ a step is followed by the notes of the cards that shaped
@@ -349,6 +364,20 @@
   the action the player's own Undo took back, one press an action; while either can be used
   both are drawn, the other disabled, so a second press on Undo never lands on Redo. Redo does
   not bring back a stage of what was in hand.
+- **The turn ends by itself.** When an action leaves the player nothing more they may do in
+  the turn (no card to take, no specialist that would still do something, no price to raise,
+  nothing to build, place or raise; a Builder or Nomads that could only be paid for nothing
+  does not keep it open), the game ends the turn in the same step and the next player is up; End turn is
+  drawn only while something else is still possible. Undo takes back the action and the end of
+  turn with it, and the turn is the player's again.
+- **The Undo list.** Undo is one button with a list behind it. While nothing is in hand and
+  Undo can reach more than one action, holding the button, a right press or the down arrow
+  opens "Undo up to": the actions Undo can reach, the latest first, each told as the history
+  tells it, with an End turn as "ended the turn". Pointing at one marks it and those above it,
+  and the line under the list says how many it takes back; a press takes them back in one
+  request, and they go to the Redo list. A plain press still takes back one. The list shows at
+  most ten actions, lies under its button inside the screen, and closes on Escape, a press
+  outside it, or when what Undo can reach changes.
 - **The Redo list and Replay.** Redo is one button with a list behind it. While more than one
   action waits to be redone, holding the button, a right press or the down arrow opens "Redo up
   to": the undone actions in the order they were played, each told as the history tells it,
@@ -367,9 +396,9 @@
   actions it takes back, and that Redo brings them back; Cancel or a press outside leaves the
   turn as it is. Confirmed, it is one request that takes back the turn's first action and all
   after it, and the actions go to the Redo list like any undone.
-- **Where the two are drawn.** The list and the question are `ReplayList` and
+- **Where these are drawn.** The lists and the question are `UndoList`, `ReplayList` and
   `RestartTurnConfirm` of `@tabletop/frontend-components`, shared with other titles. The header
-  gives the list each step's line and the question its words; `app.css` gives both the table's
+  gives the lists each step's line and the question its words; `app.css` gives them the table's
   colours and display face through the `--header-popover-*` properties.
 
 ## Shared visual state
@@ -496,8 +525,14 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
 - Late game: a dozen presses on dashed marks and on parts in use each bring the part in or
   leave it out, and Raise stays offered after every one.
 - First turn: with Obatala taken and one monument built, the Monument tile is lit and the
-  squares are marked without a press; End turn is still drawn; a press builds the second; Undo
-  with nothing staged takes back the first.
+  squares are marked without a press; End turn is still drawn; Undo with nothing staged takes
+  back the first. A press builds the second and the turn passes on without End turn; Undo
+  brings the turn back with End turn drawn.
+- Mid game: after a craftsman is placed the Nomads can still be taken and paid, and the turn
+  may end with no monument built.
+- Mid game: place two potters and a vessel maker; holding Undo opens "Undo up to" and it stays
+  open on release; pointing at the second line reads "Takes back 2 actions."; a press leaves
+  one potter placed.
 - Mid game: take the Shaman from the cards column; a pressed square brings the
   resources to the panel, and one choice lays the tile.
 - Mid game: with a potter in hand the clay it reaches is framed, and a second press on the same
@@ -506,8 +541,9 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
   still be pressed, the map has not moved, and a press on another square moves the tile.
 - Two players: take the Rain Ceremony; after the first square only the squares beside it can be
   pressed, and one more press lays the water.
-- Mid game: Set prices opens the price panel, a lower price cannot be chosen, Confirm prices
-  sends it.
+- Mid game: Set prices opens the price panel, each good shown by its craftsman's picture beside
+  its name and a slide of three stops; the block slides to the stop pressed, a lower price is
+  dimmed and cannot be chosen, Confirm prices sends it.
 - Late game: in History View, a step whose last action is an end of turn fills one line of the
   list; a raise is outlined on its monument and on every craftsman and resource it used.
 - First monuments, with motion: a monument built is lowered onto its square and comes to rest; Undo
@@ -554,8 +590,8 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
 - Schism ekwensu: the ritual reads "Raise for 0 cattle" with the plaque's share beside it.
 - Schism aja: "Give N to Aja" lays the gift on the card and no plaque gains.
 - Schism yemoja: Amina's monument is raised by Shaka; its top disc is Shaka's colour.
-- Schism oya: after a raise the Monument tile is open; one monument is built and the turn has
-  nothing left but End turn.
+- Schism oya: after a raise the Monument tile is open; one monument is built and, with nothing
+  left, the turn ends.
 - God anansi (`tests/powers.spec.ts`): Anansi's card has no outline; press the monument and his
   note under the goods says what he saves and his card is outlined; raise, and the history line
   carries the same note.

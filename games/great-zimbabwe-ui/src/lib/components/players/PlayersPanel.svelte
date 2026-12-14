@@ -87,6 +87,8 @@
                 <div class="who">
                     <span class="name gz-display">{player.name}</span>
                     {#if player.empire}<span class="sub">{player.empire} Empire</span>{/if}
+                    {#if player.god}<span class="sub adores">Adores <b>{player.god.name}</b></span
+                        >{/if}
                 </div>
                 <div class="figure">
                     <span class="lead gz-display">
@@ -242,6 +244,9 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+    .adores b {
+        color: var(--gz-bone);
     }
     .figure {
         display: flex;

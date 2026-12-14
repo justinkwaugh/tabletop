@@ -45,12 +45,13 @@ test('a first monument takes one press on a marked start; Undo takes it back, Re
     await expect(redo).toBeDisabled()
 })
 
-test('Obatala’s player has the second monument in hand without a press, and may end the turn', async ({
+test('Obatala’s player has the second monument in hand without a press, and the turn ends by itself once nothing is left', async ({
     page
 }) => {
     await openScenario(page, 'First turn')
     const monuments = () => page.evaluate(() => window.gzSession.gameState.monuments.length)
     const built = await monuments()
+    const obatalas = await activePlayer(page)
     await page.getByRole('button', { name: 'Take a card' }).click()
     await page
         .getByTestId('gz-cards')
@@ -79,8 +80,13 @@ test('Obatala’s player has the second monument in hand without a press, and ma
     await pressTargets(page).nth(5).dispatchEvent('keydown', { key: 'Enter' })
     await settle(page)
     expect(await monuments()).toBe(built + 2)
-    await expect(tile).toHaveAttribute('aria-pressed', 'false')
-    await expect(page.getByText('End your turn.')).toBeVisible()
+    expect(await activePlayer(page)).not.toBe(obatalas)
+
+    await undoButton(page).click()
+    await settle(page)
+    expect(await monuments()).toBe(built + 1)
+    expect(await activePlayer(page)).toBe(obatalas)
+    await expect(page.getByRole('button', { name: 'End turn' })).toBeVisible()
 })
 
 test('a gift goes along the queue of plaques, and a passer moves to their place', async ({
@@ -336,6 +342,26 @@ test('the Shaman is taken, then lays a resource where the player presses', async
     await expect(picker).toHaveCount(0)
 })
 
+test('the Nomads may be taken in a turn that builds no monument', async ({ page }) => {
+    await openScenario(page, 'Mid game')
+    const player = await activePlayer(page)
+    await placeCraftsman(page, POTTER, 12, 2)
+    await page
+        .getByTestId('gz-cards')
+        .locator('li', { hasText: 'Nomads' })
+        .getByRole('button', { name: /Take and use/ })
+        .click()
+    await settle(page)
+    expect(
+        await page.evaluate(
+            () =>
+                window.gzSession.gameState.specialists.find(
+                    (specialist) => specialist.id === 'nomads'
+                )?.playerId
+        )
+    ).toBe(player)
+})
+
 test('ending the turn passes play on', async ({ page }) => {
     await openScenario(page, 'Mid game')
     const player = await activePlayer(page)
@@ -525,6 +551,39 @@ test('Restart turn takes the whole turn back once confirmed, and a different mov
     await expect(replay).toHaveCount(0)
 })
 
+test('holding Undo lists what it reaches, and a press takes back up to that action', async ({
+    page
+}) => {
+    await openScenario(page, 'Mid game')
+    const before = await actionCount(page)
+    await placeThree(page)
+    const undo = undoButton(page)
+    const list = page.getByRole('dialog', { name: 'Undo up to' })
+
+    await undo.hover()
+    await page.mouse.down()
+    await page.waitForTimeout(450)
+    await expect(list).toBeVisible()
+    await page.mouse.up()
+    await expect(list).toBeVisible()
+    expect(await actionCount(page)).toBe(before + 3)
+
+    const steps = list.locator('button.step')
+    await expect(steps.nth(0)).toContainText('placed a vessel maker')
+    await expect(steps.nth(1)).toContainText('placed a potter')
+    await steps.nth(1).hover()
+    await expect(list).toContainText('Takes back 2 actions.')
+    await steps.nth(1).click()
+    await settle(page)
+    await expect(list).toHaveCount(0)
+    expect(await actionCount(page)).toBe(before + 1)
+    expect(await placedThisTurn(page)).toEqual(['potter'])
+
+    await undo.click()
+    await settle(page)
+    expect(await actionCount(page)).toBe(before)
+})
+
 test('a step is left out of the Redo list, and the rest is replayed without it', async ({
     page
 }) => {
@@ -600,7 +659,7 @@ test('a price is raised from the panel and cannot be chosen lower', async ({ pag
     const prices = page.getByTestId('gz-prices')
     const set = prices.getByRole('button', { name: 'Confirm prices' })
     await expect(set).toBeDisabled()
-    await prices.getByRole('button', { name: '3', exact: true }).click()
+    await prices.getByRole('radio', { name: '3 cattle' }).check()
     await set.click()
     await settle(page)
     await expect(prices).toHaveCount(0)

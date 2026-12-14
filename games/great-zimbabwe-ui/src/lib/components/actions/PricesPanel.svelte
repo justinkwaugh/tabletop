@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { CRAFTSMEN, PRICES, PricingRight } from '@tabletop/great-zimbabwe'
+    import { CRAFTSMEN, PricingRight } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import Cattle from '../Cattle.svelte'
+    import { craftsmanArt } from '$lib/utils/art.js'
     import PowerNote from '../cards/PowerNote.svelte'
+    import PriceSlide from './PriceSlide.svelte'
 
     const session = getGameSession()
     const anyWay = $derived(session.pricing === PricingRight.Any)
@@ -21,20 +22,17 @@
     <ul>
         {#each session.priceChoices as choice (choice.cardId)}
             <li>
-                <span class="good">{CRAFTSMEN[choice.type].good}</span>
-                <span class="options">
-                    {#each PRICES as price (price)}
-                        <button
-                            type="button"
-                            class="gz-button quiet"
-                            class:on={choice.chosen === price}
-                            disabled={!choice.allowed.includes(price)}
-                            aria-pressed={choice.chosen === price}
-                            onclick={() => session.choosePrice(choice.cardId, price)}
-                            ><Cattle count={price} /></button
-                        >
-                    {/each}
+                <span class="good">
+                    <img src={craftsmanArt(choice.type, false)} alt="" />
+                    {CRAFTSMEN[choice.type].good}
                 </span>
+                <PriceSlide
+                    name="gz-price-{choice.cardId}"
+                    label="Price of {CRAFTSMEN[choice.type].good.toLowerCase()}"
+                    chosen={choice.chosen}
+                    allowed={choice.allowed}
+                    onchoose={(price) => session.choosePrice(choice.cardId, price)}
+                />
             </li>
         {/each}
     </ul>
@@ -72,15 +70,15 @@
         gap: 8px;
     }
     .good {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 13.5px;
         font-weight: 700;
     }
-    .options {
-        display: inline-flex;
-        gap: 4px;
-    }
-    .options .gz-button {
-        min-height: 32px;
-        padding: 3px 10px;
+    .good img {
+        height: 42px;
+        width: auto;
+        border-radius: 2px;
     }
 </style>

@@ -606,6 +606,19 @@ describe('cards', () => {
         expect(state.cattle(me)).toBe(18)
     })
 
+    it('lets the Nomads be taken and paid in a turn that builds no monument', () => {
+        const { table, me, other } = cultureTable()
+        table.edit((state) => {
+            state.cultureTurn().mainAction = MainAction.Craftsmen
+        })
+        expect(chooseSpecialistBlock(table.hydrated, me, SpecialistId.Nomads)).toBeUndefined()
+        table.act(me, { type: ActionType.ChooseSpecialist, specialistId: SpecialistId.Nomads })
+        expect(buildBlock(table.hydrated, me)).toBeDefined()
+        table.act(me, { type: ActionType.EndTurn })
+        expect(table.active).toBe(other)
+        expect(table.hydrated.specialist(SpecialistId.Nomads)?.playerId).toBe(me)
+    })
+
     it('lets prices go up only, as the turn’s craftsmen action though no craftsman is placed', () => {
         const { table, me } = cultureTable()
         table.edit((state) => {

@@ -35,7 +35,12 @@ import {
     technologyRequirement,
     victoryRequirement
 } from '../model/requirements.js'
-import { placementProblem, specialistBlock, useSpecialist } from '../model/specialists.js'
+import {
+    paidForNothing,
+    placementProblem,
+    specialistBlock,
+    useSpecialist
+} from '../model/specialists.js'
 import { PlayerAction, RequirementChange, hasTurn, turnOf } from './shared.js'
 
 // The requirement a player would have with a god, counted in full: Gu first marks every
@@ -350,6 +355,14 @@ export class HydratedUseSpecialist
 
     static canUse(state: HydratedZimbabweGameState, playerId: string): boolean {
         return SPECIALIST_IDS.some((id) => useSpecialistBlock(state, playerId, id) === undefined)
+    }
+
+    static canUseToEffect(state: HydratedZimbabweGameState, playerId: string): boolean {
+        return SPECIALIST_IDS.some(
+            (id) =>
+                useSpecialistBlock(state, playerId, id) === undefined &&
+                !paidForNothing(state, playerId, id)
+        )
     }
 }
 

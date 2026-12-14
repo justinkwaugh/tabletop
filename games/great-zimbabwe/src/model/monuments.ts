@@ -25,18 +25,27 @@ export function rebirthOpen(state: HydratedZimbabweGameState, playerId: string):
     )
 }
 
-export function buildBlock(state: HydratedZimbabweGameState, playerId: string): string | undefined {
+export function turnBuildBlock(
+    state: HydratedZimbabweGameState,
+    playerId: string
+): string | undefined {
     const turn = state.turn
     if (!turn || state.turnPlayerId() !== playerId) return 'It is not your turn'
-    if (!rebirthOpen(state, playerId)) {
-        if (turn.mainAction !== undefined && turn.mainAction !== MainAction.Monument) {
-            return 'You have taken another action this turn'
-        }
-        if (turn.monumentsBuilt.length >= monumentsAllowed(state, playerId)) {
-            return 'You have built your monument this turn'
-        }
+    if (rebirthOpen(state, playerId)) return undefined
+    if (turn.mainAction !== undefined && turn.mainAction !== MainAction.Monument) {
+        return 'You have taken another action this turn'
     }
-    return monumentSites(state).length === 0 ? 'No square is free for a monument' : undefined
+    if (turn.monumentsBuilt.length >= monumentsAllowed(state, playerId)) {
+        return 'You have built your monument this turn'
+    }
+    return undefined
+}
+
+export function buildBlock(state: HydratedZimbabweGameState, playerId: string): string | undefined {
+    return (
+        turnBuildBlock(state, playerId) ??
+        (monumentSites(state).length === 0 ? 'No square is free for a monument' : undefined)
+    )
 }
 
 // New monuments keep a square's distance from every other monument, unless the Nomads are paid.

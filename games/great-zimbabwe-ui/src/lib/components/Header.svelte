@@ -4,7 +4,9 @@
         PlayerName,
         ReplayList,
         RestartTurnConfirm,
-        createReplayListTrigger
+        UndoList,
+        createReplayListTrigger,
+        createUndoListTrigger
     } from '@tabletop/frontend-components'
     import { MachineState } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -29,8 +31,10 @@
     const canUndo = $derived(session.hasLocalSelection || !!session.undoableAction)
 
     const headerId = $props.id()
+    const undoListId = `${headerId}-undo`
     const redoListId = `${headerId}-redo`
     const restartId = `${headerId}-restart`
+    let undoButton: HTMLButtonElement | undefined = $state()
     let redoButton: HTMLButtonElement | undefined = $state()
     let restartButton: HTMLButtonElement | undefined = $state()
 
@@ -48,7 +52,14 @@
         () => session,
         () => reversalBlocked
     )
-    onDestroy(() => redoTrigger.destroy())
+    const undoList = createUndoListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
+    onDestroy(() => {
+        undoList.destroy()
+        redoTrigger.destroy()
+    })
 
     const round = $derived(gameState.rounds.series.length)
     const phaseLine = (name: string) =>
@@ -97,11 +108,28 @@
             </button>
         {/if}
         <button
+            bind:this={undoButton}
             type="button"
             class="gz-button quiet"
-            disabled={!canUndo || (session.busy && !session.hasLocalSelection)}
-            onclick={() => session.undo()}>Undo</button
+            aria-haspopup={undoList.offered ? 'dialog' : undefined}
+            aria-expanded={undoList.offered ? undoList.shown : undefined}
+            aria-controls={undoList.shown ? undoListId : undefined}
+            {...undoList.handlers}
+            disabled={!canUndo || (session.busy && !session.hasLocalSelection)}>Undo</button
         >
+        {#if undoList.shown}
+            <UndoList
+                targets={session.undoableTargets}
+                id={undoListId}
+                anchor={undoButton}
+                width={360}
+                onclose={() => undoList.close()}
+            >
+                {#snippet step(action, named)}
+                    <ActionLine {action} {named} tellsTurnEnd />
+                {/snippet}
+            </UndoList>
+        {/if}
         <button
             bind:this={redoButton}
             type="button"
@@ -122,8 +150,8 @@
                 width={360}
                 onclose={() => (session.replayListShown = false)}
             >
-                {#snippet step(step, named)}
-                    <ActionLine action={step.describedAction} {named} />
+                {#snippet step(replayStep, named)}
+                    <ActionLine action={replayStep.describedAction} {named} tellsTurnEnd />
                 {/snippet}
             </ReplayList>
         {/if}

@@ -10,7 +10,9 @@ import {
 } from '../components/map.js'
 import { HERD_GAIN, SPECIALISTS, SpecialistId } from '../components/specialists.js'
 import { Board } from './board.js'
+import { craftsmenOpen } from './craftsmen.js'
 import type { HydratedZimbabweGameState } from './gameState.js'
+import { turnBuildBlock } from './monuments.js'
 
 export type SpecialistPlacement = {
     cells?: readonly CellId[]
@@ -54,6 +56,17 @@ export function specialistBlock(
         return 'No resource tiles are left'
     }
     return undefined
+}
+
+// The Builder and the Nomads may be paid in a turn their benefit cannot reach (ruling 17).
+export function paidForNothing(
+    state: HydratedZimbabweGameState,
+    playerId: string,
+    id: SpecialistId
+): boolean {
+    if (id === SpecialistId.Builder) return !craftsmenOpen(state, playerId)
+    if (id === SpecialistId.Nomads) return turnBuildBlock(state, playerId) !== undefined
+    return false
 }
 
 function totalResourceTiles(): number {

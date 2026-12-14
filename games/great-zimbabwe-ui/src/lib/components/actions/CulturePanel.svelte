@@ -572,7 +572,7 @@
         gap: 2px;
         font-size: 11.5px;
         font-weight: 700;
-        color: var(--gz-ochre);
+        color: var(--gz-bone);
     }
     .row {
         display: flex;
@@ -601,7 +601,7 @@
         display: inline-flex;
         align-items: center;
         gap: 2px;
-        color: var(--gz-ochre);
+        color: var(--gz-bone);
     }
     .specialist.on .pay {
         color: inherit;

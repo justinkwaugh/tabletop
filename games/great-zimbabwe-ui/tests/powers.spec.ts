@@ -10,6 +10,9 @@ test('a god that lowers a ritual’s cost is named beside it, and in history', a
     await openScenario(page, 'God anansi')
     const card = page.getByRole('button', { name: 'Anansi, the god Shaka adores' })
     await expect(card).not.toHaveClass(/working/)
+    await expect(
+        page.locator('[data-testid^="gz-player-"]').filter({ hasText: 'Shaka' }).locator('header')
+    ).toContainText('Adores Anansi')
     await pressSquare(page, '5,9')
     const ritual = page.getByTestId('gz-ritual')
     await expect(ritual.getByTestId('gz-power-god-anansi')).toHaveText(

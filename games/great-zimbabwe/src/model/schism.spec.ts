@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { Prng } from '@tabletop/common'
-import { godBlock, requirementWithGod } from '../actions/cards.js'
+import { Prng, assertExists } from '@tabletop/common'
+import { chooseSpecialistBlock, godBlock, requirementWithGod } from '../actions/cards.js'
 import { CraftsmanType, technologyCardId } from '../components/craftsmen.js'
 import { BASE_GOD_IDS, GodId, SCHISM_GOD_IDS } from '../components/gods.js'
 import { Resource } from '../components/map.js'
+import { SpecialistId } from '../components/specialists.js'
 import { ActionType } from '../definition/actions.js'
 import { GodPool } from '../definition/gameConfig.js'
 import { MachineState } from '../definition/states.js'
@@ -11,7 +12,7 @@ import { craftsman, cultureTable, technology } from '../testing/positions.js'
 import { Table } from '../testing/table.js'
 import { CraftsmanBlock, SiteBlock, craftsmanBlock, siteBlock } from './craftsmen.js'
 import type { HydratedZimbabweGameState } from './gameState.js'
-import { buildBlock } from './monuments.js'
+import { buildBlock, monumentSites } from './monuments.js'
 import { tableOf } from './range.js'
 import { requirementOrder, victoryPoints, victoryRequirement } from './requirements.js'
 import { RaiseBlock, Ritual, raiseBlock } from './ritual.js'
@@ -404,6 +405,18 @@ describe('Oya', () => {
         const state = table.hydrated
         expect(buildBlock(state, me)).toBeDefined()
         expect(raiseBlock(state, me, state.monumentAt('4,4'))).toBe(RaiseBlock.OtherAction)
+    })
+
+    it('lets her player take the Nomads after raising, for the monument still to build', () => {
+        const { table, me } = withPotter((state, player) => adore(state, player, GodId.Oya))
+        table.act(me, { type: ActionType.RaiseMonument, cell: '0,4', goods: [pottery] })
+        expect(chooseSpecialistBlock(table.hydrated, me, SpecialistId.Nomads)).toBeUndefined()
+        const apart = monumentSites(table.hydrated)
+        table.act(me, { type: ActionType.ChooseSpecialist, specialistId: SpecialistId.Nomads })
+        const beside = monumentSites(table.hydrated).find((cell) => !apart.includes(cell))
+        assertExists(beside, 'The Nomads open a square beside a monument')
+        table.act(me, { type: ActionType.BuildMonument, cell: beside })
+        expect(table.hydrated.monumentAt(beside)?.playerId).toBe(me)
     })
 
     it('gives no monument to a player who has not raised one', () => {

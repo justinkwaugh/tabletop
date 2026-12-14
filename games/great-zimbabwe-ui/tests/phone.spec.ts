@@ -106,7 +106,7 @@ test('on a phone a card of an empire opens whole inside the screen', async ({ pa
     await expect(card).toBeHidden()
 })
 
-test('on a phone Restart turn is a sign beside Undo, and its question and the Redo list stay on screen', async ({
+test('on a phone Restart turn is a sign beside Undo, and its question and the Undo and Redo lists stay on screen', async ({
     page
 }) => {
     await openScenario(page, 'Mid game')
@@ -118,6 +118,14 @@ test('on a phone Restart turn is a sign beside Undo, and its question and the Re
     expect((await restart.boundingBox())?.width ?? 0).toBeLessThanOrEqual(40)
     const header = await page.locator('header.header').boundingBox()
     expect((header?.x ?? 0) + (header?.width ?? 0)).toBeLessThanOrEqual(390)
+
+    await page.getByRole('button', { name: 'Undo', exact: true }).press('ArrowDown')
+    const reached = page.getByRole('dialog', { name: 'Undo up to' })
+    const undoable = await reached.boundingBox()
+    expect(undoable?.x ?? -1).toBeGreaterThanOrEqual(0)
+    expect((undoable?.x ?? 0) + (undoable?.width ?? 0)).toBeLessThanOrEqual(390)
+    await page.keyboard.press('Escape')
+    await expect(reached).toHaveCount(0)
 
     await restart.click()
     const confirm = page.getByRole('dialog', { name: 'Restart turn' })
