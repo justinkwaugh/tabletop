@@ -142,14 +142,11 @@
                     <Standings />
                 </div>
                 <div class="board-frame">
-                    <!-- A phone cannot show the whole map with squares large enough to press: it
-                         rests filling the frame instead, and pans to the rest. -->
                     <ScalingWrapper
                         justify="center"
                         controls="bottom-left"
                         controlsYieldToTouch
                         maxScale={2}
-                        coverBelowScale={0.3}
                         renderAtViewScale
                         expandable
                     >

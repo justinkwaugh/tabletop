@@ -114,6 +114,27 @@
     font-family: var(--gz-display);
 }
 
+/* The way a ritual's good travels: carried from its craftsman to the monument, and drawn by the
+   craftsman from its resource. */
+.gz-route {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: none;
+}
+.gz-route.casing {
+    stroke: #17110e;
+    stroke-width: 13;
+}
+.gz-route.carried {
+    stroke: var(--gz-ochre);
+    stroke-width: 7;
+}
+.gz-route.drawn {
+    stroke: var(--gz-bone);
+    stroke-width: 5;
+}
+
 /* Over a map, what dims everything but the pieces a step of the history touched. */
 .gz-shade {
     fill: rgb(18 13 10 / 0.62);

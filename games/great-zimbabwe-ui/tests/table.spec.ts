@@ -404,6 +404,60 @@ test('a history line that changed the map opens the map as it stood, and the tab
     await expect(map).toHaveCount(0)
 })
 
+test('a raise opened from the history lists its goods, and a good pressed is traced on the map', async ({
+    page
+}) => {
+    await openScenario(page, 'Late game')
+    await page.getByText('History', { exact: true }).click()
+    const before = await actionCount(page)
+    const map = page.getByTestId('gz-history-map')
+    const goods = map.getByRole('list', { name: 'Goods of the ritual' }).getByRole('button')
+
+    await page.locator('button.line.mapped').filter({ hasText: 'Built a monument' }).last().click()
+    await expect(map).toBeVisible()
+    await expect(goods).toHaveCount(0)
+    await map.getByRole('button', { name: 'Close' }).click()
+
+    await page.locator('button.line.mapped').filter({ hasText: 'Raised to level 3' }).last().click()
+    const listed = await page.evaluate(() => window.gzSession.historyMap?.goods.length ?? 0)
+    expect(listed).toBeGreaterThan(1)
+    await expect(goods).toHaveCount(listed)
+    const used = await page.evaluate(() => window.gzSession.historyMap?.pieces.length ?? 0)
+    await expect(map.locator('rect.picked')).toHaveCount(used)
+    await expect(map.locator('.gz-route')).toHaveCount(0)
+
+    const traced = () =>
+        page.evaluate(() => {
+            const good = window.gzSession.historyMap?.traced
+            return {
+                pieces: good?.pieces.length ?? 0,
+                lines: (good?.lines.carried.length ?? 0) + (good?.lines.drawn.length ?? 0)
+            }
+        })
+    await goods.nth(1).click()
+    await expect(goods.nth(1)).toHaveAttribute('aria-pressed', 'true')
+    const second = await traced()
+    expect(second.lines).toBeGreaterThan(1)
+    await expect(map.locator('.gz-route:not(.casing)')).toHaveCount(second.lines)
+    await expect(map.locator('rect.picked')).toHaveCount(second.pieces)
+
+    await goods.nth(0).click()
+    await expect(goods.nth(0)).toHaveAttribute('aria-pressed', 'true')
+    await expect(goods.nth(1)).toHaveAttribute('aria-pressed', 'false')
+    const first = await traced()
+    await expect(map.locator('.gz-route:not(.casing)')).toHaveCount(first.lines)
+
+    await goods.nth(0).click()
+    await expect(map.locator('.gz-route')).toHaveCount(0)
+    await expect(map.locator('rect.picked')).toHaveCount(used)
+    expect(await actionCount(page)).toBe(before)
+
+    await map.getByRole('button', { name: 'Close' }).click()
+    await page.locator('button.line.mapped').filter({ hasText: 'Raised to level 3' }).last().click()
+    await expect(goods.first()).toHaveAttribute('aria-pressed', 'false')
+    await expect(map.locator('.gz-route')).toHaveCount(0)
+})
+
 test('the ? button opens the player aid over the table and Close puts it away', async ({
     page
 }) => {

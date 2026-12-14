@@ -24,6 +24,7 @@ import {
     type CellId,
     type ChooseSpecialist,
     type CraftsmanType,
+    type RitualGood,
     type UseSpecialist
 } from '@tabletop/great-zimbabwe'
 import { craftsmanArt, godArt, resourceArt, specialistArt, waterArt } from './art.js'
@@ -377,6 +378,20 @@ export function isTracedOnMap(action: GameAction): boolean {
     return tracedPieces(action, () => []).length > 0
 }
 
+export function goodPieces(
+    good: RitualGood,
+    craftsmanSquares: (craftsmanId: string) => readonly CellId[]
+): CellId[][] {
+    return [
+        [...craftsmanSquares(good.craftsmanId)],
+        [good.resourceCell],
+        ...(good.secondResourceCell !== undefined ? [[good.secondResourceCell]] : []),
+        ...(good.input
+            ? [[...craftsmanSquares(good.input.craftsmanId)], [good.input.resourceCell]]
+            : [])
+    ]
+}
+
 // The pieces an action happened on, each as the squares it covers, to outline on the map
 // while history is shown. `craftsmanSquares` gives the squares a standing craftsman covers.
 export function tracedPieces(
@@ -388,14 +403,7 @@ export function tracedPieces(
         return [craftsmanCells(action.craftsmanType, action.cell, action.turned)]
     }
     if (isRaiseMonument(action)) {
-        const used = action.goods.flatMap((good) => [
-            [...craftsmanSquares(good.craftsmanId)],
-            [good.resourceCell],
-            ...(good.secondResourceCell !== undefined ? [[good.secondResourceCell]] : []),
-            ...(good.input
-                ? [[...craftsmanSquares(good.input.craftsmanId)], [good.input.resourceCell]]
-                : [])
-        ])
+        const used = action.goods.flatMap((good) => goodPieces(good, craftsmanSquares))
         const pieces = new Map([[action.cell], ...used].map((cells) => [cells.join(), cells]))
         return [...pieces.values()]
     }

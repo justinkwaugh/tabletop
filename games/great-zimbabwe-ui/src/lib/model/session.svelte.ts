@@ -9,6 +9,7 @@ import {
     Bid,
     playOrderSoFar,
     isEndTurn,
+    isRaiseMonument,
     BuildMonument,
     CRAFTSMAN_TYPES,
     CRAFTSMEN,
@@ -108,6 +109,7 @@ import {
 import { plaqueArt } from '../utils/art.js'
 import type { ShownCard } from '../utils/cardSheet.js'
 import { actionStory, isCraftsmanType, isTracedOnMap, tracedPieces } from '../utils/describe.js'
+import { historyGoods, type HistoryGood } from '../utils/historyGoods.js'
 import { pieceColors, type PieceColors } from '../utils/palette.js'
 import { PowerSense, powerNotes, type PowerNote, type Viewer } from '../utils/powers.js'
 import { canTurnInPlace, pressedSite } from '../utils/tileTurns.js'
@@ -201,11 +203,14 @@ const PLACING_SPECIALISTS: Partial<Record<SpecialistId, Tool>> = {
     [SpecialistId.RainCeremony]: Tool.Rain
 }
 
-// The map as it stood once an action was done, with the pieces the action touched.
+// The map as it stood once an action was done, with the pieces the action touched. A ritual
+// lists its goods, and `traced` is the one whose making the map draws.
 export type HistoryMap = {
     action: GameAction
     state: HydratedZimbabweGameState
     pieces: CellId[][]
+    goods: HistoryGood[]
+    traced?: HistoryGood
 }
 
 export class ZimbabweGameSession extends GameSession<ZimbabweGameState, HydratedZimbabweGameState> {
@@ -1020,8 +1025,20 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             map: {
                 action,
                 state,
-                pieces: tracedPieces(action, (craftsmanId) => cellsOf(state.craftsman(craftsmanId)))
+                pieces: tracedPieces(action, (craftsmanId) =>
+                    cellsOf(state.craftsman(craftsmanId))
+                ),
+                goods: isRaiseMonument(action) ? historyGoods(action, state) : []
             }
+        }
+    }
+
+    traceHistoryGood(good: HistoryGood) {
+        const opened = this.historyMapOpened
+        if (!opened?.map.goods.includes(good)) return
+        this.historyMapOpened = {
+            ...opened,
+            map: { ...opened.map, traced: opened.map.traced === good ? undefined : good }
         }
     }
 

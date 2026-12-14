@@ -8,6 +8,8 @@ import {
 } from '@tabletop/great-zimbabwe'
 import { squareCentre } from './geometry.js'
 
+export const ROUTE_EASE = 22
+
 export type RouteLines = {
     carried: Point[][]
     drawn: Point[][]
@@ -42,7 +44,7 @@ function hubbedLine(
 export function routeLines(
     table: Table,
     monumentCell: CellId,
-    offers: readonly Offer[],
+    offers: readonly Pick<Offer, 'good' | 'delivery'>[],
     craftsmanOf: (craftsmanId: string) => Craftsman
 ): RouteLines {
     const lines: RouteLines = { carried: [], drawn: [], sources: [] }

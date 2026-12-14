@@ -28,7 +28,7 @@
     import { SQUARE, boxOf, squareCentre, squareOrigin } from '$lib/utils/geometry.js'
     import { pieceColors } from '$lib/utils/palette.js'
     import { craftsmanPart, resourcePart } from '$lib/utils/ritualPlan.js'
-    import { easedPath, routeLines } from '$lib/utils/routeLines.js'
+    import { ROUTE_EASE, easedPath, routeLines } from '$lib/utils/routeLines.js'
     import CraftsmanTile from './CraftsmanTile.svelte'
     import Ground from './Ground.svelte'
     import MonumentPiece from './MonumentPiece.svelte'
@@ -36,8 +36,6 @@
     import UsedMarks from './UsedMarks.svelte'
 
     const RAISE_REACH = 4
-
-    const ROUTE_EASE = 22
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
@@ -231,12 +229,12 @@
     {/each}
 
     {#each routes.drawn as d, index (index)}
-        <path class="route casing" {d}></path>
-        <path class="route drawn" {d}></path>
+        <path class="gz-route casing" {d}></path>
+        <path class="gz-route drawn" {d}></path>
     {/each}
     {#each routes.carried as d, index (index)}
-        <path class="route casing" {d}></path>
-        <path class="route carried" {d}></path>
+        <path class="gz-route casing" {d}></path>
+        <path class="gz-route carried" {d}></path>
     {/each}
     {#each routes.sources as source, index (index)}
         <circle
@@ -463,24 +461,6 @@
     .lift.chosen circle,
     .lift.chosen path {
         stroke: var(--gz-bone);
-    }
-    .route {
-        fill: none;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        pointer-events: none;
-    }
-    .route.casing {
-        stroke: #17110e;
-        stroke-width: 13;
-    }
-    .route.carried {
-        stroke: var(--gz-ochre);
-        stroke-width: 7;
-    }
-    .route.drawn {
-        stroke: var(--gz-bone);
-        stroke-width: 5;
     }
     .source {
         fill: none;

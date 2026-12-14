@@ -4,6 +4,7 @@
     import { craftsmanPieces, monumentStacks, shadeAround } from '$lib/utils/boardPieces.js'
     import { boxOf } from '$lib/utils/geometry.js'
     import { pieceColors } from '$lib/utils/palette.js'
+    import { ROUTE_EASE, easedPath, type RouteLines } from '$lib/utils/routeLines.js'
     import { boardSize } from './Board.svelte'
     import CraftsmanTile from './CraftsmanTile.svelte'
     import Ground from './Ground.svelte'
@@ -11,12 +12,18 @@
     import UsedMarks from './UsedMarks.svelte'
 
     // The map of a state that is not the one on the table, still, with `pieces` picked out and
-    // everything else dimmed.
+    // everything else dimmed. `lines` are a good's way across it, drawn over the dimming.
     let {
         state: gameState,
         pieces,
+        lines,
         label
-    }: { state: HydratedZimbabweGameState; pieces: CellId[][]; label: string } = $props()
+    }: {
+        state: HydratedZimbabweGameState
+        pieces: CellId[][]
+        lines?: RouteLines
+        label: string
+    } = $props()
 
     const session = getGameSession()
     const size = $derived(boardSize(gameState.players.length))
@@ -35,6 +42,10 @@
         session.myPlayerId !== undefined && gameState.adores(session.myPlayerId, GodId.Atete)
     )
     const dim = $derived(shadeAround(size, boxes))
+    const routes = $derived({
+        drawn: (lines?.drawn ?? []).map((line) => easedPath(line, ROUTE_EASE)),
+        carried: (lines?.carried ?? []).map((line) => easedPath(line, ROUTE_EASE))
+    })
 </script>
 
 {#snippet stack(monument: (typeof monuments)[number])}
@@ -65,6 +76,14 @@
             width={box.width - 4}
             height={box.height - 4}
         ></rect>
+    {/each}
+    {#each routes.drawn as d, index (index)}
+        <path class="gz-route casing" {d}></path>
+        <path class="gz-route drawn" {d}></path>
+    {/each}
+    {#each routes.carried as d, index (index)}
+        <path class="gz-route casing" {d}></path>
+        <path class="gz-route carried" {d}></path>
     {/each}
     {#each monuments as monument (monument.cell)}
         {#if monument.picked}{@render stack(monument)}{/if}

@@ -86,6 +86,16 @@
   the step was done: the pieces the step set down or used are outlined in bone, each piece
   whole, and the rest of the map is dimmed. The map there is still and nothing on it can be
   pressed. Stepping through the game stays with the history controls.
+- **A ritual's goods at a step.** The map of a step that raised a monument lists the goods the
+  ritual used between its heading and the map, each as the ritual panel shows a good: its
+  picture, who was paid what, any hub fees, and what it cost. Each is a button. Pressing one
+  draws that good's way on the map as a ritual in hand draws it, ochre from the monument to
+  the craftsman by way of any hubs and bone from each craftsman to its resource, and narrows
+  what is outlined to that good: the monument, its craftsmen and resources, and the hubs it
+  passed. Pressing it again goes back to all the goods with no lines; pressing another good
+  moves to that one. A step that raised nothing has no such list.
+- **Map at rest.** The map opens zoomed all the way out, the whole of it inside its frame, on a
+  phone as on a wide screen. The player zooms in to work on a part of it.
 - **Map controls.** Zoom in, zoom out and full screen lie over the bottom left corner of the
   map's frame. While a finger, or a pressed mouse button, is on the map they are not drawn, so
   the squares under them show while the player is at the map; they return as it lifts.
@@ -343,6 +353,9 @@ The staged selection on the session, in the stages tool, subject, site, picks:
 - **Lifetime:** cleared by Close, Escape and a press outside the dialog, and dropped as soon as
   the state on the table changes, so it never shows beside a newer game. It sends nothing and
   holds nothing of what is in hand.
+- **Traced good:** `historyMap.traced` is the good of a ritual whose way the dialog draws.
+  **Producer:** the goods listed in the dialog. **Consumer:** the dialog's map. It lives and
+  dies with `historyMap`, so a map opened anew traces nothing.
 
 `cardsColumn` on the session:
 
@@ -428,6 +441,10 @@ Automated in `tests/table.spec.ts` and `tests/phone.spec.ts` unless marked manua
 - Late game, History tab: press a "Raised to level" line; the map of that step opens with the
   monument, its craftsmen and its resources outlined and the rest dimmed; the table has not
   moved. Press a gift's line: nothing happens.
+- Late game, History tab: the map of a "Raised to level 3" step lists its goods; pressing one
+  draws its lines and outlines only its pieces, pressing another moves to that one, pressing
+  it again clears the lines, and a map opened anew traces nothing. A monument built lists no
+  goods.
 - Late game: step back through the history; each step is outlined on the map, the action area
   gives its line, and nothing can be pressed.
 - Phone: the cards column is off screen until Take a card brings it; taking the Shaman brings
