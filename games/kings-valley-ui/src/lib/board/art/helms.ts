@@ -535,8 +535,8 @@ function radiatingRibs(p: Vec, helm: CloseHelm, hub: { y: number; z: number }, r
 // A fiery crest's design, drawn flat in the measures across the skull and back over it from the
 // brow: a `core` lying on the forehead, an ellipse at `x`, `y`, `rx` across and `ry` back; the
 // licks streaming from it, each a curve from `a` towards `m` and on to `b`, narrowing from `ra` to
-// `rb`, those `mirror`ed drawn on both sides; and, if it is `cup`ped, its foot gathered into a
-// rounded point on the visor's edge, its sides rising that steeply from it.
+// `rb`, those `mirror`ed drawn on both sides; and its `cup`, the foot gathered off the visor's
+// edge, rounded `round` across the middle, its sides rising `slope` steeply from it.
 type Lick = {
     a: [number, number]
     m: [number, number]
@@ -548,7 +548,7 @@ type Lick = {
 type Flame = {
     core: { x: number; y: number; rx: number; ry: number }
     licks: Lick[]
-    cup?: number
+    cup: { slope: number; round: number }
 }
 
 const tongue = (
@@ -560,41 +560,18 @@ const tongue = (
     mirror = false
 ): Lick => ({ a, m, b, ra, rb, mirror })
 
-// A tongue of flame breaking into licks that waver as they run back, the middle lick longest and
-// the outer ones curling away from it.
-const LICKING: Flame = {
-    core: { x: 0, y: 0.015, rx: 0.045, ry: 0.03 },
-    licks: [
-        tongue([0, 0], [0.03, 0.1], [-0.005, 0.2], 0.024),
-        tongue([0.025, 0], [0.03, 0.08], [0.075, 0.14], 0.019, 0.002, true),
-        tongue([0.04, -0.005], [0.07, 0.015], [0.085, 0.09], 0.014, 0.002, true)
-    ]
-}
-
-// Three tall tongues, each wavering twice as it rises, as a candle's flame does in a draught.
+// Three tall tongues, each wavering twice as it rises, as a candle's flame does in a draught. Its
+// foot is gathered gently, a broad rounded base whose sides rise softly off the visor.
 const SINUOUS: Flame = {
-    core: { x: 0, y: 0.015, rx: 0.04, ry: 0.03 },
+    core: { x: 0, y: 0.021, rx: 0.036, ry: 0.032 },
     licks: [
         tongue([0, 0], [0.04, 0.07], [0.005, 0.12], 0.024, 0.012),
         tongue([0.005, 0.12], [-0.03, 0.165], [0.01, 0.22], 0.012),
-        tongue([0.028, 0], [0.06, 0.05], [0.045, 0.1], 0.018, 0.009, true),
+        tongue([0.0264, 0.008], [0.0592, 0.056], [0.045, 0.1], 0.018, 0.009, true),
         tongue([0.045, 0.1], [0.03, 0.135], [0.07, 0.165], 0.009, 0.002, true),
-        tongue([0.042, -0.005], [0.075, 0.02], [0.08, 0.07], 0.013, 0.002, true)
-    ]
-}
-
-// The sinuous flame gathered at its foot: narrower there, its tongues springing from higher up
-// its flanks, so that only its point meets the visor's edge and the sight is left open.
-const SINUOUS_CUPPED: Flame = {
-    core: { x: 0, y: 0.03, rx: 0.03, ry: 0.035 },
-    licks: [
-        tongue([0, 0], [0.04, 0.07], [0.005, 0.12], 0.024, 0.012),
-        tongue([0.005, 0.12], [-0.03, 0.165], [0.01, 0.22], 0.012),
-        tongue([0.024, 0.02], [0.058, 0.065], [0.045, 0.1], 0.018, 0.009, true),
-        tongue([0.045, 0.1], [0.03, 0.135], [0.07, 0.165], 0.009, 0.002, true),
-        tongue([0.05, 0.045], [0.072, 0.07], [0.078, 0.115], 0.012, 0.002, true)
+        tongue([0.0452, 0.015], [0.0738, 0.04], [0.0792, 0.088], 0.0126, 0.002, true)
     ],
-    cup: 1.3
+    cup: { slope: 0.6, round: 0.035 }
 }
 
 // A fiery crest on the brow, in low relief as a sculptor would lay it, of the given design, drawn
@@ -631,13 +608,11 @@ function flameCrest(p: Vec, helm: CloseHelm, scale: number, design: Flame): numb
         design.licks,
         ellipsoid(flat, { x: core.x, y: core.y, z: 0 }, { x: core.rx, y: core.ry, z: 1 })
     )
-    const footed = design.cup
-        ? Math.max(
-              shape,
-              (design.cup * (Math.hypot(flat.x, 0.015) - 0.015) - flat.y) /
-                  Math.hypot(1, design.cup)
-          )
-        : shape
+    const { slope, round } = design.cup
+    const footed = Math.max(
+        shape,
+        (slope * (Math.hypot(flat.x, round) - round) - flat.y) / Math.hypot(1, slope)
+    )
     const raised = 0.012 - clamp(back / scale / 0.2) * 0.008
     return Math.max((footed * scale) / 1.2, skin - raised, -skin - 0.006)
 }
@@ -795,7 +770,7 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
 // juts to a prow and is pierced with breathing holes, and fine crimson piping runs round its
 // outline. The king's helm alone bears a fiery crest licking up from the brow, and spreads dragon
 // wings.
-function sleekHelm(p: Vec, helm: CloseHelm, king: boolean, flame = LICKING): Hit[] {
+function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     const { half, height } = helm
     const neck = height * 0.26
     const foot = Math.max(
@@ -833,7 +808,7 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean, flame = LICKING): Hit
         hit(Math.max(Math.min(rim, edges, hub), -sight, -holes), TRIM)
     ]
     if (king) {
-        hits.push(hit(Math.max(flameCrest(p, helm, 1.15, flame), -sight), CREST))
+        hits.push(hit(Math.max(flameCrest(p, helm, 1.15, SINUOUS), -sight), CREST))
         const { wing, spines } = dragonWings(
             p,
             { x: half * 0.93 + 0.014, y: hubAt.y, z: hubAt.z },
@@ -873,15 +848,6 @@ const sleekSoldier: Field = (p) => {
     if (reach > 0.05) return hit(reach, PLATE)
     return nearest(...sleekHelm(p, SOLDIER_HELM, false))
 }
-
-// Preview only: the flame alternatives, to be chosen between.
-const flamed =
-    (flame: Flame): Field =>
-    (p) => {
-        const reach = Math.max(Math.hypot(p.x, p.y) - 0.62, p.z - 1.2)
-        if (reach > 0.05) return hit(reach, PLATE)
-        return nearest(...sleekHelm(p, KING_HELM, true, flame))
-    }
 
 const sleekKing: Field = (p) => {
     const reach = Math.max(Math.hypot(p.x, p.y) - 0.62, p.z - 1.2)
@@ -1368,9 +1334,7 @@ export const HELMS = {
     dragonKing: helm(dragonKing, 0.7, 1.22),
     dragonSoldier: helm(dragonSoldier, 0.38, 0.7),
     sleekKing: helm(sleekKing, 0.62, 1.2),
-    sleekSoldier: helm(sleekSoldier, 0.34, 0.78),
-    flameSinuous: helm(flamed(SINUOUS), 0.62, 1.2),
-    flameCupped: helm(flamed(SINUOUS_CUPPED), 0.62, 1.2)
+    sleekSoldier: helm(sleekSoldier, 0.34, 0.78)
 } satisfies Record<string, PieceShape>
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
