@@ -17,8 +17,6 @@ import { testSession } from './moduleTestSession.js'
 import { trackLessTwoCityHome, type Board } from './twoCityHomeBoard.js'
 
 const noPrivateTrack = { trackTerms: () => undefined, earlyTrainCompany: () => undefined }
-// No home choice interrupts these track steps.
-const stationRules = minimalStationRules
 
 type PrivateActions = ConstructorParameters<typeof TrackModule>[2]
 const noPrivateAction: PrivateActions = {
@@ -57,7 +55,7 @@ function laying(
     const decisions = { selectPrivateTile: () => {}, confirm: async () => {} }
     const harness = testSession(
         state,
-        { trackRules: board.rules, privatePowerRules, stationRules },
+        { trackRules: board.rules, privatePowerRules, stationRules: minimalStationRules },
         valid,
         availability
     )
@@ -94,7 +92,7 @@ function titleLaying() {
     const rules = {
         trackRules: minimalTrackRules(minimalTrackTileSet),
         privatePowerRules: noPrivateTrack,
-        stationRules
+        stationRules: minimalStationRules
     }
     const construction = new TrackConstruction({ ...state, trackStep }, rules.trackRules)
     const locationId = minimalTrackMap.definition.locations

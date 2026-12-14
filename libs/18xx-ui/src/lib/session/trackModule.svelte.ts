@@ -79,8 +79,7 @@ export class TrackModule {
     ) {}
 
     private titleLay = $derived.by(() => this.titleLayOffer())
-    // A lay can open a home choice mid-step, as on 1828's Buffalo/Dunkirk; the map's taps go to
-    // the choice until it is made.
+    // A lay can open a home choice mid-step, as on 1828's Buffalo/Dunkirk (§13.3.2).
     private homeChoicePending = $derived.by(
         () => !!pendingHomeChoice(this.session.state, this.session.rules.stationRules)
     )
