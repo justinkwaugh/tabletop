@@ -803,6 +803,41 @@
             </div>
         </div>
     </Navbar>
+    <!-- Inside the measured header so tables sized below it still fit the window. -->
+    {#if notificationService.shouldShowPrompt()}
+        <Banner id="default-banner" class="relative" type="top" dismissable={false}>
+            <div class="flex items-center justify-between w-full">
+                <div class="flex items-center">
+                    <p
+                        class="flex items-center text-sm font-normal text-gray-500 dark:text-gray-400"
+                    >
+                        <span
+                            class="inline-flex p-1 me-3 bg-gray-200 rounded-full dark:bg-gray-600"
+                        >
+                            <BellSolid class="w-3 h-3 text-gray-500 dark:text-gray-400" />
+                            <span class="sr-only">{m.notification_prompt_icon()}</span>
+                        </span>
+                        <span>{m.notification_prompt_question()}</span>
+                    </p>
+                    <Button
+                        onclick={() => requestNotificationPermission()}
+                        color="blue"
+                        class="ms-4 max-h-[24px]"
+                        size="xs">{m.notification_prompt_allow()}</Button
+                    >
+                </div>
+
+                <div class="flex">
+                    <Button
+                        onclick={() => dismissPrompt()}
+                        color="light"
+                        class="ms-4 max-h-[24px]"
+                        size="xs">{m.close()}</Button
+                    >
+                </div>
+            </div></Banner
+        >
+    {/if}
 </div>
 {#if sessionUser}
     {#if reauthentication.pending}
@@ -885,36 +920,6 @@
         </div>
     </Alert>
 </Modal>
-{#if notificationService.shouldShowPrompt()}
-    <Banner id="default-banner" class="relative" type="top" dismissable={false}>
-        <div class="flex items-center justify-between w-full">
-            <div class="flex items-center">
-                <p class="flex items-center text-sm font-normal text-gray-500 dark:text-gray-400">
-                    <span class="inline-flex p-1 me-3 bg-gray-200 rounded-full dark:bg-gray-600">
-                        <BellSolid class="w-3 h-3 text-gray-500 dark:text-gray-400" />
-                        <span class="sr-only">{m.notification_prompt_icon()}</span>
-                    </span>
-                    <span>{m.notification_prompt_question()}</span>
-                </p>
-                <Button
-                    onclick={() => requestNotificationPermission()}
-                    color="blue"
-                    class="ms-4 max-h-[24px]"
-                    size="xs">{m.notification_prompt_allow()}</Button
-                >
-            </div>
-
-            <div class="flex">
-                <Button
-                    onclick={() => dismissPrompt()}
-                    color="light"
-                    class="ms-4 max-h-[24px]"
-                    size="xs">{m.close()}</Button
-                >
-            </div>
-        </div></Banner
-    >
-{/if}
 {@render children()}
 
 <style>
