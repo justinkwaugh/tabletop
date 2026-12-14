@@ -8,8 +8,10 @@
         STONE_COLORS,
         stoneBox,
         stoneLook,
+        tatamiLook,
         woodLook
     } from '$lib/board/looks.js'
+    import { renderTatamiSeen, renderTatamiTile } from '$lib/board/tatami.js'
     import { drawShadow, SHADOW_PIXELS, shadowBox } from '$lib/board/boardShadow.js'
     import type { BoardView } from '$lib/board/geometry.js'
     import { renderStone } from '$lib/board/stoneLight.js'
@@ -49,7 +51,12 @@
                 drawn[stoneLook(color, flat)] = toUrl(renderStone(color, tilt), 0.92)
             }
         }
+        const tatami = renderTatamiTile()
+        drawn[tatamiLook(BoardShape.Kadon, true)] = toUrl(tatami, 0.86)
         for (const view of VIEWS) {
+            if (!view.flat) {
+                drawn[tatamiLook(view.shape, false)] = toUrl(renderTatamiSeen(view, tatami), 0.86)
+            }
             drawn[woodLook(view.shape, view.flat)] = toUrl(
                 renderTop(view.woodBox, view.tilt, undefined, undefined, view.distance),
                 0.86
