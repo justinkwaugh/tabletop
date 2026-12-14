@@ -28,7 +28,11 @@
                 cattle: plaque.cattle,
                 next: plaque.id === generosity?.nextPlaqueId,
                 giving: plaque.playerId !== undefined && plaque.playerId === session.giverId,
-                place: passedAt >= 0 ? gameState.players.length - passedAt : undefined
+                place: passedAt >= 0 ? gameState.players.length - passedAt : undefined,
+                highBid:
+                    plaque.playerId !== undefined && plaque.playerId === session.highBid?.playerId
+                        ? session.highBid.amount
+                        : undefined
             }
         })
     )
@@ -57,11 +61,21 @@
                         {:else if plaque.owner}
                             for {plaque.owner}
                         {:else if plaque.giving}
-                            to give
+                            to bid
                         {/if}
                     </span>
                 </div>
-                {#if plaque.next}<span class="next" title="Receives the next head of cattle"
+                {#if plaque.highBid !== undefined}
+                    <span class="high" data-testid="gz-high-bid"
+                        ><span class="word">high&nbsp;</span>bid <Cattle
+                            count={plaque.highBid}
+                        /></span
+                    >
+                {/if}
+                {#if plaque.next}<span
+                        class="next"
+                        class:below={plaque.highBid !== undefined}
+                        title="Receives the next head of cattle"
                     ></span>{/if}
             </li>
         {/each}
@@ -69,11 +83,11 @@
 
     {#if session.giving}
         <div class="controls">
-            <span class="stepper" role="group" aria-label="How much to give">
+            <span class="stepper" role="group" aria-label="How much to bid">
                 <button
                     type="button"
                     class="step"
-                    aria-label="Give less"
+                    aria-label="Bid less"
                     disabled={amount <= minimum}
                     onclick={() => session.chooseGift(amount - 1)}>−</button
                 >
@@ -81,7 +95,7 @@
                 <button
                     type="button"
                     class="step"
-                    aria-label="Give more"
+                    aria-label="Bid more"
                     disabled={amount >= largest}
                     onclick={() => session.chooseGift(amount + 1)}>+</button
                 >
@@ -91,12 +105,12 @@
                 class="gz-button give"
                 data-testid="gz-give"
                 aria-label={afterGift === undefined
-                    ? `Give ${amount} cattle`
-                    : `Give ${amount} cattle, to end with ${afterGift}`}
+                    ? `Bid ${amount} cattle`
+                    : `Bid ${amount} cattle, to end with ${afterGift}`}
                 disabled={!session.canAct || amount > largest}
                 onclick={() => session.give(amount)}
             >
-                <span>Give {amount}</span>
+                <span>Bid {amount}</span>
                 {#if afterGift !== undefined}
                     <span class="after">end with <Cattle count={afterGift} /></span>
                 {/if}
@@ -106,13 +120,13 @@
                     type="button"
                     class="gz-button quiet give carded"
                     aria-label={afterAja === undefined
-                        ? `Give ${amount} to Aja`
-                        : `Give ${amount} to Aja, to end with ${afterAja}`}
+                        ? `Bid ${amount} on Aja`
+                        : `Bid ${amount} on Aja, to end with ${afterAja}`}
                     disabled={!session.canAct || amount > largest}
                     onclick={() => session.give(amount, true)}
                 >
                     <img src={godArt(GodId.Aja)} alt="" />
-                    <span>Give {amount} to Aja</span>
+                    <span>Bid {amount} on Aja</span>
                     {#if afterAja !== undefined}
                         <span class="after">end with <Cattle count={afterAja} /></span>
                     {/if}
@@ -133,16 +147,16 @@
             </div>
         {/if}
         <p class="hint">
-            Give at least {minimum}. You hold {myCattle ?? 0} cattle{afterPass !== undefined &&
+            Bid at least {minimum}. You hold {myCattle ?? 0} cattle{afterPass !== undefined &&
             afterPass !== myCattle
                 ? `, ${afterPass} with your plaque`
                 : ''}{session.ajaOpen
-                ? '. A gift to Aja lies on her card, not the plaques, and comes back with your revenues'
+                ? '. A bid on Aja lies on her card, not the plaques, and comes back with your revenues'
                 : ''}. The last to pass plays first.
         </p>
     {:else if session.giverId}
         <p class="hint">
-            {session.nameOf(session.giverId)} must give at least {minimum} cattle or pass.
+            {session.nameOf(session.giverId)} must bid at least {minimum} cattle or pass.
         </p>
         {#if session.latestStoriedAction}
             <p class="last"><ActionLine action={session.latestStoriedAction} /></p>
@@ -155,14 +169,14 @@
         display: flex;
         flex-direction: column;
         gap: 6px;
-        padding: 8px 12px 9px;
+        padding: 2px 12px 9px;
     }
     .queue {
         display: flex;
         justify-content: safe center;
         gap: 6px;
         margin: 0;
-        padding: 0;
+        padding: 9px 0 0;
         list-style: none;
         overflow-x: auto;
     }
@@ -260,12 +274,17 @@
         border: 7px solid transparent;
         border-top-color: var(--gz-ochre);
     }
+    /* On the high bidder's plaque the marker hangs from the badge. */
+    .next.below {
+        top: 6px;
+    }
     .controls {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
         align-items: stretch;
         justify-content: center;
+        margin-top: 6px;
     }
     /* The stepper and the buttons stand at one height on every row. */
     .controls > :global(*) {
@@ -324,6 +343,29 @@
     .quiet .after {
         border-left-color: var(--gz-edge);
     }
+    /* The bid to beat sits on the top edge of its bidder's plaque, as a cost does on a tile, but
+       in bone: red is for VR. */
+    .high {
+        position: absolute;
+        top: -9px;
+        left: 50%;
+        z-index: 1;
+        transform: translateX(-50%);
+        padding: 0 5px;
+        border-radius: 4px;
+        background: var(--gz-bone);
+        color: #17110e;
+        font-size: 11px;
+        font-weight: 700;
+        line-height: 15px;
+        white-space: nowrap;
+    }
+    /* A plaque as narrow as a phone's says only "bid", so the amount is never cut off. */
+    @container (max-width: 100px) {
+        .high .word {
+            display: none;
+        }
+    }
     .powers {
         display: flex;
         flex-wrap: wrap;
@@ -355,7 +397,7 @@
     }
     @media (max-width: 639px) {
         .generosity {
-            padding: 6px 6px 7px;
+            padding: 0 6px 7px;
         }
         .queue {
             gap: 4px;
@@ -383,6 +425,7 @@
         }
         .controls {
             gap: 6px;
+            margin-top: 3px;
         }
         .controls .gz-button {
             padding-inline: 10px;

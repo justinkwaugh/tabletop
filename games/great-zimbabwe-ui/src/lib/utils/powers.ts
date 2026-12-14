@@ -88,9 +88,9 @@ function godDone(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
         case GodId.Dziva:
             return 'prices changed at the start of the turn'
         case GodId.Elegua:
-            return `${cattle} of the gift from the common stock`
+            return `${cattle} of the bid from the common stock`
         case GodId.Aja:
-            return 'the gift laid on her card, to come back'
+            return 'the bid laid on her card, to come back'
         case GodId.Engai:
             return `${cattle} more cattle of income`
         default:
@@ -117,9 +117,9 @@ function godOffered(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
         case GodId.Dziva:
             return 'raise or lower your prices before anything else this turn'
         case GodId.Elegua:
-            return `${power.cattle ?? 0} of this gift from the common stock`
+            return `${power.cattle ?? 0} of this bid from the common stock`
         case GodId.Aja:
-            return 'once a round a gift may lie on her card and come back with your revenues'
+            return 'once a round a bid may lie on her card and come back with your revenues'
         default:
             return godDone(godId, power, viewer)
     }

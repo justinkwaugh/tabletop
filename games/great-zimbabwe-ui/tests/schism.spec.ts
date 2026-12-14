@@ -128,8 +128,8 @@ test('the player sets how much the plaque pays, down to what they can pay themse
 
 test('a gift laid on Aja’s card leaves the plaques alone', async ({ page }) => {
     await openScenario(page, 'Schism aja')
-    await page.getByRole('button', { name: 'Give more' }).click()
-    await page.getByRole('button', { name: 'Give 2 to Aja' }).click()
+    await page.getByRole('button', { name: 'Bid more' }).click()
+    await page.getByRole('button', { name: 'Bid 2 on Aja' }).click()
     await settle(page)
     const gifts = await page.evaluate(() => {
         const state = window.gzSession.gameState

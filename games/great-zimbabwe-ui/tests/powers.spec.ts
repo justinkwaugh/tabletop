@@ -56,11 +56,11 @@ test('a god is named only once its power is what the turn offers', async ({ page
 test('Elegua’s share of a gift is said as the gift is chosen', async ({ page }) => {
     await openScenario(page, 'God elegua')
     await expect(page.getByTestId('gz-power-god-elegua')).toHaveText(
-        'Elegua 1 of this gift from the common stock'
+        'Elegua 1 of this bid from the common stock'
     )
-    await page.getByRole('button', { name: 'Give more' }).click()
+    await page.getByRole('button', { name: 'Bid more' }).click()
     await expect(page.getByTestId('gz-power-god-elegua')).toHaveText(
-        'Elegua 2 of this gift from the common stock'
+        'Elegua 2 of this bid from the common stock'
     )
 })
 

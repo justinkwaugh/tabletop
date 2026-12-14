@@ -258,7 +258,6 @@
                             Set prices</button
                         >
                     {/if}
-                    <span class="spacer"></span>
                     <button
                         type="button"
                         class="gz-button warm"
@@ -409,6 +408,7 @@
     .tray {
         display: grid;
         grid-template-columns: repeat(var(--gz-tiles, 8), minmax(0, 84px));
+        justify-content: center;
         gap: 5px;
         padding-top: 11px;
     }
@@ -476,7 +476,7 @@
     .idle {
         display: flex;
         flex-direction: column;
-        gap: 6px;
+        gap: 12px;
     }
     .hand {
         display: flex;
@@ -579,6 +579,7 @@
         flex-wrap: wrap;
         gap: 6px;
         align-items: center;
+        justify-content: center;
     }
     .row .gz-button {
         min-height: 34px;
@@ -617,9 +618,6 @@
     .times {
         font-weight: 600;
     }
-    .spacer {
-        flex: 1;
-    }
     @media (max-width: 639px) {
         .culture {
             padding: 5px 6px 7px;
@@ -642,7 +640,7 @@
             display: none;
         }
         .idle {
-            gap: 5px;
+            gap: 9px;
         }
         .hand {
             gap: 8px;

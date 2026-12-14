@@ -8,7 +8,9 @@ import {
     BUILDER_REBATE,
     Bid,
     playOrderSoFar,
+    isBid,
     isEndTurn,
+    isPassBid,
     isRaiseMonument,
     BuildMonument,
     CRAFTSMAN_TYPES,
@@ -400,6 +402,15 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
     minimumGift = $derived(
         this.gameState.generosity ? minimumGift(this.gameState.generosity) : undefined
     )
+
+    // The bid to beat, and who made it. Bids and passes run unbroken through a Generosity, so the
+    // last bid in that run is the highest; before the history arrives the bidder is not known.
+    highBid: { amount: number; playerId?: string } | undefined = $derived.by(() => {
+        const amount = this.gameState.generosity?.highestGift ?? 0
+        if (amount === 0) return undefined
+        const bid = this.actions.findLast((action) => !isPassBid(action))
+        return { amount, playerId: isBid(bid) && bid.amount === amount ? bid.playerId : undefined }
+    })
 
     largestGift = $derived(
         this.giving && this.myPlayerId ? largestGift(this.gameState, this.myPlayerId) : 0
