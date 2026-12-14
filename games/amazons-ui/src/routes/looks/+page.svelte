@@ -36,6 +36,7 @@
     const crater = params.has('crater')
     const designs = params.has('amazons')
     const headings = params.get('headings')
+    const onboard = params.get('onboard')
     const amazonVariants = Object.keys(AMAZON_VARIANTS).filter(
         (key): key is AmazonVariant => key in AMAZON_VARIANTS
     )
@@ -430,21 +431,121 @@
         status = 'ready'
     }
 
+    // Amazons being tried on a patch of the board among arrows in their craters, facing every
+    // way, as the board shows them and seen from straight above, at a desktop's size and a
+    // phone's: `?onboard=B,B1`.
+    const STANDING: [number, number, AmazonColor, number][] = [
+        [0, 0, Color.Black, 7],
+        [3, 1, Color.White, 0],
+        [4, 1, Color.Black, 4],
+        [0, 2, Color.White, 1],
+        [2, 2, Color.White, 3],
+        [5, 3, Color.Black, 6]
+    ]
+    async function drawOnBoard(keys: string): Promise<void> {
+        const scales = [64, 32]
+        const cols = 6
+        const rows = 4
+        const style = CRATER_CHOICES.plain.style
+        const tops = new Map(scales.map((size) => [size, canvasOf(drawBoardTop(0, size))]))
+        for (const key of keys.split(',')) {
+            const design = AMAZON_DESIGNS[key]
+            if (design === undefined) continue
+            for (const flat of [false, true]) {
+                const tilt = flat ? 1 : TILT
+                const canvas = document.createElement('canvas')
+                canvas.width = cols * 64 + 16 + cols * 32
+                canvas.height = Math.round(rows * 64 * tilt) + 96
+                const context = canvas.getContext('2d')
+                if (context === null) throw Error('No canvas')
+                let left = 0
+                for (const size of scales) {
+                    const top = tops.get(size)
+                    if (top === undefined) throw Error('No top')
+                    const lift = flat ? size / 2 : size * 1.5
+                    const offset = RIM_WIDTH * size
+                    context.drawImage(
+                        top,
+                        offset + 2 * size,
+                        offset + 3 * size,
+                        cols * size,
+                        rows * size,
+                        left,
+                        lift,
+                        cols * size,
+                        rows * size * tilt
+                    )
+                    const at = (raster: Raster, column: number, row: number, sink = 0) =>
+                        context.drawImage(
+                            canvasOf(raster),
+                            left + (column + 0.5) * size - raster.anchorX,
+                            lift + (row + 0.5) * size * tilt - raster.anchorY + sink
+                        )
+                    for (const [column, row, heading] of PATCH.arrows) {
+                        const dark = (column + row) % 2 === 0
+                        at(
+                            craterRaster(arrow, dark, column * 3 + row, heading, size, flat, style),
+                            column,
+                            row
+                        )
+                    }
+                    const sink = flat ? 0 : style.depth * size * Math.sqrt(1 - TILT * TILT)
+                    const standing = [
+                        ...PATCH.arrows.map(([column, row, heading]) => ({
+                            column,
+                            row,
+                            sink,
+                            raster: () => arrowRaster(arrow, heading, flat, size, 2)
+                        })),
+                        ...STANDING.map(([column, row, color, heading]) => ({
+                            column,
+                            row,
+                            sink: 0,
+                            raster: () =>
+                                designRaster(
+                                    facing(design, (heading * Math.PI) / 4),
+                                    color,
+                                    flat,
+                                    size,
+                                    2
+                                )
+                        }))
+                    ].toSorted((a, b) => a.row - b.row || a.column - b.column)
+                    for (const { column, row, sink: down, raster } of standing) {
+                        at(raster(), column, row, down)
+                    }
+                    left += cols * 64 + 16
+                }
+                shown = [
+                    ...shown,
+                    {
+                        name: `${design.label} · ${flat ? 'from above' : 'on the board'}`,
+                        url: canvas.toDataURL()
+                    }
+                ]
+                await nextFrame()
+            }
+        }
+        status = 'ready'
+    }
+
     let started = false
     const start: Attachment = () => {
         if (started) return
         started = true
-        void (headings !== null
-            ? drawHeadings(headings)
-            : designs
-              ? drawDesigns()
-              : crater
-                ? drawPatches(craterOptions())
-                : rubble
-                  ? drawPatches(rubbleOptions())
-                  : explore
-                    ? drawSamples()
-                    : drawAll())
+        void (onboard !== null
+            ? drawOnBoard(onboard)
+            : headings !== null
+              ? drawHeadings(headings)
+              : designs
+                ? drawDesigns()
+                : crater
+                  ? drawPatches(craterOptions())
+                  : rubble
+                    ? drawPatches(rubbleOptions())
+                    : explore
+                      ? drawSamples()
+                      : drawAll())
     }
 </script>
 

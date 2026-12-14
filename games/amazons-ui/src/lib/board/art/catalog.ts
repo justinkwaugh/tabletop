@@ -9,6 +9,7 @@ import {
     amazonField,
     buriedArrow,
     flyingArrow,
+    footShadow,
     impact,
     renderPiece,
     type Material
@@ -148,6 +149,7 @@ export function designRaster(
         pixels,
         radius: design.radius,
         top: design.top,
+        ground: footShadow(design.radius),
         supersample
     })
 }

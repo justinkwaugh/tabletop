@@ -83,6 +83,7 @@ const FOOT: [number, number][] = [
     [0.21, 0.13],
     [0.18, 0.148]
 ]
+const foot = lathe(FOOT)
 const bead = (p: Vec) => torus(p, 0.104, 0.252, 0.015)
 const FOOT_TOP = 0.15
 
@@ -184,7 +185,31 @@ const CHITON: [number, number][] = [
     [0.078, 0.6]
 ]
 const chiton = lathe(CHITON, pleats(13, FOOT_TOP, 0.58, 0.02, 0.005))
-const chitonFold = overfold(0.43, 0.6, 0.142, 0.072)
+// The archer's chiton alone, standing on FOOT_TOP: flaring a little where it meets the ground,
+// its pleats running down to the floor.
+const SKIRT_PLEATS = 13
+const skirtCloth = lathe(
+    [
+        [0.19, FOOT_TOP - 0.012],
+        [0.191, FOOT_TOP + 0.004],
+        [0.185, FOOT_TOP + 0.03],
+        [0.174, FOOT_TOP + 0.07],
+        [0.157, 0.285],
+        ...CHITON.slice(FOOT.length + 2)
+    ],
+    pleats(SKIRT_PLEATS, FOOT_TOP - 0.04, 0.58, 0.017, 0.005)
+)
+// Between the folds the hem lifts off the ground, so its edge waves with them.
+function skirt(p: Vec): number {
+    const angle = Math.atan2(p.y, p.x)
+    const sway = 0.5 * Math.sin(FOOT_TOP * 11 + angle * 2)
+    const groove = 0.5 + 0.5 * Math.cos(SKIRT_PLEATS * angle + sway)
+    const hem = FOOT_TOP - 0.004 + 0.008 * groove * groove
+    return Math.max(skirtCloth(p), hem - p.z)
+}
+
+// Her chiton's upper layer folded down over the belt and bloused to her hips.
+const chitonFold = overfold(0.5, 0.6, 0.122, 0.072)
 
 function figure(p: Vec, torsoAt: number) {
     const torso = ellipsoid(p, { x: 0, y: 0, z: torsoAt }, { x: 0.094, y: 0.07, z: 0.1 })
@@ -631,7 +656,7 @@ function stephane(q: Vec): number {
 function dressed(p: Vec): { q: Vec; t: Vec; dress: number } {
     const q = leaned(p)
     const t = turned(q, OPEN)
-    let dress = smin(chiton(p), bead(p), 0.01)
+    let dress = skirt(p)
     dress = Math.min(dress, chitonFold(p))
     const { body: figured } = figure(t, 0.68)
     // A soft bust, so her front reads from her back.
@@ -796,9 +821,8 @@ function quiverLoop(t: Vec): number {
     return cord
 }
 
-const matteiArcher: Field = (p) => {
-    const reach = Math.hypot(p.x, p.y) - 0.34
-    if (reach > 0.05) return { distance: reach, material: BODY }
+// The archer standing with her hem at FOOT_TOP.
+function archer(p: Vec): { body: number; trim: number; stone: number } {
     const { q, t, dress } = dressed(p)
     let body = dress
     // Her head turned to look along the arrow.
@@ -812,7 +836,31 @@ const matteiArcher: Field = (p) => {
     body = Math.min(body, quiverCase)
     let trim = belt(p, girthOf(dress, outer))
     trim = Math.min(trim, stephane(q), bow, mouth, quiverLoop(t))
-    return pickOf(body, trim, Math.min(arrows, arrow))
+    return { body, trim, stone: Math.min(arrows, arrow) }
+}
+
+// She stands with her hem on the board, with nothing under her.
+const matteiArcher: Field = (p) => {
+    const reach = Math.hypot(p.x, p.y) - 0.34
+    if (reach > 0.05) return { distance: reach, material: BODY }
+    const { body, trim, stone } = archer({ x: p.x, y: p.y, z: p.z + FOOT_TOP })
+    return pickOf(body, trim, stone)
+}
+
+// How much bigger than a Staunton queen an archer stands, so she fills more of her square.
+const ARCHER_SIZE = 1.35
+
+function grown(design: AmazonDesign): AmazonDesign {
+    const k = ARCHER_SIZE
+    return {
+        ...design,
+        field: (p) => {
+            const hit = design.field({ x: p.x / k, y: p.y / k, z: p.z / k })
+            return { distance: hit.distance * k, material: hit.material }
+        },
+        radius: design.radius * k,
+        top: design.top * k
+    }
 }
 
 // The design turned to face `heading`, a direction on the board in radians from +x towards the
@@ -908,7 +956,6 @@ const penthesilea: Field = (point) => {
 
 // --- C2 · Penthesilea nearer the vase: a short chiton, bare legs in greaves, a fuller crest -----
 
-const foot = lathe(FOOT)
 const shortChiton = lathe(
     [
         [0.13, 0.455],
@@ -999,12 +1046,12 @@ const penthesileaLegs: Field = (point) => {
 
 export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     A: { label: 'A · Staunton queen in a chiton', field: stauntonQueen, radius: 0.31, top: 1.15 },
-    B: {
+    B: grown({
         label: 'B · Mattei amazon drawing her bow, in a stephane',
         field: matteiArcher,
         radius: 0.35,
-        top: 1.19
-    },
+        top: 1.04
+    }),
     C: {
         label: 'C · Penthesilea: helmet, shield, spear',
         field: penthesilea,

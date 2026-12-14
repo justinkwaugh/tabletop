@@ -482,6 +482,17 @@ export function renderPiece(render: PieceRender): Raster {
     })
 }
 
+// The shadow a standing piece casts round its foot, fading out before the edge of its picture.
+export function footShadow(radius: number) {
+    const dark: Rgb = linear('#1d1712')
+    return (x: number, y: number, lit: () => number): [Rgb, number] | undefined => {
+        const r = Math.hypot(x, y)
+        if (r > radius) return undefined
+        const cover = (1 - lit()) * 0.45 * (1 - smoothstep(radius * 0.6, radius, r))
+        return cover < 0.004 ? undefined : [dark, cover]
+    }
+}
+
 // The ground round a buried arrow: its shadow, and the dark of the hole its point went into, as
 // darkenings of whatever the board shows there. The struck flagstone under it is drawn on the
 // board (boardLight.ts drawRubble).
