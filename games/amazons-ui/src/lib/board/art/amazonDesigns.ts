@@ -537,22 +537,28 @@ function drawHand(q: Vec): number {
 
 const hands = (q: Vec) => Math.min(bowHand(q), drawHand(q))
 
-// The bow arm all but straight out to the grip, bent a little at the elbow, and the drawing arm
-// folded hard, the point of its elbow showing. Each narrows from the shoulder to the wrist.
-const ELBOW_L = add(add(SHOULDER_L, sub(GRIP, SHOULDER_L), 0.5), SIDE, -0.012)
-const ELBOW_POINT = add(
-    ELBOW_R,
-    normalize(add(normalize(sub(SHOULDER_R, ELBOW_R)), normalize(sub(DRAW_WRIST, ELBOW_R)), 1)),
-    -0.011
+// The bow arm all but straight out to the grip, its elbow turned down and a little out as an
+// archer's is and bent just short of locking, and the drawing arm folded hard. Each narrows from
+// the shoulder to the wrist, the point of its elbow showing.
+const BOW_REACH = normalize(sub(BOW_WRIST, SHOULDER_L))
+const ELBOW_DROP = normalize(
+    add({ x: 0, y: -0.4, z: -1 }, BOW_REACH, 0.4 * BOW_REACH.y + BOW_REACH.z)
 )
+const ELBOW_L = add(add(SHOULDER_L, sub(BOW_WRIST, SHOULDER_L), 0.5), ELBOW_DROP, 0.016)
+// The point of an elbow, outside its bend.
+function elbowPoint(shoulder: Vec, elbow: Vec, wrist: Vec): Vec {
+    const inside = add(normalize(sub(shoulder, elbow)), normalize(sub(wrist, elbow)), 1)
+    return add(elbow, normalize(inside), -0.011)
+}
+const ELBOW_POINT_L = elbowPoint(SHOULDER_L, ELBOW_L, BOW_WRIST)
+const ELBOW_POINT_R = elbowPoint(SHOULDER_R, ELBOW_R, DRAW_WRIST)
 function arms(q: Vec): number {
-    const bowArm = Math.min(
-        roundCone(q, SHOULDER_L, ELBOW_L, 0.029, 0.021),
-        roundCone(q, ELBOW_L, BOW_WRIST, 0.021, 0.0155)
-    )
+    const bowUpper = roundCone(q, SHOULDER_L, ELBOW_L, 0.029, 0.021)
+    const bowFore = roundCone(q, ELBOW_L, BOW_WRIST, 0.021, 0.0155)
+    const bowArm = smin(smin(bowUpper, bowFore, 0.006), sphere(q, ELBOW_POINT_L, 0.01), 0.008)
     const upper = roundCone(q, SHOULDER_R, ELBOW_R, 0.029, 0.021)
     const fore = roundCone(q, ELBOW_R, DRAW_WRIST, 0.021, 0.0155)
-    const drawArm = smin(smin(upper, fore, 0.006), sphere(q, ELBOW_POINT, 0.01), 0.008)
+    const drawArm = smin(smin(upper, fore, 0.006), sphere(q, ELBOW_POINT_R, 0.01), 0.008)
     return Math.min(bowArm, drawArm)
 }
 
