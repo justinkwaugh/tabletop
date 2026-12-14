@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import type { TileSet, TrackRules } from '@tabletop/18xx'
+import { RailwayMap, createCityTileFace, type TileSet, type TrackRules } from '@tabletop/18xx'
 import {
     minimalPlayState,
     minimalRouteRules,
@@ -12,7 +12,7 @@ import {
     TestPlayerId,
     TestTrackHomeLocationId
 } from '@tabletop/18xx/testing'
-import { isMapSelectionValid } from '../maps/mapDrawing.js'
+import { isMapSelectionValid, type MapSelection } from '../maps/mapDrawing.js'
 import type { MapViewDefinition } from '../maps/stationPresentation.js'
 import { MapModule, type HomeOffer } from './mapModule.svelte.js'
 import { RoutesModule } from './routesModule.svelte.js'
@@ -525,5 +525,84 @@ describe('MapModule', () => {
                 position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
             }
         ])
+    })
+    it('places a station in the space tapped, beside a station it may replace or in its place', async () => {
+        const cityId = '1,0'
+        const board = new RailwayMap(
+            {
+                ...minimalTrackMap.definition,
+                locations: minimalTrackMap.definition.locations.map((location) =>
+                    location.id === cityId
+                        ? { ...location, preprintedTile: createCityTileFace('green', [], 30, 2) }
+                        : location
+                )
+            },
+            { replaceableCompanyIds: ['NS'] }
+        )
+        const base = minimalPlayState()
+        const state = {
+            ...base,
+            machineState: 'PlacingStation',
+            companies: base.companies.map((company) => ({ ...company, floated: true })),
+            cash: [
+                ...base.cash,
+                { owner: { kind: 'company' as const, companyId: TestCompanyId }, amount: 100 }
+            ],
+            tileInventory: tileSet.createInventory(),
+            stationStep: { companyId: TestCompanyId, placedStationIds: [], completed: false },
+            usedPrivatePowerIds: [],
+            stations: [
+                {
+                    id: `${TestCompanyId}:station:1`,
+                    companyId: TestCompanyId,
+                    status: 'available' as const
+                },
+                {
+                    id: 'NS:1',
+                    companyId: 'NS',
+                    status: 'placed' as const,
+                    position: { locationId: cityId, nodeId: 'city', slot: 0 }
+                }
+            ]
+        }
+        const boardRules = {
+            ...rules,
+            stationRules: { ...rules.stationRules, map: board, allowsDisconnected: () => true }
+        }
+        const boardView = { ...view, map: board }
+        const tap = async (selection: MapSelection) => {
+            const { session, applied } = testSession(state, boardRules, [
+                'PlaceStation',
+                'FinishStations'
+            ])
+            const stations = new StationsModule(
+                session,
+                () => {},
+                () => false
+            )
+            const track = new TrackModule(
+                session,
+                () => boardView,
+                { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
+                { selectPrivateTile: () => {}, confirm: async () => {} },
+                () => {}
+            )
+            const map = new MapModule(
+                session,
+                () => boardView,
+                track,
+                stations,
+                new RoutesModule(session, () => []),
+                [noAuctionHomes],
+                noPlan
+            )
+            map.select(selection)
+            await Promise.resolve()
+            return applied.map((action) => (action as { position?: unknown }).position)
+        }
+        const space = (slot: number) => ({ locationId: cityId, nodeId: 'city', slot })
+        expect(await tap({ kind: 'slot', ...space(1) })).toEqual([space(1)])
+        expect(await tap({ kind: 'slot', ...space(0) })).toEqual([space(0)])
+        expect(await tap({ kind: 'hex', locationId: cityId })).toEqual([space(1)])
     })
 })
