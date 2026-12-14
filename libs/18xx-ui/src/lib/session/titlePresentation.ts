@@ -118,6 +118,12 @@ export type CompanyMark = {
  * its tokens keep from rusting is `lapsing`, and its badge is striped.
  */
 export type TrainTokens = { count: number; lapsing: boolean; description: string }
+/**
+ * A mark on one train's badge for a state of that train the table would otherwise hide, such as
+ * an 1839 R train that has yet to run a route. The label is read out after the train's name; the
+ * description is its tooltip.
+ */
+export type TrainBadgeMark = { label: string; description: string }
 export type PlaceConnection = { from: string; to: string }
 
 /** Shown under a company's header: the companies it was formed from, such as a System's shells, or a connection it can show on the map. */
@@ -386,6 +392,8 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     companyTokenBadges?(state: State, companyId: string): readonly TokenBadge[]
     /** The tokens on a company's train. A title that draws them gives every train's, so badges line up at the top. */
     trainTokens?(state: State, train: Train): TrainTokens
+    /** A mark on a company's train, wherever its trains are listed. */
+    trainBadgeMark?(state: State, train: Train): TrainBadgeMark | undefined
     /**
      * Whether a company's president's mark gives the size of the president's certificate in
      * shares, as P3, where the president chooses it, as for 1880's majors (§XII).

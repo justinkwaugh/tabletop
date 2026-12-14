@@ -113,6 +113,7 @@ export type {
     PhaseNotice,
     TokenBadge,
     TrainTokens,
+    TrainBadgeMark,
     MarketLedge,
     MarketMarker,
     MarketZone,

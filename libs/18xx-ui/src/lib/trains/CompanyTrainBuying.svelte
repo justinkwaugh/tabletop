@@ -42,15 +42,22 @@
         }
         return [...groups].map(([companyId, trains]) => ({ companyId, trains }))
     })
-    const selectedTrain = $derived.by(() => {
+    const selectedTrainState = $derived.by(() => {
         const asset = response?.asset ?? request?.asset
         if (asset?.kind !== 'train') return undefined
         const train = session.gameState.trainInventory.trains.find(
             (train) => train.id === asset.trainId
         )
         assertExists(train, 'Selected purchase requires a train')
-        return session.trainDepot.trainDefinition(train.definitionId)
+        return train
     })
+    const selectedTrain = $derived(
+        selectedTrainState && session.trainDepot.trainDefinition(selectedTrainState.definitionId)
+    )
+    const selectedMark = $derived(
+        selectedTrainState &&
+            session.presentation.trainBadgeMark?.(session.gameState, selectedTrainState)
+    )
 </script>
 
 <div class="company-trains">
@@ -71,6 +78,7 @@
             <TrainBadge
                 name={trainCertificateName(selectedTrain)}
                 color={trainColors[selectedTrain.id]}
+                mark={selectedMark}
             />
             <span>from</span>
             {#if response.seller.kind === 'company'}
@@ -96,6 +104,7 @@
             <TrainBadge
                 name={trainCertificateName(selectedTrain)}
                 color={trainColors[selectedTrain.id]}
+                mark={selectedMark}
             />
         </div>
         <div class="controls">
@@ -149,6 +158,10 @@
                                 <TrainBadge
                                     name={session.certificateName(choice.definitionId)}
                                     color={trainColors[choice.definitionId]}
+                                    mark={session.presentation.trainBadgeMark?.(
+                                        session.gameState,
+                                        choice.train
+                                    )}
                                 />
                             </button>
                         {/each}

@@ -1,23 +1,30 @@
 <script lang="ts">
     import { contrastingTextColor } from '../colors/contrastingTextColor.js'
-    import type { TrainTokens } from '../session/titlePresentation.js'
+    import type { TrainBadgeMark, TrainTokens } from '../session/titlePresentation.js'
     import TrainTokenPips from './TrainTokenPips.svelte'
     let {
         name,
         color,
         title,
         obsolete = false,
-        tokens
+        tokens,
+        mark
     }: {
         name: string
         color: string
         title?: string
         obsolete?: boolean
         tokens?: TrainTokens
+        mark?: TrainBadgeMark
     } = $props()
     const textColor = $derived(contrastingTextColor(color))
     const description = $derived(
-        [title, obsolete ? 'Obsolete: removed after its next run' : '', tokens?.description]
+        [
+            title,
+            mark?.description,
+            obsolete ? 'Obsolete: removed after its next run' : '',
+            tokens?.description
+        ]
             .filter(Boolean)
             .join('. ') || undefined
     )
@@ -28,10 +35,13 @@
         class="train-badge"
         class:obsolete
         class:lapsing={tokens?.lapsing}
-        style:background={color}
-        style:color={textColor}
+        class:marked={!!mark}
+        style:--badge-color={color}
+        style:background={mark ? undefined : color}
+        style:color={mark ? undefined : textColor}
         title={description}
-        >{name}{#if obsolete}<span class="sr-only">, obsolete</span
+        >{name}{#if mark}<span class="sr-only">, {mark.label}</span>{/if}{#if obsolete}<span
+                class="sr-only">, obsolete</span
             >{/if}{#if tokens?.description}<span class="sr-only">, {tokens.description}</span
             >{/if}</span
     >
@@ -95,6 +105,11 @@
         height: 1.5px;
         background: currentColor;
         transform: rotate(-30deg);
+    }
+    /* Hollow, in the train's own colour. */
+    .marked {
+        box-shadow: inset 0 0 0 1.5px var(--badge-color);
+        color: var(--badge-color);
     }
     .sr-only {
         position: absolute;

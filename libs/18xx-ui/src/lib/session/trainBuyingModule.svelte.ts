@@ -71,7 +71,7 @@ export class TrainBuyingModule {
                 assertExists(train, 'Train purchase choice requires a train')
                 const source: TrainSource =
                     evaluation.buyerPlayerId === evaluation.sellerPlayerId ? 'mine' : 'others'
-                return [{ ...option, definitionId: train.definitionId, source }]
+                return [{ ...option, train, definitionId: train.definitionId, source }]
             })
         )
     )

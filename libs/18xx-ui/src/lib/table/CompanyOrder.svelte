@@ -20,7 +20,7 @@
         placeableStations,
         trainCertificateName
     } from '@tabletop/18xx'
-    import type { TrainTokens } from '../session/titlePresentation.js'
+    import type { TrainBadgeMark, TrainTokens } from '../session/titlePresentation.js'
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import { inDepotOrder } from '../trains/trainOrder.js'
@@ -37,6 +37,7 @@
         trainDepot,
         trainColors,
         trainTokens,
+        trainBadgeMark,
         requiresTrain,
         appearances,
         currentCompanyId,
@@ -59,6 +60,7 @@
         trainColors: Readonly<Record<string, string>>
         trainDepot: TrainDepot
         trainTokens?: (train: Train) => TrainTokens | undefined
+        trainBadgeMark?: (train: Train) => TrainBadgeMark | undefined
         requiresTrain: (companyId: string) => boolean
         appearances: Readonly<Record<string, StationAppearance>>
         currentCompanyId?: string
@@ -203,7 +205,8 @@
                     color: trainColors[train.definitionId],
                     name: trainCertificateName(trainDepot.trainDefinition(train.definitionId)),
                     obsolete: isObsoleteTrain(train),
-                    tokens: trainTokens?.(train)
+                    tokens: trainTokens?.(train),
+                    mark: trainBadgeMark?.(train)
                 })),
                 remainingTokens: placeableStations(gameState, neutral, company.id)
             }
@@ -285,6 +288,7 @@
                                         color={train.color}
                                         obsolete={train.obsolete}
                                         tokens={train.tokens}
+                                        mark={train.mark}
                                     />
                                 {:else}
                                     <span

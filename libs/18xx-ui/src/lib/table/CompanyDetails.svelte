@@ -232,6 +232,7 @@
                             color={trainColors[train.definitionId]}
                             obsolete={isObsoleteTrain(train)}
                             tokens={session.presentation.trainTokens?.(gameState, train)}
+                            mark={session.presentation.trainBadgeMark?.(gameState, train)}
                             title={definition.distance.maximum === 'unlimited'
                                 ? 'Unlimited'
                                 : `${definition.distance.maximum} ${definition.distance.measure === 'hex-edges' ? 'hex edges' : definition.distance.measure === 'cities-and-offboards' ? 'cities / offboards + towns' : 'revenue centers'}`}

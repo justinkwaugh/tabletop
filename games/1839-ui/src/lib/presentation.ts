@@ -23,6 +23,7 @@ import {
     diepenbrockTrainOwner,
     fabriekRevenue,
     isLocal,
+    isRTrain,
     marketRow,
     requireState1839,
     reservedHomeIds,
@@ -120,6 +121,15 @@ export const Presentation1839: TitlePresentation<State1839> = {
                       ]
                   }
     },
+    // The rules suggest turning an R train sideways until it has run a route, since one that
+    // has not outlasts its rusting until it does (§16.3.2.5).
+    trainBadgeMark: (state, train) =>
+        isRTrain(train.definitionId) && !requireState1839(state).ranTrainIds.includes(train.id)
+            ? {
+                  label: 'not yet run',
+                  description: 'Not yet run: if it rusts first, it stays until it has run a route'
+              }
+            : undefined,
     privatePurchaseHeading: 'Privates from players',
     privateStatus,
     // Its owner pays the bank ƒ100 at the start of each operating round (§14.2.3.4.1).
