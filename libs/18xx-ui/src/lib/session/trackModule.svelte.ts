@@ -7,10 +7,12 @@ import {
     isPrivateTileLay,
     isLayTile,
     isRespondToTrackConsent,
+    pendingHomeChoice,
     privateTrackConstruction,
     privateTrackTermsFor,
     type EighteenXXState,
     type EighteenXXTitleRules,
+    type OperatingStationState,
     type StationState,
     type BoardTile,
     type TrackLayDetails,
@@ -27,11 +29,12 @@ import { TrackStageOrder, type TrackSelection, type TrackStages } from './trackS
 
 type TrackState = ConstructorParameters<typeof TrackConstruction>[0] &
     Parameters<typeof privateTrackConstruction>[0] &
+    OperatingStationState &
     Pick<EighteenXXState, 'machineState' | 'trackStep' | 'trackConsent' | 'privateStation'>
 
 export type TrackSession = ModuleSession<
     TrackState,
-    Pick<EighteenXXTitleRules, 'trackRules' | 'privatePowerRules'>
+    Pick<EighteenXXTitleRules, 'trackRules' | 'privatePowerRules' | 'stationRules'>
 >
 type TrackMap = {
     map: Pick<MapViewDefinition['map'], 'definition'>
@@ -76,6 +79,11 @@ export class TrackModule {
     ) {}
 
     private titleLay = $derived.by(() => this.titleLayOffer())
+    // A lay can open a home choice mid-step, as on 1828's Buffalo/Dunkirk; the map's taps go to
+    // the choice until it is made.
+    private homeChoicePending = $derived.by(
+        () => !!pendingHomeChoice(this.session.state, this.session.rules.stationRules)
+    )
     private laying = $derived.by(
         () =>
             !!this.titleLay ||
@@ -83,6 +91,7 @@ export class TrackModule {
                 (!!this.privateActions.trackPowerSelection ||
                     (this.session.state.machineState === 'LayingTrack' &&
                         !this.session.state.privateStation &&
+                        !this.homeChoicePending &&
                         !this.privateActions.selection)))
     )
     selection = $derived.by((): TrackSelection =>

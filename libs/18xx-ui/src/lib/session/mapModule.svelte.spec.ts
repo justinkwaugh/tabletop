@@ -353,12 +353,16 @@ describe('MapModule', () => {
         expect(map.style).toBe('muted')
     })
 
-    it('gives a city click to a pending home choice before inspection', async () => {
+    /** A table whose company must choose its home city, at the given point of its turn. */
+    function choosingHome(turn: {
+        machineState: string
+        trackStep?: { companyId: string; lays: { locationId: string }[]; completed: boolean }
+    }) {
         const home = { locationId: TestTrackHomeLocationId, nodeId: 'city' }
         const base = minimalPlayState()
         const state = {
             ...base,
-            machineState: 'OperatingSet',
+            ...turn,
             companies: base.companies.map((company) => ({
                 ...company,
                 floated: true,
@@ -395,8 +399,29 @@ describe('MapModule', () => {
             }
         }
         const { session, applied } = testSession(state, choosingRules, ['ChooseHomeStation'])
-        const { map, stations } = modules(session)
+        return { home, applied, ...modules(session) }
+    }
+
+    it('gives a city click to a pending home choice before inspection', async () => {
+        const { home, applied, map, stations } = choosingHome({ machineState: 'OperatingSet' })
         expect(stations.homeLocationIds).toEqual([TestTrackHomeLocationId])
+        map.select({ kind: 'slot', ...home, slot: 0 })
+        await Promise.resolve()
+        expect(applied).toMatchObject([
+            { type: 'ChooseHomeStation', companyId: TestCompanyId, ...home }
+        ])
+    })
+
+    // 1828's Erie chooses its Buffalo/Dunkirk city as soon as a tile goes there, mid track step.
+    it('gives a city click to a home choice that a lay opened in the track step', async () => {
+        const { home, applied, map } = choosingHome({
+            machineState: 'LayingTrack',
+            trackStep: {
+                companyId: TestCompanyId,
+                lays: [{ locationId: TestTrackHomeLocationId }],
+                completed: false
+            }
+        })
         map.select({ kind: 'slot', ...home, slot: 0 })
         await Promise.resolve()
         expect(applied).toMatchObject([
