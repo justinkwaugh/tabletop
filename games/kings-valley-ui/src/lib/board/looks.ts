@@ -47,19 +47,9 @@ export function boardKind(layout: Layout): string {
 // Styles whose ground is not the same turned half round, drawn from each end.
 export const ONE_WAY_STYLES: ReadonlySet<BoardStyle> = new Set<BoardStyle>(['strongholds'])
 
-// The throne room's joints, still being chosen between.
-export type JointStyle = 'grout' | 'gold' | 'mortar' | 'tight' | 'soft'
-export const JOINT_STYLES: readonly JointStyle[] = ['grout', 'gold', 'mortar', 'tight', 'soft']
-
-// A style's variants still being tried, each a picture of its own.
-export function styleVariants(style: BoardStyle): readonly string[] {
-    return style === 'throne' ? JOINT_STYLES : ['']
-}
-
-export function boardTopLook(view: BoardView, style: BoardStyle, joints: JointStyle): string {
-    const variant = style === 'throne' ? `-${joints}` : ''
+export function boardTopLook(view: BoardView, style: BoardStyle): string {
     const end = ONE_WAY_STYLES.has(style) && view.turned ? '-turned' : ''
-    return `board-top-${style}${variant}-${boardKind(view.layout)}${end}`
+    return `board-top-${style}-${boardKind(view.layout)}${end}`
 }
 
 export function boardShadowLook(view: BoardView): string {

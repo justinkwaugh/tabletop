@@ -23,7 +23,6 @@
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
-    import { lookTrials } from '$lib/board/lookTrials.svelte.js'
     import { facingOf, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
@@ -43,9 +42,7 @@
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
     const geometry = $derived(view.geometry)
-    const topUrl = $derived(
-        LOOK_URLS[boardTopLook(view, session.boardStyle, lookTrials.throneJoints)]
-    )
+    const topUrl = $derived(LOOK_URLS[boardTopLook(view, session.boardStyle)])
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))

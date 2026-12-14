@@ -19,8 +19,6 @@ import { drawStrongholdsTop } from './strongholdsLight.js'
 import { CELL, TILT } from '../view.js'
 import {
     BOARD_KINDS,
-    JOINT_STYLES,
-    styleVariants,
     ONE_WAY_STYLES,
     FACING_VIEWER,
     HEADINGS,
@@ -172,16 +170,11 @@ const boardScale = BOARD_PIXELS * CELL
 
 const BOARD_TOPS: Record<
     BoardStyle,
-    (geometry: Geometry, pixels: number, turned: boolean, variant: string) => Raster
+    (geometry: Geometry, pixels: number, turned: boolean) => Raster
 > = {
     castle: drawBoardTop,
     trident: drawTridentTop,
-    throne: (geometry, pixels, _turned, variant) =>
-        drawThroneTop(
-            geometry,
-            pixels,
-            JOINT_STYLES.find((joints) => joints === variant) ?? 'grout'
-        ),
+    throne: drawThroneTop,
     table: drawTableTop,
     strongholds: drawStrongholdsTop
 }
@@ -194,15 +187,10 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
         for (const style of BOARD_STYLES) {
             if (only !== undefined && style !== only) continue
             const draw = BOARD_TOPS[style]
-            for (const variant of styleVariants(style)) {
-                const name = `board-top-${style}${variant ? `-${variant}` : ''}-${key}`
-                yield { name, draw: () => draw(geometry, boardScale, false, variant) }
-                if (ONE_WAY_STYLES.has(style)) {
-                    yield {
-                        name: `${name}-turned`,
-                        draw: () => draw(geometry, boardScale, true, variant)
-                    }
-                }
+            const name = `board-top-${style}-${key}`
+            yield { name, draw: () => draw(geometry, boardScale, false) }
+            if (ONE_WAY_STYLES.has(style)) {
+                yield { name: `${name}-turned`, draw: () => draw(geometry, boardScale, true) }
             }
         }
         if (only === undefined || only === 'castle') {
