@@ -133,8 +133,8 @@
             </div>
         {/if}
         <p class="hint">
-            A gift must beat {minimum - 1}. You hold {myCattle ?? 0} cattle{afterPass !==
-                undefined && afterPass !== myCattle
+            Give at least {minimum}. You hold {myCattle ?? 0} cattle{afterPass !== undefined &&
+            afterPass !== myCattle
                 ? `, ${afterPass} with your plaque`
                 : ''}{session.ajaOpen
                 ? '. A gift to Aja lies on her card, not the plaques, and comes back with your revenues'
@@ -142,7 +142,7 @@
         </p>
     {:else if session.giverId}
         <p class="hint">
-            {session.nameOf(session.giverId)} is to give more than {minimum - 1} cattle or pass.
+            {session.nameOf(session.giverId)} must give at least {minimum} cattle or pass.
         </p>
         {#if session.latestStoriedAction}
             <p class="last"><ActionLine action={session.latestStoriedAction} /></p>
