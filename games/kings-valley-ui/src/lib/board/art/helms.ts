@@ -143,13 +143,28 @@ function skullOf(p: Vec, { half, height }: CloseHelm, grow = 0): number {
 }
 
 // A comb arcing over the skull from brow to nape, wedge-shaped in section: broad where it meets
-// the skull, narrowing to an edge `rise` above it.
-function wedgeComb(p: Vec, helm: CloseHelm, rise: number, base: number): number {
+// the skull, narrowing to an edge `rise` above it. At the brow it rises out of the skull from
+// nothing, from `from` up over `fade`, rather than ending sheer, which would cast a sharp sliver
+// of shadow down the skull beside it.
+function wedgeComb(
+    p: Vec,
+    helm: CloseHelm,
+    rise: number,
+    base: number,
+    from: number,
+    fade: number
+): number {
     const out = skullOf(p, helm)
-    const wedge = Math.abs(p.x) - base * (1 - clamp(out / rise))
+    const grown = clamp((p.z - from) / fade)
+    const swell = grown * (2 - grown)
+    // The wedge's measure changes faster than distance across its sloping flanks and up its fade,
+    // so it is taken shorter to keep the march from overshooting into it, which would leave a
+    // ragged sliver of false shadow down the flank.
+    const steep = Math.hypot(1, base / rise, (2 * base) / fade)
+    const wedge = (Math.abs(p.x) - base * swell * (1 - clamp(out / rise))) / steep
     return Math.max(
         wedge,
-        skullOf(p, helm, rise),
+        skullOf(p, helm, rise * swell),
         -out - 0.02,
         helm.height * 0.42 - p.z,
         -p.y - helm.half * 1.05
@@ -303,17 +318,25 @@ function webbedWings(p: Vec, root: Vec, size: number): { web: number; bones: num
 // A face plate hung on hinges at the temples, standing `jut` beyond the skull's front down its
 // middle and drawn back to the skull at its sides: to a sharp prow, or `rounded` over; its top
 // edge, the sight's lower lip, `slit` up the helm at the middle and rising `rise` for each unit
-// out to the sides; its edges trimmed in a band `piping` wide.
-type FacePlate = { jut: number; rounded: boolean; slit: number; rise: number; piping: number }
+// out to the sides; its edges trimmed in a band `piping` wide; the sight above it `opening` tall.
+type FacePlate = {
+    jut: number
+    rounded: boolean
+    slit: number
+    rise: number
+    piping: number
+    opening: number
+}
 
 // The plate, a shell standing off the face so that the sight above its top edge opens into a pit
 // behind it; whether a point lies in that hollow; the edges a trim is laid along, all round its
-// outline; the sight cut on into the skull at the sides, where the plate lies close; and
-// the hinges' bosses.
+// outline, `under` being the distance to the helm beneath it; the sight cut on into the skull at the
+// sides, where the plate lies close; and the hinges' bosses.
 function hingedPlate(
     p: Vec,
     helm: CloseHelm,
-    face: FacePlate
+    face: FacePlate,
+    under: number
 ): { plate: number; hollow: boolean; edges: number; sight: number; hinges: number } {
     const { half, height } = helm
     const hinge = height * 0.6
@@ -326,9 +349,12 @@ function hingedPlate(
     const bottom = height * 0.22 - p.z
     const envelope = Math.max(body, back, bottom, p.z - top)
     const plate = Math.max(envelope, -body - 0.009)
-    const edges = Math.max(plate - 0.003, Math.min(top - p.z, -back, -bottom) - face.piping)
+    // Low down, the gorget swells out through the plate, and the trim runs along where it does, so
+    // that the plate's lower edge is trimmed all along as it shows.
+    const meets = Math.max(Math.abs(under), p.z - height * 0.4)
+    const edges = Math.max(plate - 0.003, Math.min(top - p.z, -back, -bottom, meets) - face.piping)
     const sight = Math.max(
-        Math.abs(p.z - top - 0.018) - 0.015,
+        Math.abs(p.z - top - 0.003 - face.opening / 2) - face.opening / 2,
         half * 0.2 - p.y,
         Math.abs(p.x) - half * 0.85
     )
@@ -343,32 +369,54 @@ function hingedPlate(
             )
         )
     }
+    // The pit behind the plate: everything within its inner face and up to the sight, so that the
+    // skull seen through the sight is dark right down to the plate's edge.
+    const hollow = Math.max(body + 0.006, back, bottom, p.z - top - 0.004) < 0
     return {
         plate,
-        hollow: envelope < -0.002,
+        hollow,
         edges,
         sight,
         hinges
     }
 }
 
-const STAG_FACE: FacePlate = { jut: 0.06, rounded: false, slit: 0.64, rise: 0.08, piping: 0.012 }
-const DRAGON_FACE: FacePlate = { jut: 0.035, rounded: true, slit: 0.64, rise: 0.05, piping: 0.006 }
+const STAG_FACE: FacePlate = {
+    jut: 0.06,
+    rounded: false,
+    slit: 0.64,
+    rise: 0.08,
+    piping: 0.012,
+    opening: 0.03
+}
+const DRAGON_FACE: FacePlate = {
+    jut: 0.035,
+    rounded: true,
+    slit: 0.64,
+    rise: 0.05,
+    piping: 0.006,
+    opening: 0.03
+}
 
 // The stag's helm: a close helm of bright steel, a broad comb over the skull. Its face plate is
 // drawn to a sharp prow jutting out beyond the skull, its top edge rimmed in gold, the sight a pit
 // behind it, and it hangs on gold hinges at the temples.
 function stagHelm(p: Vec, helm: CloseHelm): Hit[] {
-    const { plate, hollow, edges, sight, hinges } = hingedPlate(p, helm, STAG_FACE)
-    const comb = Math.max(
-        wedgeComb(p, helm, 0.045, 0.075),
-        helm.height * (STAG_FACE.slit + 0.12) - p.z
+    const bare = closeShell(p, helm)
+    const { plate, hollow, edges, sight, hinges } = hingedPlate(p, helm, STAG_FACE, bare)
+    const comb = wedgeComb(
+        p,
+        helm,
+        0.045,
+        0.075,
+        helm.height * (STAG_FACE.slit + 0.08),
+        helm.height * 0.2
     )
-    let shell = Math.min(closeShell(p, helm), plate)
+    let shell = Math.min(bare, plate)
     shell = smin(shell, comb, 0.01)
     const dark = sight < 0.001 || hollow
     shell = Math.max(shell, -sight)
-    const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, closeShell(p, helm) - 0.014)
+    const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, bare - 0.014)
     return [
         hit(weathered(shell, p, 0.0008), dark ? SHADOW : PLATE),
         hit(Math.max(Math.min(rim, edges, hinges), -sight), TRIM)
@@ -382,7 +430,12 @@ function stagHelm(p: Vec, helm: CloseHelm): Hit[] {
 // lower edges and round the gorget's foot.
 function dragonHelm(p: Vec, helm: CloseHelm): Hit[] {
     const { half, height } = helm
-    const { plate, hollow, edges, sight, hinges } = hingedPlate(p, helm, DRAGON_FACE)
+    const { plate, hollow, edges, sight, hinges } = hingedPlate(
+        p,
+        helm,
+        DRAGON_FACE,
+        closeShell(p, helm)
+    )
     let shell = Math.min(closeShell(p, helm), plate)
     // The neck guard: two lames flaring out behind and at the sides, above the gorget.
     let lameEdges = 1e3
@@ -430,15 +483,26 @@ function sleekSkull(p: Vec, { half, height }: CloseHelm, grow = 0): number {
     return (egg - swell) / 1.25
 }
 
-const SLEEK_FACE: FacePlate = { jut: 0.08, rounded: false, slit: 0.62, rise: 0.1, piping: 0.005 }
+// Its sight a little taller than the stag's, the plate's edge lowered to open it.
+const SLEEK_FACE: FacePlate = {
+    jut: 0.08,
+    rounded: false,
+    slit: 0.6,
+    rise: 0.1,
+    piping: 0.005,
+    opening: 0.042
+}
 
 // Ribs standing proud of the skull's sides, radiating back from the hinge's boss like the vanes of
-// a wing: each the band of skin within `width` of a ray from the boss, tapering as it runs out.
+// a wing: each the band of skin within `width` of a ray from the boss, tapering as it runs out and
+// sinking back into the skin at its end, and as it climbs towards the crown, rather than ending
+// sheer.
 function radiatingRibs(p: Vec, helm: CloseHelm, hub: { y: number; z: number }): number {
     const skin = sleekSkull(p, helm)
     if (skin > 0.03) return skin
     const y = p.y - hub.y
     const z = p.z - hub.z
+    const crown = clamp((Math.abs(p.x) - helm.half * 0.3) / (helm.half * 0.3))
     let d = 1e3
     for (const [angle, length] of [
         [-0.85, 0.15],
@@ -454,9 +518,10 @@ function radiatingRibs(p: Vec, helm: CloseHelm, hub: { y: number; z: number }): 
         const along = clamp((y * by + z * bz - 0.035) / (length - 0.035))
         const ray = Math.hypot(y - by * length * t, z - bz * length * t)
         const width = 0.011 - 0.006 * along
-        d = Math.min(d, Math.max(ray - width, 0.035 - (y * by + z * bz)))
+        const height = 0.013 * (1 - along * along) * crown
+        d = Math.min(d, Math.max(ray - width, 0.035 - (y * by + z * bz), skin - height))
     }
-    return Math.max(d, skin - 0.013, -skin - 0.01, helm.half * 0.3 - Math.abs(p.x))
+    return Math.max(d, -skin - 0.01)
 }
 
 // A fiery crest on the brow, in low relief as a sculptor would lay it: a tongue of flame lying on
@@ -651,16 +716,18 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
 // The sleek helm: an alternative for the dark side, streamlined, gunmetal, ribs standing proud of
 // its sides and radiating back from the boss on which its angular face plate hangs. The plate
 // juts to a prow and is pierced with breathing holes, and fine crimson piping runs round its
-// outline; a fiery crest licks up from the brow, and the king's helm spreads dragon wings.
+// outline. The king's helm alone bears a fiery crest licking up from the brow, and spreads dragon
+// wings.
 function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     const { half, height } = helm
-    const { plate, hollow, edges, sight } = hingedPlate(p, helm, SLEEK_FACE)
     const neck = height * 0.26
     const foot = Math.max(
         cone(p, { x: 0, y: 0, z: 0.012 }, half * 1.1, { x: 0, y: 0, z: neck }, half * 0.86),
         -p.z
     )
-    let shell = Math.min(smin(sleekSkull(p, helm), foot, 0.06), plate)
+    const bare = smin(sleekSkull(p, helm), foot, 0.06)
+    const { plate, hollow, edges, sight } = hingedPlate(p, helm, SLEEK_FACE, bare)
+    let shell = Math.min(bare, plate)
     const hubAt = { y: half * 0.05, z: height * 0.6 }
     const hub = ellipsoid(
         p,
@@ -683,13 +750,13 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     shell = Math.max(shell, -holes)
     const dark = sight < 0.001 || hollow || holes < 0.001
     shell = Math.max(shell, -sight)
-    const rim = Math.max(Math.abs(p.z - 0.014) - 0.008, foot - 0.006)
+    const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, foot - 0.014)
     const hits = [
         hit(weathered(shell, p, 0.0006), dark ? SHADOW : PLATE),
-        hit(Math.max(Math.min(rim, edges), -sight, -holes), TRIM),
-        hit(Math.max(flameCrest(p, helm, king ? 1.15 : 0.9), -sight), CREST)
+        hit(Math.max(Math.min(rim, edges), -sight, -holes), TRIM)
     ]
     if (king) {
+        hits.push(hit(Math.max(flameCrest(p, helm, 1.15), -sight), CREST))
         const { wing, spines } = dragonWings(
             p,
             { x: half * 0.93 + 0.014, y: hubAt.y, z: hubAt.z },
