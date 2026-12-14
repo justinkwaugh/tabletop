@@ -429,15 +429,24 @@ function quiver(p: Vec): { case: number; outer: number; mouth: number; arrows: n
     return { case: caseDistance, outer, mouth, arrows }
 }
 
-// The chiton's top, pinned on her right shoulder, the one that drops as she leans, and slanting
-// down under her left arm, so nothing lies across the bow side for the string to catch.
+// The chiton's top, as the wounded amazons wear it: pinned on her right shoulder, the one that
+// drops as she leans, covering her right breast and falling steeply between her breasts to
+// under her left, which it leaves bare with her left shoulder, so nothing lies across the bow
+// side for the string to catch.
+const PIN = { x: -0.06, z: 0.8 }
+const neckline = (x: number) => 0.63 + 0.21 * smoothstep(0.05, -0.045, x)
 function drape(upper: Vec, body: number): number {
-    const edge = 0.726 - 1.23 * upper.x
-    const below = (upper.z - edge) * 0.63
-    // Folds falling from the pin.
-    const folds = 0.003 * Math.cos(90 * (upper.x * 0.5 + upper.z))
+    const edge = neckline(upper.x)
+    const slope = (neckline(upper.x + 0.002) - neckline(upper.x - 0.002)) / 0.004
+    const below = (upper.z - edge) / Math.sqrt(1 + slope * slope)
+    // Folds fanning down from the pin.
+    const fan = Math.atan2(upper.z - PIN.z, upper.x - PIN.x)
+    const folds =
+        0.0032 *
+        Math.cos(16 * fan) *
+        smoothstep(0.02, 0.08, Math.hypot(upper.x - PIN.x, upper.z - PIN.z))
     const cloth = Math.max(body - 0.008 - folds, below)
-    // Its hem rolled along the slant.
+    // Its hem rolled along the edge.
     const hem = Math.max(body - 0.012, Math.abs(below) - 0.005)
     return Math.min(cloth, hem)
 }
