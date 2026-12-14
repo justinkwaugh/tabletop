@@ -501,7 +501,7 @@ export class BoardAnimator implements MoveInterrupter {
             0,
             QUICK,
             (time) => quickPose(time / QUICK, length, startLift, endLift),
-            this.screenHeading(heading) * 60
+            this.session.view.facing(heading) * 60
         )
     }
 
@@ -591,11 +591,7 @@ export class BoardAnimator implements MoveInterrupter {
         const pose = this.poseOf(id)
         if (pose.angle !== undefined) return pose.angle
         const bird = this.birds.find((candidate) => candidate.id === id)
-        return this.screenHeading(bird?.heading ?? 0) * 60
-    }
-
-    private screenHeading(heading: number): number {
-        return this.session.view.turned ? (heading + 3) % 6 : heading
+        return this.session.view.facing(bird?.heading ?? 0) * 60
     }
 
     // A point on the board's plane, before it is tilted for the screen.

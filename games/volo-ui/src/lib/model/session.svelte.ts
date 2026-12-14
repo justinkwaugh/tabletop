@@ -26,6 +26,8 @@ import { VoloStageOrder, setVoloSelection, type VoloSelection } from './stagedSe
 import { viewOf, type BoardView } from '$lib/board/geometry.js'
 import { boardNotation, type BoardNotation } from '$lib/board/coordinates.js'
 import { flightMark, lineEnds, pointsBetween, sameLine } from '$lib/board/flights.js'
+import { lastMoveOf, type LastMove } from '$lib/board/lastMove.js'
+import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -100,6 +102,11 @@ export class VoloGameSession extends GameSession<VoloGameState, HydratedVoloGame
         this.interruptMoves()
         this.preferences.set({ turned: !this.turned })
     }
+
+    lastEntry: HistoryEntry | undefined = $derived(historyEntries(this.actions).at(-1))
+    lastMove: LastMove | undefined = $derived(
+        lastMoveOf(this.lastEntry, this.gameState.board.birds)
+    )
 
     // A move's motion is laid out in the view and look it started in, so changing either lands it.
     private interruptMoves() {

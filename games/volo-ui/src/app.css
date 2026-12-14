@@ -69,4 +69,10 @@
     --volo-link: #0a8fb0;
     /* Marks on the birds, drawn over a dark band so they read on either colour. */
     --volo-mark: #5ef0ff;
+    /* The last move's marks, in the mover's colour: deep enough to read on the white board, and
+       a light tone to tint where its birds landed. */
+    --volo-recent-yellow: #c98500;
+    --volo-recent-blue: #1f5fc8;
+    --volo-recent-yellow-light: #ffc62e;
+    --volo-recent-blue-light: #4d9bff;
 }
