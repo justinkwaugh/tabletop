@@ -801,15 +801,6 @@ const swordPillar = swordPillarOf({
 
 export type PieceShape = { field: Field; radius: number; top: number }
 
-export const HELMS = {
-    stagKing: { field: stagKing, radius: 0.6, top: 1.28 },
-    stagSoldier: { field: stagSoldier, radius: 0.3, top: 0.68 },
-    dragonKing: { field: dragonKing, radius: 0.7, top: 1.22 },
-    dragonSoldier: { field: dragonSoldier, radius: 0.32, top: 0.7 }
-} satisfies Record<string, PieceShape>
-
-export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
-export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
 // A shape grown about the foot of its upright, every measure of it by `by`.
 function grown(field: Field, by: number): Field {
     return (p) => {
@@ -818,6 +809,28 @@ function grown(field: Field, by: number): Field {
     }
 }
 
+// The helms are modelled with a king's foot 0.475 of a square across and grown so that it stands 0.7
+// across, bold enough to read beside the pillars. A soldier is grown with its king, so the two keep
+// their sizes to each other.
+const HELM_GROWTH = 0.7 / 0.475
+
+function helm(field: Field, radius: number, top: number): PieceShape {
+    return {
+        field: grown(field, HELM_GROWTH),
+        radius: radius * HELM_GROWTH,
+        top: top * HELM_GROWTH
+    }
+}
+
+export const HELMS = {
+    stagKing: helm(stagKing, 0.6, 1.28),
+    stagSoldier: helm(stagSoldier, 0.3, 0.68),
+    dragonKing: helm(dragonKing, 0.7, 1.22),
+    dragonSoldier: helm(dragonSoldier, 0.32, 0.7)
+} satisfies Record<string, PieceShape>
+
+export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
+export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
 // The thicket is grown to fill its square, its melted foot reaching nearly to the square's edges,
-// where the slimmer stone tower and marble column stand clear of theirs.
-export const THICKET: PieceShape = { field: grown(swordPillar, 1.4), radius: 0.65, top: 1.68 }
+// where the slimmer stone tower and marble column stand clear of theirs: 0.95 of the square across.
+export const THICKET: PieceShape = { field: grown(swordPillar, 1.52), radius: 0.7, top: 1.83 }

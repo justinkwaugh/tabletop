@@ -200,18 +200,20 @@
         session.letGo()
     }
 
-    const shadowR = 0.34 * CELL
+    // A helm's shadow is spread to its broad foot; a pillar's keeps to its narrower one.
+    const shadowR = { piece: 0.5 * CELL, pillar: 0.34 * CELL }
 </script>
 
 {#snippet thing(item: Standing)}
     {@const at = view.centre(item.cell)}
+    {@const shadow = shadowR[item.kind]}
     <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
         <g {@attach animator.node(item.key, 'piece')}>
             <ellipse
                 cx={0.05 * CELL}
                 cy={0.04 * CELL * view.tilt}
-                rx={shadowR}
-                ry={shadowR * view.tilt}
+                rx={shadow}
+                ry={shadow * view.tilt}
                 fill="url(#kv-piece-shadow)"
             ></ellipse>
             <g {@attach animator.node(item.key, 'body')}>
