@@ -28,7 +28,12 @@ import {
     Trade,
     type HomeworldsGameState,
     type HomeworldsPreferences,
-    type HydratedHomeworldsGameState
+    type HydratedHomeworldsGameState,
+    isCreateHomeworld,
+    pieceKind,
+    FIRST_GAME_HOMEWORLDS,
+    Setup,
+    setupFromConfig
 } from '@tabletop/homeworlds'
 import { boardView, type BoardView } from '$lib/board/view.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
@@ -47,7 +52,10 @@ import {
     withShipColor,
     withStar
 } from './selection.js'
-import { TurnTokenPresence } from './turnToken.svelte.js'
+import { TokenPresence, drawHolder, tokenHolder, winnerHolder } from './turnToken.svelte.js'
+
+// The game is drawn the third time a position comes round, as the rules count it.
+const REPETITIONS_TO_DRAW = 3
 
 // Lets the session stop the move the board animator is playing, and have it fly a homeworld pick.
 export type MoveInterrupter = {
@@ -96,8 +104,27 @@ export class HomeworldsGameSession extends GameSession<
 > {
     moveInterrupter: MoveInterrupter | undefined
 
-    // The turn token on the player cards, which the board's animator passes on.
-    readonly turnToken = new TurnTokenPresence(() => this.gameState)
+    // The turn token on the player cards, which the board's animator passes on, and the winner
+    // and draw tokens it puts in the token's place when the game is won or drawn.
+    readonly turnToken = new TokenPresence(() => this.gameState, tokenHolder)
+    readonly winnerToken = new TokenPresence(() => this.gameState, winnerHolder)
+    readonly drawToken = new TokenPresence(() => this.gameState, drawHolder)
+
+    // The stars a player founded their homeworld with, for the draw token's scales, though a
+    // catastrophe has since taken one: from the action that built it, from the First Game preset
+    // for their seat, or the homeworld as it stands in a prepared position with neither.
+    homeStarsOf(playerId: string): readonly PieceKind[] {
+        const built = this.actions.find(
+            (action) => isCreateHomeworld(action) && action.playerId === playerId
+        )
+        if (isCreateHomeworld(built)) return built.stars
+        if (setupFromConfig(this.game.config) === Setup.FirstGame) {
+            const seat = this.gameState.turnManager.turnOrder.indexOf(playerId)
+            const preset = FIRST_GAME_HOMEWORLDS[seat]
+            if (preset) return preset.stars
+        }
+        return this.gameState.starMap.homeworldOf(playerId)?.stars.map(pieceKind) ?? []
+    }
 
     readonly preferences: TitlePreferences<typeof HomeworldsPreferences> = this.createPreferences(
         HomeworldsPreferenceDefinition
@@ -444,9 +471,25 @@ export class HomeworldsGameSession extends GameSession<
     sacrificeLeft: number = $derived(this.gameState.sacrifice?.remaining ?? 0)
 
     // Whether ending the turn now would leave the player without a ship at home.
-    endingLoses: boolean = $derived(
+    outAtHome: boolean = $derived(
         this.myPlayer !== undefined && this.canEndTurn && this.gameState.isOut(this.myPlayer.id)
     )
+
+    // What ending the turn now would do to the game: lose it, with no ship of the player's at
+    // home; draw it, with neither player's ship at home, or with the position the opponent then
+    // faces coming round the third time.
+    endingOutcome: 'lose' | 'draw' | undefined = $derived.by(() => {
+        const me = this.myPlayer?.id
+        if (me === undefined || !this.canEndTurn) return undefined
+        const state = this.gameState
+        const out = state.players.filter((player) => state.isOut(player.playerId))
+        if (out.length === state.players.length) return 'draw'
+        if (state.isOut(me)) return 'lose'
+        if (out.length > 0) return undefined
+        const faced = state.positionKey(state.opponentOf(me))
+        const seen = state.positions.filter((key) => key === faced).length
+        return seen + 1 >= REPETITIONS_TO_DRAW ? 'draw' : undefined
+    })
 
     // Taps on the board while a committed move is still being shown are ignored.
     private get quiet(): boolean {

@@ -236,6 +236,49 @@ test('the turn token passes as the move settles, and Undo passes it back', async
     expect(await tokenHolders(page)).toEqual(['Alice'])
 })
 
+// The names on the cards holding the winner token.
+function winnerHolders(page: Page) {
+    return page
+        .locator('.card', { has: page.getByRole('img', { name: 'Winner token' }) })
+        .locator('.name > span:first-child')
+        .allTextContents()
+}
+
+test("a won game puts the winner token in the turn token's place", async ({ page }) => {
+    await openScenario(page, 'Direct assault')
+    expect(await winnerHolders(page)).toEqual([])
+    await press(page, 'Ship Large yellow')
+    await power(page, 'Capture')
+    await press(page, /^Capture /)
+    // The winner token is held hidden until the turn token has gone from the socket.
+    const winner = page.getByRole('img', { name: 'Winner token' })
+    await expect(winner).toHaveCount(1, { timeout: 300 })
+    expect(await winner.evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(0)
+    await settle(page)
+    expect(await winnerHolders(page)).toEqual(['Alice'])
+    expect(await tokenHolders(page)).toEqual([])
+    await expect(winner).toHaveCSS('opacity', '1')
+    await expect(page.locator('.card .name')).toHaveText(['Alice', 'Bob'])
+})
+
+test('a drawn game puts the draw token on both cards', async ({ page }) => {
+    await openScenario(page, 'Third repetition')
+    await page.getByRole('button', { name: 'Pass and draw', exact: true }).click()
+    const draw = page.getByRole('img', { name: 'Draw token' })
+    await expect(draw).toHaveCount(2, { timeout: 300 })
+    expect(await draw.first().evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(0)
+    await settle(page)
+    expect(
+        await page
+            .locator('.card', { has: draw })
+            .locator('.name > span:first-child')
+            .allTextContents()
+    ).toEqual(['Alice', 'Bob'])
+    expect(await tokenHolders(page)).toEqual([])
+    expect(await winnerHolders(page)).toEqual([])
+    await expect(draw.first()).toHaveCSS('opacity', '1')
+})
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 

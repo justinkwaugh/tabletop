@@ -22,7 +22,12 @@ import {
     type StarSystem
 } from '@tabletop/homeworlds'
 import type { HomeworldsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
-import { tokenHolder } from '$lib/model/turnToken.svelte.js'
+import {
+    type TokenPresence,
+    drawHolder,
+    tokenHolder,
+    winnerHolder
+} from '$lib/model/turnToken.svelte.js'
 import { tableLayout, type BankWay, type TableLayout } from '$lib/board/layout.js'
 import { drawnPieces, type DrawnPiece, liftOf, samePose } from '$lib/board/pieces.js'
 import {
@@ -121,13 +126,43 @@ const QUICK_ARC = 12
 const DRAW_WAIT = 0.01
 // The turn token scales between this share of its size and its own as it passes.
 const TOKEN = { pass: 0.22 * TEMPO, least: 0.6 }
+// The winner token is set down in the turn token's place once it has gone: from this much larger
+// than its own size, slightly turned, onto the card.
+const WINNER = { set: 0.34 * TEMPO, from: 1.45, turn: -24 }
 // A ring that opens or closes grows from, or shrinks to, this share of its size.
 const RING_SEED = 0.35
 const LANDING_INK = '#d8deff'
 
 type Step = TransitionStep<HydratedHomeworldsGameState, AnimationContext>
-// The table at one end of a step: its systems, the Bank, and who holds the turn token.
-type Table = { systems: readonly StarSystem[]; bank: readonly number[]; token?: string }
+// The table at one end of a step: its systems, the Bank, who holds the turn token, and who the
+// winner or draw token once the game is over.
+type Table = {
+    systems: readonly StarSystem[]
+    bank: readonly number[]
+    token?: readonly string[]
+    winner?: readonly string[]
+    drawn?: readonly string[]
+}
+// A token changing cards over a step: the cards holding it at each end, those it leaves and those
+// it comes to.
+type TokenChange = {
+    presence: TokenPresence
+    to: readonly string[]
+    held: readonly string[]
+    out: readonly string[]
+    into: readonly string[]
+}
+
+function tokenChange(
+    presence: TokenPresence,
+    from: readonly string[] = [],
+    to: readonly string[] = []
+): TokenChange | undefined {
+    const out = from.filter((id) => !to.includes(id))
+    const into = to.filter((id) => !from.includes(id))
+    if (out.length === 0 && into.length === 0) return undefined
+    return { presence, to, held: [...from, ...into], out, into }
+}
 // A step from one table to another, a game state's or a homeworld pick's.
 type TableStep = {
     from: Table
@@ -412,7 +447,9 @@ export class BoardAnimator implements MoveInterrupter {
         const table = (state: HydratedHomeworldsGameState): Table => ({
             systems: state.starMap.systems,
             bank: state.starMap.bank(),
-            token: tokenHolder(state)
+            token: tokenHolder(state),
+            winner: winnerHolder(state),
+            drawn: drawHolder(state)
         })
         await this.play({
             from: table(from),
@@ -656,15 +693,15 @@ export class BoardAnimator implements MoveInterrupter {
         this.trade.drawn = traded?.in !== undefined && traded.out !== undefined
         if (given) this.implosion.show(given.spots[0].color)
         if (!quick && blastAt && isCatastrophe(action)) this.nova.show(action.color)
-        // The turn token passes from card to card: both hold it while the step plays.
-        const tokenFrom = from.token
-        const tokenTo = to.token
-        const tokenPasses = tokenFrom !== tokenTo
-        if (tokenPasses) {
-            this.session.turnToken.held = [tokenFrom, tokenTo].filter(
-                (id): id is string => id !== undefined
-            )
-        }
+        // The turn token passes from card to card: both hold it while the step plays. The winner or
+        // draw token is put in at the game's end, and taken out again stepping back from it.
+        const turnPass = tokenChange(this.session.turnToken, from.token, to.token)
+        const endings = [
+            tokenChange(this.session.winnerToken, from.winner, to.winner),
+            tokenChange(this.session.drawToken, from.drawn, to.drawn)
+        ].filter((change) => change !== undefined)
+        const tokenChanges = turnPass === undefined ? endings : [turnPass, ...endings]
+        for (const change of tokenChanges) change.presence.held = change.held
         const tokenNodes: HTMLElement[] = []
         const drawing = performance.now()
         await tick()
@@ -755,10 +792,8 @@ export class BoardAnimator implements MoveInterrupter {
             this.trade.drawn = false
             this.implosion.drawn = false
             this.nova.drawn = false
-            if (tokenPasses) {
-                gsap.set(tokenNodes, { clearProps: 'transform,opacity' })
-                this.session.turnToken.held = tokenTo === undefined ? [] : [tokenTo]
-            }
+            if (tokenNodes.length > 0) gsap.set(tokenNodes, { clearProps: 'transform,opacity' })
+            for (const change of tokenChanges) change.presence.held = change.to
         }
         this.landMove = land
 
@@ -1298,29 +1333,60 @@ export class BoardAnimator implements MoveInterrupter {
         }
 
         // The token scales out of one card and into the other as the board's motion ends.
-        if (tokenPasses) {
-            const pass = quick ? QUICK : TOKEN.pass
-            const at = Math.max(0, timeline.duration() - pass)
-            const out = this.session.turnToken.node(tokenFrom)
-            const into = this.session.turnToken.node(tokenTo)
-            if (out) {
-                tokenNodes.push(out)
-                timeline.fromTo(
-                    out,
-                    { scale: 1, opacity: 1 },
-                    { scale: TOKEN.least, opacity: 0, duration: pass, ease: 'power1.in' },
-                    at
-                )
-            }
-            if (into) {
-                tokenNodes.push(into)
+        const pass = quick ? QUICK : TOKEN.pass
+        const passAt = Math.max(0, timeline.duration() - pass)
+        const nodesOf = (presence: TokenPresence, ids: readonly string[]) =>
+            ids.map((id) => presence.node(id)).filter((node) => node !== undefined)
+        const scaleOut = (change: TokenChange, at: number) => {
+            const nodes = nodesOf(change.presence, change.out)
+            if (nodes.length === 0) return
+            tokenNodes.push(...nodes)
+            timeline.fromTo(
+                nodes,
+                { scale: 1, opacity: 1 },
+                { scale: TOKEN.least, opacity: 0, duration: pass, ease: 'power1.in' },
+                at
+            )
+        }
+        if (turnPass) {
+            scaleOut(turnPass, passAt)
+            const into = nodesOf(turnPass.presence, turnPass.into)
+            if (into.length > 0) {
+                tokenNodes.push(...into)
                 timeline.fromTo(
                     into,
                     { scale: TOKEN.least, opacity: 0 },
                     { scale: 1, opacity: 1, duration: pass, ease: 'power1.out' },
-                    at
+                    passAt
                 )
             }
+        }
+
+        // The winner or draw token comes down onto its cards once the turn token has gone, in the
+        // socket; stepping back from the end, it scales out as the turn token comes back.
+        for (const ending of endings) {
+            const at = turnPass ? passAt : Math.max(0, timeline.duration())
+            scaleOut(ending, at)
+            const into = nodesOf(ending.presence, ending.into)
+            if (into.length === 0) continue
+            tokenNodes.push(...into)
+            timeline.fromTo(
+                into,
+                {
+                    scale: quick ? TOKEN.least : WINNER.from,
+                    rotation: quick ? 0 : WINNER.turn,
+                    opacity: 0
+                },
+                {
+                    scale: 1,
+                    rotation: 0,
+                    opacity: 1,
+                    duration: quick ? QUICK : WINNER.set,
+                    ease: 'power2.in'
+                },
+                // A quick step sets it down as the turn token goes, keeping within its time.
+                turnPass && !quick ? passAt + pass : at
+            )
         }
 
         end(timeline, () => {
