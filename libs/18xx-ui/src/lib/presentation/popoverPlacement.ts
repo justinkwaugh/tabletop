@@ -31,19 +31,6 @@ export function popoverBeside(
     return { x, y: clamp(pointerY - popover.height / 2, popover.height, viewport.height) }
 }
 
-export type PopoverBelowEnd = { right: number; top: number }
-
-export function popoverBelowEnd(anchor: HTMLElement, width = 0, margin = 8): PopoverBelowEnd {
-    const bounds = anchor.getBoundingClientRect()
-    return {
-        right: Math.max(
-            margin,
-            Math.min(window.innerWidth - bounds.right, window.innerWidth - width - margin)
-        ),
-        top: bounds.bottom + 6
-    }
-}
-
 export type PopoverBelowOrAbove = { left: number; top?: number; bottom?: number; maxHeight: number }
 
 /** Below the anchor where there is more room there, else above it, as tall as that room allows. */
