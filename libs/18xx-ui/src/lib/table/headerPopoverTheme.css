@@ -1,0 +1,27 @@
+.header-popover-theme {
+    display: contents;
+    --header-popover-border: 1px solid var(--rail-border, #b8a995);
+    --header-popover-surface: var(--rail-surface-raised, #fffaf3);
+    --header-popover-text: var(--rail-text, #5e4937);
+    --header-popover-shadow: 0 6px 18px var(--rail-shadow, #00000033);
+    --header-popover-size: 12.5px;
+    --header-popover-dim: var(--rail-muted, #786550);
+    --header-popover-number: var(--rail-muted, #786550);
+    --header-popover-rule: var(--rail-border, #d8cbb8);
+    --header-popover-row-rule: transparent;
+    --header-popover-hover: var(--rail-hover, #efe7db);
+    --header-popover-focus: var(--rail-focus, #9e7752);
+    --header-popover-button-padding: 5px 9px;
+    --header-popover-button-radius: 4px;
+    --header-popover-button-size: 11px;
+    --header-popover-button-weight: inherit;
+    --header-popover-button-spacing: 0.08em;
+    --header-popover-button-transform: uppercase;
+    --header-popover-solid: var(--rail-solid, #695543);
+    --header-popover-solid-text: var(--rail-solid-text, #fffaf3);
+}
+.header-popover-theme.action-list {
+    --header-popover-heading-size: 11px;
+    --header-popover-heading-spacing: 0.06em;
+    --header-popover-heading-transform: uppercase;
+}

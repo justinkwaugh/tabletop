@@ -1,5 +1,8 @@
-import { closeOnOutsidePressOrEscape, popoverBelowEnd } from '@tabletop/frontend-components'
-import { holdFocus } from '../stock/startDismissal.js'
+import {
+    closeOnOutsidePressOrEscape,
+    holdFocus,
+    popoverBelowEnd
+} from '@tabletop/frontend-components'
 
 export const ActionListPopoverWidth = 320
 

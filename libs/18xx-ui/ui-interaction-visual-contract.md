@@ -3378,7 +3378,10 @@ its own beyond the Undo popover's open state (`undoOpen`).
 
 `TableHeader` owns the header buttons and their hold/click triggers; `UndoPopover` and
 `ReplayPopover` own their respective panels (rendered outside `<header>`, matching
-`RestartTurnConfirm`, and styled through the shared `actionListPopover.css`). Only the
+`RestartTurnConfirm`). `UndoPopover` is the shared `UndoList` of
+`@tabletop/frontend-components` with the 18xx row and wording, coloured like
+`RestartTurnConfirm` through `headerPopoverTheme.css`; `ReplayPopover` is styled through
+`actionListPopover.css`. Only the
 header offers them: Undo buttons inside action panels have no Undo popover, Redo, or Replay
 beside them. Per ADR 0004, no host-bridge changes are required, and each 18xx title adopts
 these changes when its UI Artifact is republished.

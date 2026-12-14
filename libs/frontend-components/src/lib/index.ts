@@ -9,6 +9,7 @@ export {
     type ReplayListWording
 } from './components/ReplayList.svelte'
 export { default as RestartTurnConfirm } from './components/RestartTurnConfirm.svelte'
+export { default as UndoList } from './components/UndoList.svelte'
 export { default as CalledGameEnding } from './components/CalledGameEnding.svelte'
 export { default as CalledGameDescription } from './components/CalledGameDescription.svelte'
 export { default as GameChat } from './components/GameChat.svelte'
@@ -76,6 +77,7 @@ export type {
     UndoneAction
 } from './model/gameRedo.js'
 export * from './model/replayListTrigger.js'
+export * from './model/undoListTrigger.svelte.js'
 export * from './model/gameSessionContext.js'
 export * from './model/appContext.js'
 export * from './model/stagedSelection.js'

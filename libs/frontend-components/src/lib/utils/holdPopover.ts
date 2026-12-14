@@ -36,6 +36,20 @@ export function closeOnOutsidePressOrEscape(
     }
 }
 
+/** Moves focus into an element while it is open, and back to where it was as it closes. */
+export function holdFocus(element: HTMLElement) {
+    const returnTo = document.activeElement
+    element.focus({ preventScroll: true })
+    return () => {
+        const focus = document.activeElement
+        if (
+            returnTo instanceof HTMLElement &&
+            (!focus || focus === document.body || element.contains(focus))
+        )
+            returnTo.focus({ preventScroll: true })
+    }
+}
+
 export function createHoldPopoverTrigger({
     canOpen,
     isOpen,

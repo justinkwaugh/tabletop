@@ -1,10 +1,7 @@
 <script lang="ts">
     import { onDestroy, type Snippet } from 'svelte'
     import { assert, assertExists } from '@tabletop/common'
-    import {
-        createHoldPopoverTrigger,
-        createReplayListTrigger
-    } from '@tabletop/frontend-components'
+    import { createReplayListTrigger, createUndoListTrigger } from '@tabletop/frontend-components'
     import { currentRoundHeading } from './roundHeading.js'
     import { turnCompanyId } from './turnCompany.js'
     import { isHistoryBookkeeping } from './historyNavigation.js'
@@ -77,7 +74,6 @@
     const replayPlan = $derived(session.replayPlan)
     const listPlan = $derived(replayPlan ?? session.redoPlan)
     const undoTargets = $derived(session.undoableTargets)
-    const canPickUndoTarget = $derived(!session.hasLocalSelection && undoTargets.length > 1)
     const reversalBlocked = $derived(
         session.busy || session.updatingVisibleState || session.isViewingHistory
     )
@@ -88,30 +84,19 @@
     const redoListId = `${headerId}-replay`
     const restartId = `${headerId}-restart`
     let undoButton: HTMLButtonElement | undefined = $state()
-    let undoOpen = $derived.by(() => {
-        void canPickUndoTarget
-        void session.isViewingHistory
-        return false
-    })
     let redoButton: HTMLButtonElement | undefined = $state()
 
-    const undoTrigger = createHoldPopoverTrigger({
-        canOpen: () => !reversalBlocked && canPickUndoTarget,
-        isOpen: () => undoOpen,
-        setOpen: (open) => {
-            undoOpen = open
-        },
-        onClick: () => {
-            void session.undo()
-        }
-    })
+    const undoList = createUndoListTrigger(
+        () => session,
+        () => reversalBlocked
+    )
     const redoTrigger = createReplayListTrigger(
         () => session,
         () => reversalBlocked
     )
 
     onDestroy(() => {
-        undoTrigger.destroy()
+        undoList.destroy()
         redoTrigger.destroy()
     })
     let restartButton: HTMLButtonElement | undefined = $state()
@@ -244,10 +229,10 @@
         <button
             class="undo"
             bind:this={undoButton}
-            aria-haspopup={canPickUndoTarget ? 'dialog' : undefined}
-            aria-expanded={canPickUndoTarget ? undoOpen : undefined}
-            aria-controls={canPickUndoTarget && undoOpen ? undoId : undefined}
-            {...undoTrigger.handlers}
+            aria-haspopup={undoList.offered ? 'dialog' : undefined}
+            aria-expanded={undoList.offered ? undoList.shown : undefined}
+            aria-controls={undoList.shown ? undoId : undefined}
+            {...undoList.handlers}
             disabled={reversalBlocked || !(session.hasLocalSelection || session.undoableAction)}
             >Undo</button
         >
@@ -303,7 +288,7 @@
     bind:open={displayOpen}
     bind:modalOpen={displayModalOpen}
 />
-{#if canPickUndoTarget && undoOpen}
+{#if undoList.shown}
     <UndoPopover
         {session}
         targets={undoTargets}
@@ -311,7 +296,7 @@
         id={undoId}
         anchor={undoButton}
         disabled={reversalBlocked}
-        onclose={() => (undoOpen = false)}
+        onclose={() => undoList.close()}
     />
 {/if}
 {#if listPlan && session.replayListShown}
