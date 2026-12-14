@@ -61,7 +61,7 @@ export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
         INSIDE
     ],
     [Color.Black]: [
-        metal('#1d2524', { specular: 0.85, shininess: 60, reflect: 0.38, mottle: 0.2 }),
+        metal('#4f565d', { specular: 0.85, shininess: 60, reflect: 0.38, mottle: 0.2 }),
         metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
         metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
         INSIDE
