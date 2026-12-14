@@ -22,7 +22,6 @@ export interface AttackerGroup {
     units: ProjectedUnit[]
 }
 
-/** Rule 11, step 3: an attack by road must be a feint, so `mayRide` is false once an attack is pressed. */
 export function attackerGroups(
     state: HydratedNapoleonsTriumphGameState,
     attack: VisibleAttack,
