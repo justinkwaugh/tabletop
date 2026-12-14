@@ -29,6 +29,7 @@ import {
     kabinetPositions,
     kabinetRequestCompanyIds,
     kabinetStations,
+    marketInPhase1839,
     nationalizationDecision,
     nextConversion,
     pendingHome,
@@ -93,6 +94,17 @@ export class Session1839 extends BaseSession {
             })
         )
     )
+    /** The market of the phase, the pars no company may start at any more drawn plain (§13.1). */
+    override get stockMarketChart() {
+        return marketInPhase1839(this.gameState)
+    }
+    /** The legend names only the pars still on the market. */
+    override readonly presentation: typeof Presentation1839 = $derived({
+        ...Presentation1839,
+        marketZones: Presentation1839.marketZones?.filter((zone) =>
+            this.stockMarketChart.spaces.some((space) => space.color === zone.color)
+        )
+    })
     /** A swap or a Kabinet-Rochussen move being chosen, its hexes picked on the map. */
     private readonly stationChange = new StagedSelection<StationChangeStages>(
         ['kind', 'stationId', 'locationId'],

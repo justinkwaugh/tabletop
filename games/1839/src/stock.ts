@@ -8,6 +8,7 @@ import {
     presidentCertificate,
     presidentOf,
     sharesStillToFloat,
+    StockMarketChart,
     startChoiceLocations,
     startChoiceOption,
     treasuryPoolId,
@@ -35,7 +36,8 @@ import {
     EndSpaceId1839,
     LocalParSpaceIds1839,
     MajorParSpaces1839,
-    Market1839
+    Market1839,
+    MarketZones1839
 } from './stockMarket.js'
 import { phaseAtLeast } from './trains.js'
 
@@ -152,6 +154,32 @@ export function majorParSpaceIds(state: { phaseId: string }): string[] {
     return MajorParSpaces1839.filter(({ until }) => !until || !phaseAtLeast(state, until)).map(
         ({ spaceId }) => spaceId
     )
+}
+
+/** The pars no company starts at in this phase or any later one (§13.1). */
+export function closedParSpaceIds1839(state: { phaseId: string }): string[] {
+    const majors = MajorParSpaces1839.map(({ spaceId }) => spaceId)
+    if (phaseAtLeast(state, 'purple')) return [...majors, ...LocalParSpaceIds1839]
+    const open = majorParSpaceIds(state)
+    return majors.filter((spaceId) => !open.includes(spaceId))
+}
+
+const PhaseMarkets = new Map<string, StockMarketChart>()
+
+/** The market as drawn in this phase: its closed pars plain spaces (§13.1). */
+export function marketInPhase1839(state: { phaseId: string }): StockMarketChart {
+    const closed = closedParSpaceIds1839(state)
+    if (!closed.length) return Market1839
+    const key = closed.join(' ')
+    const known = PhaseMarkets.get(key)
+    if (known) return known
+    const market = new StockMarketChart(
+        Market1839.spaces.map((space) =>
+            closed.includes(space.id) ? { ...space, color: MarketZones1839.plain } : space
+        )
+    )
+    PhaseMarkets.set(key, market)
+    return market
 }
 
 /** The pars a brown private's buyer may choose: all the brown privates' differ (§6). */

@@ -39,7 +39,12 @@ import {
     fabriekRevenue
 } from './operating.js'
 import { Redemption1839 } from './redemption.js'
-import { StockRules1839, shareSaleTerms1839 } from './stock.js'
+import {
+    StockRules1839,
+    closedParSpaceIds1839,
+    marketInPhase1839,
+    shareSaleTerms1839
+} from './stock.js'
 import { Market1839 } from './stockMarket.js'
 import { DiepenbrockTrain1839, PhaseIds1839, TrainDepot1839, type PhaseId1839 } from './trains.js'
 
@@ -764,5 +769,49 @@ describe('the phases (Table 4.1)', () => {
             const game = kit.table(count, 1)
             expect(finiteCashOwnedBy(game.state, player(game.player))).toBe(cash)
         }
+    })
+})
+
+describe('par prices closing with the phase (§13.1)', () => {
+    const colorsIn = (phaseId: PhaseId1839) =>
+        Object.fromEntries(
+            ['major:67', 'major:74', 'major:82', 'local:20', 'local:31', 'local:46'].map((id) => [
+                id,
+                marketInPhase1839({ phaseId }).space(id).color
+            ])
+        )
+
+    it('closes ƒ82 in blue, ƒ74 in light brown, and every par in purple', () => {
+        expect(closedParSpaceIds1839({ phaseId: 'dark-green' })).toEqual([])
+        expect(closedParSpaceIds1839({ phaseId: 'blue' })).toEqual(['major:82'])
+        expect(closedParSpaceIds1839({ phaseId: 'gray' })).toEqual(['major:74', 'major:82'])
+        expect(closedParSpaceIds1839({ phaseId: 'purple' })).toEqual([
+            'major:67',
+            'major:74',
+            'major:82',
+            'local:20',
+            'local:31',
+            'local:46'
+        ])
+    })
+
+    it('draws the market of the phase with its closed pars plain', () => {
+        expect(colorsIn('light-yellow')).toEqual({
+            'major:67': 'par-brown',
+            'major:74': 'par-blue',
+            'major:82': 'par-yellow',
+            'local:20': 'par-local',
+            'local:31': 'par-local',
+            'local:46': 'par-local'
+        })
+        expect(colorsIn('light-brown')).toMatchObject({
+            'major:67': 'par-brown',
+            'major:74': 'white',
+            'major:82': 'white',
+            'local:20': 'par-local'
+        })
+        expect(Object.values(colorsIn('purple'))).toEqual(Array(6).fill('white'))
+        expect(marketInPhase1839({ phaseId: 'light-yellow' })).toBe(Market1839)
+        expect(marketInPhase1839({ phaseId: 'purple' }).space('major:300').color).toBe('end')
     })
 })
