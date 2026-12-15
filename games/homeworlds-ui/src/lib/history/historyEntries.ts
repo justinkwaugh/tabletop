@@ -35,6 +35,7 @@ export type ActionDetail =
           stars: number[]
           ships: Ship[]
           emptied: boolean
+          removed: boolean
       }
     | { kind: 'endTurn'; passed: boolean; unused: number }
 
@@ -159,7 +160,8 @@ function detailOf(action: GameAction): [ActionDetail, boolean] | undefined {
                 color: action.color,
                 stars: destroyed.stars,
                 ships: destroyed.ships,
-                emptied: destroyed.systemRemoved && destroyed.stars.length === 0
+                emptied: destroyed.systemRemoved && destroyed.stars.length === 0,
+                removed: destroyed.systemRemoved
             },
             action.metadata.turnEnded === true
         ]
