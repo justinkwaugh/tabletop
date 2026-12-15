@@ -208,7 +208,9 @@ type Weathering = { tarnish: Noise; streaks: Streaks[] }
 function weatheringOf(seed: number): Weathering {
     const draw = (k: number) => random(seed, 300 + k)
     const streaks = [0, 1].map((k): Streaks => {
-        const z = draw(k * 4) * 2 - 1
+        // Running round the helm more than up it, as a glancing blow or a scrape along the
+        // ground would.
+        const z = (draw(k * 4) * 2 - 1) * 0.5
         const turn = draw(k * 4 + 1) * Math.PI * 2
         const r = Math.sqrt(1 - z * z)
         const along = { x: r * Math.cos(turn), y: r * Math.sin(turn), z }
@@ -252,6 +254,14 @@ export const WEAR = {
         scuffBy: 0.35,
         press: 0.00015
     },
+    medium: {
+        patch: [0.45, 0.74],
+        gather: [0.45, 0.66],
+        line: [0.64, 0.82],
+        patchBy: 0.48,
+        scuffBy: 0.58,
+        press: 0.00022
+    },
     strong: {
         patch: [0.4, 0.7],
         gather: [0.4, 0.62],
@@ -266,11 +276,22 @@ function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering, wear: W
     if (found.material !== PLATE || found.distance > 0.01) return found
     const patch = smoothstep(...wear.patch, tarnish(p.x * 6, p.y * 6, p.z * 6))
     let scuff = 0
+    // Roughly the way the helm's surface faces, out from the middle of its skull.
+    const facing = unit({ x: p.x, y: p.y, z: p.z - 0.33 })
     for (const { along, across, depth, grain, gather } of streaks) {
-        // Long along the stroke, fine across it, and gathered where the helm took the scrape.
-        const line = grain(dotted(p, along) * 6, dotted(p, across) * 150, dotted(p, depth) * 150)
+        // Long along the stroke and fine across it, and gathered where the helm took the scrape.
+        // Changing slowly through the plate's depth, so that a streak runs on where the surface
+        // curves through it rather than chopping into dashes, yet breaks up where the surface
+        // lies along it, rather than spreading into a broad smear.
+        const line = grain(dotted(p, along) * 4, dotted(p, across) * 220, dotted(p, depth) * 25)
         const where = smoothstep(...wear.gather, gather(p.x * 5, p.y * 5, p.z * 5))
-        scuff = Math.max(scuff, smoothstep(...wear.line, line) * where)
+        // Each streak is a thin slab across the stroke, cut by the surface. Where the surface faces
+        // across the stroke the slab lies along it, and the cut closes round into a ring; and
+        // where it faces along the stroke the streak runs the wrong way. They fade out in both.
+        const glancing =
+            (1 - smoothstep(0.4, 0.7, Math.abs(dotted(facing, across)))) *
+            (1 - smoothstep(0.5, 0.8, Math.abs(dotted(facing, along))))
+        scuff = Math.max(scuff, smoothstep(...wear.line, line) * where * glancing)
     }
     const by = Math.max(patch * wear.patchBy, scuff * wear.scuffBy)
     if (by < 0.005) return found
@@ -1783,7 +1804,7 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
     })
 }
 
-export function weatheredHelm(name: HelmName, seed: number, wear: Wear = WEAR.strong): PieceShape {
+export function weatheredHelm(name: HelmName, seed: number, wear: Wear = WEAR.medium): PieceShape {
     const weathering = weatheringOf(seed)
     return markedHelm(
         name,
