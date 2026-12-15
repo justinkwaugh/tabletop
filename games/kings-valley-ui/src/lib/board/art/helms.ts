@@ -1023,19 +1023,20 @@ function crownPlate(p: Vec, helm: CloseHelm, king: boolean): number {
 }
 const CROWN_PLATE = 0.008
 
-// Flutes running from the brow back over the crown, each a rod half sunk in the skin, set evenly
-// round the line from brow to nape, with the middle one standing tallest as a spine: over the top
-// alone, or `all` round and down the back to the neck, in place of the ribs.
 // Preview only: whether the king's flutes run on to the brow, parting round his flame.
 let partedTried = false
 let thinTried = false
-let browTaper = 1
-let hullTaper = 1
-export function tryParted(parted: boolean, thin: boolean, taper = 1, hull = 1) {
+// How long the flutes taper at the brow, and short of the king's flame, as multiples of the
+// knight's first taper; and how far inside the outline round his flame they end.
+let browTaper = 1.6
+let hullTaper = 1.8
+let hullGap = -0.024
+export function tryParted(parted: boolean, thin: boolean, taper = 1.6, hull = 1.8, gap = -0.024) {
     partedTried = parted
     thinTried = thin
     browTaper = taper
     hullTaper = hull
+    hullGap = gap
 }
 
 // How far back over a sleek skull from the brow a point lies, in the measure the king's flame is
@@ -1064,6 +1065,9 @@ function flameHull(p: Vec, helm: CloseHelm, scale: number): number {
     return hull * scale
 }
 
+// Flutes running from the brow back over the crown, each a rod half sunk in the skin, set evenly
+// round the line from brow to nape, with the middle one standing tallest as a spine: over the top
+// alone, or `all` round and down the back to the neck, in place of the ribs.
 function flutedCrown(p: Vec, helm: CloseHelm, king: boolean, all: boolean): number {
     const skin = sleekSkull(p, helm)
     if (skin > 0.03) return skin
@@ -1078,7 +1082,7 @@ function flutedCrown(p: Vec, helm: CloseHelm, king: boolean, all: boolean): numb
     const lengthwise =
         clamp(((start - bearing) * reach) / (taper * browTaper)) *
         clamp((p.z - low) / (height * 0.1)) *
-        (parted ? clamp((flameHull(p, helm, 1.15) - 0.004) / (taper * hullTaper)) : 1)
+        (parted ? clamp((flameHull(p, helm, 1.15) - hullGap) / (taper * hullTaper)) : 1)
     const turn = Math.atan2(p.x, p.z - height * 0.3)
     const round = Math.hypot(p.x, p.z - height * 0.3)
     const pitch = 0.2
