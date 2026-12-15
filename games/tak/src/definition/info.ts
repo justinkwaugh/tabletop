@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { GameVisibility, TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { TakConfigurator } from './config.js'
 import { TakPreferenceDefinition } from './preferences.js'
@@ -18,7 +18,8 @@ export const TakInfo: GameInfo = {
         version: GAME_VERSION,
         hasScores: false,
         beta: true,
-        visibility: GameVisibility.Alpha
+        visibility: GameVisibility.Alpha,
+        tags: [TitleTag.Abstract]
     },
     configurator: new TakConfigurator(),
     preferences: TakPreferenceDefinition
