@@ -435,17 +435,68 @@ function quiver(p: Vec): { case: number; outer: number; mouth: number; arrows: n
 // side for the string to catch.
 const PIN = { x: -0.06, z: 0.8 }
 const neckline = (x: number) => 0.63 + 0.21 * smoothstep(0.05, -0.045, x)
+
+// TEMP: the ways of draping her being tried, the one drawn chosen by `style` as she is drawn.
+// `armhole`: 0 none, 1 a small round one, 2 to 4 ever more of her right side bare. `gather`: how
+// bunched the cloth is round the pin. `looped`: the quiver's cords looped round the pin.
+type Style = { bust: boolean; armhole: number; gather: number; looped: boolean }
+const STYLES: Record<string, Style> = {
+    now: { bust: false, armhole: 0, gather: 0, looped: false },
+    bust: { bust: true, armhole: 0, gather: 0, looped: false },
+    pin: { bust: true, armhole: 1, gather: 0, looped: false },
+    mild: { bust: true, armhole: 2, gather: 0.004, looped: true },
+    medium: { bust: true, armhole: 3, gather: 0.0065, looped: true },
+    strong: { bust: true, armhole: 4, gather: 0.009, looped: true }
+}
+let style = STYLES.now
+
+// Where the cloth stops round her right arm, leaving her shoulder and her side under it bare, the
+// strap over the top of her shoulder.
+const ARMHOLE = { x: -0.104, y: 0.004, z: 0.718 }
+const ARMHOLES = [
+    { centre: { x: -0.115, y: 0.004, z: 0.71 }, radii: { x: 0.05, y: 0.062, z: 0.07 } },
+    { centre: { x: -0.12, y: 0, z: 0.7 }, radii: { x: 0.052, y: 0.078, z: 0.088 } },
+    { centre: { x: -0.125, y: -0.004, z: 0.69 }, radii: { x: 0.055, y: 0.095, z: 0.11 } }
+]
+// The gold pin fastening the strap.
+const BROOCH = { x: -0.056, y: 0.012, z: 0.792 }
+
+// How far into the cloth the armhole cuts, kept clear of the belt.
+function armholeCut(upper: Vec): number {
+    if (style.armhole === 1) return 0.048 - length(sub(upper, ARMHOLE))
+    const { centre, radii } = ARMHOLES[style.armhole - 2]
+    return Math.min(-ellipsoid(upper, centre, radii), standing(upper).z - BELT_Z - 0.03)
+}
+
 function drape(upper: Vec, body: number): number {
     const edge = neckline(upper.x)
     const slope = (neckline(upper.x + 0.002) - neckline(upper.x - 0.002)) / 0.004
-    const below = (upper.z - edge) / Math.sqrt(1 + slope * slope)
+    let below = (upper.z - edge) / Math.sqrt(1 + slope * slope)
+    if (style.armhole > 0) below = Math.max(below, armholeCut(upper))
     // Folds fanning down from the pin.
-    const fan = Math.atan2(upper.z - PIN.z, upper.x - PIN.x)
-    const folds =
-        0.0032 *
-        Math.cos(16 * fan) *
-        smoothstep(0.02, 0.08, Math.hypot(upper.x - PIN.x, upper.z - PIN.z))
-    const cloth = Math.max(body - 0.008 - folds, below)
+    const fastened = style.looped ? fasteningOf(style).pin : { x: PIN.x, y: 0, z: PIN.z }
+    const fan = Math.atan2(upper.z - fastened.z, upper.x - fastened.x)
+    const fromPin = Math.hypot(upper.x - fastened.x, upper.z - fastened.z)
+    let folds = 0.0032 * Math.cos(16 * fan) * smoothstep(0.02, 0.08, fromPin)
+    let squash = 1
+    if (style.gather > 0) {
+        // Bunched round the pin: puffed in a ring about it, creased in ridges running into it.
+        const { pin, normal } = fasteningOf(style)
+        const d = sub(upper, pin)
+        const r = length(d)
+        const v = cross(normal, { x: 1, y: 0, z: 0 })
+        const round = Math.atan2(dotv(d, v), d.x)
+        const ring = (r / 0.016) * Math.exp(1 - r / 0.016)
+        folds +=
+            style.gather * ring +
+            0.7 *
+                style.gather *
+                Math.cos(9 * round) *
+                smoothstep(0.006, 0.02, r) *
+                Math.exp(-r / 0.05)
+        squash = 0.55
+    }
+    const cloth = Math.max((body - 0.008 - folds) * squash, below)
     // Its hem rolled along the edge.
     const hem = Math.max(body - 0.012, Math.abs(below) - 0.005)
     return Math.min(cloth, hem)
@@ -669,11 +720,16 @@ function dressed(p: Vec): { q: Vec; t: Vec; dress: number } {
     dress = Math.min(dress, chitonFold(p))
     const { body: figured } = figure(t, 0.68)
     // A soft bust, so her front reads from her back.
-    const bust = Math.min(
-        sphere(t, { x: 0.037, y: 0.033, z: 0.7 }, 0.043),
-        sphere(t, { x: -0.037, y: 0.033, z: 0.7 }, 0.043)
-    )
-    const upper = smin(figured, bust, 0.03)
+    const bust = style.bust
+        ? Math.min(
+              sphere(t, { x: 0.047, y: 0.05, z: 0.695 }, 0.034),
+              sphere(t, { x: -0.047, y: 0.05, z: 0.695 }, 0.034)
+          )
+        : Math.min(
+              sphere(t, { x: 0.037, y: 0.033, z: 0.7 }, 0.043),
+              sphere(t, { x: -0.037, y: 0.033, z: 0.7 }, 0.043)
+          )
+    const upper = smin(figured, bust, style.bust ? 0.02 : 0.03)
     // Her waist, narrowing from the hips to the ribs, so the dress meets her without a ledge.
     const waist = ellipsoid(t, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
     const torso = smin(upper, waist, 0.04)
@@ -769,48 +825,110 @@ const LOOP_CORD = 0.0026
 const LOOP_ON_QUIVER = add(QUIVER.low, QUIVER_AXIS, QUIVER_LENGTH - 0.035)
 const LOOP_ROUND = normalize(cross(QUIVER_AXIS, { x: 1, y: 0, z: 0 }))
 const LOOP_SHOULDER = { x: -0.07, y: 0, z: 0.75 }
-const LOOP_STRANDS = [-1, 1].map((side) => {
-    const x = LOOP_SHOULDER.x + side * 0.0045
-    const centre = { ...LOOP_SHOULDER, x }
-    const clothAt = (p: Vec) => dressed(standing(p)).dress
-    // On the cloth over her shoulder, `degrees` round from her front towards her back.
-    const onCloth = (degrees: number, lift: number) => {
-        const angle = (degrees * Math.PI) / 180
-        const out = { x: 0, y: Math.cos(angle), z: Math.sin(angle) }
-        let inside = 0
-        let outside = 0.1
-        for (let k = 0; k < 30; k++) {
-            const middle = (inside + outside) / 2
-            if (clothAt(add(centre, out, middle)) < 0) inside = middle
-            else outside = middle
+const clothAt = (p: Vec) => dressed(standing(p)).dress
+// On the cloth over her shoulder, `degrees` round from her front towards her back, about a line
+// across her through `centre`.
+function onShoulder(centre: Vec, degrees: number, lift: number): Vec {
+    const angle = (degrees * Math.PI) / 180
+    const out = { x: 0, y: Math.cos(angle), z: Math.sin(angle) }
+    let inside = 0
+    let outside = 0.1
+    for (let k = 0; k < 30; k++) {
+        const middle = (inside + outside) / 2
+        if (clothAt(add(centre, out, middle)) < 0) inside = middle
+        else outside = middle
+    }
+    return add(centre, out, inside + lift)
+}
+
+// TEMP: where the pin sits on her front below her shoulder, for draping that loops the cords round
+// it: found on the cloth before it is bunched round the pin, which needs it.
+const PIN_DEGREES = 72
+const PIN_RING = 0.011
+const fastenings = new Map<Style, { pin: Vec; normal: Vec }>()
+function fasteningOf(s: Style): { pin: Vec; normal: Vec } {
+    const known = fastenings.get(s)
+    if (known !== undefined) return known
+    const was = style
+    style = { ...s, gather: 0, looped: false }
+    const pin = onShoulder(LOOP_SHOULDER, PIN_DEGREES, 0)
+    style = was
+    const angle = (PIN_DEGREES * Math.PI) / 180
+    const found = { pin, normal: { x: 0, y: Math.cos(angle), z: Math.sin(angle) } }
+    fastenings.set(s, found)
+    return found
+}
+// The cord's loop round the pin, lying on the cloth bunched about it.
+function pinLoop(s: Style): Vec[] {
+    const { pin, normal } = fasteningOf(s)
+    const v = cross(normal, { x: 1, y: 0, z: 0 })
+    const ring = Array.from({ length: 16 }, (_, k) => {
+        const a = (k * 2 * Math.PI) / 16
+        const at = add(
+            add(pin, { x: 1, y: 0, z: 0 }, PIN_RING * Math.cos(a)),
+            v,
+            PIN_RING * Math.sin(a)
+        )
+        const centre = { ...LOOP_SHOULDER, x: at.x }
+        const degrees = (Math.atan2(at.z - centre.z, at.y - centre.y) * 180) / Math.PI
+        return onShoulder(centre, degrees, LOOP_CORD * 0.8)
+    })
+    return [...ring, ring[0]]
+}
+
+function strandsOver(looped: boolean): Vec[][] {
+    const ring = looped ? pinLoop(style) : []
+    return [-1, 1].map((side) => {
+        const x = LOOP_SHOULDER.x + side * 0.0045
+        const centre = { ...LOOP_SHOULDER, x }
+        const onCloth = (degrees: number, lift: number) => onShoulder(centre, degrees, lift)
+        const leavingFor = (toward: Vec) => {
+            const along = sub(toward, LOOP_ON_QUIVER)
+            const round = normalize(add(along, QUIVER_AXIS, -dotv(along, QUIVER_AXIS)))
+            return add(
+                add(LOOP_ON_QUIVER, round, QUIVER_RADIUS + LOOP_CORD),
+                { x: 1, y: 0, z: 0 },
+                side * 0.0045
+            )
         }
-        return add(centre, out, inside + lift)
-    }
-    const leavingFor = (toward: Vec) => {
-        const along = sub(toward, LOOP_ON_QUIVER)
-        const round = normalize(add(along, QUIVER_AXIS, -dotv(along, QUIVER_AXIS)))
-        return add(
-            add(LOOP_ON_QUIVER, round, QUIVER_RADIUS + LOOP_CORD),
-            { x: 1, y: 0, z: 0 },
-            side * 0.0045
+        const clear = (a: Vec, b: Vec) =>
+            Array.from({ length: 24 }, (_, i) => add(a, sub(b, a), (i + 1) / 25)).every(
+                (p) => clothAt(p) > LOOP_CORD * 0.5
+            )
+        // Drawn taut, it runs straight from the quiver to where it first meets her shoulder, then
+        // lies on the cloth over it.
+        const last = looped ? PIN_DEGREES + 24 : 40
+        let touches = 150
+        for (let degrees = 150; degrees >= Math.max(50, last); degrees -= 2) {
+            const at = onCloth(degrees, LOOP_CORD * 0.8)
+            if (clear(leavingFor(at), at)) touches = degrees
+        }
+        const over = [touches]
+        for (let degrees = touches - 18; degrees > last; degrees -= 18) over.push(degrees)
+        if (touches > last) over.push(last)
+        const resting = over.map((degrees) => onCloth(degrees, LOOP_CORD * 0.8))
+        if (!looped) return [leavingFor(resting[0]), ...resting, onCloth(28, -0.002)]
+        // Down to the loop round the pin, meeting it on her side of it.
+        const meet = ring.reduce((best, at) =>
+            length(sub(at, resting[resting.length - 1])) <
+            length(sub(best, resting[resting.length - 1]))
+                ? at
+                : best
         )
-    }
-    const clear = (a: Vec, b: Vec) =>
-        Array.from({ length: 24 }, (_, i) => add(a, sub(b, a), (i + 1) / 25)).every(
-            (p) => clothAt(p) > LOOP_CORD * 0.5
-        )
-    // Drawn taut, it runs straight from the quiver to where it first meets her shoulder, then
-    // lies on the cloth over it.
-    let touches = 150
-    for (let degrees = 150; degrees >= 50; degrees -= 2) {
-        const at = onCloth(degrees, LOOP_CORD * 0.8)
-        if (clear(leavingFor(at), at)) touches = degrees
-    }
-    const over = [touches]
-    for (let degrees = touches - 18; degrees > 40; degrees -= 18) over.push(degrees)
-    const resting = [...over, 40].map((degrees) => onCloth(degrees, LOOP_CORD * 0.8))
-    return [leavingFor(resting[0]), ...resting, onCloth(28, -0.002)]
-})
+        return [leavingFor(resting[0]), ...resting, add(meet, { x: 1, y: 0, z: 0 }, side * 0.003)]
+    })
+}
+const LOOP_STRANDS = strandsOver(false)
+// TEMP: the strands and the loop round the pin for each draping tried.
+const loopsOf = new Map<Style, Vec[][]>()
+function loopStrands(): Vec[][] {
+    if (!style.looped) return LOOP_STRANDS
+    const known = loopsOf.get(style)
+    if (known !== undefined) return known
+    const strands = [...strandsOver(true), pinLoop(style)]
+    loopsOf.set(style, strands)
+    return strands
+}
 function quiverLoop(t: Vec): number {
     const d = sub(t, LOOP_ON_QUIVER)
     const axial = dotv(d, QUIVER_AXIS)
@@ -824,10 +942,21 @@ function quiverLoop(t: Vec): number {
         const off = Math.hypot(radial - QUIVER_RADIUS - LOOP_CORD * 0.7, axial - turn * 0.0027)
         cord = Math.min(cord, off - woven(LOOP_CORD, round, turn * 1.5))
     }
-    for (const [i, strand] of LOOP_STRANDS.entries()) {
+    for (const [i, strand] of loopStrands().entries()) {
         cord = Math.min(cord, cordThrough(t, strand, LOOP_CORD, i * Math.PI))
     }
     return cord
+}
+
+// TEMP: the pin, a gold disc domed a little, standing on the cloth bunched round it.
+function brooch(t: Vec): number {
+    if (!style.looped) return ellipsoid(t, BROOCH, { x: 0.011, y: 0.011, z: 0.006 })
+    const { pin, normal } = fasteningOf(style)
+    const d = sub(t, add(pin, normal, 0.002 + 0.8 * style.gather))
+    const a = dotv(d, normal)
+    const radial = length(add(d, normal, -a))
+    const disc = Math.hypot(Math.max(radial - 0.007, 0), Math.max(Math.abs(a) - 0.001, 0)) - 0.0025
+    return Math.min(disc, sphere(d, add({ x: 0, y: 0, z: 0 }, normal, 0.001), 0.0045))
 }
 
 // The archer standing with her hem at FOOT_TOP.
@@ -845,6 +974,7 @@ function archer(p: Vec): { body: number; trim: number; stone: number } {
     body = Math.min(body, quiverCase)
     let trim = belt(p, girthOf(dress, outer))
     trim = Math.min(trim, stephane(q), bow, mouth, quiverLoop(t))
+    if (style.armhole > 0) trim = Math.min(trim, brooch(t))
     return { body, trim, stone: Math.min(arrows, arrow) }
 }
 
@@ -854,6 +984,16 @@ const matteiArcher: Field = (p) => {
     if (reach > 0.05) return { distance: reach, material: BODY }
     const { body, trim, stone } = archer({ x: p.x, y: p.y, z: p.z + FOOT_TOP })
     return pickOf(body, trim, stone)
+}
+
+// TEMP: the archer draped in one of STYLES.
+function styled(key: string): Field {
+    return (p) => {
+        style = STYLES[key]
+        const hit = matteiArcher(p)
+        style = STYLES.now
+        return hit
+    }
 }
 
 // How much bigger than a Staunton queen an archer stands, so she fills more of her square.
@@ -1058,6 +1198,31 @@ export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     B: grown({
         label: 'B · Mattei amazon drawing her bow, in a stephane',
         field: matteiArcher,
+        radius: 0.35,
+        top: 1.04
+    }),
+    B1: grown({ label: 'B1 · bust set apart', field: styled('bust'), radius: 0.35, top: 1.04 }),
+    B6: grown({
+        label: 'B6 · B1, right shoulder bare and pinned',
+        field: styled('pin'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B10: grown({
+        label: 'B10 · mild: more of her right side bare, cloth bunched at the pin, cords looped round it',
+        field: styled('mild'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B11: grown({
+        label: 'B11 · medium: B10, stronger',
+        field: styled('medium'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B12: grown({
+        label: 'B12 · strong: B10, strongest',
+        field: styled('strong'),
         radius: 0.35,
         top: 1.04
     }),

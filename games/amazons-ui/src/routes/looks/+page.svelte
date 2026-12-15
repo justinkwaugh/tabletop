@@ -401,7 +401,8 @@
 
     // One amazon facing each of the eight ways she can move or shoot, from +x round towards the
     // viewer, white and black: `?headings=B`, or several side by side with `?headings=B,B2`, and
-    // only one colour with `&color=white`, only some headings with `&turns=1,2`.
+    // only one colour with `&color=white`, only some headings with `&turns=1,2`, and
+    // from straight above with `&flat`.
     async function drawHeadings(keys: string): Promise<void> {
         const size = Number(params.get('close') ?? 240)
         const turns =
@@ -414,7 +415,13 @@
             if (design === undefined) continue
             for (const color of colors) {
                 const rasters = turns.map((k) =>
-                    designRaster(facing(design, (k * Math.PI) / 4), color, false, size, 2)
+                    designRaster(
+                        facing(design, (k * Math.PI) / 4),
+                        color,
+                        params.has('flat'),
+                        size,
+                        2
+                    )
                 )
                 const canvas = document.createElement('canvas')
                 canvas.width = rasters.reduce((sum, raster) => sum + raster.width + 8, 0)
