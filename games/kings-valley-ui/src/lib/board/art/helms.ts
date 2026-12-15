@@ -57,6 +57,13 @@ function weathered(d: number, p: Vec, amount = 0.002): number {
     return d + (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount
 }
 
+// A helm's plate roughened by wear, `amount` deep: in relief only, so that it shades the plate
+// without fraying the soft edges of the shadows across it.
+function rough(found: Hit, p: Vec, amount: number): Hit {
+    if (found.distance > 0.01) return found
+    return { ...found, relief: (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount }
+}
+
 // A cylinder standing on the board, `radius` round and `height` tall, its edges rounded by
 // `round`.
 function drum(p: Vec, radius: number, bottom: number, height: number, round: number): number {
@@ -337,6 +344,9 @@ type FacePlate = {
 // behind it; whether a point lies in that hollow; the edges a trim is laid along, all round its
 // outline; the sight cut on into the skull at the sides, where the plate lies close; and the
 // hinges' bosses.
+// How far the trim stands proud of the sight's floor where the two meet.
+const TRIM_PROUD = 0.0015
+
 function hingedPlate(
     p: Vec,
     helm: CloseHelm,
@@ -356,8 +366,11 @@ function hingedPlate(
     const envelope = Math.max(body, back, bottom, p.z - top)
     const plate = Math.max(envelope, -body - 0.009)
     const edges = Math.max(plate - 0.003, Math.min(top - p.z, -back, -bottom) - face.piping)
+    // The sight's floor lies a hair below the trim's top, so that the two never share a plane and
+    // the trim's top edge stays clean against the dark.
+    const floor = top + 0.003 - TRIM_PROUD
     const sight = Math.max(
-        Math.abs(p.z - top - 0.003 - face.opening / 2) - face.opening / 2,
+        Math.abs(p.z - floor - face.opening / 2) - face.opening / 2,
         half * 0.2 - p.y,
         Math.abs(p.x) - half * 0.85
     )
@@ -382,6 +395,14 @@ function hingedPlate(
         sight,
         hinges
     }
+}
+
+// Whether a helm's surface is the inside of an opening cut into it: where the cut, not the plate's
+// own skin, makes the surface, or within the pit behind the plate. Judged by which of the two makes
+// the surface rather than by how near the cut is, so that the dark ends exactly at the opening's
+// lip, wherever the ray is stopped short of it.
+function opened(skin: number, cut: number, hollow: boolean): boolean {
+    return hollow || -cut >= skin
 }
 
 const STAG_FACE: FacePlate = {
@@ -417,12 +438,14 @@ function stagHelm(p: Vec, helm: CloseHelm): Hit[] {
     )
     let shell = Math.min(bare, plate)
     shell = smin(shell, comb, 0.01)
-    const dark = sight < 0.001 || hollow
-    shell = Math.max(shell, -sight)
     const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, bare - 0.014)
     return [
-        hit(weathered(shell, p, 0.0008), dark ? SHADOW : PLATE),
-        hit(Math.max(Math.min(rim, edges, hinges), -sight), TRIM)
+        rough(
+            hit(Math.max(shell, -sight), opened(shell, sight, hollow) ? SHADOW : PLATE),
+            p,
+            0.0008
+        ),
+        hit(Math.max(Math.min(rim, edges, hinges), -sight - TRIM_PROUD), TRIM)
     ]
 }
 
@@ -454,12 +477,14 @@ function dragonHelm(p: Vec, helm: CloseHelm): Hit[] {
             Math.max(Math.abs(p.z - bottom - 0.005) - 0.005, lame - 0.003, behind)
         )
     }
-    const dark = sight < 0.001 || hollow
-    shell = Math.max(shell, -sight)
     const rim = Math.max(Math.abs(p.z - 0.014) - 0.008, closeShell(p, helm) - 0.006)
     return [
-        hit(weathered(shell, p, 0.0008), dark ? SHADOW : PLATE),
-        hit(Math.max(Math.min(rim, lameEdges, edges, hinges), -sight), TRIM)
+        rough(
+            hit(Math.max(shell, -sight), opened(shell, sight, hollow) ? SHADOW : PLATE),
+            p,
+            0.0008
+        ),
+        hit(Math.max(Math.min(rim, lameEdges, edges, hinges), -sight - TRIM_PROUD), TRIM)
     ]
 }
 
@@ -798,14 +823,12 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         p.z - height * SLEEK_FACE.slit + 0.03,
         -skullOf(p, helm, 0.006)
     )
-    shell = Math.max(shell, -holes)
-    const dark = sight < 0.001 || hollow || holes < 0.001
-    shell = Math.max(shell, -sight)
+    const cut = Math.min(sight, holes)
     const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, foot - 0.014)
     const hits = [
-        hit(weathered(shell, p, 0.0006), dark ? SHADOW : PLATE),
+        rough(hit(Math.max(shell, -cut), opened(shell, cut, hollow) ? SHADOW : PLATE), p, 0.0006),
         // The hinge's boss in the trim, as the stag's is.
-        hit(Math.max(Math.min(rim, edges, hub), -sight, -holes), TRIM)
+        hit(Math.max(Math.min(rim, edges, hub), -sight - TRIM_PROUD, -holes), TRIM)
     ]
     if (king) {
         hits.push(hit(Math.max(flameCrest(p, helm, 1.15, SINUOUS), -sight), CREST))
@@ -1311,7 +1334,11 @@ export type PieceShape = { field: Field; radius: number; top: number }
 function grown(field: Field, by: number): Field {
     return (p) => {
         const hit = field({ x: p.x / by, y: p.y / by, z: p.z / by })
-        return { ...hit, distance: hit.distance * by }
+        return {
+            ...hit,
+            distance: hit.distance * by,
+            relief: hit.relief === undefined ? undefined : hit.relief * by
+        }
     }
 }
 

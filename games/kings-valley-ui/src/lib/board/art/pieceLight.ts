@@ -38,8 +38,15 @@ export type Material = {
 }
 
 // What a field finds nearest at a point, and of what material; `blend`, where the surface shades
-// from that material into another, `by` of the way there.
-export type Hit = { distance: number; material: number; blend?: { material: number; by: number } }
+// from that material into another, `by` of the way there; and `relief`, a fine roughness standing
+// that far off the surface, which shades it as though it were so shaped but casts no shadow and
+// leaves its outline smooth, so that a shadow's soft edge does not fray over it.
+export type Hit = {
+    distance: number
+    material: number
+    blend?: { material: number; by: number }
+    relief?: number
+}
 export type Field = (p: Vec) => Hit
 
 const SKY: Rgb = linear('#c9d8e6')
@@ -120,7 +127,10 @@ function rayOf(camera: Camera, sx: number, sy: number, high: number) {
 
 function normalAt(field: Field, p: Vec): Vec {
     const e = 0.0015
-    const d = (x: number, y: number, z: number) => field({ x, y, z }).distance
+    const d = (x: number, y: number, z: number) => {
+        const hit = field({ x, y, z })
+        return hit.distance + (hit.relief ?? 0)
+    }
     return normalize({
         x: d(p.x + e, p.y, p.z) - d(p.x - e, p.y, p.z),
         y: d(p.x, p.y + e, p.z) - d(p.x, p.y - e, p.z),
@@ -128,16 +138,61 @@ function normalAt(field: Field, p: Vec): Vec {
     })
 }
 
-function softShadow(field: Field, p: Vec, light: Vec): number {
+// A piece's reach round its base centre and its height: nothing of it lies beyond.
+type Bounds = { radius: number; top: number }
+
+// How lit a point is, softened by how near the ray towards the sun passes to the piece: a pass `h`
+// wide at `t` along lets through `14 h / t` of the light. The ray strides on by the room the field
+// gives it, and every dip in that measure along the way is then narrowed down between the strides
+// either side of it: judged at the strides alone, a pass by a thin, far edge such as a wing's
+// falls now near a stride and now between two, and its shadow comes out speckled or striped.
+//
+// The ray is followed only while it may yet meet the piece: once it has risen over it, or passed
+// out beyond its reach going away. Further out a field gives only the distance to a bound drawn
+// round its piece, which the ray would take for a near miss and darken by; just beyond the reach,
+// where the field is still true, it is followed a little further, so that a pass by a tip at the
+// very edge still tells.
+function softShadow(field: Field, p: Vec, light: Vec, bounds: Bounds): number {
+    const at = (t: number): Vec => ({
+        x: p.x + light.x * t,
+        y: p.y + light.y * t,
+        z: p.z + light.z * t
+    })
+    const passing = (t: number) => (14 * field(at(t)).distance) / t
     let shade = 1
     let t = 0.01
+    const strides: number[] = []
+    const passes: number[] = []
     for (let i = 0; i < 28 && t < 1.6; i++) {
-        const q = { x: p.x + light.x * t, y: p.y + light.y * t, z: p.z + light.z * t }
-        if (q.z < -0.001) break
+        const q = at(t)
+        if (q.z < -0.001 || q.z > bounds.top) break
+        const outside = Math.hypot(q.x, q.y) > bounds.radius + 0.05
+        if (outside && q.x * light.x + q.y * light.y > 0) break
         const h = field(q).distance
         if (h < 0.0005) return 0
+        strides.push(t)
+        passes.push((14 * h) / t)
         shade = Math.min(shade, (14 * h) / t)
         t += clamp(h, 0.008, 0.1)
+    }
+    strides.push(t)
+    for (let i = 0; i < passes.length; i++) {
+        const dip =
+            passes[i] < 3 &&
+            (i === 0 || passes[i] <= passes[i - 1]) &&
+            (i === passes.length - 1 || passes[i] <= passes[i + 1])
+        if (!dip) continue
+        let from = strides[Math.max(i - 1, 0)]
+        let to = strides[i + 1]
+        for (let k = 0; k < 8; k++) {
+            const near = from + (to - from) / 3
+            const far = to - (to - from) / 3
+            const nearPass = passing(near)
+            const farPass = passing(far)
+            if (nearPass < farPass) to = far
+            else from = near
+            shade = Math.min(shade, nearPass, farPass)
+        }
     }
     return clamp(shade)
 }
@@ -166,13 +221,21 @@ function surroundings(direction: Vec): Rgb {
 
 const mottleNoise = fractal3(noise3(29), 4)
 
-function shade(field: Field, material: Material, p: Vec, view: Vec, seed: number): Rgb {
+function shade(
+    field: Field,
+    material: Material,
+    p: Vec,
+    view: Vec,
+    seed: number,
+    bounds: Bounds
+): Rgb {
     const n = normalAt(field, p)
     const light = SUN
     const lit = softShadow(
         field,
         { x: p.x + n.x * 0.003, y: p.y + n.y * 0.003, z: p.z + n.z * 0.003 },
-        light
+        light,
+        bounds
     )
     const ao = occlusion(field, p, n)
     const facing = dot(n, light)
@@ -255,6 +318,12 @@ export function renderPiece(render: PieceRender): Raster {
     const march = (sx: number, sy: number): [Rgb, number] => {
         const { origin, direction } = rayOf(camera, sx, sy, high)
         let t = 0
+        const shaded = (p: Vec, hit: Hit): [Rgb, number] => {
+            const material = hit.blend
+                ? mixed(materials[hit.material], materials[hit.blend.material], hit.blend.by)
+                : materials[hit.material]
+            return [shade(field, material, p, view, seed, { radius, top }), 1]
+        }
         for (let step = 0; step < 160; step++) {
             const p = {
                 x: origin.x + direction.x * t,
@@ -263,12 +332,10 @@ export function renderPiece(render: PieceRender): Raster {
             }
             if (p.z < 0) break
             const hit = field(p)
-            if (hit.distance < 0.0007) {
-                const material = hit.blend
-                    ? mixed(materials[hit.material], materials[hit.blend.material], hit.blend.by)
-                    : materials[hit.material]
-                return [shade(field, material, p, view, seed), 1]
-            }
+            // A ray that runs out of steps creeping along a surface it grazes, down a narrow slot,
+            // has all but met it: it is drawn there rather than left a hole.
+            if (hit.distance < 0.0007 || (step === 159 && hit.distance < 0.004))
+                return shaded(p, hit)
             t += hit.distance * 0.8
             if (t > 6) break
         }
@@ -280,7 +347,7 @@ export function renderPiece(render: PieceRender): Raster {
             y: origin.y + direction.y * toGround,
             z: 0
         }
-        const lit = () => softShadow(field, { x: g.x, y: g.y, z: 0.001 }, SUN)
+        const lit = () => softShadow(field, { x: g.x, y: g.y, z: 0.001 }, SUN, { radius, top })
         return render.ground(g.x, g.y, lit) ?? [[0, 0, 0], 0]
     }
     return rasterOf(width, height, anchorX, anchorY, (i, j) => {
