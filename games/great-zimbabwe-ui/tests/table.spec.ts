@@ -120,7 +120,9 @@ test('a gift goes along the queue of plaques, and a passer moves to their place'
     await page.getByRole('button', { name: 'Pass', exact: true }).click()
     await settle(page)
     expect(await page.evaluate(() => window.gzSession.gameState.generosity?.passed.length)).toBe(1)
-    await expect(page.getByText('plays fourth')).toBeVisible()
+    await expect(page.getByText('plays fourth', { exact: true })).toBeVisible()
+    // The next bidder sees the pass as the news above their controls.
+    await expect(page.locator('.generosity .last')).toContainText('passed · plays fourth')
     await expect(page.locator('[data-testid^="gz-player-"]').last()).toHaveAttribute(
         'data-testid',
         `gz-player-${passer}`

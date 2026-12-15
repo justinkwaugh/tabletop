@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GodId } from '@tabletop/great-zimbabwe'
+    import { GodId, isBid, isPassBid } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { godArt, plaqueArt, shadipinyiPlaqueArt } from '$lib/utils/art.js'
     import { ordinal } from '$lib/utils/describe.js'
@@ -36,6 +36,12 @@
             }
         })
     )
+
+    // On your own turn only a bid or pass of these gifts is news; an older deed is not.
+    const lastBid = $derived.by(() => {
+        const action = session.latestStoriedAction
+        return isBid(action) || isPassBid(action) ? action : undefined
+    })
 
     const minimum = $derived(session.minimumGift ?? 1)
     const largest = $derived(session.largestGift)
@@ -78,6 +84,9 @@
     </ol>
 
     {#if session.giving}
+        {#if lastBid}
+            <p class="last"><ActionLine action={lastBid} /></p>
+        {/if}
         <div class="controls">
             <span class="stepper" role="group" aria-label="How much to bid">
                 <button
@@ -372,7 +381,8 @@
         object-fit: cover;
         object-position: 50% 40%;
     }
-    /* The latest bid or pass is the news while waiting, so it leads, above the hint. */
+    /* The latest bid or pass is the news, so it leads: above the controls on your turn, above the
+       hint while waiting. */
     .last {
         margin: 0;
         font-size: 16px;
