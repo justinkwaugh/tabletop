@@ -18,7 +18,7 @@ export const TakInfo: GameInfo = {
         version: GAME_VERSION,
         hasScores: false,
         beta: true,
-        visibility: GameVisibility.Alpha,
+        visibility: GameVisibility.Beta,
         tags: [TitleTag.Abstract]
     },
     configurator: new TakConfigurator(),
