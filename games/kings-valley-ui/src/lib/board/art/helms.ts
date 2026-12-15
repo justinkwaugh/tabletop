@@ -1538,14 +1538,6 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
     })
 }
 
-// Every piece of a kind wears the same weathering.
-export const HELMS = {
-    stagKing: weatheredHelm('stagKing', 1),
-    stagSoldier: weatheredHelm('stagSoldier', 2),
-    sleekKing: weatheredHelm('sleekKing', 1),
-    sleekSoldier: weatheredHelm('sleekSoldier', 2)
-} satisfies Record<HelmName, PieceShape>
-
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
 // The thicket is grown to fill its square, its melted foot reaching nearly to the square's edges,

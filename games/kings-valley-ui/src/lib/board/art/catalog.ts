@@ -2,6 +2,7 @@
 import { Color } from '@tabletop/common'
 import {
     BOARD_STYLES,
+    CellShape,
     geometryOf,
     type BoardStyle,
     type Geometry,
@@ -9,7 +10,7 @@ import {
 } from '@tabletop/kings-valley'
 import { linear, type Raster } from './noise.js'
 import { renderPiece, type Material } from './pieceLight.js'
-import { COLUMN, HELMS, THICKET, TOWER, type PieceShape } from './helms.js'
+import { COLUMN, THICKET, TOWER, weatheredHelm, type HelmName, type PieceShape } from './helms.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { drawBoardShadow, drawBoardTop } from './boardLight.js'
 import { drawTridentTop } from './tridentLight.js'
@@ -21,7 +22,8 @@ import {
     BOARD_KINDS,
     ONE_WAY_STYLES,
     FACING_VIEWER,
-    HEADINGS,
+    headingsOf,
+    lookSheetOf,
     pieceLook,
     pillarLook,
     type PillarKind,
@@ -123,20 +125,23 @@ function shaped(
     })
 }
 
-const SHAPES: Record<Side, Record<PieceKind, PieceShape>> = {
-    [Color.White]: { king: HELMS.stagKing, soldier: HELMS.stagSoldier },
-    [Color.Black]: { king: HELMS.sleekKing, soldier: HELMS.sleekSoldier }
+const HELM_NAMES: Record<Side, Record<PieceKind, HelmName>> = {
+    [Color.White]: { king: 'stagKing', soldier: 'stagSoldier' },
+    [Color.Black]: { king: 'sleekKing', soldier: 'sleekSoldier' }
 }
 
+// A piece by its place in its side's line-up, the king first, weathered as its place lays it so
+// that no two pieces of a side wear it alike.
 export function pieceRaster(
-    kind: PieceKind,
     side: Side,
+    place: number,
     flat: boolean,
     heading = FACING_VIEWER,
     pixels = pieceScale,
     supersample = 3
 ): Raster {
-    return shaped(SHAPES[side][kind], SIDE_MATERIALS[side], flat, pixels, supersample, heading)
+    const shape = weatheredHelm(HELM_NAMES[side][place === 0 ? 'king' : 'soldier'], place + 1)
+    return shaped(shape, SIDE_MATERIALS[side], flat, pixels, supersample, heading)
 }
 
 export function pillarRaster(
@@ -155,21 +160,59 @@ export function pillarRaster(
     }
 }
 
-export function* pieceLooks(): Generator<Look> {
-    for (const flat of [false, true]) {
-        for (const side of [Color.White, Color.Black] as const) {
-            for (const kind of ['king', 'soldier'] as const) {
-                for (const heading of HEADINGS) {
-                    yield {
-                        name: pieceLook(kind, side, flat, heading),
-                        draw: () => pieceRaster(kind, side, flat, heading)
-                    }
+// The most soldiers a side fields on any board of a shape.
+function soldiersOn(shape: CellShape): number {
+    return Math.max(
+        ...BOARD_KINDS.filter((kind) => kind.shape === shape).map(
+            ({ layout }) => geometryOf(layout).size - 1
+        )
+    )
+}
+
+function* sheetLooks(shape: CellShape, flat: boolean): Generator<Look> {
+    for (const side of [Color.White, Color.Black] as const) {
+        for (let place = 0; place <= soldiersOn(shape); place++) {
+            for (const heading of headingsOf(shape)) {
+                yield {
+                    name: pieceLook(side, place, flat, heading),
+                    draw: () => pieceRaster(side, place, flat, heading)
                 }
             }
         }
+        if (flat) {
+            yield {
+                name: pieceLook(side, 0, false, FACING_VIEWER),
+                draw: () => pieceRaster(side, 0, false)
+            }
+        }
+    }
+    // The Labyrinths, the only boards with pillars, are square.
+    if (shape === CellShape.Square) {
         for (const kind of ['pillar', 'column', 'thicket'] as const) {
             yield { name: pillarLook(flat, kind), draw: () => pillarRaster(flat, kind) }
         }
+    }
+}
+
+// Each sheet's looks: every piece on boards of its shape at each way it can face there, standing
+// or lying flat; the Labyrinths' pillars on the square boards'; and on every sheet each king
+// standing facing out, for the players' banners.
+export function lookSheets(): { name: string; looks: Look[] }[] {
+    return [CellShape.Square, CellShape.Hex].flatMap((shape) =>
+        [false, true].map((flat) => ({
+            name: lookSheetOf(shape, flat),
+            looks: [...sheetLooks(shape, flat)]
+        }))
+    )
+}
+
+// Every look on any sheet, each once.
+export function* pieceLooks(): Generator<Look> {
+    const named = new Set<string>()
+    for (const look of lookSheets().flatMap((sheet) => sheet.looks)) {
+        if (named.has(look.name)) continue
+        named.add(look.name)
+        yield look
     }
 }
 

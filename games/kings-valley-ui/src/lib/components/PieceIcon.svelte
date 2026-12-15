@@ -1,12 +1,16 @@
 <script lang="ts">
     import type { Side } from '@tabletop/kings-valley'
-    import { LOOK_SHEET, PIECE_LOOKS } from '$lib/board/pieceLooks.js'
-    import { FACING_VIEWER, pieceLook, type PieceKind } from '$lib/board/looks.js'
+    import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
+    import { FACING_VIEWER, lookSheetOf, pieceLook } from '$lib/board/looks.js'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // A piece as the tilted board shows it, facing out, from the looks' sheet, filling its box.
-    let { side, kind = 'king' }: { side: Side; kind?: PieceKind } = $props()
+    // A side's king as the tilted board shows it, facing out, filling its box: from the sheet of
+    // the board on show, which holds it for this even where the board lies flat.
+    let { side }: { side: Side } = $props()
 
-    const part = $derived(PIECE_LOOKS[pieceLook(kind, side, false, FACING_VIEWER)])
+    const session = getGameSession()
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(session.view.shape, session.view.flat)])
+    const part = $derived(sheet.looks[pieceLook(side, 0, false, FACING_VIEWER)])
 </script>
 
 <svg
@@ -15,7 +19,7 @@
     height="100%"
     aria-hidden="true"
 >
-    <image href={LOOK_SHEET.url} width={LOOK_SHEET.width} height={LOOK_SHEET.height}></image>
+    <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
 </svg>
 
 <style>

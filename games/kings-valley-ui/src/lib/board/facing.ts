@@ -1,5 +1,11 @@
 import { Color, type GameAction } from '@tabletop/common'
-import { isMovePiece, type Cell, type PieceId, type Side } from '@tabletop/kings-valley'
+import {
+    isMovePiece,
+    type Cell,
+    type CellShape,
+    type PieceId,
+    type Side
+} from '@tabletop/kings-valley'
 import type { BoardView } from './view.js'
 import { nearestHeading } from './looks.js'
 
@@ -20,7 +26,7 @@ export function lastMoves(actions: readonly GameAction[]): ReadonlyMap<PieceId, 
 // The way a move runs on screen, as a heading.
 export function headingOf(view: BoardView, from: Cell, to: Cell): number {
     const way = view.heading(from, to)
-    return nearestHeading((Math.atan2(-way.y, way.x) * 180) / Math.PI)
+    return nearestHeading((Math.atan2(-way.y, way.x) * 180) / Math.PI, view.shape)
 }
 
 // Where a piece faces on screen: the way it last moved, or, before it has moved, across the board
@@ -39,14 +45,14 @@ export type Turn = {
     through: { heading: number; at: number }[]
 }
 
-// A piece's turn from one heading to another.
-export function turnBetween(from: number, to: number): Turn {
+// A piece's turn from one heading to another, through those of its shape of board between.
+export function turnBetween(from: number, to: number, shape: CellShape): Turn {
     const sweep = ((to - from + 540) % 360) - 180
     const through: Turn['through'] = []
     if (sweep === 0) return { sweep, through }
     for (let step = 1; step <= 24; step++) {
         const at = step / 24
-        const heading = nearestHeading(from + sweep * at)
+        const heading = nearestHeading(from + sweep * at, shape)
         if (heading !== (through.at(-1)?.heading ?? from)) through.push({ heading, at })
     }
     return { sweep, through }

@@ -1,16 +1,17 @@
 <script lang="ts">
     // Draws the looks for scripts/render-looks.mjs to save (`window.kingsValleyLooks`): with
     // `?look=<name>` that one piece look, with `?part=boards` the board's pictures (`&style=<name>`
-    // for one style's), and with no
-    // query every look, shown for a look over.
+    // for one style's), and with no query every look, shown for a look over. With
+    // `?part=sheets` it draws nothing, and names the looks each sheet holds.
     import type { Attachment } from 'svelte/attachments'
     import { BOARD_STYLES } from '@tabletop/kings-valley'
-    import { boardLooks, pieceLooks } from '$lib/board/art/catalog.js'
+    import { boardLooks, lookSheets, pieceLooks } from '$lib/board/art/catalog.js'
     import type { Raster } from '$lib/board/art/noise.js'
 
     const params = new URL(window.location.href).searchParams
     const only = params.get('look')
-    const boards = params.get('part') === 'boards'
+    const part = params.get('part')
+    const boards = part === 'boards'
     const style = BOARD_STYLES.find((name) => name === params.get('style'))
 
     let status = $state('drawing')
@@ -52,6 +53,15 @@
     }
 
     async function drawAll() {
+        if (part === 'sheets') {
+            const sheets = lookSheets().map(({ name, looks }) => ({
+                name,
+                looks: looks.map((look) => look.name)
+            }))
+            Reflect.set(window, 'kingsValleyLooks', { sheets })
+            status = 'ready'
+            return
+        }
         const pieces = []
         const pictures = []
         if (!boards) {

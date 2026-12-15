@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, Color } from '@tabletop/common'
-import { ActionType, geometryOf, Layout, type MovePiece } from '@tabletop/kings-valley'
+import { ActionType, CellShape, geometryOf, Layout, type MovePiece } from '@tabletop/kings-valley'
 import { facingOf, headingOf, lastMoves, turnBetween } from './facing.js'
-import { HEADINGS } from './looks.js'
+import { headingsOf } from './looks.js'
 import { boardView } from './view.js'
 
 const square = geometryOf(Layout.Classic)
@@ -40,7 +40,7 @@ describe('facing', () => {
         expect(facing(3)).toBe(90)
     })
 
-    it('gives every way along the square and hex boards a heading of its own', () => {
+    it('gives every way along the square and hex boards a heading of its own on that board', () => {
         for (const [layout, geometry] of [
             [Layout.Classic, square],
             [Layout.Hex, hex]
@@ -54,19 +54,22 @@ describe('facing', () => {
                 })
             )
             expect(ways.size).toBe(geometry.directions)
-            for (const way of ways) expect(HEADINGS).toContain(way)
+            for (const way of ways) expect(headingsOf(geometry.shape)).toContain(way)
         }
     })
 
-    it('turns the shorter way round through the headings between', () => {
-        expect(turnBetween(90, 90).through).toEqual([])
-        const quarter = turnBetween(90, 0)
+    it("turns the shorter way round through the board's headings between", () => {
+        expect(turnBetween(90, 90, CellShape.Square).through).toEqual([])
+        const quarter = turnBetween(90, 0, CellShape.Square)
         expect(quarter.sweep).toBe(-90)
-        expect(quarter.through.map((step) => step.heading)).toEqual([60, 45, 0])
+        expect(quarter.through.map((step) => step.heading)).toEqual([45, 0])
         // Each heading shows once it is the nearest to the way the piece has turned.
         const ats = quarter.through.map((step) => step.at)
         expect(ats).toEqual(ats.toSorted())
         expect(ats.at(-1)).toBe(0.75)
-        expect(turnBetween(300, 45).through.map((step) => step.heading)).toEqual([315, 0, 45])
+        const across = turnBetween(315, 45, CellShape.Square).through
+        expect(across.map((step) => step.heading)).toEqual([0, 45])
+        const hex = turnBetween(90, 0, CellShape.Hex).through
+        expect(hex.map((step) => step.heading)).toEqual([60, 0])
     })
 })

@@ -13,13 +13,14 @@
     import {
         boardShadowLook,
         boardTopLook,
+        lookSheetOf,
         pieceLook,
         pillarKind,
         pillarLook
     } from '$lib/board/looks.js'
     import { cellsPath, chevronsPath, ellipsesPath, slidesPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
-    import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
+    import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
@@ -46,13 +47,14 @@
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.shape, view.flat)])
     // The board on show and the pieces first, then the board's shadow at low priority.
     const loadLooks: Attachment = () => {
-        void Promise.all([decodeImage(topUrl), decodeImage(LOOK_SHEET.url)]).then(() =>
+        void Promise.all([decodeImage(topUrl), decodeImage(sheet.url)]).then(() =>
             decodeImage(shadowUrl, 'low')
         )
     }
-    const boardReady = $derived(isDecoded(topUrl) && isDecoded(LOOK_SHEET.url))
+    const boardReady = $derived(isDecoded(topUrl) && isDecoded(sheet.url))
 
     // The shadow's picture is the board's outline with a cell of room round it, lying on the
     // table under the plinth.
@@ -152,13 +154,10 @@
         )
     }
 
+    // The game numbers each side's pieces in turn, its king first.
     function lookOfPiece(piece: Piece, heading = facingOfPiece(piece)): string {
-        return pieceLook(
-            board.isKing(piece.id) ? 'king' : 'soldier',
-            board.sideOf(piece.id),
-            view.flat,
-            heading
-        )
+        const place = piece.id % board.piecesPerSide
+        return pieceLook(board.sideOf(piece.id), place, view.flat, heading)
     }
 
     function labelOf(cell: Cell): string {
@@ -221,6 +220,7 @@
                     look={item.kind === 'piece'
                         ? lookOfPiece(item.piece)
                         : pillarLook(view.flat, pillar)}
+                    {sheet}
                 />
             </g>
         </g>
@@ -351,7 +351,7 @@
             {#if ghost}
                 {@const at = view.centre(ghost.cell)}
                 <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
-                    <LookImage look={ghost.look} />
+                    <LookImage look={ghost.look} {sheet} />
                 </g>
             {/if}
 

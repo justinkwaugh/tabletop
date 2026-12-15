@@ -1,10 +1,10 @@
 // Saves what the /looks page draws (board/art/*) as the images the board shows: drawing them as
-// a game opens would take minutes. The pieces go on one sprite sheet, written with
-// board/pieceLooks.ts, which places each look on it; the boards' pictures are files of their own,
-// imported by name from board/lookUrls.ts. Rerun after changing any look, with the harness
-// running:
+// a game opens would take minutes. The pieces go on sprite sheets, one for each shape of board
+// standing or lying flat, as the /looks page plans them, written with board/pieceLooks.ts, which
+// places each look on its sheets; the boards' pictures are files of their own, imported by name
+// from board/lookUrls.ts. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5240)
-// With `--boards`, only the boards' pictures are drawn again, and the sheet is left as it is.
+// With `--boards`, only the boards' pictures are drawn again, and the sheets are left as they are.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -16,21 +16,7 @@ const LIB = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 // Pixels to a cell on the sheet: board/art/light.ts's PIECE_PIXELS times CELL.
 const PIECE_SCALE = 200
-// board/looks.ts's HEADINGS: each piece is drawn facing every way it can.
-const HEADINGS = [0, 45, 60, 90, 120, 135, 180, 225, 240, 270, 300, 315]
 const BOARDS_ONLY = process.argv.includes('--boards')
-const LOOK_NAMES = BOARDS_ONLY
-    ? []
-    : ['king', 'soldier'].flatMap((kind) =>
-          ['light', 'dark'].flatMap((side) =>
-              HEADINGS.flatMap((heading) => [
-                  `${kind}-${side}-${heading}`,
-                  `${kind}-${side}-${heading}-flat`
-              ])
-          )
-      )
-if (!BOARDS_ONLY)
-    LOOK_NAMES.push(...['pillar', 'column', 'thicket'].flatMap((kind) => [kind, `${kind}-flat`]))
 
 const browser = await chromium.launch()
 // Each look drawn on a page of its own, in a context of its own so each gets its own process:
@@ -56,6 +42,9 @@ const drawing = async (query) => {
     await page.context().close()
     return result
 }
+// Each sheet's looks, and every look on any of them, each drawn once.
+const plan = BOARDS_ONLY ? [] : (await drawing('part=sheets')).sheets
+const LOOK_NAMES = [...new Set(plan.flatMap((sheet) => sheet.looks))]
 const queue = LOOK_NAMES.map((name) => `look=${name}`)
 const parts = []
 const worker = async () => {
@@ -64,7 +53,7 @@ const worker = async () => {
         console.log(`${parts.length}/${LOOK_NAMES.length} looks`)
     }
 }
-// A page that draws nothing, to encode the sheet in.
+// A page that draws nothing, to encode the sheets in.
 const encoder = await opened('look=none')
 // @tabletop/kings-valley's BOARD_STYLES: each style's pictures drawn on a page of their own.
 const STYLES = ['castle', 'trident', 'throne', 'table', 'strongholds']
@@ -87,25 +76,44 @@ const unpacked = (looks) =>
             rgba: new Uint8ClampedArray(Buffer.from(rgba, 'base64'))
         }
     }))
-// The sheet is encoded before any file is written: a written file can make the dev server reload
-// the page the encoding runs in.
-const sheet = BOARDS_ONLY ? undefined : packLooks(unpacked(pieces))
-const sheetBytes = sheet && (await encodeWebp(encoder, sheet))
+// The sheets are encoded before any file is written: a written file can make the dev server
+// reload the page the encoding runs in.
+const drawnLooks = new Map(unpacked(pieces).map((look) => [look.name, look]))
+const sheets = []
+for (const { name, looks } of plan) {
+    const sheet = packLooks(looks.map((look) => drawnLooks.get(look)))
+    sheets.push({ name, sheet, bytes: await encodeWebp(encoder, sheet) })
+}
 
 mkdirSync(OUT, { recursive: true })
 for (const old of readdirSync(OUT)) {
     if (!BOARDS_ONLY || old.startsWith('board-')) rmSync(join(OUT, old))
 }
-if (sheet && sheetBytes) {
-    writeFileSync(join(OUT, 'sheet.webp'), sheetBytes)
+for (const { name, sheet, bytes } of sheets) {
+    writeFileSync(join(OUT, `pieces-${name}.webp`), bytes)
+    console.log(
+        `pieces-${name} ${sheet.width}x${sheet.height}, ${Math.round(bytes.length / 1024)} KB`
+    )
+}
+if (sheets.length > 0) {
     writeFileSync(
         join(LIB, 'board', 'pieceLooks.ts'),
-        lookTable(sheet, { scale: PIECE_SCALE, sheetImport: '../images/looks/sheet.webp' }).replace(
-            'Sizes and anchors are in board units.',
-            'Sizes and anchors are in cell widths.'
+        lookTable(
+            sheets.map(({ name, sheet }) => ({
+                name,
+                sheet,
+                file: `../images/looks/pieces-${name}.webp`
+            })),
+            {
+                scale: PIECE_SCALE,
+                unit: 'cell widths',
+                comment: [
+                    'the pre-rendered looks, on a sheet for each shape of board',
+                    'standing or lying flat, so that a page fetches and holds only those of the board it shows.'
+                ]
+            }
         )
     )
-    console.log(`sheet ${sheet.width}x${sheet.height}, ${Math.round(sheetBytes.length / 1024)} KB`)
 }
 
 for (const { name, dataUrl } of boards) {

@@ -268,7 +268,8 @@ export class BoardAnimator implements MoveInterrupter {
                         from.board.sideOf(action.pieceId),
                         this.moves.get(action.pieceId)
                     ),
-                    headingOf(view, run.from, run.to)
+                    headingOf(view, run.from, run.to),
+                    view.shape
                 )
                 const turned = this.turn(run.key, turn, timeline, touched)
                 landed = this.slam(

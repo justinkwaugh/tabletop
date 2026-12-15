@@ -24,9 +24,11 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
 }) => {
     await createGame(page)
     const mover = await activePlayer(page)
-    // The two sides face each other across the board.
-    await expect(page.locator('[data-look="soldier-light-90"]')).toHaveCount(4)
-    await expect(page.locator('[data-look="soldier-dark-270"]')).toHaveCount(4)
+    // The two sides face each other across the board, each soldier in its own looks.
+    for (const soldier of [1, 2, 3, 4]) {
+        await expect(page.locator(`[data-look="soldier-${soldier}-light-90"]`)).toHaveCount(1)
+        await expect(page.locator(`[data-look="soldier-${soldier}-dark-270"]`)).toHaveCount(1)
+    }
     // The opening must be a soldier: the king offers nothing.
     await expect(page.getByRole('button', { name: 'king C1' })).toHaveCount(0)
     await press(page, 'soldier B1')

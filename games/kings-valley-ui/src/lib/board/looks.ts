@@ -4,19 +4,36 @@ import type { BoardView } from './view.js'
 
 export type PieceKind = 'king' | 'soldier'
 
-// The ways a piece can face on screen, in degrees anticlockwise from facing right: along a line of
-// the square boards or of the hex board, either end up. 270 faces the viewer.
-export const HEADINGS: readonly number[] = [0, 45, 60, 90, 120, 135, 180, 225, 240, 270, 300, 315]
+// The ways a piece can face on screen on each shape of board, in degrees anticlockwise from facing
+// right: along a line of the board, either end up, and straight across it at the other side, as
+// the two sides first stand. 270 faces the viewer.
+const SHAPE_HEADINGS: Record<CellShape, readonly number[]> = {
+    [CellShape.Square]: [0, 45, 90, 135, 180, 225, 270, 315],
+    [CellShape.Hex]: [0, 60, 90, 120, 180, 240, 270, 300]
+}
 export const FACING_VIEWER = 270
 
-// The heading nearest an angle in degrees.
-export function nearestHeading(degrees: number): number {
-    const gap = (heading: number) => Math.abs(((degrees - heading + 540) % 360) - 180)
-    return HEADINGS.reduce((best, heading) => (gap(heading) < gap(best) ? heading : best))
+export function headingsOf(shape: CellShape): readonly number[] {
+    return SHAPE_HEADINGS[shape]
 }
 
-export function pieceLook(kind: PieceKind, side: Side, flat: boolean, heading: number): string {
-    return `${kind}-${side === Color.White ? 'light' : 'dark'}-${heading}${flat ? '-flat' : ''}`
+// The heading on a shape of board nearest an angle in degrees.
+export function nearestHeading(degrees: number, shape: CellShape): number {
+    const gap = (heading: number) => Math.abs(((degrees - heading + 540) % 360) - 180)
+    return headingsOf(shape).reduce((best, heading) => (gap(heading) < gap(best) ? heading : best))
+}
+
+// A piece by its place in its side's line-up, as the game numbers it: the king first, then the
+// soldiers. Each soldier is weathered as no other is, and so has looks of its own.
+export function pieceLook(side: Side, place: number, flat: boolean, heading: number): string {
+    const piece = place === 0 ? 'king' : `soldier-${place}`
+    return `${piece}-${side === Color.White ? 'light' : 'dark'}-${heading}${flat ? '-flat' : ''}`
+}
+
+// The looks are split over a sheet for each shape of board, standing or lying flat, so that a
+// phone holds in memory only those of the board on show.
+export function lookSheetOf(shape: CellShape, flat: boolean): string {
+    return `${shape === CellShape.Hex ? 'hex' : 'square'}${flat ? '-flat' : ''}`
 }
 
 // A Labyrinth's pillars: stone towers, or indoors in the throne room marble columns or thickets

@@ -1,25 +1,16 @@
 <svelte:options namespace="svg" />
 
 <script lang="ts">
-    import { LOOK_SHEET, PIECE_LOOKS, type PieceLook } from '$lib/board/pieceLooks.js'
+    import type { LookSheet } from '$lib/board/pieceLooks.js'
     import { isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { CELL } from '$lib/board/view.js'
 
-    // A pre-rendered look, its own part of the looks' sheet, placed from the piece's anchor. The
+    // A pre-rendered look, its own part of a looks' sheet, placed from the piece's anchor. The
     // sheet shows through a window the look's size, which clips it to the look. Sizes on the
-    // sheet are in squares; the board draws in units of CELL to a square. The pieces' sheet unless
-    // another is given.
-    let {
-        look,
-        sheet = LOOK_SHEET,
-        looks = PIECE_LOOKS
-    }: {
-        look: string
-        sheet?: { url: string; width: number; height: number }
-        looks?: Record<string, PieceLook>
-    } = $props()
+    // sheet are in squares; the board draws in units of CELL to a square.
+    let { look, sheet }: { look: string; sheet: LookSheet } = $props()
 
-    const part = $derived(looks[look])
+    const part = $derived(sheet.looks[look])
 </script>
 
 {#if part && isDecoded(sheet.url)}
