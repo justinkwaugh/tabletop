@@ -9,15 +9,18 @@
 //
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
-import { clamp, fractal3, noise3, random, type Vec } from './noise.js'
+import { clamp, fractal3, noise3, random, smoothstep, type Vec } from './noise.js'
 import { smin, torus, type Field, type Hit } from './pieceLight.js'
 
-// Each side's materials, by role: the helm's plate, its trim, its crest, the dark inside, as the
-// catalog orders each side's list.
+// Each side's materials, by role: the helm's plate, its trim, its crest, the dark inside, the
+// bare steel a cut lays open, and the dull steel of tarnish and scuffing, as the catalog orders
+// each side's list.
 export const PLATE = 0
 export const TRIM = 1
 export const CREST = 2
 export const SHADOW = 3
+export const SCAR = 4
+export const WORN = 5
 
 const hit = (distance: number, material: number): Hit => ({ distance, material })
 
@@ -62,6 +65,196 @@ function weathered(d: number, p: Vec, amount = 0.002): number {
 function rough(found: Hit, p: Vec, amount: number): Hit {
     if (found.distance > 0.01) return found
     return { ...found, relief: (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount }
+}
+
+// The marks of battle on one helm: cuts, where a blade glanced off and scored the plate to the
+// bright steel, deepest where it bit and thinning as it slid; and dents, where a blow landed full.
+type Cut = { a: Vec; c: Vec; b: Vec; width: number; centre: Vec; reach: number }
+type Dent = { at: Vec; radius: number; depth: number }
+type Scars = { cuts: Cut[]; dents: Dent[] }
+
+const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z })
+const size = (v: Vec) => Math.hypot(v.x, v.y, v.z)
+const along = (a: Vec, d: Vec, t: number): Vec => ({
+    x: a.x + d.x * t,
+    y: a.y + d.y * t,
+    z: a.z + d.z * t
+})
+
+// A helm's marks, laid by `seed` on the plate of its bare `helm`, found along bearings out from the
+// middle of its skull. Only sound plate is marked, never the trim, the sight or a crest.
+function scarsOn(bare: (p: Vec) => Hit[], { height }: CloseHelm, seed: number): Scars {
+    const middle = { x: 0, y: 0, z: height * 0.5 }
+    // The outer skin along a bearing: walked in from outside to the first solid, then narrowed
+    // down, so that no mark lands on the inside of the sight or the hollow behind the plate.
+    const solid = (d: Vec, t: number) => nearest(...bare(along(middle, d, t))).distance < 0
+    const surface = (d: Vec): Vec | undefined => {
+        let outside = 0.5
+        while (outside > 0 && !solid(d, outside - 0.004)) outside -= 0.004
+        if (outside <= 0) return undefined
+        let inside = outside - 0.004
+        for (let k = 0; k < 12; k++) {
+            const t = (inside + outside) / 2
+            if (solid(d, t)) inside = t
+            else outside = t
+        }
+        return along(middle, d, outside)
+    }
+    const draw = (k: number, n: number) => random(seed, k, n)
+    // A way out from the middle where blows land: the face and brow and the sides, seldom the
+    // back, which a knight keeps from his foe, and above the gorget.
+    const bearing = (k: number): Vec => {
+        const z = -0.1 + draw(k, 0) * 0.95
+        const turn = Math.PI / 2 + (draw(k, 1) + draw(k, 7) - 1) * Math.PI * 0.75
+        const r = Math.sqrt(1 - z * z)
+        return { x: r * Math.cos(turn), y: r * Math.sin(turn), z }
+    }
+    // Whether a mark may be laid at a point of the skin: on the plate, and the plate solid well
+    // below the mark's depth, so that none breaks through a thin plate into the hollow behind.
+    const sound = (q: Vec) => {
+        if (nearest(...bare(q)).material !== PLATE) return false
+        const inwards = unit(sub(middle, q))
+        return [0.004, 0.008, 0.012].every((depth) => {
+            const below = nearest(...bare(along(q, inwards, depth)))
+            return below.distance < 0 && below.material === PLATE
+        })
+    }
+    const cuts: Cut[] = []
+    const dents: Dent[] = []
+    const count = (k: number, least: number, most: number) =>
+        least + Math.floor(draw(k, 9) * (most - least + 1))
+    for (let k = 0, tries = 0; cuts.length < count(1, 2, 4) && tries < 20; tries++, k++) {
+        const d0 = bearing(100 + k)
+        const start = surface(d0)
+        if (start === undefined || !sound(start)) continue
+        // Slide across the surface: turn the bearing through a short arc in a random way.
+        const spin = draw(100 + k, 2) * Math.PI * 2
+        const side = unit({ x: -d0.y, y: d0.x, z: 0.001 })
+        const up = unit({
+            x: d0.y * side.z - d0.z * side.y,
+            y: d0.z * side.x - d0.x * side.z,
+            z: d0.x * side.y - d0.y * side.x
+        })
+        const length = 0.35 + draw(100 + k, 3) * 0.4
+        const towards = (t: number) =>
+            unit(
+                along(
+                    d0,
+                    {
+                        x: side.x * Math.cos(spin) + up.x * Math.sin(spin),
+                        y: side.y * Math.cos(spin) + up.y * Math.sin(spin),
+                        z: side.z * Math.cos(spin) + up.z * Math.sin(spin)
+                    },
+                    length * t
+                )
+            )
+        const mid = surface(towards(0.5))
+        const end = surface(towards(1))
+        if (mid === undefined || end === undefined) continue
+        const path = [0.25, 0.5, 0.75, 1].map((t) => surface(towards(t)))
+        if (!path.every((q) => q !== undefined && sound(q))) continue
+        // The blade's edge rides a little above the surface, so the cut is a shallow score, never
+        // through a thin plate, and wider at the surface than it is deep.
+        const width = 0.009 + draw(100 + k, 4) * 0.005
+        const lift = width * 0.6
+        const a = along(start, d0, lift)
+        const m = along(mid, towards(0.5), lift)
+        const b = along(end, towards(1), lift)
+        const c = {
+            x: 2 * m.x - (a.x + b.x) / 2,
+            y: 2 * m.y - (a.y + b.y) / 2,
+            z: 2 * m.z - (a.z + b.z) / 2
+        }
+        const reach = size(sub(a, b)) / 2 + width + 0.02
+        cuts.push({ a, c, b, width, centre: along(a, sub(b, a), 0.5), reach })
+    }
+    for (let k = 0, tries = 0; dents.length < count(2, 1, 3) && tries < 20; tries++, k++) {
+        const at = surface(bearing(200 + k))
+        if (at === undefined || !sound(at)) continue
+        dents.push({
+            at,
+            radius: 0.045 + draw(200 + k, 5) * 0.03,
+            depth: 0.003 + draw(200 + k, 6) * 0.003
+        })
+    }
+    return { cuts, dents }
+}
+
+// A hit marked by a helm's scars: its surface carved by the cuts and pressed in by the dents, and
+// shading to bare steel down in a cut.
+function scarred(found: Hit, p: Vec, { cuts, dents }: Scars): Hit {
+    let distance = found.distance
+    if (distance > 0.05) return found
+    for (const dent of dents) {
+        const t = size(sub(p, dent.at)) / dent.radius
+        if (t < 1) distance += dent.depth * (0.5 + 0.5 * Math.cos(Math.PI * t))
+    }
+    let groove = 1e3
+    for (const cut of cuts)
+        if (size(sub(p, cut.centre)) < cut.reach)
+            groove = Math.min(groove, curve(p, cut.a, cut.c, cut.b, cut.width, cut.width * 0.4))
+    distance = Math.max(distance, -groove)
+    const by = clamp((0.003 - groove) / 0.004)
+    return by > 0 ? { ...found, distance, blend: { material: SCAR, by } } : { ...found, distance }
+}
+
+// A helm's weathering, gentler than its scars: the plate dulled in soft patches of tarnish where
+// it has gone unpolished, and scuffed in fine streaks, each set running its own way, as a blade's
+// glancing or a fall's scrape leaves it. Every helm has its own, laid by `seed`.
+type Streaks = { along: Vec; across: Vec; depth: Vec; grain: Noise; gather: Noise }
+type Noise = (x: number, y: number, z: number) => number
+type Weathering = { tarnish: Noise; streaks: Streaks[] }
+
+function weatheringOf(seed: number): Weathering {
+    const draw = (k: number) => random(seed, 300 + k)
+    const streaks = [0, 1].map((k): Streaks => {
+        const z = draw(k * 4) * 2 - 1
+        const turn = draw(k * 4 + 1) * Math.PI * 2
+        const r = Math.sqrt(1 - z * z)
+        const along = { x: r * Math.cos(turn), y: r * Math.sin(turn), z }
+        const across = unit({ x: -along.y, y: along.x, z: 0.3 })
+        const depth = unit({
+            x: along.y * across.z - along.z * across.y,
+            y: along.z * across.x - along.x * across.z,
+            z: along.x * across.y - along.y * across.x
+        })
+        return {
+            along,
+            across,
+            depth,
+            grain: noise3(seed * 13 + 3 + k),
+            gather: fractal3(noise3(seed * 13 + 7 + k), 2)
+        }
+    })
+    return { tarnish: fractal3(noise3(seed * 13 + 1), 3), streaks }
+}
+
+const dotted = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z
+
+// A plate's hit weathered: shading towards the dull, worn steel in the tarnish and along the
+// scuffs, the scuffs also pressed in a hair, in relief only.
+function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering): Hit {
+    if (found.material !== PLATE || found.distance > 0.01) return found
+    const patch = smoothstep(0.4, 0.7, tarnish(p.x * 6, p.y * 6, p.z * 6))
+    let scuff = 0
+    for (const { along, across, depth, grain, gather } of streaks) {
+        // Long along the stroke, fine across it, and gathered where the helm took the scrape.
+        const line = grain(dotted(p, along) * 6, dotted(p, across) * 150, dotted(p, depth) * 150)
+        const where = smoothstep(0.4, 0.62, gather(p.x * 5, p.y * 5, p.z * 5))
+        scuff = Math.max(scuff, smoothstep(0.6, 0.8, line) * where)
+    }
+    const by = Math.max(patch * 0.65, scuff * 0.8)
+    if (by < 0.005) return found
+    return {
+        ...found,
+        relief: (found.relief ?? 0) - scuff * 0.0003,
+        blend: { material: WORN, by }
+    }
+}
+
+// A helm's hits battered by its scars: the plate and its trim, not its crest.
+function battered(hits: Hit[], p: Vec, scars: Scars): Hit[] {
+    return hits.map((found) => (found.material === CREST ? found : scarred(found, p, scars)))
 }
 
 // A cylinder standing on the board, `radius` round and `height` tall, its edges rounded by
@@ -790,6 +983,125 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
     return { wing, spines }
 }
 
+// Preview only: ways to dress the dark knights' crowns and pierce their face plates, to be judged.
+export type Crown = 'bare' | 'fluted' | 'flutedAll'
+export type Vents = 'round' | 'slots'
+let crownTried: Crown = 'bare'
+let ventsTried: Vents = 'round'
+let bandTried = false
+export function tryCrown(crown: Crown, vents: Vents, band: boolean) {
+    crownTried = crown
+    ventsTried = vents
+    bandTried = band
+}
+
+// Where a sleek skull's brow plate ends, as a bearing round the skull from straight up towards
+// the face: furthest back over the middle, sweeping forward and down to the temples, so that its
+// edge comes to a point over the crown. The king's lies further back, behind his flame.
+function browEdge(x: number, { half }: CloseHelm, king: boolean): number {
+    return (king ? 0.15 : 0.4) + 0.8 * (Math.abs(x) / half)
+}
+
+// The bearing of a point round a sleek skull from straight up, towards the face, and its reach
+// out from the line the bearing turns about.
+function bearingOf(p: Vec, { height }: CloseHelm) {
+    const y = p.y + 0.035
+    const z = p.z - height * 0.45
+    return { bearing: Math.atan2(y, z), reach: Math.hypot(y, z) }
+}
+
+// The crown plate, laid over a sleek skull behind its brow and standing a little proud of it,
+// overlapping the brow with a rolled lip along its pointed front edge.
+function crownPlate(p: Vec, helm: CloseHelm, king: boolean): number {
+    const skin = sleekSkull(p, helm)
+    if (skin > 0.03) return skin
+    const { bearing, reach } = bearingOf(p, helm)
+    const ahead = (bearing - browEdge(p.x, helm, king)) * reach
+    const plate = Math.max(skin - CROWN_PLATE, ahead, -skin - 0.012)
+    const lip = Math.hypot(ahead, skin - CROWN_PLATE + 0.002) - 0.0065
+    return Math.min(plate, lip)
+}
+const CROWN_PLATE = 0.008
+
+// Flutes running from the brow back over the crown, each a rod half sunk in the skin, set evenly
+// round the line from brow to nape, with the middle one standing tallest as a spine: over the top
+// alone, or `all` round and down the back to the neck, in place of the ribs.
+// Preview only: whether the king's flutes run on to the brow, parting round his flame.
+let partedTried = false
+let thinTried = false
+export function tryParted(parted: boolean, thin: boolean) {
+    partedTried = parted
+    thinTried = thin
+}
+
+// How far back over a sleek skull from the brow a point lies, in the measure the king's flame is
+// drawn in.
+const flameBack = (p: Vec, { height }: CloseHelm) =>
+    (1.4 - Math.atan2(p.y + 0.035, p.z - height * 0.6)) * 0.25
+
+// How far a point lies from the outline drawn round the king's flame, in the measures it is drawn
+// in: a rod from its foot to each tip, melted together so that the gaps between the licks are
+// filled, and the outline runs smooth round them. His flutes part round it, and so end cleanly
+// short of the flame, never in among its licks.
+function flameHull(p: Vec, helm: CloseHelm, scale: number): number {
+    const x = Math.abs(p.x) / scale
+    const y = flameBack(p, helm) / scale
+    const rod = (ax: number, ay: number, bx: number, by: number, r: number) => {
+        const t = clamp(
+            ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)
+        )
+        return Math.hypot(x - ax - (bx - ax) * t, y - ay - (by - ay) * t) - r
+    }
+    const hull = smin(
+        smin(rod(0, 0.02, 0.01, 0.23, 0.02), rod(0.03, 0.02, 0.07, 0.17, 0.018), 0.05),
+        rod(0.045, 0.02, 0.08, 0.09, 0.016),
+        0.05
+    )
+    return hull * scale
+}
+
+function flutedCrown(p: Vec, helm: CloseHelm, king: boolean, all: boolean): number {
+    const skin = sleekSkull(p, helm)
+    if (skin > 0.03) return skin
+    const { half, height } = helm
+    const { bearing, reach } = bearingOf(p, helm)
+    const parted = king && partedTried && !bandTried
+    const start = (bandTried ? browEdge(p.x, helm, king) : king && !parted ? 0.3 : 0.85) - 0.03
+    const low = height * (all ? 0.3 : 0.52)
+    // Each flute tapers to its tip over the same length, whether it ends at the brow or short of
+    // the king's flame.
+    const taper = 0.035
+    const lengthwise =
+        clamp(((start - bearing) * reach) / taper) *
+        clamp((p.z - low) / (height * 0.1)) *
+        (parted ? clamp((flameHull(p, helm, 1.15) - 0.004) / taper) : 1)
+    const turn = Math.atan2(p.x, p.z - height * 0.3)
+    const round = Math.hypot(p.x, p.z - height * 0.3)
+    const pitch = 0.2
+    const most = all ? 8 : 4
+    const k = clamp(Math.round(turn / pitch), -most, most)
+    const across = (turn - k * pitch) * round
+    // With `thinTried`, the third flute out on either side runs its full length, thinner, rather
+    // than fading out down the sides as the rest do.
+    const thin = thinTried && !all && Math.abs(k) === 2
+    const fade =
+        all || thin
+            ? 1
+            : thinTried && Math.abs(k) > 2
+              ? 0
+              : 1 - smoothstep(half * 0.35, half * 0.7, Math.abs(p.x))
+    // Where a flute fades out it sinks wholly below the skin, rather than lying flush along it,
+    // where the blend with the skin would raise a faint ghost of it.
+    const grown = lengthwise * fade
+    const rise = k === 0 ? 0.009 : thin ? 0.0035 : 0.0055
+    const stand = rise * grown - 0.005 * (1 - grown)
+    const r = thin ? 0.0025 : 0.004
+    if (!bandTried) return Math.hypot(across, skin + r) - r - stand
+    // Standing on the crown plate, and ending under its lip.
+    const rod = Math.hypot(across, skin - CROWN_PLATE + 0.004) - 0.004 - stand
+    return Math.max(rod, (bearing - start) * bearingOf(p, helm).reach)
+}
+
 // The sleek helm: an alternative for the dark side, streamlined, gunmetal, ribs standing proud of
 // its sides and radiating back from the boss on which its angular face plate hangs. The plate
 // juts to a prow and is pierced with breathing holes, and fine crimson piping runs round its
@@ -811,22 +1123,47 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         { x: Math.sign(p.x || 1) * half * 0.93, y: hubAt.y, z: hubAt.z },
         { x: 0.018, y: 0.032, z: 0.032 }
     )
-    shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
+    if (crownTried !== 'flutedAll')
+        shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
+    if (crownTried !== 'bare')
+        shell = smin(shell, flutedCrown(p, helm, king, crownTried === 'flutedAll'), 0.003)
+    if (bandTried) shell = smin(shell, crownPlate(p, helm, king), 0.002)
     // Breathing holes pierced through the plate where it stands off the face, in a grid.
     const pitch = 0.024
     const fx = p.x - Math.round(p.x / pitch) * pitch
     const fz = p.z - Math.round(p.z / pitch) * pitch
-    const holes = Math.max(
+    let holes = Math.max(
         Math.hypot(fx, fz) - 0.0065,
         Math.abs(p.x) - half * 0.42,
         chinOf(helm, p.x) + height * 0.04 - p.z,
         p.z - height * SLEEK_FACE.slit + 0.03,
         -skullOf(p, helm, 0.006)
     )
+    if (ventsTried === 'slots') {
+        // Two rows of upright slots either side of the prow, the lower row the shorter.
+        const ax = Math.abs(p.x) - 0.024
+        const sx = ax - Math.round(ax / 0.025) * 0.025
+        const rows = [height * 0.47, height * 0.37]
+        const row = Math.abs(p.z - rows[0]) < Math.abs(p.z - rows[1]) ? 0 : 1
+        const qx = Math.abs(sx) - 0.0058
+        const qz = Math.abs(p.z - rows[row]) - 0.0105
+        const slot = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0)
+        holes = Math.max(
+            slot,
+            0.016 - Math.abs(p.x),
+            Math.abs(p.x) - half * (row === 0 ? 0.75 : 0.5),
+            -skullOf(p, helm, 0.006)
+        )
+    }
     const cut = Math.min(sight, holes)
     const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, foot - 0.014)
+    const face = rough(
+        hit(Math.max(shell, -cut), opened(shell, cut, hollow) ? SHADOW : PLATE),
+        p,
+        0.0006
+    )
     const hits = [
-        rough(hit(Math.max(shell, -cut), opened(shell, cut, hollow) ? SHADOW : PLATE), p, 0.0006),
+        face,
         // The hinge's boss in the trim, as the stag's is.
         hit(Math.max(Math.min(rim, edges, hub), -sight - TRIM_PROUD, -holes), TRIM)
     ]
@@ -1363,6 +1700,56 @@ export const HELMS = {
     sleekKing: helm(sleekKing, 0.62, 1.2),
     sleekSoldier: helm(sleekSoldier, 0.34, 0.78)
 } satisfies Record<string, PieceShape>
+
+type HelmName = 'stagSoldier' | 'stagKing' | 'sleekSoldier' | 'sleekKing'
+// A way of marking a helm's hits at a point, made once for the helm from its bare hits.
+type Marking = (bare: (p: Vec) => Hit[], helm: CloseHelm) => (hits: Hit[], p: Vec) => Hit[]
+
+// Preview only: each side's helms marked, by a seed's scars or its weathering, to be judged.
+function markedHelm(name: HelmName, marking: Marking): PieceShape {
+    const shaped = (
+        build: (p: Vec, of: CloseHelm) => Hit[],
+        of: CloseHelm,
+        radius: number,
+        top: number,
+        extra: (p: Vec) => Hit[] = () => []
+    ) => {
+        const mark = marking((p) => build(p, of), of)
+        return helm(
+            (p) => {
+                const reach = Math.max(Math.hypot(p.x, p.y) - radius, p.z - top)
+                if (reach > 0.05) return hit(reach, PLATE)
+                return nearest(...mark(build(p, of), p), ...extra(p))
+            },
+            radius,
+            top
+        )
+    }
+    switch (name) {
+        case 'stagSoldier':
+            return shaped(stagHelm, SOLDIER_HELM, 0.3, 0.68)
+        case 'stagKing':
+            return shaped(stagHelm, KING_HELM, 0.6, 1.28, (p) => [
+                hit(sweepingAntlers(p, KING_HELM.height * 0.9), CREST)
+            ])
+        case 'sleekSoldier':
+            return shaped((p, of) => sleekHelm(p, of, false), SOLDIER_HELM, 0.34, 0.78)
+        case 'sleekKing':
+            return shaped((p, of) => sleekHelm(p, of, true), KING_HELM, 0.62, 1.2)
+    }
+}
+
+export function scarredHelm(name: HelmName, seed: number): PieceShape {
+    return markedHelm(name, (bare, of) => {
+        const scars = scarsOn(bare, of, seed)
+        return (hits, p) => battered(hits, p, scars)
+    })
+}
+
+export function weatheredHelm(name: HelmName, seed: number): PieceShape {
+    const weathering = weatheringOf(seed)
+    return markedHelm(name, () => (hits, p) => hits.map((found) => tarnished(found, p, weathering)))
+}
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }

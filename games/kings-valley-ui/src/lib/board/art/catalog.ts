@@ -52,19 +52,26 @@ const metal = (hex: string, rest: Partial<Material> = {}) =>
 
 const INSIDE = material('#060505', { wrap: 0, specular: 0, reflect: 0, mottle: 0 })
 
-// Each side's materials, in the roles helms.ts names: plate, trim, crest, inside.
+// Each side's materials, in the roles helms.ts names: plate, trim, crest, inside, and the bare steel
+// of a cut, duller than the plate round it: darker than the light side's polish, so that it reads
+// on it, and brighter than the dark side's blackening; and the dull steel of tarnish and scuffing,
+// warmer and flatter than either polish.
 export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
     [Color.White]: [
         metal('#b8bcc2'),
         metal('#d6a62c', { specular: 0.9, shininess: 45, mottle: 0.1 }),
         material('#3a2218', { specular: 0.35, shininess: 25, reflect: 0.1 }),
-        INSIDE
+        INSIDE,
+        metal('#7d8187', { specular: 0.4, shininess: 14, reflect: 0.1, mottle: 0.3 }),
+        metal('#8e8a82', { specular: 0.3, shininess: 12, reflect: 0.08, mottle: 0.5 })
     ],
     [Color.Black]: [
         metal('#4f565d', { specular: 0.85, shininess: 60, reflect: 0.38, mottle: 0.2 }),
         metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
         metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
-        INSIDE
+        INSIDE,
+        metal('#c4c8cd', { specular: 0.5, shininess: 18, reflect: 0.15, mottle: 0.3 }),
+        metal('#6a6761', { specular: 0.3, shininess: 12, reflect: 0.08, mottle: 0.5 })
     ]
 }
 
