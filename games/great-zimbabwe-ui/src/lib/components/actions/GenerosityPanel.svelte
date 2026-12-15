@@ -85,7 +85,7 @@
 
     {#if session.giving}
         {#if lastBid}
-            <p class="last"><ActionLine action={lastBid} /></p>
+            <p class="last leads"><ActionLine action={lastBid} /></p>
         {/if}
         <div class="controls">
             <span class="stepper" role="group" aria-label="How much to bid">
@@ -391,6 +391,14 @@
         color: var(--gz-bone);
         text-align: center;
     }
+    /* Over the controls the line takes their margin, half above and half below, to sit midway
+       between the plaques and the controls. */
+    .last.leads {
+        margin-block: 3px;
+    }
+    .last.leads + .controls {
+        margin-top: 0;
+    }
     .hint {
         margin: 0;
         font-size: 12.5px;
@@ -433,6 +441,9 @@
         .controls {
             gap: 6px;
             margin-top: 3px;
+        }
+        .last.leads {
+            margin-block: 1.5px;
         }
         .controls .gz-button {
             padding-inline: 10px;
