@@ -233,21 +233,50 @@ const dotted = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z
 
 // A plate's hit weathered: shading towards the dull, worn steel in the tarnish and along the
 // scuffs, the scuffs also pressed in a hair, in relief only.
-function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering): Hit {
+// How heavily a helm is weathered: where its tarnish and scuffs begin and are full, as measures of
+// their noise; how far they shade to the worn steel; and how deep the scuffs are pressed.
+type Wear = {
+    patch: [number, number]
+    gather: [number, number]
+    line: [number, number]
+    patchBy: number
+    scuffBy: number
+    press: number
+}
+export const WEAR = {
+    gentle: {
+        patch: [0.5, 0.78],
+        gather: [0.5, 0.7],
+        line: [0.68, 0.85],
+        patchBy: 0.3,
+        scuffBy: 0.35,
+        press: 0.00015
+    },
+    strong: {
+        patch: [0.4, 0.7],
+        gather: [0.4, 0.62],
+        line: [0.6, 0.8],
+        patchBy: 0.65,
+        scuffBy: 0.8,
+        press: 0.0003
+    }
+} satisfies Record<string, Wear>
+
+function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering, wear: Wear): Hit {
     if (found.material !== PLATE || found.distance > 0.01) return found
-    const patch = smoothstep(0.4, 0.7, tarnish(p.x * 6, p.y * 6, p.z * 6))
+    const patch = smoothstep(...wear.patch, tarnish(p.x * 6, p.y * 6, p.z * 6))
     let scuff = 0
     for (const { along, across, depth, grain, gather } of streaks) {
         // Long along the stroke, fine across it, and gathered where the helm took the scrape.
         const line = grain(dotted(p, along) * 6, dotted(p, across) * 150, dotted(p, depth) * 150)
-        const where = smoothstep(0.4, 0.62, gather(p.x * 5, p.y * 5, p.z * 5))
-        scuff = Math.max(scuff, smoothstep(0.6, 0.8, line) * where)
+        const where = smoothstep(...wear.gather, gather(p.x * 5, p.y * 5, p.z * 5))
+        scuff = Math.max(scuff, smoothstep(...wear.line, line) * where)
     }
-    const by = Math.max(patch * 0.65, scuff * 0.8)
+    const by = Math.max(patch * wear.patchBy, scuff * wear.scuffBy)
     if (by < 0.005) return found
     return {
         ...found,
-        relief: (found.relief ?? 0) - scuff * 0.0003,
+        relief: (found.relief ?? 0) - scuff * wear.press,
         blend: { material: WORN, by }
     }
 }
@@ -987,7 +1016,7 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
 export type Crown = 'bare' | 'fluted' | 'flutedAll'
 export type Vents = 'round' | 'slots'
 let crownTried: Crown = 'bare'
-let ventsTried: Vents = 'round'
+let ventsTried: Vents = 'slots'
 let bandTried = false
 export function tryCrown(crown: Crown, vents: Vents, band: boolean) {
     crownTried = crown
@@ -1754,9 +1783,12 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
     })
 }
 
-export function weatheredHelm(name: HelmName, seed: number): PieceShape {
+export function weatheredHelm(name: HelmName, seed: number, wear: Wear = WEAR.strong): PieceShape {
     const weathering = weatheringOf(seed)
-    return markedHelm(name, () => (hits, p) => hits.map((found) => tarnished(found, p, weathering)))
+    return markedHelm(
+        name,
+        () => (hits, p) => hits.map((found) => tarnished(found, p, weathering, wear))
+    )
 }
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
