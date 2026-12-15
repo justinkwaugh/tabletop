@@ -68,7 +68,7 @@ export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
     [Color.Black]: [
         metal('#4f565d', { specular: 0.85, shininess: 60, reflect: 0.38, mottle: 0.2 }),
         metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
-        metal('#a3171c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
+        metal('#d2401c', { wrap: 0.05, specular: 0.7, reflect: 0.25 }),
         INSIDE,
         metal('#c4c8cd', { specular: 0.5, shininess: 18, reflect: 0.15, mottle: 0.3 }),
         metal('#6a6761', { specular: 0.3, shininess: 12, reflect: 0.08, mottle: 0.5 })
@@ -125,7 +125,7 @@ function shaped(
 
 const SHAPES: Record<Side, Record<PieceKind, PieceShape>> = {
     [Color.White]: { king: HELMS.stagKing, soldier: HELMS.stagSoldier },
-    [Color.Black]: { king: HELMS.dragonKing, soldier: HELMS.dragonSoldier }
+    [Color.Black]: { king: HELMS.sleekKing, soldier: HELMS.sleekSoldier }
 }
 
 export function pieceRaster(

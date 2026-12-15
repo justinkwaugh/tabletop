@@ -1,11 +1,12 @@
 // The pieces: close helms of plate for two sides, after a painting of a stag-crested knight and
 // a dragon-crested one. Each has a face plate hung on hinges at the temples, the sight a pit above
-// it. The stag side's are bright steel, angular, the plate drawn to a jutting prow and rimmed in
-// gold, a broad comb over the skull; its king's helm carries antlers. The dragon side's are black
-// and rounder, the plate close over the face and edged in crimson, horns sweeping back and a
-// short neck guard laced in crimson behind; its king's helm spreads bat wings. Every helm stands on a heavy gorget, which is what meets another piece
-// in a slam. The Labyrinths' pillars are small stone towers, or, in the throne room, columns of
-// black marble and gold or swords fused by a dragon's fire.
+// it, and stands on a heavy gorget, which is what meets another piece in a slam. The stag side's
+// are bright steel, angular, the plate drawn to a jutting prow and rimmed in gold, a broad comb
+// over the skull; its king's helm carries antlers. The dragon side's are gunmetal and streamlined,
+// fluted over the crown and ribbed down the sides, the plate edged in crimson; its king's helm
+// bears a flame and spreads dragon wings. Every helm is weathered. The Labyrinths' pillars are
+// small stone towers, or, in the throne room, columns of black marble and gold or swords fused by
+// a dragon's fire.
 //
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
@@ -233,48 +234,22 @@ function weatheringOf(seed: number): Weathering {
 
 const dotted = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y + a.z * b.z
 
-// A plate's hit weathered: shading towards the dull, worn steel in the tarnish and along the
-// scuffs, the scuffs also pressed in a hair, in relief only.
 // How heavily a helm is weathered: where its tarnish and scuffs begin and are full, as measures of
 // their noise; how far they shade to the worn steel; and how deep the scuffs are pressed.
-type Wear = {
-    patch: [number, number]
-    gather: [number, number]
-    line: [number, number]
-    patchBy: number
-    scuffBy: number
-    press: number
-}
-export const WEAR = {
-    gentle: {
-        patch: [0.5, 0.78],
-        gather: [0.5, 0.7],
-        line: [0.68, 0.85],
-        patchBy: 0.3,
-        scuffBy: 0.35,
-        press: 0.00015
-    },
-    medium: {
-        patch: [0.45, 0.74],
-        gather: [0.45, 0.66],
-        line: [0.64, 0.82],
-        patchBy: 0.48,
-        scuffBy: 0.58,
-        press: 0.00022
-    },
-    strong: {
-        patch: [0.4, 0.7],
-        gather: [0.4, 0.62],
-        line: [0.6, 0.8],
-        patchBy: 0.65,
-        scuffBy: 0.8,
-        press: 0.0003
-    }
-} satisfies Record<string, Wear>
+const WEAR = {
+    patch: [0.45, 0.74],
+    gather: [0.45, 0.66],
+    line: [0.64, 0.82],
+    patchBy: 0.48,
+    scuffBy: 0.58,
+    press: 0.00022
+} as const
 
-function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering, wear: Wear): Hit {
+// A plate's hit weathered: shading towards the dull, worn steel in the tarnish and along the
+// scuffs, the scuffs also pressed in a hair, in relief only.
+function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering): Hit {
     if (found.material !== PLATE || found.distance > 0.01) return found
-    const patch = smoothstep(...wear.patch, tarnish(p.x * 6, p.y * 6, p.z * 6))
+    const patch = smoothstep(...WEAR.patch, tarnish(p.x * 6, p.y * 6, p.z * 6))
     let scuff = 0
     // Roughly the way the helm's surface faces, out from the middle of its skull.
     const facing = unit({ x: p.x, y: p.y, z: p.z - 0.33 })
@@ -284,20 +259,20 @@ function tarnished(found: Hit, p: Vec, { tarnish, streaks }: Weathering, wear: W
         // curves through it rather than chopping into dashes, yet breaks up where the surface
         // lies along it, rather than spreading into a broad smear.
         const line = grain(dotted(p, along) * 4, dotted(p, across) * 220, dotted(p, depth) * 25)
-        const where = smoothstep(...wear.gather, gather(p.x * 5, p.y * 5, p.z * 5))
+        const where = smoothstep(...WEAR.gather, gather(p.x * 5, p.y * 5, p.z * 5))
         // Each streak is a thin slab across the stroke, cut by the surface. Where the surface faces
         // across the stroke the slab lies along it, and the cut closes round into a ring; and
         // where it faces along the stroke the streak runs the wrong way. They fade out in both.
         const glancing =
             (1 - smoothstep(0.4, 0.7, Math.abs(dotted(facing, across)))) *
             (1 - smoothstep(0.5, 0.8, Math.abs(dotted(facing, along))))
-        scuff = Math.max(scuff, smoothstep(...wear.line, line) * where * glancing)
+        scuff = Math.max(scuff, smoothstep(...WEAR.line, line) * where * glancing)
     }
-    const by = Math.max(patch * wear.patchBy, scuff * wear.scuffBy)
+    const by = Math.max(patch * WEAR.patchBy, scuff * WEAR.scuffBy)
     if (by < 0.005) return found
     return {
         ...found,
-        relief: (found.relief ?? 0) - scuff * wear.press,
+        relief: (found.relief ?? 0) - scuff * WEAR.press,
         blend: { material: WORN, by }
     }
 }
@@ -334,12 +309,6 @@ function polygon(a: number, b: number, points: readonly [number, number][]): num
         if ((c1 && c2 && c3) || (!c1 && !c2 && !c3)) sign = -sign
     }
     return sign * Math.sqrt(d)
-}
-
-// A cone along a bent path: from `a` through `m` to `b`, tapering from `ra` to `rb`.
-function bent(p: Vec, a: Vec, m: Vec, b: Vec, ra: number, rb: number): number {
-    const rm = (ra + rb) / 2
-    return Math.min(cone(p, a, ra, m, rm), cone(p, m, rm, b, rb))
 }
 
 // A cone along a smooth curve: the quadratic from `a` towards `c` and on to `b`, tapering from
@@ -480,93 +449,8 @@ function sweepingAntlers(p: Vec, top: number): number {
     return d
 }
 
-// Bat wings with a web: from each side a spar sweeps up and out to the wrist, four fingers fan
-// from it to sharp points, and the web between them is bitten into sharp scallops.
-function webbedWings(p: Vec, root: Vec, size: number): { web: number; bones: number } {
-    let web = 1e3
-    let bones = 1e3
-    const spread = 0.42
-    const lean = 0.5
-    const sweep = 0.5
-    for (const side of [-1, 1]) {
-        let e1 = { x: side * Math.cos(spread), y: 0, z: Math.sin(spread) }
-        let e2 = { x: 0, y: -Math.sin(lean), z: Math.cos(lean) }
-        const k = e2.x * e1.x + e2.y * e1.y + e2.z * e1.z
-        e2 = { x: e2.x - k * e1.x, y: e2.y - k * e1.y, z: e2.z - k * e1.z }
-        const l2 = Math.hypot(e2.x, e2.y, e2.z)
-        e2 = { x: e2.x / l2, y: e2.y / l2, z: e2.z / l2 }
-        // Swept back about the upright, so that no turn of the piece shows both wings edge on.
-        const c = Math.cos(-side * sweep)
-        const sn = Math.sin(-side * sweep)
-        const swept = (v: Vec): Vec => ({ x: v.x * c - v.y * sn, y: v.x * sn + v.y * c, z: v.z })
-        e1 = swept(e1)
-        e2 = swept(e2)
-        const n = {
-            x: e1.y * e2.z - e1.z * e2.y,
-            y: e1.z * e2.x - e1.x * e2.z,
-            z: e1.x * e2.y - e1.y * e2.x
-        }
-        const o = { x: side * root.x, y: root.y, z: root.z }
-        const d = { x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }
-        const a = (d.x * e1.x + d.y * e1.y + d.z * e1.z) / size
-        const b = (d.x * e2.x + d.y * e2.y + d.z * e2.z) / size
-        // Cupped, the web bowing back the further out it reaches, the bones bowing with it.
-        const cup = (pa: number, pb: number) => side * size * 0.14 * (pa * pa + 0.3 * pb * pb)
-        const off = (d.x * n.x + d.y * n.y + d.z * n.z - cup(a, b)) / 1.15
-        const at = (pa: number, pb: number) => ({
-            x: o.x + (e1.x * pa + e2.x * pb) * size + n.x * cup(pa, pb),
-            y: o.y + (e1.y * pa + e2.y * pb) * size + n.y * cup(pa, pb),
-            z: o.z + (e1.z * pa + e2.z * pb) * size + n.z * cup(pa, pb)
-        })
-        const wrist: [number, number] = [0.42, 0.62]
-        const tips: [number, number][] = [
-            [0.66, 1.02],
-            [1.02, 0.86],
-            [1.16, 0.48],
-            [0.98, 0.12]
-        ]
-        let flat = polygon(a, b, [[0, -0.04], [0.06, 0.3], wrist, ...tips, [0.36, -0.06]])
-        // Sharp scallops: arcs bitten between each pair of tips, and between the last tip and the
-        // body.
-        const bites: [number, number][] = [
-            [0.98, 1.12],
-            [1.26, 0.76],
-            [1.24, 0.22],
-            [0.7, -0.14]
-        ]
-        bites.forEach(([ca, cb], i) => {
-            const from = i < tips.length ? tips[i] : tips[tips.length - 1]
-            const to = i + 1 < tips.length ? tips[i + 1] : [0.36, -0.06]
-            const r = Math.hypot(from[0] - ca, from[1] - cb) * 0.98
-            void to
-            flat = Math.max(flat, -(Math.hypot(a - ca, b - cb) - r))
-        })
-        web = Math.min(web, Math.hypot(Math.max(flat, 0) * size, off) - 0.006)
-        // The bones lie in the web, standing just proud of it as ridges.
-        const r = 0.014
-        bones = Math.min(
-            bones,
-            cone(p, at(0, 0), r * 1.6, at(...wrist), r * 1.2),
-            ...tips.map((tip) =>
-                bent(
-                    p,
-                    at(...wrist),
-                    at((wrist[0] + tip[0]) / 2, (wrist[1] + tip[1]) / 2),
-                    at(...tip),
-                    r * 0.8,
-                    0.009
-                )
-            ),
-            ellipsoid(p, at(...wrist), { x: r * 1.6, y: r * 1.6, z: r * 1.6 }),
-            // A hooked claw at the wrist.
-            cone(p, at(...wrist), r * 0.9, at(wrist[0] - 0.06, wrist[1] + 0.16), 0.002)
-        )
-    }
-    return { web, bones }
-}
-
 // A face plate hung on hinges at the temples, standing `jut` beyond the skull's front down its
-// middle and drawn back to the skull at its sides: to a sharp prow, or `rounded` over; its top
+// middle and drawn back to the skull at its sides to a sharp prow; its top
 // edge, the sight's lower lip, `slit` up the helm at the middle and rising `rise` for each unit
 // out to the sides; its edges trimmed in a band `piping` wide; the sight above it `opening` tall.
 // The height of the face plate's lower edge `x` out from the middle.
@@ -576,7 +460,6 @@ function chinOf({ half, height }: CloseHelm, x: number): number {
 
 type FacePlate = {
     jut: number
-    rounded: boolean
     slit: number
     rise: number
     piping: number
@@ -599,7 +482,7 @@ function hingedPlate(
     const hinge = height * 0.6
     const top = height * face.slit + Math.abs(p.x) * face.rise
     const out = clamp(1 - Math.abs(p.x) / (half * 0.75))
-    const swell = face.jut * (face.rounded ? out * (2 - out) : out) * clamp(p.y / (half * 0.6))
+    const swell = face.jut * out * clamp(p.y / (half * 0.6))
     const body = (skullOf(p, helm, 0.012) - swell) / 1.6
     // The back edge sweeps forward from the hinge down to the chin.
     const back = (half * 0.15 + (hinge - p.z) * 0.35 - p.y) * 0.94
@@ -650,18 +533,9 @@ function opened(skin: number, cut: number, hollow: boolean): boolean {
 
 const STAG_FACE: FacePlate = {
     jut: 0.06,
-    rounded: false,
     slit: 0.64,
     rise: 0.08,
     piping: 0.012,
-    opening: 0.03
-}
-const DRAGON_FACE: FacePlate = {
-    jut: 0.035,
-    rounded: true,
-    slit: 0.64,
-    rise: 0.05,
-    piping: 0.006,
     opening: 0.03
 }
 
@@ -692,45 +566,6 @@ function stagHelm(p: Vec, helm: CloseHelm): Hit[] {
     ]
 }
 
-// The dragon's helm: the close helm in gunmetal, rounder than the stag's, its face plate rounded
-// close over the face, the sight a pit above it, hung on hinges at the temples, and a short neck
-// guard of two lames round the back. Crimson is kept to edges, so that it outlines the forms
-// rather than striping them: a fine line round the face plate's whole outline, along the lames'
-// lower edges and round the gorget's foot.
-function dragonHelm(p: Vec, helm: CloseHelm): Hit[] {
-    const { half, height } = helm
-    const { plate, hollow, edges, sight, hinges } = hingedPlate(p, helm, DRAGON_FACE)
-    let shell = Math.min(closeShell(p, helm), plate)
-    // The neck guard: two lames flaring out behind and at the sides, above the gorget.
-    let lameEdges = 1e3
-    const behind = p.y - half * 0.2
-    for (let k = 0; k < 2; k++) {
-        const top = height * (0.5 - k * 0.12)
-        const bottom = top - height * 0.13
-        const lame = cone(
-            p,
-            { x: 0, y: -0.01, z: bottom },
-            half * (1.2 + k * 0.1),
-            { x: 0, y: -0.01, z: top },
-            half * (1.04 + k * 0.08)
-        )
-        shell = Math.min(shell, Math.max(lame, behind))
-        lameEdges = Math.min(
-            lameEdges,
-            Math.max(Math.abs(p.z - bottom - 0.005) - 0.005, lame - 0.003, behind)
-        )
-    }
-    const rim = Math.max(Math.abs(p.z - 0.014) - 0.008, closeShell(p, helm) - 0.006)
-    return [
-        rough(
-            hit(Math.max(shell, -sight), opened(shell, sight, hollow) ? SHADOW : PLATE),
-            p,
-            0.0008
-        ),
-        hit(Math.max(Math.min(rim, lameEdges, edges, hinges), -sight - TRIM_PROUD), TRIM)
-    ]
-}
-
 const unit = (v: Vec): Vec => {
     const l = Math.hypot(v.x, v.y, v.z)
     return { x: v.x / l, y: v.y / l, z: v.z / l }
@@ -755,7 +590,6 @@ function sleekSkull(p: Vec, { half, height }: CloseHelm, grow = 0): number {
 // Its sight a little taller than the stag's, the plate's edge lowered to open it.
 const SLEEK_FACE: FacePlate = {
     jut: 0.08,
-    rounded: false,
     slit: 0.6,
     rise: 0.1,
     piping: 0.005,
@@ -1033,60 +867,12 @@ function dragonWings(p: Vec, root: Vec, size: number): { wing: number; spines: n
     return { wing, spines }
 }
 
-// Preview only: ways to dress the dark knights' crowns and pierce their face plates, to be judged.
-export type Crown = 'bare' | 'fluted' | 'flutedAll'
-export type Vents = 'round' | 'slots'
-let crownTried: Crown = 'bare'
-let ventsTried: Vents = 'slots'
-let bandTried = false
-export function tryCrown(crown: Crown, vents: Vents, band: boolean) {
-    crownTried = crown
-    ventsTried = vents
-    bandTried = band
-}
-
-// Where a sleek skull's brow plate ends, as a bearing round the skull from straight up towards
-// the face: furthest back over the middle, sweeping forward and down to the temples, so that its
-// edge comes to a point over the crown. The king's lies further back, behind his flame.
-function browEdge(x: number, { half }: CloseHelm, king: boolean): number {
-    return (king ? 0.15 : 0.4) + 0.8 * (Math.abs(x) / half)
-}
-
 // The bearing of a point round a sleek skull from straight up, towards the face, and its reach
 // out from the line the bearing turns about.
 function bearingOf(p: Vec, { height }: CloseHelm) {
     const y = p.y + 0.035
     const z = p.z - height * 0.45
     return { bearing: Math.atan2(y, z), reach: Math.hypot(y, z) }
-}
-
-// The crown plate, laid over a sleek skull behind its brow and standing a little proud of it,
-// overlapping the brow with a rolled lip along its pointed front edge.
-function crownPlate(p: Vec, helm: CloseHelm, king: boolean): number {
-    const skin = sleekSkull(p, helm)
-    if (skin > 0.03) return skin
-    const { bearing, reach } = bearingOf(p, helm)
-    const ahead = (bearing - browEdge(p.x, helm, king)) * reach
-    const plate = Math.max(skin - CROWN_PLATE, ahead, -skin - 0.012)
-    const lip = Math.hypot(ahead, skin - CROWN_PLATE + 0.002) - 0.0065
-    return Math.min(plate, lip)
-}
-const CROWN_PLATE = 0.008
-
-// Preview only: whether the king's flutes run on to the brow, parting round his flame.
-let partedTried = false
-let thinTried = false
-// How long the flutes taper at the brow, and short of the king's flame, as multiples of the
-// knight's first taper; and how far inside the outline round his flame they end.
-let browTaper = 1.6
-let hullTaper = 1.8
-let hullGap = -0.024
-export function tryParted(parted: boolean, thin: boolean, taper = 1.6, hull = 1.8, gap = -0.024) {
-    partedTried = parted
-    thinTried = thin
-    browTaper = taper
-    hullTaper = hull
-    hullGap = gap
 }
 
 // How far back over a sleek skull from the brow a point lies, in the measure the king's flame is
@@ -1115,56 +901,48 @@ function flameHull(p: Vec, helm: CloseHelm, scale: number): number {
     return hull * scale
 }
 
+// How the flutes over a sleek crown taper to their tips: over `TAPER` times `BROW_TAPER` at the
+// brow; and on the king, over `TAPER` times `FLAME_TAPER`, ending `FLAME_GAP` inside the outline
+// round his flame. The two are matched by eye, so that a flute parted round the flame ends as
+// those at the knights' brows do.
+const TAPER = 0.035
+const BROW_TAPER = 1.6
+const FLAME_TAPER = 1.8
+const FLAME_GAP = -0.024
+
 // Flutes running from the brow back over the crown, each a rod half sunk in the skin, set evenly
-// round the line from brow to nape, with the middle one standing tallest as a spine: over the top
-// alone, or `all` round and down the back to the neck, in place of the ribs.
-function flutedCrown(p: Vec, helm: CloseHelm, king: boolean, all: boolean): number {
+// round the line from brow to nape: the middle one standing tallest as a spine, those beside it
+// fading out down the sides, and the outermost on either side thinner and running its full
+// length. On the king they part round his flame.
+function flutedCrown(p: Vec, helm: CloseHelm, king: boolean): number {
     const skin = sleekSkull(p, helm)
     if (skin > 0.03) return skin
     const { half, height } = helm
     const { bearing, reach } = bearingOf(p, helm)
-    const parted = partedTried && !bandTried
-    const start = (bandTried ? browEdge(p.x, helm, king) : king && !parted ? 0.3 : 0.85) - 0.03
-    const low = height * (all ? 0.3 : 0.52)
-    // Each flute tapers to its tip over the same length, whether it ends at the brow or short of
-    // the king's flame.
-    const taper = 0.035
     const lengthwise =
-        clamp(((start - bearing) * reach) / (taper * browTaper)) *
-        clamp((p.z - low) / (height * 0.1)) *
-        (parted ? clamp((flameHull(p, helm, 1.15) - hullGap) / (taper * hullTaper)) : 1)
+        clamp(((0.82 - bearing) * reach) / (TAPER * BROW_TAPER)) *
+        clamp((p.z - height * 0.52) / (height * 0.1)) *
+        (king ? clamp((flameHull(p, helm, 1.15) - FLAME_GAP) / (TAPER * FLAME_TAPER)) : 1)
     const turn = Math.atan2(p.x, p.z - height * 0.3)
     const round = Math.hypot(p.x, p.z - height * 0.3)
     const pitch = 0.2
-    const most = all ? 8 : 4
-    const k = clamp(Math.round(turn / pitch), -most, most)
+    const k = clamp(Math.round(turn / pitch), -2, 2)
     const across = (turn - k * pitch) * round
-    // With `thinTried`, the third flute out on either side runs its full length, thinner, rather
-    // than fading out down the sides as the rest do.
-    const thin = thinTried && !all && Math.abs(k) === 2
-    const fade =
-        all || thin
-            ? 1
-            : thinTried && Math.abs(k) > 2
-              ? 0
-              : 1 - smoothstep(half * 0.35, half * 0.7, Math.abs(p.x))
+    const thin = Math.abs(k) === 2
+    const fade = thin ? 1 : 1 - smoothstep(half * 0.35, half * 0.7, Math.abs(p.x))
     // Where a flute fades out it sinks wholly below the skin, rather than lying flush along it,
     // where the blend with the skin would raise a faint ghost of it.
     const grown = lengthwise * fade
     const rise = k === 0 ? 0.009 : thin ? 0.0035 : 0.0055
     const stand = rise * grown - 0.005 * (1 - grown)
     const r = thin ? 0.0025 : 0.004
-    if (!bandTried) return Math.hypot(across, skin + r) - r - stand
-    // Standing on the crown plate, and ending under its lip.
-    const rod = Math.hypot(across, skin - CROWN_PLATE + 0.004) - 0.004 - stand
-    return Math.max(rod, (bearing - start) * bearingOf(p, helm).reach)
+    return Math.hypot(across, skin + r) - r - stand
 }
 
-// The sleek helm: an alternative for the dark side, streamlined, gunmetal, ribs standing proud of
-// its sides and radiating back from the boss on which its angular face plate hangs. The plate
-// juts to a prow and is pierced with breathing holes, and fine crimson piping runs round its
-// outline. The king's helm alone bears a fiery crest licking up from the brow, and spreads dragon
-// wings.
+// The sleek helm of the dragon side: streamlined, gunmetal, fluted over the crown, ribs standing
+// proud of its sides and radiating back from the boss on which its angular face plate hangs. The
+// plate juts to a prow and is pierced with slots, and fine crimson piping runs round its outline.
+// The king's helm alone bears a fiery crest licking up from the brow, and spreads dragon wings.
 function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     const { half, height } = helm
     const neck = height * 0.26
@@ -1181,39 +959,10 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         { x: Math.sign(p.x || 1) * half * 0.93, y: hubAt.y, z: hubAt.z },
         { x: 0.018, y: 0.032, z: 0.032 }
     )
-    if (crownTried !== 'flutedAll')
-        shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
-    if (crownTried !== 'bare')
-        shell = smin(shell, flutedCrown(p, helm, king, crownTried === 'flutedAll'), 0.003)
-    if (bandTried) shell = smin(shell, crownPlate(p, helm, king), 0.002)
-    // Breathing holes pierced through the plate where it stands off the face, in a grid.
-    const pitch = 0.024
-    const fx = p.x - Math.round(p.x / pitch) * pitch
-    const fz = p.z - Math.round(p.z / pitch) * pitch
-    let holes = Math.max(
-        Math.hypot(fx, fz) - 0.0065,
-        Math.abs(p.x) - half * 0.42,
-        chinOf(helm, p.x) + height * 0.04 - p.z,
-        p.z - height * SLEEK_FACE.slit + 0.03,
-        -skullOf(p, helm, 0.006)
-    )
-    if (ventsTried === 'slots') {
-        // Two rows of upright slots either side of the prow, the lower row the shorter.
-        const ax = Math.abs(p.x) - 0.024
-        const sx = ax - Math.round(ax / 0.025) * 0.025
-        const rows = [height * 0.47, height * 0.37]
-        const row = Math.abs(p.z - rows[0]) < Math.abs(p.z - rows[1]) ? 0 : 1
-        const qx = Math.abs(sx) - 0.0058
-        const qz = Math.abs(p.z - rows[row]) - 0.0105
-        const slot = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0)
-        holes = Math.max(
-            slot,
-            0.016 - Math.abs(p.x),
-            Math.abs(p.x) - half * (row === 0 ? 0.75 : 0.5),
-            -skullOf(p, helm, 0.006)
-        )
-    }
-    const cut = Math.min(sight, holes)
+    shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
+    shell = smin(shell, flutedCrown(p, helm, king), 0.003)
+    const slots = breathingSlots(p, helm)
+    const cut = Math.min(sight, slots)
     const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, foot - 0.014)
     const face = rough(
         hit(Math.max(shell, -cut), opened(shell, cut, hollow) ? SHADOW : PLATE),
@@ -1223,7 +972,7 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     const hits = [
         face,
         // The hinge's boss in the trim, as the stag's is.
-        hit(Math.max(Math.min(rim, edges, hub), -sight - TRIM_PROUD, -holes), TRIM)
+        hit(Math.max(Math.min(rim, edges, hub), -sight - TRIM_PROUD, -slots), TRIM)
     ]
     if (king) {
         hits.push(hit(Math.max(flameCrest(p, helm, 1.15, SINUOUS), -sight), CREST))
@@ -1237,48 +986,55 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
     return hits
 }
 
-const SOLDIER_HELM: CloseHelm = { half: 0.19, height: 0.56 }
-const KING_HELM: CloseHelm = { half: 0.2, height: 0.6 }
-
-const stagSoldier: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.3, p.z - 0.68)
-    if (reach > 0.05) return hit(reach, PLATE)
-    return nearest(...stagHelm(p, SOLDIER_HELM))
-}
-
-const stagKing: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.6, p.z - 1.3)
-    if (reach > 0.05) return hit(reach, PLATE)
-    return nearest(
-        ...stagHelm(p, KING_HELM),
-        hit(sweepingAntlers(p, KING_HELM.height * 0.9), CREST)
+// The sleek face plate's breathing slots: two rows of upright slots either side of the prow, the
+// lower row the shorter, pierced only where the plate stands off the face.
+function breathingSlots(p: Vec, helm: CloseHelm): number {
+    const { half, height } = helm
+    const ax = Math.abs(p.x) - 0.024
+    const sx = ax - Math.round(ax / 0.025) * 0.025
+    const rows = [height * 0.47, height * 0.37]
+    const row = Math.abs(p.z - rows[0]) < Math.abs(p.z - rows[1]) ? 0 : 1
+    const qx = Math.abs(sx) - 0.0058
+    const qz = Math.abs(p.z - rows[row]) - 0.0105
+    const slot = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0)
+    return Math.max(
+        slot,
+        0.016 - Math.abs(p.x),
+        Math.abs(p.x) - half * (row === 0 ? 0.75 : 0.5),
+        -skullOf(p, helm, 0.006)
     )
 }
 
-const dragonSoldier: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.38, p.z - 0.7)
-    if (reach > 0.05) return hit(reach, PLATE)
-    return nearest(...dragonHelm(p, SOLDIER_HELM))
+const SOLDIER_HELM: CloseHelm = { half: 0.19, height: 0.56 }
+const KING_HELM: CloseHelm = { half: 0.2, height: 0.6 }
+
+// Each helm as it is modelled: its hits about the close helm it is built on, within `radius` of its
+// upright and below `top`.
+type HelmDesign = {
+    hits: (p: Vec, of: CloseHelm) => Hit[]
+    of: CloseHelm
+    radius: number
+    top: number
 }
 
-const sleekSoldier: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.34, p.z - 0.78)
-    if (reach > 0.05) return hit(reach, PLATE)
-    return nearest(...sleekHelm(p, SOLDIER_HELM, false))
-}
+const HELM_DESIGNS = {
+    stagSoldier: { hits: stagHelm, of: SOLDIER_HELM, radius: 0.3, top: 0.68 },
+    stagKing: {
+        hits: (p, of) => [...stagHelm(p, of), hit(sweepingAntlers(p, of.height * 0.9), CREST)],
+        of: KING_HELM,
+        radius: 0.6,
+        top: 1.28
+    },
+    sleekSoldier: {
+        hits: (p, of) => sleekHelm(p, of, false),
+        of: SOLDIER_HELM,
+        radius: 0.34,
+        top: 0.78
+    },
+    sleekKing: { hits: (p, of) => sleekHelm(p, of, true), of: KING_HELM, radius: 0.62, top: 1.2 }
+} satisfies Record<string, HelmDesign>
 
-const sleekKing: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.62, p.z - 1.2)
-    if (reach > 0.05) return hit(reach, PLATE)
-    return nearest(...sleekHelm(p, KING_HELM, true))
-}
-
-const dragonKing: Field = (p) => {
-    const reach = Math.max(Math.hypot(p.x, p.y) - 0.7, p.z - 1.25)
-    if (reach > 0.05) return hit(reach, PLATE)
-    const { web, bones } = webbedWings(p, { x: 0.15, y: -0.04, z: KING_HELM.height * 0.66 }, 0.42)
-    return nearest(...dragonHelm(p, KING_HELM), hit(web, CREST), hit(bones, PLATE))
-}
+export type HelmName = keyof typeof HELM_DESIGNS
 
 // A pillar of the Labyrinth: a squat round tower of dressed stone, its parapet crenellated.
 const tower: Field = (p) => {
@@ -1750,53 +1506,31 @@ function helm(field: Field, radius: number, top: number): PieceShape {
     }
 }
 
-export const HELMS = {
-    stagKing: helm(stagKing, 0.6, 1.28),
-    stagSoldier: helm(stagSoldier, 0.3, 0.68),
-    dragonKing: helm(dragonKing, 0.7, 1.22),
-    dragonSoldier: helm(dragonSoldier, 0.38, 0.7),
-    sleekKing: helm(sleekKing, 0.62, 1.2),
-    sleekSoldier: helm(sleekSoldier, 0.34, 0.78)
-} satisfies Record<string, PieceShape>
-
-type HelmName = 'stagSoldier' | 'stagKing' | 'sleekSoldier' | 'sleekKing'
 // A way of marking a helm's hits at a point, made once for the helm from its bare hits.
 type Marking = (bare: (p: Vec) => Hit[], helm: CloseHelm) => (hits: Hit[], p: Vec) => Hit[]
 
-// Preview only: each side's helms marked, by a seed's scars or its weathering, to be judged.
 function markedHelm(name: HelmName, marking: Marking): PieceShape {
-    const shaped = (
-        build: (p: Vec, of: CloseHelm) => Hit[],
-        of: CloseHelm,
-        radius: number,
-        top: number,
-        extra: (p: Vec) => Hit[] = () => []
-    ) => {
-        const mark = marking((p) => build(p, of), of)
-        return helm(
-            (p) => {
-                const reach = Math.max(Math.hypot(p.x, p.y) - radius, p.z - top)
-                if (reach > 0.05) return hit(reach, PLATE)
-                return nearest(...mark(build(p, of), p), ...extra(p))
-            },
-            radius,
-            top
-        )
-    }
-    switch (name) {
-        case 'stagSoldier':
-            return shaped(stagHelm, SOLDIER_HELM, 0.3, 0.68)
-        case 'stagKing':
-            return shaped(stagHelm, KING_HELM, 0.6, 1.28, (p) => [
-                hit(sweepingAntlers(p, KING_HELM.height * 0.9), CREST)
-            ])
-        case 'sleekSoldier':
-            return shaped((p, of) => sleekHelm(p, of, false), SOLDIER_HELM, 0.34, 0.78)
-        case 'sleekKing':
-            return shaped((p, of) => sleekHelm(p, of, true), KING_HELM, 0.62, 1.2)
-    }
+    const { hits, of, radius, top }: HelmDesign = HELM_DESIGNS[name]
+    const mark = marking((p) => hits(p, of), of)
+    return helm(
+        (p) => {
+            const reach = Math.max(Math.hypot(p.x, p.y) - radius, p.z - top)
+            if (reach > 0.05) return hit(reach, PLATE)
+            return nearest(...mark(hits(p, of), p))
+        },
+        radius,
+        top
+    )
 }
 
+// A helm weathered as `seed` lays it, so that no two pieces need wear it alike.
+export function weatheredHelm(name: HelmName, seed: number): PieceShape {
+    const weathering = weatheringOf(seed)
+    return markedHelm(name, () => (hits, p) => hits.map((found) => tarnished(found, p, weathering)))
+}
+
+// Preview only: a helm scarred as `seed` lays it, set aside for the gentler weathering but kept
+// to be judged again.
 export function scarredHelm(name: HelmName, seed: number): PieceShape {
     return markedHelm(name, (bare, of) => {
         const scars = scarsOn(bare, of, seed)
@@ -1804,13 +1538,13 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
     })
 }
 
-export function weatheredHelm(name: HelmName, seed: number, wear: Wear = WEAR.medium): PieceShape {
-    const weathering = weatheringOf(seed)
-    return markedHelm(
-        name,
-        () => (hits, p) => hits.map((found) => tarnished(found, p, weathering, wear))
-    )
-}
+// Every piece of a kind wears the same weathering.
+export const HELMS = {
+    stagKing: weatheredHelm('stagKing', 1),
+    stagSoldier: weatheredHelm('stagSoldier', 2),
+    sleekKing: weatheredHelm('sleekKing', 1),
+    sleekSoldier: weatheredHelm('sleekSoldier', 2)
+} satisfies Record<HelmName, PieceShape>
 
 export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
