@@ -69,6 +69,39 @@ describe('lastTurnOf', () => {
         expect(lastTurnOf([step('a', move(40, 41, 10))]).ships.size).toBe(0)
     })
 
+    it('forgets lanes and ripples at a system the next turn has removed since', () => {
+        const turn = lastTurnOf([
+            step('a', move(40, 41, 10)),
+            step(
+                'a',
+                {
+                    kind: 'catastrophe',
+                    at: star(42),
+                    color: PyramidColor.Red,
+                    stars: [],
+                    ships: [{ piece: 20, ownerId: 'b' }],
+                    emptied: false,
+                    removed: false
+                },
+                true
+            ),
+            step('b', move(41, 43, 11, true)),
+            step('b', {
+                kind: 'catastrophe',
+                at: star(42),
+                color: PyramidColor.Red,
+                stars: [42],
+                ships: [{ piece: 21, ownerId: 'a' }],
+                emptied: false,
+                removed: true
+            }),
+            step('b', { kind: 'discover', ship: 11, from: star(43), star: 41, abandoned: true })
+        ])
+        expect(turn.routes).toEqual([])
+        expect([...turn.blasts]).toEqual([])
+        expect([...turn.ships]).toEqual([[10, PyramidColor.Yellow]])
+    })
+
     it('draws no lane to or from a system the turn left empty', () => {
         const turn = lastTurnOf([
             step('b', { kind: 'sacrifice', ship: 30, at: star(40), abandoned: false }),

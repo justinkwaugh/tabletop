@@ -182,7 +182,11 @@
 
     const selectable = $derived(session.shipPowers)
 
-    const lastTurn = $derived(animator.playing ? NO_LAST_TURN : session.lastTurn)
+    // The last turn's marks wait for each step to land, and for a replay to finish: between its
+    // steps the board shows the turn before, whose marks would flash up.
+    const lastTurn = $derived(
+        animator.playing || session.history.replaying ? NO_LAST_TURN : session.lastTurn
+    )
     const lastRoutes = $derived(
         placedRoutes(lastTurn, layout, lanes).map((route) => ({
             key: route.key,

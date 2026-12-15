@@ -31,20 +31,40 @@ function placedSystemKey(system: SystemPlacement): string {
     return systemKey(systemName(system.id, system.homeworldOf))
 }
 
-// The latest finished turn, less the ships the turn being played has acted on since.
+// The latest finished turn, less the ships the turn being played has acted on since and the
+// systems it has removed, whose stars may come back as new systems.
 export function lastTurnOf(entries: readonly HistoryEntry[]): LastTurn {
     const turns = turnEntries(entries).filter((candidate) => candidate.kind === 'turn')
     const finished = turns.findLast((turn) => turn.ended)
     if (finished === undefined) return NO_LAST_TURN
     const marks = marksOf(finished)
-    const touched = new Set(
-        turns
-            .filter((turn) => turn.firstIndex > finished.lastIndex)
-            .flatMap((turn) => turn.steps.flatMap(shipsActedOn))
-    )
+    const since = turns
+        .filter((turn) => turn.firstIndex > finished.lastIndex)
+        .flatMap((turn) => turn.steps)
+    const touched = new Set(since.flatMap(shipsActedOn))
+    const gone = new Set(since.flatMap(systemsRemoved).map(systemKey))
     return {
-        ...marks,
-        ships: new Map([...marks.ships].filter(([piece]) => !touched.has(piece)))
+        ships: new Map([...marks.ships].filter(([piece]) => !touched.has(piece))),
+        routes: marks.routes.filter((route) => !gone.has(route.from) && !gone.has(route.to)),
+        blasts: new Map([...marks.blasts].filter(([key]) => !gone.has(key)))
+    }
+}
+
+function systemsRemoved(step: ActionEntry): SystemName[] {
+    switch (step.kind) {
+        case 'move':
+        case 'discover':
+            return step.abandoned ? [step.from] : []
+        case 'sacrifice':
+            return step.abandoned && step.at !== undefined ? [step.at] : []
+        case 'catastrophe':
+            return step.removed ? [step.at] : []
+        case 'homeworld':
+        case 'build':
+        case 'capture':
+        case 'trade':
+        case 'endTurn':
+            return []
     }
 }
 
