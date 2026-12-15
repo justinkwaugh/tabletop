@@ -151,12 +151,12 @@
                 : ''}. The last to pass plays first.
         </p>
     {:else if session.giverId}
-        <p class="hint">
-            {session.nameOf(session.giverId)} must bid at least {minimum} cattle or pass.
-        </p>
         {#if session.latestStoriedAction}
             <p class="last"><ActionLine action={session.latestStoriedAction} /></p>
         {/if}
+        <p class="hint">
+            {session.nameOf(session.giverId)} must bid at least {minimum} cattle or pass.
+        </p>
     {/if}
 </div>
 
@@ -372,10 +372,13 @@
         object-fit: cover;
         object-position: 50% 40%;
     }
+    /* The latest bid or pass is the news while waiting, so it leads, above the hint. */
     .last {
         margin: 0;
-        font-size: 13.5px;
-        color: var(--gz-bone-dim);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1.3;
+        color: var(--gz-bone);
         text-align: center;
     }
     .hint {
