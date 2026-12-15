@@ -155,11 +155,17 @@ export function nextTaps(board: HydratedTakBoard, plan: MovePlan): Tap[] {
     ]
 }
 
+// Whether a legal move still goes past the space the hand is over. One may only after more drops
+// here, as when a capstone must go on alone to flatten a wall: then there is no next tap yet.
+function goesOn(board: HydratedTakBoard, plan: MovePlan): boolean {
+    return reachable(board, plan).some((move) => move.drops.length > plan.drops.length)
+}
+
 // When the hand can go no further, every piece still in it can only drop where it is: one tap
 // drops them all.
 export function settleForced(board: HydratedTakBoard, plan: MovePlan): MovePlan {
     if (plan.drops.length === 0 || isComplete(plan)) return plan
-    if (nextTaps(board, plan).some((tap) => tap.kind === 'next')) return plan
+    if (goesOn(board, plan)) return plan
     const drops = [...plan.drops]
     drops[drops.length - 1] += plan.carried - dropped(plan)
     return { ...plan, drops }
@@ -176,7 +182,7 @@ export function restageTaps(
     let kept = taps.slice(0, -1)
     while (kept.length > 0 && kept.at(-1) === last) {
         const plan = foldTaps(board, from, kept)
-        if (plan.drops.length === 0 || nextTaps(board, plan).some((tap) => tap.kind === 'next')) {
+        if (plan.drops.length === 0 || goesOn(board, plan)) {
             break
         }
         kept = kept.slice(0, -1)

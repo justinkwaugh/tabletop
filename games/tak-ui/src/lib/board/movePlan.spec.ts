@@ -130,9 +130,30 @@ describe('a stack move built from taps', () => {
         expect(settleForced(tall, partway)).toEqual(partway)
     })
 
-    it('drops the rest before a wall that only a lone capstone could flatten', () => {
+    it('keeps the hand while a lone capstone could still go on to flatten a wall', () => {
         const walled = board([
             { coords: s('A2'), pieces: [black[0], black[1], whiteCap] },
+            { coords: s('C2'), pieces: [black[2]], wall: true }
+        ])
+        // One of three dropped on B2: no next tap yet, but a second drop there lets the capstone
+        // go on alone onto C2 (3A2>21), so nothing is dropped for the player.
+        const three = foldTaps(walled, s('A2'), [key('B2')])
+        expect(settleForced(walled, three)).toEqual(three)
+        const two = foldTaps(walled, s('A2'), [key('B2'), key('B2')])
+        expect(nextTaps(walled, two).map((tap) => tap.kind)).toEqual(['here', 'next'])
+        const flattened = foldTaps(walled, s('A2'), [key('B2'), key('B2'), key('C2')])
+        expect(planMove(flattened).drops).toEqual([2, 1])
+        expect(isComplete(flattened)).toBe(true)
+        // Undo of the flattening brings back both drops on B2.
+        expect(restageTaps(walled, s('A2'), [key('B2'), key('B2'), key('C2')])).toEqual([
+            key('B2'),
+            key('B2')
+        ])
+    })
+
+    it('drops the rest before a wall when no capstone is carried', () => {
+        const walled = board([
+            { coords: s('A2'), pieces: [black[0], black[1], white[0]] },
             { coords: s('C2'), pieces: [black[2]], wall: true }
         ])
         const three = foldTaps(walled, s('A2'), [key('B2')])
