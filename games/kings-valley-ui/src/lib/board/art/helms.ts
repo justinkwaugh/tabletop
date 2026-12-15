@@ -1029,9 +1029,13 @@ const CROWN_PLATE = 0.008
 // Preview only: whether the king's flutes run on to the brow, parting round his flame.
 let partedTried = false
 let thinTried = false
-export function tryParted(parted: boolean, thin: boolean) {
+let browTaper = 1
+let hullTaper = 1
+export function tryParted(parted: boolean, thin: boolean, taper = 1, hull = 1) {
     partedTried = parted
     thinTried = thin
+    browTaper = taper
+    hullTaper = hull
 }
 
 // How far back over a sleek skull from the brow a point lies, in the measure the king's flame is
@@ -1065,16 +1069,16 @@ function flutedCrown(p: Vec, helm: CloseHelm, king: boolean, all: boolean): numb
     if (skin > 0.03) return skin
     const { half, height } = helm
     const { bearing, reach } = bearingOf(p, helm)
-    const parted = king && partedTried && !bandTried
+    const parted = partedTried && !bandTried
     const start = (bandTried ? browEdge(p.x, helm, king) : king && !parted ? 0.3 : 0.85) - 0.03
     const low = height * (all ? 0.3 : 0.52)
     // Each flute tapers to its tip over the same length, whether it ends at the brow or short of
     // the king's flame.
     const taper = 0.035
     const lengthwise =
-        clamp(((start - bearing) * reach) / taper) *
+        clamp(((start - bearing) * reach) / (taper * browTaper)) *
         clamp((p.z - low) / (height * 0.1)) *
-        (parted ? clamp((flameHull(p, helm, 1.15) - 0.004) / taper) : 1)
+        (parted ? clamp((flameHull(p, helm, 1.15) - 0.004) / (taper * hullTaper)) : 1)
     const turn = Math.atan2(p.x, p.z - height * 0.3)
     const round = Math.hypot(p.x, p.z - height * 0.3)
     const pitch = 0.2
