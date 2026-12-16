@@ -6,13 +6,16 @@ import {
     holdsReceiverPresidentCertificate
 } from './companyOwnership.js'
 
+type OwnershipState = FinancialState & { players: { playerId: string }[] }
+
 describe('company ownership', () => {
     it('keeps share quantities, corporate owners and certificate pools distinct', () => {
         const bank = { kind: 'bank' } as const
         const player = { kind: 'player', playerId: 'p1' } as const
         const company = { kind: 'company', companyId: 'A' } as const
         const investor = { kind: 'company', companyId: 'UB' } as const
-        const state: FinancialState = {
+        const state: OwnershipState = {
+            players: [{ playerId: 'p1' }],
             bank: {},
             companies: [{ id: 'A', kind: 'major' }],
             cash: [],
@@ -46,7 +49,8 @@ describe('company ownership', () => {
 
     it('preserves numbered shares without inventing a fixed share count or unused pools', () => {
         const owner = { kind: 'player', playerId: 'p1' } as const
-        const state: FinancialState = {
+        const state: OwnershipState = {
+            players: [{ playerId: 'p1' }, { playerId: 'p2' }],
             bank: {},
             companies: [{ id: 'N', kind: 'major' }],
             cash: [],
@@ -70,6 +74,46 @@ describe('company ownership', () => {
             { owner: formerOwner, shares: 0, certificateNumbers: [] }
         ])
         expect(companyOwnership(state, 'N')).toHaveLength(1)
+    })
+
+    it('lists players in seat order, whatever they hold, each followed by companies they control', () => {
+        const seat = (playerId: string) => ({ kind: 'player', playerId }) as const
+        const bank = { kind: 'bank' } as const
+        const investor = { kind: 'company', companyId: 'B' } as const
+        const state: OwnershipState = {
+            players: ['p1', 'p2', 'p3', 'p4'].map((playerId) => ({ playerId })),
+            bank: {},
+            companies: [
+                { id: 'A', kind: 'major' },
+                { id: 'B', kind: 'major' }
+            ],
+            cash: [],
+            certificatePools: [{ id: 'ipo', owner: bank }],
+            certificates: [
+                ...createOrdinaryShareCertificates('B', [], seat('p2')),
+                ...createOrdinaryShareCertificates(
+                    'A',
+                    [
+                        { owner: investor },
+                        { owner: seat('p4') },
+                        { owner: seat('p3') },
+                        { owner: seat('p2') },
+                        { owner: seat('p3') },
+                        { owner: seat('p1') },
+                        { owner: bank, poolId: 'ipo' }
+                    ],
+                    seat('p4')
+                )
+            ]
+        }
+        expect(companyOwnership(state, 'A').map((row) => row.owner)).toEqual([
+            seat('p1'),
+            seat('p2'),
+            investor,
+            seat('p3'),
+            seat('p4'),
+            bank
+        ])
     })
 })
 
