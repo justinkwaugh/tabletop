@@ -37,6 +37,7 @@ import {
     PricingRight,
     RESOURCES,
     RaiseMonument,
+    RaisesLeftOpen,
     Resource,
     Ritual,
     ajaOpen,
@@ -135,6 +136,7 @@ import {
     resourcePart,
     type RitualPart
 } from '../utils/ritualPlan.js'
+import { GoodsAim, ritualTradeOff, type RitualTradeOff } from '../utils/ritualTradeOff.js'
 
 type SessionOptions = ConstructorParameters<
     typeof GameSession<ZimbabweGameState, HydratedZimbabweGameState>
@@ -196,6 +198,7 @@ export type RitualView = {
     avoided: ReadonlySet<RitualPart>
     choices: ReadonlySet<RitualPart>
     spare: ReadonlySet<RitualPart>
+    tradeOff?: RitualTradeOff
 }
 
 export type PlannedRitual = {
@@ -251,6 +254,7 @@ export type GodInHand = {
 }
 
 const PLAQUE_PICK = 'plaque='
+const GOODS_PICK = 'goods='
 const GIFT_PICK = 'gift='
 
 const PLACING_SPECIALISTS: Partial<Record<SpecialistId, Tool>> = {
@@ -591,13 +595,50 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         }
         const ritual = new Ritual(this.gameState, playerId, monument, this.table)
         const offers = ritual.offers()
-        return { playerId, monument, ritual, offers, parts: ritualParts(ritual, offers) }
+        const raises = new RaisesLeftOpen(this.gameState, playerId, ritual, monument)
+        const leftOpenWithoutPresses = raises.anyOthers
+            ? raises.leftOpen(raises.keepingOpen(offers, []) ?? [])
+            : []
+        return {
+            playerId,
+            monument,
+            ritual,
+            offers,
+            parts: ritualParts(ritual, offers),
+            raises,
+            leftOpenWithoutPresses
+        }
+    })
+
+    private goodsInHand = $derived.by(() => {
+        const rite = this.rite
+        if (!rite) return undefined
+        const cheapest = planRitual(rite.ritual, rite.offers, this.partPicks)
+        if (!cheapest.offers || !rite.raises.anyOthers) return { plan: cheapest }
+        const keepingOpen = planRitual(
+            rite.ritual,
+            rite.offers,
+            this.partPicks,
+            rite.raises.keepingOpen
+        )
+        assertExists(keepingOpen.offers, 'Goods that keep monuments open exist with the cheapest')
+        const aim = this.goodsAim
+        const tradeOff = ritualTradeOff({
+            ritual: rite.ritual,
+            raises: rite.raises,
+            aim,
+            cheapest: cheapest.offers,
+            keepingOpen: keepingOpen.offers,
+            leftOpenWithoutPresses: rite.leftOpenWithoutPresses
+        })
+        return { plan: aim === GoodsAim.Cheapest ? cheapest : keepingOpen, tradeOff }
     })
 
     ritual: RitualView | undefined = $derived.by(() => {
         const rite = this.rite
-        if (!rite) return undefined
-        const plan = planRitual(rite.ritual, rite.offers, this.partPicks)
+        const inHand = this.goodsInHand
+        if (!rite || !inHand) return undefined
+        const { plan, tradeOff } = inHand
         const goods = plan.offers
         if (!goods) return undefined
         const cost = goods.reduce((total, offer) => total + offer.cost, 0)
@@ -639,11 +680,27 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             chosen: new Set(plan.chosen),
             avoided: new Set(plan.avoided),
             choices: new Set([...rite.parts.usable].filter((part) => !used.has(part))),
-            spare: new Set([...rite.parts.spare].filter((part) => used.has(part)))
+            spare: new Set([...rite.parts.spare].filter((part) => used.has(part))),
+            ...(tradeOff ? { tradeOff } : {})
         }
     })
 
-    private partPicks = $derived(this.picks.filter((pick) => !pick.startsWith(PLAQUE_PICK)))
+    private partPicks = $derived(
+        this.picks.filter((pick) => !pick.startsWith(PLAQUE_PICK) && !pick.startsWith(GOODS_PICK))
+    )
+
+    private goodsAim: GoodsAim = $derived.by(() => {
+        const pick = this.picks.findLast((each) => each.startsWith(GOODS_PICK))
+        return (
+            Object.values(GoodsAim).find((aim) => pick === `${GOODS_PICK}${aim}`) ??
+            GoodsAim.KeepOpen
+        )
+    })
+
+    aimGoods(aim: GoodsAim) {
+        if (!this.ritual?.tradeOff || aim === this.goodsAim) return
+        this.selection = withPick(this.selection, `${GOODS_PICK}${aim}`)
+    }
 
     private plaquePick: number | undefined = $derived.by(() => {
         const pick = this.picks.findLast((each) => each.startsWith(PLAQUE_PICK))

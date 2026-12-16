@@ -64,7 +64,9 @@
   the middle of the square of a craftsman tile nearest the way, never the middle of the tile;
   none is drawn as the crow flies. The action panel lists
   the same goods, the cost, and how much of it is hub fees. The ritual first drawn is the one
-  that costs the player least. Raise in the panel sends the action, and is the only thing that
+  that costs the player least among those that leave the most of the player's other monuments
+  raisable on the same turn, together and with the cattle left: more monuments first, then
+  higher ones. Raise in the panel sends the action, and is the only thing that
   does. Pressing the chosen monument again puts the ritual down; pressing another marked
   monument moves to that one.
 - **Ritual choices.** Whole marks are what the ritual uses; dashed marks are what it could use
@@ -79,9 +81,19 @@
 - **What a press changes.** The latest press is always met. Earlier presses are kept while a
   ritual the player can pay for still meets them, and are let go, oldest first, when it cannot;
   their ochre and oxblood marks go with them. Everything the player did not press for is
-  chosen for the least cost, and among rituals of one cost the one that keeps the most of what
-  is drawn, giving up first what came in last. So pressing each craftsman and resource of a
+  chosen as the first ritual is, and among rituals of one cost the one that keeps the most of
+  what is drawn, giving up first what came in last. So pressing each craftsman and resource of a
   wanted ritual, in any order, ends with that ritual, and nothing has to be left out first.
+- **What a ritual leaves open.** Where the cheapest goods would leave fewer of the player's
+  other monuments raisable this turn than other goods would, a line under the goods says so,
+  led by each such monument as a disc in its owner's colour with its level. With the goods that
+  keep them open in hand it reads "Keeps your level 4 monument raisable this turn, for 1 more
+  than the cheapest goods", with a quiet "Cheapest" button and that ritual's cost. Pressing it
+  draws the cheapest goods instead, and the line turns to a warning in brighter text, "Your
+  level 4 monument can’t be raised after this", saying whether the goods or the cattle left
+  hold it back, with a "Keep it open" button that goes back. Goods the player pressed for that
+  hold a monument back bring the warning with no button; Undo takes the press back. Both
+  buttons are local selections that Undo takes back, and neither sends anything.
 - **Used resources.** A resource used this round carries a bone cross, and "×2" beside it once
   Atete's player has used it twice. Atete's player reads each use as one stroke: a resource
   used once, by anyone, carries a single diagonal and still has a use left for them; the second

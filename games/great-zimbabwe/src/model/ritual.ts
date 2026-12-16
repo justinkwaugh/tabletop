@@ -75,6 +75,11 @@ export type Offer = {
 
 export type OfferNeed = (offer: Offer) => boolean
 
+export type GoodsChoice = (
+    offers: readonly Offer[],
+    needs: readonly OfferNeed[]
+) => Offer[] | undefined
+
 type RitualChoice = { chosen: Offer[]; lost: number; cost: number }
 
 export enum RaiseBlock {
@@ -406,7 +411,8 @@ export class Ritual {
     // player's own cards comes back with the revenues. Each need must be met by one of the goods.
     cheapest(
         offers: readonly Offer[] = this.offers(),
-        needs: readonly OfferNeed[] = []
+        needs: readonly OfferNeed[] = [],
+        accepts: (chosen: readonly Offer[]) => boolean = () => true
     ): Offer[] | undefined {
         const cattle = this.state.cattle(this.playerId)
         // The plaque's share depends on the goods together, so the bounds allow for all of it.
@@ -437,7 +443,7 @@ export class Ritual {
                 const share = this.plaqueShare(chosen)
                 const found = { chosen: [...chosen], lost: lost - share, cost: cost - share }
                 const better = !best || this.improvesOn(found.lost, found.cost, best)
-                if (found.cost <= cattle && better) best = found
+                if (found.cost <= cattle && better && accepts(found.chosen)) best = found
                 return
             }
             for (let index = firstCandidate; index < ordered.length; index++) {

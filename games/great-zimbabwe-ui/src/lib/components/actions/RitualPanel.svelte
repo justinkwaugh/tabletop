@@ -1,9 +1,12 @@
 <script lang="ts">
-    import { CRAFTSMEN, GodId, HUB_FEE } from '@tabletop/great-zimbabwe'
+    import { CRAFTSMEN, GodId, HUB_FEE, type Monument } from '@tabletop/great-zimbabwe'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { craftsmanArt, godArt } from '$lib/utils/art.js'
+    import { list } from '$lib/utils/describe.js'
+    import { GoodsAim } from '$lib/utils/ritualTradeOff.js'
     import Cattle from '../Cattle.svelte'
     import PowerNote from '../cards/PowerNote.svelte'
+    import StoryPicture from '../cards/StoryPicture.svelte'
 
     const session = getGameSession()
     const ritual = $derived(session.ritual)
@@ -51,6 +54,32 @@
             (note) => note.card.kind === 'god' && note.card.godId === GodId.Qamata
         )
     )
+
+    const tradeOff = $derived(ritual?.tradeOff)
+
+    function named(monuments: readonly Monument[]): string {
+        return list(
+            monuments.map(
+                (monument) =>
+                    `${monument.playerId === session.myPlayerId ? 'your' : `${session.nameOf(monument.playerId)}’s`} level ${monument.level} monument`
+            )
+        )
+    }
+
+    const tradeOffText = $derived.by(() => {
+        if (!tradeOff) return ''
+        const many = tradeOff.monuments.length > 1
+        const which = named(tradeOff.monuments)
+        if (tradeOff.kind === 'keeps') {
+            return tradeOff.extra > 0
+                ? `Keeps ${which} raisable this turn, for ${tradeOff.extra} more than the cheapest goods.`
+                : `Keeps ${which} raisable this turn, where the cheapest goods would not.`
+        }
+        const why = tradeOff.byCattle
+            ? 'too few cattle would be left'
+            : `these goods use what ${many ? 'they need' : 'it needs'}`
+        return `${which.charAt(0).toUpperCase()}${which.slice(1)} can’t be raised after this: ${why}.`
+    })
 </script>
 
 {#if ritual}
@@ -84,6 +113,44 @@
                 </li>
             {/each}
         </ul>
+        {#if tradeOff}
+            <p
+                class="trade-off"
+                class:blocks={tradeOff.kind === 'blocks'}
+                data-testid="gz-trade-off"
+            >
+                <span class="monuments">
+                    {#each tradeOff.monuments as monument (monument.cell)}
+                        <StoryPicture
+                            picture={{
+                                kind: 'level',
+                                level: monument.level,
+                                playerId: monument.playerId
+                            }}
+                            squarePx={11}
+                        />
+                    {/each}
+                </span>
+                <span class="text">{tradeOffText}</span>
+                {#if tradeOff.kind === 'keeps'}
+                    <button
+                        type="button"
+                        class="gz-button quiet switch"
+                        onclick={() => session.aimGoods(GoodsAim.Cheapest)}
+                        >Cheapest: <Cattle count={tradeOff.cheapestCost} /></button
+                    >
+                {:else if tradeOff.keepOpenCost !== undefined}
+                    <button
+                        type="button"
+                        class="gz-button quiet switch"
+                        onclick={() => session.aimGoods(GoodsAim.KeepOpen)}
+                        >Keep {tradeOff.monuments.length > 1 ? 'them' : 'it'} open: <Cattle
+                            count={tradeOff.keepOpenCost}
+                        /></button
+                    >
+                {/if}
+            </p>
+        {/if}
         {#if notes.length > 0 || plaque}
             <ul class="powers" aria-label="Cards at work">
                 {#each notes as note (note.key)}
@@ -177,6 +244,34 @@
         height: 38px;
         width: auto;
         border-radius: 2px;
+    }
+    .trade-off {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        font-size: 12.5px;
+        line-height: 1.3;
+        color: var(--gz-bone-dim);
+    }
+    .trade-off.blocks .text {
+        color: var(--gz-bone);
+    }
+    .trade-off .monuments {
+        display: flex;
+        flex: none;
+        gap: 3px;
+    }
+    .trade-off .text {
+        flex: 1;
+        min-width: 0;
+    }
+    .switch {
+        flex: none;
+        min-height: 28px;
+        padding: 2px 10px;
+        font-size: 13px;
+        white-space: nowrap;
     }
     .powers {
         display: flex;
