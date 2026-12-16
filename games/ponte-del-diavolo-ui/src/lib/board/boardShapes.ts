@@ -19,18 +19,46 @@ export function boardLookNames(n: number) {
     }
 }
 
-// A picture placed by the affine map taking its unit square's corners to three points on
+// A picture `width` by `height` placed by the affine map taking its corners to three points on
 // screen; `clip` cuts it to a shape on screen.
-export type Placed = { name: string; transform: string; clip?: string }
+export type Placed = {
+    name: string
+    width: number
+    height: number
+    transform: string
+    clip?: string
+}
+
+// The pictures are drawn at about LOOK_PX to a square, and laid out at that size before the
+// matrix maps them onto the board. Laid out one unit square instead, a picture stretched by
+// hundreds would move by whole pixels as Firefox rounds it afresh at each repaint: the near
+// wall's face slid in and out at the board's corner as tiles were placed.
+const LOOK_PX = 128
 
 // The offset goes in a translate() of its own: Firefox 140 leaves a matrix()'s offset out of the
-// CSS zoom the board is drawn under, and would draw the picture off the grid.
-function placed(name: string, origin: Point, across: Point, down: Point, clip?: string): Placed {
-    const m = [across.x - origin.x, across.y - origin.y, down.x - origin.x, down.y - origin.y]
+// CSS zoom the board is drawn under, and would draw the picture off the grid. `along` and
+// `deep` are the picture's extent in squares.
+function placed(
+    name: string,
+    origin: Point,
+    across: Point,
+    down: Point,
+    along: number,
+    deep: number
+): Placed {
+    const width = Math.round(along * LOOK_PX)
+    const height = Math.round(deep * LOOK_PX)
+    const m = [
+        (across.x - origin.x) / width,
+        (across.y - origin.y) / width,
+        (down.x - origin.x) / height,
+        (down.y - origin.y) / height
+    ]
     return {
         name,
-        transform: `translate(${origin.x.toFixed(2)} ${origin.y.toFixed(2)}) matrix(${m.map((v) => v.toFixed(3)).join(' ')} 0 0)`,
-        clip
+        width,
+        height,
+        transform: `translate(${origin.x.toFixed(2)} ${origin.y.toFixed(2)}) matrix(${m.map((v) => v.toFixed(6)).join(' ')} 0 0)`
     }
 }
 
@@ -47,7 +75,15 @@ function onScreen(view: BoardView, name: string, from: number, to: number, heigh
     const right = Math.max(...corners.map((p) => p.x))
     const top = Math.min(...corners.map((p) => p.y))
     const bottom = Math.max(...corners.map((p) => p.y))
-    return placed(name, { x: left, y: top }, { x: right, y: top }, { x: left, y: bottom })
+    const side = to - from
+    return placed(
+        name,
+        { x: left, y: top },
+        { x: right, y: top },
+        { x: left, y: bottom },
+        side,
+        side
+    )
 }
 
 // The board as one view shows it: the lagoon in its stone walls, the grid on the water, and the
@@ -126,7 +162,9 @@ export function boardShapes(view: BoardView): BoardShapes {
             names.far,
             view.at(fa[0], fa[1], RIM_HEIGHT),
             view.at(fb[0], fb[1], RIM_HEIGHT),
-            view.at(fa[0], fa[1], 0)
+            view.at(fa[0], fa[1], 0),
+            n,
+            RIM_HEIGHT
         )
     )
     // The near strip of coping again over the pieces, and the board's near side down to the
@@ -146,7 +184,9 @@ export function boardShapes(view: BoardView): BoardShapes {
             names.near,
             view.at(na[0], na[1], RIM_HEIGHT),
             view.at(nb[0], nb[1], RIM_HEIGHT),
-            view.at(na[0], na[1], -BASE_DEPTH)
+            view.at(na[0], na[1], -BASE_DEPTH),
+            n + 2 * r,
+            RIM_HEIGHT + BASE_DEPTH
         )
     )
     return { under, water, grid, wallShadow, behind, inFront, shadow }

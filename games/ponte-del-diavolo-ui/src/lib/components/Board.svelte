@@ -525,8 +525,8 @@
             <image
                 class="board-look"
                 href={LOOK_URLS[part.name]}
-                width="1"
-                height="1"
+                width={part.width}
+                height={part.height}
                 preserveAspectRatio="none"
                 transform={part.transform}
             ></image>
@@ -534,8 +534,8 @@
         <image
             class="board-look"
             href={LOOK_URLS[shapes.water.name]}
-            width="1"
-            height="1"
+            width={shapes.water.width}
+            height={shapes.water.height}
             preserveAspectRatio="none"
             transform={shapes.water.transform}
         ></image>
@@ -580,8 +580,8 @@
             <image
                 class="board-look"
                 href={LOOK_URLS[part.name]}
-                width="1"
-                height="1"
+                width={part.width}
+                height={part.height}
                 preserveAspectRatio="none"
                 transform={part.transform}
             ></image>
@@ -714,8 +714,8 @@
                 <image
                     class="board-look"
                     href={LOOK_URLS[part.name]}
-                    width="1"
-                    height="1"
+                    width={part.width}
+                    height={part.height}
                     preserveAspectRatio="none"
                     transform={part.transform}
                 ></image>
