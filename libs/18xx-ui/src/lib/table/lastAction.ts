@@ -35,7 +35,6 @@ import {
 import { isAutomaticStockDecision, isHistoryBookkeeping } from './historyNavigation.js'
 import { beginsStockRound } from './roundProgress.js'
 
-/** A company's action names the player who decided it, if one did. */
 export type LastActionCredit =
     { kind: 'company'; companyId: string; playerId?: string } | { kind: 'player'; playerId: string }
 
@@ -148,14 +147,14 @@ export function actionCredit(
     turnCompanyId: string | undefined
 ): LastActionCredit | undefined {
     const companyId = companyActedFor(action)
+    const playerId = decidingPlayer(action)
     if (companyId && companyId === turnCompanyId)
-        return action.playerId && decidedByPlayer(action)
-            ? { kind: 'company', companyId, playerId: action.playerId }
-            : { kind: 'company', companyId }
-    const decided = decidedByPlayer(action) || isAutomaticStockDecision(action)
-    return action.playerId && decided && !description.omitActor
-        ? { kind: 'player', playerId: action.playerId }
-        : undefined
+        return playerId ? { kind: 'company', companyId, playerId } : { kind: 'company', companyId }
+    return playerId && !description.omitActor ? { kind: 'player', playerId } : undefined
+}
+
+function decidingPlayer(action: GameAction): string | undefined {
+    return decidedByPlayer(action) || isAutomaticStockDecision(action) ? action.playerId : undefined
 }
 
 export function creditedSentence(

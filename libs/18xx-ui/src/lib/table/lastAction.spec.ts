@@ -61,6 +61,26 @@ it('credits the operating company only for its own actions in its turn, with the
     })
 })
 
+it('credits what a player’s instruction did to that player', () => {
+    const turn = recorded('turn', 'StartOperatingTurn', ActionSource.System, 'R')
+    const autorun = Object.assign(recorded('run', 'RunTrains', ActionSource.System, 'R'), {
+        instructedBy: 'run-instruction:R@1'
+    })
+    const description = { text: 'Did something' }
+    expect(lastActionCredit([turn, autorun], autorun, description)).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'alex'
+    })
+    const autopass = Object.assign(recorded('pass', 'PassMerger', ActionSource.System, 'S'), {
+        instructedBy: 'merger-autopass@3'
+    })
+    expect(lastActionCredit([autopass], autopass, description)).toEqual({
+        kind: 'player',
+        playerId: 'alex'
+    })
+})
+
 it('reads a run’s revenue and a free station as what they were for, and a payout as it is', () => {
     const fields = { gameId: 'g', source: ActionSource.User, playerId: 'alex', companyId: 'R' }
     const run: RunTrains = { ...fields, id: 'run', type: 'RunTrains', routes: [] }

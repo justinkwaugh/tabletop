@@ -174,20 +174,21 @@
             : trainCards.length
               ? `${description.text} ${trainCards.map((card) => card.name).join(', ')}`
               : (description.afterActorText ?? description.text)
-        const actor =
-            credit?.kind === 'company'
-                ? session.historyCompanyName(credit.companyId)
-                : credit
-                  ? session.getPlayerName(credit.playerId)
-                  : undefined
-        const creditedCompanyId = credit?.kind === 'company' ? credit.companyId : undefined
+        const company = credit?.kind === 'company' ? credit : undefined
+        const actor = company
+            ? session.historyCompanyName(company.companyId)
+            : credit?.kind === 'player'
+              ? session.getPlayerName(credit.playerId)
+              : undefined
+        const creditedCompanyId = company?.companyId
         return {
             credit,
-            /** Who decided a company's action, which the line itself does not name. */
-            decider:
-                credit?.kind === 'company' && credit.playerId
-                    ? session.getPlayerName(credit.playerId)
-                    : undefined,
+            companyDecider: company?.playerId
+                ? {
+                      name: session.getPlayerName(company.playerId),
+                      color: session.playerColorValue(company.playerId)
+                  }
+                : undefined,
             sentence: creditedSentence(text, actor, labels),
             price: lastActionPrice(action, description),
             payments: isDistributeEarnings(action)
@@ -267,9 +268,10 @@
         {/if}
         {#if !session.isViewingHistory && latest}
             <header class="section-heading">
-                <strong
-                    >Last action{#if latest.decider}{` · ${latest.decider}`}{/if}</strong
-                >
+                <strong>Last action</strong>{#if latest.companyDecider}<span class="decider"
+                        ><span class="player-dot" style:background={latest.companyDecider.color}
+                        ></span><strong>{latest.companyDecider.name}</strong></span
+                    >{/if}
             </header>
         {:else if session.isViewingHistory && status}<header>
                 <strong>{status}</strong>
@@ -468,6 +470,15 @@
         width: 10px;
         height: 10px;
         border-radius: 50%;
+    }
+    .decider {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .decider .player-dot {
+        width: 8px;
+        height: 8px;
     }
     .trains {
         display: inline-flex;
