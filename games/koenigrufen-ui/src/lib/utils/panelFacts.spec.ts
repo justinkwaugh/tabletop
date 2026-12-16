@@ -119,6 +119,15 @@ describe('player panel facts', () => {
         ])
     })
 
+    it('shows everyone else defending once declarer plays their own called King', () => {
+        expect(standings(table({ calledKingPlayedBy: 'c' }))).toEqual([
+            'Defender',
+            'Defender',
+            'Declarer · Rufer',
+            'Defender'
+        ])
+    })
+
     it('forgets the last hand’s announcements', () => {
         const facts = panelFacts(table({}), [announce('a', Side.Defenders), deal], 'a', 'd', names)
         expect(facts.standing).toBeUndefined()

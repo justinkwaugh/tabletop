@@ -20,7 +20,11 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 
 - Declarer either gives up, paying the game to each opponent, or takes a half and plays alone against three; Kontra is not allowed then (Wikipedia).
 - In Solorufer the untouched talon counts for the opponents unless the called King is in it; then that half belongs to the declarer (Wikipedia).
-- With three Kings declarer may call "the fourth King" without naming its suit; with all four there is no King to call.
+
+## Calling a King
+
+- **Declarer may call a King of their own** (Pagat; user ruling 2026-12-16, ruleset 3) and then plays alone against three, paid by or paying each of them, though nobody knows it until that King is played. The Upper Austrian Tarockcup rules forbid this, and German Wikipedia calls the ban a house rule of some tables.
+- With exactly three Kings declarer may also call "the fourth King" without naming its suit. With all four, declarer must name one of their own; "the fourth King" is not allowed then (Pagat), and a player holding all four may still bid a King-calling contract.
 
 ## Laying away
 
@@ -49,4 +53,5 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 
 A game keeps the rules it was started under, so its recorded Actions replay as they were played. The State's `rules` holds the ruleset; games started before it existed have none and play ruleset 1.
 
-- **Ruleset 2** (2026-12-08): a colour-game player without the suit led must play a trump; a seat with priority may hold with any bid of equal value, and everyone else must bid a higher value; a player with nothing to announce passes at once; a Valat counts announced bonuses beside it. Ruleset 1 had colour-game players hold trumps back while suit cards remained, compared bids by rank, waited for every announcer, and let a Valat replace every other bonus. The UI's descriptions give ruleset 2.
+- **Ruleset 2** (2026-12-08): a colour-game player without the suit led must play a trump; a seat with priority may hold with any bid of equal value, and everyone else must bid a higher value; a player with nothing to announce passes at once; a Valat counts announced bonuses beside it. Ruleset 1 had colour-game players hold trumps back while suit cards remained, compared bids by rank, waited for every announcer, and let a Valat replace every other bonus.
+- **Ruleset 3** (2026-12-16): declarer may call a King of their own and play alone, and a player holding all four Kings may bid a King-calling contract. Ruleset 2 allowed only Kings declarer did not hold, so a player with all four could not bid one. The UI's descriptions give ruleset 3.
