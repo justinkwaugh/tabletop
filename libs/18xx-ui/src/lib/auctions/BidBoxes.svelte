@@ -95,7 +95,7 @@
                         >{group.boxStacks ? 'stacks empty' : 'stack empty'}</span
                     >{/if}
             </header>
-            {#if openStack === group.id}
+            {#if openStack === group.id && group.upcoming.length}
                 {#if group.boxStacks}
                     {#each group.boxStacks as stack, index (index)}
                         <h4 class="stack-box">Box {index + 1}</h4>
@@ -485,6 +485,9 @@
     }
     .board .boxes {
         grid-template-columns: repeat(4, 1fr);
+    }
+    .board .stack {
+        columns: 2;
     }
     @media (pointer: coarse) {
         .box button,
