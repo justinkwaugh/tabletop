@@ -1,4 +1,4 @@
-import { Ability, type OstbahnMap } from '@tabletop/preussische-ostbahn'
+import type { OstbahnMap } from '@tabletop/preussische-ostbahn'
 
 const LINE_LENGTH = 11
 
@@ -17,8 +17,8 @@ export function cityNameLines(name: string): string[] {
     return [name.slice(0, keep), name.slice(at + 1)]
 }
 
-// The cities named in their hexes. The urban zone carries its own large name. A board drawn
-// without city names still names the cities a Must Connect railroad has to reach.
+// The urban zone carries its own large name. Without the termini, a board drawn without city
+// names would hide where a Must Connect railroad has to go.
 export function namedCityIds(map: OstbahnMap, cityNames: boolean): Set<string> {
     const cityIds = map.spaces
         .filter((space) => space.city !== undefined && space.id !== map.urbanZoneId)
@@ -26,10 +26,6 @@ export function namedCityIds(map: OstbahnMap, cityNames: boolean): Set<string> {
     if (cityNames) {
         return new Set(cityIds)
     }
-    const targets = new Set(
-        map.railroads.flatMap((railroad) =>
-            railroad.ability === Ability.MustConnect ? (railroad.termini ?? []) : []
-        )
-    )
+    const targets = new Set(map.railroads.flatMap((railroad) => railroad.termini ?? []))
     return new Set(cityIds.filter((id) => targets.has(id)))
 }

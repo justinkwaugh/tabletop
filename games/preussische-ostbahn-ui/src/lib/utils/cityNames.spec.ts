@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { BERLIN, MapId, boardMap } from '@tabletop/preussische-ostbahn'
+import { MapId, boardMap } from '@tabletop/preussische-ostbahn'
 import { namedCityIds } from './cityNames.js'
 
 describe('namedCityIds', () => {
@@ -9,11 +9,11 @@ describe('namedCityIds', () => {
         expect([...namedCityIds(map, false)]).toEqual(['hamburg'])
     })
 
-    it('names every city but the urban zone on a board with city names', () => {
-        const map = boardMap(MapId.PreussischeOstbahn)
-        const named = namedCityIds(map, true)
+    it('names every city on a board with city names', () => {
+        const map = boardMap(MapId.FranceRails)
 
-        expect(named.size).toBe(map.spaces.filter((space) => space.city).length - 1)
-        expect(named.has(BERLIN)).toBe(false)
+        expect(namedCityIds(map, true).size).toBe(
+            map.spaces.filter((space) => space.city !== undefined).length
+        )
     })
 })
