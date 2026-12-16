@@ -1,7 +1,6 @@
 // Every look the game shows, drawn by the /looks page for scripts/render-looks.mjs to save.
 import { Color } from '@tabletop/common'
 import {
-    BOARD_STYLES,
     CellShape,
     geometryOf,
     type BoardStyle,
@@ -15,13 +14,11 @@ import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { drawBoardShadow, drawBoardTop } from './boardLight.js'
 import { drawTridentTop } from './tridentLight.js'
 import { drawThroneTop } from './throneLight.js'
-import { drawTableTop } from './tableLight.js'
-import { drawStrongholdsTop } from './strongholdsLight.js'
 import { CELL, planTurn, TILT } from '../view.js'
 import {
     BOARD_KINDS,
     boardPictureName,
-    ONE_WAY_STYLES,
+    boardStylesOf,
     FACING_VIEWER,
     headingsOf,
     KNOCK_TIPS,
@@ -278,33 +275,27 @@ const BOARD_TOPS: Record<BoardStyle, (geometry: Geometry, pixels: number, turn: 
     {
         castle: drawBoardTop,
         trident: drawTridentTop,
-        throne: drawThroneTop,
-        table: drawTableTop,
-        strongholds: drawStrongholdsTop
+        throne: drawThroneTop
     }
 
-// The board's pictures: each board shape's top in each style, from each end for a style not the
-// same turned round, and its shadow on the table; the hex board's again stood up. Only those of
-// one style, if one is given.
+// The board's pictures: each board shape's top in each style it is shown on, and its shadow on the
+// table; the hex board's again stood up. Only those of one style, if one is given.
 export function* boardLooks(only?: BoardStyle): Generator<Look> {
     for (const { key, layout, shape } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
         for (const upright of shape === CellShape.Hex ? [false, true] : [false]) {
-            for (const style of BOARD_STYLES) {
+            const turn = planTurn(upright, false)
+            for (const style of boardStylesOf(layout)) {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
-                for (const turned of ONE_WAY_STYLES.has(style) ? [false, true] : [false]) {
-                    const turn = planTurn(upright, turned)
-                    yield {
-                        name: boardPictureName(key, style, upright, turned),
-                        draw: () => draw(geometry, boardScale, turn)
-                    }
+                yield {
+                    name: boardPictureName(key, style, upright),
+                    draw: () => draw(geometry, boardScale, turn)
                 }
             }
             if (only === undefined || only === 'castle') {
-                const turn = planTurn(upright, false)
                 yield {
-                    name: boardPictureName(key, undefined, upright, false),
+                    name: boardPictureName(key, undefined, upright),
                     draw: () => drawBoardShadow(geometry, boardScale / 4, turn)
                 }
             }

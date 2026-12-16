@@ -135,3 +135,14 @@ test('the toggles turn and flatten the board', async ({ page }) => {
     await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true) // The square boards have no standing up.
     await expect(page.getByRole('button', { name: 'Stand board up' })).toHaveCount(0)
 })
+
+test('the Labyrinths are always in the throne room', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    await page.getByRole('button', { name: 'Board style' }).click()
+    await expect(page.locator('svg.kv-board image[href*="board-top-trident-"]')).toHaveCount(1)
+    for (const scenario of ['Labyrinth midgame', 'Moon push']) {
+        await openScenario(page, scenario)
+        await expect(page.locator('svg.kv-board image[href*="board-top-throne-"]')).toHaveCount(1)
+        await expect(page.getByRole('button', { name: 'Board style' })).toHaveCount(0)
+    }
+})

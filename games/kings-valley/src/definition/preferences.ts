@@ -1,24 +1,16 @@
 import * as Type from 'typebox'
 import type { TitlePreferenceDefinition } from '@tabletop/common'
 
-// The board's ground: the castle's flagstones, the riverlands at the Trident, the Red Keep's
-// throne room, the Painted Table on Dragonstone, or Storm's End against Dragonstone.
+// The board's ground: the castle's flagstones, the riverlands at the Trident, or the Red Keep's
+// throne room.
 export const BoardStyle = Type.Union([
     Type.Literal('castle'),
     Type.Literal('trident'),
-    Type.Literal('throne'),
-    Type.Literal('table'),
-    Type.Literal('strongholds')
+    Type.Literal('throne')
 ])
 export type BoardStyle = Type.Static<typeof BoardStyle>
 
-export const BOARD_STYLES: readonly BoardStyle[] = [
-    'castle',
-    'trident',
-    'throne',
-    'table',
-    'strongholds'
-]
+export const BOARD_STYLES: readonly BoardStyle[] = ['castle', 'trident', 'throne']
 
 export const KingsValleyPreferences = Type.Object(
     {

@@ -267,10 +267,15 @@ export class BoardView {
         return { x: 0, y: dRow }
     }
 
+    // Above the board, room for the far row's pieces: a piece's height over the line their border
+    // runs along. The hex board stood up rises to a point well above its farthest cell, which
+    // needs no more room than the point itself.
     private makeFrame(): Box {
         const top = this.top
         const left = top.x - MARGIN
-        const upper = top.y - this.lift(PIECE_TOP) - MARGIN
+        const farthest = Math.min(...this.geometry.cells.map((cell) => this.at(cell.x, cell.y).y))
+        const farEdge = farthest - (0.5 + RIM_WIDTH) * CELL * this.tilt
+        const upper = Math.min(top.y, farEdge - this.lift(PIECE_TOP)) - MARGIN
         const right = top.x + top.width + MARGIN
         const bottom = top.y + top.height + this.lift(BOARD_DEPTH) + MARGIN + CONTROLS_ROOM
         return { x: left, y: upper, width: right - left, height: bottom - upper }

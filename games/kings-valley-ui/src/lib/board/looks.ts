@@ -1,5 +1,5 @@
 import { Color } from '@tabletop/common'
-import { CellShape, Layout, type BoardStyle, type Side } from '@tabletop/kings-valley'
+import { BOARD_STYLES, CellShape, Layout, type BoardStyle, type Side } from '@tabletop/kings-valley'
 import type { BoardView } from './view.js'
 
 export type PieceKind = 'king' | 'soldier'
@@ -74,8 +74,18 @@ export function boardKind(layout: Layout): string {
     }
 }
 
-// Styles whose ground is not the same turned half round, drawn from each end.
-export const ONE_WAY_STYLES: ReadonlySet<BoardStyle> = new Set<BoardStyle>(['strongholds'])
+// The grounds each board is shown on, the first where the player has chosen none of them: the
+// Labyrinths only in the throne room.
+export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
+    switch (layout) {
+        case Layout.Labyrinth:
+        case Layout.MoonLabyrinth:
+            return ['throne']
+        case Layout.Classic:
+        case Layout.Hex:
+            return BOARD_STYLES
+    }
+}
 
 // The hex board stood up has pictures of its own.
 function standing(upright: boolean): string {
@@ -83,8 +93,7 @@ function standing(upright: boolean): string {
 }
 
 export function boardTopLook(view: BoardView, style: BoardStyle): string {
-    const end = ONE_WAY_STYLES.has(style) && view.turned ? '-turned' : ''
-    return `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}${end}`
+    return `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}`
 }
 
 export function boardShadowLook(view: BoardView): string {
@@ -96,13 +105,11 @@ export function boardShadowLook(view: BoardView): string {
 export function boardPictureName(
     kind: string,
     style: BoardStyle | undefined,
-    upright: boolean,
-    turned: boolean
+    upright: boolean
 ): string {
-    const end = turned ? '-turned' : ''
     return style === undefined
         ? `board-shadow-${kind}${standing(upright)}`
-        : `board-top-${style}-${kind}${standing(upright)}${end}`
+        : `board-top-${style}-${kind}${standing(upright)}`
 }
 
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [

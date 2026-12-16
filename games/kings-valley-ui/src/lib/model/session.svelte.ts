@@ -7,7 +7,6 @@ import {
 import { Color, type GameAction } from '@tabletop/common'
 import {
     ActionType,
-    BOARD_STYLES,
     isMovePiece,
     isPushPillar,
     KingsValleyPreferenceDefinition,
@@ -29,6 +28,7 @@ import {
     type KingsValleySelection
 } from './stagedSelection.js'
 import { boardView, type BoardView } from '$lib/board/view.js'
+import { boardStylesOf } from '$lib/board/looks.js'
 import type { Seating } from '$lib/history/historyEntries.js'
 
 // Lets the session stop the move the board animator is playing.
@@ -119,12 +119,18 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ uprightHex: !this.uprightBoard })
     }
 
-    // The board's ground, in turn through each style. Nothing moves, so a move in flight plays on.
-    boardStyle: BoardStyle = $derived(this.preferences.values.boardStyle)
+    // The board's ground, in turn through each style this board is shown on: the chosen one where
+    // it may be. Nothing moves, so a move in flight plays on.
+    boardStyles: readonly BoardStyle[] = $derived(boardStylesOf(this.gameState.board.layout))
+    boardStyle: BoardStyle = $derived(
+        this.boardStyles.includes(this.preferences.values.boardStyle)
+            ? this.preferences.values.boardStyle
+            : this.boardStyles[0]
+    )
 
     nextBoardStyle() {
-        const next = (BOARD_STYLES.indexOf(this.boardStyle) + 1) % BOARD_STYLES.length
-        this.preferences.set({ boardStyle: BOARD_STYLES[next] })
+        const next = (this.boardStyles.indexOf(this.boardStyle) + 1) % this.boardStyles.length
+        this.preferences.set({ boardStyle: this.boardStyles[next] })
     }
 
     view: BoardView = $derived(

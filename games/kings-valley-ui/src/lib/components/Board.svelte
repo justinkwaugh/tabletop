@@ -32,14 +32,11 @@
 
     const session = getGameSession()
 
-    // The plinth's sides under each style's ground: cut stone, earth, black marble, the table's
-    // wood, dark rock.
+    // The plinth's sides under each style's ground: cut stone, earth, black marble.
     const FACE_COLORS: Record<BoardStyle, [string, string]> = {
         castle: ['#5f5a52', '#2f2c27'],
         trident: ['#4e3d2a', '#261d14'],
-        throne: ['#2a2627', '#0f0d0e'],
-        table: ['#5a3a22', '#2a190d'],
-        strongholds: ['#3c3f43', '#141516']
+        throne: ['#2a2627', '#0f0d0e']
     }
     const animator = new BoardAnimator(session)
 
@@ -107,9 +104,10 @@
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
     // On the hex board, as on Logy Games' own, each side's first row is washed in its colour: the
     // Stag's gold, the Dragon's red. Laid over the board's picture, so it follows the cells
-    // whichever end the board is seen from.
+    // whichever end the board is seen from. The Trident's meadows go unwashed: the wash belongs to
+    // the stone board it copies.
     const homePaths = $derived(
-        geometry.shape === CellShape.Hex
+        geometry.shape === CellShape.Hex && session.boardStyle !== 'trident'
             ? {
                   stag: cellsPath(view, geometry.homes[Color.White], 0.03),
                   dragon: cellsPath(view, geometry.homes[Color.Black], 0.03)

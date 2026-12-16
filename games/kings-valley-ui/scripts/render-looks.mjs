@@ -107,7 +107,7 @@ const worker = async () => {
 // A page that draws nothing, to encode the sheets in.
 const encoder = await opened('look=none')
 // @tabletop/kings-valley's BOARD_STYLES: each style's pictures drawn on a page of their own.
-const STYLES = ['castle', 'trident', 'throne', 'table', 'strongholds']
+const STYLES = ['castle', 'trident', 'throne']
 const drawBoards = BOARDS_ONLY || EVERYTHING
 const workers = Math.max(1, availableParallelism() - (drawBoards ? STYLES.length : 0))
 const [boardParts] = await Promise.all([
