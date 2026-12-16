@@ -115,7 +115,7 @@ export function describeSizedCompanyAction(
             important: true
         }
     if (isPassConversion(action) && action.source === ActionSource.User)
-        return { text: `Passed with ${companyName(action.companyId)}`, routine: true }
+        return { text: `Passed with ${companyName(action.companyId)}` }
     if (isBuyConvertedShare(action)) {
         const poolId = action.metadata?.poolId
         return {
@@ -129,10 +129,7 @@ export function describeSizedCompanyAction(
             value: money(action.expectedProceeds)
         }
     if (isPassConvertedShares(action) && action.source === ActionSource.User)
-        return {
-            text: `Passed on ${companyName(action.companyId)} shares`,
-            routine: true
-        }
+        return { text: `Passed on ${companyName(action.companyId)} shares` }
     if (isFinishConversionLoans(action) && action.metadata?.liquidation)
         return {
             text: `${companyName(action.companyId)} liquidated: it could not pay for its stations`,
