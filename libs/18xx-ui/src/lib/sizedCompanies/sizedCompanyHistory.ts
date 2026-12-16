@@ -142,6 +142,8 @@ export function describeSizedCompanyAction(
             omitActor: true,
             value: money(action.metadata.payment.amount)
         }
+    if (isFinishConversionLoans(action) && action.source === ActionSource.User)
+        return { text: `Finished borrowing for ${companyName(action.companyId)}` }
     if (isRemoveStation(action))
         return {
             text:

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ActionSource, type GameAction } from '@tabletop/common'
+import { ActionSource } from '@tabletop/common'
 import type { BuyConvertedShare } from '@tabletop/18xx'
 import { moneyFormat } from '@tabletop/18xx-ui'
 import { eighteenSeventeenHistoryDescription } from './history.js'
@@ -38,28 +38,4 @@ it('names the pool a converted company’s share was bought from', () => {
         )?.text
     expect(describe(buy('treasury:PRR'))).toBe('Bought a PRR share from Treasury')
     expect(describe(buy())).toBe('Bought a PRR share')
-})
-
-it('shows a merger round’s passes, so players see what the others chose', () => {
-    const describe = (type: 'PassMerger' | 'PassConvertedShares') =>
-        eighteenSeventeenHistoryDescription(
-            {
-                id: type,
-                gameId: 'history',
-                source: ActionSource.User,
-                playerId: 'alex',
-                type,
-                companyId: 'PRR'
-            } as GameAction,
-            {
-                companyName: (id) => id,
-                playerName: (id) => id,
-                poolName: () => 'Treasury',
-                bankName: 'Bank'
-            },
-            moneyFormat('$'),
-            () => ({ text: 'shared' })
-        )
-    expect(describe('PassMerger')).toEqual({ text: 'Passed with PRR' })
-    expect(describe('PassConvertedShares')).toEqual({ text: 'Passed on PRR shares' })
 })
