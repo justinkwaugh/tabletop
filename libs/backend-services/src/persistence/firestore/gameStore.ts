@@ -62,6 +62,7 @@ import {
     type LobbyScope,
     summarizeUserGames,
     sameGameProgress,
+    movesPlay,
     playersWithDeletedAccount,
     playersWithRenamedSeat,
     type ReplayEdit,
@@ -1368,7 +1369,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame)
             gameUpdates.updatedAt = updateDate
-            gameUpdates.lastActionAt = gameUpdates.updatedAt
+            if (movesPlay(storedActions)) gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, updateDate)
 
             if (existingState.result !== state.result) {
@@ -1948,7 +1949,9 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
-            gameUpdates.lastActionAt = gameUpdates.updatedAt
+            // Replacing a declaration re-applies the Actions after it unchanged, moving no play
+            // on; the replacement is then stored as an Action of its own.
+            if (replay?.kind !== 'supersede') gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, gameUpdates.updatedAt)
 
             if (existingState.result !== state.result && !state.result) {

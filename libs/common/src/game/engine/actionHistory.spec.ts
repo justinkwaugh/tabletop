@@ -3,6 +3,7 @@ import * as Type from 'typebox'
 import { ActionSource, type GameAction } from './gameAction.js'
 import {
     findStandingAction,
+    movesPlay,
     standingActionAtTail,
     unnamedDuplicateReason
 } from './actionHistory.js'
@@ -73,5 +74,18 @@ describe('unnamedDuplicateReason', () => {
         expect(
             unnamedDuplicateReason(apiActions, [turn], action({ id: 'next', type: 'turn' }))
         ).toBeUndefined()
+    })
+})
+
+describe('movesPlay', () => {
+    const declaration = action({ id: 'declared', outOfTurn: true })
+    const sequenced = action({ id: 'sequenced', outOfTurn: true, sequenced: true })
+
+    it('is false for declarations that only stand and true once anything else is stored', () => {
+        expect(movesPlay([declaration])).toBe(false)
+        expect(movesPlay([declaration, cascade])).toBe(true)
+        expect(movesPlay([turn])).toBe(true)
+        expect(movesPlay([sequenced])).toBe(true)
+        expect(movesPlay([])).toBe(false)
     })
 })

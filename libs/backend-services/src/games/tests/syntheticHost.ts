@@ -10,7 +10,8 @@ import {
     type ActionReplayContext,
     type GameAction,
     type GameState,
-    type User
+    type User,
+    movesPlay
 } from '@tabletop/common'
 import {
     SyntheticDefinition as Definition,
@@ -188,7 +189,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             actions.push(...structuredClone(added))
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
+            Object.assign(game, gameUpdates, { updatedAt: nextActionTime() })
+            if (movesPlay(added)) game.lastActionAt = game.updatedAt
             if (newState.result && !priorState.result) {
                 game.status = GameStatus.Finished
                 game.result = newState.result
@@ -244,7 +246,8 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             }))
             actions.splice(0, actions.length, ...retained, ...redone)
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates, { lastActionAt: nextActionTime() })
+            Object.assign(game, gameUpdates, { updatedAt: nextActionTime() })
+            if (replay?.kind !== 'supersede') game.lastActionAt = game.updatedAt
             return {
                 undoneActions: structuredClone(undone),
                 updatedGame: { ...game, ...gameUpdates, state: structuredClone(state) },
@@ -276,7 +279,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         if (validator?.(existing, fieldsToUpdate) === UpdateValidationResult.Cancel) {
             return [existing, [], existing]
         }
-        Object.assign(game, fieldsToUpdate)
+        Object.assign(game, fieldsToUpdate, { updatedAt: nextActionTime() })
         return [currentGame(false), Object.keys(fieldsToUpdate), existing]
     })
     vi.spyOn(UserService.prototype, 'getUser').mockResolvedValue(undefined)
