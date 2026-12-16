@@ -16,7 +16,7 @@ import {
 } from '@tabletop/ride-the-rails'
 import { freshState, runAction } from '@tabletop/ride-the-rails/testing'
 import { readDescription } from '$lib/testing/readDescription.js'
-import { describeAction } from './describeAction.js'
+import { describeAction, routeSummary } from './describeAction.js'
 
 const NAMES: Readonly<Record<string, string>> = { p1: 'Ana', p2: 'Ben', p3: 'Cy' }
 
@@ -190,6 +190,25 @@ describe('building descriptions (R-3.2)', () => {
     })
 })
 
+describe('route summaries', () => {
+    it('reads a route of one link as its two cities', () => {
+        expect(routeSummary(['city.usa.chicago', 'city.usa.kansas-city'])).toBe(
+            'Chicago → Kansas City'
+        )
+    })
+
+    it('reads a longer route by its ends and its cities in all, both ends counted', () => {
+        expect(
+            routeSummary([
+                'city.usa.chicago',
+                'city.usa.saint-louis',
+                'city.usa.kansas-city',
+                'city.usa.denver'
+            ])
+        ).toBe('Chicago → Denver, 4 cities')
+    })
+})
+
 describe('riding descriptions (R-3.3)', () => {
     const journey: RideJourney = {
         ...USER,
@@ -211,11 +230,11 @@ describe('riding descriptions (R-3.3)', () => {
 
     it('reads the cities, links per railroad, the fare and each seat’s dividends (R-3.3.4, R-3.3.5)', () => {
         expectReadings(journey, {
-            actor: 'You made a journey: Chicago → Denver, via 1 city · fare $4 · you +$2 · Ben +$3',
+            actor: 'You made a journey: Chicago → Denver, 3 cities · fare $4 · you +$2 · Ben +$3',
             otherSeat:
-                'Ana made a journey: Chicago → Denver, via 1 city · fare $4 · Ana +$2 · you +$3',
+                'Ana made a journey: Chicago → Denver, 3 cities · fare $4 · Ana +$2 · you +$3',
             spectator:
-                'Ana made a journey: Chicago → Denver, via 1 city · fare $4 · Ana +$2 · Ben +$3'
+                'Ana made a journey: Chicago → Denver, 3 cities · fare $4 · Ana +$2 · Ben +$3'
         })
     })
 
