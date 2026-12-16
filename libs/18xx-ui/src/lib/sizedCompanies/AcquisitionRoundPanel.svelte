@@ -5,6 +5,7 @@
     import type { SizedCompanySessionView } from '../session/sizedCompanySession.svelte.js'
     import { companyFinanceFacts, takeLoanAction } from './companyRoundFacts.js'
     import CompanyRoundPanel from './CompanyRoundPanel.svelte'
+    import BuyingPowerList from './BuyingPowerList.svelte'
     let {
         session,
         companyId,
@@ -120,6 +121,7 @@
                 </p>
             </div>
         {/if}
+        <BuyingPowerList {session} power={sale.power} />
     {/if}
     {#if choice}
         <h3>{session.getPlayerName(choice.playerId)} buys it with</h3>

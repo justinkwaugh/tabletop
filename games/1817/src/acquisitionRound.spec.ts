@@ -243,6 +243,20 @@ describe('the acquisition round', () => {
     })
 })
 
+describe('the candidate buyers', () => {
+    it('lists every player’s floated companies but the target, with any zone keeping one out', () => {
+        const play = acquisitionRound()
+        expect(EighteenSeventeenSales.candidateBuyers(play.state, 'PLE')).toEqual([
+            { companyId: 'BA', playerId: 'blair' }
+        ])
+        const state = structuredClone(play.state)
+        placeStockMarker(state.stockMarket, 'BA', '0:3')
+        expect(EighteenSeventeenSales.candidateBuyers(state, 'PLE')).toEqual([
+            { companyId: 'BA', playerId: 'blair', zone: 'acquisition' }
+        ])
+    })
+})
+
 describe('the closing zones', () => {
     it('auctions a company in the acquisition zone from $10, and keeps it if nobody bids', () => {
         const play = acquisitionRound((state) => placeStockMarker(state.stockMarket, 'PLE', '0:3'))

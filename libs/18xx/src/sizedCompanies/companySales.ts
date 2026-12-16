@@ -30,6 +30,7 @@ import type { SizedCompanyMarket } from './sizedCompanyMarket.js'
 import {
     formerPresident,
     type Acquisition,
+    type ClosingZone,
     type CompanySale,
     type ConversionRound,
     type HeldAside,
@@ -39,6 +40,9 @@ import {
 } from './sizedCompanyState.js'
 
 type State = SizedCompanyState
+
+/** A company that could buy in the acquisition round, unless its closing `zone` keeps it out. */
+export type CandidateBuyer = { companyId: string; playerId: string; zone?: ClosingZone }
 
 /** A title's terms for selling its companies to one another in the acquisition round. */
 export interface CompanySaleRules {
@@ -153,17 +157,24 @@ export class CompanySales {
         )
     }
 
+    /**
+     * Every player's floated companies besides the target, with the closing zone that keeps one
+     * from buying it, if any.
+     */
+    candidateBuyers(state: State, targetId: string): CandidateBuyer[] {
+        return state.companies.flatMap((company) => {
+            if (company.id === targetId || company.kind === 'private' || !company.floated) return []
+            const playerId = controllingOwner(state, company.id)?.playerId
+            if (!playerId) return []
+            const zone = this.rules.market.closingZone(state.stockMarket, company.id)
+            return [{ companyId: company.id, playerId, ...(zone ? { zone } : {}) }]
+        })
+    }
+
     private buyingCompanies(state: State, playerId: string, targetId: string): string[] {
-        return state.companies
-            .filter(
-                (company) =>
-                    company.id !== targetId &&
-                    company.kind !== 'private' &&
-                    !!company.floated &&
-                    !this.rules.market.inClosingZone(state.stockMarket, company.id) &&
-                    controllingOwner(state, company.id)?.playerId === playerId
-            )
-            .map((company) => company.id)
+        return this.candidateBuyers(state, targetId)
+            .filter((candidate) => candidate.playerId === playerId && !candidate.zone)
+            .map((candidate) => candidate.companyId)
     }
 
     buyersFor(state: State, playerId: string, sale: SaleTerms, amount: number): string[] {

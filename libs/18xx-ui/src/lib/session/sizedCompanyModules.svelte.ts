@@ -22,6 +22,7 @@ import {
     ShortShare,
     activeAcquisitionRound,
     activeConversionRound,
+    controllingOwner,
     type AcquisitionRounds,
     type CompanyExcess,
     type ConversionRounds,
@@ -33,6 +34,7 @@ import {
 } from '@tabletop/18xx'
 import { PassableBidding, assert } from '@tabletop/common'
 import type { MapLocationChoice } from './eighteenXXSession.svelte.js'
+import { buyingPower } from '../sizedCompanies/buyingPower.js'
 import type { ModuleSession } from './moduleSession.js'
 
 type SizedCompanyTitleState = HydratedEighteenXXState & SizedCompanyRecords
@@ -222,7 +224,14 @@ export class AcquisitionRoundModule {
             payers: (amount: number) =>
                 playerId ? this.sales.buyersFor(state, playerId, sale, amount) : [],
             allows: (amount: number) =>
-                !!playerId && !this.sales.bidRejection(state, sale, playerId, amount)
+                !!playerId && !this.sales.bidRejection(state, sale, playerId, amount),
+            /** Who could buy it, and for how much, as every player sees it. */
+            power: buyingPower(
+                this.sales,
+                state,
+                sale,
+                controllingOwner(state, sale.companyId)?.playerId
+            )
         }
     })
     readonly acquirerChoice = $derived.by(() =>
