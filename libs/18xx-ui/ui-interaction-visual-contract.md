@@ -430,7 +430,8 @@ with a chevron and a bordered tray that reads as one clause: a single company
 token that opens a popover list of companies and shows a "?" until one is
 chosen, then "from" and a preferred pool segment listing only pools the title's
 purchase rules let the player buy from and where current cash and the ownership
-ceiling leave the player able to buy at least one share (or the pool's name when
+ceiling leave the player able to buy at least one share, all of one certificate size
+(or the pool's name when
 only one pool qualifies), "until" and a Float / I own goal segment with a
 share stepper bounded to one more than the player holds up to the smaller of
 the ordinary ownership ceiling and what the player could buy by spending

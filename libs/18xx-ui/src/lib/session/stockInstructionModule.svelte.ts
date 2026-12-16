@@ -96,7 +96,7 @@ export class StockInstructionModule {
                     !company.closed
             )
             .map((company) => {
-                const offered = {
+                const candidate = {
                     company,
                     pools: state.certificatePools.filter(
                         (pool) =>
@@ -106,8 +106,8 @@ export class StockInstructionModule {
                 }
                 return {
                     company,
-                    pools: offered.pools.filter(
-                        (pool) => this.shareGoalRange(offered, pool.id) !== undefined
+                    pools: candidate.pools.filter(
+                        (pool) => this.shareGoalRange(candidate, pool.id) !== undefined
                     )
                 }
             })
