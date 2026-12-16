@@ -17,6 +17,7 @@
     }: { cardWidth?: number; width?: number; restingShare?: number } = $props()
 
     const gameSession = getGameSession()
+    const deal = $derived(gameSession.gameState.dealNumber())
 
     // Laying away chooses cards; in play the first click picks a card and the second plays it.
     function choose(cardId: string) {
@@ -95,7 +96,9 @@
         onpointerover={onPointerOver}
         onpointerleave={() => (hovered = undefined)}
     >
-        {#each gameSession.myHand as cardId, index (cardId)}
+        <!-- Keyed by deal too: a card dealt again is a new slot, never one an animation hid when
+             it was played as the last hand's final card (playtest: a gap in the hand). -->
+        {#each gameSession.myHand as cardId, index (`${deal}:${cardId}`)}
             {@const selectable = isSelectable(cardId)}
             {@const playable = gameSession.playableCards.includes(cardId)}
             {@const warned = gameSession.timingWarnings.some((entry) => entry.cardId === cardId)}
