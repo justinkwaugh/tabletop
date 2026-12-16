@@ -22,6 +22,7 @@ import {
     type DistributeEarnings,
     type FloatCompany,
     type Owner,
+    controllingOwner,
     decidedByPlayer
 } from '@tabletop/18xx'
 import type { MoneyFormat } from '../presentation/money.js'
@@ -151,6 +152,14 @@ export function actionCredit(
     if (companyId && companyId === turnCompanyId)
         return playerId ? { kind: 'company', companyId, playerId } : { kind: 'company', companyId }
     return playerId && !description.omitActor ? { kind: 'player', playerId } : undefined
+}
+
+/** The player who answers for a company's action: whoever decided it, else its president. */
+export function companyActionPlayer(
+    credit: { companyId: string; playerId?: string },
+    state: Parameters<typeof controllingOwner>[0]
+): string | undefined {
+    return credit.playerId ?? controllingOwner(state, credit.companyId)?.playerId
 }
 
 function decidingPlayer(action: GameAction): string | undefined {

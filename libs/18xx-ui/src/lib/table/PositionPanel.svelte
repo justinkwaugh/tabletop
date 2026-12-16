@@ -24,6 +24,7 @@
     import {
         companyActedFor,
         creditedSentence,
+        companyActionPlayer,
         lastActionCredit,
         lastActionPrice,
         lastNotableStep,
@@ -181,12 +182,13 @@
               ? session.getPlayerName(credit.playerId)
               : undefined
         const creditedCompanyId = company?.companyId
+        const companyPlayerId = company && companyActionPlayer(company, session.gameState)
         return {
             credit,
-            companyDecider: company?.playerId
+            companyPlayer: companyPlayerId
                 ? {
-                      name: session.getPlayerName(company.playerId),
-                      color: session.playerColorValue(company.playerId)
+                      name: session.getPlayerName(companyPlayerId),
+                      color: session.playerColorValue(companyPlayerId)
                   }
                 : undefined,
             sentence: creditedSentence(text, actor, labels),
@@ -268,9 +270,9 @@
         {/if}
         {#if !session.isViewingHistory && latest}
             <header class="section-heading">
-                <strong>Last action</strong>{#if latest.companyDecider}<span class="decider"
-                        ><span class="player-dot" style:background={latest.companyDecider.color}
-                        ></span><strong>{latest.companyDecider.name}</strong></span
+                <strong>Last action</strong>{#if latest.companyPlayer}<span class="decider"
+                        ><span class="player-dot" style:background={latest.companyPlayer.color}
+                        ></span><strong>{latest.companyPlayer.name}</strong></span
                     >{/if}
             </header>
         {:else if session.isViewingHistory && status}<header>

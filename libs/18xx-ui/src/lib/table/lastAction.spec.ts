@@ -1,7 +1,14 @@
 import { expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import type { DistributeEarnings, PlaceStation, RunTrains } from '@tabletop/18xx'
 import {
+    createOrdinaryShareCertificates,
+    type DistributeEarnings,
+    type FinancialState,
+    type PlaceStation,
+    type RunTrains
+} from '@tabletop/18xx'
+import {
+    companyActionPlayer,
     lastActionCredit,
     lastNotableStep,
     ledgerValue,
@@ -79,6 +86,21 @@ it('credits what a player’s instruction did to that player', () => {
         kind: 'player',
         playerId: 'alex'
     })
+})
+
+it('answers for a company’s action with the player who decided it, else its president', () => {
+    const blair = { kind: 'player', playerId: 'blair' } as const
+    const state: FinancialState = {
+        bank: {},
+        companies: [{ id: 'R', kind: 'major' }],
+        cash: [],
+        certificatePools: [],
+        certificates: createOrdinaryShareCertificates('R', [{ owner: blair }], blair)
+    }
+    expect(companyActionPlayer({ companyId: 'R', playerId: 'alex' }, state)).toBe('alex')
+    expect(companyActionPlayer({ companyId: 'R' }, state)).toBe('blair')
+    const presidentless = { ...state, certificates: [] }
+    expect(companyActionPlayer({ companyId: 'R' }, presidentless)).toBeUndefined()
 })
 
 it('reads a run’s revenue and a free station as what they were for, and a payout as it is', () => {
