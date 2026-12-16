@@ -439,15 +439,54 @@ const neckline = (x: number) => 0.63 + 0.21 * smoothstep(0.05, -0.045, x)
 // TEMP: the ways of draping her being tried, the one drawn chosen by `style` as she is drawn.
 // `armhole`: 0 none, 1 a small round one, 2 to 4 ever more of her right side bare. `gather`: how
 // bunched the cloth is round the pin. `looped`: the quiver's cords looped round the pin.
-type Style = { bust: boolean; armhole: number; gather: number; looped: boolean }
+// `drawn`: the cloth drawn up to the pin from front, back and under her arm: how steeply its top
+// edge falls from the pin towards her neck, and how far its edge down her side leans out from
+// the pin towards her arm (more and less, respectively, are more of her bare).
+type Style = {
+    bust: boolean
+    armhole: number
+    gather: number
+    looped: boolean
+    drawn?: { neck: number; arm: number }
+    tint?: boolean
+}
 const STYLES: Record<string, Style> = {
     now: { bust: false, armhole: 0, gather: 0, looped: false },
     bust: { bust: true, armhole: 0, gather: 0, looped: false },
     pin: { bust: true, armhole: 1, gather: 0, looped: false },
-    mild: { bust: true, armhole: 2, gather: 0.004, looped: true },
     medium: { bust: true, armhole: 3, gather: 0.0065, looped: true },
-    strong: { bust: true, armhole: 4, gather: 0.009, looped: true }
+    drawnMild: {
+        bust: true,
+        armhole: 3,
+        gather: 0.0045,
+        looped: true,
+        drawn: { neck: 0.6, arm: 0.25 }
+    },
+    drawnMedium: {
+        bust: true,
+        armhole: 3,
+        gather: 0.0065,
+        looped: true,
+        drawn: { neck: 0.9, arm: 0.12 }
+    },
+    drawnStrong: {
+        bust: true,
+        armhole: 3,
+        gather: 0.009,
+        looped: true,
+        drawn: { neck: 1.2, arm: 0 }
+    },
+    drawnStrongTint: {
+        bust: true,
+        armhole: 3,
+        gather: 0.009,
+        looped: true,
+        drawn: { neck: 1.2, arm: 0 },
+        tint: true
+    }
 }
+// TEMP: the drape last drawn, to tint it apart from her skin.
+let lastDrape = Infinity
 let style = STYLES.now
 
 // Where the cloth stops round her right arm, leaving her shoulder and her side under it bare, the
@@ -468,11 +507,27 @@ function armholeCut(upper: Vec): number {
     return Math.min(-ellipsoid(upper, centre, radii), standing(upper).z - BELT_Z - 0.03)
 }
 
+// How far outside the cloth drawn up to the pin: its top edge falling from the pin across her
+// front and back to meet the neckline, its other edge falling from the pin down her side under
+// her arm to stop above the belt.
+function drawnCut(upper: Vec, drawn: { neck: number; arm: number }): number {
+    const { pin } = fasteningOf(style)
+    const edge = (x: number) => smin(pin.z - drawn.neck * (x - pin.x), neckline(x), 0.02)
+    const slope = (edge(upper.x + 0.002) - edge(upper.x - 0.002)) / 0.004
+    const top = (upper.z - edge(upper.x)) / Math.sqrt(1 + slope * slope)
+    const side = (pin.x - upper.x - drawn.arm * (pin.z - upper.z)) / Math.hypot(1, drawn.arm)
+    return Math.max(top, smin(side, standing(upper).z - BELT_Z - 0.016, 0.012))
+}
+
 function drape(upper: Vec, body: number): number {
-    const edge = neckline(upper.x)
-    const slope = (neckline(upper.x + 0.002) - neckline(upper.x - 0.002)) / 0.004
-    let below = (upper.z - edge) / Math.sqrt(1 + slope * slope)
-    if (style.armhole > 0) below = Math.max(below, armholeCut(upper))
+    let below: number
+    if (style.drawn !== undefined) below = drawnCut(upper, style.drawn)
+    else {
+        const edge = neckline(upper.x)
+        const slope = (neckline(upper.x + 0.002) - neckline(upper.x - 0.002)) / 0.004
+        below = (upper.z - edge) / Math.sqrt(1 + slope * slope)
+        if (style.armhole > 0) below = Math.max(below, armholeCut(upper))
+    }
     // Folds fanning down from the pin.
     const fastened = style.looped ? fasteningOf(style).pin : { x: PIN.x, y: 0, z: PIN.z }
     const fan = Math.atan2(upper.z - fastened.z, upper.x - fastened.x)
@@ -498,7 +553,8 @@ function drape(upper: Vec, body: number): number {
     }
     const cloth = Math.max((body - 0.008 - folds) * squash, below)
     // Its hem rolled along the edge.
-    const hem = Math.max(body - 0.012, Math.abs(below) - 0.005)
+    const roll = style.drawn === undefined ? 0 : 0.0015
+    const hem = Math.max(body - 0.012 - roll, Math.abs(below) - 0.005 - roll)
     return Math.min(cloth, hem)
 }
 
@@ -734,7 +790,8 @@ function dressed(p: Vec): { q: Vec; t: Vec; dress: number } {
     const waist = ellipsoid(t, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
     const torso = smin(upper, waist, 0.04)
     dress = smin(dress, torso, 0.03)
-    return { q, t, dress: Math.min(dress, drape(t, torso)) }
+    lastDrape = drape(t, torso)
+    return { q, t, dress: Math.min(dress, lastDrape) }
 }
 
 // Her clothes and quiver together, as a belt drawn round both sees them.
@@ -850,7 +907,7 @@ function fasteningOf(s: Style): { pin: Vec; normal: Vec } {
     const known = fastenings.get(s)
     if (known !== undefined) return known
     const was = style
-    style = { ...s, gather: 0, looped: false }
+    style = { ...s, gather: 0, looped: false, drawn: undefined }
     const pin = onShoulder(LOOP_SHOULDER, PIN_DEGREES, 0)
     style = was
     const angle = (PIN_DEGREES * Math.PI) / 180
@@ -962,6 +1019,7 @@ function brooch(t: Vec): number {
 // The archer standing with her hem at FOOT_TOP.
 function archer(p: Vec): { body: number; trim: number; stone: number } {
     const { q, t, dress } = dressed(p)
+    const cloth = lastDrape
     let body = dress
     // Her head turned to look along the arrow.
     body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
@@ -975,7 +1033,9 @@ function archer(p: Vec): { body: number; trim: number; stone: number } {
     let trim = belt(p, girthOf(dress, outer))
     trim = Math.min(trim, stephane(q), bow, mouth, quiverLoop(t))
     if (style.armhole > 0) trim = Math.min(trim, brooch(t))
-    return { body, trim, stone: Math.min(arrows, arrow) }
+    let stone = Math.min(arrows, arrow)
+    if (style.tint === true && cloth <= body + 1e-6) stone = Math.min(stone, cloth - 1e-5)
+    return { body, trim, stone }
 }
 
 // She stands with her hem on the board, with nothing under her.
@@ -1208,21 +1268,33 @@ export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
         radius: 0.35,
         top: 1.04
     }),
-    B10: grown({
-        label: 'B10 · mild: more of her right side bare, cloth bunched at the pin, cords looped round it',
-        field: styled('mild'),
-        radius: 0.35,
-        top: 1.04
-    }),
     B11: grown({
-        label: 'B11 · medium: B10, stronger',
+        label: 'B11 · last round, medium',
         field: styled('medium'),
         radius: 0.35,
         top: 1.04
     }),
-    B12: grown({
-        label: 'B12 · strong: B10, strongest',
-        field: styled('strong'),
+    B13: grown({
+        label: 'B13 · cloth drawn up to the pin, mild',
+        field: styled('drawnMild'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B14: grown({
+        label: 'B14 · cloth drawn up to the pin, medium',
+        field: styled('drawnMedium'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B15: grown({
+        label: 'B15 · cloth drawn up to the pin, strong',
+        field: styled('drawnStrong'),
+        radius: 0.35,
+        top: 1.04
+    }),
+    B15t: grown({
+        label: 'B15 tinted: the drape in red',
+        field: styled('drawnStrongTint'),
         radius: 0.35,
         top: 1.04
     }),
