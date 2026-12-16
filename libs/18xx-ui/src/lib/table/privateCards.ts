@@ -58,10 +58,8 @@ export function privateCards<Company extends CardCompany>(
     auctionPrice: (companyId: string) => number | undefined
 ): PrivateCard<Company>[] {
     const order = session.presentation.privateCardOrder?.(session.gameState) ?? []
-    const place = (id: string) => {
-        const index = order.indexOf(id)
-        return index < 0 ? order.length : index
-    }
+    const ranks = new Map(order.map((id, index) => [id, index]))
+    const rank = (id: string) => ranks.get(id) ?? order.length
     return session.privates.companies
         .map((company) =>
             company.closed
@@ -71,7 +69,7 @@ export function privateCards<Company extends CardCompany>(
         .toSorted(
             (a, b) =>
                 Number(!!a.company.closed) - Number(!!b.company.closed) ||
-                place(a.company.id) - place(b.company.id)
+                rank(a.company.id) - rank(b.company.id)
         )
 }
 

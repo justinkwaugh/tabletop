@@ -3246,11 +3246,12 @@ These interactions came with 1822 and are available to any title whose rules sel
   the action panel and on the board alike, where the panel, list included, scales as a whole to
   fit its area and keeps its layout at every screen width. A title that deals each box from its
   own stack lists each apart, and names the lots taken out during setup beneath them.
-- **Upcoming tokens.** A title may give each lot a small mark, as its token. Its board panel
-  then lines each stack up under its row of boxes, labelled Upcoming, as players lay a stack's
-  tokens out by the board: one mark per lot in the order the stack deals them, each naming its
-  lot on hover, wrapping under the first mark. A stack per box lines up apart, labelled with its
-  box; an empty stack shows nothing. The action panel shows no marks.
+- **Upcoming tokens.** A title may give a panel of its boxes each lot's small mark, as its
+  token. The panel then lines each stack up under its row of boxes, labelled Upcoming, as players
+  lay a stack's tokens out by the board: one mark per lot in the order the stack deals them,
+  wrapping under the first mark. A mark names its lot on hover; on touch, **N more in the
+  stack** names them all. A stack per box lines up apart, labelled with its box; an empty stack
+  shows nothing.
 - **Printed connections.** A layout may print a track as a spike from its hex side, also one
   that runs from side to side, which is spiked at its first side pointing toward the hex's
   middle; or leave it undrawn where the

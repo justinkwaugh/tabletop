@@ -31,12 +31,12 @@
     <LotCard {session} {lotId} />
 {/snippet}
 
-{#snippet stackMark(lotId: string)}
+{#snippet upcomingMark(lotId: string)}
     <LotMark {session} {lotId} />
 {/snippet}
 
 {#snippet biddingBoard()}
-    <BidBoxes {session} {groups} {lot} {lotName} {stackMark} board />
+    <BidBoxes {session} {groups} {lot} {lotName} {upcomingMark} board />
 {/snippet}
 
 <GameTable

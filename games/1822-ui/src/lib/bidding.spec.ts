@@ -117,40 +117,24 @@ describe('1822 bidding boxes', () => {
         expect(removed('private')).toEqual(['P13', 'P14', 'P15', 'P16', 'P17', 'P18'])
     })
 
-    it('orders the private cards as the stacks deal them, after those already out', () => {
-        const state = scenario('bids-under-way')
-        const groups = bidBoxGroups(state)
-        const boxed = (kind: string) =>
-            groups
-                .find((group) => group.id === kind)
-                ?.boxIds.flatMap(
-                    (boxId) =>
-                        state.bidBoxes.boxes.find((box: { boxId: string }) => box.boxId === boxId)
-                            ?.lotId ?? []
-                ) ?? []
-        const upcoming = (kind: string) => groups.find((group) => group.id === kind)?.upcoming ?? []
-        const order = privateCardOrder1822(state)
-        const dealt = (kind: string) => [...boxed(kind), ...upcoming(kind)]
-        const out = (ids: readonly string[], kind: string) =>
-            ids.filter((id) => !dealt(kind).includes(id))
-        const privates = order.filter((id) => id.startsWith('P'))
-        const concessions = order.filter((id) => id.startsWith('C-'))
-        expect(order).toEqual([...privates, ...concessions])
-        for (const [kind, ids] of [
-            ['private', privates],
-            ['concession', concessions]
-        ] as const) {
-            expect(ids).toEqual([...out(ids, kind), ...dealt(kind)])
-            expect(dealt(kind).length).toBeGreaterThan(0)
-        }
+    it('orders the private cards as they come out: bought, in the boxes, then the stack', () => {
+        expect(privateCardOrder1822(scenario('concession-to-convert'))).toEqual([
+            ...['P1', 'P2', 'P4', 'P5', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14'],
+            ...['P15', 'P16', 'P18'],
+            ...['P3', 'P7', 'P17'],
+            'P6',
+            ...['C-LNWR', 'C-MR', 'C-LYR', 'C-NBR'],
+            ...['C-GWR', 'C-NER', 'C-LBSCR'],
+            ...['C-CR', 'C-SWR', 'C-SECR']
+        ])
     })
 
-    it('deals the 1822+ private stacks one from each box in turn (§2.1.7)', () => {
-        const state = scenario('first-stock-round-of-1822-plus')
-        const stacks = bidBoxGroups(state).find((group) => group.id === 'private')?.boxStacks ?? []
-        const privates = privateCardOrder1822(state).filter((id) => id.startsWith('P'))
-        expect(privates.slice(3, 6)).toEqual(stacks.map((stack) => stack[0]))
-        expect(privates).toHaveLength(18)
-        expect(privates.some((id) => state.removedPrivateIds.includes(id))).toBe(false)
+    it('deals the 1822+ private stacks one from each box in turn, without those removed (§2.1.7)', () => {
+        const order = privateCardOrder1822(scenario('first-stock-round-of-1822-plus'))
+        expect(order.filter((id) => id.startsWith('P'))).toEqual([
+            ...['P1', 'P8', 'P18'],
+            ...['P3', 'P10', 'P6', 'P14', 'P5', 'P15', 'P13', 'P11', 'P16'],
+            ...['P4', 'P2', 'P20', 'P19', 'P12', 'P9']
+        ])
     })
 })

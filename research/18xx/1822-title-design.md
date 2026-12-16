@@ -99,6 +99,17 @@ remain the executable baseline and every existing title's suites still pass.
   `bidBoxes.turnBids` and dropped as the turn ends; the stock turn record is every title's, so the
   count lives with the boxes. A `PlaceBids` may still carry several bids, as earlier saved games
   do. The UI prepares one bid at a time, inside its box.
+- **What comes out next** (`BidBoxes` `upcomingMark`, `TitlePresentation.privateCardOrder`).
+  Players at the table lay a stack's tokens beside the board in the order it deals them; every
+  bid-box title (the 1822 family) deals from face-up stacks whose order is public, except the
+  hidden-stack variants (§6.1.1), which this does not build. Shared: a panel of boxes lines each
+  stack up under its row from the title's mark for a lot, and the Privates tab sorts its cards
+  by an order the title gives, closed cards last. Title: the mark, which panel shows it (1822:
+  the board's only), and the card order (1822: privates then concessions, each bought, boxed,
+  then dealt; 1822+'s per-box stacks one from each in turn, as which box empties first is not
+  known). Titles without the hooks are unchanged; a hidden stack would need the order kept
+  from the client first. Verified by `upcomingStacks.spec.ts`, `privateCards.spec.ts` and
+  1822's `bidding.spec.ts` against its scenarios.
 - **Lanes** (`lane` on an edge endpoint). Parallel tracks across one hex side appear in the 1822
   family, 18Mag, 1860's ferries and others. Shared: a lane meets the same lane across the side
   and is its own track resource; reach, route tracing, the autorouter and construction all follow

@@ -18,7 +18,7 @@ import {
     type LotKind1822,
     type State1822
 } from '@tabletop/1822'
-import { placeReference } from '@tabletop/18xx'
+import { lotInBox, placeReference } from '@tabletop/18xx'
 import type { BidBoxGroup } from '@tabletop/18xx-ui'
 import { assertExists } from '@tabletop/common'
 
@@ -30,7 +30,7 @@ const KindLabels: Readonly<Record<LotKind1822, string>> = {
 
 type LotState = Pick<
     State1822,
-    'bidBoxes' | 'removedPrivateIds' | 'removedCompanyIds' | 'trainInventory'
+    'bidBoxes' | 'companies' | 'removedPrivateIds' | 'removedCompanyIds' | 'trainInventory'
 >
 
 /**
@@ -77,26 +77,30 @@ export function bidBoxGroups(state: LotState): BidBoxGroup[] {
     })
 }
 
+const CardIds: Readonly<Record<'private' | 'concession', readonly string[]>> = {
+    private: PrivateIds1822,
+    concession: ConcessionIds1822
+}
+
 /**
- * The private companies' cards, then the concessions': of each kind those already out first, then
- * as the boxes and stacks deal them, one from each 1822+ private stack in turn (§4.9.1, §2.1.7).
+ * Privates, then concessions, each in the order they come out: those bought, the boxes, then the
+ * stack, one from each 1822+ private stack in turn (§4.9.1, §2.1.7).
  */
 export function privateCardOrder1822(state: LotState): string[] {
     const groups = bidBoxGroups(state)
+    const inGame = new Set(state.companies.map((company) => company.id))
     return (['private', 'concession'] as const).flatMap((kind) => {
         const group = groups.find((entry) => entry.id === kind)
         assertExists(group, `The ${kind} boxes have their group`)
-        const boxed = group.boxIds.flatMap(
-            (boxId) => state.bidBoxes.boxes.find((box) => box.boxId === boxId)?.lotId ?? []
-        )
+        const boxed = group.boxIds.flatMap((boxId) => lotInBox(state.bidBoxes, boxId) ?? [])
         const dealt = [...boxed, ...(group.boxStacks ? inTurn(group.boxStacks) : group.upcoming)]
-        const ids = kind === 'private' ? PrivateIds1822 : ConcessionIds1822
-        const out = ids.filter((id) => !dealt.includes(id) && !group.removed?.includes(id))
-        return [...out, ...dealt]
+        const bought = CardIds[kind].filter(
+            (id) => inGame.has(id) && !dealt.includes(id) && !group.removed?.includes(id)
+        )
+        return [...bought, ...dealt]
     })
 }
 
-/** The lots of several stacks taken one from each in turn. */
 function inTurn(stacks: readonly (readonly string[])[]): string[] {
     const depth = Math.max(0, ...stacks.map((stack) => stack.length))
     return Array.from({ length: depth }, (_, index) =>

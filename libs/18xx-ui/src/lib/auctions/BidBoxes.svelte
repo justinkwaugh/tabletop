@@ -4,7 +4,7 @@
     import type { BidBoxLot } from '../session/bidBoxModule.svelte.js'
     import { currencyAffixes } from '../presentation/money.js'
     import PlayerName from '../table/PlayerName.svelte'
-    import { upcomingLots } from './upcomingLots.js'
+    import { upcomingLabel, upcomingStacks } from './upcomingStacks.js'
 
     /** The boxes of one kind of lot, in the order the board prints them, with the stack they fill from. */
     export type BidBoxGroup = {
@@ -32,7 +32,7 @@
         groups,
         lot,
         lotName,
-        stackMark,
+        upcomingMark,
         board = false
     }: {
         session: EighteenXXSessionView
@@ -40,11 +40,8 @@
         /** What a lot is, as the title shows it in a box. */
         lot: Snippet<[string]>
         lotName: (lotId: string) => string
-        /**
-         * A lot's small mark, as its token, to line each stack up beside its boxes in the order it
-         * deals them, as players lay the stack's tokens out by the board. No strip unless given.
-         */
-        stackMark?: Snippet<[string]>
+        /** No upcoming strip under the boxes unless given. */
+        upcomingMark?: Snippet<[string]>
         /** Drawn on the board: every box, bid and stack list, without the bidder's controls. */
         board?: boolean
     } = $props()
@@ -103,23 +100,19 @@
                     >{/if}
             </header>
             {#if openStack === group.id && group.upcoming.length}
-                {#if group.boxStacks}
-                    {#each group.boxStacks as stack, index (index)}
-                        <h4 class="stack-box">Box {index + 1}</h4>
-                        {#if stack.length}
-                            <ol
-                                class="stack"
-                                aria-label={`${group.label} still to come to box ${index + 1}`}
-                            >
-                                {#each stack as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
-                            </ol>
-                        {:else}<p class="stack-none">Nothing more</p>{/if}
-                    {/each}
-                {:else}
-                    <ol class="stack" aria-label={`${group.label} still to come`}>
-                        {#each group.upcoming as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
-                    </ol>
-                {/if}
+                {#each upcomingStacks(group) as stack (stack.box ?? 0)}
+                    {#if stack.box}<h4 class="stack-box">Box {stack.box}</h4>{/if}
+                    {#if stack.lotIds.length}
+                        <ol
+                            class="stack"
+                            aria-label={stack.box
+                                ? `${group.label} still to come to box ${stack.box}`
+                                : `${group.label} still to come`}
+                        >
+                            {#each stack.lotIds as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
+                        </ol>
+                    {:else}<p class="stack-none">Nothing more</p>{/if}
+                {/each}
                 {#if group.removed?.length}
                     <p class="stack-removed">
                         Not in this game: {group.removed.map(lotName).join('; ')}
@@ -219,13 +212,14 @@
                     </article>
                 {/each}
             </div>
-            {#if stackMark}
-                {#each upcomingLots(group) as upcoming (upcoming.label)}
+            {#if upcomingMark}
+                {#each upcomingStacks(group).filter((stack) => stack.lotIds.length) as stack (stack.box ?? 0)}
+                    {@const label = upcomingLabel(stack)}
                     <div class="upcoming">
-                        <span class="upcoming-label" aria-hidden="true">{upcoming.label}</span>
-                        <ol aria-label={`${group.label} ${upcoming.label.toLowerCase()}, in order`}>
-                            {#each upcoming.lotIds as lotId (lotId)}<li title={lotName(lotId)}>
-                                    {@render stackMark(lotId)}
+                        <span class="upcoming-label" aria-hidden="true">{label}</span>
+                        <ol aria-label={`${group.label} ${label.toLowerCase()}, in order`}>
+                            {#each stack.lotIds as lotId (lotId)}<li title={lotName(lotId)}>
+                                    {@render upcomingMark(lotId)}
                                 </li>{/each}
                         </ol>
                     </div>
