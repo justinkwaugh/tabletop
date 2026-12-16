@@ -31,7 +31,6 @@ import {
     activeConversionRound,
     type HydratedSizedCompanyState,
     type MergerAutopass,
-    type MergerAutopassDecision as Decision,
     type SizedCompanyRecords
 } from './sizedCompanyState.js'
 
@@ -100,7 +99,6 @@ export function declaredMergerAutopassFor(
     return state.mergerAutopasses?.find((declared) => declared.playerId === playerId)
 }
 
-/** The companies whose merger turns and sales the player may autopass: those they preside. */
 export function mergerAutopassCompanyIds(
     state: Pick<HydratedSizedCompanyState, 'companies' | 'certificates'>,
     playerId: string
@@ -115,11 +113,10 @@ export function mergerAutopassCompanyIds(
         .map((company) => company.id)
 }
 
-/** Whether the player's autopass still passes the decision. */
 export function mergerAutopassPasses(
     state: AutopassState,
     playerId: string,
-    decision: Decision
+    decision: MergerAutopassDecision
 ): boolean {
     const declared = declaredMergerAutopassFor(state, playerId)
     if (!declared) return false
@@ -127,13 +124,20 @@ export function mergerAutopassPasses(
     return declared.decisions.some((chosen) => Value.Equal(chosen, decision))
 }
 
-/** The decision a pass the autopass made answered. */
-export function mergerAutopassDecisionOf(action: GameAction): Decision | undefined {
+export function toggledMergerAutopassDecisions(
+    chosen: readonly MergerAutopassDecision[],
+    decision: MergerAutopassDecision
+): MergerAutopassDecision[] {
+    const without = chosen.filter((member) => !Value.Equal(member, decision))
+    return without.length < chosen.length ? without : [...chosen, decision]
+}
+
+export function mergerAutopassDecisionOf(action: GameAction): MergerAutopassDecision | undefined {
     const companyId = 'companyId' in action ? action.companyId : undefined
     return typeof companyId === 'string' ? passedDecision(action.type, companyId) : undefined
 }
 
-function passedDecision(type: string, companyId: string): Decision | undefined {
+function passedDecision(type: string, companyId: string): MergerAutopassDecision | undefined {
     switch (type) {
         case 'PassMerger':
             return { kind: 'merger', companyId }
@@ -211,7 +215,7 @@ export class HydratedSetMergerAutopass
     declare outOfTurn: true
     declare supersedable: true
     declare passing: boolean
-    declare decisions?: Decision[]
+    declare decisions?: MergerAutopassDecision[]
     constructor(data: SetMergerAutopass) {
         super(data instanceof HydratedSetMergerAutopass ? data.dehydrate() : data, SetValidator)
     }
@@ -244,7 +248,7 @@ export class HydratedStopMergerAutopass
         assert(this.source === ActionSource.System, 'An autopass stops automatically')
         const declared = declaredMergerAutopassFor(state, this.playerId)
         assertExists(declared, 'There is no autopass to stop')
-        const stopped = stoppedDecision(this.reason)
+        const stopped = mergerAutopassStoppedDecision(this.reason)
         if (declared.decisions) {
             assert(
                 stopped && mergerAutopassPasses(state, this.playerId, stopped),
@@ -258,8 +262,10 @@ export class HydratedStopMergerAutopass
     }
 }
 
-/** The decision a stop hands back; one Undo took back before choices names none. */
-function stoppedDecision(reason: MergerAutopassStopReason): Decision | undefined {
+/** The decision a stop handed back; none for an Undo stop recorded before players chose. */
+export function mergerAutopassStoppedDecision(
+    reason: MergerAutopassStopReason
+): MergerAutopassDecision | undefined {
     return reason.code === 'presidency-threatened' ? { kind: 'trades' } : reason.decision
 }
 
@@ -279,7 +285,7 @@ type Outcome<S extends HydratedSizedCompanyState> =
           playerId: string
           pass: AutopassPass<S>
           companyId: string
-          decision: Decision
+          decision: MergerAutopassDecision
       }
     | { kind: 'stop'; playerId: string; reason: MergerAutopassStopReason }
 

@@ -1,10 +1,9 @@
 <script lang="ts">
-    import type { MergerAutopassDecision } from '@tabletop/18xx'
     import type { SizedCompanySessionView } from '../session/sizedCompanySession.svelte.js'
     import {
+        mergerAutopassRows,
         mergerAutopassStopSubject,
-        mergerAutopassStopText,
-        type MergerAutopassPhase
+        mergerAutopassStopText
     } from '../session/mergerAutopassModule.svelte.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import HelpPopover from '../table/HelpPopover.svelte'
@@ -21,53 +20,23 @@
         companyName: (id: string) => session.actionCompanyName(id),
         playerName: (id: string) => session.getPlayerName(id)
     }
-
-    type Phase = {
-        id: MergerAutopassPhase
-        label: string
-        company: 'merger' | 'sale'
-        companyTitle: (name: string) => string
-        shared: MergerAutopassDecision
-        sharedLabel: string
-        sharedTitle: string
-    }
-    const phases: Phase[] = [
-        {
-            id: 'mergers',
-            label: 'Mergers',
-            company: 'merger',
-            companyTitle: (name) => `Pass ${name}’s turn to convert or merge`,
-            shared: { kind: 'trades' },
-            sharedLabel: 'Trades',
-            sharedTitle: 'Pass on every converted company’s shares'
-        },
-        {
-            id: 'sales',
-            label: 'Sales',
-            company: 'sale',
-            companyTitle: (name) => `Keep ${name} off the market`,
-            shared: { kind: 'bids' },
-            sharedLabel: 'Bids',
-            sharedTitle: 'Pass in every acquisition auction'
-        }
-    ]
 </script>
 
 {#if autopass.shown}
-    {#each phases as phase (phase.id)}
-        <div class="row" role="group" aria-label={`${phase.label} autopass`}>
+    {#each mergerAutopassRows as row (row.id)}
+        <div class="row" role="group" aria-label={`${row.label} autopass`}>
             <div class="pill">
-                <span class="pill-label" class:on={autopass.phaseOn(phase.id)}>{phase.label}</span>
+                <span class="pill-label" class:on={autopass.rowOn(row.id)}>{row.label}</span>
                 {#each autopass.companyIds as companyId (companyId)}
                     {@const name = session.actionCompanyName(companyId)}
-                    {@const decision = { kind: phase.company, companyId }}
+                    {@const decision = { kind: row.company.kind, companyId }}
                     {@const on = autopass.passes(decision)}
                     <button
                         class="token"
                         {disabled}
                         aria-pressed={on}
-                        aria-label={`${phase.label} autopass ${name}`}
-                        title={phase.companyTitle(name)}
+                        aria-label={`${row.label} autopass ${name}`}
+                        title={row.company.title(name)}
                         onclick={() => void autopass.toggle(decision)}
                     >
                         <CompanyToken appearance={session.mapView.stations[companyId]} size={16} />
@@ -78,13 +47,14 @@
                 <button
                     class="chip"
                     {disabled}
-                    aria-pressed={autopass.passes(phase.shared)}
-                    title={phase.sharedTitle}
-                    onclick={() => void autopass.toggle(phase.shared)}>{phase.sharedLabel}</button
+                    aria-pressed={autopass.passes(row.shared.decision)}
+                    title={row.shared.title}
+                    onclick={() => void autopass.toggle(row.shared.decision)}
+                    >{row.shared.label}</button
                 >
             </div>
-            <HelpPopover label={`What the ${phase.label.toLowerCase()} autopass does`}>
-                {#if phase.id === 'mergers'}
+            <HelpPopover label={`What the ${row.label.toLowerCase()} autopass does`}>
+                {#if row.id === 'mergers'}
                     <p>
                         Passes the merger round choices you pick, {until}. A company you pick
                         neither converts nor merges on its turn; Trades passes on every converted
@@ -101,7 +71,7 @@
                     </p>
                 {/if}
             </HelpPopover>
-            {#if autopass.stopReason && autopass.stoppedPhase === phase.id}
+            {#if autopass.stopReason && autopass.stoppedRow === row.id}
                 <span class="connector" aria-hidden="true">›</span>
                 <span class="stop-notice" role="status"
                     ><StopNotice

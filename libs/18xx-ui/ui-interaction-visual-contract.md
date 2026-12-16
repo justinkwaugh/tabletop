@@ -562,22 +562,28 @@ Action is submitted.
 ### Merger autopass
 
 1817 and 18USA add two rows to the instruction bar after Autorun, Mergers and then Sales, for a
-live seated player whenever they may declare the autopass. Each row is a pill like Autorun's: an
-uppercase label as wide as "Mergers", muted until any of its choices is on, a token for each
-railway the viewer presides in operating order, a thin divider, and one chip for the choices
-about other players' companies: Trades in Mergers (pass on every converted company's shares) and
-Bids in Sales (pass in every acquisition auction). A company token in Mergers passes its turn to
-convert or merge; in Sales it keeps the company off the market. Tokens and chips look and toggle
-as Autorun's tokens do, an on chip in the text color with a green outline, and each press
-declares the whole choice at once; turning off the last choice cancels the autopass. A "?" after
-each pill explains its row and how long the choices last: until the acquisition round ends, or
-through the next merger and acquisition rounds when declared outside them.
+live seated player who may declare the autopass, and while one is declared for them. History
+hides them with the rest of the bar, and ordinary local hotseat play leaves them out unless the
+client is viewing as a non-active player. Each row is a pill like Autorun's: an uppercase label
+as wide as "Mergers", muted until any of its choices is on, a token for each railway the viewer
+presides in operating order, a thin divider, and one chip for the choices about other players'
+companies: Trades in Mergers (pass on every converted company's shares) and Bids in Sales (pass
+in every acquisition auction). A company token in Mergers passes its turn to convert or merge; in
+Sales it keeps the company off the market. Tokens and chips are styled as Autorun's tokens, an on
+chip in the text color with a green outline. Each press declares the whole choice at once,
+leaving out companies the viewer no longer presides, and the token or chip changes when the
+declaration lands; controls disable while the session is busy. Turning off the last choice
+cancels the autopass. A "?" after each pill explains its row and how long the choices last: until
+the acquisition round ends, or through the next merger and acquisition rounds when declared
+outside them.
 
 The autopass stops passing one choice and hands it back when Trades could cost the viewer a
 presidency, or when they undo one of its passes. The row of that choice then shows "› <choice>
 autopass stopped: <reason>" in the stop notice style, with an underlined "Resume" that turns the
 choice back on unless the threatened decision still waits on them. Changing any choice clears
-the notice. An autopass declared before these choices existed shows every choice on.
+the notice. An autopass declared before these choices existed shows every choice on; once it
+stops, every choice shows off, its notice sits in the Mergers row, and Resume turns every choice
+back on.
 
 ### Live maps in finance examples
 

@@ -5,7 +5,10 @@ import {
     activeConversionRound,
     declaredMergerAutopassFor,
     mergerAutopassCompanyIds,
+    mergerAutopassPasses,
+    mergerAutopassStoppedDecision,
     threatenedDecisionWaits,
+    toggledMergerAutopassDecisions,
     type MergerAutopass,
     type MergerAutopassDecision,
     type MergerAutopassStopReason
@@ -13,22 +16,50 @@ import {
 import type { SizedCompanyModuleSession } from './sizedCompanyModules.svelte.js'
 import { orderedAs } from '../table/spreadsheetSort.js'
 
-/** The two parts of the merger and acquisition rounds, each with its own row of choices. */
-export type MergerAutopassPhase = 'mergers' | 'sales'
-
-const phaseOf: Record<MergerAutopassDecision['kind'], MergerAutopassPhase> = {
-    merger: 'mergers',
-    trades: 'mergers',
-    sale: 'sales',
-    bids: 'sales'
+/**
+ * One row of choices: a token per company for its own decision, and a chip for the decision
+ * about other players' companies.
+ */
+export type MergerAutopassRow = {
+    id: 'mergers' | 'sales'
+    label: string
+    company: { kind: 'merger' | 'sale'; title: (companyName: string) => string }
+    shared: {
+        decision: MergerAutopassDecision & { kind: 'trades' | 'bids' }
+        label: string
+        title: string
+    }
 }
 
-function sameDecision(a: MergerAutopassDecision, b: MergerAutopassDecision): boolean {
-    return (
-        a.kind === b.kind &&
-        ('companyId' in a ? a.companyId : undefined) ===
-            ('companyId' in b ? b.companyId : undefined)
+export const mergerAutopassRows: readonly MergerAutopassRow[] = [
+    {
+        id: 'mergers',
+        label: 'Mergers',
+        company: { kind: 'merger', title: (name) => `Pass ${name}’s turn to convert or merge` },
+        shared: {
+            decision: { kind: 'trades' },
+            label: 'Trades',
+            title: 'Pass on every converted company’s shares'
+        }
+    },
+    {
+        id: 'sales',
+        label: 'Sales',
+        company: { kind: 'sale', title: (name) => `Keep ${name} off the market` },
+        shared: {
+            decision: { kind: 'bids' },
+            label: 'Bids',
+            title: 'Pass in every acquisition auction'
+        }
+    }
+]
+
+function rowOf(decision: MergerAutopassDecision): MergerAutopassRow {
+    const row = mergerAutopassRows.find(
+        (row) => row.company.kind === decision.kind || row.shared.decision.kind === decision.kind
     )
+    assert(row, `No row for ${decision.kind}`)
+    return row
 }
 
 /**
@@ -47,37 +78,31 @@ export class MergerAutopassModule {
             ? declaredMergerAutopassFor(this.session.state, this.session.playerId)
             : undefined
     )
-    /** The companies the player presides, in operating order. */
     readonly companyIds = $derived.by((): string[] => {
         const { playerId, state } = this.session
         if (!playerId) return []
         return mergerAutopassCompanyIds(state, playerId).toSorted(orderedAs(this.operatingOrder()))
     })
-    /** The decisions it passes now; one declared before players chose passes every decision. */
-    readonly decisions = $derived.by((): MergerAutopassDecision[] => {
+    /** An autopass declared before players chose passes every decision, so shows them all. */
+    private readonly decisions = $derived.by((): MergerAutopassDecision[] => {
         const declared = this.declared
         if (!declared) return []
         if (declared.decisions) return declared.decisions
-        if (declared.stopReason) return []
-        return [
-            ...this.companyIds.map((companyId) => ({ kind: 'merger' as const, companyId })),
-            { kind: 'trades' },
-            ...this.companyIds.map((companyId) => ({ kind: 'sale' as const, companyId })),
-            { kind: 'bids' }
-        ]
+        return declared.stopReason ? [] : this.everyDecision()
     })
-    /** Why it last stopped passing a decision, until the player changes their choices. */
     readonly stopReason = $derived(this.declared?.stopReason)
-    /** The row whose decision the stop handed back. */
-    readonly stoppedPhase = $derived.by((): MergerAutopassPhase | undefined => {
-        const decision = this.stoppedDecision
-        return decision ? phaseOf[decision.kind] : this.stopReason && 'mergers'
-    })
-    private readonly stoppedDecision = $derived.by((): MergerAutopassDecision | undefined => {
-        const reason = this.stopReason
-        if (!reason) return undefined
-        return reason.code === 'presidency-threatened' ? { kind: 'trades' } : reason.decision
-    })
+    private readonly stoppedDecision = $derived(
+        this.stopReason && mergerAutopassStoppedDecision(this.stopReason)
+    )
+    /**
+     * The row whose decision the stop handed back. An autopass declared before players chose
+     * stops whole, and its notice sits in the first row.
+     */
+    readonly stoppedRow = $derived.by(
+        (): MergerAutopassRow['id'] | undefined =>
+            this.stopReason &&
+            (this.stoppedDecision ? rowOf(this.stoppedDecision) : mergerAutopassRows[0]).id
+    )
     private readonly available = $derived.by(
         () =>
             this.session.validActionTypes.includes('SetMergerAutopass') &&
@@ -98,77 +123,86 @@ export class MergerAutopassModule {
         const { state, playerId } = this.session
         return (
             !!stopReason &&
-            !!stoppedDecision &&
             !!playerId &&
             this.canDeclare &&
-            !this.passes(stoppedDecision) &&
+            !(stoppedDecision && this.passes(stoppedDecision)) &&
             !threatenedDecisionWaits(state, playerId, stopReason)
         )
     })
 
     passes(decision: MergerAutopassDecision): boolean {
-        return this.decisions.some((chosen) => sameDecision(chosen, decision))
+        const { playerId, state } = this.session
+        return !!playerId && mergerAutopassPasses(state, playerId, decision)
     }
 
-    phaseOn(phase: MergerAutopassPhase): boolean {
-        return this.decisions.some((decision) => phaseOf[decision.kind] === phase)
+    rowOn(row: MergerAutopassRow['id']): boolean {
+        return this.decisions.some((decision) => rowOf(decision).id === row)
     }
 
-    /** Passes the decision from now on, or stops passing it. */
     async toggle(decision: MergerAutopassDecision) {
-        const decisions = this.passes(decision)
-            ? this.decisions.filter((chosen) => !sameDecision(chosen, decision))
-            : [...this.decisions, decision]
-        await this.declare(decisions)
+        await this.declare(toggledMergerAutopassDecisions(this.decisions, decision))
     }
 
-    /** Passes again the decision the autopass last handed back. */
+    /** An autopass declared before players chose stopped whole, so resumes every decision. */
     async resume() {
-        assert(this.stoppedDecision, 'The autopass has not stopped')
-        await this.declare([...this.decisions, this.stoppedDecision])
+        const stopped = this.stoppedDecision
+        await this.declare(
+            this.declared?.decisions && stopped
+                ? [...this.decisions, stopped]
+                : this.everyDecision()
+        )
     }
 
+    private everyDecision(): MergerAutopassDecision[] {
+        return mergerAutopassRows.flatMap((row) => [
+            ...this.companyIds.map((companyId) => ({ kind: row.company.kind, companyId })),
+            row.shared.decision
+        ])
+    }
+
+    /** Leaves out companies the player no longer presides, which the logic would reject. */
     private async declare(decisions: MergerAutopassDecision[]) {
         assert(this.canDeclare, 'The merger autopass is unavailable')
-        const passing = decisions.length > 0
+        const presided = decisions.filter(
+            (decision) => !('companyId' in decision) || this.companyIds.includes(decision.companyId)
+        )
+        const passing = presided.length > 0
         await this.session.applyAction(
             this.session.withSupersededAction(
                 this.session.createPlayerAction(SetMergerAutopass, {
                     outOfTurn: true,
                     supersedable: true,
                     passing,
-                    ...(passing && { decisions })
+                    ...(passing && { decisions: presided })
                 })
             )
         )
     }
 }
 
-type Names = { companyName: (id: string) => string; playerName: (id: string) => string }
+type StopNoticeNames = {
+    companyName: (id: string) => string
+    playerName: (id: string) => string
+}
 
 /** What the stop handed back, as the subject of its notice. */
 export function mergerAutopassStopSubject(
     reason: MergerAutopassStopReason,
-    names: Pick<Names, 'companyName'>
+    names: Pick<StopNoticeNames, 'companyName'>
 ): string {
-    const decision: MergerAutopassDecision | undefined =
-        reason.code === 'presidency-threatened' ? { kind: 'trades' } : reason.decision
-    switch (decision?.kind) {
-        case 'merger':
-            return `${names.companyName(decision.companyId)} merger autopass`
-        case 'sale':
-            return `${names.companyName(decision.companyId)} sale autopass`
-        case 'trades':
-            return 'Trades autopass'
-        case 'bids':
-            return 'Bids autopass'
-        default:
-            return 'M&A autopass'
-    }
+    const decision = mergerAutopassStoppedDecision(reason)
+    // An Undo stop recorded before players chose stopped every decision.
+    if (!decision) return 'M&A autopass'
+    if ('companyId' in decision)
+        return `${names.companyName(decision.companyId)} ${decision.kind} autopass`
+    return `${rowOf(decision).shared.label} autopass`
 }
 
 /** Why the autopass stopped, in the player's terms. */
-export function mergerAutopassStopText(reason: MergerAutopassStopReason, names: Names): string {
+export function mergerAutopassStopText(
+    reason: MergerAutopassStopReason,
+    names: StopNoticeNames
+): string {
     return reason.code === 'undone'
         ? 'you took back its pass'
         : `${names.playerName(reason.playerId)} could take your presidency of ${names.companyName(reason.companyId)}`

@@ -46,7 +46,7 @@ describe('MergerAutopassModule', () => {
     it('declares a chosen decision alongside those already chosen', async () => {
         const { module, applied } = autopassModule({ playerId: TestPlayerId, decisions: [merger] })
         expect(module.passes(merger)).toBe(true)
-        expect(module.phaseOn('sales')).toBe(false)
+        expect(module.rowOn('sales')).toBe(false)
         await module.toggle({ kind: 'bids' })
         expect(declaredDecisions(applied)).toMatchObject({
             passing: true,
@@ -64,7 +64,7 @@ describe('MergerAutopassModule', () => {
 
     it('shows an autopass declared before choices as every decision', async () => {
         const { module, applied } = autopassModule({ playerId: TestPlayerId })
-        expect(module.decisions).toEqual([merger, { kind: 'trades' }, sale, { kind: 'bids' }])
+        expect(module.rowOn('mergers') && module.rowOn('sales')).toBe(true)
         await module.toggle({ kind: 'trades' })
         expect(declaredDecisions(applied).decisions).toEqual([merger, sale, { kind: 'bids' }])
     })
@@ -75,9 +75,37 @@ describe('MergerAutopassModule', () => {
             decisions: [merger],
             stopReason: { code: 'undone', decision: sale }
         })
-        expect(module.stoppedPhase).toBe('sales')
+        expect(module.stoppedRow).toBe('sales')
         expect(module.canResume).toBe(true)
         await module.resume()
         expect(declaredDecisions(applied).decisions).toEqual([merger, sale])
+    })
+
+    it('leaves out a chosen company the player no longer presides', async () => {
+        const { module, applied } = autopassModule({
+            playerId: TestPlayerId,
+            decisions: [{ kind: 'sale', companyId: 'gone' }, merger]
+        })
+        await module.toggle({ kind: 'bids' })
+        expect(declaredDecisions(applied).decisions).toEqual([merger, { kind: 'bids' }])
+    })
+
+    it('resumes every decision of a stopped autopass declared before choices', async () => {
+        for (const stopReason of [
+            { code: 'undone' } as const,
+            { code: 'presidency-threatened', companyId: 'X', playerId: 'blair' } as const
+        ]) {
+            const { module, applied } = autopassModule({ playerId: TestPlayerId, stopReason })
+            expect(module.rowOn('mergers')).toBe(false)
+            expect(module.stoppedRow).toBe('mergers')
+            expect(module.canResume).toBe(true)
+            await module.resume()
+            expect(declaredDecisions(applied).decisions).toEqual([
+                merger,
+                { kind: 'trades' },
+                sale,
+                { kind: 'bids' }
+            ])
+        }
     })
 })
