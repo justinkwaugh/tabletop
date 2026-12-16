@@ -160,6 +160,7 @@
                     <li class="plaque" data-testid="gz-plaque">
                         <img src={godArt(GodId.Ekwensu)} alt="" />
                         <b class="gz-display">Ekwensu</b>
+                        <span>covers</span>
                         <span class="stepper">
                             <button
                                 type="button"
@@ -179,7 +180,7 @@
                                 >+</button
                             >
                         </span>
-                        <span>cattle from {session.nameOf(plaque.ownerId)}’s plaque</span>
+                        <span>cattle owed to {session.nameOf(plaque.ownerId)}’s craftsmen</span>
                     </li>
                 {/if}
             </ul>

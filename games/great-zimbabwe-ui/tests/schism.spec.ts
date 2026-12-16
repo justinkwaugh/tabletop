@@ -97,7 +97,7 @@ test('Ekwensu’s plaque pays his player’s craftsman for another player', asyn
     await pressSquare(page, '5,9')
     const ritual = page.getByTestId('gz-ritual')
     await expect(ritual.getByTestId('gz-plaque')).toHaveText(
-        'Ekwensu − 3 + cattle from Amina’s plaque'
+        'Ekwensu covers − 3 + cattle owed to Amina’s craftsmen'
     )
     await ritual.getByRole('button', { name: 'Raise for 0 cattle' }).click()
     await settle(page)

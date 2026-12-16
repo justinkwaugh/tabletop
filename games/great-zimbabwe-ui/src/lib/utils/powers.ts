@@ -30,7 +30,7 @@ export type PowerNote = {
 export type Viewer = { playerId?: string; nameOf: NameOf }
 
 export enum PowerSense {
-    Done = 'done',
+    AtWork = 'atWork',
     Offered = 'offered'
 }
 
@@ -44,55 +44,53 @@ function cardOf(power: PowerAtWork): PowerCard | undefined {
     return undefined
 }
 
-function holderCard(power: PowerAtWork, viewer: Viewer): string {
-    return power.playerId === viewer.playerId
-        ? 'your card'
-        : `${viewer.nameOf(power.playerId)}’s card`
+function holder(power: PowerAtWork, viewer: Viewer, noun?: string): string {
+    const mine = power.playerId === viewer.playerId
+    if (noun === undefined) return mine ? 'you' : viewer.nameOf(power.playerId)
+    return mine ? `your ${noun}` : `${viewer.nameOf(power.playerId)}’s ${noun}`
 }
 
-function godDone(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
+function godAtWork(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
     const cattle = power.cattle ?? 0
     switch (godId) {
         case GodId.Anansi:
-            return `each good for 1 cattle, saving ${cattle}`
+            return `prices each good at 1 cattle, saving ${cattle}`
         case GodId.AjeShaluga:
-            return `a primary good at no price, saving ${cattle}`
+            return `makes a primary good free, saving ${cattle}`
         case GodId.Atete:
-            return 'a resource used a second time'
+            return 'lets a resource be used twice'
         case GodId.TsuiGoab:
-            return 'goods of the same kind'
+            return 'allows goods of the same kind'
         case GodId.AgwuNsi:
-            return 'a craftsman working another kind of resource'
+            return 'lets a craftsman work another kind of resource'
         case GodId.Tiurakh:
-            return 'one good fewer'
+            return 'cuts the ritual by one good'
         case GodId.Eshu:
-            return `a reach of ${ESHU_RANGE} steps`
+            return `extends the reach to ${ESHU_RANGE} steps`
         case GodId.Simbi:
-            return 'touching tiles crossed as one step'
+            return 'counts touching tiles as one step'
         case GodId.Yemoja:
-            return power.playerId === viewer.playerId
-                ? 'the level scores for you'
-                : `the level scores for ${viewer.nameOf(power.playerId)}`
+            return `lets ${holder(power, viewer)} raise another player’s monument and score the level`
         case GodId.Ovia:
-            return `${cattle} cattle of the payments to ${holderCard(power, viewer)}`
+            return `sends ${cattle} cattle of the payments to ${holder(power, viewer, 'card')}`
         case GodId.Qamata:
-            return `${cattle} in hub fees to ${holderCard(power, viewer)}`
+            return `collects ${cattle} cattle in hub fees on ${holder(power, viewer, 'card')}`
         case GodId.Ekwensu:
-            return `${cattle} cattle from ${viewer.nameOf(power.playerId)}’s plaque`
+            return `covers ${cattle} cattle owed to ${holder(power, viewer, 'craftsmen')}`
         case GodId.Obatala:
-            return 'a second monument'
+            return 'allows a second monument'
         case GodId.Oya:
-            return 'a monument after raising'
+            return 'allows a new monument after raising'
         case GodId.Gu:
-            return 'only 1 added to the VR'
+            return 'makes the technology add only 1 to the VR'
         case GodId.Dziva:
-            return 'prices changed at the start of the turn'
+            return 'changes prices at the start of the turn'
         case GodId.Elegua:
-            return `${cattle} of the bid from the common stock`
+            return `pays ${cattle} cattle of the bid from the common stock`
         case GodId.Aja:
-            return 'the bid laid on her card, to come back'
+            return 'holds the bid and returns it with revenues'
         case GodId.Engai:
-            return `${cattle} more cattle of income`
+            return `adds ${cattle} cattle of income`
         default:
             return ''
     }
@@ -101,27 +99,25 @@ function godDone(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
 function godOffered(godId: GodId, power: PowerAtWork, viewer: Viewer): string {
     switch (godId) {
         case GodId.Obatala:
-            return 'a second monument this turn'
-        case GodId.Oya:
-            return 'a new monument after raising'
+            return 'allows a second monument this turn'
         case GodId.Yemoja:
-            return 'other players’ monuments are yours to raise'
+            return 'lets you raise other players’ monuments'
         case GodId.Gu:
-            return 'each technology adds only 1 to your VR'
+            return 'makes each technology add only 1 to your VR'
         case GodId.Eshu:
-            return `sites up to ${ESHU_RANGE} steps from their resources`
+            return `opens sites up to ${ESHU_RANGE} steps from a craftsman’s resources`
         case GodId.Simbi:
-            return 'sites reaching across touching tiles'
+            return 'opens sites across touching tiles'
         case GodId.AgwuNsi:
-            return 'in your rituals it may also work the resources marked with dashes'
+            return 'lets this craftsman work the dashed resources in your rituals'
         case GodId.Dziva:
-            return 'raise or lower your prices before anything else this turn'
+            return 'lets you raise or lower your prices first this turn'
         case GodId.Elegua:
-            return `${power.cattle ?? 0} of this bid from the common stock`
+            return `pays ${power.cattle ?? 0} cattle of this bid from the common stock`
         case GodId.Aja:
-            return 'once a round a bid may lie on her card and come back with your revenues'
+            return 'once a round, holds your bid and returns it with your revenues'
         default:
-            return godDone(godId, power, viewer)
+            return godAtWork(godId, power, viewer)
     }
 }
 
@@ -130,17 +126,17 @@ function specialistText(id: SpecialistId, power: PowerAtWork, sense: PowerSense,
     switch (id) {
         case SpecialistId.Builder:
             return offered
-                ? `${power.cattle ?? 0} cattle of each craftsman’s cost to your card this turn`
-                : `${power.cattle ?? 0} cattle of the cost to ${holderCard(power, viewer)}`
+                ? `sends ${power.cattle ?? 0} cattle of each craftsman’s cost to your card this turn`
+                : `sends ${power.cattle ?? 0} cattle of the cost to ${holder(power, viewer, 'card')}`
         case SpecialistId.Herd: {
             const cattle = power.cattle ?? 0
             const paid = cattle - (cattle / (SPECIALISTS[id].cost + HERD_GAIN)) * HERD_GAIN
-            return offered ? `${paid} cattle paid, ${cattle} to come back with your revenues` : ''
+            return offered ? `pays ${paid} cattle to get ${cattle} back with your revenues` : ''
         }
         case SpecialistId.Nomads:
             return offered
-                ? 'monuments may stand beside others this turn'
-                : 'beside another monument'
+                ? 'lets monuments stand beside others this turn'
+                : 'lets a monument stand beside another'
         default:
             return ''
     }
@@ -149,7 +145,7 @@ function specialistText(id: SpecialistId, power: PowerAtWork, sense: PowerSense,
 export function powerNote(
     power: PowerAtWork,
     viewer: Viewer,
-    sense: PowerSense = PowerSense.Done
+    sense: PowerSense = PowerSense.AtWork
 ): PowerNote | undefined {
     const card = cardOf(power)
     if (!card) return undefined
@@ -162,7 +158,7 @@ export function powerNote(
             text:
                 sense === PowerSense.Offered
                     ? godOffered(card.godId, power, viewer)
-                    : godDone(card.godId, power, viewer)
+                    : godAtWork(card.godId, power, viewer)
         }
     }
     return {
@@ -177,7 +173,7 @@ export function powerNote(
 export function powerNotes(
     powers: readonly PowerAtWork[],
     viewer: Viewer,
-    sense: PowerSense = PowerSense.Done
+    sense: PowerSense = PowerSense.AtWork
 ): PowerNote[] {
     return powers.flatMap((power) => powerNote(power, viewer, sense) ?? [])
 }

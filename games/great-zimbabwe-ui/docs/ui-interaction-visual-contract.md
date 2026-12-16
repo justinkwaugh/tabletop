@@ -322,7 +322,9 @@
   likely.
 - **A card at work.** Wherever a god's or a specialist's power changes the step in hand, the
   card's picture, as the empire panels show it, stands beside what it changes with the card's
-  name and a few words on what it does there. A card's picture in the action panel or in a
+  name and a few words on what it does there. Those words read as a sentence after the name, in
+  the present tense ("Anansi prices each good at 1 cattle, saving 4"), because a ritual's notes
+  show before it is made and the same words stand in its history line. A card's picture in the action panel or in a
   history line always means that card is at work; a card that changes nothing in the step is
   not shown. It is said once, at the place the change is read:
     - _A ritual:_ a row under the goods, one note for each god that changes what the ritual
