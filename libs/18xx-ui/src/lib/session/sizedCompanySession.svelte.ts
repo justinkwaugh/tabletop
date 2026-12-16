@@ -27,6 +27,7 @@ import {
     CorporateBuyBackModule,
     ShortSellingModule
 } from './sizedCompanyModules.svelte.js'
+import { MergerAutopassModule } from './mergerAutopassModule.svelte.js'
 import type { TitlePresentation } from './titlePresentation.js'
 import type { TitleStockPanels } from './titleStockPanels.svelte.js'
 
@@ -50,6 +51,7 @@ export type SizedCompanySessionView = EighteenXXSessionView & {
     readonly sizedCompanies: SizedCompanyMechanisms
     readonly conversions: ConversionRoundModule
     readonly acquisitions: AcquisitionRoundModule
+    readonly mergerAutopass: MergerAutopassModule
     readonly excess: CompanyExcessModule
     readonly shortSelling: ShortSellingModule
     readonly buyBacks: CorporateBuyBackModule
@@ -67,6 +69,7 @@ export class SizedCompanySession<
     readonly sizedCompanies: SizedCompanyMechanisms
     readonly conversions: ConversionRoundModule
     readonly acquisitions: AcquisitionRoundModule
+    readonly mergerAutopass: MergerAutopassModule
     readonly excess: CompanyExcessModule
     readonly shortSelling: ShortSellingModule
     readonly buyBacks: CorporateBuyBackModule
@@ -104,6 +107,7 @@ export class SizedCompanySession<
             this.moduleSession,
             mechanisms.acquisitionRounds
         )
+        this.mergerAutopass = new MergerAutopassModule(this.moduleSession)
         this.excess = new CompanyExcessModule(this.moduleSession, mechanisms.excess)
         this.shortSelling = new ShortSellingModule(this.moduleSession, mechanisms.shortSelling)
         this.buyBacks = new CorporateBuyBackModule(this.moduleSession, mechanisms.buyBacks)

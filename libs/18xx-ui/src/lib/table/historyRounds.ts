@@ -20,6 +20,7 @@ import {
     type EighteenXXState,
     isStockInstructionAction,
     isRunInstructionAction,
+    isMergerAutopassAction,
     type AuctionAward
 } from '@tabletop/18xx'
 import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
@@ -127,6 +128,7 @@ export function historyRounds(
             (isStartOperatingRound(action) && !action.metadata?.payments.length) ||
             isStockInstructionAction(action) ||
             isRunInstructionAction(action) ||
+            isMergerAutopassAction(action) ||
             isSetPrivatePowerRequest(action) ||
             isDropPrivatePowerRequest(action)
                 ? undefined

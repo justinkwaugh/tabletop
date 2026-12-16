@@ -28,7 +28,7 @@ import {
     type CashPayment,
     type DeparturePayment
 } from '@tabletop/18xx'
-import { ActionSource, type GameAction } from '@tabletop/common'
+import { ActionSource, isInstructedAction, type GameAction } from '@tabletop/common'
 import { counted } from '../presentation/count.js'
 import type { MoneyFormat } from '../presentation/money.js'
 import {
@@ -37,6 +37,16 @@ import {
     type HistoryDescription,
     type HistoryNames
 } from '../table/historyDescription.js'
+
+/** Whether the player passed by hand, or through an autopass they declared. */
+function decidedByPlayer(action: GameAction): boolean {
+    return action.source === ActionSource.User || isInstructedAction(action)
+}
+
+/** Marks a pass the player's merger autopass made for them. */
+function autopassed(action: GameAction): { detail?: string } {
+    return isInstructedAction(action) ? { detail: 'Autopass' } : {}
+}
 
 const reasons = {
     'no-train': 'it has no train',
@@ -114,8 +124,8 @@ export function describeSizedCompanyAction(
             value: money(action.metadata.price),
             important: true
         }
-    if (isPassConversion(action) && action.source === ActionSource.User)
-        return { text: `Passed with ${companyName(action.companyId)}` }
+    if (isPassConversion(action) && decidedByPlayer(action))
+        return { text: `Passed with ${companyName(action.companyId)}`, ...autopassed(action) }
     if (isBuyConvertedShare(action)) {
         const poolId = action.metadata?.poolId
         return {
@@ -128,8 +138,11 @@ export function describeSizedCompanyAction(
             text: `Sold ${counted(action.shares, `${companyName(action.companyId)} share`)}`,
             value: money(action.expectedProceeds)
         }
-    if (isPassConvertedShares(action) && action.source === ActionSource.User)
-        return { text: `Passed on ${companyName(action.companyId)} shares` }
+    if (isPassConvertedShares(action) && decidedByPlayer(action))
+        return {
+            text: `Passed on ${companyName(action.companyId)} shares`,
+            ...autopassed(action)
+        }
     if (isFinishConversionLoans(action) && action.metadata?.liquidation)
         return {
             text: `${companyName(action.companyId)} liquidated: it could not pay for its stations`,
@@ -163,7 +176,8 @@ export function describeSizedCompanyAction(
             detail: paid(action.metadata?.departurePayments)
         }
     if (isOfferCompany(action)) return { text: `Offered ${companyName(action.companyId)} for sale` }
-    if (isDeclineOffer(action)) return { text: `Kept ${companyName(action.companyId)}` }
+    if (isDeclineOffer(action))
+        return { text: `Kept ${companyName(action.companyId)}`, ...autopassed(action) }
     if (isOpenCompanySale(action) && action.metadata)
         return {
             text: `${companyName(action.companyId)} auctioned from the ${action.metadata.kind} zone`,
@@ -180,7 +194,8 @@ export function describeSizedCompanyAction(
             text: `Bid for ${companyName(action.companyId)}`,
             value: money(action.amount)
         }
-    if (isPassOnCompany(action)) return { text: `Passed on ${companyName(action.companyId)}` }
+    if (isPassOnCompany(action))
+        return { text: `Passed on ${companyName(action.companyId)}`, ...autopassed(action) }
     if (isCloseCompanySale(action))
         return {
             text: action.metadata

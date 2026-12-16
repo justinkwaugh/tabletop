@@ -1,15 +1,26 @@
+<script lang="ts" module>
+    import type { Snippet } from 'svelte'
+
+    /** A title's own standing instruction, beside the family's. */
+    export type TitleInstructions = { shown: boolean; content: Snippet }
+</script>
+
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import StandingInstruction from '../stock/StandingInstruction.svelte'
     import RunInstructions from '../routes/RunInstructions.svelte'
-    let { session }: { session: EighteenXXSessionView } = $props()
+    let {
+        session,
+        titleInstructions
+    }: { session: EighteenXXSessionView; titleInstructions?: TitleInstructions } = $props()
 </script>
 
-{#if session.instructions.shown || session.runInstructions.shown}
+{#if session.instructions.shown || session.runInstructions.shown || titleInstructions?.shown}
     <div class="instruction-slot">
         <footer class="instruction-bar" aria-label="Standing instructions">
             <StandingInstruction {session} />
             <RunInstructions {session} />
+            {#if titleInstructions?.shown}{@render titleInstructions.content()}{/if}
         </footer>
     </div>
 {/if}

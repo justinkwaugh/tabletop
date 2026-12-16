@@ -16,13 +16,15 @@ import {
     isSetPrivatePowerRequest,
     isDropPrivatePowerRequest,
     isStockInstructionAction,
-    isRunInstructionAction
+    isRunInstructionAction,
+    isMergerAutopassAction
 } from '@tabletop/18xx'
 
 function isUnshownAction(action: GameAction): boolean {
     return (
         isStockInstructionAction(action) ||
         isRunInstructionAction(action) ||
+        isMergerAutopassAction(action) ||
         isSetPrivatePowerRequest(action) ||
         isDropPrivatePowerRequest(action)
     )

@@ -309,6 +309,7 @@ export {
 } from './session/sizedCompanySession.svelte.js'
 export { default as ConversionRoundPanel } from './sizedCompanies/ConversionRoundPanel.svelte'
 export { default as AcquisitionRoundPanel } from './sizedCompanies/AcquisitionRoundPanel.svelte'
+export { default as MergerAutopassControl } from './sizedCompanies/MergerAutopassControl.svelte'
 export { default as CompanyExcessPanel } from './sizedCompanies/CompanyExcessPanel.svelte'
 export { default as CorporateActionsPanel } from './sizedCompanies/CorporateActionsPanel.svelte'
 export { default as ShortSellingPanel } from './sizedCompanies/ShortSellingPanel.svelte'
