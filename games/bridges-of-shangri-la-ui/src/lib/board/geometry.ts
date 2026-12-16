@@ -71,6 +71,8 @@ export function slotCenter(village: number, discipline: Discipline): Point {
 
 export type Rank = 'master' | 'student'
 
+export type TokenShape = Rank | 'stack'
+
 export function tokenFoot(village: number, discipline: Discipline, rank: Rank): Point {
     const slot = slotCenter(village, discipline)
     const rise = rank === 'student' ? STUDENT_RISE : 0

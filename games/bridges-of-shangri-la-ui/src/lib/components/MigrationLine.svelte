@@ -3,6 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte'
     import {
         arrivedScholars,
+        eliminatedScholars,
         peaceNote,
         returnedScholars,
         strongerVillage,
@@ -17,6 +18,7 @@
     const session = getGameSession()
     const migration = $derived(action.metadata)
     const arrived = $derived(migration ? arrivedScholars(migration) : [])
+    const eliminated = $derived(migration ? eliminatedScholars(migration) : [])
     const returned = $derived(migration ? returnedScholars(migration) : [])
     const peace = $derived(migration && peaceNote(migration, action.from))
 </script>
@@ -26,11 +28,11 @@
         <div class="row">
             <span class="label">{label}</span>
             <span class="tokens">
-                {#each list as scholar (`${scholar.discipline}-${scholar.playerId}-${scholar.rank}`)}
+                {#each list as scholar (`${scholar.discipline}-${scholar.playerId}-${scholar.shows}`)}
                     <ScholarIcon
                         discipline={scholar.discipline}
                         tone={session.toneOf(scholar.playerId)}
-                        shows={scholar.rank}
+                        shows={scholar.shows}
                         size={25}
                     />
                 {/each}
@@ -68,6 +70,7 @@
     {#if migration}
         <div class="outcome">
             {@render scholars('Arrived', arrived)}
+            {@render scholars('Eliminated', eliminated)}
             {@render scholars('Returned', returned)}
             {#if peace}<div class="peace">{peace}</div>{/if}
         </div>
@@ -146,13 +149,14 @@
 
     .label {
         flex: none;
-        width: 62px;
+        width: 76px;
         font-size: 15px;
     }
 
     .tokens {
         display: flex;
         flex-wrap: wrap;
+        align-items: flex-end;
         gap: 3px;
     }
 </style>
