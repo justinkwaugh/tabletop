@@ -21,6 +21,7 @@ type PrivateCardSession<Company> = {
         | 'privateIncomeShown'
         | 'privateOffSale'
         | 'privateHoldings'
+        | 'privateCardOrder'
     >
     playerColorValue(playerId: string): string
 }
@@ -48,18 +49,30 @@ export type PrivateCard<Company> = {
     holdings?: string
 }
 
-/** The private companies' cards, closed ones last. An auction's price stands for a lot's value. */
+/**
+ * The private companies' cards in the title's order, closed ones last. An auction's price stands
+ * for a lot's value.
+ */
 export function privateCards<Company extends CardCompany>(
     session: PrivateCardSession<Company>,
     auctionPrice: (companyId: string) => number | undefined
 ): PrivateCard<Company>[] {
+    const order = session.presentation.privateCardOrder?.(session.gameState) ?? []
+    const place = (id: string) => {
+        const index = order.indexOf(id)
+        return index < 0 ? order.length : index
+    }
     return session.privates.companies
         .map((company) =>
             company.closed
                 ? { company, value: cardValue(session, company.id, auctionPrice), status: 'Closed' }
                 : openCard(session, company, auctionPrice)
         )
-        .toSorted((a, b) => Number(!!a.company.closed) - Number(!!b.company.closed))
+        .toSorted(
+            (a, b) =>
+                Number(!!a.company.closed) - Number(!!b.company.closed) ||
+                place(a.company.id) - place(b.company.id)
+        )
 }
 
 function openCard<Company extends CardCompany>(

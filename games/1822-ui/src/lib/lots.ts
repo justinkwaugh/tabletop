@@ -1,5 +1,6 @@
 import {
     BidBoxIds1822,
+    ConcessionIds1822,
     LocalTrainId,
     LondonLocationId,
     TrainDepot1822,
@@ -13,6 +14,7 @@ import {
     major1822,
     minor1822,
     private1822,
+    PrivateIds1822,
     type LotKind1822,
     type State1822
 } from '@tabletop/1822'
@@ -73,6 +75,33 @@ export function bidBoxGroups(state: LotState): BidBoxGroup[] {
         const boxStacks = boxIds.map((boxId) => boxStack1822(bidBoxes, boxId).lotIds)
         return { ...group, upcoming: boxStacks.flat(), boxStacks }
     })
+}
+
+/**
+ * The private companies' cards, then the concessions': of each kind those already out first, then
+ * as the boxes and stacks deal them, one from each 1822+ private stack in turn (§4.9.1, §2.1.7).
+ */
+export function privateCardOrder1822(state: LotState): string[] {
+    const groups = bidBoxGroups(state)
+    return (['private', 'concession'] as const).flatMap((kind) => {
+        const group = groups.find((entry) => entry.id === kind)
+        assertExists(group, `The ${kind} boxes have their group`)
+        const boxed = group.boxIds.flatMap(
+            (boxId) => state.bidBoxes.boxes.find((box) => box.boxId === boxId)?.lotId ?? []
+        )
+        const dealt = [...boxed, ...(group.boxStacks ? inTurn(group.boxStacks) : group.upcoming)]
+        const ids = kind === 'private' ? PrivateIds1822 : ConcessionIds1822
+        const out = ids.filter((id) => !dealt.includes(id) && !group.removed?.includes(id))
+        return [...out, ...dealt]
+    })
+}
+
+/** The lots of several stacks taken one from each in turn. */
+function inTurn(stacks: readonly (readonly string[])[]): string[] {
+    const depth = Math.max(0, ...stacks.map((stack) => stack.length))
+    return Array.from({ length: depth }, (_, index) =>
+        stacks.flatMap((stack) => stack[index] ?? [])
+    ).flat()
 }
 
 /** Each stack of certificates still to come, as P17 moves one within its own (Table 3). */

@@ -43,6 +43,10 @@ what 1822 adds or composes differently.
   places as they empty and fill; the list of what is still to come is one per box, and the
   private companies removed during setup are named beneath it. P17's choice lists each stack
   apart.
+- **Privates in the order they come out.** The Privates tab lists the private companies, then the
+  concessions. Of each, the cards already bought come first, then those in the boxes in box
+  order, then the stack in the order it deals them; with 1822+, one from each private stack in
+  turn. Closed cards stay last.
 - **What a held private keeps.** Under its name on its holder's player card, the tax haven says
   which shares and how much money it holds, and P15 and P20 the money on their charters. A share
   is bought for the tax haven from the stock menu's buyer choice, like any share; the choice
