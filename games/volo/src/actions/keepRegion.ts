@@ -55,7 +55,11 @@ export class HydratedKeepRegion extends HydratableAction<typeof KeepRegion> impl
                     !kept.includes(bird.id) &&
                     state.opponentRegions(this.playerId).some((region) => region.includes(bird.id))
             )
-            .map((bird) => ({ id: bird.id, coords: { ...bird.coords } }))
+            .map((bird) => ({
+                id: bird.id,
+                coords: { ...bird.coords },
+                ...(bird.heading === undefined ? {} : { heading: bird.heading })
+            }))
         state.board.remove(removed.map((bird) => bird.id))
         this.metadata = { removed }
     }

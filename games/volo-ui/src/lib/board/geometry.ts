@@ -44,6 +44,10 @@ export class BoardView {
         return { x: sign * point.x, y: sign * point.y * this.tilt }
     }
 
+    facing(heading: number): number {
+        return this.turned ? (heading + 3) % 6 : heading
+    }
+
     // How far up the screen a height above the board shows.
     height(height: number): number {
         return height * this.rise

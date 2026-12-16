@@ -1,5 +1,5 @@
-import type { Point } from '@tabletop/common'
-import { DISC_RADIUS, PEBBLE_RADIUS } from './geometry.js'
+import type { AxialCoordinates, Point } from '@tabletop/common'
+import { DISC_RADIUS, PEBBLE_RADIUS, type BoardView } from './geometry.js'
 
 // A piece's footprint on the board, pushed out by `gap`, for the ring drawn round it there.
 // Plan coordinates run x to the right and y away from the viewer; a pebble points along +y
@@ -80,4 +80,20 @@ export function convexHull(points: readonly Point[]): Point[] {
         return hull
     }
     return [...half(sorted), ...half(sorted.toReversed())]
+}
+
+// One loop round every piece's ring, `gap` out from its foot, as `view` sees them.
+export function loopAround(
+    pieces: readonly { coords: AxialCoordinates; heading: number }[],
+    view: BoardView,
+    gap: number
+): string {
+    const points = pieces.flatMap((piece) => {
+        const center = view.center(piece.coords)
+        return ringPoints(gap, view.facing(piece.heading), view.tilt).map((point) => ({
+            x: point.x + center.x,
+            y: point.y + center.y
+        }))
+    })
+    return closedPath(convexHull(points))
 }
