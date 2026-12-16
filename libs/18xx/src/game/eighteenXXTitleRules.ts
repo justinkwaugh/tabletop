@@ -1,6 +1,6 @@
 import type { StepAction } from './stepAction.js'
 import type { TitleNames } from './titleNames.js'
-import type { GameAction, HydratedAction, MachineStateHandler } from '@tabletop/common'
+import type { HydratedAction, MachineStateHandler } from '@tabletop/common'
 import type { ActionDefinition } from '../actions/actionDefinition.js'
 import type { BidBoxRules } from '../auctions/bidBoxes.js'
 import type { OfferPileAuctionRules } from '../auctions/offerPileAuction.js'
@@ -28,6 +28,7 @@ import type { TransferRules } from '../transfers/purchaseOffer.js'
 import type * as Type from 'typebox'
 import type { ExplorationPopulation, GameExploration, Visibility } from '@tabletop/common'
 import type { OperatingStepState } from '../operating/operatingSteps.js'
+import type { TitleDeclarations } from './eighteenXXGameExploration.js'
 import type { ReceivershipRules } from '../finance/receivership.js'
 import type { AccessRightRules } from '../rights/accessRights.js'
 import type { CorporateFinanceRules } from '../finance/corporateFinance.js'
@@ -70,10 +71,7 @@ export type EveryStateActions<State extends HydratedEighteenXXState = HydratedEi
      * such a declaration, and the clearing of what they declared, which an exploration starts
      * without.
      */
-    declarations?: {
-        is(action: GameAction): boolean
-        clear(state: State): void
-    }
+    declarations?: TitleDeclarations<State>
 }
 export interface EighteenXXTitleRules<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,

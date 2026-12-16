@@ -3,8 +3,10 @@ import { assertExists, latestPlayerUndoTarget, type GameAction } from '@tabletop
 import {
     activeConversionRound,
     declaredMergerAutopassFor,
+    isMergerAutopassPass,
     placeStockMarker,
     sharesOwned,
+    threatenedDecisionWaits,
     treasuryPoolId,
     type EighteenXXState
 } from '@tabletop/18xx'
@@ -116,6 +118,12 @@ describe('a merger autopass', () => {
             playerId: 'blair'
         })
         expect(play.valid('alex')).toContain('BuyConvertedShare')
+        const reason = declaredMergerAutopassFor(play.state, 'alex')?.stopReason
+        assertExists(reason, 'The autopass stopped')
+        // Turned back on now, it would stop again at once.
+        expect(threatenedDecisionWaits(play.state, 'alex', reason)).toBe(true)
+        play.act('PassConvertedShares', { companyId: 'PLE' })
+        expect(threatenedDecisionWaits(play.state, 'alex', reason)).toBe(false)
     })
 
     it('passes on shares when no later trader could take the presidency', () => {
@@ -126,6 +134,8 @@ describe('a merger autopass', () => {
         const before = play.processed.length
         autopass(play, 'alex')
         expect(since(play, before)[1]).toBe('system:PassConvertedShares:alex')
+        expect(isMergerAutopassPass(play.processed[before + 1])).toBe(true)
+        expect(isMergerAutopassPass(play.processed[before])).toBe(false)
     })
 })
 

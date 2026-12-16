@@ -269,6 +269,17 @@ describe('the candidate buyers', () => {
     })
 })
 
+describe('the sale an offer would open', () => {
+    it('matches the sale offering the company opens, before anything changes', () => {
+        const play = acquisitionRound()
+        const before = structuredClone(play.state)
+        const preview = EighteenSeventeenAcquisitionRounds.offeredSale(play.state, 'PLE')
+        expect(play.state).toEqual(before)
+        play.act('OfferCompany', { companyId: 'PLE' })
+        expect(activeAcquisitionRound(play.state)?.sale).toEqual(preview)
+    })
+})
+
 describe('the closing zones', () => {
     it('auctions a company in the acquisition zone from $10, and keeps it if nobody bids', () => {
         const play = acquisitionRound((state) => placeStockMarker(state.stockMarket, 'PLE', '0:3'))

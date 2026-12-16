@@ -291,12 +291,23 @@ export class AcquisitionRounds<S extends HydratedSizedCompanyState = HydratedSiz
         return round.sale || round.acquisition ? undefined : round.companyIds[0]
     }
 
+    /** The sale offering the company would open, before its president decides. */
+    offeredSale(state: State, companyId: string): CompanySale {
+        return this.newSale(state, companyId, 'offered')
+    }
+
     private openSale(state: State, companyId: string, kind: SaleKind): CompanySale {
         const round = this.requireRound(state)
         dropCompany(round, companyId)
+        round.sale = this.newSale(state, companyId, kind)
+        return round.sale
+    }
+
+    private newSale(state: State, companyId: string, kind: SaleKind): CompanySale {
+        const round = this.requireRound(state)
         const heldAside =
             kind === 'liquidation' ? this.sales.holdAside(state, companyId) : undefined
-        const sale: CompanySale = {
+        return this.sales.withdrawUnableBidders(state, {
             companyId,
             kind,
             bidding: PassableBidding.openWithoutBid(
@@ -304,9 +315,7 @@ export class AcquisitionRounds<S extends HydratedSizedCompanyState = HydratedSiz
                 this.sales.biddingOrder(state, companyId)
             ),
             ...(heldAside ? { heldAside } : {})
-        }
-        round.sale = this.sales.withdrawUnableBidders(state, sale)
-        return round.sale
+        })
     }
 
     private endValid(state: State, action: Sourced): boolean {
