@@ -56,13 +56,20 @@ function toward(point: Point, target: Point, distance: number): Point {
     return { x: point.x + (dx / length) * distance, y: point.y + (dy / length) * distance }
 }
 
-export type StateOutline = { kingdomId: KingdomId; land: string; rim: string }
+// `land` takes in the half areas at the sides, so the state's border runs out to the frame;
+// `areas` is only the areas in play, the land a spotlight on the state lights.
+export type StateOutline = { kingdomId: KingdomId; land: string; areas: string; rim: string }
 
 // Each state's land, and the hex sides where it meets another state or the frame.
 export function stateOutlines(): StateOutline[] {
     const sides = cellSides(MAP_CELLS)
     return KINGDOM_IDS.map((kingdomId) => {
         const land = MAP_CELLS.filter((cell) => kingdomOf(cell) === kingdomId)
+            .map(cellPath)
+            .join(' ')
+        const areas = MAP_CELLS.filter(
+            (cell) => cell.hexId !== undefined && kingdomOf(cell) === kingdomId
+        )
             .map(cellPath)
             .join(' ')
         const rim = sides
@@ -74,7 +81,7 @@ export function stateOutlines(): StateOutline[] {
                     `M${side.from.x.toFixed(1)},${side.from.y.toFixed(1)} L${side.to.x.toFixed(1)},${side.to.y.toFixed(1)}`
             )
             .join(' ')
-        return { kingdomId, land, rim }
+        return { kingdomId, land, areas, rim }
     })
 }
 
@@ -139,9 +146,10 @@ export function riverNumberPlaces(): { riverId: RiverId; at: Point }[] {
     return RIVER_IDS.map((riverId) => ({ riverId, at: riverNumberPlace(riverId) }))
 }
 
+// A nation's homeland areas; the half areas at the sides are never in it.
 export function nationLand(nationId: NationId): string {
     const hexIds = new Set<HexId>(homeland(nationId))
-    return MAP_CELLS.filter((cell) => hexIds.has(cell.nearest))
+    return MAP_CELLS.filter((cell) => cell.hexId !== undefined && hexIds.has(cell.hexId))
         .map(cellPath)
         .join(' ')
 }
