@@ -1,4 +1,4 @@
-import { GameVisibility, type GameInfo } from '@tabletop/common'
+import { GameVisibility, TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { PonteConfigurator } from './config.js'
 import { PontePreferenceDefinition } from './preferences.js'
@@ -18,7 +18,8 @@ export const PonteInfo: GameInfo = {
         version: GAME_VERSION,
         hasScores: true,
         beta: true,
-        visibility: GameVisibility.Alpha
+        tags: [TitleTag.Abstract],
+        visibility: GameVisibility.Beta
     },
     configurator: new PonteConfigurator(),
     preferences: PontePreferenceDefinition
