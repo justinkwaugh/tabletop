@@ -62,7 +62,10 @@
   to the resource it uses, and a bone ring on each of those resources. Every line follows the
   squares its leg steps through, the squares of a body of water it crosses included, and ends in
   the middle of the square of a craftsman tile nearest the way, never the middle of the tile;
-  none is drawn as the crow flies. The action panel lists
+  none is drawn as the crow flies. Ochre lines are drawn over bone ones, so a bone line that
+  shares a step with any ochre line on the map is moved, the whole of it, a lane to its left, and
+  runs beside the ochre instead of under it; its ends then sit a lane off the middle of their
+  squares. Ochre lines stay in the middle and merge where they share the way. The action panel lists
   the same goods, the cost, and how much of it is hub fees. The ritual first drawn is the one
   that costs the player least among those that leave the most of the player's other monuments
   raisable on the same turn, together and with the cattle left: more monuments first, then
