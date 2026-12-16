@@ -113,8 +113,9 @@ function publicSide(
     if (partnership === Partnership.Alone || table.isCalledKingInTalon()) {
         return Side.Defenders
     }
+    // Declarer playing their own called King shows they were alone all along.
     const partnerId = table.calledKingPlayedBy
-    if (partnerId !== undefined && partnerId !== table.contract?.declarerId) {
+    if (partnerId !== undefined) {
         return partnerId === playerId ? Side.Declarer : Side.Defenders
     }
     return handActions

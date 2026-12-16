@@ -36,6 +36,7 @@ const flight: PlayerEntry = {
         { q: -2, r: 3 },
         { q: -1, r: 2 }
     ],
+    direction: 4,
     cleared: [
         { id: 61, coords: { q: 0, r: -5 } },
         { id: 62, coords: { q: 1, r: -5 } }
