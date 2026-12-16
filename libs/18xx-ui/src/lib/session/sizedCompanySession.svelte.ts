@@ -107,7 +107,10 @@ export class SizedCompanySession<
             this.moduleSession,
             mechanisms.acquisitionRounds
         )
-        this.mergerAutopass = new MergerAutopassModule(this.moduleSession)
+        this.mergerAutopass = new MergerAutopassModule(
+            this.moduleSession,
+            () => this.operatingOrder
+        )
         this.excess = new CompanyExcessModule(this.moduleSession, mechanisms.excess)
         this.shortSelling = new ShortSellingModule(this.moduleSession, mechanisms.shortSelling)
         this.buyBacks = new CorporateBuyBackModule(this.moduleSession, mechanisms.buyBacks)

@@ -8,7 +8,8 @@ import {
     sharesOwned,
     threatenedDecisionWaits,
     treasuryPoolId,
-    type EighteenXXState
+    type EighteenXXState,
+    type MergerAutopassDecision
 } from '@tabletop/18xx'
 import { playExample, type ExamplePlay } from '@tabletop/18xx/scenarios'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
@@ -31,12 +32,20 @@ function autopass(play: Play, playerId: string, passing = true) {
     play.act('SetMergerAutopass', { outOfTurn: true, supersedable: true, passing }, playerId)
 }
 
+function choose(play: Play, playerId: string, decisions: MergerAutopassDecision[]) {
+    play.act(
+        'SetMergerAutopass',
+        { outOfTurn: true, supersedable: true, passing: true, decisions },
+        playerId
+    )
+}
+
 /** The actions processed since `from`, as source, type and player. */
 function since(play: Play, from: number) {
     return summarize(play.processed.slice(from))
 }
 
-describe('a merger autopass', () => {
+describe('a merger autopass of every decision, as declared before choices', () => {
     it('passes each of the player’s decisions until the acquisition round ends', () => {
         const play = construction()
         autopass(play, 'alex')
@@ -168,6 +177,158 @@ describe('Undo of a pass a merger autopass made', () => {
         expect(summarize(recorded)).toEqual(['system:StopMergerAutopass:alex'])
         expect(state.machineState).toBe('AcquisitionRound')
         expect(state.activePlayerIds).toEqual(['alex'])
-        expect(declaredMergerAutopassFor(state, 'alex')?.stopReason).toEqual({ code: 'undone' })
+        expect(declaredMergerAutopassFor(state, 'alex')?.stopReason).toEqual({
+            code: 'undone',
+            decision: { kind: 'sale', companyId: 'PLE' }
+        })
+    })
+})
+
+/** Undoes `target` as the host does, returning what follows and the state after. */
+function undo(play: Play, target: GameAction) {
+    const actions = [...play.processed]
+    const { engine, game } = play
+    let state = play.state
+    for (const action of actions.slice(actions.indexOf(target)).toReversed())
+        state = engine.undoProcessedAction({ state, action })
+    const recorded: GameAction[] = []
+    for (const action of engine.actionsAfterUndo({ undone: target, state, game, reapplied: [] })) {
+        const result = engine.executeCanonicalAction({ game, state, action })
+        recorded.push(...result.processedActions)
+        state = result.updatedState
+    }
+    return { recorded, state }
+}
+
+describe('a merger autopass of chosen decisions', () => {
+    it('passes a chosen company’s merger turn and leaves its sale to the player', () => {
+        const play = construction()
+        choose(play, 'alex', [{ kind: 'merger', companyId: 'PLE' }])
+        passUntil(play, (state) => state.machineState === 'MergerRound')
+        play.act('PassMerger', { companyId: 'BA' })
+        expect(
+            play.processed.find(
+                (action) => action.type === 'PassMerger' && action.playerId === 'alex'
+            )
+        ).toMatchObject({ companyId: 'PLE', source: 'system' })
+        expect(play.state.machineState).toBe('AcquisitionRound')
+        expect(play.state.activePlayerIds).toEqual(['alex'])
+        expect(play.valid('alex')).toContain('OfferCompany')
+    })
+
+    it('keeps a chosen company off the market and leaves its merger turn to the player', () => {
+        const play = construction()
+        choose(play, 'alex', [{ kind: 'sale', companyId: 'PLE' }])
+        passUntil(play, (state) => state.machineState === 'MergerRound')
+        play.act('PassMerger', { companyId: 'BA' })
+        expect(play.state.activePlayerIds).toEqual(['alex'])
+        expect(EighteenSeventeenConversionRounds.companyId(play.state)).toBe('PLE')
+        play.act('PassMerger', { companyId: 'PLE' })
+        expect(play.processed.find((action) => action.type === 'DeclineOffer')).toMatchObject({
+            companyId: 'PLE',
+            playerId: 'alex',
+            source: 'system'
+        })
+        expect(play.state.activePlayerIds).toEqual(['blair'])
+    })
+
+    it('bids in no auction only when bids are chosen', () => {
+        const zone = (state: EighteenXXState) => placeStockMarker(state.stockMarket, 'PLE', '0:3')
+        const bidding = construction(zone)
+        choose(bidding, 'blair', [{ kind: 'bids' }])
+        passUntil(bidding, (state) => state.machineState === 'AcquisitionBidding')
+        expect(
+            bidding.processed.find(
+                (action) => action.type === 'PassOnCompany' && action.playerId === 'blair'
+            )?.instructedBy
+        ).toMatch(/^merger-autopass@\d+$/)
+
+        const play = construction(zone)
+        choose(play, 'blair', [{ kind: 'sale', companyId: 'BA' }])
+        passUntil(play, (state) => state.machineState === 'AcquisitionBidding')
+        expect(play.state.activePlayerIds).toEqual(['blair'])
+        expect(play.valid('blair')).toContain('PassOnCompany')
+    })
+
+    it('passes on converted shares only when trades are chosen', () => {
+        const play = construction()
+        passUntil(play, (state) => state.machineState === 'MergerRound')
+        play.act('PassMerger', { companyId: 'BA' })
+        play.act('ConvertCompany', { companyId: 'PLE' })
+        choose(play, 'alex', [{ kind: 'sale', companyId: 'PLE' }])
+        expect(play.state.machineState).toBe('TradingConvertedShares')
+        expect(play.state.activePlayerIds).toEqual(['alex'])
+        const before = play.processed.length
+        choose(play, 'alex', [{ kind: 'trades' }])
+        expect(since(play, before)[1]).toBe('system:PassConvertedShares:alex')
+    })
+
+    it('stops passing trades alone when a later trader could take the presidency', () => {
+        const play = construction()
+        passUntil(play, (state) => state.machineState === 'MergerRound')
+        play.act('PassMerger', { companyId: 'BA' })
+        play.act('ConvertCompany', { companyId: 'PLE' })
+        const state = structuredClone(play.state)
+        for (const certificate of state.certificates
+            .filter((certificate) => certificate.poolId === treasuryPoolId('PLE'))
+            .slice(0, 2)) {
+            certificate.owner = { kind: 'player', playerId: 'blair' }
+            delete certificate.poolId
+        }
+        play.replaceState(state)
+        choose(play, 'alex', [{ kind: 'trades' }, { kind: 'sale', companyId: 'PLE' }])
+        expect(declaredMergerAutopassFor(play.state, 'alex')).toEqual({
+            playerId: 'alex',
+            decisions: [{ kind: 'sale', companyId: 'PLE' }],
+            stopReason: { code: 'presidency-threatened', companyId: 'PLE', playerId: 'blair' }
+        })
+        expect(play.state.activePlayerIds).toEqual(['alex'])
+        play.act('PassConvertedShares', { companyId: 'PLE' })
+        passUntil(play, (state) => state.machineState === 'AcquisitionRound')
+        expect(play.processed.find((action) => action.type === 'DeclineOffer')).toMatchObject({
+            companyId: 'PLE',
+            playerId: 'alex',
+            source: 'system'
+        })
+    })
+
+    it('hands back only the decision whose pass Undo took back', () => {
+        const play = construction()
+        choose(play, 'alex', [
+            { kind: 'merger', companyId: 'PLE' },
+            { kind: 'sale', companyId: 'PLE' }
+        ])
+        passUntil(play, (state) => state.machineState === 'MergerRound')
+        play.act('PassMerger', { companyId: 'BA' })
+        const target = latestPlayerUndoTarget([...play.processed], 'alex')
+        expect(target).toMatchObject({ type: 'DeclineOffer', companyId: 'PLE', source: 'system' })
+        assertExists(target, 'Alex may undo the autopass')
+        const { recorded, state } = undo(play, target)
+        expect(summarize(recorded)).toEqual(['system:StopMergerAutopass:alex'])
+        expect(state.activePlayerIds).toEqual(['alex'])
+        expect(declaredMergerAutopassFor(state, 'alex')).toEqual({
+            playerId: 'alex',
+            decisions: [{ kind: 'merger', companyId: 'PLE' }],
+            stopReason: { code: 'undone', decision: { kind: 'sale', companyId: 'PLE' } }
+        })
+    })
+
+    it('chooses only companies the player presides, and at least one decision', () => {
+        const play = construction()
+        expect(() => choose(play, 'alex', [{ kind: 'merger', companyId: 'BA' }])).toThrow()
+        expect(() => choose(play, 'alex', [])).toThrow()
+        expect(() =>
+            play.act(
+                'SetMergerAutopass',
+                {
+                    outOfTurn: true,
+                    supersedable: true,
+                    passing: false,
+                    decisions: [{ kind: 'bids' }]
+                },
+                'alex'
+            )
+        ).toThrow()
+        expect(play.state.mergerAutopasses).toBeUndefined()
     })
 })

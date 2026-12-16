@@ -99,9 +99,28 @@ export const CompanyExcessStates = ['ReducingStations', 'DiscardingMergedTrains'
 export const FormerPresidents = Type.Record(Type.String(), Type.String())
 export type FormerPresidents = Type.Static<typeof FormerPresidents>
 
-/** Why a player's merger autopass stopped and handed their decisions back. */
+/**
+ * One kind of decision a merger autopass passes: a company's turn to convert or merge, trading in
+ * converted companies' shares, offering a company for sale, or bidding in acquisition auctions.
+ */
+export const MergerAutopassDecision = Type.Union([
+    Type.Object({ kind: Type.Literal('merger'), companyId: Id }, { additionalProperties: false }),
+    Type.Object({ kind: Type.Literal('trades') }, { additionalProperties: false }),
+    Type.Object({ kind: Type.Literal('sale'), companyId: Id }, { additionalProperties: false }),
+    Type.Object({ kind: Type.Literal('bids') }, { additionalProperties: false })
+])
+export type MergerAutopassDecision = Type.Static<typeof MergerAutopassDecision>
+
+/** Why a player's merger autopass stopped passing a decision and handed it back. */
 export const MergerAutopassStopReason = Type.Union([
-    Type.Object({ code: Type.Literal('undone') }, { additionalProperties: false }),
+    Type.Object(
+        {
+            code: Type.Literal('undone'),
+            /** The decision whose pass Undo took back; absent from stops before per-decision autopasses. */
+            decision: Type.Optional(MergerAutopassDecision)
+        },
+        { additionalProperties: false }
+    ),
     Type.Object(
         {
             code: Type.Literal('presidency-threatened'),
@@ -114,11 +133,17 @@ export const MergerAutopassStopReason = Type.Union([
 ])
 export type MergerAutopassStopReason = Type.Static<typeof MergerAutopassStopReason>
 /**
- * A player's standing decision to pass every merger and acquisition choice until the next
- * acquisition round ends, kept with its reason once it stops.
+ * A player's standing choice of merger and acquisition decisions to pass until the next
+ * acquisition round ends, kept with the reason of its latest stop. A stop takes the stopped
+ * decision out of `decisions`; an autopass without `decisions`, declared before players chose
+ * them, passes every decision and stops whole.
  */
 export const MergerAutopass = Type.Object(
-    { playerId: Id, stopReason: Type.Optional(MergerAutopassStopReason) },
+    {
+        playerId: Id,
+        decisions: Type.Optional(Type.Array(MergerAutopassDecision)),
+        stopReason: Type.Optional(MergerAutopassStopReason)
+    },
     { additionalProperties: false }
 )
 export type MergerAutopass = Type.Static<typeof MergerAutopass>

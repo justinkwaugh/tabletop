@@ -559,6 +559,26 @@ attaches the runs its effects need (see `research/18xx/run-instructions-design.m
 is busy while it solves, so the table disables its controls and holds incoming updates until the
 Action is submitted.
 
+### Merger autopass
+
+1817 and 18USA add two rows to the instruction bar after Autorun, Mergers and then Sales, for a
+live seated player whenever they may declare the autopass. Each row is a pill like Autorun's: an
+uppercase label as wide as "Mergers", muted until any of its choices is on, a token for each
+railway the viewer presides in operating order, a thin divider, and one chip for the choices
+about other players' companies: Trades in Mergers (pass on every converted company's shares) and
+Bids in Sales (pass in every acquisition auction). A company token in Mergers passes its turn to
+convert or merge; in Sales it keeps the company off the market. Tokens and chips look and toggle
+as Autorun's tokens do, an on chip in the text color with a green outline, and each press
+declares the whole choice at once; turning off the last choice cancels the autopass. A "?" after
+each pill explains its row and how long the choices last: until the acquisition round ends, or
+through the next merger and acquisition rounds when declared outside them.
+
+The autopass stops passing one choice and hands it back when Trades could cost the viewer a
+presidency, or when they undo one of its passes. The row of that choice then shows "› <choice>
+autopass stopped: <reason>" in the stop notice style, with an underlined "Resume" that turns the
+choice back on unless the threatened decision still waits on them. Changing any choice clears
+the notice. An autopass declared before these choices existed shows every choice on.
+
 ### Live maps in finance examples
 
 The session derives map drawings, placed stations, current reservations, and tile

@@ -74,7 +74,7 @@
     "SellFundingShares": "92b836b4f66852a33df3d13422029f204b0ecd27f48b4297a2faa857767f5778",
     "SellShares": "7457af322f3215777ba8cafd3dc1fb749bfebbc1a40822904c81eb973c1ccac3",
     "SellSharesToPay": "c351da027e2ecbf6a27747977b363e9341e3fc12a3d3fac8b538825178c229ae",
-    "SetMergerAutopass": "a80540ce524bcf2be313ae8707abafc2f0f379d8b8b02623b69d6d9c3fa955b7",
+    "SetMergerAutopass": "acb985f8da6916c50e8144ac819bad276bce98793a1488fce6b1a17c37490053",
     "SetRunInstruction": "c19fd15522b0f6b28c043218820b74d2f0358a80ff0a37116f9b7a5d9dd6a9eb",
     "SetRunInstructionStops": "32bec0042d254e7d6f3db00d4afd85892f7590b3438423cbaef5dc2aae940e65",
     "SetStockInstruction": "d6cc5448a3560b069c578b40efbd3ecf4cb754172f9755a3ac242abbcf483fa2",
@@ -88,7 +88,7 @@
     "StartOperatingSet": "408ada78d59a3f77ddcd430094940e94054a6641e4c2f805a22bb49ba93f6a6e",
     "StartOperatingTurn": "2ba587209506857878b627bdba1beb7d9faae6751b20cc766a405fc8d1fcb4dd",
     "StartStockRound": "a68798c1d92f85a09fb8c62514f296c8bdf7d823849792cebc35c76b7ca845dd",
-    "StopMergerAutopass": "9d68e0cd20e83fd41114f94aeca37f80783989b863b760e18acf0812a53da84c",
+    "StopMergerAutopass": "8be3a76f2a1dfb34b55ccf28e420ae54758115afd018580a1bb97074c6ebd4e8",
     "StopRunInstruction": "ee80c519b9818b18c1a1a699fa3e57159c016d040c7f1e4b6263d33246b13ead",
     "StopStockInstruction": "b4215fd1801385ad46dc3f3448938ad7bd205333e749901c0f66c5e3071f99d6",
     "TakeLoan": "86ed2cde3f4aaa473ad78c219f6b6aecb6ffc40ed1542a3dced51d336e8ee48f"
@@ -2009,6 +2009,75 @@
         "items": {
           "additionalProperties": false,
           "properties": {
+            "decisions": {
+              "items": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "merger",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "companyId",
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "trades",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "companyId": {
+                        "minLength": 1,
+                        "type": "string"
+                      },
+                      "kind": {
+                        "const": "sale",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "companyId",
+                      "kind"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "kind": {
+                        "const": "bids",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "type": "object"
+                  }
+                ]
+              },
+              "type": "array"
+            },
             "playerId": {
               "minLength": 1,
               "type": "string"
@@ -2021,6 +2090,72 @@
                     "code": {
                       "const": "undone",
                       "type": "string"
+                    },
+                    "decision": {
+                      "anyOf": [
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "merger",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "trades",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "companyId": {
+                              "minLength": 1,
+                              "type": "string"
+                            },
+                            "kind": {
+                              "const": "sale",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "companyId",
+                            "kind"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "const": "bids",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind"
+                          ],
+                          "type": "object"
+                        }
+                      ]
                     }
                   },
                   "required": [
