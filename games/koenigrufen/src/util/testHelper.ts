@@ -7,7 +7,7 @@ import {
     PlayerStatus,
     type GameAction
 } from '@tabletop/common'
-import { Suit } from '../components/cards.js'
+import { kingOf, Suit } from '../components/cards.js'
 import { Contract, LayAwayRule } from '../components/contracts.js'
 import { ActionType } from '../definition/actions.js'
 import type { KoenigrufenGameConfig } from '../definition/config.js'
@@ -17,6 +17,7 @@ import { KoenigrufenRuntime } from '../definition/runtime.js'
 import { MachineState } from '../definition/states.js'
 import type { KoenigrufenProjectedState } from '../model/gameState.js'
 import type { Bonus } from '../model/announcements.js'
+import { FourthKing } from '../model/kingCall.js'
 import { bidChoice, type BidChoice } from '../model/auction.js'
 import { layAwayCandidates } from '../model/talon.js'
 
@@ -173,8 +174,15 @@ export function advanceTo(
         const hydrated = session.hydrated()
         switch (session.state.machineState) {
             case MachineState.CallingKing: {
+                // A partner's King, as before own-King calls; a test calling its own says so.
+                const hand = session.hand(playerId)
                 const callable = hydrated.callableKings(playerId)
-                const king = callable.includes(calledKing) ? calledKing : callable[0]
+                const partners = callable.filter(
+                    (king) => king === FourthKing || !hand.includes(kingOf(king))
+                )
+                const king = partners.includes(calledKing)
+                    ? calledKing
+                    : (partners[0] ?? callable[0])
                 session.act(playerId, ActionType.CallKing, { king })
                 break
             }
