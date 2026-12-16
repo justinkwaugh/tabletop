@@ -1,0 +1,657 @@
+{
+    "game": {
+        "id": "scenario-bank-reserve",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "food-chain-magnate",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "flo",
+                "name": "Flo",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "mel",
+                "name": "Mel",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "vera",
+                "name": "Vera",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "alice",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-16T21:25:58.248Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "L7MxXsFUMGkzGqqGH3kjZ",
+        "gameId": "scenario-bank-reserve",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 42
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["flo", "mel", "vera", "alice"],
+        "winningPlayerIds": [],
+        "actionCount": 5,
+        "actionChecksum": 1246605951,
+        "players": [
+            {
+                "playerId": "flo",
+                "color": "red",
+                "cash": 0,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0
+            },
+            {
+                "playerId": "mel",
+                "color": "black",
+                "cash": 0,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0
+            },
+            {
+                "playerId": "vera",
+                "color": "green",
+                "cash": 0,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0
+            },
+            {
+                "playerId": "alice",
+                "color": "purple",
+                "cash": 0,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0
+            }
+        ],
+        "machineState": "ChoosingReserve",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "vera",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "alice",
+                    "start": 0,
+                    "end": 2
+                },
+                {
+                    "type": "turn",
+                    "playerId": "flo",
+                    "start": 1,
+                    "end": 3
+                },
+                {
+                    "type": "turn",
+                    "playerId": "mel",
+                    "start": 2,
+                    "end": 4
+                },
+                {
+                    "type": "turn",
+                    "playerId": "alice",
+                    "start": 3,
+                    "end": 5
+                }
+            ],
+            "turnOrder": ["mel", "flo", "alice", "vera"],
+            "turnCounts": {
+                "flo": 1,
+                "mel": 1,
+                "vera": 1,
+                "alice": 2
+            }
+        },
+        "rounds": {
+            "series": []
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 0,
+                    "name": "setup"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": 16,
+                "rotation": 1,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": 10,
+                "rotation": 3,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": 18,
+                "rotation": 3,
+                "column": 2,
+                "row": 0
+            },
+            {
+                "tileId": 13,
+                "rotation": 3,
+                "column": 3,
+                "row": 0
+            },
+            {
+                "tileId": 20,
+                "rotation": 1,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": 3,
+                "rotation": 3,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": 14,
+                "rotation": 0,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": 19,
+                "rotation": 2,
+                "column": 3,
+                "row": 1
+            },
+            {
+                "tileId": 7,
+                "rotation": 2,
+                "column": 0,
+                "row": 2
+            },
+            {
+                "tileId": 9,
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": 12,
+                "rotation": 1,
+                "column": 2,
+                "row": 2
+            },
+            {
+                "tileId": 15,
+                "rotation": 3,
+                "column": 3,
+                "row": 2
+            },
+            {
+                "tileId": 5,
+                "rotation": 1,
+                "column": 0,
+                "row": 3
+            },
+            {
+                "tileId": 1,
+                "rotation": 3,
+                "column": 1,
+                "row": 3
+            },
+            {
+                "tileId": 6,
+                "rotation": 2,
+                "column": 2,
+                "row": 3
+            },
+            {
+                "tileId": 4,
+                "rotation": 2,
+                "column": 3,
+                "row": 3
+            }
+        ],
+        "restaurants": [
+            {
+                "id": "vera/1",
+                "playerId": "vera",
+                "cell": {
+                    "x": 15,
+                    "y": 18
+                },
+                "entrance": {
+                    "x": 16,
+                    "y": 19
+                },
+                "open": true
+            },
+            {
+                "id": "flo/1",
+                "playerId": "flo",
+                "cell": {
+                    "x": 15,
+                    "y": 5
+                },
+                "entrance": {
+                    "x": 16,
+                    "y": 5
+                },
+                "open": true
+            },
+            {
+                "id": "mel/1",
+                "playerId": "mel",
+                "cell": {
+                    "x": 10,
+                    "y": 3
+                },
+                "entrance": {
+                    "x": 10,
+                    "y": 3
+                },
+                "open": true
+            },
+            {
+                "id": "alice/1",
+                "playerId": "alice",
+                "cell": {
+                    "x": 9,
+                    "y": 8
+                },
+                "entrance": {
+                    "x": 10,
+                    "y": 8
+                },
+                "open": true
+            }
+        ],
+        "houses": [],
+        "gardens": [],
+        "campaigns": [],
+        "demand": {},
+        "supply": {
+            "management-trainee": 18,
+            "junior-vice-president": 12,
+            "vice-president": 6,
+            "senior-vice-president": 6,
+            "executive-vice-president": 2,
+            "recruiting-girl": 12,
+            "recruiting-manager": 6,
+            "hr-director": 2,
+            "trainer": 12,
+            "coach": 6,
+            "guru": 2,
+            "waitress": 12,
+            "new-business-developer": 6,
+            "local-manager": 6,
+            "regional-manager": 2,
+            "cfo": 2,
+            "pricing-manager": 12,
+            "luxuries-manager": 2,
+            "discount-manager": 6,
+            "errand-boy": 12,
+            "cart-operator": 6,
+            "truck-driver": 6,
+            "zeppelin-pilot": 2,
+            "marketing-trainee": 12,
+            "campaign-manager": 6,
+            "brand-manager": 6,
+            "brand-director": 2,
+            "kitchen-trainee": 12,
+            "burger-cook": 6,
+            "burger-chef": 2,
+            "pizza-cook": 6,
+            "pizza-chef": 2
+        },
+        "employeesMade": 0,
+        "bank": 200,
+        "bankBreaks": 0,
+        "bankrupt": [],
+        "ceoSlots": 3,
+        "milestonesReached": [],
+        "milestonesClosed": []
+    },
+    "actions": [
+        {
+            "id": "bot-0",
+            "gameId": "scenario-bank-reserve",
+            "source": "user",
+            "playerId": "vera",
+            "type": "PlaceFirstRestaurant",
+            "cell": {
+                "x": 15,
+                "y": 18
+            },
+            "entrance": {
+                "x": 16,
+                "y": 19
+            },
+            "createdAt": "2026-12-16T21:25:58.252Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "vera"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/vera",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/restaurants/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-1",
+            "gameId": "scenario-bank-reserve",
+            "source": "user",
+            "playerId": "alice",
+            "type": "PassFirstRestaurant",
+            "createdAt": "2026-12-16T21:25:58.253Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "alice"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1222549003
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/alice",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/firstRestaurants/passed/0"
+                }
+            ]
+        },
+        {
+            "id": "bot-2",
+            "gameId": "scenario-bank-reserve",
+            "source": "user",
+            "playerId": "flo",
+            "type": "PlaceFirstRestaurant",
+            "cell": {
+                "x": 15,
+                "y": 5
+            },
+            "entrance": {
+                "x": 16,
+                "y": 5
+            },
+            "createdAt": "2026-12-16T21:25:58.255Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "flo"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 192620780
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/flo",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/restaurants/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-3",
+            "gameId": "scenario-bank-reserve",
+            "source": "user",
+            "playerId": "mel",
+            "type": "PlaceFirstRestaurant",
+            "cell": {
+                "x": 10,
+                "y": 3
+            },
+            "entrance": {
+                "x": 10,
+                "y": 3
+            },
+            "createdAt": "2026-12-16T21:25:58.256Z",
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "mel"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1480576150
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/mel",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/restaurants/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/firstRestaurants/mustPlace",
+                    "value": false
+                }
+            ]
+        },
+        {
+            "id": "bot-4",
+            "gameId": "scenario-bank-reserve",
+            "source": "user",
+            "playerId": "alice",
+            "type": "PlaceFirstRestaurant",
+            "cell": {
+                "x": 9,
+                "y": 8
+            },
+            "entrance": {
+                "x": 10,
+                "y": 8
+            },
+            "createdAt": "2026-12-16T21:25:58.259Z",
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds",
+                    "value": ["alice"]
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 371014351
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "FirstRestaurants"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/alice",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/restaurants/3"
+                },
+                {
+                    "op": "add",
+                    "path": "/firstRestaurants",
+                    "value": {
+                        "passed": ["alice"],
+                        "mustPlace": true
+                    }
+                }
+            ]
+        }
+    ]
+}

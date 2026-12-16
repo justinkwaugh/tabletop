@@ -274,5 +274,9 @@
     {
         "gameId": "great-zimbabwe",
         "packageId": "great-zimbabwe"
+    },
+    {
+        "gameId": "food-chain-magnate",
+        "packageId": "food-chain-magnate"
     }
 ]
