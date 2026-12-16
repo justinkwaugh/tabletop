@@ -429,8 +429,10 @@ Enable button. Selecting Autobuy extends the same line, wrapping only when the p
 with a chevron and a bordered tray that reads as one clause: a single company
 token that opens a popover list of companies and shows a "?" until one is
 chosen, then "from" and a preferred pool segment listing only pools the title's
-purchase rules let the player buy from (or the pool's name when the company's
-shares sit in one pool), "until" and a Float / I own goal segment with a
+purchase rules let the player buy from and where current cash and the ownership
+ceiling leave the player able to buy at least one share, all of one certificate size
+(or the pool's name when
+only one pool qualifies), "until" and a Float / I own goal segment with a
 share stepper bounded to one more than the player holds up to the smaller of
 the ordinary ownership ceiling and what the player could buy by spending
 current cash on the preferred pool while it holds shares, or otherwise on the
@@ -472,7 +474,7 @@ keeping its position snapshot, so a different change it had not yet reported
 stops it again at once. After Undo takes back a turn the instruction played, the reason
 is "its turn was undone" and the link is "Resume". The goal
 segment offers Float only for a company that has not floated, and Autobuy omits a
-floated company with no reachable share goal.
+company, floated or not, with no such pool.
 
 The toggle's selected kind, company, pool, goal, count, then-pass and ignored-stop values are
 local component UI state. They are not staged selections: they are never

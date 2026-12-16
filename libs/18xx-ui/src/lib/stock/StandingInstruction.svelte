@@ -97,7 +97,7 @@
         choice && pool ? instructions.shareGoalRange(choice, pool.id) : undefined
     )
     const floatGoal = $derived(!!choice && !choice.company.floated)
-    const goalKind = $derived(!floatGoal ? 'shares' : shareRange ? draft.goal : 'floated')
+    const goalKind = $derived(floatGoal ? draft.goal : 'shares')
     const shareGoal = $derived(
         shareRange ? shareGoalWithin(shareRange, draft.shareCount) : draft.shareCount
     )
@@ -251,7 +251,7 @@
                     <span class="label">until</span>
                     <div class="segment" role="group" aria-label="Goal">
                         <SlidingToggle
-                            count={floatGoal && shareRange ? 2 : 1}
+                            count={floatGoal ? 2 : 1}
                             selectedIndex={goalKind === 'floated' || !floatGoal ? 0 : 1}
                         >
                             {#if floatGoal}
