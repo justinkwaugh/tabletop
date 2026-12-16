@@ -1,4 +1,4 @@
-import { GameVisibility, TitleTag, type GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { MAX_PLAYERS, MIN_PLAYERS } from '../components/setup.js'
 import { ZimbabweConfigurator } from './configurator.js'
 import { GAME_VERSION } from './version.js'
@@ -18,8 +18,7 @@ export const ZimbabweInfo: GameInfo = {
         defaultPlayerCount: 4,
         version: GAME_VERSION,
         tags: [TitleTag.General],
-        beta: true,
-        visibility: GameVisibility.Beta
+        beta: false
     },
     configurator: new ZimbabweConfigurator()
 }
