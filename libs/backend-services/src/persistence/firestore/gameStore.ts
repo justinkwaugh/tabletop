@@ -1949,8 +1949,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
-            // Replacing a declaration re-applies the Actions after it unchanged, moving no play
-            // on; the replacement is then stored as an Action of its own.
+            // A supersede only swaps a standing declaration; its replacement is a write of its own.
             if (replay?.kind !== 'supersede') gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, gameUpdates.updatedAt)
 

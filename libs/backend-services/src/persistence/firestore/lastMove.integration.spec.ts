@@ -4,6 +4,7 @@ import { Firestore } from '@google-cloud/firestore'
 import { createClient, type RedisClientType } from 'redis'
 import {
     ActionSource,
+    assertExists,
     GameStatus,
     PlayerStatus,
     type Game,
@@ -56,10 +57,11 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
         async function add(actions: GameAction[]): Promise<Game> {
             const current = await store.findGameById(gameId, true)
-            const index = current!.state!.actionCount
+            assertExists(current?.state, 'The game under test has state')
+            const index = current.state.actionCount
             actions.forEach((action, offset) => (action.index = index + offset))
             const { updatedGame } = await store.addActionsToGame({
-                game: current!,
+                game: current,
                 state: state(index + actions.length),
                 actions,
                 validator: async () => UpdateValidationResult.Proceed
@@ -67,7 +69,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             return updatedGame
         }
 
-        async function stored(): Promise<Game | undefined> {
+        async function readUncached(): Promise<Game | undefined> {
             for await (const keys of client.scanIterator({ MATCH: `*${gameId}*`, COUNT: 100 }))
                 if (keys.length) await client.del(keys)
             return store.findGameById(gameId)
@@ -122,7 +124,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
             const declared = await add([declaration('b')])
             expect(declared.lastActionAt).toEqual(moved.lastActionAt)
-            expect((await stored())?.lastActionAt).toEqual(moved.lastActionAt)
+            expect((await readUncached())?.lastActionAt).toEqual(moved.lastActionAt)
         })
 
         it('keeps the last move time when a waiting player replaces their declaration', async () => {
@@ -132,9 +134,8 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             const later = step()
             const moved = await add([later])
 
-            // Replacing re-applies the Actions after the declaration unchanged; the replacement
-            // itself is stored afterwards as an Action of its own.
-            const index = declared.index!
+            const index = declared.index
+            assertExists(index, 'The declaration was stored')
             const { updatedGame } = await store.undoActionsFromGame({
                 gameId,
                 actions: [declared, later],
@@ -145,13 +146,15 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             })
             expect(updatedGame.lastActionAt).toEqual(moved.lastActionAt)
             expect((await add([declaration('b')])).lastActionAt).toEqual(moved.lastActionAt)
-            expect((await stored())?.lastActionAt).toEqual(moved.lastActionAt)
+            expect((await readUncached())?.lastActionAt).toEqual(moved.lastActionAt)
         })
 
         it('moves the last move time when a declaration plays at once', async () => {
             const moved = await add([step()])
             const played = await add([declaration('a'), step()])
-            expect(played.lastActionAt!.getTime()).toBeGreaterThan(moved.lastActionAt!.getTime())
+            expect(played.lastActionAt?.getTime()).toBeGreaterThan(
+                moved.lastActionAt?.getTime() ?? 0
+            )
         })
     }
 )

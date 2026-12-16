@@ -90,7 +90,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         new Firestore({ projectId: 'out-of-turn-unit-test' })
     )
     let writes = 0
-    const nextActionTime = () => new Date(Date.UTC(2026, 0, 1) + ++writes)
+    const nextWriteTime = () => new Date(Date.UTC(2026, 0, 1) + ++writes)
     // The replay ledger the Firestore store keeps on the game document and beside it.
     let replayMetadata: GameReplayMetadata = NO_REPLAY_METADATA
     const replayDocuments = new Map<string, StoredPlayerReplay>()
@@ -189,7 +189,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             )
             actions.push(...structuredClone(added))
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates, { updatedAt: nextActionTime() })
+            Object.assign(game, gameUpdates, { updatedAt: nextWriteTime() })
             if (movesPlay(added)) game.lastActionAt = game.updatedAt
             if (newState.result && !priorState.result) {
                 game.status = GameStatus.Finished
@@ -246,7 +246,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
             }))
             actions.splice(0, actions.length, ...retained, ...redone)
             state = structuredClone(newState)
-            Object.assign(game, gameUpdates, { updatedAt: nextActionTime() })
+            Object.assign(game, gameUpdates, { updatedAt: nextWriteTime() })
             if (replay?.kind !== 'supersede') game.lastActionAt = game.updatedAt
             return {
                 undoneActions: structuredClone(undone),
@@ -279,7 +279,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         if (validator?.(existing, fieldsToUpdate) === UpdateValidationResult.Cancel) {
             return [existing, [], existing]
         }
-        Object.assign(game, fieldsToUpdate, { updatedAt: nextActionTime() })
+        Object.assign(game, fieldsToUpdate, { updatedAt: nextWriteTime() })
         return [currentGame(false), Object.keys(fieldsToUpdate), existing]
     })
     vi.spyOn(UserService.prototype, 'getUser').mockResolvedValue(undefined)
