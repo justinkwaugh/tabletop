@@ -40,6 +40,7 @@ import {
     EighteenSeventeenBuyBacks,
     EighteenSeventeenCompanyExcess,
     EighteenSeventeenConversionRounds,
+    EighteenSeventeenMergerAutopasses,
     EighteenSeventeenLiquidations,
     EighteenSeventeenShortSelling
 } from '../companyRounds.js'
@@ -93,11 +94,15 @@ export const EighteenSeventeenTitleRules: EighteenXXTitleRules<
             )
     },
     titleStateHandlers: {
-        ...EighteenSeventeenConversionRounds.stateHandlers('OperatingSet'),
-        ...EighteenSeventeenCompanyExcess.stateHandlers(),
-        ...EighteenSeventeenAcquisitionRounds.stateHandlers('OperatingSet')
+        ...EighteenSeventeenMergerAutopasses.passingIn({
+            ...EighteenSeventeenConversionRounds.stateHandlers('OperatingSet'),
+            ...EighteenSeventeenAcquisitionRounds.stateHandlers('OperatingSet')
+        }),
+        ...EighteenSeventeenCompanyExcess.stateHandlers()
     },
+    everyStateActions: [EighteenSeventeenMergerAutopasses.everyState],
     titleActions: [
+        ...EighteenSeventeenMergerAutopasses.actions(),
         ...EighteenSeventeenConversionRounds.actions(),
         ...EighteenSeventeenCompanyExcess.actions(),
         ...EighteenSeventeenAcquisitionRounds.actions(),

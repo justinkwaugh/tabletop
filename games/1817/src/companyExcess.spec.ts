@@ -63,7 +63,11 @@ it.each(['merger', 'acquisition'] as const)(
             'city-1'
         ])
         const playerId = state.activePlayerIds[0]
-        expect(play.valid(playerId)).toEqual(['RemoveStation', 'SetRunInstruction'])
+        expect(play.valid(playerId)).toEqual([
+            'RemoveStation',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         const unrelated = state.stations.find(
             (station) =>
                 station.companyId === 'BA' &&

@@ -40,6 +40,7 @@ import {
     type SizedCompanyRecords,
     type SizedCompanyState
 } from './sizedCompanyState.js'
+import { decidedByPlayer } from './playerDecision.js'
 
 type State = SizedCompanyState
 
@@ -549,8 +550,7 @@ export class AcquisitionRounds<S extends HydratedSizedCompanyState = HydratedSiz
             declare companyId: string
             apply(state: HydratedGameState & State): void {
                 assert(
-                    this.source === ActionSource.User &&
-                        rounds.offersFor(state, this.playerId, this.companyId),
+                    decidedByPlayer(this) && rounds.offersFor(state, this.playerId, this.companyId),
                     'Only a company’s president may keep it off the market'
                 )
                 dropCompany(rounds.requireRound(state), this.companyId)
@@ -582,7 +582,7 @@ export class AcquisitionRounds<S extends HydratedSizedCompanyState = HydratedSiz
             declare companyId: string
             apply(state: HydratedGameState & State): void {
                 assert(
-                    this.source === ActionSource.User && rounds.passValid(state, this),
+                    decidedByPlayer(this) && rounds.passValid(state, this),
                     'Only the player whose bid it is may pass'
                 )
                 const sale = rounds.requireSale(state)

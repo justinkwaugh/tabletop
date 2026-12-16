@@ -99,11 +99,36 @@ export const CompanyExcessStates = ['ReducingStations', 'DiscardingMergedTrains'
 export const FormerPresidents = Type.Record(Type.String(), Type.String())
 export type FormerPresidents = Type.Static<typeof FormerPresidents>
 
+/** Why a player's merger autopass stopped and handed their decisions back. */
+export const MergerAutopassStopReason = Type.Union([
+    Type.Object({ code: Type.Literal('undone') }, { additionalProperties: false }),
+    Type.Object(
+        {
+            code: Type.Literal('presidency-threatened'),
+            companyId: Id,
+            /** A player after them who could take the presidency with one share. */
+            playerId: Id
+        },
+        { additionalProperties: false }
+    )
+])
+export type MergerAutopassStopReason = Type.Static<typeof MergerAutopassStopReason>
+/**
+ * A player's standing decision to pass every merger and acquisition choice until the next
+ * acquisition round ends, kept with its reason once it stops.
+ */
+export const MergerAutopass = Type.Object(
+    { playerId: Id, stopReason: Type.Optional(MergerAutopassStopReason) },
+    { additionalProperties: false }
+)
+export type MergerAutopass = Type.Static<typeof MergerAutopass>
+
 // The merger and conversion round is stored as `mergerRound`, the name published 1817 games use.
 export const SizedCompanyFields = {
     formerPresidents: Type.Optional(FormerPresidents),
     mergerRound: Type.Optional(ConversionRound),
-    acquisitionRound: Type.Optional(AcquisitionRound)
+    acquisitionRound: Type.Optional(AcquisitionRound),
+    mergerAutopasses: Type.Optional(Type.Array(MergerAutopass))
 }
 export const SizedCompanyMachineStates = [
     ...ConversionRoundStates,

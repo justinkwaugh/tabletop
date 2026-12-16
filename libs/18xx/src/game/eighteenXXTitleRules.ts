@@ -1,6 +1,6 @@
 import type { StepAction } from './stepAction.js'
 import type { TitleNames } from './titleNames.js'
-import type { HydratedAction, MachineStateHandler } from '@tabletop/common'
+import type { GameAction, HydratedAction, MachineStateHandler } from '@tabletop/common'
 import type { ActionDefinition } from '../actions/actionDefinition.js'
 import type { BidBoxRules } from '../auctions/bidBoxes.js'
 import type { OfferPileAuctionRules } from '../auctions/offerPileAuction.js'
@@ -65,6 +65,15 @@ export type EveryStateActions<State extends HydratedEighteenXXState = HydratedEi
     types(state: State, playerId: string): readonly string[]
     /** Where play goes once the Action has applied, from the machine state it was taken in. */
     next(action: HydratedAction, state: State, machineState: string): string
+    /**
+     * For Actions that declare a standing choice, as a merger autopass does: whether an Action is
+     * such a declaration, and the clearing of what they declared, which an exploration starts
+     * without.
+     */
+    declarations?: {
+        is(action: GameAction): boolean
+        clear(state: State): void
+    }
 }
 export interface EighteenXXTitleRules<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,

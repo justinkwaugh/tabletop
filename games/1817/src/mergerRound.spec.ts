@@ -74,7 +74,12 @@ describe('the merger round', () => {
     it('follows an operating round and offers each company in operating order', () => {
         const play = mergerRound()
         expect(EighteenSeventeenConversionRounds.companyId(play.state)).toBe('BA')
-        expect(play.valid('blair')).toEqual(['ConvertCompany', 'PassMerger', 'SetRunInstruction'])
+        expect(play.valid('blair')).toEqual([
+            'ConvertCompany',
+            'PassMerger',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         passOn(play)
         expect(EighteenSeventeenConversionRounds.companyId(play.state)).toBe('PLE')
         passOn(play)
@@ -143,7 +148,8 @@ describe('conversion', () => {
         expect(play.valid('alex')).toEqual([
             'SellConvertedShares',
             'PassConvertedShares',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         const before = structuredClone(play.state)
         expect(() =>
@@ -241,7 +247,8 @@ describe('mergers', () => {
             'ConvertCompany',
             'MergeCompanies',
             'PassMerger',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('MergeCompanies', { companyId: 'BA', targetId: 'PLE' })
         expect(getCompany(play.state, 'BA').shareCount).toBe(10)

@@ -47,6 +47,7 @@ import {
     type SizedCompanyRecords,
     type SizedCompanyState
 } from './sizedCompanyState.js'
+import { decidedByPlayer, type DecidingSource } from './playerDecision.js'
 
 type State = SizedCompanyState
 
@@ -301,10 +302,10 @@ export class ConversionRounds<S extends HydratedSizedCompanyState = HydratedSize
         )
     }
 
-    private passValid(state: S, action: CompanyAction & { source: ActionSource }): boolean {
+    private passValid(state: S, action: CompanyAction & DecidingSource): boolean {
         return (
             this.decidesFor(state, action.playerId, action.companyId) &&
-            (action.source === ActionSource.User ||
+            (decidedByPlayer(action) ||
                 (!this.mergerOptions(state, action.companyId).length &&
                     !this.titleChoices(state, action.playerId, action.companyId).length))
         )
@@ -392,15 +393,11 @@ export class ConversionRounds<S extends HydratedSizedCompanyState = HydratedSize
         )
     }
 
-    private passSharesValid(
-        state: State,
-        action: CompanyAction & { source: ActionSource }
-    ): boolean {
+    private passSharesValid(state: State, action: CompanyAction & DecidingSource): boolean {
         return (
             this.requireRound(state).conversion?.companyId === action.companyId &&
             this.currentTrader(state) === action.playerId &&
-            (action.source === ActionSource.User ||
-                !this.canTradeConvertedShares(state, action.playerId))
+            (decidedByPlayer(action) || !this.canTradeConvertedShares(state, action.playerId))
         )
     }
 

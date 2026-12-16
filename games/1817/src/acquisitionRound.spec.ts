@@ -81,10 +81,20 @@ describe('the acquisition round', () => {
         const play = acquisitionRound()
         expect(play.state.machineState).toBe('AcquisitionRound')
         expect(EighteenSeventeenAcquisitionRounds.companyId(play.state)).toBe('PLE')
-        expect(play.valid('alex')).toEqual(['OfferCompany', 'DeclineOffer', 'SetRunInstruction'])
+        expect(play.valid('alex')).toEqual([
+            'OfferCompany',
+            'DeclineOffer',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         play.act('DeclineOffer', { companyId: 'PLE' })
         expect(EighteenSeventeenAcquisitionRounds.companyId(play.state)).toBe('BA')
-        expect(play.valid('blair')).toEqual(['OfferCompany', 'DeclineOffer', 'SetRunInstruction'])
+        expect(play.valid('blair')).toEqual([
+            'OfferCompany',
+            'DeclineOffer',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         play.act('DeclineOffer', { companyId: 'BA' })
         expect(play.state.operatingSet?.roundNumber).toBe(2)
     })
@@ -127,7 +137,8 @@ describe('the acquisition round', () => {
         expect(play.valid('blair')).toEqual([
             'TakeLoan',
             'FinishAcquisitionLoans',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         finishAcquisition(play)
         expect(price(play.state, 'BA')).toBe(80)
@@ -143,7 +154,8 @@ describe('the acquisition round', () => {
             'TakeLoan',
             'RepayAcquiredLoan',
             'FinishAcquisitionLoans',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('RepayAcquiredLoan', { companyId: 'BA' })
         // With nothing left to repay, and no borrowing after a repayment, the buyer is done.
