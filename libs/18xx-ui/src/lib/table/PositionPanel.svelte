@@ -175,14 +175,14 @@
             : trainCards.length
               ? `${description.text} ${trainCards.map((card) => card.name).join(', ')}`
               : (description.afterActorText ?? description.text)
-        const company = credit?.kind === 'company' ? credit : undefined
-        const actor = company
-            ? session.historyCompanyName(company.companyId)
+        const companyCredit = credit?.kind === 'company' ? credit : undefined
+        const actor = companyCredit
+            ? session.historyCompanyName(companyCredit.companyId)
             : credit?.kind === 'player'
               ? session.getPlayerName(credit.playerId)
               : undefined
-        const creditedCompanyId = company?.companyId
-        const companyPlayerId = company && companyActionPlayer(company, session.gameState)
+        const creditedCompanyId = companyCredit?.companyId
+        const companyPlayerId = companyCredit && companyActionPlayer(companyCredit, gameState)
         return {
             credit,
             companyPlayer: companyPlayerId
@@ -270,8 +270,11 @@
         {/if}
         {#if !session.isViewingHistory && latest}
             <header class="section-heading">
-                <strong>Last action</strong>{#if latest.companyPlayer}<span class="decider"
-                        ><span class="player-dot" style:background={latest.companyPlayer.color}
+                <strong>Last action</strong>{#if latest.companyPlayer}<span class="company-player"
+                        ><span
+                            class="player-dot"
+                            style:background={latest.companyPlayer.color}
+                            aria-hidden="true"
                         ></span><strong>{latest.companyPlayer.name}</strong></span
                     >{/if}
             </header>
@@ -473,12 +476,12 @@
         height: 10px;
         border-radius: 50%;
     }
-    .decider {
+    .company-player {
         display: inline-flex;
         align-items: center;
         gap: 5px;
     }
-    .decider .player-dot {
+    .company-player .player-dot {
         width: 8px;
         height: 8px;
     }

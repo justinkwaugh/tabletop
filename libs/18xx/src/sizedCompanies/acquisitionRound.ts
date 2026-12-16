@@ -40,7 +40,7 @@ import {
     type SizedCompanyRecords,
     type SizedCompanyState
 } from './sizedCompanyState.js'
-import { decidedByPlayer } from './playerDecision.js'
+import { decidedByPlayer } from '../game/playerDecision.js'
 
 type State = SizedCompanyState
 

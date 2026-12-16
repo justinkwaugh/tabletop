@@ -5,9 +5,11 @@ import {
     type DistributeEarnings,
     type FinancialState,
     type PlaceStation,
+    type RespondToPurchaseOffer,
     type RunTrains
 } from '@tabletop/18xx'
 import {
+    actionCredit,
     companyActionPlayer,
     lastActionCredit,
     lastNotableStep,
@@ -88,6 +90,35 @@ it('credits what a player’s instruction did to that player', () => {
     })
 })
 
+it('credits an accepted offer to the buyer’s president who made it, not the seller who answered', () => {
+    const answer: RespondToPurchaseOffer = {
+        id: 'answer',
+        gameId: 'g',
+        type: 'RespondToPurchaseOffer',
+        source: ActionSource.User,
+        playerId: 'casey',
+        offerId: 'offer',
+        accept: true,
+        metadata: {
+            accepted: true,
+            offer: {
+                id: 'offer',
+                seller: { kind: 'player', playerId: 'casey' },
+                price: 40,
+                buyerPlayerId: 'blair',
+                sellerPlayerId: 'casey',
+                buyer: { kind: 'company', companyId: 'R' },
+                asset: { kind: 'company', companyId: 'P' }
+            }
+        }
+    }
+    expect(actionCredit(answer, { text: 'Bought P' }, 'R')).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'blair'
+    })
+})
+
 it('answers for a company’s action with the player who decided it, else its president', () => {
     const blair = { kind: 'player', playerId: 'blair' } as const
     const state: FinancialState = {
@@ -97,10 +128,12 @@ it('answers for a company’s action with the player who decided it, else its pr
         certificatePools: [],
         certificates: createOrdinaryShareCertificates('R', [{ owner: blair }], blair)
     }
-    expect(companyActionPlayer({ companyId: 'R', playerId: 'alex' }, state)).toBe('alex')
-    expect(companyActionPlayer({ companyId: 'R' }, state)).toBe('blair')
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R', playerId: 'alex' }, state)).toBe(
+        'alex'
+    )
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R' }, state)).toBe('blair')
     const presidentless = { ...state, certificates: [] }
-    expect(companyActionPlayer({ companyId: 'R' }, presidentless)).toBeUndefined()
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R' }, presidentless)).toBeUndefined()
 })
 
 it('reads a run’s revenue and a free station as what they were for, and a payout as it is', () => {
