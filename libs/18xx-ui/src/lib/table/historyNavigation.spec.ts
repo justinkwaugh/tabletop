@@ -5,6 +5,7 @@ import type {
     FinishOperatingTurn,
     FinishStockTurn,
     FloatCompany,
+    PassConversion,
     SetStockInstruction,
     StopStockInstruction
 } from '@tabletop/18xx'
@@ -47,6 +48,21 @@ it('skips turn completion while retaining a player pass as a history stop', () =
         instruction: { kind: 'pass' }
     }
     expect(isHistoryBookkeeping(instruction)).toBe(true)
+})
+
+it('steps onto each pass a merger autopass makes, like a hand-taken one', () => {
+    const autopassed: PassConversion = {
+        id: 'auto-merger',
+        gameId: 'g',
+        type: 'PassMerger',
+        source: ActionSource.System,
+        playerId: 'p',
+        companyId: 'R',
+        instructedBy: 'merger-autopass@12'
+    }
+    expect(shouldContinueHistoryStep(autopassed)).toBe(false)
+    const { instructedBy: _instructedBy, ...followOn } = autopassed
+    expect(shouldContinueHistoryStep(followOn)).toBe(true)
 })
 
 it('steps onto automatic passes and purchases like hand-taken ones', () => {

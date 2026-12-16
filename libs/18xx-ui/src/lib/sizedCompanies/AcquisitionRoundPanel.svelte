@@ -122,6 +122,8 @@
             </div>
         {/if}
         <BuyingPowerList {session} power={sale.power} />
+    {:else if offer}
+        <BuyingPowerList {session} power={offer.power} />
     {/if}
     {#if choice}
         <h3>{session.getPlayerName(choice.playerId)} buys it with</h3>

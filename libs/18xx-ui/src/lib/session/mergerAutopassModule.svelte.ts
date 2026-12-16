@@ -4,6 +4,7 @@ import {
     activeAcquisitionRound,
     activeConversionRound,
     declaredMergerAutopassFor,
+    threatenedDecisionWaits,
     type MergerAutopass,
     type MergerAutopassStopReason
 } from '@tabletop/18xx'
@@ -11,8 +12,7 @@ import type { SizedCompanyModuleSession } from './sizedCompanyModules.svelte.js'
 
 /**
  * A player's merger autopass: on, it passes each of their merger and acquisition decisions until
- * the acquisition round in progress, or the next, ends. It is offered through the operating set,
- * where those rounds fall.
+ * the acquisition round in progress, or the next, ends.
  */
 export class MergerAutopassModule {
     constructor(private readonly session: SizedCompanyModuleSession) {}
@@ -22,38 +22,32 @@ export class MergerAutopassModule {
             ? declaredMergerAutopassFor(this.session.state, this.session.playerId)
             : undefined
     )
-    /** Whether it passes for the player now. */
     readonly on = $derived(!!this.declared && !this.declared.stopReason)
     /** Why it stopped by itself, until the player turns it on again or the rounds end. */
     readonly stopReason = $derived(this.declared?.stopReason)
-    private readonly operating = $derived.by(() => {
-        const { state } = this.session
-        return state.result === undefined && !!state.operatingSet && !state.operatingSet.completed
-    })
     private readonly available = $derived.by(
         () =>
             this.session.validActionTypes.includes('SetMergerAutopass') &&
             (!this.session.ordinaryHotseatPlay || this.session.viewingAsNonActivePlayer)
     )
     readonly canDeclare = $derived.by(() => this.available && this.session.interactive)
-    readonly shown = $derived(this.operating && (this.available || !!this.declared))
+    readonly shown = $derived.by(
+        () => this.session.state.result === undefined && (this.available || !!this.declared)
+    )
     /** Whether it lasts through the acquisition round in progress rather than the next. */
     readonly endsThisRound = $derived.by(
         () =>
             !!activeConversionRound(this.session.state) ||
             !!activeAcquisitionRound(this.session.state)
     )
-    /** A stop for a threatened presidency would stop again at once while that decision waits. */
     readonly canResume = $derived.by(() => {
-        const reason = this.stopReason
-        if (!reason || !this.canDeclare) return false
-        if (reason.code !== 'presidency-threatened') return true
+        const { stopReason } = this
         const { state, playerId } = this.session
-        const conversion = activeConversionRound(state)?.conversion
-        return !(
-            state.machineState === 'TradingConvertedShares' &&
-            conversion?.companyId === reason.companyId &&
-            conversion.traderIds[0] === playerId
+        return (
+            !!stopReason &&
+            !!playerId &&
+            this.canDeclare &&
+            !threatenedDecisionWaits(state, playerId, stopReason)
         )
     })
 

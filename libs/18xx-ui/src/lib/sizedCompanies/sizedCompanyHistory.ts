@@ -26,9 +26,11 @@ import {
     isSizedCompanyGoBankrupt,
     isSkipCompanySale,
     type CashPayment,
-    type DeparturePayment
+    type DeparturePayment,
+    decidedByPlayer,
+    isMergerAutopassPass
 } from '@tabletop/18xx'
-import { ActionSource, isInstructedAction, type GameAction } from '@tabletop/common'
+import { ActionSource, type GameAction } from '@tabletop/common'
 import { counted } from '../presentation/count.js'
 import type { MoneyFormat } from '../presentation/money.js'
 import {
@@ -38,14 +40,9 @@ import {
     type HistoryNames
 } from '../table/historyDescription.js'
 
-/** Whether the player passed by hand, or through an autopass they declared. */
-function decidedByPlayer(action: GameAction): boolean {
-    return action.source === ActionSource.User || isInstructedAction(action)
-}
-
 /** Marks a pass the player's merger autopass made for them. */
 function autopassed(action: GameAction): { detail?: string } {
-    return isInstructedAction(action) ? { detail: 'Autopass' } : {}
+    return isMergerAutopassPass(action) ? { detail: 'Autopass' } : {}
 }
 
 const reasons = {

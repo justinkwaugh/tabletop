@@ -43,4 +43,69 @@
         font-size: 12px;
         color: var(--rail-text, #e3e9ef);
     }
+    /* The parts every standing instruction shares: its kind, Enable and Cancel, and its stop. */
+    .instruction-bar :global(:where(.commit, .segment button)) {
+        font: inherit;
+        line-height: 16px;
+        border: 0;
+        background: transparent;
+        color: var(--rail-muted, #7f8e9e);
+        cursor: pointer;
+    }
+    .instruction-bar :global(:where(.commit, .segment button):disabled) {
+        opacity: 0.45;
+        cursor: default;
+    }
+    .instruction-bar :global(:where(.commit, .segment button):focus-visible) {
+        outline: 2px solid var(--rail-focus, #b8cddd);
+        outline-offset: 1px;
+    }
+    .instruction-bar :global(.segment) {
+        --rail-surface: var(--rail-surface-inset, #1b232d);
+    }
+    .instruction-bar :global(.segment button) {
+        position: relative;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+    .instruction-bar :global(.segment button[aria-pressed='true']) {
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .instruction-bar :global(.commit) {
+        padding: 4px 12px;
+        border-radius: 6px;
+        background: var(--rail-positive, #2e7d5b);
+        color: #ffffff;
+        font-weight: 600;
+    }
+    .instruction-bar :global(.commit.muted) {
+        background: transparent;
+        border: 1px solid var(--rail-border, #485666);
+        color: var(--rail-muted, #7f8e9e);
+        font-weight: 400;
+    }
+    .instruction-bar :global(.commit:hover:not(:disabled)) {
+        background: var(--rail-positive-hover, #35916a);
+        color: #ffffff;
+    }
+    .instruction-bar :global(.commit.muted:hover:not(:disabled)) {
+        background: var(--rail-surface-selected, #3a4c5e);
+    }
+    .instruction-bar :global(.connector) {
+        margin-inline: -2px;
+        font-size: 16px;
+        color: var(--rail-muted, #7f8e9e);
+    }
+    .instruction-bar :global(.stop-notice) {
+        display: inline-block;
+        padding: 4px 12px;
+        border: 1px solid var(--rail-border, #485666);
+        border-radius: 17px;
+        color: var(--rail-muted, #7f8e9e);
+    }
 </style>

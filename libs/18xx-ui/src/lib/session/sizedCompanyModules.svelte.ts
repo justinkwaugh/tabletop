@@ -200,9 +200,19 @@ export class AcquisitionRoundModule {
     })
     readonly offer = $derived.by(() => {
         const companyId = this.companyId
-        return companyId && this.session.validActionTypes.includes('OfferCompany')
-            ? { openingBid: this.sales.openingBid(this.session.state, companyId, 'offered') }
-            : undefined
+        const { state, validActionTypes } = this.session
+        if (!companyId || !validActionTypes.includes('OfferCompany')) return undefined
+        return {
+            openingBid: this.sales.openingBid(state, companyId, 'offered'),
+            /** Who could buy it if offered, and for how much. */
+            power: buyingPower(
+                this.sales,
+                state,
+                this.rounds.offeredSale(state, companyId),
+                controllingOwner(state, companyId)?.playerId,
+                { offered: false }
+            )
+        }
     })
     readonly sale = $derived.by(() => {
         const { state, validActionTypes } = this.session

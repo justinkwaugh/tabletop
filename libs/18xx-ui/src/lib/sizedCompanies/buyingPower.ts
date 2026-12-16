@@ -25,12 +25,16 @@ export type BidderPower = {
 
 export type BuyingPower = { minimum: number; bidders: BidderPower[]; buyers: BuyerPower[] }
 
-/** Who could buy the company for sale, and for how much, as every player may see it. */
+/**
+ * Who could buy the company for sale, and for how much, as every player may see it. A sale its
+ * president has yet to offer has no bidding to show.
+ */
 export function buyingPower<S>(
     rules: BuyingPowerRules<S>,
     state: S,
     sale: CompanySale,
-    targetPresidentId: string | undefined
+    targetPresidentId: string | undefined,
+    { offered = true }: { offered?: boolean } = {}
 ): BuyingPower {
     const minimum = rules.minimumBid(state, sale)
     const buyers = rules
@@ -44,14 +48,15 @@ export function buyingPower<S>(
     const highBidderId = bidding.hasBid ? bidding.highBidderId : undefined
     const bidders = sale.bidding.participants.map(({ playerId, passed }): BidderPower => ({
         playerId,
-        status:
-            playerId === highBidderId
-                ? 'high-bid'
-                : passed
-                  ? 'passed'
-                  : playerId === bidding.currentBidderId
-                    ? 'to-bid'
-                    : 'in',
+        status: !offered
+            ? 'in'
+            : playerId === highBidderId
+              ? 'high-bid'
+              : passed
+                ? 'passed'
+                : playerId === bidding.currentBidderId
+                  ? 'to-bid'
+                  : 'in',
         ownsTarget: playerId === targetPresidentId,
         ceiling: rules.bidCeiling(state, sale, playerId),
         buyerIds: buyers
