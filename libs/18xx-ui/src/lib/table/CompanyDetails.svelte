@@ -116,9 +116,7 @@
     const tokensBelowName = $derived(
         vertical && stationCosts && sessionStationTokens(session, company.id).groups.length > 2
     )
-    const titleFacts = $derived(
-        session.presentation.companyFacts?.(session.gameState, company.id) ?? []
-    )
+    const titleFacts = $derived(session.companyCardFacts(company.id))
     const origin = $derived(session.presentation.companyOrigin?.(gameState, company.id))
     const investments = $derived(
         certificatesOwnedBy(gameState, owner).filter(

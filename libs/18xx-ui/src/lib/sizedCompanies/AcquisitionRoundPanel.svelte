@@ -117,7 +117,12 @@
                 <p class="payers">
                     {payers.length
                         ? `Paid by ${payers.map(name).join(' or ')}`
-                        : 'None of your companies could pay this'} · up to {money(sale.maximum)}
+                        : 'None of your companies could pay this'} · up to {money(
+                        sale.ownsTarget ? sale.limit : sale.maximum
+                    )}{#if sale.ownsTarget}, {sale.highBid
+                            ? `${money(increment)} over the high bid each time`
+                            : 'the minimum bid each time'} as {session.companyInitials(companyId)}’s
+                        president{/if}
                 </p>
             </div>
         {/if}

@@ -1157,6 +1157,13 @@ president offers the company for sale (the button giving its opening bid) or kee
 While it is auctioned the panel names how it came up for sale and the high bid; the bidder
 stages an amount with the shared bid control, starting at the minimum and limited to what
 their companies could pay, with the companies that could pay it named, and bids or passes.
+The president of the company for sale may bid only the minimum, so their line gives what
+their companies could pay and that they bid the minimum each time, or the increment over the
+high bid once there is one. Below it every player sees who can buy: each bidder's place in
+the bidding, the tokens of their companies that could pay the minimum, and the most any could
+pay, the president's row adding the same rule on a line of its own; Every company lists what
+each could pay. While a company is on offer or for sale, each company card that could pay
+for it notes beneath its figures what it could pay for that company.
 The staged amount resets when the bidding changes. The winner chooses the paying company
 from a card for each that could. The buyer's card then heads the panel, noting what it paid
 and the loans it took on and repaid, and it takes loans, repays loans it took on, and

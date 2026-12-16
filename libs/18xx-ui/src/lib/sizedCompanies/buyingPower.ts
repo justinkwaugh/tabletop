@@ -19,11 +19,19 @@ export type BidderPower = {
     /** The president of the company for sale, who may bid only the minimum. */
     ownsTarget: boolean
     ceiling: number
+    /** The most any of their companies could pay, which a president reaches one raise at a time. */
+    limit: number
     /** Their companies that could pay the minimum, most they could pay first. */
     buyerIds: string[]
 }
 
-export type BuyingPower = { minimum: number; bidders: BidderPower[]; buyers: BuyerPower[] }
+export type BuyingPower = {
+    minimum: number
+    bidders: BidderPower[]
+    buyers: BuyerPower[]
+    /** How far the president may raise a standing high bid, while there is one. */
+    ownerRaise?: number
+}
 
 /**
  * Who could buy the company for sale, and for how much, as every player may see it. A sale its
@@ -34,7 +42,7 @@ export function buyingPower<S>(
     state: S,
     sale: CompanySale,
     targetPresidentId: string | undefined,
-    { offered = true }: { offered?: boolean } = {}
+    { offered = true, increment }: { offered?: boolean; increment?: number } = {}
 ): BuyingPower {
     const minimum = rules.minimumBid(state, sale)
     const buyers = rules
@@ -59,9 +67,26 @@ export function buyingPower<S>(
                   : 'in',
         ownsTarget: playerId === targetPresidentId,
         ceiling: rules.bidCeiling(state, sale, playerId),
+        limit: Math.max(
+            0,
+            ...buyers
+                .filter((buyer) => buyer.playerId === playerId && !buyer.zone)
+                .map((buyer) => buyer.limit)
+        ),
         buyerIds: buyers
             .filter((buyer) => buyer.playerId === playerId && buyer.reaches)
             .map((buyer) => buyer.companyId)
     }))
-    return { minimum, bidders, buyers }
+    return {
+        minimum,
+        bidders,
+        buyers,
+        ...(bidding.hasBid && increment !== undefined ? { ownerRaise: increment } : {})
+    }
+}
+
+/** The most a company could pay for the company for sale, unless it cannot buy it at all. */
+export function companyBuyingLimit(power: BuyingPower, companyId: string): number | undefined {
+    const buyer = power.buyers.find((candidate) => candidate.companyId === companyId)
+    return buyer && !buyer.zone && buyer.limit > 0 ? buyer.limit : undefined
 }

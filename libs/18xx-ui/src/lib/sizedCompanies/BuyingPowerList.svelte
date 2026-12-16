@@ -14,6 +14,12 @@
     }
     const zones = { acquisition: 'Acquisition zone', liquidation: 'Liquidation zone' }
     let showingCompanies = $state(false)
+    /** The president of the company for sale bids only the minimum. */
+    const ownerRule = $derived(
+        power.ownerRaise === undefined
+            ? 'the minimum bid each time'
+            : `${money(power.ownerRaise)} over the high bid each time`
+    )
 
     /** Why a bidder none of whose companies can pay the minimum is out of the running. */
     const shortfall = (bidder: BidderPower) =>
@@ -57,15 +63,15 @@
                             title={`${name(buyerId)}: up to ${money(limitOf(buyerId))}`}
                             >{@render token(buyerId)}</span
                         >{/each}
-                    <strong
-                        >{bidder.ownsTarget
-                            ? `owner · ${money(power.minimum)} only`
-                            : `up to ${money(bidder.ceiling)}`}</strong
+                    <strong>up to {money(bidder.ownsTarget ? bidder.limit : bidder.ceiling)}</strong
                     >
                 {:else}
                     <span class="muted">{shortfall(bidder)}</span>
                 {/if}
             </span>
+            {#if bidder.ownsTarget && bidder.buyerIds.length}<span class="rule muted"
+                    >Owner: {ownerRule}</span
+                >{/if}
         </li>
     {/each}
 </ul>
@@ -120,6 +126,15 @@
         gap: 8px;
         padding: 3px 6px;
         border-top: 1px solid var(--rail-shadow, #b9ac9940);
+    }
+    .power li:has(.rule) {
+        flex-wrap: wrap;
+        row-gap: 0;
+    }
+    .rule {
+        flex-basis: 100%;
+        padding-left: 14px;
+        font-size: 12px;
     }
     .power li.current {
         background: var(--rail-highlight, #ffffff12);

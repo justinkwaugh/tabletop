@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { PassableBidding } from '@tabletop/common'
 import type { CompanySale } from '@tabletop/18xx'
-import { buyingPower, type BuyingPowerRules } from './buyingPower.js'
+import { buyingPower, companyBuyingLimit, type BuyingPowerRules } from './buyingPower.js'
 
 // NYOW is for sale; alex presides it and BESS, blair presides PLE and UR, casey presides WC,
 // which sits in the acquisition zone.
@@ -55,10 +55,38 @@ describe('buying power in the acquisition round', () => {
                 status: 'passed',
                 ownsTarget: false,
                 ceiling: 297,
+                limit: 297,
                 buyerIds: ['PLE']
             },
-            { playerId: 'casey', status: 'to-bid', ownsTarget: false, ceiling: 0, buyerIds: [] },
-            { playerId: 'alex', status: 'in', ownsTarget: true, ceiling: 10, buyerIds: ['BESS'] }
+            {
+                playerId: 'casey',
+                status: 'to-bid',
+                ownsTarget: false,
+                ceiling: 0,
+                limit: 0,
+                buyerIds: []
+            },
+            {
+                playerId: 'alex',
+                status: 'in',
+                ownsTarget: true,
+                ceiling: 10,
+                limit: 500,
+                buyerIds: ['BESS']
+            }
         ])
+    })
+
+    it('lets the president raise only from a high bid, by the increment', () => {
+        expect(power.ownerRaise).toBeUndefined()
+        const bid = { ...sale, bidding: new PassableBidding(sale.bidding).bid('casey', 20) }
+        expect(buyingPower(rules, state, bid, 'alex', { increment: 10 }).ownerRaise).toBe(10)
+    })
+
+    it('gives a company card the most that company could pay, unless it cannot buy', () => {
+        expect(companyBuyingLimit(power, 'PLE')).toBe(297)
+        expect(companyBuyingLimit(power, 'UR')).toBe(5)
+        expect(companyBuyingLimit(power, 'WC')).toBeUndefined()
+        expect(companyBuyingLimit(power, 'NYOW')).toBeUndefined()
     })
 })

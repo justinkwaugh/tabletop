@@ -28,7 +28,7 @@ import {
     ShortSellingModule
 } from './sizedCompanyModules.svelte.js'
 import { MergerAutopassModule } from './mergerAutopassModule.svelte.js'
-import type { TitlePresentation } from './titlePresentation.js'
+import type { TitleFact, TitlePresentation } from './titlePresentation.js'
 import type { TitleStockPanels } from './titleStockPanels.svelte.js'
 
 /** The family mechanisms a title whose companies change size composes, as 1817 does. */
@@ -131,6 +131,21 @@ export class SizedCompanySession<
                 available: () => this.shortSelling.options.length > 0
             }
         ])
+    }
+
+    /** While a company is on offer or for sale, what each company could pay for it. */
+    override companyCardFacts(companyId: string): readonly TitleFact[] {
+        const facts = super.companyCardFacts(companyId)
+        const buying = this.acquisitions.companyBuyingLimit(companyId)
+        if (!buying) return facts
+        return [
+            ...facts,
+            {
+                label: `For ${this.companyInitials(buying.targetId)}, could pay up to`,
+                value: this.presentation.money(buying.limit),
+                below: true
+            }
+        ]
     }
 
     override get mapLocationChoice(): MapLocationChoice | undefined {
