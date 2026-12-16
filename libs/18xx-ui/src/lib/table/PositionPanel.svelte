@@ -183,6 +183,11 @@
         const creditedCompanyId = credit?.kind === 'company' ? credit.companyId : undefined
         return {
             credit,
+            /** Who decided a company's action, which the line itself does not name. */
+            decider:
+                credit?.kind === 'company' && credit.playerId
+                    ? session.getPlayerName(credit.playerId)
+                    : undefined,
             sentence: creditedSentence(text, actor, labels),
             price: lastActionPrice(action, description),
             payments: isDistributeEarnings(action)
@@ -261,7 +266,11 @@
             </div>
         {/if}
         {#if !session.isViewingHistory && latest}
-            <header class="section-heading"><strong>Last action</strong></header>
+            <header class="section-heading">
+                <strong
+                    >Last action{#if latest.decider}{` · ${latest.decider}`}{/if}</strong
+                >
+            </header>
         {:else if session.isViewingHistory && status}<header>
                 <strong>{status}</strong>
             </header>{/if}

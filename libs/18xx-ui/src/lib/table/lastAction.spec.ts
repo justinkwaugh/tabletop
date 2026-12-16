@@ -29,7 +29,7 @@ it('reads the last notable step as its action and the consequences generated aft
     expect(lastNotableStep([turn, finish, next], routine)).toEqual([])
 })
 
-it('credits the operating company only for its own actions in its turn', () => {
+it('credits the operating company only for its own actions in its turn, with the player who decided', () => {
     const turn = recorded('turn', 'StartOperatingTurn', ActionSource.System, 'R')
     const lay = recorded('lay', 'LayTile', ActionSource.User, 'R')
     const other = recorded('other', 'BuyShares', ActionSource.User, 'S')
@@ -40,7 +40,16 @@ it('credits the operating company only for its own actions in its turn', () => {
     const description = { text: 'Did something' }
     expect(operatingTurnCompany(actions, lay)).toBe('R')
     expect(operatingTurnCompany(actions, start)).toBeUndefined()
-    expect(lastActionCredit(actions, lay, description)).toEqual({ kind: 'company', companyId: 'R' })
+    expect(lastActionCredit(actions, lay, description)).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'alex'
+    })
+    const run = recorded('run', 'RunTrains', ActionSource.System, 'R')
+    expect(lastActionCredit([turn, run], run, description)).toEqual({
+        kind: 'company',
+        companyId: 'R'
+    })
     expect(lastActionCredit(actions, other, description)).toEqual({
         kind: 'player',
         playerId: 'alex'

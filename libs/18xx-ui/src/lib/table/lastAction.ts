@@ -21,7 +21,8 @@ import {
     isStartOperatingTurn,
     type DistributeEarnings,
     type FloatCompany,
-    type Owner
+    type Owner,
+    decidedByPlayer
 } from '@tabletop/18xx'
 import type { MoneyFormat } from '../presentation/money.js'
 import { isTreasuryPayment, paymentsInDisplayOrder } from '../earnings/earningsPayments.js'
@@ -34,8 +35,9 @@ import {
 import { isAutomaticStockDecision, isHistoryBookkeeping } from './historyNavigation.js'
 import { beginsStockRound } from './roundProgress.js'
 
+/** A company's action names the player who decided it, if one did. */
 export type LastActionCredit =
-    { kind: 'company'; companyId: string } | { kind: 'player'; playerId: string }
+    { kind: 'company'; companyId: string; playerId?: string } | { kind: 'player'; playerId: string }
 
 export type LastActionPrice = { connective: 'for' | '·' | ''; amount: string }
 
@@ -146,9 +148,12 @@ export function actionCredit(
     turnCompanyId: string | undefined
 ): LastActionCredit | undefined {
     const companyId = companyActedFor(action)
-    if (companyId && companyId === turnCompanyId) return { kind: 'company', companyId }
-    const decidedByPlayer = action.source === ActionSource.User || isAutomaticStockDecision(action)
-    return action.playerId && decidedByPlayer && !description.omitActor
+    if (companyId && companyId === turnCompanyId)
+        return action.playerId && decidedByPlayer(action)
+            ? { kind: 'company', companyId, playerId: action.playerId }
+            : { kind: 'company', companyId }
+    const decided = decidedByPlayer(action) || isAutomaticStockDecision(action)
+    return action.playerId && decided && !description.omitActor
         ? { kind: 'player', playerId: action.playerId }
         : undefined
 }
