@@ -4,6 +4,7 @@
     import type { BidBoxLot } from '../session/bidBoxModule.svelte.js'
     import { currencyAffixes } from '../presentation/money.js'
     import PlayerName from '../table/PlayerName.svelte'
+    import { upcomingLots } from './upcomingLots.js'
 
     /** The boxes of one kind of lot, in the order the board prints them, with the stack they fill from. */
     export type BidBoxGroup = {
@@ -31,6 +32,7 @@
         groups,
         lot,
         lotName,
+        stackMark,
         board = false
     }: {
         session: EighteenXXSessionView
@@ -38,6 +40,11 @@
         /** What a lot is, as the title shows it in a box. */
         lot: Snippet<[string]>
         lotName: (lotId: string) => string
+        /**
+         * A lot's small mark, as its token, to line each stack up beside its boxes in the order it
+         * deals them, as players lay the stack's tokens out by the board. No strip unless given.
+         */
+        stackMark?: Snippet<[string]>
         /** Drawn on the board: every box, bid and stack list, without the bidder's controls. */
         board?: boolean
     } = $props()
@@ -212,6 +219,18 @@
                     </article>
                 {/each}
             </div>
+            {#if stackMark}
+                {#each upcomingLots(group) as upcoming (upcoming.label)}
+                    <div class="upcoming">
+                        <span class="upcoming-label" aria-hidden="true">{upcoming.label}</span>
+                        <ol aria-label={`${group.label} ${upcoming.label.toLowerCase()}, in order`}>
+                            {#each upcoming.lotIds as lotId (lotId)}<li title={lotName(lotId)}>
+                                    {@render stackMark(lotId)}
+                                </li>{/each}
+                        </ol>
+                    </div>
+                {/each}
+            {/if}
         </div>
     {/each}
     {#if !board && viewerId && bidding.available}
@@ -302,6 +321,31 @@
         column-gap: 18px;
         color: var(--rail-text, #443c34);
         font-size: 11px;
+    }
+    .upcoming {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .upcoming-label {
+        flex: none;
+        line-height: 24px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--rail-muted, #887664);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .upcoming ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .upcoming li {
+        display: inline-flex;
     }
     .boxes {
         display: grid;
@@ -481,6 +525,7 @@
     }
     .board {
         width: 760px;
+        gap: 22px;
         font-size: 13px;
     }
     .board .boxes {
