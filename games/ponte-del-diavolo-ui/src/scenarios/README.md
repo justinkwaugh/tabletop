@@ -8,7 +8,7 @@ The dev harness lists these under **Scenarios**. Alice plays first, so white, an
     - Bob then has the same three: F9 (+1), I3 (+3), or a bridge from I7 to G7 (+2).
     - Undo and history steps show no "+N".
 - **Last turns.** Near the end of a close game (13–13 points, islands 7–6 to Alice), played by a simple bot. Alice (white) can no longer place two tiles, so she may build a bridge or pass:
-    - Alice passes: her card says PASSED and Bob's LAST TURN, both fading in. Undo puts PLAYING back on Alice's card.
+    - Alice passes: her card says PASSED and Bob's LAST TURN, both fading in. Undo takes them off again.
     - Bob's last turn ends the game: the end panel shows the result and the cards say WINNER.
     - At the end each scoring network shows its points (10, 1, 1, 1 for Alice; 10, 3 for Bob). Hover or tap a number to light its network.
 - **Swap.** Alice has opened with two white tiles at E5 and F6; it is Bob's turn, and the pie rule is on:

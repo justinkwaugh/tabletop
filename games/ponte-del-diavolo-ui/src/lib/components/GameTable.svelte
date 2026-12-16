@@ -83,6 +83,7 @@
             <DefaultTabs
                 activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--ponte-panel) shadow-(--ponte-panel-shadow) border-2 border-transparent rounded-lg text-(--ponte-ink)"
                 inactiveTabClass="text-(--ponte-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(60_40_20/0.25)]"
+                contentClass="p-0 mt-0 h-full overflow-auto rounded-none bg-transparent dark:bg-transparent"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel {cards} {ticker} />

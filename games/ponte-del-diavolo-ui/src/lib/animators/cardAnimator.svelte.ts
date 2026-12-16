@@ -28,10 +28,21 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 // A side's colour and whether it plays, before and after the swap.
 export type Trade = { from: TileColor; to: TileColor; wasActive: boolean; active: boolean }
-// The parts of a card the trade moves: its name band, island and playing water line (`ring`),
-// each as it was (`old-`)
+// The parts of a card the trade moves: its name band, island, and the playing side's water line
+// (`ring`) and raised walls (`walls` inside the card, `lift` beneath it), each as it was (`old-`)
 // laid over itself as it is; and the label in its band.
-export type CardPart = 'band' | 'island' | 'ring' | 'old-band' | 'old-island' | 'old-ring' | 'label'
+export type CardPart =
+    | 'band'
+    | 'island'
+    | 'ring'
+    | 'walls'
+    | 'lift'
+    | 'old-band'
+    | 'old-island'
+    | 'old-ring'
+    | 'old-walls'
+    | 'old-lift'
+    | 'label'
 
 // A trade playing: its timeline, how long it lasts, whose card it wipes from the left, and the
 // card parts it moves.
@@ -253,10 +264,19 @@ export class CardAnimator {
 }
 
 // The parts the trade moves.
-const MOVED: readonly CardPart[] = ['old-band', 'old-island', 'old-ring', 'ring']
+const MOVED: readonly CardPart[] = [
+    'old-band',
+    'old-island',
+    'old-ring',
+    'old-walls',
+    'old-lift',
+    'ring',
+    'walls',
+    'lift'
+]
 
 // The old colour is wiped off the new, from the left on the first card and the right on the
-// second; the water line under the playing side's name fades across meanwhile.
+// second; the playing side's water line and raised walls fade across meanwhile.
 function motionOf(
     part: CardPart,
     node: HTMLElement,
@@ -276,8 +296,12 @@ function motionOf(
                 }
             )
         case 'old-ring':
+        case 'old-walls':
+        case 'old-lift':
             return gsap.fromTo(node, { opacity: 1 }, { opacity: 0, duration, ease: 'power1.inOut' })
         case 'ring':
+        case 'walls':
+        case 'lift':
             return gsap.fromTo(
                 node,
                 { opacity: 0 },
