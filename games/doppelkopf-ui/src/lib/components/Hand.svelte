@@ -74,7 +74,9 @@
         onpointerover={onPointerOver}
         onpointerleave={() => (hovered = undefined)}
     >
-        {#each gameSession.myHand as cardId, index (cardId)}
+        <!-- Keyed by deal too: a card dealt again is a new slot, never one an animation hid when
+             it was played as the last hand's final card (Königrufen playtest: a gap in the hand). -->
+        {#each gameSession.myHand as cardId, index (`${gameSession.dealKey}:${cardId}`)}
             {@const playable = gameSession.playableCards.includes(cardId)}
             {@const choosable = gameSession.armutChoosable.includes(cardId)}
             {@const chosen = gameSession.pickedCard === cardId || gameSession.armutChosen.includes(cardId)}

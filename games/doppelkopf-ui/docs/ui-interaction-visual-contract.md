@@ -48,7 +48,7 @@
 
 ## Interaction
 
-- **Playing a card:** the first click picks it and the second plays it, or it is dragged to the center. With "One click" in Settings, one click plays it.
+- **Playing a card:** the first click picks it and the second plays it, or it is dragged to the center. With "One click" in Settings, one click plays it. The card leaves the hand as it sets off. A hand's slots belong to their deal, so a hand's last card dealt again in the next hand is a new, visible slot.
 - **Undo:** takes back a picked card first, then the last action.
 
 ## Precedence
@@ -61,7 +61,7 @@
 | ------------------ | ----------------------- | ------------------------------------------------------------------------- |
 | Picked card        | session `playSelection` | every new state clears it, except one whose actions are all announcements |
 | Armut cards picked | session `armutPicks`    | every new state clears it; Undo takes back the last pick                  |
-| Declare pigs box   | session `declaresPigs`  | ticked again for each hand                                                |
+| Declare pigs box   | session `declaresPigs`  | ticked again for each deal, a hand dealt again included                   |
 | Solos shown        | `ReservationButtons`    | a new hand closes them; another player's answer leaves them open          |
 | Higher calls shown | `AnnounceButtons`       | every change to what I may announce closes it                             |
 | Trick on the table | session `shownTrick`    | set by the trick animator, replaced by each new state                     |

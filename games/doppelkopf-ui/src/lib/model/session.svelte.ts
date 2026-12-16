@@ -227,17 +227,17 @@ export class DoppelkopfGameSession extends GameSession<
         await this.applyAction(this.createPlayerAction(DeclineArmut, {}))
     }
 
-    // ----- Schweine -----
-
-    // Each deal, a hand dealt again after five nines or a declined Armut among them.
-    private readonly dealShown = $derived(
+    // Each deal shown, a hand dealt again after five nines or a declined Armut among them.
+    readonly dealKey: string = $derived(
         `${this.gameState.dealNumber()}:${this.actions.findLast(isDealHand)?.id ?? ''}`
     )
+
+    // ----- Schweine -----
 
     // "Declare": playing the first of a pair declares Schweine or Hyperschweine; on again for each
     // deal.
     declaresPigs = $derived.by(() => {
-        void this.dealShown
+        void this.dealKey
         return true
     })
 
