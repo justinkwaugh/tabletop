@@ -38,7 +38,7 @@
         /** What a lot is, as the title shows it in a box. */
         lot: Snippet<[string]>
         lotName: (lotId: string) => string
-        /** Drawn on the board: every box and bid, without the bidder's controls. */
+        /** Drawn on the board: every box, bid and stack list, without the bidder's controls. */
         board?: boolean
     } = $props()
     const money = $derived(session.presentation.money)
@@ -95,7 +95,7 @@
                         >{group.boxStacks ? 'stacks empty' : 'stack empty'}</span
                     >{/if}
             </header>
-            {#if openStack === group.id && !board}
+            {#if openStack === group.id}
                 {#if group.boxStacks}
                     {#each group.boxStacks as stack, index (index)}
                         <h4 class="stack-box">Box {index + 1}</h4>
@@ -485,10 +485,6 @@
     }
     .board .boxes {
         grid-template-columns: repeat(4, 1fr);
-    }
-    .board .stack-toggle {
-        cursor: default;
-        text-decoration: none;
     }
     @media (pointer: coarse) {
         .box button,

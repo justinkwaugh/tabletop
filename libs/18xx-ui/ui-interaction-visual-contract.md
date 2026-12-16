@@ -3241,6 +3241,10 @@ These interactions came with 1822 and are available to any title whose rules sel
   Reserved. A player with none shows no line. Companies never bid, so they have none.
 - **Bid boxes on the board.** A title may draw its boxes as a board panel: every box and bid,
   with no controls.
+- **What is still to come.** Beside each kind of box, **N more in the stack** lists the stack in
+  the order its lots will enter the boxes, under the heading, and hides it when pressed again; in
+  the action panel and on the board alike. A title that deals each box from its own stack lists
+  each apart, and names the lots taken out during setup beneath them.
 - **Printed connections.** A layout may print a track as a spike from its hex side, also one
   that runs from side to side, which is spiked at its first side pointing toward the hex's
   middle; or leave it undrawn where the
