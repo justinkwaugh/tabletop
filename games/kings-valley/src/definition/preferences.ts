@@ -26,7 +26,8 @@ export const KingsValleyPreferences = Type.Object(
         flatBoard: Type.Boolean(),
         // Seen from the far side: the dark side's first row nearest.
         turned: Type.Boolean(),
-        showPaths: Type.Boolean(),
+        // The hex board stood up as a tall diamond, to show larger on a phone held upright.
+        uprightHex: Type.Boolean(),
         boardStyle: BoardStyle
     },
     { additionalProperties: false }
@@ -39,7 +40,7 @@ export const KingsValleyPreferenceDefinition = {
             showCoordinates: false,
             flatBoard: false,
             turned: false,
-            showPaths: true,
+            uprightHex: false,
             boardStyle: 'castle'
         },
         version: 1

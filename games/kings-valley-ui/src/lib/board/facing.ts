@@ -29,12 +29,14 @@ export function headingOf(view: BoardView, from: Cell, to: Cell): number {
     return nearestHeading((Math.atan2(-way.y, way.x) * 180) / Math.PI, view.shape)
 }
 
-// Where a piece faces on screen: the way it last moved, or, before it has moved, across the board
-// at the other side, as the two sides first stand.
+// Where a piece faces on screen: the way it last moved, or, before it has moved, at the other side
+// up the board's line from its home row, as the two sides first stand. On the hex board that line
+// leans, so the sides face each other aslant.
 export function facingOf(view: BoardView, side: Side, move: Move | undefined): number {
     if (move !== undefined) return headingOf(view, move.from, move.to)
-    const away = (side === Color.White) !== view.turned
-    return away ? 90 : 270
+    const { valley, size } = view.geometry
+    const up = headingOf(view, valley, valley + size)
+    return side === Color.White ? up : (up + 180) % 360
 }
 
 export type Turn = {

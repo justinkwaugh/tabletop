@@ -131,7 +131,7 @@ class ThroneRoom {
     }
 }
 
-export function drawThroneTop(geometry: Geometry, pixels: number): Raster {
+export function drawThroneTop(geometry: Geometry, pixels: number, turn: number): Raster {
     const room = new ThroneRoom(geometry)
-    return paintBoard(geometry, pixels, { ground: (x, y) => room.ground(x, y) })
+    return paintBoard(geometry, pixels, { ground: (x, y) => room.ground(x, y) }, turn)
 }

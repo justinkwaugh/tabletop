@@ -30,6 +30,19 @@ export function pieceLook(side: Side, place: number, flat: boolean, heading: num
     return `${piece}-${side === Color.White ? 'light' : 'dark'}-${heading}${flat ? '-flat' : ''}`
 }
 
+// A king knocked by the other's crest tips on the rim of his foot towards the viewer or away,
+// by each of these many degrees, away negative; each is drawn at every heading, standing only, on
+// a sheet of its own for the shape of board.
+export const KNOCK_TIPS = [-10, -5, 5, 10, 15, 20] as const
+
+export function tipSheetOf(shape: CellShape): string {
+    return `${lookSheetOf(shape, false)}-tips`
+}
+
+export function tippedLook(side: Side, heading: number, tip: number): string {
+    return `${pieceLook(side, 0, false, heading)}-tip${tip}`
+}
+
 // The looks are split over a sheet for each shape of board, standing or lying flat, so that a
 // phone holds in memory only those of the board on show.
 export function lookSheetOf(shape: CellShape, flat: boolean): string {
@@ -64,13 +77,32 @@ export function boardKind(layout: Layout): string {
 // Styles whose ground is not the same turned half round, drawn from each end.
 export const ONE_WAY_STYLES: ReadonlySet<BoardStyle> = new Set<BoardStyle>(['strongholds'])
 
+// The hex board stood up has pictures of its own.
+function standing(upright: boolean): string {
+    return upright ? '-upright' : ''
+}
+
 export function boardTopLook(view: BoardView, style: BoardStyle): string {
     const end = ONE_WAY_STYLES.has(style) && view.turned ? '-turned' : ''
-    return `board-top-${style}-${boardKind(view.layout)}${end}`
+    return `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}${end}`
 }
 
 export function boardShadowLook(view: BoardView): string {
-    return `board-shadow-${boardKind(view.layout)}`
+    return `board-shadow-${boardKind(view.layout)}${standing(view.upright)}`
+}
+
+// A board's pictures by name, as boardTopLook and boardShadowLook name them, for the /looks page
+// to draw: how far each turns the plan round.
+export function boardPictureName(
+    kind: string,
+    style: BoardStyle | undefined,
+    upright: boolean,
+    turned: boolean
+): string {
+    const end = turned ? '-turned' : ''
+    return style === undefined
+        ? `board-shadow-${kind}${standing(upright)}`
+        : `board-top-${style}-${kind}${standing(upright)}${end}`
 }
 
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [

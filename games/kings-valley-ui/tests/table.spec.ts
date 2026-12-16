@@ -104,25 +104,34 @@ test('the hex board slides six ways', async ({ page }) => {
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
-    // The king faces the way it slid, up the board's leaning line, from whichever end.
+    // Both kings face along the board's leaning line: the one that slid up it, and the other as
+    // the sides first stand, facing each other.
     await expect(
         page.locator(
             '[data-look^="king-"][data-look$="-120"], [data-look^="king-"][data-look$="-300"]'
         )
-    ).toHaveCount(1)
+    ).toHaveCount(2)
 })
 
-test('the toggles turn and flatten the board and hide the slide paths', async ({ page }) => {
+test('the hex board stands up as a narrower diamond', async ({ page }) => {
+    await openScenario(page, 'Hex valley')
+    const board = page.locator('svg.kv-board')
+    const across = Number((await board.getAttribute('width')) ?? 0)
+    await page.getByRole('button', { name: 'Stand board up' }).click()
+    await expect
+        .poll(async () => Number((await board.getAttribute('width')) ?? 0))
+        .toBeLessThan(across * 0.75)
+    // A sixth of a turn round: the pieces still face along the lines, now aslant the other way.
+    await expect(page.locator('[data-look^="king-light-"][data-look$="-60"]')).toHaveCount(1)
+})
+
+test('the toggles turn and flatten the board', async ({ page }) => {
     await openScenario(page, 'Midgame')
     const board = page.locator('svg.kv-board')
-    const piece = page.getByRole('button', { name: /^(soldier|king) / }).first()
-    await piece.press('Enter')
-    await expect(board.locator('.mark.path')).toHaveCount(2)
-    await page.getByRole('button', { name: 'Slide paths' }).click()
-    await expect(board.locator('.mark.path')).toHaveCount(0)
     const viewBox = await board.getAttribute('viewBox')
     await page.getByRole('button', { name: 'Flat board' }).click()
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
     await page.getByRole('button', { name: 'Turn board' }).click()
-    await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true)
+    await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true) // The square boards have no standing up.
+    await expect(page.getByRole('button', { name: 'Stand board up' })).toHaveCount(0)
 })

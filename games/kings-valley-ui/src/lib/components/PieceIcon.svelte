@@ -13,13 +13,16 @@
     const part = $derived(sheet.looks[pieceLook(side, 0, false, FACING_VIEWER)])
 </script>
 
-<svg
-    viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
-    width="100%"
-    height="100%"
-    aria-hidden="true"
->
-    <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
+<!-- Fitted to the box, the look leaves room either side, where the sheet's neighbouring looks
+     would show: the inner window clips the sheet to the look alone. -->
+<svg viewBox="0 0 {part.width} {part.height}" width="100%" height="100%" aria-hidden="true">
+    <svg
+        width={part.width}
+        height={part.height}
+        viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
+    >
+        <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
+    </svg>
 </svg>
 
 <style>

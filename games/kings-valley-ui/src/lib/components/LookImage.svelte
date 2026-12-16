@@ -31,4 +31,15 @@
         overflow: hidden;
         pointer-events: none;
     }
+
+    /* Firefox drawing on the GPU places a look either as an image of its own, snapped to device
+       pixels, or painted along with the shapes round it, unsnapped, and it switches as the marks
+       come and go and pieces move: every piece on the board shifts by up to a pixel and back.
+       An image not quite opaque is always painted, so each piece stays where it is. WebKit would
+       draw each such image offscreen, so only Firefox gets it. */
+    @supports (-moz-appearance: none) {
+        image {
+            opacity: 0.999;
+        }
+    }
 </style>

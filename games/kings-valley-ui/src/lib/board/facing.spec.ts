@@ -31,6 +31,36 @@ describe('facing', () => {
         expect(facingOf(far, Color.Black, undefined)).toBe(90)
     })
 
+    it('starts the sides on the hex board facing each other up its leaning line', () => {
+        const near = boardView(Layout.Hex, false, false)
+        const far = boardView(Layout.Hex, false, true)
+        expect(facingOf(near, Color.White, undefined)).toBe(120)
+        expect(facingOf(near, Color.Black, undefined)).toBe(300)
+        expect(facingOf(far, Color.White, undefined)).toBe(300)
+        expect(facingOf(far, Color.Black, undefined)).toBe(120)
+    })
+
+    it('stands the hex board up as a narrower diamond, its lines still on hex headings', () => {
+        const across = boardView(Layout.Hex, false, false)
+        const upright = boardView(Layout.Hex, false, false, true)
+        expect(upright.top.width).toBeLessThan(across.top.width * 0.7)
+        expect(upright.top.height).toBeGreaterThan(across.top.height)
+        expect(facingOf(upright, Color.White, undefined)).toBe(60)
+        expect(facingOf(upright, Color.Black, undefined)).toBe(240)
+        for (let direction = 0; direction < hex.directions; direction++) {
+            const next = hex.neighbor(hex.valley, direction)
+            if (next === undefined) throw Error('The valley has a neighbour each way')
+            const way = upright.heading(hex.valley, next)
+            const degrees = (Math.atan2(-way.y, way.x) * 180) / Math.PI
+            const heading = headingOf(upright, hex.valley, next)
+            expect(Math.abs(((degrees - heading + 540) % 360) - 180)).toBeLessThan(0.01)
+        }
+    })
+
+    it('leaves square boards as they are when asked to stand up', () => {
+        expect(boardView(Layout.Classic, false, false, true).turn).toBe(0)
+    })
+
     it('faces the way each piece last moved, until it moves again', () => {
         const view = boardView(Layout.Classic, false, false)
         const moves = lastMoves([move(1, 'A1', 'A4'), move(2, 'B1', 'D3'), move(1, 'A4', 'E4')])

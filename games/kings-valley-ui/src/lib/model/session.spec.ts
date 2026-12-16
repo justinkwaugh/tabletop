@@ -259,15 +259,14 @@ describe('The Moon Labyrinth', () => {
 })
 
 describe('The preferences', () => {
-    it('turn the board round, flatten it and toggle the slide paths', async () => {
+    it('turn the board round and flatten it', async () => {
         const session = await aliceSession()
         expect(session.turned).toBe(false)
         session.turnBoard()
         expect(session.turned).toBe(true)
         expect(session.view.turned).toBe(true)
-        const { flatBoard, showPaths } = session
+        const { flatBoard } = session
         session.toggleFlatBoard()
-        session.togglePaths()
-        expect([session.flatBoard, session.showPaths]).toEqual([!flatBoard, !showPaths])
+        expect(session.flatBoard).toBe(!flatBoard)
     })
 })

@@ -17,15 +17,19 @@ import { drawTridentTop } from './tridentLight.js'
 import { drawThroneTop } from './throneLight.js'
 import { drawTableTop } from './tableLight.js'
 import { drawStrongholdsTop } from './strongholdsLight.js'
-import { CELL, TILT } from '../view.js'
+import { CELL, planTurn, TILT } from '../view.js'
 import {
     BOARD_KINDS,
+    boardPictureName,
     ONE_WAY_STYLES,
     FACING_VIEWER,
     headingsOf,
+    KNOCK_TIPS,
     lookSheetOf,
     pieceLook,
+    tipSheetOf,
     pillarLook,
+    tippedLook,
     type PillarKind,
     type PieceKind
 } from '../looks.js'
@@ -91,8 +95,9 @@ const SCORCHED = metal('#565a62', { specular: 1, shininess: 60, reflect: 0.3, mo
 const BLADE = metal('#c8ccd2', { specular: 1, shininess: 80, reflect: 0.45, mottle: 0.1 })
 const FULLER = metal('#9a9fa6', { specular: 0.9, shininess: 70, reflect: 0.35, mottle: 0.15 })
 
-// Each look drawn only when asked for: a page drawing one look skips the rest.
-export type Look = { name: string; draw: () => Raster }
+// Each look drawn only when asked for: a page drawing one look skips the rest. A piece's look is
+// drawn with `supersample` samples a side to each pixel: fewer for a quick draft.
+export type Look = { name: string; draw: (supersample?: number) => Raster }
 
 export const pieceScale = PIECE_PIXELS * CELL
 
@@ -106,21 +111,49 @@ function turned(shape: PieceShape, heading: number): PieceShape['field'] {
     return (p) => shape.field({ x: cos * p.x - sin * p.y, y: sin * p.x + cos * p.y, z: p.z })
 }
 
+// A shape tipped `tip` degrees towards the viewer, or away if negative, on the rim of its foot
+// there, which stays on the board while the far side of the foot rises off it. It reaches further
+// across and higher than it did upright.
+function tipped(shape: PieceShape, tip: number): PieceShape {
+    if (tip === 0) return shape
+    const angle = (tip * Math.PI) / 180
+    const cos = Math.cos(angle)
+    const sin = Math.sin(angle)
+    // The rim: where the foot ends, just above the board, towards the side it tips to.
+    const way = Math.sign(tip)
+    let rim = 0
+    while (rim < shape.radius && shape.field({ x: 0, y: way * rim, z: 0.01 }).distance < 0)
+        rim += 0.002
+    const pivot = way * rim
+    return {
+        // Back from where the tipped shape is to where it stood: turned the other way round the
+        // rim, `y` towards the viewer and `z` up.
+        field: (p) => {
+            const y = p.y - pivot
+            return shape.field({ x: p.x, y: pivot + y * cos - p.z * sin, z: y * sin + p.z * cos })
+        },
+        radius: shape.radius + shape.top * Math.abs(sin),
+        top: shape.top + 2 * rim * Math.abs(sin)
+    }
+}
+
 function shaped(
     shape: PieceShape,
     materials: readonly Material[],
     flat: boolean,
     pixels: number,
     supersample: number,
-    heading = FACING_VIEWER
+    heading = FACING_VIEWER,
+    tip = 0
 ): Raster {
+    const standing = tipped({ ...shape, field: turned(shape, heading) }, tip)
     return renderPiece({
-        field: turned(shape, heading),
+        field: standing.field,
         materials,
         camera: { tilt: flat ? 1 : TILT },
         pixels,
-        radius: shape.radius,
-        top: shape.top,
+        radius: standing.radius,
+        top: standing.top,
         supersample
     })
 }
@@ -131,17 +164,18 @@ const HELM_NAMES: Record<Side, Record<PieceKind, HelmName>> = {
 }
 
 // A piece by its place in its side's line-up, the king first, weathered as its place lays it so
-// that no two pieces of a side wear it alike.
+// that no two pieces of a side wear it alike; tipped `tip` degrees towards the viewer, if given.
 export function pieceRaster(
     side: Side,
     place: number,
     flat: boolean,
     heading = FACING_VIEWER,
     pixels = pieceScale,
-    supersample = 3
+    supersample = 3,
+    tip = 0
 ): Raster {
     const shape = weatheredHelm(HELM_NAMES[side][place === 0 ? 'king' : 'soldier'], place + 1)
-    return shaped(shape, SIDE_MATERIALS[side], flat, pixels, supersample, heading)
+    return shaped(shape, SIDE_MATERIALS[side], flat, pixels, supersample, heading, tip)
 }
 
 export function pillarRaster(
@@ -175,35 +209,57 @@ function* sheetLooks(shape: CellShape, flat: boolean): Generator<Look> {
             for (const heading of headingsOf(shape)) {
                 yield {
                     name: pieceLook(side, place, flat, heading),
-                    draw: () => pieceRaster(side, place, flat, heading)
+                    draw: (supersample) =>
+                        pieceRaster(side, place, flat, heading, pieceScale, supersample)
                 }
             }
         }
         if (flat) {
             yield {
                 name: pieceLook(side, 0, false, FACING_VIEWER),
-                draw: () => pieceRaster(side, 0, false)
+                draw: (supersample) =>
+                    pieceRaster(side, 0, false, FACING_VIEWER, pieceScale, supersample)
             }
         }
     }
     // The Labyrinths, the only boards with pillars, are square.
     if (shape === CellShape.Square) {
         for (const kind of ['pillar', 'column', 'thicket'] as const) {
-            yield { name: pillarLook(flat, kind), draw: () => pillarRaster(flat, kind) }
+            yield {
+                name: pillarLook(flat, kind),
+                draw: (supersample) => pillarRaster(flat, kind, pieceScale, supersample)
+            }
+        }
+    }
+}
+
+// Each king standing tipped as a knock tips him, at each way he can face on boards of a shape.
+function* tipLooks(shape: CellShape): Generator<Look> {
+    for (const side of [Color.White, Color.Black] as const) {
+        for (const heading of headingsOf(shape)) {
+            for (const tip of KNOCK_TIPS) {
+                yield {
+                    name: tippedLook(side, heading, tip),
+                    draw: (supersample) =>
+                        pieceRaster(side, 0, false, heading, pieceScale, supersample, tip)
+                }
+            }
         }
     }
 }
 
 // Each sheet's looks: every piece on boards of its shape at each way it can face there, standing
 // or lying flat; the Labyrinths' pillars on the square boards'; and on every sheet each king
-// standing facing out, for the players' banners.
+// standing facing out, for the players' banners. The kings tipped by a knock have a sheet of their
+// own for each shape, so that they can be drawn again without the rest.
 export function lookSheets(): { name: string; looks: Look[] }[] {
-    return [CellShape.Square, CellShape.Hex].flatMap((shape) =>
-        [false, true].map((flat) => ({
+    return [CellShape.Square, CellShape.Hex].flatMap((shape) => [
+        ...[false, true].map((flat) => ({
             name: lookSheetOf(shape, flat),
             looks: [...sheetLooks(shape, flat)]
-        }))
-    )
+        })),
+        { name: tipSheetOf(shape), looks: [...tipLooks(shape)] }
+    ])
 }
 
 // Every look on any sheet, each once.
@@ -218,35 +274,39 @@ export function* pieceLooks(): Generator<Look> {
 
 const boardScale = BOARD_PIXELS * CELL
 
-const BOARD_TOPS: Record<
-    BoardStyle,
-    (geometry: Geometry, pixels: number, turned: boolean) => Raster
-> = {
-    castle: drawBoardTop,
-    trident: drawTridentTop,
-    throne: drawThroneTop,
-    table: drawTableTop,
-    strongholds: drawStrongholdsTop
-}
+const BOARD_TOPS: Record<BoardStyle, (geometry: Geometry, pixels: number, turn: number) => Raster> =
+    {
+        castle: drawBoardTop,
+        trident: drawTridentTop,
+        throne: drawThroneTop,
+        table: drawTableTop,
+        strongholds: drawStrongholdsTop
+    }
 
 // The board's pictures: each board shape's top in each style, from each end for a style not the
-// same turned round, and its shadow on the table. Only those of one style, if one is given.
+// same turned round, and its shadow on the table; the hex board's again stood up. Only those of
+// one style, if one is given.
 export function* boardLooks(only?: BoardStyle): Generator<Look> {
-    for (const { key, layout } of BOARD_KINDS) {
+    for (const { key, layout, shape } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
-        for (const style of BOARD_STYLES) {
-            if (only !== undefined && style !== only) continue
-            const draw = BOARD_TOPS[style]
-            const name = `board-top-${style}-${key}`
-            yield { name, draw: () => draw(geometry, boardScale, false) }
-            if (ONE_WAY_STYLES.has(style)) {
-                yield { name: `${name}-turned`, draw: () => draw(geometry, boardScale, true) }
+        for (const upright of shape === CellShape.Hex ? [false, true] : [false]) {
+            for (const style of BOARD_STYLES) {
+                if (only !== undefined && style !== only) continue
+                const draw = BOARD_TOPS[style]
+                for (const turned of ONE_WAY_STYLES.has(style) ? [false, true] : [false]) {
+                    const turn = planTurn(upright, turned)
+                    yield {
+                        name: boardPictureName(key, style, upright, turned),
+                        draw: () => draw(geometry, boardScale, turn)
+                    }
+                }
             }
-        }
-        if (only === undefined || only === 'castle') {
-            yield {
-                name: `board-shadow-${key}`,
-                draw: () => drawBoardShadow(geometry, boardScale / 4)
+            if (only === undefined || only === 'castle') {
+                const turn = planTurn(upright, false)
+                yield {
+                    name: boardPictureName(key, undefined, upright, false),
+                    draw: () => drawBoardShadow(geometry, boardScale / 4, turn)
+                }
             }
         }
     }

@@ -2,7 +2,9 @@
     // Draws the looks for scripts/render-looks.mjs to save (`window.kingsValleyLooks`): with
     // `?look=<name>` that one piece look, with `?part=boards` the board's pictures (`&style=<name>`
     // for one style's), and with no query every look, shown for a look over. With
-    // `?part=sheets` it draws nothing, and names the looks each sheet holds.
+    // `?part=sheets` it draws nothing, and names the looks each sheet holds. `&draft` draws a piece
+    // with one sample to a pixel, quickly, for a look at how it moves before drawing it well.
+    import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import { BOARD_STYLES } from '@tabletop/kings-valley'
     import { boardLooks, lookSheets, pieceLooks } from '$lib/board/art/catalog.js'
@@ -10,6 +12,7 @@
 
     const params = new URL(window.location.href).searchParams
     const only = params.get('look')
+    const supersample = params.has('draft') ? 1 : undefined
     const part = params.get('part')
     const boards = part === 'boards'
     const style = BOARD_STYLES.find((name) => name === params.get('style'))
@@ -67,7 +70,7 @@
         if (!boards) {
             for (const look of pieceLooks()) {
                 if (only !== null && look.name !== only) continue
-                const raster = look.draw()
+                const raster = look.draw(supersample)
                 pieces.push(saved(look.name, raster))
                 shown = [...shown, { name: look.name, url: canvasOf(raster).toDataURL() }]
                 await nextFrame()
@@ -85,8 +88,9 @@
         status = 'ready'
     }
 
+    // Drawn once: what drawAll reads as it goes must not run it again.
     const start: Attachment = () => {
-        void drawAll()
+        untrack(() => void drawAll())
     }
 </script>
 

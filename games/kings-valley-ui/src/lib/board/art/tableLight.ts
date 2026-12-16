@@ -217,7 +217,7 @@ function range(x: number, y: number): number {
     return clamp(sum * 0.95)
 }
 
-export function drawTableTop(geometry: Geometry, pixels: number): Raster {
+export function drawTableTop(geometry: Geometry, pixels: number, turn: number): Raster {
     const table = new PaintedTable(geometry)
-    return paintBoard(geometry, pixels, { ground: (x, y) => table.ground(x, y) })
+    return paintBoard(geometry, pixels, { ground: (x, y) => table.ground(x, y) }, turn)
 }

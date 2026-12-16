@@ -234,10 +234,12 @@ function rippleHeight(x: number, y: number): number {
     return ripples(along * 3, across * 18) * 0.008 + ripples(x * 18, y * 18) * 0.005
 }
 
-export function drawTridentTop(geometry: Geometry, pixels: number): Raster {
+export function drawTridentTop(geometry: Geometry, pixels: number, turn: number): Raster {
     const land = new Riverlands(geometry)
-    return paintBoard(geometry, pixels, {
-        ground: (x, y) => land.ground(x, y),
-        ripple: rippleHeight
-    })
+    return paintBoard(
+        geometry,
+        pixels,
+        { ground: (x, y) => land.ground(x, y), ripple: rippleHeight },
+        turn
+    )
 }

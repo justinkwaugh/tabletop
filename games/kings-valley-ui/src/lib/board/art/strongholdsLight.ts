@@ -177,7 +177,7 @@ class Strongholds {
     }
 }
 
-export function drawStrongholdsTop(geometry: Geometry, pixels: number, turned: boolean): Raster {
+export function drawStrongholdsTop(geometry: Geometry, pixels: number, turn: number): Raster {
     const land = new Strongholds(geometry)
-    return paintBoard(geometry, pixels, { ground: (x, y) => land.ground(x, y) }, turned)
+    return paintBoard(geometry, pixels, { ground: (x, y) => land.ground(x, y) }, turn)
 }

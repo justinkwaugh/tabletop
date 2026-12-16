@@ -22,25 +22,6 @@ export function ellipsesPath(view: BoardView, cells: Iterable<Cell>, radius: num
         .join(' ')
 }
 
-// The line each slide runs along, lying on the board from the piece's cell to where it stops.
-export function slidesPath(view: BoardView, from: Cell, ends: Iterable<Cell>): string {
-    const start = view.centre(from)
-    return [...ends]
-        .map((end) => {
-            const stop = view.centre(end)
-            const heading = view.heading(from, end)
-            // Clear of the piece itself, and short of the stop's dot.
-            const clear = (offset: number): Point => ({
-                x: heading.x * offset * CELL,
-                y: heading.y * offset * CELL * view.tilt
-            })
-            const a = clear(0.42)
-            const b = clear(0.16)
-            return `M${round(start.x + a.x)} ${round(start.y + a.y)} L${round(stop.x - b.x)} ${round(stop.y - b.y)}`
-        })
-        .join(' ')
-}
-
 // A chevron lying on the board at each cell, pointing the way given, where a pillar may go.
 export function chevronsPath(
     view: BoardView,

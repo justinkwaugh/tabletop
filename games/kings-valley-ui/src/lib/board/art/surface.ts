@@ -15,7 +15,7 @@ import {
 } from './noise.js'
 import { SUN } from './light.js'
 import { Floor } from './boardLight.js'
-import { TILT } from '../view.js'
+import { TILT, turnPoint } from '../view.js'
 
 export type Water = {
     // The water's face, in cell widths.
@@ -75,27 +75,31 @@ function polish(color: Rgb, n: Vec, gloss: number): Rgb {
 }
 
 // The board's top, the border included, square to the screen, `pixels` to a cell: x to the right
-// and y down the screen, from the top left of the board's outline. Turned, the board is drawn as
-// seen from its far end, for a ground that is not the same turned half round.
-export function paintBoard(
-    geometry: Geometry,
-    pixels: number,
-    painter: Painter,
-    turned = false
-): Raster {
+// and y down the screen, from the top left of the board's outline, the plan turned round by `turn`
+// degrees anticlockwise: half round to be seen from the far end, for a ground that is not the same
+// turned half round, and a sixth more for the hex board stood up. The light stays where it is on
+// screen.
+export function paintBoard(geometry: Geometry, pixels: number, painter: Painter, turn = 0): Raster {
     const floor = new Floor(geometry)
-    const { left, right, bottom, top } = floor.bounds()
+    const { left, right, bottom, top } = floor.bounds(turn)
     const width = Math.round((right - left) * pixels)
     const height = Math.round((top - bottom) * pixels)
     const e = 0.5 / pixels
-    const s = turned ? -1 : 1
-    const groundAt = (x: number, y: number) => painter.ground(s * x, s * y)
+    const plan = (x: number, y: number) => turnPoint({ x, y }, -turn)
+    const groundAt = (x: number, y: number) => {
+        const p = plan(x, y)
+        return painter.ground(p.x, p.y)
+    }
     const heightAt = (x: number, y: number) => groundAt(x, y).height
-    const rippleAt = (x: number, y: number) => painter.ripple?.(s * x, s * y) ?? 0
+    const rippleAt = (x: number, y: number) => {
+        const p = plan(x, y)
+        return painter.ripple?.(p.x, p.y) ?? 0
+    }
     return rasterOf(width, height, 0, 0, (i, j) => {
         const x = left + (i + 0.5) / pixels
         const y = top - (j + 0.5) / pixels
-        const cover = clamp(-floor.edge(x, y) * pixels + 0.5)
+        const p = plan(x, y)
+        const cover = clamp(-floor.edge(p.x, p.y) * pixels + 0.5)
         if (cover === 0) return [[0, 0, 0], 0]
         const ground = groundAt(x, y)
         const n = normalOf(heightAt, x, y, e)

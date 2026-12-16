@@ -20,7 +20,7 @@ import {
     type Rgb
 } from './noise.js'
 import { SUN } from './light.js'
-import { boardOutline } from '../view.js'
+import { boardOutline, turnPoint } from '../view.js'
 
 const STONE = {
     pale: linear('#c9c2b2'),
@@ -84,9 +84,11 @@ export class Floor {
         this.outline = boardOutline(geometry)
     }
 
-    bounds() {
-        const xs = this.outline.map((p) => p.x)
-        const ys = this.outline.map((p) => p.y)
+    // The outline's bounds on screen, the plan turned round by `turn` degrees anticlockwise.
+    bounds(turn = 0) {
+        const corners = this.outline.map((p) => turnPoint(p, turn))
+        const xs = corners.map((p) => p.x)
+        const ys = corners.map((p) => p.y)
         return {
             left: Math.min(...xs),
             right: Math.max(...xs),
@@ -263,42 +265,50 @@ function colorAt(floor: Floor, x: number, y: number, spot: Exclude<Spot, { kind:
 }
 
 // The board's top, the border included, square to the screen, `pixels` to a cell: x to the right
-// and y down the screen, from the top left of the board's outline.
-export function drawBoardTop(geometry: Geometry, pixels: number): Raster {
+// and y down the screen, from the top left of the board's outline, the plan turned round by
+// `turn` degrees anticlockwise. The light stays where it is on screen.
+export function drawBoardTop(geometry: Geometry, pixels: number, turn = 0): Raster {
     const floor = new Floor(geometry)
-    const { left, right, bottom, top } = floor.bounds()
+    const { left, right, bottom, top } = floor.bounds(turn)
     const width = Math.round((right - left) * pixels)
     const height = Math.round((top - bottom) * pixels)
     const e = 0.5 / pixels
+    const plan = (x: number, y: number) => turnPoint({ x, y }, -turn)
+    const heightOnScreen = (x: number, y: number) => {
+        const p = plan(x, y)
+        return heightAt(floor, p.x, p.y)
+    }
     return rasterOf(width, height, 0, 0, (i, j) => {
-        const x = left + (i + 0.5) / pixels
-        const y = top - (j + 0.5) / pixels
-        const spot = floor.spot(x, y)
+        const p = plan(left + (i + 0.5) / pixels, top - (j + 0.5) / pixels)
+        const spot = floor.spot(p.x, p.y)
         if (spot.kind === 'off') {
             // Anti-alias the outline's edge.
             return [STONE.rimDeep, 0]
         }
-        const dx = (heightAt(floor, x + e, y) - heightAt(floor, x - e, y)) / (2 * e)
-        const dy = (heightAt(floor, x, y + e) - heightAt(floor, x, y - e)) / (2 * e)
+        const x = left + (i + 0.5) / pixels
+        const y = top - (j + 0.5) / pixels
+        const dx = (heightOnScreen(x + e, y) - heightOnScreen(x - e, y)) / (2 * e)
+        const dy = (heightOnScreen(x, y + e) - heightOnScreen(x, y - e)) / (2 * e)
         const occluded = clamp((DEPTH - spot.height) / DEPTH) * 0.3
-        const cover = clamp(-floor.edge(x, y) * pixels + 0.5)
-        return [lit(colorAt(floor, x, y, spot), -dx, -dy, occluded), cover]
+        const cover = clamp(-floor.edge(p.x, p.y) * pixels + 0.5)
+        return [lit(colorAt(floor, p.x, p.y, spot), -dx, -dy, occluded), cover]
     })
 }
 
 // The board's shadow on the table, cast away from the sun, a picture of the plan with room round
 // it.
 export const SHADOW_ROOM = 1
-export function drawBoardShadow(geometry: Geometry, pixels: number): Raster {
+export function drawBoardShadow(geometry: Geometry, pixels: number, turn = 0): Raster {
     const floor = new Floor(geometry)
-    const { left, right, bottom, top } = floor.bounds()
+    const { left, right, bottom, top } = floor.bounds(turn)
     const width = Math.round((right - left + 2 * SHADOW_ROOM) * pixels)
     const height = Math.round((top - bottom + 2 * SHADOW_ROOM) * pixels)
     const shift = { x: 0.2, y: -0.26 }
     return rasterOf(width, height, 0, 0, (i, j) => {
         const x = left - SHADOW_ROOM + (i + 0.5) / pixels - shift.x
         const y = top + SHADOW_ROOM - (j + 0.5) / pixels - shift.y
-        const outside = Math.max(0, floor.edge(x, y))
+        const p = turnPoint({ x, y }, -turn)
+        const outside = Math.max(0, floor.edge(p.x, p.y))
         return [linear('#0a0806'), 0.6 * (1 - smoothstep(0, 0.8, outside))]
     })
 }

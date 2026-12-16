@@ -75,12 +75,31 @@ export function boardOutline(geometry: Geometry): Point[] {
     })
 }
 
+// How far the hex board is turned round on the table, in degrees anticlockwise, when it is stood
+// up: its rhombus then stands as a tall diamond, two thirds as wide, which suits a phone held
+// upright. A sixth of a turn keeps the hexagons' corners up and the lines at the headings the
+// pieces' looks are drawn at.
+export const UPRIGHT_TURN = -60
+
+// A point of the plan turned round the valley by `degrees` anticlockwise.
+export function turnPoint(p: Point, degrees: number): Point {
+    if (degrees === 0) return p
+    const a = (degrees * Math.PI) / 180
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }
+}
+
 // The board as one view shows it: seen from the near side of the table at `tilt` (1 is straight
-// down), from the light side, or from the dark side when `turned`. Plan coordinates are in cell
-// widths from the valley: x to the right and y away from the light side.
+// down), from the light side, or from the dark side when `turned`; the hex board stood up as a
+// diamond when `upright`. Plan coordinates are in cell widths from the valley: x to the right and
+// y away from the light side.
 export class BoardView {
     readonly rise: number
     readonly flat: boolean
+    readonly upright: boolean
+    // How far the plan is turned round on screen, in degrees anticlockwise.
+    readonly turn: number
     readonly geometry: Geometry
     readonly frame: Box
     readonly viewBox: string
@@ -94,11 +113,14 @@ export class BoardView {
     constructor(
         readonly layout: Layout,
         readonly tilt: number,
-        readonly turned: boolean
+        readonly turned: boolean,
+        upright = false
     ) {
         this.rise = Math.sqrt(1 - tilt * tilt)
         this.flat = tilt === FLAT
         this.geometry = geometryOf(layout)
+        this.upright = upright && this.geometry.shape === CellShape.Hex
+        this.turn = planTurn(this.upright, turned)
         const corners = boardOutline(this.geometry).map((p) => this.at(p.x, p.y))
         this.outline = pathOf(corners)
         const xs = corners.map((p) => p.x)
@@ -121,8 +143,8 @@ export class BoardView {
 
     // A point of the board's plan on screen, `height` cells above the board's top.
     at(x: number, y: number, height = 0): Point {
-        const s = this.turned ? -1 : 1
-        return { x: s * x * CELL, y: -s * y * CELL * this.tilt - this.lift(height) }
+        const p = turnPoint({ x, y }, this.turn)
+        return { x: p.x * CELL, y: -p.y * CELL * this.tilt - this.lift(height) }
     }
 
     centre(cell: Cell, height = 0): Point {
@@ -153,7 +175,10 @@ export class BoardView {
 
     // Nearer the viewer sorts later; ties go left to right.
     depthOf(cell: Cell): number {
-        const p = this.centre(cell)
+        return this.depthAt(this.centre(cell))
+    }
+
+    depthAt(p: Point): number {
         return p.y * 1000 + p.x
     }
 
@@ -262,11 +287,22 @@ export function pathOf(points: readonly Point[]): string {
 
 const VIEWS = new Map<string, BoardView>()
 
-export function boardView(layout: Layout, flat: boolean, turned: boolean): BoardView {
-    const key = `${layout}-${flat}-${turned}`
+// How far a view turns the plan round: half round from the far side, and a sixth more for the hex
+// board stood up.
+export function planTurn(upright: boolean, turned: boolean): number {
+    return (upright ? UPRIGHT_TURN : 0) + (turned ? 180 : 0)
+}
+
+export function boardView(
+    layout: Layout,
+    flat: boolean,
+    turned: boolean,
+    upright = false
+): BoardView {
+    const key = `${layout}-${flat}-${turned}-${upright}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = new BoardView(layout, flat ? FLAT : TILT, turned)
+        view = new BoardView(layout, flat ? FLAT : TILT, turned, upright)
         VIEWS.set(key, view)
     }
     return view

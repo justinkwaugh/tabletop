@@ -14,13 +14,10 @@
             session.gameState.winningPlayerIds.includes(playerState.playerId)
     )
     const side = $derived(session.sideOf(playerState.playerId))
-    const board = $derived(session.gameState.board)
-    // How far the king has to go: the steps to the valley.
-    const steps = $derived(board.geometry.steps(board.kingOf(side).cell, board.geometry.valley))
     const moons = $derived(session.moonsOf(playerState.playerId))
     const hasMoons = $derived(playerState.moons !== undefined)
     const spoken = $derived(
-        `${session.sideName(side)}${isWinner ? ', winner' : isActive ? ', playing' : ''}: king ${steps} ${steps === 1 ? 'step' : 'steps'} from the valley${hasMoons ? `, ${moons} moons` : ''}`
+        `${session.sideName(side)}${isWinner ? ', winner' : isActive ? ', playing' : ''}${hasMoons ? `, ${moons} moons` : ''}`
     )
 </script>
 
@@ -32,12 +29,11 @@
         <span class="house">{session.sideName(side)}</span>
     </span>
     <span class="sr-only">{spoken}</span>
-    <span class="tally" aria-hidden="true">
-        <span class="count">{steps}</span><span class="caption">to valley</span>
-        {#if hasMoons}
-            <span class="count quiet">{moons}</span><span class="caption">moons</span>
-        {/if}
-    </span>
+    {#if hasMoons}
+        <span class="tally" aria-hidden="true">
+            <span class="count">{moons}</span><span class="caption">moons</span>
+        </span>
+    {/if}
 </div>
 
 <style>
@@ -108,10 +104,6 @@
         font-size: 16px;
         font-weight: 700;
         font-variant-numeric: tabular-nums;
-    }
-
-    .count.quiet {
-        font-size: 14px;
     }
 
     .caption {

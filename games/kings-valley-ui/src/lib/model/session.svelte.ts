@@ -111,11 +111,12 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ turned: !this.preferences.values.turned })
     }
 
-    // The lines each slide of the chosen piece runs along.
-    showPaths: boolean = $derived(this.preferences.values.showPaths)
+    // The hex board stood up as a diamond, which other boards ignore.
+    uprightBoard: boolean = $derived(this.preferences.values.uprightHex)
 
-    togglePaths() {
-        this.preferences.set({ showPaths: !this.showPaths })
+    toggleUprightBoard() {
+        this.moveInterrupter?.interrupt()
+        this.preferences.set({ uprightHex: !this.uprightBoard })
     }
 
     // The board's ground, in turn through each style. Nothing moves, so a move in flight plays on.
@@ -126,7 +127,9 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ boardStyle: BOARD_STYLES[next] })
     }
 
-    view: BoardView = $derived(boardView(this.gameState.board.layout, this.flatBoard, this.turned))
+    view: BoardView = $derived(
+        boardView(this.gameState.board.layout, this.flatBoard, this.turned, this.uprightBoard)
+    )
 
     canMove = $derived(this.canAct(ActionType.MovePiece))
     canPush = $derived(this.canAct(ActionType.PushPillar))

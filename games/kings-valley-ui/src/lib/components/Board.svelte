@@ -14,13 +14,16 @@
         boardShadowLook,
         boardTopLook,
         lookSheetOf,
+        KNOCK_TIPS,
         pieceLook,
+        tippedLook,
+        tipSheetOf,
         pillarKind,
         pillarLook
     } from '$lib/board/looks.js'
-    import { cellsPath, chevronsPath, ellipsesPath, slidesPath } from '$lib/board/marks.js'
+    import { cellsPath, chevronsPath, ellipsesPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
-    import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
+    import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
@@ -48,11 +51,17 @@
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))
     const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.shape, view.flat)])
-    // The board on show and the pieces first, then the board's shadow at low priority.
+    // The kings tipped by a knock, which only a standing board shows.
+    const tipSheet: LookSheet | undefined = $derived(
+        view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.shape)]
+    )
+    // The board on show and the pieces first, then the board's shadow and the tipped kings at low
+    // priority: a king knocked before they are ready only tips sideways.
     const loadLooks: Attachment = () => {
-        void Promise.all([decodeImage(topUrl), decodeImage(sheet.url)]).then(() =>
-            decodeImage(shadowUrl, 'low')
-        )
+        void Promise.all([decodeImage(topUrl), decodeImage(sheet.url)]).then(() => {
+            void decodeImage(shadowUrl, 'low')
+            if (tipSheet !== undefined) void decodeImage(tipSheet.url, 'low')
+        })
     }
     const boardReady = $derived(isDecoded(topUrl) && isDecoded(sheet.url))
 
@@ -66,7 +75,7 @@
     })
 
     // Everything standing on the board, far ones first so nearer ones stand in front; whatever is
-    // on the move comes last.
+    // on the move at the depth it has reached.
     type Standing =
         | { kind: 'piece'; key: string; piece: Piece; cell: Cell }
         | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell }
@@ -89,10 +98,11 @@
                 key: `fixed-${cell}`,
                 cell
             }))
-        ].toSorted((a, b) => view.depthOf(a.cell) - view.depthOf(b.cell))
+        ].toSorted((a, b) => depthOf(a) - depthOf(b))
     )
-    const resting = $derived(standing.filter((thing) => !animator.moving.has(thing.key)))
-    const moving = $derived(standing.filter((thing) => animator.moving.has(thing.key)))
+    function depthOf(thing: Standing): number {
+        return animator.depths.get(thing.key) ?? view.depthOf(thing.cell)
+    }
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
     // On the hex board, as on Logy Games' own, each side's first row is washed in its colour: the
@@ -160,6 +170,27 @@
         return pieceLook(board.sideOf(piece.id), place, view.flat, heading)
     }
 
+    type Shown = { look: string; sheet: LookSheet }
+
+    // A piece as it stands: a king knocked shows the look drawn tipped nearest to how far he has
+    // gone.
+    function shownLook(piece: Piece): Shown {
+        const upright = { look: lookOfPiece(piece), sheet }
+        const degrees = animator.tipping.get(pieceKey(piece))
+        if (degrees === undefined || tipSheet === undefined || !isDecoded(tipSheet.url)) {
+            return upright
+        }
+        const tips = tipSheet
+        const side = board.sideOf(piece.id)
+        const heading = facingOfPiece(piece)
+        const nearest = [0, ...KNOCK_TIPS]
+            .filter((tip) => tip === 0 || tips.looks[tippedLook(side, heading, tip)] !== undefined)
+            .reduce((best, tip) =>
+                Math.abs(tip - degrees) < Math.abs(best - degrees) ? tip : best
+            )
+        return nearest === 0 ? upright : { look: tippedLook(side, heading, nearest), sheet: tips }
+    }
+
     function labelOf(cell: Cell): string {
         const name = geometry.name(cell)
         if (session.slides.has(cell)) return `slide to ${name}`
@@ -216,12 +247,12 @@
                 fill="url(#kv-piece-shadow)"
             ></ellipse>
             <g {@attach animator.node(item.key, 'body')}>
-                <LookImage
-                    look={item.kind === 'piece'
-                        ? lookOfPiece(item.piece)
-                        : pillarLook(view.flat, pillar)}
-                    {sheet}
-                />
+                {#if item.kind === 'piece'}
+                    {@const shown = shownLook(item.piece)}
+                    <LookImage look={shown.look} sheet={shown.sheet} />
+                {:else}
+                    <LookImage look={pillarLook(view.flat, pillar)} {sheet} />
+                {/if}
             </g>
         </g>
     </g>
@@ -326,25 +357,13 @@
                     class="mark chosen"
                     {@attach animator.mark}
                 ></path>
-                {#if session.showPaths && session.chosenPiece}
-                    <path
-                        d={slidesPath(view, chosenCell, stops)}
-                        class="mark path under"
-                        {@attach animator.mark}
-                    ></path>
-                    <path
-                        d={slidesPath(view, chosenCell, stops)}
-                        class="mark path over"
-                        {@attach animator.mark}
-                    ></path>
-                {/if}
             {/if}
             <path d={ellipsesPath(view, stops, 0.12)} class="mark dot" {@attach animator.mark}
             ></path>
             <path d={chevronsPath(view, pushSteps, 0.2)} class="mark push" {@attach animator.mark}
             ></path>
 
-            {#each resting as item (item.key)}
+            {#each standing as item (item.key)}
                 {@render thing(item)}
             {/each}
 
@@ -355,10 +374,7 @@
                 </g>
             {/if}
 
-            <!-- Above everything: whatever is on the move, its dust, and the valley's flare. -->
-            {#each moving as item (item.key)}
-                {@render thing(item)}
-            {/each}
+            <!-- Above everything: the dust of a slide and the valley's flare. -->
             {#each animator.dust as puff (puff.key)}
                 <g transform="translate({round(puff.at.x)} {round(puff.at.y)})" class="piece">
                     <g {@attach animator.dustPuff(puff.key)} opacity="0">
@@ -472,20 +488,6 @@
         fill-opacity: 0.3;
         stroke: var(--kv-mark);
         stroke-width: 2.6;
-    }
-
-    .mark.path.under {
-        stroke: rgb(0 0 0 / 0.6);
-        stroke-width: 3.4;
-        stroke-linecap: round;
-    }
-
-    .mark.path.over {
-        stroke: var(--kv-mark);
-        stroke-opacity: 0.85;
-        stroke-width: 1.4;
-        stroke-linecap: round;
-        stroke-dasharray: 1 4;
     }
 
     .mark.dot {

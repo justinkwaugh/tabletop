@@ -12,7 +12,11 @@
         ScalingWrapper
     } from '@tabletop/frontend-components'
     import { assert } from '@tabletop/common'
-    import type { KingsValleyGameState, HydratedKingsValleyGameState } from '@tabletop/kings-valley'
+    import {
+        CellShape,
+        type KingsValleyGameState,
+        type HydratedKingsValleyGameState
+    } from '@tabletop/kings-valley'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
@@ -93,17 +97,6 @@
         onToggle={() => session.toggleCoordinates()}
     />
     <OverlayToggle
-        label="Slide paths"
-        pressed={session.showPaths}
-        onToggle={() => session.togglePaths()}
-    >
-        <!-- A dotted line running to a stop. -->
-        <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true">
-            <path d="M2 11 L14 3" class="line" stroke-dasharray="1 3"></path>
-            <circle cx="15" cy="2.5" r="2" fill="currentColor"></circle>
-        </svg>
-    </OverlayToggle>
-    <OverlayToggle
         label="Turn board"
         pressed={session.preferences.values.turned}
         onToggle={() => session.turnBoard()}
@@ -114,6 +107,18 @@
             <path d="M9.5 1 L11.6 3 L9.5 5" class="line"></path>
         </svg>
     </OverlayToggle>
+    {#if session.view.shape === CellShape.Hex}
+        <OverlayToggle
+            label="Stand board up"
+            pressed={session.uprightBoard}
+            onToggle={() => session.toggleUprightBoard()}
+        >
+            <!-- The rhombus stood on its point. -->
+            <svg viewBox="0 0 14 16" width="14" height="16" aria-hidden="true">
+                <path d="M7 1 L12.5 8 L7 15 L1.5 8 Z" class="line"></path>
+            </svg>
+        </OverlayToggle>
+    {/if}
     <OverlayToggle
         label="Board style"
         pressed={session.boardStyle !== 'castle'}
