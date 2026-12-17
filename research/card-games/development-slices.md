@@ -60,7 +60,7 @@ rather than one per slice.
 
 **Doppelkopf's open PR stays as it is.** Library work doesn't go into
 `game-doppelkopf` while #364 is under review. Until it merges, Doppelkopf serves as
-a second consumer *by evidence*: its rules become title-neutral acceptance fixtures
+a second consumer _by evidence_: its rules become title-neutral acceptance fixtures
 in library tests (two copies of each card, contract-dependent trumps, out-of-turn
 announcements). It adopts the library in a follow-up after the merge (slice X3).
 
@@ -80,27 +80,27 @@ components without a Game Session.
 Each slice's design note challenges its interface with counterexamples from the
 catalog. These are known useful ones, not a substitute for the survey:
 
-| Slices                     | Assumptions to challenge                                                                                                                                                                                                               |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1 cards                   | Duplicate copies (Doppelkopf, Guan Dan), two-class decks (Tarot trumps + Excuse), regional suits, colours instead of suits (Uno-style), points that depend on the contract (Jass) or are counted in groups (Königrufen, Tarot) [F §3.1] |
-| C2–C3 hands, deals         | Interrupted deals (Belote, Tractor, Grand Tichu-style calls), Chinese drawing, varying hand sizes (Oh Hell), sitting-out dealer (Skat, Tarot 5), redeals and non-counting deals (Doppelkopf) [F §3.2]                                 |
-| C4 tricks                  | Effective suit (Euchre left bower, Doppelkopf solos), must-overtrump (Tarot, Belote), may-trump-instead (Jass), must-beat (Königrufen negatives), Excuse, identical-card ties, Sheng Ji multi-card follow (out of scope) [F §3.9–3.10] |
-| C5 exchanges               | Simultaneous passes (Hearts, Tichu-style), tribute (Guan Dan, President), talon halves and shown discards (Königrufen), kitty shown to all (Dou Dizhu) [F §3.3]                                                                       |
-| C6 bidding, announcements  | Bridge strains with doubles inside the auction, Skat's pairwise bidding, once-around bidding (Tarot, Dou Dizhu), exact trick bids (Oh Hell), Doppelkopf deadlines by cards held, out of turn [F §3.4–3.5, §3.17]                     |
-| C7 sides                   | Called card, holder of fixed cards, n-th copy played (Zhao Pengyou), partner in the talon, temporary teams (Dou Dizhu) [F §3.7]                                                                                                     |
-| C8 results, match          | Finishing-order scoring, levels that set the next hand's trump or wilds (Guan Dan, Tractor), target scores, compulsory deals [F §3.14–3.15]                                                                                         |
-| V slices                   | 3 to 7 seats and a sitting-out seat, an open dummy hand, per-side piles, last-trick review rules, 27-card hands (Guan Dan) [F §4]                                                                                                  |
+| Slices                    | Assumptions to challenge                                                                                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1 cards                  | Duplicate copies (Doppelkopf, Guan Dan), two-class decks (Tarot trumps + Excuse), regional suits, colours instead of suits (Uno-style), points that depend on the contract (Jass) or are counted in groups (Königrufen, Tarot) [F §3.1] |
+| C2–C3 hands, deals        | Interrupted deals (Belote, Tractor, Grand Tichu-style calls), Chinese drawing, varying hand sizes (Oh Hell), sitting-out dealer (Skat, Tarot 5), redeals and non-counting deals (Doppelkopf) [F §3.2]                                   |
+| C4 tricks                 | Effective suit (Euchre left bower, Doppelkopf solos), must-overtrump (Tarot, Belote), may-trump-instead (Jass), must-beat (Königrufen negatives), Excuse, identical-card ties, Sheng Ji multi-card follow (out of scope) [F §3.9–3.10]  |
+| C5 exchanges              | Simultaneous passes (Hearts, Tichu-style), tribute (Guan Dan, President), talon halves and shown discards (Königrufen), kitty shown to all (Dou Dizhu) [F §3.3]                                                                         |
+| C6 bidding, announcements | Bridge strains with doubles inside the auction, Skat's pairwise bidding, once-around bidding (Tarot, Dou Dizhu), exact trick bids (Oh Hell), Doppelkopf deadlines by cards held, out of turn [F §3.4–3.5, §3.17]                        |
+| C7 sides                  | Called card, holder of fixed cards, n-th copy played (Zhao Pengyou), partner in the talon, temporary teams (Dou Dizhu) [F §3.7]                                                                                                         |
+| C8 results, match         | Finishing-order scoring, levels that set the next hand's trump or wilds (Guan Dan, Tractor), target scores, compulsory deals [F §3.14–3.15]                                                                                             |
+| V slices                  | 3 to 7 seats and a sitting-out seat, an open dummy hand, per-side piles, last-trick review rules, 27-card hands (Guan Dan) [F §4]                                                                                                       |
 
 ## Milestones and order
 
-| Milestone                 | Slices        | What can be demonstrated                                                                                      |
-| ------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------- |
-| Foundations               | 0, C1–C3, V1  | Cards, hidden hands, seats and deals in the library; Königrufen running on them; the hand component on show   |
-| Trick play                | C4, V2        | Königrufen's play and trick animation on the library; Doppelkopf's trick rules pass as library fixtures       |
-| Hand procedures           | C5–C8, V3     | Exchanges, bidding and announcements, sides, results and score sheets; Königrufen released on the libraries    |
-| Easier new card games     | X1, X2        | A new trick-taking title built almost entirely from the libraries, plus a guide and skill for the next one    |
-| Second consumer adopts    | X3            | Doppelkopf on the libraries after PR #364 merges                                                              |
-| Climbing (when wanted)    | L1–L3         | A climbing title on a climbing module, then wilds, bombs and out-of-turn interruptions                        |
+| Milestone              | Slices       | What can be demonstrated                                                                                                           |
+| ---------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Foundations            | 0, C1–C3, V1 | Cards, hidden hands, seats and deals in the library; Königrufen running on them; the hand component on show                        |
+| Trick play             | C4, V2       | Königrufen's play and trick animation on the library; Doppelkopf's trick rules pass as library fixtures                            |
+| Hand procedures        | C5–C8, V3    | Exchanges, bidding and announcements, sides, results and score sheets; Königrufen released on the libraries                        |
+| Easier new card games  | X1, X2       | A new trick-taking title built almost entirely from the libraries, plus a guide and skill for the next one                         |
+| Second consumer adopts | X3           | Doppelkopf on the libraries after PR #364 merges                                                                                   |
+| Climbing (when wanted) | L1–L3        | A climbing title on a climbing module, then wilds, bombs and out-of-turn interruptions; Tichu as the reference target if permitted |
 
 Begin with slice 0. C1–C3 and V1 are independent enough to run in parallel once 0
 is done. Königrufen adopts each logic slice in its own branch commits, and releases
@@ -112,10 +112,9 @@ needs to copy code from Königrufen, the libraries are missing something.
 
 **Outcome:** the rules for working on the libraries exist before any code moves.
 
-**Work:** add `docs/agents/card-games-design.md`, modelled on the 18xx rule: survey
-the catalog before settling an interface; Königrufen and Doppelkopf are the first
-consumers, not the limit; rules evidence isn't an implementation template. Route to
-it from `AGENTS.md`. Add `libs/card-games/CONTEXT.md` with the terms the catalog
+**Work:** the [card-games design rule](../../docs/agents/card-games-design.md) and its
+`AGENTS.md` route already exist (added with the catalog); revise them if later slices
+show a gap. Add `libs/card-games/CONTEXT.md` with the terms the catalog
 needs kept apart: card definition vs card instance; zone (hand, talon, pile); play;
 trick vs climbing round; deal vs hand vs match; side vs seat; declarer; reveal
 [F §1, §5.3]. Scaffold both packages and the playground with build, check, test and
@@ -133,7 +132,7 @@ them.
 trump class, colours, or none) and a printed rank, plus optional named specials and
 points. Deck builders for stripped decks, multiple copies with a copy index in the
 ID, and jokers. Point counting is a title hook (additive by default; grouped for
-Königrufen; contract-dependent for Jass). Order and strength are *not* card fields:
+Königrufen; contract-dependent for Jass). Order and strength are _not_ card fields:
 they depend on the contract and come from C4's ranking context [F §3.1, §5.3 risk 3].
 
 **Acceptance:** Königrufen's 54-card deck and Doppelkopf's 48- and 40-card decks are
@@ -374,17 +373,20 @@ Climbing shares cards, hands, seats, deals, exchanges, results and the UI founda
 with trick-taking, but not the trick engine [F §3.11, §5.3 risks 1–2]. It gets its
 own module, designed only when a climbing title is actually being built.
 
-| Tier | Example titles             | Adds                                                                                                       |
-| ---- | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 1    | Dalian Red 5, President    | Typed combinations, rounds closed by passes, finishing order                                               |
-| 2    | Big Two, Zheng Shangyou    | Five-card hand types, suit tie-breaks, simple wilds                                                        |
-| 3    | Dou Dizhu                  | Bidding, a kitty, attached cards, bombs, doubling                                                          |
-| 4    | Guan Dan                   | Wilds with a declared interpretation, bomb types, tribute, partner lead handoff, levels                    |
-| 5    | Tichu-style specials       | Out-of-turn bombs, calls before the first card, special cards with turn effects, card points in rounds     |
+| Tier | Example titles          | Adds                                                                                                   |
+| ---- | ----------------------- | ------------------------------------------------------------------------------------------------------ |
+| 1    | Dalian Red 5, President | Typed combinations, rounds closed by passes, finishing order                                           |
+| 2    | Big Two, Zheng Shangyou | Five-card hand types, suit tie-breaks, simple wilds                                                    |
+| 3    | Dou Dizhu               | Bidding, a kitty, attached cards, bombs, doubling                                                      |
+| 4    | Guan Dan                | Wilds with a declared interpretation, bomb types, tribute, partner lead handoff, levels                |
+| 5    | Tichu                   | Out-of-turn bombs, calls before the first card, special cards with turn effects, card points in rounds |
 
-Tichu is a commercial title by Urs Hostettler (Fata Morgana/Abacusspiele). This plan
-doesn't propose implementing it. Its mechanisms are tier-5 counterexamples, and an
-original climbing game with similar mechanisms would be a valid tier-5 consumer.
+Tichu is a reference target for tier 5. It is a commercial title by Urs Hostettler
+(Fata Morgana/Abacusspiele); permission to implement it has been requested from him
+and is pending (as of 2026-12-17). Until it is granted, Tichu informs the climbing
+interfaces as evidence only, and no Tichu-specific code, names or art go into the
+repository. If permission is refused, an original climbing game with similar
+mechanisms takes its place as the tier-5 consumer.
 
 ### L1. Combination rounds
 
@@ -410,6 +412,8 @@ with a defined order when several players claim at once and a window before a
 finished round is gathered; turn effects (pass the lead, skip, give the round away)
 and constraints that persist until fulfilled (a wish, a named suit). First check
 that the engine supports the race before designing the module [F §3.17, §5.3 risk 7].
+The intended first consumer is Tichu, once permission is confirmed; its rules are
+summarised in [F §2.2] from the publisher's rules.
 
 ## Deferred
 
@@ -447,6 +451,8 @@ extend C4 only if a Sheng Ji title is planned.
 5. Which simultaneous-Action facilities does C5 need beyond what Doppelkopf's
    reservations already use?
 6. X1: Hearts or Oh Hell?
+7. Tichu: permission from Urs Hostettler is pending. Record the answer and its terms
+   (naming, art, editions) here before L3 is planned in detail.
 
 ## Sources
 
