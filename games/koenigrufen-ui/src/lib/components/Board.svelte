@@ -32,6 +32,25 @@
         return Math.min(Math.max(fits, 1), 1.8)
     })
 
+    // A desktop table takes the room's shape between these widths, so in a narrower window the hand
+    // closes up and the seats draw in before the whole table shrinks.
+    const TableHeight = 860
+    const MinTableWidth = 960
+    const MaxTableWidth = 1200
+    // On a desktop each card of a full hand shows at most this much, so the hand stays gathered;
+    // a phone's hand spreads across its row, so each card is a larger target for a finger.
+    const HandRestingShare = 0.62
+    const tableWidth = $derived(
+        room && room.width > 0 && room.height > 0
+            ? Math.round(
+                  Math.min(
+                      Math.max((TableHeight * (room.width - 32)) / (room.height - 28), MinTableWidth),
+                      MaxTableWidth
+                  )
+              )
+            : MaxTableWidth
+    )
+
     // Closing the summary hides it until the next hand ends.
     let closedAfterHand: number | undefined = $state()
     const handsPlayed = $derived(gameSession.handsFinished)
@@ -41,6 +60,7 @@
     class="table"
     class:portrait={narrow.current}
     style:--table-h={narrow.current ? `${portraitHeight}px` : undefined}
+    style:--table-w={narrow.current ? undefined : `${tableWidth}px`}
     style:--trick-scale={narrow.current ? trickScale : undefined}
     style:--talon-scale={narrow.current ? Math.min(trickScale, 1.1) : undefined}
     data-drop-zone
@@ -89,7 +109,11 @@
     {/if}
     <div class="me">
         <div data-drop-edge><Seat playerId={seats[0]} showBacks={false} /></div>
-        <Hand cardWidth={narrow.current ? 134 : 112} width={narrow.current ? 724 : 1000} />
+        <Hand
+            cardWidth={narrow.current ? 134 : 112}
+            width={narrow.current ? 724 : tableWidth - 200}
+            restingShare={narrow.current ? 1 : HandRestingShare}
+        />
     </div>
 </div>
 
@@ -99,7 +123,7 @@
     .table {
         --middle: 353px;
         position: relative;
-        width: 1200px;
+        width: var(--table-w, 1200px);
         height: 860px;
         border-radius: 28px;
         /* The edges darken in the gradient itself: a blurred inset shadow this size is slow to
@@ -134,6 +158,16 @@
         top: 18px;
         left: 50%;
         transform: translateX(-50%);
+    }
+
+    /* An open hand across the table runs its rows side by side (Seat.svelte). */
+    .top {
+        --open-flow: row;
+        --open-w: 560px;
+    }
+
+    .portrait .top {
+        --open-w: 330px;
     }
 
     .left {

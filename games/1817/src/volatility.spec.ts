@@ -33,14 +33,15 @@ describe('the Volatility opening', () => {
     it('opens only the bottom tier, from $0, without passing', () => {
         const play = volatilityGame()
         const nominator = play.state.activePlayerIds[0]
-        expect(play.valid(nominator)).toEqual(['NominateLot'])
+        expect(play.valid(nominator)).toEqual(['NominateLot', 'SetMergerAutopass'])
         const [bottom] = pyramid(play.state).slice(-1)
         const [above] = pyramid(play.state).slice(-2)
         expect(() => play.act('NominateLot', { lotId: above[0], amount: 0 })).toThrow()
         play.act('NominateLot', { lotId: bottom[0], amount: 0 })
         expect(play.valid(play.state.activePlayerIds[0])).toEqual([
             'PassSelectionAuction',
-            'BidForLot'
+            'BidForLot',
+            'SetMergerAutopass'
         ])
     })
 

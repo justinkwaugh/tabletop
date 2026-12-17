@@ -11,7 +11,7 @@ fn solve(problem: &Value) -> Value {
 
 fn graph(nodes: usize, edges: &[(usize, usize)], trains: &[u32]) -> Value {
     json!({
-        "version": 12, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
+        "version": 13, "junction_count": 1, "budget_ms": 30000, "memory_budget_bytes": 48_000_000,
         "resource_count": edges.len(), "group_count": 1, "hex_bonuses": vec![0; edges.len()],
         "stops": (0..nodes).map(|id| json!({
             "token": id == 0, "blocked": false, "endpoint": true, "allowed": true,
@@ -294,7 +294,11 @@ fn exhaustive_oracle(p: &Value, edges: &[(usize, usize)]) -> i64 {
                     .sum::<u64>()
                     > train["distance"].as_u64().unwrap()
                 || train["major_limit"].as_u64().is_some_and(|limit| {
-                    called.iter().filter(|&&n| stops[n]["town"] != true).count() as u64 > limit
+                    called
+                        .iter()
+                        .filter(|&&n| stops[n]["town"] != true && !flag(&train["uncounted"], n))
+                        .count() as u64
+                        > limit
                 })
                 || train["required_stops"]
                     .as_array()
@@ -1093,7 +1097,13 @@ fn oracle_called(
 ) -> Option<Vec<usize>> {
     let last = path.len() - 1;
     let major_limit = train["major_limit"].as_u64();
-    let major = |stop: usize| u64::from(major_limit.is_some() && stops[stop]["town"] != true);
+    let major = |stop: usize| {
+        u64::from(
+            major_limit.is_some()
+                && stops[stop]["town"] != true
+                && !flag(&train["uncounted"], stop),
+        )
+    };
     let required =
         |index: usize| index == 0 || index == last || !flag(&train["optional"], path[index]);
     let cost = |stop: usize| train["visit_costs"][stop].as_u64().unwrap();
@@ -1172,7 +1182,13 @@ fn oracle_call_ways(
         .filter(|&index| !required(index) && worth(path[index]) > 0)
         .collect();
     let major_limit = train["major_limit"].as_u64();
-    let major = |stop: usize| u64::from(major_limit.is_some() && stops[stop]["town"] != true);
+    let major = |stop: usize| {
+        u64::from(
+            major_limit.is_some()
+                && stops[stop]["town"] != true
+                && !flag(&train["uncounted"], stop),
+        )
+    };
     let cost = |stop: usize| train["visit_costs"][stop].as_u64().unwrap();
     let mut ways = vec![];
     for mask in 0usize..1 << passable.len() {
@@ -1304,6 +1320,17 @@ fn oracle_routes(p: &Value, edges: &[(usize, usize)], every_way: bool) -> Vec<Ve
                     < p["fleet"]["minimum_cities"].as_u64().unwrap_or(0) as usize
                 || (train["requires_city"] == true
                     && !path.iter().any(|&stop| stops[stop]["city"] == true))
+                || train["offboard_limit"].as_u64().is_some_and(|limit| {
+                    path.iter()
+                        .filter(|&&stop| oracle_offboard(stops, stop))
+                        .count() as u64
+                        > limit
+                })
+                || (path
+                    .iter()
+                    .filter(|&&stop| !oracle_offboard(stops, stop))
+                    .count() as u64)
+                    < p["minimum_cities_and_towns"].as_u64().unwrap_or(0)
             {
                 continue;
             }
@@ -1613,6 +1640,37 @@ fn oracle_settlement(p: &Value, chosen: &[OracleRoute]) -> Option<(i64, i64)> {
     })
 }
 
+/// A stop paid, the train it is paid to, and its amount.
+type OraclePayment = (usize, usize, i64);
+
+fn oracle_offboard(stops: &[Value], stop: usize) -> bool {
+    stops[stop]["city"] != true && stops[stop]["town"] != true
+}
+
+/// What a stop of a route is worth to its train: a matched end, the best of the stops that are
+/// not, an off-board's value multiplied.
+fn oracle_value(p: &Value, train: usize, called: &[usize], stop: usize) -> i64 {
+    let stops = p["stops"].as_array().unwrap();
+    let matched = &p["fleet"]["matched_ends"];
+    let own = |stop: usize| p["trains"][train]["revenues"][stop].as_i64().unwrap();
+    if !flag(&matched["stops"], stop) {
+        return own(stop);
+    }
+    let multiple = matched["offboard_multiple"].as_i64().unwrap();
+    called
+        .iter()
+        .filter(|&&other| !flag(&matched["stops"], other))
+        .map(|&other| {
+            own(other)
+                * if oracle_offboard(stops, other) {
+                    multiple
+                } else {
+                    1
+                }
+        })
+        .fold(0, i64::max)
+}
+
 fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -> i64 {
     let mut alternatives = vec![];
     for route in chosen {
@@ -1664,7 +1722,10 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
             choices.push(
                 selected
                     .into_iter()
-                    .map(|stop| (stop, route.train))
+                    .map(|stop| {
+                        let amount = oracle_value(p, route.train, &route.called, stop);
+                        (stop, route.train, amount)
+                    })
                     .collect::<Vec<_>>(),
             );
         }
@@ -1672,38 +1733,95 @@ fn oracle_payments(p: &Value, chosen: &[OracleRoute], ends: &[(usize, usize)]) -
     }
     fn product(
         p: &Value,
-        lists: &[Vec<Vec<(usize, usize)>>],
-        paid: &mut Vec<(usize, usize)>,
+        chosen: &[OracleRoute],
+        lists: &[Vec<Vec<OraclePayment>>],
+        paid: &mut Vec<OraclePayment>,
     ) -> i64 {
         if lists.is_empty() {
-            let mut values = std::collections::HashMap::new();
-            for &(stop, train) in paid.iter() {
-                let group = p["fleet"]["payment_groups"][stop].as_u64().unwrap();
-                let key = (
-                    group,
-                    if p["fleet"]["pay_once"] == true {
-                        0
-                    } else {
-                        train
-                    },
-                );
-                let amount = p["trains"][train]["revenues"][stop].as_i64().unwrap();
-                values
-                    .entry(key)
-                    .and_modify(|value: &mut i64| *value = (*value).max(amount))
-                    .or_insert(amount);
-            }
-            return values.values().sum();
+            return oracle_settle(p, chosen, paid);
         }
         let mut best = 0;
         for choice in &lists[0] {
             paid.extend(choice);
-            best = best.max(product(p, &lists[1..], paid));
+            best = best.max(product(p, chosen, &lists[1..], paid));
             paid.truncate(paid.len() - choice.len());
         }
         best
     }
-    product(p, &alternatives, &mut ends.to_vec())
+    let mut paid: Vec<_> = ends
+        .iter()
+        .map(|&(stop, train)| {
+            let amount = p["trains"][train]["revenues"][stop].as_i64().unwrap();
+            (stop, train, amount)
+        })
+        .collect();
+    product(p, chosen, &alternatives, &mut paid)
+}
+
+/// What the payments make, each stop paid once among the trains that share it unless repeated:
+/// every way of giving a shared stop to one of them is tried, since a matched end is worth only
+/// the stops its own train counts.
+fn oracle_settle(p: &Value, chosen: &[OracleRoute], paid: &[OraclePayment]) -> i64 {
+    let key = |stop: usize, train: usize| {
+        let group = p["fleet"]["payment_groups"][stop].as_u64().unwrap();
+        let repeated = flag(&p["trains"][train]["fleet"]["repeats"], stop);
+        let once = p["fleet"]["pay_once"] == true && !repeated;
+        (group, if once { 0 } else { train + 1 })
+    };
+    let mut claims: Vec<((u64, usize), Vec<usize>)> = vec![];
+    for &(stop, train, _) in paid {
+        let at = key(stop, train);
+        match claims.iter_mut().find(|(claimed, _)| *claimed == at) {
+            Some((_, trains)) if !trains.contains(&train) => trains.push(train),
+            Some(_) => {}
+            None => claims.push((at, vec![train])),
+        }
+    }
+    claims.retain(|(_, trains)| trains.len() > 1);
+    let matched = &p["fleet"]["matched_ends"]["stops"];
+    let mut owners = vec![0; claims.len()];
+    let mut best = 0;
+    loop {
+        let lost = |stop: usize, train: usize| {
+            let at = key(stop, train);
+            claims
+                .iter()
+                .zip(&owners)
+                .any(|((claimed, trains), &owner)| *claimed == at && trains[owner] != train)
+        };
+        let mut values = std::collections::HashMap::new();
+        for &(stop, train, amount) in paid {
+            if lost(stop, train) {
+                continue;
+            }
+            let amount = match chosen.iter().find(|route| route.train == train) {
+                Some(route) if flag(matched, stop) => {
+                    let counted: Vec<usize> = route
+                        .called
+                        .iter()
+                        .copied()
+                        .filter(|&other| {
+                            !lost(other, train)
+                                || !paid.iter().any(|&(at, by, _)| at == other && by == train)
+                        })
+                        .collect();
+                    oracle_value(p, train, &counted, stop)
+                }
+                _ => amount,
+            };
+            values
+                .entry(key(stop, train))
+                .and_modify(|value: &mut i64| *value = (*value).max(amount))
+                .or_insert(amount);
+        }
+        best = best.max(values.values().sum());
+        // The next way of giving each shared stop to one of its trains.
+        let Some(next) = (0..owners.len()).find(|&i| owners[i] + 1 < claims[i].1.len()) else {
+            return best;
+        };
+        owners[next] += 1;
+        owners[..next].fill(0);
+    }
 }
 
 fn fleet_value(result: &Value) -> (i64, i64) {
@@ -2752,4 +2870,197 @@ fn ends_only_trains_agree_with_the_permutation_oracle_on_generated_graphs() {
             "case {case}: {p}"
         );
     }
+}
+
+/// A company whose trains count each city and town once among them, off-boards paying every train
+/// that runs there: random maps of cities, towns, and uncounted off-boards of two colors, some of
+/// them matched ends, on track of their own.
+fn counted_fleet(
+    random: &mut impl FnMut() -> u64,
+    nodes: usize,
+    trains: usize,
+) -> (Value, Vec<(usize, usize)>) {
+    let mut edges = vec![];
+    for a in 0..nodes {
+        for b in a + 1..nodes {
+            if random() % 5 < 3 {
+                edges.push((a, b));
+            }
+        }
+    }
+    let distances: Vec<_> = (0..trains).map(|_| 2 + (random() % 3) as u32).collect();
+    let mut p = fleet_graph(nodes, &edges, &distances);
+    p["group_count"] = json!(2);
+    p["minimum_cities_and_towns"] = json!(random() % 3);
+    p["fleet"]["shared_track"] = json!(random().is_multiple_of(4));
+    p["fleet"]["pay_once"] = json!(!random().is_multiple_of(5));
+    p["fleet"]["connectivity"] = match random() % 4 {
+        0 => json!({ "root": null, "stops": vec![true; nodes] }),
+        _ => json!(null),
+    };
+    p["fleet"]["minimum_cities"] = json!(0);
+    let mut matched = vec![false; nodes];
+    let mut kinds = vec![0; nodes];
+    for stop in 0..nodes {
+        // Cities, towns, off-boards; the first is a city with a station.
+        kinds[stop] = if stop == 0 {
+            0
+        } else {
+            [0, 0, 1, 2, 2][(random() % 5) as usize]
+        };
+        let node = &mut p["stops"][stop];
+        node["city"] = json!(kinds[stop] == 0);
+        node["town"] = json!(kinds[stop] == 1);
+        node["blocked"] = json!(kinds[stop] == 2 || kinds[stop] == 0 && random().is_multiple_of(6));
+        node["token"] = json!(stop == 0 || kinds[stop] == 0 && random().is_multiple_of(2));
+        if kinds[stop] == 2 {
+            node["groups"] = match random() % 4 {
+                0 => json!([]),
+                color => json!([color % 2]),
+            };
+            matched[stop] = random().is_multiple_of(2);
+        }
+        if node["token"] == true {
+            node["blocked"] = json!(false);
+        }
+    }
+    p["fleet"]["matched_ends"] = json!({ "stops": matched, "offboard_multiple": 1 + random() % 3 });
+    let once = p["fleet"]["pay_once"] == true && matched.contains(&true);
+    for train in p["trains"].as_array_mut().unwrap() {
+        let by_towns = random().is_multiple_of(3);
+        train["visit_costs"] = json!(
+            kinds
+                .iter()
+                .map(|&kind| u64::from(kind == 0 || kind == 1 && !by_towns))
+                .collect::<Vec<_>>()
+        );
+        train["uncounted"] = json!(kinds.iter().map(|&kind| kind == 2).collect::<Vec<_>>());
+        if random().is_multiple_of(2) && !by_towns {
+            train["major_limit"] = json!(1 + random() % 3);
+        }
+        train["requires_city"] = json!(random().is_multiple_of(3));
+        train["revenues"] = json!(
+            (0..nodes)
+                .map(|stop| if matched[stop] {
+                    0
+                } else {
+                    (random() % 7) * 10
+                })
+                .collect::<Vec<_>>()
+        );
+        train["allowed_stops"] = json!(
+            (0..nodes)
+                .map(|_| !random().is_multiple_of(9))
+                .collect::<Vec<_>>()
+        );
+        if random().is_multiple_of(3) {
+            train["offboard_limit"] = json!(1);
+        }
+        let repeating = random() % 3;
+        train["fleet"]["repeats"] = json!(
+            kinds
+                .iter()
+                .map(|&kind| repeating == 2 || repeating == 1 && kind == 2)
+                .collect::<Vec<_>>()
+        );
+        if random().is_multiple_of(5) && repeating < 2 && !once {
+            train["fleet"]["limited"] =
+                json!(kinds.iter().map(|&kind| kind != 2).collect::<Vec<_>>());
+            train["fleet"]["paying_limit"] = json!(1 + random() % 2);
+        }
+        // Paying a stop once among its trains, each repeats the matched ends, as 1839's do.
+        if once {
+            for (stop, &end) in matched.iter().enumerate() {
+                if end {
+                    train["fleet"]["repeats"][stop] = json!(true);
+                }
+            }
+        }
+    }
+    (p, edges)
+}
+
+#[test]
+fn counted_stops_matched_ends_and_offboard_limits_match_an_independent_oracle() {
+    let cases = setting("COUNTED_CASES", 240) as usize;
+    let mut random = generator(setting("COUNTED_SEED", 1839));
+    let mut matching = 0;
+    for case in 0..cases {
+        let nodes = 5 + case % 3;
+        let trains = 1 + case / 3 % (8 - nodes);
+        let (mut p, edges) = counted_fleet(&mut random, nodes, trains);
+        let result = solve(&p);
+        let best = oracle_fleet(&p, &edges);
+        assert_eq!(fleet_value(&result), best, "case {case}: {result} {p}");
+        let ended = result["routes"].as_array().unwrap().iter().any(|route| {
+            let connections = route["connections"].as_array().unwrap();
+            [
+                &connections[0]["from"],
+                &connections[connections.len() - 1]["to"],
+            ]
+            .iter()
+            .any(|end| {
+                flag(
+                    &p["fleet"]["matched_ends"]["stops"],
+                    end.as_u64().unwrap() as usize,
+                )
+            })
+        });
+        matching += usize::from(ended);
+        let whole = p["memory_budget_bytes"].as_u64().unwrap();
+        for part in [4096, 2048, 1024] {
+            p["memory_budget_bytes"] = json!(whole / part);
+            let short: Value =
+                serde_json::from_slice(&solve_json(&serde_json::to_vec(&p).unwrap())).unwrap();
+            if short.get("error").is_some() {
+                continue;
+            }
+            let found = fleet_value(&short);
+            assert!(found.0 <= best.0, "case {case}: {short} {p}");
+            if short["exhaustive"] == true {
+                assert_eq!(found, best, "case {case}: {short} {p}");
+            }
+        }
+    }
+    assert!(matching > cases / 6, "{matching}");
+}
+
+#[test]
+fn repeats_and_matched_ends_that_chains_paying_limits_or_shared_ends_would_count_are_refused() {
+    let base = fleet_graph(3, &[(0, 1), (1, 2)], &[3]);
+    let refused = |p: &Value| {
+        let result: Value =
+            serde_json::from_slice(&solve_json(&serde_json::to_vec(p).unwrap())).unwrap();
+        result.get("error").is_some()
+    };
+    assert!(!refused(&base));
+    let mut p = base.clone();
+    p["trains"][0]["fleet"]["repeats"] = json!([true, false, false]);
+    assert!(!refused(&p));
+    p["trains"][0]["fleet"]["freight"] = json!("optional");
+    assert!(refused(&p));
+    p["trains"][0]["fleet"]["freight"] = json!(null);
+    p["trains"][0]["fleet"]["limited"] = json!([true, false, false]);
+    assert!(!refused(&p));
+    p["trains"][0]["fleet"]["paying_limit"] = json!(1);
+    assert!(refused(&p));
+    let mut p = base.clone();
+    p["fleet"]["matched_ends"] = json!({ "stops": [true, false, false], "offboard_multiple": 2 });
+    assert!(refused(&p));
+    p["stops"][0]["city"] = json!(false);
+    assert!(refused(&p));
+    p["trains"][0]["revenues"][0] = json!(0);
+    // Paying stops once, a train's matched ends must be its own, its paying unlimited.
+    assert!(refused(&p));
+    p["fleet"]["pay_once"] = json!(false);
+    assert!(!refused(&p));
+    p["fleet"]["pay_once"] = json!(true);
+    p["trains"][0]["fleet"]["repeats"] = json!([true, false, false]);
+    assert!(!refused(&p));
+    p["trains"][0]["fleet"]["limited"] = json!([false, true, true]);
+    p["trains"][0]["fleet"]["paying_limit"] = json!(1);
+    assert!(refused(&p));
+    p["trains"][0]["fleet"]["paying_limit"] = json!(null);
+    p["trains"][0]["fleet"]["freight"] = json!("optional");
+    assert!(refused(&p));
 }

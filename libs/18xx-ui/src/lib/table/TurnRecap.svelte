@@ -27,9 +27,7 @@
         )
     )
     function describe(action: GameAction) {
-        return describeLastAction(session, action, describeAction, {
-            companyName: (id) => session.historyCompanyName(id)
-        })
+        return describeLastAction(session, action, describeAction)
     }
     const lines = $derived(
         session.gameState.machineState === 'StockRound'

@@ -6,6 +6,7 @@ import {
     ConversionRounds,
     CorporateBuyBacks,
     Liquidations,
+    MergerAutopasses,
     ShortSelling
 } from '@tabletop/18xx'
 import { EighteenUSAEndingRules } from './endingRules.js'
@@ -75,3 +76,9 @@ export const EighteenUSACompanyExcess = new CompanyExcess<HydratedEighteenUSASta
     conversionRounds: EighteenUSAConversionRounds,
     acquisitionRounds: EighteenUSAAcquisitionRounds
 })
+
+/** A player may pass every merger and acquisition decision until the next acquisition round ends. */
+export const EighteenUSAMergerAutopasses = new MergerAutopasses<HydratedEighteenUSAState>(
+    EighteenUSAConversionRounds,
+    EighteenUSAAcquisitionRounds
+)

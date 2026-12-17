@@ -60,7 +60,7 @@ export class PrivateCatalog {
         return sale ?? { minimum: Math.ceil(faceValue / 2), maximum: faceValue * 2 }
     }
     closureEffects(state: CatalogState): PrivateEffect[] {
-        if (!this.phases.isAtLeast(state.phaseId, this.closurePhaseId)) return []
+        const closing = this.phases.isAtLeast(state.phaseId, this.closurePhaseId)
         return this.open(state).flatMap(({ company, definition }): PrivateEffect[] => {
             const { closure } = definition
             if (closure === 'never') return []
@@ -68,6 +68,7 @@ export class PrivateCatalog {
                 return this.phases.isAtLeast(state.phaseId, closure.closurePhaseId)
                     ? [{ kind: 'close', privateCompanyId: company.id }]
                     : []
+            if (!closing) return []
             if (closure && privateOwner(state, company.id)?.kind === 'player') {
                 const { revenue } = closure.survivesWhilePlayerOwned
                 return (company.privateRevenue ?? definition.revenue) === revenue

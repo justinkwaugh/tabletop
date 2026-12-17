@@ -1,6 +1,6 @@
 <script lang="ts">
     import { CalledGameEnding } from '@tabletop/frontend-components'
-    import { MachineState } from '@tabletop/koenigrufen'
+    import { FourthKing, kingOf, MachineState } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { biddingSince, describeStep, spokenKingName } from '$lib/utils/actionDescription.js'
     import AnnouncementChoices from './AnnouncementChoices.svelte'
@@ -35,6 +35,13 @@
         state.machineState === MachineState.ChoosingTalonHalf && state.isCalledKingInTalon()
             ? 'to give up or play alone'
             : Waiting[state.machineState]
+    )
+
+    // Ruleset 3 lets declarer call a King of their own and play alone; the prompt says so then.
+    const mayCallOwnKing = $derived(
+        gameSession.callableKings.some(
+            (king) => king !== FourthKing && gameSession.myHand.includes(kingOf(king))
+        )
     )
 
     // What led to the state on screen: in History View the step reached, otherwise the latest.
@@ -130,7 +137,10 @@
                 />
             </div>
         {:else if state.machineState === MachineState.CallingKing}
-            <p>Call a king. Its holder becomes your secret partner.</p>
+            <p>
+                Call a king. Its holder becomes your secret partner{#if mayCallOwnKing}; call your
+                    own to play alone{/if}.
+            </p>
             <div class="choices">
                 {#each gameSession.callableKings as king (king)}
                     <button
@@ -173,10 +183,10 @@
         {:else if state.machineState === MachineState.Playing}
             <p>
                 {#if gameSession.pickedCard}
-                    Click the raised card again, or drag it onto the table, to play it.
+                    Click the active card again, or drag it into the center, to play it.
                 {:else}
-                    Play a card{state.trick?.plays.length ? '' : ' to lead the trick'}: click it
-                    twice, or drag it onto the table.
+                    Play a card{state.trick?.plays.length ? '' : ' to lead the trick'}:
+                    {gameSession.playsOnClick ? 'click' : 'double-click'} or drag it into the center.
                 {/if}
             </p>
         {/if}

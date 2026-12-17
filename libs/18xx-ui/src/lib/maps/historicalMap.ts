@@ -9,7 +9,9 @@ import {
     isPlaceStation,
     isPrivateTileLay,
     isRunTrains,
-    type EighteenXXState
+    trainsOwnedBy,
+    type EighteenXXState,
+    type RunTrains
 } from '@tabletop/18xx'
 import { assertExists, RecordedHistory, type GameAction, type GameState } from '@tabletop/common'
 import { recordedRunRoutes, trainRouteOverlays } from '../routes/routePresentation.js'
@@ -28,6 +30,7 @@ import {
 } from './stationPresentation.js'
 import { shownReservations, type ShownReservation } from './shownReservations.js'
 import type { TitlePresentation } from '../session/titlePresentation.js'
+import { runEarningsMark, type EarningsMark } from '../earnings/earningsMark.js'
 
 /** Where an action changed the map, for the map preview its history row opens. */
 export type HistoryMapPlacement = {
@@ -68,7 +71,8 @@ function familyMapPlacement(action: GameAction): HistoryMapPlacement | undefined
     return undefined
 }
 
-export type HistoricalMapState = MapSession['state'] & Pick<EighteenXXState, 'operatingSet'>
+export type HistoricalMapState = MapSession['state'] &
+    Pick<EighteenXXState, 'operatingSet' | 'trainInventory'>
 
 export class HistoricalMaps<State extends GameState = EighteenXXState> {
     private source?: State
@@ -139,7 +143,7 @@ export class HistoricalMaps<State extends GameState = EighteenXXState> {
             actionId: action.id,
             label: `${this.companyName(company.id)}${set ? ` · OR ${set.number}.${set.roundNumber}` : ''}`,
             kind: subject.kind,
-            revenue: run?.metadata?.revenue,
+            ...(run ? { run: this.runSummary(actions, snapshot, run, routes) } : {}),
             scene: createMapDrawing(
                 view.map,
                 {
@@ -169,13 +173,52 @@ export class HistoricalMaps<State extends GameState = EighteenXXState> {
         if (this.cache.size > 3) this.cache.delete(this.cache.keys().next().value!)
         return preview
     }
+
+    private runSummary(
+        actions: readonly GameAction[],
+        snapshot: HistoricalMapState,
+        run: RunTrains,
+        routes: readonly MapRoute[]
+    ): HistoricalRunSummary {
+        assertExists(run.metadata, 'A recorded run carries its result')
+        const ownedTrainIds = new Set(
+            trainsOwnedBy(snapshot, { kind: 'company', companyId: run.companyId }).map(
+                (train) => train.id
+            )
+        )
+        return {
+            revenue: run.metadata.revenue,
+            earningsMark: runEarningsMark(actions, run),
+            trains: run.metadata.routes.map((route, index) => ({
+                definitionId: route.definitionId,
+                attachedDefinitionIds: route.attachedDefinitionIds ?? [],
+                leased: !ownedTrainIds.has(route.trainId),
+                revenue: route.revenue,
+                color: routes[index].color
+            }))
+        }
+    }
+}
+
+export type HistoricalRunTrain = {
+    definitionId: string
+    attachedDefinitionIds: readonly string[]
+    leased: boolean
+    revenue: number
+    color: string
+}
+
+export type HistoricalRunSummary = {
+    revenue: number
+    earningsMark: EarningsMark | undefined
+    trains: HistoricalRunTrain[]
 }
 
 export type HistoricalMap = {
     actionId: string
     label: string
     kind: string
-    revenue?: number
+    run?: HistoricalRunSummary
     scene: ReturnType<typeof createMapDrawing>
     tokens: ReturnType<typeof stationMapTokens>
     reservations: ShownReservation[]

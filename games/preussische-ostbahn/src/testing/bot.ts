@@ -1,10 +1,8 @@
 import { ActionSource, distanceAxial, type GameAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import { SpaceKind, mapSpace } from '../components/map.js'
 import type { RailroadId } from '../components/railroads.js'
 import type { HydratedOstbahnGameState } from '../model/gameState.js'
-import { directConnections } from '../model/network.js'
 
 function act(
     state: HydratedOstbahnGameState,
@@ -21,12 +19,13 @@ function act(
 }
 
 function distanceToStranger(state: HydratedOstbahnGameState, id: RailroadId, spaceId: string) {
-    const connected = directConnections(state.railroads, id)
+    const map = state.map
+    const connected = state.connectionsOf(id)
     const targets = state.railroads
         .filter((other) => other.id !== id && !connected.includes(other.id))
-        .flatMap((other) => other.track.filter((track) => mapSpace(track).kind === SpaceKind.City))
-        .flatMap((track) => mapSpace(track).hexes)
-    const from = mapSpace(spaceId).hexes
+        .flatMap((other) => other.track.filter((track) => map.isCity(track)))
+        .flatMap((track) => map.space(track).hexes)
+    const from = map.space(spaceId).hexes
     return Math.min(
         ...from.flatMap((a) => targets.map((b) => distanceAxial(a, b))),
         Number.MAX_SAFE_INTEGER
@@ -49,6 +48,18 @@ export function botAction(state: HydratedOstbahnGameState, playerId: string, ste
             return wants
                 ? act(state, playerId, { type: ActionType.PlaceBid, amount: bid })
                 : act(state, playerId, { type: ActionType.PassBid })
+        }
+        case MachineState.ChoosingStart: {
+            const railroad = state.awaitingStart()
+            const choices = state.startChoices()
+            if (!railroad || choices.length === 0) {
+                throw Error('The bot has no start to place')
+            }
+            return act(state, playerId, {
+                type: ActionType.ChooseStart,
+                railroadId: railroad.id,
+                spaceId: choices[step % choices.length]
+            })
         }
         case MachineState.ChoosingAction: {
             const expandable = state.expandableRailroads(playerId)

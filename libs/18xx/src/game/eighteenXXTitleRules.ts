@@ -28,6 +28,7 @@ import type { TransferRules } from '../transfers/purchaseOffer.js'
 import type * as Type from 'typebox'
 import type { ExplorationPopulation, GameExploration, Visibility } from '@tabletop/common'
 import type { OperatingStepState } from '../operating/operatingSteps.js'
+import type { TitleDeclarations } from './eighteenXXGameExploration.js'
 import type { ReceivershipRules } from '../finance/receivership.js'
 import type { AccessRightRules } from '../rights/accessRights.js'
 import type { CorporateFinanceRules } from '../finance/corporateFinance.js'
@@ -54,6 +55,24 @@ export type CanonicalState<Projected extends TitleStateSchema> = {
 export type EighteenXXStateHandler<
     State extends HydratedEighteenXXState = HydratedEighteenXXState
 > = MachineStateHandler<HydratedAction, State>
+/**
+ * A title's own Actions a player may take in every machine state until the game ends, in turn or
+ * out of it, such as 1839's concession (§9).
+ */
+export type EveryStateActions<State extends HydratedEighteenXXState = HydratedEighteenXXState> = {
+    owns(action: HydratedAction): boolean
+    isValid(action: HydratedAction, state: State): boolean
+    /** The Action types the player may take now. */
+    types(state: State, playerId: string): readonly string[]
+    /** Where play goes once the Action has applied, from the machine state it was taken in. */
+    next(action: HydratedAction, state: State, machineState: string): string
+    /**
+     * For Actions that declare a standing choice, as a merger autopass does: whether an Action is
+     * such a declaration, and the clearing of what they declared, which an exploration starts
+     * without.
+     */
+    declarations?: TitleDeclarations<State>
+}
 export interface EighteenXXTitleRules<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,
     State extends HydratedEighteenXXState<Schema> & HydratedEighteenXXState =
@@ -75,6 +94,8 @@ export interface EighteenXXTitleRules<
         >
     >
     titleStateHandlers?: Readonly<Record<string, EighteenXXStateHandler<State>>>
+    /** Each set of Actions owns its own types; the first that owns an Action takes it. */
+    everyStateActions?: readonly EveryStateActions<State>[]
     /**
      * Called with every action processed in a machine state, whichever handler takes it, for a
      * title that must note what happened, such as a company's first act of its turn.

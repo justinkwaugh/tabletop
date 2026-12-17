@@ -77,7 +77,7 @@
         padding: 0 7px;
     }
 
-    @media (max-width: 639px) {
+    @container lw-action (width < 56rem) {
         .full {
             font-size: 12.5px;
         }

@@ -10,7 +10,6 @@ import {
 import { ActionType } from '../definition/actions.js'
 import { RailroadId } from '../components/railroads.js'
 import type { HydratedOstbahnGameState } from '../model/gameState.js'
-import { directConnections } from '../model/network.js'
 
 export type ExpansionResult = Type.Static<typeof ExpansionResult>
 export const ExpansionResult = Type.Object({
@@ -59,9 +58,9 @@ export function isCompleteExpansion(action?: GameAction): action is CompleteExpa
 function finishExpansion(state: HydratedOstbahnGameState): ExpansionResult {
     const expansion = state.expansion
     assertExists(expansion, 'No Expansion in progress')
-    const newConnections = directConnections(state.railroads, expansion.railroadId).filter(
-        (id) => !expansion.connectedBefore.includes(id)
-    )
+    const newConnections = state
+        .connectionsOf(expansion.railroadId)
+        .filter((id) => !expansion.connectedBefore.includes(id))
     if (newConnections.length > 0) {
         state.dividendRailroadId = expansion.railroadId
     }

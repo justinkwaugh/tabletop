@@ -92,6 +92,10 @@ export interface BidBoxRules<Details extends Type.TObject = Type.TObject> {
     settlement: BidBoxSettlement<Details>
 }
 
+export function lotInBox(bidBoxes: Pick<BidBoxes, 'boxes'>, boxId: string): string | undefined {
+    return bidBoxes.boxes.find((box) => box.boxId === boxId)?.lotId
+}
+
 export function boxOfLot(state: BidBoxState, lotId: string): string | undefined {
     return bidBoxesOf(state).boxes.find((box) => box.lotId === lotId)?.boxId
 }

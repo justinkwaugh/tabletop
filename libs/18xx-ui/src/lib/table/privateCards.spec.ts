@@ -80,3 +80,9 @@ it('lets the title say a private’s status and leave out its income', () => {
     const [sold] = cards({ privatesWithoutIncome: true, privateStatus: () => 'Exchanged' })
     expect([sold.status, sold.income]).toEqual(['Exchanged', undefined])
 })
+it('lists the cards in the title’s order, those it leaves out after them and closed ones last', () => {
+    const ids = (order: readonly string[]) =>
+        cards({ privateCardOrder: () => order }).map(({ company }) => company.id)
+    expect(ids(['unsold', 'sold'])).toEqual(['unsold', 'sold', 'gone'])
+    expect(ids(['gone', 'unsold'])).toEqual(['unsold', 'sold', 'gone'])
+})

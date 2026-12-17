@@ -232,6 +232,18 @@ write(
         { stars: ['y1'], ships: [['g1', 'B']] }
     ])
 )
+// The same position has come round twice for each player, with both homeworlds standing: Alice
+// ending her turn without an action brings it round the third time, and the game is drawn.
+const repeated = position([
+    { home: 'A', stars: ['b1', 'y2'], ships: [['g3', 'A']] },
+    { home: 'B', stars: ['r3', 'g1'], ships: [['g3', 'B']] }
+])
+{
+    const hydrated = new HydratedHomeworldsGameState(repeated.state)
+    const [mine, theirs] = [hydrated.positionKey(ALICE), hydrated.positionKey(BOB)]
+    repeated.state.positions = [mine, theirs, mine, theirs, mine]
+}
+write('third-repetition', 'Third repetition', repeated)
 // Alice's homeworld is overpopulated in green, and her Large green is her only ship there. Blowing
 // it up leaves her none at home, but her Small yellow at a Large red can still move home.
 write(

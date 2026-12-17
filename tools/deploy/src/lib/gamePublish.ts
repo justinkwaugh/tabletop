@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
     buildGameLogicCommand,
@@ -8,9 +9,14 @@ import {
     deployGameLogicCommand,
     deployGameUiBrotliScriptCommands,
     deployGameUiCommand,
+    deployRuntimeBrotliScriptCommands,
+    deployRuntimeCommand,
+    deployRuntimeMarkerCommand,
     gameVersionFile,
-    writeGameVersionCommand
+    writeGameVersionCommand,
+    type CommandSpec
 } from './commands.js'
+import { gcsPathExists } from './gcs.js'
 import {
     assertArtifactBucket,
     assertCleanWorkingTree,
@@ -30,7 +36,17 @@ import {
 } from './publishCore.js'
 import { headCommitSha } from './git.js'
 import { withGameVersions } from './remoteManifest.js'
-import type { GameCatalogueEntry } from './types.js'
+import {
+    RUNTIME_METADATA_FILENAME,
+    assertBackendSupportsSharedRuntimes,
+    dedupeSharedRuntimes,
+    localRuntimeDir,
+    readRuntimesManifest,
+    runtimeMarkerGcsUrl,
+    sharedRuntimeKey,
+    type SharedRuntimeRef
+} from './runtimes.js'
+import type { DeployConfig, GameCatalogueEntry } from './types.js'
 import {
     getGamePackagePaths,
     logicReleaseTag,
@@ -117,6 +133,48 @@ export const assertGamePublishable = async (
     return { entry, versions, artifacts, pending }
 }
 
+export const planRuntimeDeployCommands = async (
+    repoRoot: string,
+    bundleDirs: readonly string[],
+    deployConfig: DeployConfig,
+    options: {
+        log?: (message: string) => void
+        pathExists?: (gcsUrl: string) => Promise<boolean>
+    } = {}
+): Promise<CommandSpec[]> => {
+    const bucket = assertArtifactBucket(deployConfig)
+    const referenced: SharedRuntimeRef[] = []
+    for (const bundleDir of bundleDirs) {
+        referenced.push(...(await readRuntimesManifest(bundleDir)))
+    }
+    const unique = dedupeSharedRuntimes(referenced)
+    const pathExists = options.pathExists ?? gcsPathExists
+    const specs: CommandSpec[] = []
+    for (const runtime of unique) {
+        const markerUrl = runtimeMarkerGcsUrl(bucket, runtime)
+        if (await pathExists(markerUrl)) {
+            options.log?.(
+                `Shared runtime ${sharedRuntimeKey(runtime)} already exists in bucket; reusing`
+            )
+            continue
+        }
+        const sourceDir = localRuntimeDir(repoRoot, runtime)
+        try {
+            await fs.access(path.join(sourceDir, RUNTIME_METADATA_FILENAME))
+        } catch {
+            throw new Error(
+                `Shared runtime ${sharedRuntimeKey(runtime)} not found locally at ${sourceDir}; rebuild bundles before deploying`
+            )
+        }
+        specs.push(
+            deployRuntimeCommand(repoRoot, runtime, deployConfig),
+            ...deployRuntimeBrotliScriptCommands(repoRoot, runtime, deployConfig),
+            deployRuntimeMarkerCommand(repoRoot, runtime, deployConfig)
+        )
+    }
+    return specs
+}
+
 const buildAndUpload = async (
     context: PublishContext,
     entry: GameCatalogueEntry,
@@ -142,7 +200,29 @@ const buildAndUpload = async (
         )
     }
 
+    const logicBundleDir = path.join(context.repoRoot, 'games', packageId, 'bundle')
+    if (pendingKinds.includes('logic')) {
+        const logicRuntimes = await readRuntimesManifest(logicBundleDir)
+        if (logicRuntimes.length > 0) {
+            await assertBackendSupportsSharedRuntimes(context.deployConfig)
+        }
+    }
+
+    const builtBundleDirs = [
+        ...(pendingKinds.includes('logic') ? [logicBundleDir] : []),
+        ...(pendingKinds.includes('ui')
+            ? [path.join(context.repoRoot, 'games', `${packageId}-ui`, 'bundle')]
+            : [])
+    ]
+    const runtimeSpecs = await planRuntimeDeployCommands(
+        context.repoRoot,
+        builtBundleDirs,
+        context.deployConfig,
+        { log: context.log }
+    )
+
     const deploySpecs = [
+        ...runtimeSpecs,
         ...(pendingKinds.includes('logic')
             ? [
                   deployGameLogicCommand(

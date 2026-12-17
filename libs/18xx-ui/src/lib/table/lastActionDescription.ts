@@ -13,10 +13,7 @@ export function describeLastAction(
     session: EighteenXXSessionView,
     action: GameAction,
     describeAction?: TitleActionDescription,
-    {
-        companyName = (id) => session.companyName(id),
-        companyChanges
-    }: Pick<HistoryDescriptionOptions, 'companyName' | 'companyChanges'> = {}
+    { companyChanges }: Pick<HistoryDescriptionOptions, 'companyChanges'> = {}
 ): HistoryDescription {
     const gameState = session.gameState
     const money = session.presentation.money
@@ -28,7 +25,10 @@ export function describeLastAction(
             : { text: `Bid ${money(action.amount)} for ${session.lotName(lot)}` }
     }
     if (isPassAuction(action)) return { text: 'Passed' }
-    const titleNames = { companyName, place: placeReference }
+    const titleNames = {
+        companyName: (id: string) => session.historyCompanyName(id),
+        place: placeReference
+    }
     const shared = () =>
         historyDescription(action, gameState, session.stockMarketChart, {
             ...sessionHistoryOptions(session, gameState, titleNames),

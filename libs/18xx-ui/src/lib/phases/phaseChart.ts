@@ -1,4 +1,9 @@
-import type { PhaseTable, TrainDepot, TrainInventory } from '@tabletop/18xx'
+import {
+    trainCertificateName,
+    type PhaseTable,
+    type TrainDepot,
+    type TrainInventory
+} from '@tabletop/18xx'
 import { facesByPrice } from '../trains/trainOrder.js'
 
 export type PhaseChartDepotState = {
@@ -225,7 +230,7 @@ export function createPhaseChart({
                               : (rustPhases[train.id] ?? phases.rustPhaseId(train.id))
                           return {
                               id: train.id,
-                              name: train.name,
+                              name: trainCertificateName(train),
                               price: train.price,
                               supplyId: definitionId,
                               rustPhaseId,

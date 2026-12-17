@@ -5,6 +5,7 @@ import fs from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stageBundleRuntimes } from '../deploy/scripts/stage-runtimes.mjs'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(scriptDirectory, '../..')
@@ -568,6 +569,11 @@ const main = async () => {
     await fs.mkdir(logicDirectory, { recursive: true })
     await fs.cp(path.join(repoRoot, 'games', game.packageId, 'bundle'), logicDirectory, {
         recursive: true
+    })
+    await stageBundleRuntimes({
+        repoRoot,
+        bundleDir: logicDirectory,
+        staticRoot: path.join(repoRoot, '.local-static')
     })
     const logicEntry = path.join(logicDirectory, 'index.js')
     const stagedUiEntry = path.join(

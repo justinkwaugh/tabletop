@@ -1,0 +1,1308 @@
+{
+ "game": {
+  "id": "QlMdkyUqrorTkY23KiKRS",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "koenigrufen",
+  "deleted": false,
+  "name": "Piccolo Ouvert",
+  "ownerId": "harness-user",
+  "players": [
+   {
+    "id": "yckzLZF75SnGaUsXV38Bn",
+    "userId": "harness-user",
+    "isHuman": true,
+    "name": "Developer",
+    "status": "joined"
+   },
+   {
+    "id": "wVtMoszk-tQb2syjjB_tL",
+    "isHuman": true,
+    "name": "Anna",
+    "status": "joined",
+    "userId": "harness-user"
+   },
+   {
+    "id": "nKJ01F0LtXfymzQY1xqpY",
+    "isHuman": true,
+    "name": "Bert",
+    "status": "joined",
+    "userId": "harness-user"
+   },
+   {
+    "id": "nYpz7OYNaf-ddAKd-VnRW",
+    "isHuman": true,
+    "name": "Cora",
+    "status": "joined",
+    "userId": "harness-user"
+   }
+  ],
+  "config": {
+   "timesAround": "3",
+   "trischakenTalonByTrick": false
+  },
+  "hotseat": true,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "wVtMoszk-tQb2syjjB_tL"
+  ],
+  "createdAt": "2026-12-10T17:50:42.531Z",
+  "storage": "local",
+  "parentId": "n_RnBOZKL7eRLs2Yx-DK8",
+  "category": "standard",
+  "startedAt": "2026-12-10T17:50:42.531Z",
+  "protectedInformation": true,
+  "updatedAt": "2026-12-10T17:50:42.531Z",
+  "lastActionAt": "2026-12-10T17:50:40.346Z",
+  "lastActionPlayerId": "nYpz7OYNaf-ddAKd-VnRW"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "YFUyGxkfgCNLKIQx84IDm",
+  "gameId": "QlMdkyUqrorTkY23KiKRS",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 41
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 53
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "wVtMoszk-tQb2syjjB_tL"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 16,
+  "actionChecksum": -571213466,
+  "players": [
+   {
+    "playerId": "yckzLZF75SnGaUsXV38Bn",
+    "color": "blue",
+    "hand": [
+     "trump-14",
+     "trump-1",
+     "trump-13",
+     "trump-16",
+     "clubs-C",
+     "spades-Q",
+     "diamonds-J",
+     "trump-20",
+     "trump-21",
+     "spades-C"
+    ],
+    "handCount": 10,
+    "discards": [],
+    "discardCount": 0,
+    "shownDiscards": [],
+    "score": 0
+   },
+   {
+    "playerId": "nKJ01F0LtXfymzQY1xqpY",
+    "color": "yellow",
+    "hand": [
+     "trump-18",
+     "hearts-C",
+     "clubs-K",
+     "trump-9",
+     "clubs-7",
+     "trump-11",
+     "hearts-Q",
+     "trump-6",
+     "diamonds-Q",
+     "clubs-Q"
+    ],
+    "handCount": 10,
+    "discards": [],
+    "discardCount": 0,
+    "shownDiscards": [],
+    "score": 0
+   },
+   {
+    "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+    "color": "green",
+    "hand": [
+     "diamonds-C",
+     "trump-12",
+     "trump-15",
+     "trump-22",
+     "trump-7",
+     "hearts-3",
+     "spades-10",
+     "spades-K",
+     "hearts-K",
+     "spades-J"
+    ],
+    "handCount": 10,
+    "discards": [],
+    "discardCount": 0,
+    "shownDiscards": [],
+    "score": 0
+   },
+   {
+    "playerId": "wVtMoszk-tQb2syjjB_tL",
+    "color": "red",
+    "hand": [
+     "clubs-J",
+     "trump-2",
+     "trump-19",
+     "trump-17",
+     "clubs-8",
+     "diamonds-K",
+     "diamonds-3",
+     "trump-4",
+     "diamonds-2",
+     "clubs-10",
+     "trump-3"
+    ],
+    "handCount": 11,
+    "discards": [],
+    "discardCount": 0,
+    "shownDiscards": [],
+    "score": 0
+   }
+  ],
+  "machineState": "Playing",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "nKJ01F0LtXfymzQY1xqpY",
+     "start": 1,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+     "start": 2,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "wVtMoszk-tQb2syjjB_tL",
+     "start": 3,
+     "end": 4
+    },
+    {
+     "type": "turn",
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "start": 4,
+     "end": 5
+    },
+    {
+     "type": "turn",
+     "playerId": "nKJ01F0LtXfymzQY1xqpY",
+     "start": 5,
+     "end": 6
+    },
+    {
+     "type": "turn",
+     "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+     "start": 6,
+     "end": 7
+    },
+    {
+     "type": "turn",
+     "playerId": "wVtMoszk-tQb2syjjB_tL",
+     "start": 7,
+     "end": 8
+    },
+    {
+     "type": "turn",
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "start": 8,
+     "end": 9
+    },
+    {
+     "type": "turn",
+     "playerId": "nKJ01F0LtXfymzQY1xqpY",
+     "start": 9,
+     "end": 10
+    },
+    {
+     "type": "turn",
+     "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+     "start": 10,
+     "end": 11
+    },
+    {
+     "type": "turn",
+     "playerId": "wVtMoszk-tQb2syjjB_tL",
+     "start": 11,
+     "end": 12
+    },
+    {
+     "type": "turn",
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "start": 12,
+     "end": 13
+    },
+    {
+     "type": "turn",
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "start": 13,
+     "end": 14
+    },
+    {
+     "type": "turn",
+     "playerId": "nKJ01F0LtXfymzQY1xqpY",
+     "start": 14,
+     "end": 15
+    },
+    {
+     "type": "turn",
+     "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+     "start": 15,
+     "end": 16
+    },
+    {
+     "type": "turn",
+     "playerId": "wVtMoszk-tQb2syjjB_tL",
+     "start": 16
+    }
+   ],
+   "turnOrder": [
+    "yckzLZF75SnGaUsXV38Bn",
+    "nKJ01F0LtXfymzQY1xqpY",
+    "nYpz7OYNaf-ddAKd-VnRW",
+    "wVtMoszk-tQb2syjjB_tL"
+   ],
+   "turnCounts": {
+    "yckzLZF75SnGaUsXV38Bn": 5,
+    "wVtMoszk-tQb2syjjB_tL": 3,
+    "nKJ01F0LtXfymzQY1xqpY": 4,
+    "nYpz7OYNaf-ddAKd-VnRW": 4
+   }
+  },
+  "roundManager": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "totalDeals": 12,
+  "dealerId": "wVtMoszk-tQb2syjjB_tL",
+  "talon": [
+   "trump-8",
+   "clubs-9",
+   "diamonds-1",
+   "diamonds-4",
+   "hearts-J",
+   "spades-7"
+  ],
+  "auction": {
+   "meinSpiel": true,
+   "passed": [
+    "nYpz7OYNaf-ddAKd-VnRW",
+    "wVtMoszk-tQb2syjjB_tL",
+    "yckzLZF75SnGaUsXV38Bn"
+   ],
+   "bid": {
+    "playerId": "nKJ01F0LtXfymzQY1xqpY",
+    "contract": "piccoloOuvert"
+   }
+  },
+  "tricks": [
+   {
+    "plays": [
+     {
+      "playerId": "nKJ01F0LtXfymzQY1xqpY",
+      "cardId": "hearts-2"
+     },
+     {
+      "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+      "cardId": "hearts-1"
+     },
+     {
+      "playerId": "wVtMoszk-tQb2syjjB_tL",
+      "cardId": "hearts-4"
+     },
+     {
+      "playerId": "yckzLZF75SnGaUsXV38Bn",
+      "cardId": "trump-10"
+     }
+    ],
+    "winnerId": "yckzLZF75SnGaUsXV38Bn"
+   }
+  ],
+  "rules": 2,
+  "contract": {
+   "contract": "piccoloOuvert",
+   "declarerId": "nKJ01F0LtXfymzQY1xqpY"
+  },
+  "announcements": {
+   "bonuses": [],
+   "game": [],
+   "turns": 4,
+   "passesInRow": 4
+  },
+  "trick": {
+   "leaderId": "yckzLZF75SnGaUsXV38Bn",
+   "plays": [
+    {
+     "playerId": "yckzLZF75SnGaUsXV38Bn",
+     "cardId": "spades-9"
+    },
+    {
+     "playerId": "nKJ01F0LtXfymzQY1xqpY",
+     "cardId": "trump-5"
+    },
+    {
+     "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+     "cardId": "spades-8"
+    }
+   ]
+  },
+  "handsShown": true
+ },
+ "actions": [
+  {
+   "id": "wCo_nUVnEx0e3s7d68quW",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "SayMeinSpiel",
+   "playerId": "yckzLZF75SnGaUsXV38Bn",
+   "createdAt": "2026-12-10T17:50:33.871Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "yckzLZF75SnGaUsXV38Bn"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/yckzLZF75SnGaUsXV38Bn",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/auction/meinSpiel",
+     "value": false
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "B80YSgcJcFRzdtNgNh0ci",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Bid",
+   "playerId": "nKJ01F0LtXfymzQY1xqpY",
+   "contract": "piccoloOuvert",
+   "createdAt": "2026-12-10T17:50:34.547Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nKJ01F0LtXfymzQY1xqpY"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1651967433
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nKJ01F0LtXfymzQY1xqpY",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/bid"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "jpO5yimtaU3civ4CWAytt",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Pass",
+   "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+   "createdAt": "2026-12-10T17:50:35.060Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nYpz7OYNaf-ddAKd-VnRW"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1214946744
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nYpz7OYNaf-ddAKd-VnRW",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passed/0"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "aZVSAQSJPDVeTfQ_6mM90",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Pass",
+   "playerId": "wVtMoszk-tQb2syjjB_tL",
+   "createdAt": "2026-12-10T17:50:35.381Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "wVtMoszk-tQb2syjjB_tL"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1046190816
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/wVtMoszk-tQb2syjjB_tL",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passed/1"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "Aq6DXEdxBM4wmKY-bLD-B",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Pass",
+   "playerId": "yckzLZF75SnGaUsXV38Bn",
+   "createdAt": "2026-12-10T17:50:35.694Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "yckzLZF75SnGaUsXV38Bn"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 425224324
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Bidding"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/yckzLZF75SnGaUsXV38Bn",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/auction/passed/2"
+    },
+    {
+     "op": "remove",
+     "path": "/contract"
+    },
+    {
+     "op": "remove",
+     "path": "/announcements"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "bg1z7cets1nPj2H8lIrzd",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "system",
+   "type": "Announce",
+   "playerId": "nKJ01F0LtXfymzQY1xqpY",
+   "bonuses": [],
+   "doubles": [],
+   "createdAt": "2026-12-10T17:50:35.696Z",
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nKJ01F0LtXfymzQY1xqpY"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2068376820
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nKJ01F0LtXfymzQY1xqpY",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/announcements",
+     "value": {
+      "bonuses": [],
+      "game": [],
+      "turns": 0,
+      "passesInRow": 0
+     }
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "G49qn0rJU_Z87sdMBUiKO",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Announce",
+   "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+   "bonuses": [],
+   "doubles": [],
+   "createdAt": "2026-12-10T17:50:36.030Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nYpz7OYNaf-ddAKd-VnRW"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 331935916
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nYpz7OYNaf-ddAKd-VnRW",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/announcements",
+     "value": {
+      "bonuses": [],
+      "game": [],
+      "turns": 1,
+      "passesInRow": 1
+     }
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "FEmNul8-ZXHo4tHTKX-Ts",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Announce",
+   "playerId": "wVtMoszk-tQb2syjjB_tL",
+   "bonuses": [],
+   "doubles": [],
+   "createdAt": "2026-12-10T17:50:36.347Z",
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "wVtMoszk-tQb2syjjB_tL"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -842152794
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/wVtMoszk-tQb2syjjB_tL",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/announcements",
+     "value": {
+      "bonuses": [],
+      "game": [],
+      "turns": 2,
+      "passesInRow": 2
+     }
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "giKiSrBUp8O5kr9HhFdT0",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "Announce",
+   "playerId": "yckzLZF75SnGaUsXV38Bn",
+   "bonuses": [],
+   "doubles": [],
+   "createdAt": "2026-12-10T17:50:36.679Z",
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "yckzLZF75SnGaUsXV38Bn"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1291583695
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Announcing"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/yckzLZF75SnGaUsXV38Bn",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/announcements",
+     "value": {
+      "bonuses": [],
+      "game": [],
+      "turns": 3,
+      "passesInRow": 3
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/trick"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "ZGu2MB2Njnjbi1oStx2EM",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "nKJ01F0LtXfymzQY1xqpY",
+   "cardId": "hearts-2",
+   "createdAt": "2026-12-10T17:50:37.216Z",
+   "metadata": {},
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nKJ01F0LtXfymzQY1xqpY"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1828159653
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/8",
+     "value": "hearts-2"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nKJ01F0LtXfymzQY1xqpY",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "aDGGKwD27Noo3BJuE_Bfg",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+   "cardId": "hearts-1",
+   "createdAt": "2026-12-10T17:50:37.729Z",
+   "metadata": {},
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nYpz7OYNaf-ddAKd-VnRW"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1931545803
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": "hearts-1"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nYpz7OYNaf-ddAKd-VnRW",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "zXlY0VFlyY5JwzZkKZDZp",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "wVtMoszk-tQb2syjjB_tL",
+   "cardId": "hearts-4",
+   "createdAt": "2026-12-10T17:50:38.250Z",
+   "metadata": {},
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "wVtMoszk-tQb2syjjB_tL"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -136677171
+    },
+    {
+     "op": "add",
+     "path": "/players/3/hand/5",
+     "value": "hearts-4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/wVtMoszk-tQb2syjjB_tL",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/2"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "_d8WCemUKfhffi3N28d2x",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "yckzLZF75SnGaUsXV38Bn",
+   "cardId": "trump-10",
+   "createdAt": "2026-12-10T17:50:38.782Z",
+   "metadata": {
+    "trickWinnerId": "yckzLZF75SnGaUsXV38Bn"
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1152728698
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/8",
+     "value": "trump-10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 12
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/yckzLZF75SnGaUsXV38Bn",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/tricks/0"
+    },
+    {
+     "op": "replace",
+     "path": "/trick",
+     "value": {
+      "leaderId": "nKJ01F0LtXfymzQY1xqpY",
+      "plays": [
+       {
+        "playerId": "nKJ01F0LtXfymzQY1xqpY",
+        "cardId": "hearts-2"
+       },
+       {
+        "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+        "cardId": "hearts-1"
+       },
+       {
+        "playerId": "wVtMoszk-tQb2syjjB_tL",
+        "cardId": "hearts-4"
+       }
+      ]
+     }
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "as6wIVoimBO2MzyBK4ijx",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "yckzLZF75SnGaUsXV38Bn",
+   "cardId": "spades-9",
+   "createdAt": "2026-12-10T17:50:39.296Z",
+   "metadata": {},
+   "revealsInfo": true,
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "yckzLZF75SnGaUsXV38Bn"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -452122405
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": "spades-9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/yckzLZF75SnGaUsXV38Bn",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/0"
+    },
+    {
+     "op": "remove",
+     "path": "/handsShown"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "MVJ_EBFFPJ4zom15PKbwA",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "nKJ01F0LtXfymzQY1xqpY",
+   "cardId": "trump-5",
+   "createdAt": "2026-12-10T17:50:39.836Z",
+   "metadata": {},
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nKJ01F0LtXfymzQY1xqpY"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -782599795
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/8",
+     "value": "trump-5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nKJ01F0LtXfymzQY1xqpY",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/1"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  },
+  {
+   "id": "dtOJLE09KcMYdvfYdqvW_",
+   "gameId": "QlMdkyUqrorTkY23KiKRS",
+   "source": "user",
+   "type": "PlayCard",
+   "playerId": "nYpz7OYNaf-ddAKd-VnRW",
+   "cardId": "spades-8",
+   "createdAt": "2026-12-10T17:50:40.346Z",
+   "metadata": {},
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "nYpz7OYNaf-ddAKd-VnRW"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 172000815
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/4",
+     "value": "spades-8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/handCount",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/16"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/nYpz7OYNaf-ddAKd-VnRW",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/trick/plays/2"
+    },
+    {
+     "op": "add",
+     "path": "/gameId",
+     "value": "QlMdkyUqrorTkY23KiKRS"
+    }
+   ]
+  }
+ ]
+}

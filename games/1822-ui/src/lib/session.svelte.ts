@@ -402,13 +402,13 @@ export class Session1822 extends BaseSession {
             return {
                 title: 'Offer for a minor company',
                 companyId: state.acquisitionOffer.minorId,
-                text: `${this.getPlayerName(state.acquisitionOffer.playerId)} answers ${this.companyName(state.acquisitionOffer.companyId)}’s offer for ${this.companyName(state.acquisitionOffer.minorId)}`
+                text: `${this.getPlayerName(state.acquisitionOffer.playerId)} answers ${this.historyCompanyName(state.acquisitionOffer.companyId)}’s offer for ${this.historyCompanyName(state.acquisitionOffer.minorId)}`
             }
         if (state.privateOffer)
             return {
                 title: 'Request for a private company',
                 companyId: state.privateOffer.companyId,
-                text: `${this.getPlayerName(state.privateOffer.playerId)} answers ${this.companyName(state.privateOffer.companyId)}’s request for ${state.privateOffer.privateCompanyId}`
+                text: `${this.getPlayerName(state.privateOffer.playerId)} answers ${this.historyCompanyName(state.privateOffer.companyId)}’s request for ${state.privateOffer.privateCompanyId}`
             }
         if (state.machineState === 'LayingTrack' && metropolitanHomeDue1822(state))
             return {

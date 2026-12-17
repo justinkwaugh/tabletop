@@ -2,20 +2,12 @@ import type { Point } from '@tabletop/common'
 
 export type CubeSlot = Point & { size: number }
 
-export function cubeSlots(
-    center: Point,
-    count: number,
-    city: boolean,
-    berlin: boolean
-): CubeSlot[] {
-    if (!city) {
-        return count > 0 ? [{ x: center.x, y: center.y, size: 20 }] : []
-    }
-    const crowded = !berlin && count > 4
-    const size = berlin ? (count <= 4 ? 20 : 16) : citySize(count)
+export function cubeSlots(center: Point, count: number, urbanZone: boolean): CubeSlot[] {
+    const crowded = !urbanZone && count > 4
+    const size = urbanZone ? (count <= 4 ? 20 : 16) : citySize(count)
     const perRow = 4
     const gap = 2
-    const top = berlin ? center.y + 5 : crowded ? center.y - 6 : center.y
+    const top = urbanZone ? center.y + 5 : crowded ? center.y - 6 : center.y
     return Array.from({ length: count }, (_, index) => {
         const row = Math.floor(index / perRow)
         const inRow = Math.min(perRow, count - row * perRow)

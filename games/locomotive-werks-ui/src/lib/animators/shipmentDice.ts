@@ -13,6 +13,7 @@ import {
     CUSTOMER_BASE_X,
     ROW_HEIGHT,
     existingOrderBox,
+    existingOrderLine,
     rowTop
 } from '$lib/utils/boardLayout.js'
 
@@ -155,8 +156,9 @@ export class ShipmentDiceAnimator {
             }
             const x = existingOrderBox(mark.slot) + BOX / 2
             if (mark.moved) {
-                timeline.to(die, { x: CUSTOMER_BASE_X + BOX / 2 - x, duration }, 0)
-                timeline.set(die, { x: 0 }, duration)
+                const y = -existingOrderLine(mark.slot, from.spaces[mark.row].existingOrders.length)
+                timeline.to(die, { x: CUSTOMER_BASE_X + BOX / 2 - x, y, duration }, 0)
+                timeline.set(die, { x: 0, y: 0 }, duration)
             } else {
                 const svgOrigin = `${x} ${rowTop(mark.row) + ROW_HEIGHT / 2}`
                 timeline.to(die, { scaleY: 0, svgOrigin, duration: flip }, duration - flip)
@@ -183,7 +185,8 @@ export class ShipmentDiceAnimator {
             const x = existingOrderBox(mark.slot) + BOX / 2
             if (mark.moved) {
                 const travel = CUSTOMER_BASE_X + BOX / 2 - x
-                timeline.fromTo(die, { x: travel }, { x: 0, duration: QUICK }, 0)
+                const y = -existingOrderLine(mark.slot, to.spaces[mark.row].existingOrders.length)
+                timeline.fromTo(die, { x: travel, y }, { x: 0, y: 0, duration: QUICK }, 0)
             } else {
                 const svgOrigin = `${x} ${rowTop(mark.row) + ROW_HEIGHT / 2}`
                 timeline.fromTo(die, { scaleY: 0, svgOrigin }, { scaleY: 1, duration: QUICK }, 0)

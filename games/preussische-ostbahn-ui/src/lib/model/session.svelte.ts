@@ -2,6 +2,7 @@ import { GameSession, undoableStagedSelection } from '@tabletop/frontend-compone
 import {
     BuildTrack,
     Capitalize,
+    ChooseStart,
     DeterminePlayerOrder,
     EndExpansion,
     HydratedOstbahnGameState,
@@ -14,6 +15,7 @@ import {
     type ShareAuctionKind
 } from '@tabletop/preussische-ostbahn'
 import type { AuctionParticipant } from '@tabletop/common'
+import { boardGeometry } from '$lib/utils/boardGeometry.js'
 import {
     TurnIntent,
     TurnStageOrder,
@@ -64,6 +66,10 @@ export class OstbahnGameSession extends GameSession<OstbahnGameState, HydratedOs
 
     myPlayerId = $derived(this.myPlayer?.id)
 
+    map = $derived(this.gameState.map)
+
+    geometry = $derived(boardGeometry(this.map))
+
     canAct = $derived(this.isMyTurn && !this.isViewingHistory && !this.gameState.result)
 
     private actingIn(...states: MachineState[]): boolean {
@@ -79,6 +85,11 @@ export class OstbahnGameSession extends GameSession<OstbahnGameState, HydratedOs
     }
 
     choosingAction = $derived(this.actingIn(MachineState.ChoosingAction))
+    choosingStart = $derived(this.actingIn(MachineState.ChoosingStart))
+
+    startingRailroad: RailroadId | undefined = $derived(this.gameState.awaitingStart()?.id)
+
+    startTargets: string[] = $derived(this.choosingStart ? this.gameState.startChoices() : [])
     bidding = $derived(this.actingIn(MachineState.ShareBidding))
 
     expandableRailroads: RailroadId[] = $derived.by(() => {
@@ -138,6 +149,13 @@ export class OstbahnGameSession extends GameSession<OstbahnGameState, HydratedOs
     }
 
     async chooseSpace(spaceId: string) {
+        const startingRailroad = this.startingRailroad
+        if (startingRailroad && this.startTargets.includes(spaceId)) {
+            await this.applyAction(
+                this.createPlayerAction(ChooseStart, { railroadId: startingRailroad, spaceId })
+            )
+            return
+        }
         const railroadId = this.expansionRailroad
         if (railroadId && this.expansionTargets.some((target) => target.spaceId === spaceId)) {
             await this.applyAction(this.createPlayerAction(BuildTrack, { railroadId, spaceId }))

@@ -158,7 +158,8 @@ describe('loans in the operating turn', () => {
             'RepayLoan',
             'TakeLoan',
             'FinishOperatingTurn',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('RepayLoan', { companyId: 'BA' })
         play.act('RepayLoan', { companyId: 'BA' })
@@ -167,7 +168,8 @@ describe('loans in the operating turn', () => {
         expect(play.valid('blair')).toEqual([
             'TakeLoan',
             'FinishOperatingTurn',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('FinishOperatingTurn', { companyId: 'BA' })
         expect(play.state.loanStep).toBeUndefined()
@@ -236,7 +238,8 @@ describe('the stock-round corporate action', () => {
             'BuyBackShares',
             'FinishStockTurn',
             'SetStockInstruction',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('BuyBackShares', { companyId: 'BA', certificateIds: ['BA:share:2'] })
         expect(play.state.activePlayerIds).toEqual(['casey'])
@@ -267,7 +270,8 @@ describe('the stock-round corporate action', () => {
             'BuyBackShares',
             'FinishStockTurn',
             'SetStockInstruction',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         expect(() =>
             play.act('BuyShares', {

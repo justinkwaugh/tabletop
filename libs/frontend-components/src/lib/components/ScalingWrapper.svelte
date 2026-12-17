@@ -91,6 +91,7 @@
         toolbar,
         justify = 'center',
         controls = 'top-left',
+        controlsYieldToTouch = false,
         expandable = false,
         allowFullscreenShortcut,
         maxScale = 1,
@@ -107,6 +108,11 @@
         toolbar?: Snippet
         justify?: 'center' | 'left' | 'right'
         controls: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none'
+        /**
+         * Hides the zoom and full-screen controls while a finger or a pressed mouse button is on
+         * the content, so what lies under them can be seen while the player is at the board.
+         */
+        controlsYieldToTouch?: boolean
         maxScale?: number
         /** The largest scale the content rests at when fitted, up to maxScale; zooming can still reach maxScale. */
         maxFitScale?: number
@@ -195,6 +201,8 @@
     let mouseStartPoint: Point | null = null
     let mouseLastPoint: Point | null = null
     let mouseDragging = $state(false)
+    // Whether a finger or a pressed mouse button is on the content.
+    let contentHeld = $state(false)
     let suppressMouseClick = false
     let lastWheelTimestamp = 0
     let smoothWheelGesture = false
@@ -209,6 +217,7 @@
             return
         event.preventDefault()
         mouseStartPoint = mouseLastPoint = { x: event.clientX, y: event.clientY }
+        contentHeld = true
     }
 
     function handleMouseMove(event: MouseEvent) {
@@ -243,6 +252,7 @@
     function endMouseDrag() {
         mouseStartPoint = mouseLastPoint = null
         mouseDragging = false
+        contentHeld = false
     }
 
     function handleMouseClick(event: MouseEvent) {
@@ -1150,6 +1160,7 @@
     }
 
     function handleTouchStart(event: TouchEvent) {
+        contentHeld = true
         const stopsFling = !!panFling?.running || scrollFling?.stoppedBy === event
         if (event.touches.length !== 1) doubleTap.reset()
 
@@ -1319,6 +1330,7 @@
     }
 
     function handleTouchEnd(event: TouchEvent) {
+        contentHeld = event.touches.length > 0
         if (event.touches.length < 2) {
             clearPinchState()
         }
@@ -1345,6 +1357,7 @@
     }
 
     function handleTouchCancel() {
+        contentHeld = false
         doubleTap.reset()
         clearPinchState()
         panLastClientPoint = null
@@ -1576,6 +1589,7 @@
                 ? 'm-2'
                 : ''
             : 'hidden'} absolute flex flex-row justify-center items-center {controlsPosition} touch-manipulation bg-black/70 border-gray-700 border-2 px-2 py-1 rounded-lg text-gray-300"
+        style:visibility={controlsYieldToTouch && contentHeld ? 'hidden' : undefined}
     >
         <button aria-label="Zoom in" onclick={() => zoomIn()}
             ><svg

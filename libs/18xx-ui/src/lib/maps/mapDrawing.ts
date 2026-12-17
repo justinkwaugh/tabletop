@@ -55,7 +55,12 @@ export type MapSelection =
     | { kind: 'node'; locationId: string; nodeId: string }
     | { kind: 'slot'; locationId: string; nodeId: string; slot: number }
 
-export type MapToken = StationPosition & StationAppearance & { id: string }
+export type MapToken = StationPosition &
+    StationAppearance & {
+        id: string
+        /** A neutral station a company's station may take the place of, as 1839's government's. */
+        replaceable?: true
+    }
 export type MapRoute = {
     id: string
     color: string
@@ -172,8 +177,12 @@ export type MapMarkerArt =
      * point the badge both ways, as for an east–west bonus.
      */
     | { revenueBadge: true; arrows?: true }
-    /** The marker's label boxed where the hex's revenue stands, for a value no number states. */
-    | { revenueBox: true }
+    /**
+     * The marker's label boxed where the hex's revenue stands, for a value no number states; its
+     * own ``lines`` for a longer one, and ``at`` a point from the hex's centre, as where an
+     * off-board spans two hexes.
+     */
+    | { revenueBox: true; lines?: readonly string[]; at?: Point }
     /**
      * The marker's symbol, once per count, at revenue size in the clear corner farthest from the
      * hex's revenue, unless the tile prints it.
@@ -187,9 +196,10 @@ export type MapMarkerArt =
     /**
      * A token placed during play, drawn whole: in the clear corner farthest from the hex's
      * revenue, in its centre, or over a symbol the hex shows, in place of every copy of it (in a
-     * corner where it shows none).
+     * corner where it shows none). A company's own token names the company, so it draws as the
+     * company's token does everywhere else, logo or initials as the player chose.
      */
-    | { token: { imageUrl: string; place: TokenPlacement; tab?: TokenTab; outline?: string } }
+    | { token: MarkerToken }
     | { stationOutline: { stationId: string; color: string } }
 
 /**
@@ -199,19 +209,31 @@ export type MapMarkerArt =
  */
 export type TokenPlacement =
     'corner' | 'centre' | { covers: TileSymbolName } | { at: Point } | { near: Point }
+/** A placed token's art: its own image, or the token of the company it names. */
+export type MarkerToken = { place: TokenPlacement; tab?: TokenTab; outline?: string } & (
+    { imageUrl: string } | { companyId: string }
+)
 /** A tab tucked behind a token's right side, such as a bonus marker that moves between tokens. */
 export type TokenTab = { label: string; caption: string; fill?: string; left?: true }
 
 export type RevenueAnnotation = { markerId: string; label: string; x: number; y: number } & (
     | { kind: 'badge'; width: number; height: number; arrows: boolean }
-    | { kind: 'box'; width: number; height: number }
+    | { kind: 'box'; width: number; height: number; lines: readonly string[] }
     | { kind: 'symbol'; symbol: TileSymbolName; radius: number }
-    | { kind: 'token'; imageUrl: string; radius: number; tab?: TokenTab; outline?: string }
+    | {
+          kind: 'token'
+          appearance: StationAppearance
+          radius: number
+          tab?: TokenTab
+          outline?: string
+      }
     | { kind: 'caption'; caption: string }
 )
 type RevenueBadge = Extract<RevenueAnnotation, { kind: 'badge' }>
 type RevenueCaption = Extract<RevenueAnnotation, { kind: 'caption' }>
 const RevenueRadius = 8.7
+/** The height of each line of a revenue box, whose text is 8 units. */
+const BoxLineHeight = 10
 const TokenRadius = 10.5
 const DefaultBorderWidths: Readonly<Record<string, number>> = { impassable: 5 }
 const DefaultPrintedUpgradeLabels: readonly string[] = ['X', 'T']
@@ -411,6 +433,7 @@ export type MapDrawing = {
     printedReservations: NonNullable<MapViewDefinition['printedReservations']>
     greyNonHomeReservations?: true
     sharedStations: NonNullable<MapViewDefinition['sharedStations']>
+    watermark?: MapViewDefinition['watermark']
 }
 
 function remapFaceEdges(face: TileFace, edges: Readonly<Record<number, number>>): TileFace {
@@ -503,6 +526,7 @@ export function createMapDrawing(
         | 'printedReservations'
         | 'greyNonHomeReservations'
         | 'sharedStations'
+        | 'watermark'
         | 'namePositions'
         | 'nameOffsets'
         | 'cityNames'
@@ -521,13 +545,15 @@ export function createMapDrawing(
         | 'bonusArrows'
         | 'locationTints'
         | 'printedUpgradeLabels'
-    > = {},
+    > &
+        Partial<Pick<MapViewDefinition, 'stations'>> = {},
     previous?: MapDrawing
 ): MapDrawing {
     const {
         layouts = {},
         markerArt: sharedMarkerArt = {},
         locationMarkerArt = {},
+        stations = {},
         printedLines = {},
         placements = {},
         joinedEdges = {},
@@ -549,6 +575,7 @@ export function createMapDrawing(
         printedReservations = [],
         greyNonHomeReservations,
         sharedStations = {},
+        watermark,
         namePositions = {},
         nameOffsets = {},
         cityNames = {},
@@ -910,6 +937,7 @@ export function createMapDrawing(
                     drawing,
                     markers,
                     markerArt,
+                    stations,
                     hexVertices,
                     symbolPositions[location.id],
                     !!placement,
@@ -1028,6 +1056,7 @@ export function createMapDrawing(
         printedReservations,
         ...(greyNonHomeReservations ? { greyNonHomeReservations } : {}),
         sharedStations,
+        ...(watermark ? { watermark } : {}),
         bounds: drawnArrows.map(bonusArrowBounds).reduce(enclosingBounds, {
             x,
             y,
@@ -1198,18 +1227,19 @@ function revenueBoxes(
     if (!stop) return []
     return markers.flatMap((marker) => {
         const art = markerArt[marker.id]
-        return art && 'revenueBox' in art
-            ? [
-                  {
-                      kind: 'box' as const,
-                      markerId: marker.id,
-                      label: marker.label,
-                      ...stop.revenuePosition,
-                      width: marker.label.length * 4.6 + 6,
-                      height: 13
-                  }
-              ]
-            : []
+        if (!art || !('revenueBox' in art)) return []
+        const lines = art.lines ?? [marker.label]
+        return [
+            {
+                kind: 'box' as const,
+                markerId: marker.id,
+                label: marker.label,
+                lines,
+                ...(art.at ?? stop.revenuePosition),
+                width: Math.max(...lines.map((line) => line.length)) * 4.6 + 6,
+                height: lines.length * BoxLineHeight + 3
+            }
+        ]
     })
 }
 
@@ -1402,6 +1432,7 @@ function clearSpaceMarks(
     drawing: TileDrawing,
     markers: NonNullable<MapLocation['markers']>,
     markerArt: Readonly<Record<string, MapMarkerArt>>,
+    stations: MapViewDefinition['stations'],
     vertices: readonly Point[],
     positions: LocationSymbolPositions | undefined,
     tileLaid: boolean,
@@ -1427,6 +1458,7 @@ function clearSpaceMarks(
         space,
         markers,
         markerArt,
+        stations,
         [...printedSymbols.map((symbol) => ({ symbol, ...drawing.symbolPosition })), ...symbols],
         revenues
     )
@@ -1517,6 +1549,7 @@ function placedTokens(
     space: HexSpace,
     markers: NonNullable<MapLocation['markers']>,
     markerArt: Readonly<Record<string, MapMarkerArt>>,
+    stations: MapViewDefinition['stations'],
     shownSymbols: readonly (Point & { symbol: string })[],
     revenues: readonly Point[]
 ): Extract<RevenueAnnotation, { kind: 'token' }>[] {
@@ -1524,7 +1557,12 @@ function placedTokens(
     for (const marker of markers) {
         const art = markerArt[marker.id]
         if (!art || !('token' in art)) continue
-        const { place, imageUrl, tab, outline } = art.token
+        const { place, tab, outline } = art.token
+        const appearance =
+            'companyId' in art.token
+                ? stations[art.token.companyId]
+                : { label: marker.label, color: 'transparent', imageUrl: art.token.imageUrl }
+        assertExists(appearance, `A token marker requires the token of ${marker.id}'s company`)
         // A tab's room is kept as a second token's beside the first, on its right where clear.
         const row =
             (side: 1 | -1) =>
@@ -1564,7 +1602,7 @@ function placedTokens(
             kind: 'token',
             markerId: marker.id,
             label: marker.label,
-            imageUrl,
+            appearance,
             ...point,
             radius: TokenRadius,
             ...(tab ? { tab: side === 1 ? tab : { ...tab, left: true as const } } : {}),

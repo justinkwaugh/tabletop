@@ -1,6 +1,8 @@
 import type { TerrainIconName } from './terrainIcons.js'
+import type { MapWatermark } from './watermark.js'
 import type { MapBonusArrow } from './bonusArrows.js'
 import { assertExists, type BoundingBox, type HexOrientation, type Point } from '@tabletop/common'
+import { replaceableStation } from '@tabletop/18xx'
 import type {
     Company,
     NeutralStations,
@@ -93,6 +95,8 @@ export type MapViewDefinition = {
      * player's Initials choice keeps it (and leaves published token art aside).
      */
     simpleTokenArt?: true
+    /** Large words on the board, such as PROTOTYPE for a title still being tried. */
+    watermark?: MapWatermark
     /**
      * How a station that another company shares through station access prints, by the access's
      * source, such as one token two corporations hold jointly.
@@ -333,7 +337,14 @@ export function stationMapTokens(
             (access && shared[access.sourceId]) ??
             appearances[station.companyId]
         assertExists(appearance, `Missing station appearance: ${station.companyId}`)
-        return [{ id: station.id, ...station.position, ...appearance }]
+        return [
+            {
+                id: station.id,
+                ...station.position,
+                ...appearance,
+                ...(replaceableStation(map, station) ? { replaceable: true as const } : {})
+            }
+        ]
     })
 }
 

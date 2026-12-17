@@ -4,6 +4,7 @@ import { isLayAway } from '../actions/layAway.js'
 import { isKing, isTrull, isTrump, Suit } from '../components/cards.js'
 import { Contract, LayAwayRule } from '../components/contracts.js'
 import { Bonus, Side } from '../model/announcements.js'
+import { Rules } from '../model/gameState.js'
 import { FourthKing } from '../model/kingCall.js'
 import { TricksPerHand } from '../model/tricks.js'
 import {
@@ -164,8 +165,32 @@ describe('a Rufer hand', () => {
         expect(session.state.rejectedTalonHalf).toEqual(['trump-1', 'trump-10', 'trump-11'])
     })
 
-    it('does not let declarer call their own king', () => {
+    it('lets declarer call their own king and play alone against three', () => {
         const session = startTestGame()
+        const { p0, p1, p2, p3 } = fixedDeal(session)
+        declareByMeinSpiel(session, Contract.Rufer)
+        expect(session.hydrated().callableKings(p0)).toEqual([
+            Suit.Hearts,
+            Suit.Diamonds,
+            Suit.Spades,
+            Suit.Clubs,
+            FourthKing
+        ])
+        session.act(p0, ActionType.CallKing, { king: Suit.Hearts })
+        expect(session.hydrated().sideOf(p2)).toBe(Side.Defenders)
+        playOutHand(session)
+        const result = lastHandResult(session)
+        expect(result?.partnerId).toBeUndefined()
+        const each = result?.scoreChanges[p1] ?? 0
+        expect(each).not.toBe(0)
+        expect(result?.scoreChanges[p2]).toBe(each)
+        expect(result?.scoreChanges[p3]).toBe(each)
+        expect(result?.scoreChanges[p0]).toBe(-3 * each)
+    })
+
+    it('does not let declarer call their own king in a game started under ruleset 2', () => {
+        const session = startTestGame()
+        session.state.rules = Rules.PlaytestRound3
         const { p0 } = fixedDeal(session)
         declareByMeinSpiel(session, Contract.Rufer)
         expect(session.hydrated().callableKings(p0)).toEqual([Suit.Clubs, FourthKing])

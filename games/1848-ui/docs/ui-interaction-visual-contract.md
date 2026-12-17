@@ -13,10 +13,11 @@ contextual Undo; their behaviour is recorded in the
   covers it. Colony borders are drawn as heavy province borders: every one is a gauge change.
 - **K cities.** Brisbane, Sydney, Adelaide and Melbourne print a K beside their city until their
   green tile (`printedUpgradeLabels`); Perth's red hex prints its own K.
-- **Private sale.** The action area lists every private still on sale with its power, income,
-  price and floor. The player on turn has Buy (at the price) and −£5 (lower to the floor) on each
-  row, each one Action; Pass appears only when the rules allow it. Beside the list: the player's
-  cash, the players who passed since the last purchase or cut, and the privates sold so far.
+- **Private sale.** The action area lists every private of the sale with its power and income;
+  one on sale shows its price and floor, one sold keeps its place, dimmed, with the price paid and
+  its buyer. The player on turn has Buy (at the price) and −£5 (lower to the floor) on each row on
+  sale, each one Action; Pass appears only when the rules allow it. Beside the list: the player's
+  cash and the players who passed since the last purchase or cut.
 - **Bank of England.** The board panel shows its loan track (covered spaces dark, the price now
   outlined, the 16th loan's space marked End), its cash, share price, revenue, the companies
   it has lent to and its stations, each naming a hex that the map reveals when pressed.

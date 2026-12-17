@@ -1,6 +1,5 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { TURN_ORDER_AREA } from '$lib/utils/boardGeometry.js'
 
     const gameSession = getGameSession()
     const SLOT = 34
@@ -9,7 +8,9 @@
 </script>
 
 {#if round > 0}
-    <g transform={`translate(${TURN_ORDER_AREA.x}, ${TURN_ORDER_AREA.y})`}>
+    <g
+        transform={`translate(${gameSession.geometry.layout.turnOrder.x}, ${gameSession.geometry.layout.turnOrder.y})`}
+    >
         <text x="0" y="22" class="title">Turn order</text>
         <text x="132" y="22" class="sub">Round {round}</text>
         {#each gameSession.turnSlots as slot, index (index)}

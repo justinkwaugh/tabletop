@@ -7,6 +7,9 @@
     import { mapSelectionRect, type BoardArtwork } from './mapDrawing.js'
     import type { HistoricalMap } from './historicalMap.js'
     import type { TileAppearance } from '../tiles/tileAppearance.js'
+    import RunTrainBadge from '../trains/RunTrainBadge.svelte'
+    import RouteColorMark from '../routes/RouteColorMark.svelte'
+    import { EarningsMarkWords } from '../earnings/earningsMark.js'
 
     let {
         money,
@@ -16,6 +19,8 @@
         artwork,
         tileGroups,
         reservationInitials,
+        trainName,
+        trainColors,
         onclose
     }: {
         money: MoneyFormat
@@ -26,6 +31,8 @@
         /** Hexes one tile covers together, outlined as one where a lay covered them. */
         tileGroups?: readonly (readonly string[])[]
         reservationInitials: boolean
+        trainName: (definitionId: string) => string
+        trainColors: Readonly<Record<string, string>>
         onclose: () => void
     } = $props()
     let dialog: HTMLDialogElement
@@ -58,9 +65,23 @@
 <dialog bind:this={dialog} aria-label="Historical map" oncancel={onclose}>
     <header>
         <span
-            ><strong>Historical {preview.kind}</strong> · {preview.label}{#if preview.revenue !== undefined}
-                · <strong>{money(preview.revenue)}</strong>{/if}</span
+            ><strong>Historical {preview.kind}</strong> · {preview.label}{#if preview.run}{' '}·
+                <strong>{money(preview.run.revenue)}</strong
+                >{#if preview.run.earningsMark}{' '}{EarningsMarkWords[
+                        preview.run.earningsMark
+                    ]}{/if}{/if}</span
         >
+        {#if preview.run?.trains.length}<ul class="trains" aria-label="Trains run">
+                {#each preview.run.trains as train, index (index)}<li>
+                        <RouteColorMark color={train.color} /><RunTrainBadge
+                            definitionId={train.definitionId}
+                            attachedDefinitionIds={train.attachedDefinitionIds}
+                            leased={train.leased}
+                            name={trainName}
+                            colors={trainColors}
+                        /><span class="train-revenue">{money(train.revenue)}</span>
+                    </li>{/each}
+            </ul>{/if}
         <button onclick={onclose}>Close</button>
     </header>
     <div class="map" style:background={artwork?.backgroundColor}>
@@ -118,16 +139,34 @@
     }
     header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 12px;
+        gap: 6px 12px;
         padding: 10px 16px;
         background: var(--rail-solid, #493b2b);
         color: #fff8e9;
         font-size: 14px;
     }
+    .trains {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .trains li {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+    }
+    .train-revenue {
+        font-variant-numeric: tabular-nums;
+    }
     button {
         flex-shrink: 0;
+        margin-left: auto;
         padding: 5px 12px;
         border: 0;
         border-radius: 4px;

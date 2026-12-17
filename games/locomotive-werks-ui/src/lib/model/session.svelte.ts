@@ -31,6 +31,8 @@ import {
     ShipStageOrder,
     addCapacityStep,
     chooseLocomotive,
+    chooseUpgradeSource,
+    clearUpgradeSource,
     goOnToSelling,
     mergeCapacitySteps,
     capacityPlan,
@@ -39,6 +41,7 @@ import {
     saleChoice,
     setSaleAutoShip,
     toggleHeld,
+    upgradeSource,
     type CapacitySelection,
     type CapacityStep,
     type DevelopSelection,
@@ -49,7 +52,7 @@ import { KindPalette } from '$lib/utils/locomotives.js'
 import { phaseOrder, sellingOrder, type OrderEntry } from '$lib/utils/sellingOrder.js'
 import { lastMoveUndo, type UndoBlock } from '$lib/utils/undoBlock.js'
 import { waitingTurn, type WaitingTurn } from '$lib/utils/waiting.js'
-import { loadRoundEndSeen, saveRoundEndSeen } from './roundEndSeen.js'
+import { loadRoundEndSeen, roundEndSeenKey, saveRoundEndSeen } from './roundEndSeen.js'
 
 // What the end of a round did, read from its Taxes and Market Demands records.
 export type RoundEnd = {
@@ -222,16 +225,27 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         }
     })
 
-    // The last round each seat pressed past, kept in this browser. Storage is read once and
-    // mirrored here, since a storage write is not reactive.
-    private seenRounds: Record<string, number | undefined> = $state(
-        Object.fromEntries(
-            this.game.players.map((player) => [
-                player.id,
-                loadRoundEndSeen(this.game.id, player.id)
-            ])
+    // The last round each seat pressed past in this session, under the storage key of its game
+    // and seat: an exploration is a game of its own, so a press there leaves the live game's
+    // summary alone. A storage write is not reactive, so presses are mirrored here.
+    private seenRounds: Record<string, number> = $state({})
+
+    // A seat's last press in one game: this session's own, else what storage kept from before.
+    private pressedRound(gameId: string, playerId: string): number | undefined {
+        const key = roundEndSeenKey(gameId, playerId)
+        return key in this.seenRounds ? this.seenRounds[key] : loadRoundEndSeen(gameId, playerId)
+    }
+
+    // A seat's last press in the game on show. An exploration with no press of its own starts
+    // from the game it was opened from, so a press made there before exploring carries over.
+    private seenRound(playerId: string): number {
+        const parentId = this.isExploring ? this.game.parentId : undefined
+        return (
+            this.pressedRound(this.game.id, playerId) ??
+            (parentId === undefined ? undefined : this.pressedRound(parentId, playerId)) ??
+            0
         )
-    )
+    }
 
     // The summary shows a seat in the live game until it presses on. The game does not wait for
     // it; spectators and History View have no controls for it to stand in front of.
@@ -241,7 +255,7 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (!end || !playerId || this.isViewingHistory || this.gameState.result) {
             return undefined
         }
-        return (this.seenRounds[playerId] ?? 0) >= end.round ? undefined : end
+        return this.seenRound(playerId) >= end.round ? undefined : end
     })
 
     // The end of the game, once the state on show is over: the last round's taxes, the final
@@ -293,7 +307,10 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
             return
         }
         const from = this.werksOrder
-        this.seenRounds = { ...this.seenRounds, [playerId]: end.round }
+        this.seenRounds = {
+            ...this.seenRounds,
+            [roundEndSeenKey(this.game.id, playerId)]: end.round
+        }
         saveRoundEndSeen(this.game.id, playerId, end.round)
         await tick()
         const move = { from, to: this.werksOrder }
@@ -374,7 +391,23 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         this.developLines.filter((line) => line.affordable).map((line) => line.locomotiveId)
     )
 
-    // The locomotive chosen in the action panel, waiting for Develop to be pressed, since a
+    // The cheapest locomotive the viewer may develop but cannot afford, and how far short of its
+    // cost their cash falls: the board names it on its row, just out of reach.
+    developShort: { locomotiveId: LocomotiveId; cost: number; short: number } | undefined =
+        $derived.by(() => {
+            const line = this.developLines
+                .filter((candidate) => !candidate.affordable)
+                .toSorted((a, b) => a.cost - b.cost)[0]
+            return line
+                ? {
+                      locomotiveId: line.locomotiveId,
+                      cost: line.cost,
+                      short: line.cost - this.myCash
+                  }
+                : undefined
+        })
+
+    // The locomotive chosen on the board, waiting for Develop to be pressed, since a
     // development that rolls a die cannot be undone.
     chosenLocomotive: LocomotiveId | undefined = $derived.by(() => {
         const chosen = this.developSelection.locomotive?.value
@@ -516,6 +549,34 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         if (this.canAct && this.canPlan(step) && !this.plan?.onToSelling) {
             this.capacitySelection = addCapacityStep(this.capacitySelection, step)
         }
+    }
+
+    // The werks the viewer can move a unit up from: those with a newer werk of theirs.
+    upgradeSources: LocomotiveId[] = $derived([
+        ...new Set(this.upgradeOptions.flatMap((option) => option.step.from ?? []))
+    ])
+
+    // An upgrade is two presses on the board: the werk to move a unit from, then the werk to move
+    // it into. The first press is the capacity selection's last stage, not a planned step: Undo
+    // takes it back, any press of the plan puts it down, and a new state clears it.
+    upgradeFrom: LocomotiveId | undefined = $derived(
+        this.expanding ? upgradeSource(this.capacitySelection) : undefined
+    )
+
+    upgradeTargets: CapacityOption[] = $derived(
+        this.upgradeFrom === undefined
+            ? []
+            : this.upgradeOptions.filter((option) => option.step.from === this.upgradeFrom)
+    )
+
+    pickUpgradeFrom(locomotiveId: LocomotiveId) {
+        if (this.canAct && !this.plan?.onToSelling && this.upgradeSources.includes(locomotiveId)) {
+            this.capacitySelection = chooseUpgradeSource(this.capacitySelection, locomotiveId)
+        }
+    }
+
+    cancelUpgrade() {
+        this.capacitySelection = clearUpgradeSource(this.capacitySelection)
     }
 
     // Ticked beside Done buying and sent with it; Undo takes the tick back like a planned step.
@@ -681,6 +742,14 @@ export class LwGameSession extends GameSession<LwProjectedState, HydratedLwGameS
         }
         return this.sellView === SellView.Nothing ? this.gameState.unsellable(playerId) : []
     })
+
+    // Why each of the viewer's werks with nothing to sell cannot, in their own selling turn as
+    // well: the board says so on the werk's row.
+    noSales: NoSale[] = $derived(
+        this.shipping && this.myPlayerId
+            ? this.gameState.unsellable(this.myPlayerId)
+            : this.unsellable
+    )
 
     async ship(shipments: Shipment[]) {
         if (!this.canAct) return

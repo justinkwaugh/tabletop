@@ -15,11 +15,26 @@ type PrivateCardSession<Company> = {
     privates: { companies: readonly Company[] }
     presentation: Pick<
         TitlePresentation,
-        'privatesWithoutValue' | 'privatesWithoutIncome' | 'privateStatus' | 'privateHoldings'
+        | 'privatesWithoutValue'
+        | 'privatesWithoutIncome'
+        | 'privateStatus'
+        | 'privateIncomeShown'
+        | 'privateOffSale'
+        | 'privateHoldings'
+        | 'privateCardOrder'
     >
     playerColorValue(playerId: string): string
 }
 type CardCompany = { id: string; closed?: boolean; revenue?: number }
+
+/** The income a private's card prints in the shown position, or its title's word for it. */
+export function cardIncome<Company extends CardCompany>(
+    presentation: Pick<TitlePresentation, 'privateIncomeShown'>,
+    gameState: EighteenXXState,
+    company: Company
+): number | Company['revenue'] {
+    return presentation.privateIncomeShown?.(gameState, company.id) ?? company.revenue
+}
 
 export type PrivateCard<Company> = {
     company: Company
@@ -29,21 +44,33 @@ export type PrivateCard<Company> = {
     value?: number
     income?: number
     status?: string
+    /** Why no one can buy it, where no one holds it. */
+    offSale?: string
     holdings?: string
 }
 
-/** The private companies' cards, closed ones last. An auction's price stands for a lot's value. */
+/**
+ * The private companies' cards in the title's order, closed ones last. An auction's price stands
+ * for a lot's value.
+ */
 export function privateCards<Company extends CardCompany>(
     session: PrivateCardSession<Company>,
     auctionPrice: (companyId: string) => number | undefined
 ): PrivateCard<Company>[] {
+    const order = session.presentation.privateCardOrder?.(session.gameState) ?? []
+    const ranks = new Map(order.map((id, index) => [id, index]))
+    const rank = (id: string) => ranks.get(id) ?? order.length
     return session.privates.companies
         .map((company) =>
             company.closed
                 ? { company, value: cardValue(session, company.id, auctionPrice), status: 'Closed' }
                 : openCard(session, company, auctionPrice)
         )
-        .toSorted((a, b) => Number(!!a.company.closed) - Number(!!b.company.closed))
+        .toSorted(
+            (a, b) =>
+                Number(!!a.company.closed) - Number(!!b.company.closed) ||
+                rank(a.company.id) - rank(b.company.id)
+        )
 }
 
 function openCard<Company extends CardCompany>(
@@ -60,10 +87,13 @@ function openCard<Company extends CardCompany>(
         held,
         tint: playerId ? session.playerColorValue(playerId) : undefined,
         value: cardValue(session, company.id, auctionPrice),
-        income: presentation.privatesWithoutIncome ? undefined : company.revenue,
+        income: presentation.privatesWithoutIncome
+            ? undefined
+            : cardIncome(presentation, gameState, company),
         status:
             presentation.privateStatus?.(gameState, company.id) ??
             (privatePowerUsed(gameState, company.id) ? 'Power used' : undefined),
+        offSale: held ? undefined : presentation.privateOffSale?.(gameState, company.id),
         holdings: presentation.privateHoldings?.(gameState, company.id)
     }
 }

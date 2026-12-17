@@ -59,7 +59,7 @@ export type TitleFact = {
     trains?: readonly FactTrain[]
     /** Privates the fact lists, each name opening its card. */
     privateIds?: readonly string[]
-    /** Shown on a company card as a line beneath its figures rather than as one of them. */
+    /** Shown on a company or player card as a line beneath its figures rather than as one of them. */
     below?: true
 }
 /** How a title names its loans and their actions, and what follows interest a treasury lacks. */
@@ -96,6 +96,12 @@ export type PhaseNotice = {
 }
 /** An image on a company card's token, with words for what it means. */
 export type TokenBadge = { imageUrl: string; description: string }
+/** A short tag of the title's own beside a player's name, such as 1839's ban on starting. */
+export type PlayerTag = {
+    label: string
+    /** What the tag means, shown on hover. */
+    description: string
+}
 /**
  * A mark beside a company's name; one with an image, such as a ferry it owns, shows the image. A
  * `compact` mark is a small symbol: it follows the company's name, or sits under the company's
@@ -112,6 +118,12 @@ export type CompanyMark = {
  * its tokens keep from rusting is `lapsing`, and its badge is striped.
  */
 export type TrainTokens = { count: number; lapsing: boolean; description: string }
+/**
+ * A mark on one train's badge for a state of that train the table would otherwise hide, such as
+ * an 1839 R train that has yet to run a route. The label is read out after the train's name; the
+ * description is its tooltip.
+ */
+export type TrainBadgeMark = { label: string; description: string }
 export type PlaceConnection = { from: string; to: string }
 
 /** Shown under a company's header: the companies it was formed from, such as a System's shells, or a connection it can show on the map. */
@@ -172,6 +184,13 @@ export type MarketMarker = {
     /** The tab's short word. */
     label: string
     color: string
+}
+
+/** One of several markets on a title's chart, drawn under its name and apart from the one above. */
+export type MarketSection = {
+    /** The section's first chart row; it runs to the next section's. */
+    row: number
+    name: string
 }
 
 /** What the companies tab shows of companies no one has started. */
@@ -271,6 +290,13 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     privatePurchaseEmpty?: string
     privateTilePrompts?: Readonly<Record<string, string>>
     privateTokens?: Readonly<Record<string, PrivateTokenPresentation>>
+    /**
+     * The colour each private's card prints in, as 1839's yellow to red: it tints the card's header
+     * and leads the private's name wherever it is listed.
+     */
+    privateColors?: Readonly<Record<string, string>>
+    /** Lists the spreadsheet's privates legend in the title's private order, as 1839's by colour. */
+    privateLegendInTitleOrder?: true
     /** Lists minor companies a player owns among their privates, as 1846 sells them in its draft. */
     minorsAsPrivates?: true
     operatingSteps?: readonly TitleOperatingStep<State>[]
@@ -329,6 +355,13 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     homeNotes?(state: State, locationId: string): readonly string[]
     /** Facts of the title's own about a player, such as a loan they owe, shown beside their cash. */
     playerFacts?(state: State, playerId: string): readonly TitleFact[]
+    /** Tags beside a player's name in the ownership spreadsheet, such as 1839's No start. */
+    playerTags?(state: State, playerId: string): readonly PlayerTag[]
+    /**
+     * The word on the card of a player who has left the game, where it is not Bankrupt, as
+     * 1839's Conceded.
+     */
+    playerLeftStatus?(state: State, playerId: string): string | undefined
     /**
      * The companies tab's switch to show companies no one has started beside the started ones,
      * for titles where players weigh what is still to come; no switch unless given.
@@ -360,6 +393,11 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     /** The tokens on a company's train. A title that draws them gives every train's, so badges line up at the top. */
     trainTokens?(state: State, train: Train): TrainTokens
     /**
+     * A mark on a company's train where the table lists a company's trains, in company-to-company
+     * train buying and among the trains bought this turn.
+     */
+    trainBadgeMark?(state: State, train: Train): TrainBadgeMark | undefined
+    /**
      * Whether a company's president's mark gives the size of the president's certificate in
      * shares, as P3, where the president chooses it, as for 1880's majors (§XII).
      */
@@ -384,8 +422,23 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * does not follow from its network, as 1828's C&P pays only for a run through its new tile.
      */
     projectsRun?(companyId: string): boolean
+    /**
+     * The income a private shows in place of what the bank pays it, such as the ƒ100 a round
+     * 1839's Rotterdamsche Handelsvereeniging costs its owner, shown as −ƒ100. Display only.
+     */
+    privateIncomeShown?(state: State, privateCompanyId: string): number | undefined
+    /**
+     * The order of the private companies' cards, as 1822 lists its privates and concessions in
+     * the order its stacks deal them. Cards it leaves out follow in the family's order.
+     */
+    privateCardOrder?(state: State): readonly string[]
     /** A word for an open private's state in place of its income, such as Flipped. */
     privateStatus?(state: State, privateCompanyId: string): string | undefined
+    /**
+     * Why a private no one holds is not for sale, said in place of "Not sold", as 1839's
+     * Rotterdamsche Handelsvereeniging, which Crédit Mobilier becomes.
+     */
+    privateOffSale?(state: State, privateCompanyId: string): string | undefined
     /**
      * What the bank sells outside the family's auctions and bid boxes, as 1860's initial auction
      * and the privates sold back to its bank.
@@ -430,6 +483,8 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
     marketCell?: MarketCellDimensions
     /** The columns that start a new line of a long market, each line drawn below the last. */
     marketWraps?: readonly number[]
+    /** The markets of a title that has more than one, such as 1839's of majors and of locals. */
+    marketSections?: readonly MarketSection[]
     /** Markers of the title's own on the stock market, beside the companies' tokens. */
     marketMarkers?(state: State): readonly MarketMarker[]
     /**

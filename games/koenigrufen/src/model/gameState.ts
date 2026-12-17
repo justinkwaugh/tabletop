@@ -142,8 +142,8 @@ export const KoenigrufenGameState = Type.Object({
 // 2 (2026-12): a colour-game player without the suit led must play a trump; a seat with priority
 // may hold with any bid of equal value, and others must bid a higher value; a player with nothing
 // to announce passes at once; a Valat counts announced bonuses beside it.
-export const Rules = { Original: 1, PlaytestRound3: 2 } as const
-export const CurrentRules = Rules.PlaytestRound3
+export const Rules = { Original: 1, PlaytestRound3: 2, OwnKing: 3 } as const
+export const CurrentRules = Rules.OwnKing
 
 export const KoenigrufenGameStateValidator = Compile(KoenigrufenGameState)
 export const KoenigrufenProjectedState = Visibility.createProjectionSchema(KoenigrufenGameState)
@@ -297,12 +297,17 @@ export class HydratedKoenigrufenGameState
         ).filter((choice) => this.mayDeclare(playerId, choice.contract))
     }
 
-    // A player holding all four Kings has none to call, so may not declare a king-calling contract.
+    // Before ruleset 3 a player holding all four Kings had none to call, so could not declare a
+    // king-calling contract.
     private mayDeclare(playerId: string, contract: Contract): boolean {
         return (
             contractDefinition(contract).partnership !== Partnership.CallKing ||
-            callableKings(this.player(playerId).knownHand()).length > 0
+            this.kingsCallableFrom(this.player(playerId).knownHand()).length > 0
         )
+    }
+
+    private kingsCallableFrom(hand: readonly string[]): CalledKing[] {
+        return callableKings(hand, this.followsRules(Rules.OwnKing))
     }
 
     sayMeinSpiel(playerId: string) {
@@ -378,7 +383,7 @@ export class HydratedKoenigrufenGameState
         if (playerId !== this.declarerId()) {
             return []
         }
-        return callableKings(this.player(playerId).knownHand())
+        return this.kingsCallableFrom(this.player(playerId).knownHand())
     }
 
     callKing(playerId: string, king: CalledKing) {

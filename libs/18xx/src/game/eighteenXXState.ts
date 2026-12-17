@@ -15,7 +15,7 @@ import type { BidBoxes } from '../auctions/bidBoxes.js'
 import type { FinalPhaseAt, TrainlessMajors } from '../company/phaseNationalisation.js'
 import { OfferPileFields } from '../auctions/offerPileAuction.js'
 import { SelectionAuctionFields } from '../auctions/selectionAuction.js'
-import { DescendingSaleFields } from '../auctions/descendingSale.js'
+import { DescendingSaleFields, SaleTurnFields } from '../auctions/descendingSale.js'
 import { AuctionFields } from '../auctions/waterfallAuction.js'
 import { CompanyFields, CompanyTranche, OwnershipLimitExemption } from '../company/companyState.js'
 import { PendingParFields } from '../company/pendingPar.js'
@@ -121,6 +121,7 @@ type RuntimeFields = Omit<typeof RailwayFields, 'companies' | 'certificates' | '
     typeof AuctionFields &
     typeof SelectionAuctionFields &
     typeof DescendingSaleFields &
+    typeof SaleTurnFields &
     typeof OfferPileFields &
     typeof LocationMarkerFields &
     typeof CompanyAuctionFields &
@@ -211,10 +212,19 @@ export type EighteenXXStateDefinition<
     hydrate(data: unknown, components: TitleComponents): State
 }
 
+/**
+ * Reads State stored by an older release of the title as the current rules expect it, and
+ * returns State already in that form as the same value. The first Action after a release stores
+ * the migrated State.
+ */
+export type StoredStateMigration<Schema extends TitleStateSchema> = (
+    stored: Type.Static<Schema>
+) => Type.Static<Schema>
+
 export function defineEighteenXXState<Schema extends TitleStateSchema>(
     schema: Schema,
     validations: readonly StateValidation<HydratedEighteenXXState<Schema>>[],
-    { bank }: { bank?: BankRules } = {}
+    { bank, migrate }: { bank?: BankRules; migrate?: StoredStateMigration<Schema> } = {}
 ): EighteenXXStateDefinition<Schema> {
     const validator = Compile(schema)
     class TitleStateHydrator extends StateHydrator<Schema> {
@@ -231,8 +241,11 @@ export function defineEighteenXXState<Schema extends TitleStateSchema>(
         hydrate(data, components) {
             const stored = read(data)
             if (!validator.Check(stored)) throw new Error(JSON.stringify(validator.Errors(stored)))
-            const state = new TitleStateHydrator(stored, validator)
-            assert(state.carries(stored), 'The hydrated state carries every stored field')
+            const current = migrate ? migrate(stored) : stored
+            if (current !== stored && !validator.Check(current))
+                throw new Error(JSON.stringify(validator.Errors(current)))
+            const state = new TitleStateHydrator(current, validator)
+            assert(state.carries(current), 'The hydrated state carries every stored field')
             assert(
                 new Set(state.players.map((player) => player.playerId)).size ===
                     state.players.length,

@@ -1,3 +1,4 @@
+import { lotInBox } from '@tabletop/18xx'
 import { titleTestKit, type Table as TitleTable } from '../../../libs/18xx/test/titleTestKit.js'
 import { major1822, minor1822 } from '../src/companies.js'
 import { Definition } from '../src/definition/gameDefinition.js'
@@ -51,5 +52,5 @@ export function prepared(
 
 /** The certificate in a bidding box. */
 export function boxLot(state: Pick<State1822, 'bidBoxes'>, boxId: string): string | undefined {
-    return state.bidBoxes.boxes.find((box) => box.boxId === boxId)?.lotId
+    return lotInBox(state.bidBoxes, boxId)
 }

@@ -4,7 +4,7 @@
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import { handBlocks } from '$lib/utils/handOrder.js'
-    import { cardWidthShare, openCardTag } from '$lib/utils/cardStyle.js'
+    import { CardDeck, cardWidthShare, openCardTag } from '$lib/utils/cardStyle.js'
 
     let { playerId, showBacks = true }: { playerId: string; showBacks?: boolean } = $props()
 
@@ -24,7 +24,7 @@
     // An open hand's suits and trumps, a row each.
     const openBlocks = $derived(handBlocks(openHand ?? []))
     // The Industrie und Glück pack prints no rank in its corners, so its open cards carry a tag.
-    const tagged = $derived(gameSession.cardStyle.classicDeck)
+    const tagged = $derived(gameSession.cardStyle.deck === CardDeck.IndustrieUndGlueck)
 </script>
 
 <div class="seat" class:active {@attach gameSession.cardPlaces.seat(playerId)}>
@@ -55,6 +55,7 @@
         <div
             class="open"
             class:tagged
+            class:minimal={gameSession.cardStyle.deck === CardDeck.Minimal}
             style:--share={cardWidthShare(gameSession.cardStyle)}
             aria-label="{gameSession.getPlayerName(playerId)}'s open hand"
         >
@@ -203,16 +204,21 @@
 
     /* Ouvert: a row for each suit and one for the trumps, each card overlapping the last but for its
        corner index. Each row shows only the cards' index strip, fading out, with a gap to the next,
-       so the suits stay apart (playtest). */
+       so the suits stay apart (playtest). A side seat stacks its rows; the seat across the table
+       sets --open-flow to row and --open-w to its width, so short rows share a line and the hand
+       stays clear of the trick. */
     .open {
         --card-w: 66px;
         /* How much of each card shows, as a share of --card-w, and the widest a row may grow. */
         --shown: 0.29;
-        --row-max: 1000px;
+        --row-max: 300px;
         display: flex;
-        flex-direction: column;
+        flex-direction: var(--open-flow, column);
+        flex-wrap: wrap;
+        justify-content: center;
         align-items: flex-start;
-        gap: 6px;
+        gap: 4px 12px;
+        max-width: var(--open-w, none);
     }
 
     /* The cut cards fade out into the table. A mask is drawn offscreen on phones, but here only
@@ -221,9 +227,9 @@
        fade into, which the table's gradient has not. */
     .open-row {
         display: flex;
-        height: calc(var(--card-w) * 0.62);
+        height: calc(var(--card-w) * 0.54);
         overflow: hidden;
-        mask-image: linear-gradient(to bottom, #000 50%, transparent);
+        mask-image: linear-gradient(to bottom, #000 58%, transparent);
     }
 
     .open-card {
@@ -245,6 +251,16 @@
     /* Industrie und Glück: each card shows a little more, under a tag with its name. */
     .open.tagged {
         --shown: 0.48;
+    }
+
+    /* The Minimal pack's indices are wider, for two figures at a size that reads, and taller, its
+       suit under the rank. */
+    .open.minimal {
+        --shown: 0.38;
+    }
+
+    .open.minimal .open-row {
+        height: calc(var(--card-w) * 0.62);
     }
 
     .tag {

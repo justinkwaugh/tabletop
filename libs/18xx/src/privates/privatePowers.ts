@@ -26,6 +26,8 @@ export interface PrivateTrackTerms {
      */
     together?: true
     terrainDiscount?: number
+    /** Hexes whose terrain the power pays nothing for, as 1839's Laantje on H7 (§14.2.2.1.1). */
+    freeTerrainLocationIds?: readonly string[]
     /**
      * What the lay itself costs, beyond its terrain, such as a construction company's charge; added
      * to the ordinary lay's cost where the lay counts as one, as 1828's D&H fee (§13.2.2.4).
@@ -173,7 +175,7 @@ export function privateTrackConstruction(
                 terms.locationIds.includes(locationId) &&
                 terms.definitionIds.includes(definitionId),
             terrainCost: (constructionState, request, cost) =>
-                terms.free
+                terms.free || terms.freeTerrainLocationIds?.includes(request.locationId)
                     ? 0
                     : Math.max(
                           0,

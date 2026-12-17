@@ -1,5 +1,5 @@
-import { CardArt, UniformRedPipArt } from '$lib/images/cards.generated.js'
-import { ClassicCardArt, ClassicUniformRedPipArt } from '$lib/images/classicCards.generated.js'
+import { Packs } from './cardArt.js'
+import type { CardDeck } from './cardStyle.js'
 
 // A card face that fails to load is asked for again, a little later each time, before the card
 // gives up and shows its name instead (playtest: a face missing from a hand).
@@ -29,11 +29,9 @@ function fetchArt(url: string, attempt: number) {
 // Asks once for every face of the pack in use, so a face first shown mid-hand (a talon card, an
 // open hand) is already in the browser's cache, and a failed fetch is tried again early. The
 // images are not kept, so nothing stays decoded.
-export function prefetchCardArt(classicDeck: boolean) {
-    const faces = classicDeck
-        ? [ClassicCardArt, ClassicUniformRedPipArt]
-        : [CardArt, UniformRedPipArt]
-    for (const url of faces.flatMap((art) => Object.values(art))) {
+export function prefetchCardArt(deck: CardDeck) {
+    const { faces, redPips } = Packs[deck]
+    for (const url of [...Object.values(faces), ...Object.values(redPips)]) {
         if (!fetched.has(url)) {
             fetched.add(url)
             fetchArt(url, 0)

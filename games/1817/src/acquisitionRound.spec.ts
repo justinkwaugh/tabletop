@@ -81,10 +81,20 @@ describe('the acquisition round', () => {
         const play = acquisitionRound()
         expect(play.state.machineState).toBe('AcquisitionRound')
         expect(EighteenSeventeenAcquisitionRounds.companyId(play.state)).toBe('PLE')
-        expect(play.valid('alex')).toEqual(['OfferCompany', 'DeclineOffer', 'SetRunInstruction'])
+        expect(play.valid('alex')).toEqual([
+            'OfferCompany',
+            'DeclineOffer',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         play.act('DeclineOffer', { companyId: 'PLE' })
         expect(EighteenSeventeenAcquisitionRounds.companyId(play.state)).toBe('BA')
-        expect(play.valid('blair')).toEqual(['OfferCompany', 'DeclineOffer', 'SetRunInstruction'])
+        expect(play.valid('blair')).toEqual([
+            'OfferCompany',
+            'DeclineOffer',
+            'SetRunInstruction',
+            'SetMergerAutopass'
+        ])
         play.act('DeclineOffer', { companyId: 'BA' })
         expect(play.state.operatingSet?.roundNumber).toBe(2)
     })
@@ -127,7 +137,8 @@ describe('the acquisition round', () => {
         expect(play.valid('blair')).toEqual([
             'TakeLoan',
             'FinishAcquisitionLoans',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         finishAcquisition(play)
         expect(price(play.state, 'BA')).toBe(80)
@@ -143,7 +154,8 @@ describe('the acquisition round', () => {
             'TakeLoan',
             'RepayAcquiredLoan',
             'FinishAcquisitionLoans',
-            'SetRunInstruction'
+            'SetRunInstruction',
+            'SetMergerAutopass'
         ])
         play.act('RepayAcquiredLoan', { companyId: 'BA' })
         // With nothing left to repay, and no borrowing after a repayment, the buyer is done.
@@ -240,6 +252,31 @@ describe('the acquisition round', () => {
         expect(sharesOwned(play.state, 'PLE', player('alex'))).toBe(2)
         finishAcquisition(play)
         expect(getCompany(play.state, 'PLE').started).toBeUndefined()
+    })
+})
+
+describe('the candidate buyers', () => {
+    it('lists every player’s floated companies but the target, with any zone keeping one out', () => {
+        const play = acquisitionRound()
+        expect(EighteenSeventeenSales.candidateBuyers(play.state, 'PLE')).toEqual([
+            { companyId: 'BA', playerId: 'blair' }
+        ])
+        const state = structuredClone(play.state)
+        placeStockMarker(state.stockMarket, 'BA', '0:3')
+        expect(EighteenSeventeenSales.candidateBuyers(state, 'PLE')).toEqual([
+            { companyId: 'BA', playerId: 'blair', zone: 'acquisition' }
+        ])
+    })
+})
+
+describe('the sale an offer would open', () => {
+    it('matches the sale offering the company opens, before anything changes', () => {
+        const play = acquisitionRound()
+        const before = structuredClone(play.state)
+        const preview = EighteenSeventeenAcquisitionRounds.offeredSale(play.state, 'PLE')
+        expect(play.state).toEqual(before)
+        play.act('OfferCompany', { companyId: 'PLE' })
+        expect(activeAcquisitionRound(play.state)?.sale).toEqual(preview)
     })
 })
 

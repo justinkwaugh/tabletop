@@ -167,6 +167,7 @@ pub(super) struct Outlook {
     // already among them.
     counts_stops: bool,
     bonuses: Vec<Bonus>,
+    matched: Option<Matched>,
     // The train chooses the stops it calls at: one it has run through may yet pay it.
     selective: bool,
     // Some stop pays the treasury when the train calls there.
@@ -181,6 +182,14 @@ struct Bonus {
     needs: Vec<Vec<usize>>,
     singles: Vec<usize>,
     share: i32,
+}
+
+/// The off-boards worth the best of a route's other stops, and at most what a city or town and
+/// another off-board make one worth.
+struct Matched {
+    stops: Vec<usize>,
+    inland: i32,
+    offboard: i32,
 }
 
 impl Outlook {
@@ -486,6 +495,16 @@ impl Outlook {
             extras: interconnection + first_bonus + no_stops_bonus,
             counts_stops: train.stop_count_bonus.is_some(),
             bonuses,
+            matched: fleet::matched_ends(problem).map(|matched| {
+                let (offboards, inland): (Vec<usize>, Vec<usize>) = (0..stops)
+                    .filter(|&id| least[id] != u32::MAX)
+                    .partition(|&id| problem.stops[id].offboard());
+                Matched {
+                    stops: (0..stops).filter(|&id| matched.at(id)).collect(),
+                    inland: matched.value(&problem.stops, train, &inland),
+                    offboard: matched.value(&problem.stops, train, &offboards),
+                }
+            }),
             selective: train.calls_selectively(),
             subsidized: train.subsidizes(),
         })
@@ -1116,6 +1135,19 @@ impl Search<'_> {
             &open,
             &ran_through,
         );
+        // Off-boards end a route: it has one as its start, and may come to one more.
+        let matched = outlook.matched.as_ref().map_or(0, |matched| {
+            let mut most = 0;
+            if matched.stops.contains(&state.start) {
+                most += matched.inland.max(matched.offboard);
+            }
+            if matched.stops.iter().any(|&id| id != state.start && open(id)) {
+                let from = fleet::matched_ends(problem)
+                    .map_or(0, |ends| ends.value(&problem.stops, train, &[state.start]));
+                most += matched.inland.max(from);
+            }
+            most
+        });
 
         let (stops_and_bonuses, least) = if let Some(limit) = limit
             && state.passes_left == 0
@@ -1161,7 +1193,7 @@ impl Search<'_> {
                     }
                     let stop = &problem.stops[id];
                     if by_majors {
-                        if !stop.town {
+                        if train.majors(id, stop) > 0 {
                             if majors == 0 {
                                 continue;
                             }
@@ -1266,6 +1298,7 @@ impl Search<'_> {
         };
         let revenue = stops_and_bonuses
             + extra_further
+            + matched
             + counted_stops
             + certain_subsidies
             + state.value.collected
@@ -1319,13 +1352,16 @@ impl Search<'_> {
         if !(edge.to > start || across_link)
             || !train.counts_station(&problem.stops, start, edge.to, value.token || next.token)
             || !train.ends_at(edge.to, next)
+            || !train.joins(&problem.stops, start, edge.to)
             || train.requires_city && !(value.city || next.city)
             || value.places + u32::from(next.city || next.town) < problem.minimum_cities_and_towns
             || train.allowed_stops.get(edge.to) == Some(&false)
         {
             return false;
         }
-        if !self.plain {
+        let matches =
+            |id: usize| fleet::matched_ends(problem).is_some_and(|matched| matched.at(id));
+        if !self.plain || matches(start) || matches(edge.to) {
             return true;
         }
         let collected: i32 = edge

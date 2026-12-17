@@ -6,7 +6,7 @@ The default table layout for a Game Client. Start every new game UI from it. A t
 
 `DefaultTableLayout` splits the table into a left **sidebar** (`sideContent`) and a right **game column** (`gameContent`).
 
-A title may add an **end column** after the game column (`endContent`, shown while `showEndSidebar`), the same width as the sidebar. The 18xx table uses it on phones for a Right pane that `TabWorkspace` mounts there through `endPane`.
+A title may add an **end column** after the game column (`endContent`, shown while `showEndSidebar`), the same width as the sidebar. Both are 320px wide unless the title passes `sideWidth`, which applies above phone width; phones take `phoneColumns.sideWidth`. The 18xx table uses it on phones for a Right pane that `TabWorkspace` mounts there through `endPane`.
 
 ### Sidebar
 
@@ -66,6 +66,10 @@ When a board selection needs a follow-up choice as part of a [staged selection](
 Set `expandable` on the `ScalingWrapper` that holds the primary board or map. Full screen exists so players see more of the board at a larger size; the `F` key and the expand control toggle it, and `allowFullscreenShortcut` can gate the key. On touch screens a double tap on the board toggles it too, unless the tap lands on something the player can press: a button, link or form control, an element with a control role such as `role="button"` that is not disabled or `aria-disabled`, or one whose computed cursor is `pointer`. Mark every tappable board element one of those ways, or a quick double tap on it will also enter or leave full screen.
 
 Full screen is a modal dialog, so everything outside the wrapper sits behind it and cannot be clicked. Leaving the action panel out is a fine default. To keep play going in full screen, render the action area inside the wrapper's `toolbar` snippet only while the dialog is modal, as `games/magna-grecia-ui/src/lib/components/GameTable.svelte` does with its `watchExpansion` attachment.
+
+### Controls over the board
+
+The zoom and full-screen controls lie over a corner of the board. Where the board fills its frame and every part of it matters, such as a square grid on a phone, set `controlsYieldToTouch`: the controls disappear while a finger or a pressed mouse button is on the board and return when it lifts. `games/great-zimbabwe-ui` does this.
 
 ### Focus views
 

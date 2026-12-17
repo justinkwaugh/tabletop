@@ -34,6 +34,7 @@
         {money}
         phaseColors={session.presentation.phaseColors}
         {tokens}
+        color={session.privateCardColor(id)}
         {name}
         description={cardImageUrl ? '' : description}
         value={price}

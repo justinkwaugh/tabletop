@@ -1,4 +1,5 @@
 import {
+    clearStagedSelectionAtOrAfter,
     pushStagedSelectionValue,
     setStagedSelectionValue,
     type StagedSelectionState
@@ -14,17 +15,21 @@ export function sameStep(a: CapacityStep, b: CapacityStep): boolean {
 }
 
 // The steps, the automatic shipping tick and, under Buy and Ship, going on to selling share one
-// stage, so Undo takes back presses of any of them in the order they were made.
+// stage, so Undo takes back presses of any of them in the order they were made. The werk an
+// upgrade moves from, picked before its target, is the stage after it: Undo takes the pick back
+// first, and any press of the plan puts it down.
 export type CapacityPlan = { steps: CapacityStep[]; autoShip: boolean; onToSelling?: boolean }
 
 export type CapacitySelectionValues = {
     plan: CapacityPlan
+    from: LocomotiveId
 }
 
 export type CapacitySelection = StagedSelectionState<CapacitySelectionValues>
 
 export const CapacityStageOrder = [
-    'plan'
+    'plan',
+    'from'
 ] as const satisfies readonly (keyof CapacitySelectionValues)[]
 
 const EMPTY_PLAN: CapacityPlan = { steps: [], autoShip: false }
@@ -54,6 +59,18 @@ export function setAutoShip(selection: CapacitySelection, autoShip: boolean) {
 // Under Buy and Ship: the plan is made and the turn has gone on to selling, before anything is sent.
 export function goOnToSelling(selection: CapacitySelection) {
     return pushPlan(selection, { ...capacityPlan(selection), onToSelling: true })
+}
+
+export function upgradeSource(selection: CapacitySelection): LocomotiveId | undefined {
+    return selection.from?.value
+}
+
+export function chooseUpgradeSource(selection: CapacitySelection, from: LocomotiveId) {
+    return setStagedSelectionValue(selection, CapacityStageOrder, 'from', from, 'manual')
+}
+
+export function clearUpgradeSource(selection: CapacitySelection) {
+    return clearStagedSelectionAtOrAfter(selection, CapacityStageOrder, 'from')
 }
 
 // Runs of the same step become one purchase, in the order they were planned.

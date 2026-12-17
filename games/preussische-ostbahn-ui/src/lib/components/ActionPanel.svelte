@@ -20,13 +20,21 @@
     {#if gameSession.isViewingHistory}
         {#if gameSession.currentAction}
             <div class="line">
-                <Description description={describeAction(gameSession.currentAction)} />
+                <Description
+                    description={describeAction(gameSession.currentAction, gameSession.map)}
+                />
             </div>
         {:else}
             <div class="line">The game is set up.</div>
         {/if}
     {:else if state.machineState === MachineState.ShareBidding}
         <AuctionPanel />
+    {:else if gameSession.choosingStart && gameSession.startingRailroad}
+        <div class="line">
+            Choose a start city on the map for <RailroadBadge
+                railroadId={gameSession.startingRailroad}
+            />.
+        </div>
     {:else if (gameSession.choosingAction || gameSession.expanding) && railroadId}
         {@const railroad = state.railroad(railroadId)}
         {@const expansion = state.expansion}

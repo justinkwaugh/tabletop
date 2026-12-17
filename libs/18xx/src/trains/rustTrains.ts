@@ -18,8 +18,14 @@ import {
     settleTrainDepartures
 } from './trainDepartures.js'
 import type { TrainRules } from './trainPurchase.js'
-export function trainsRustingAfterOperation(state: TrainState, companyId: string) {
-    return trainsOwnedBy(state, { kind: 'company', companyId }).filter(isObsoleteTrain)
+export function trainsRustingAfterOperation(
+    state: TrainState & Pick<TrainRunningState, 'routeStep'>,
+    companyId: string,
+    rules?: Pick<TrainRules, 'rustsAfterRun'>
+) {
+    return trainsOwnedBy(state, { kind: 'company', companyId }).filter(
+        (train) => isObsoleteTrain(train) && (rules?.rustsAfterRun?.(state, train) ?? true)
+    )
 }
 const Fields = Type.Object({
     type: Type.Literal('RustTrains'),
@@ -57,7 +63,7 @@ export class HydratedRustTrains extends HydratableAction<typeof RustTrains> impl
                 state.routeStep?.result?.companyId === this.companyId,
             'Rusting requires the completed operating result'
         )
-        const rusting = trainsRustingAfterOperation(state, this.companyId)
+        const rusting = trainsRustingAfterOperation(state, this.companyId, this.#rules)
         const ids = rusting.map((train) => train.id)
         assert(ids.length, 'No trains rust after this operation')
         const payments = settleTrainDepartures(
@@ -76,13 +82,16 @@ export class HydratedRustTrains extends HydratableAction<typeof RustTrains> impl
 }
 type State = HydratedGameState & TrainRunningState
 export class RustingTrainsHandler implements MachineStateHandler<HydratedRustTrains, State> {
-    constructor(private readonly nextState: string) {}
+    constructor(
+        private readonly nextState: string,
+        private readonly rules?: Pick<TrainRules, 'rustsAfterRun'>
+    ) {}
     isValidAction(action: HydratedAction, context: MachineContext<State>): boolean {
         return (
             isRustTrains(action) &&
             action.source === ActionSource.System &&
             context.gameState.routeStep?.result?.companyId === action.companyId &&
-            trainsRustingAfterOperation(context.gameState, action.companyId).length > 0
+            trainsRustingAfterOperation(context.gameState, action.companyId, this.rules).length > 0
         )
     }
     validActionsForPlayer(): string[] {

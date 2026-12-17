@@ -33,6 +33,7 @@ import {
 } from '@tabletop/18xx'
 import { moneyFormat, type TitleFact, type TitlePresentation } from '@tabletop/18xx-ui'
 import { CompanyNames1822 } from './companyPresentation.js'
+import { privateCardOrder1822 } from './lots.js'
 import { PhaseChart1822 } from './phaseChart.js'
 import { PhaseColors1822, TrainColors1822 } from './trainPresentation.js'
 
@@ -163,6 +164,7 @@ export const Presentation1822: TitlePresentation<State1822> = {
                   }
               ]
             : [],
+    privateCardOrder: privateCardOrder1822,
     // P15 and P20 keep what they have paid on their charter for the company that takes them (Table 3).
     privateStatus: (state, privateCompanyId) =>
         PhaseCreditPrivateIds.includes(privateCompanyId)

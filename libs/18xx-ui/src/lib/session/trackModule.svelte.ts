@@ -7,10 +7,12 @@ import {
     isPrivateTileLay,
     isLayTile,
     isRespondToTrackConsent,
+    pendingHomeChoice,
     privateTrackConstruction,
     privateTrackTermsFor,
     type EighteenXXState,
     type EighteenXXTitleRules,
+    type OperatingStationState,
     type StationState,
     type BoardTile,
     type TrackLayDetails,
@@ -27,11 +29,12 @@ import { TrackStageOrder, type TrackSelection, type TrackStages } from './trackS
 
 type TrackState = ConstructorParameters<typeof TrackConstruction>[0] &
     Parameters<typeof privateTrackConstruction>[0] &
+    OperatingStationState &
     Pick<EighteenXXState, 'machineState' | 'trackStep' | 'trackConsent' | 'privateStation'>
 
 export type TrackSession = ModuleSession<
     TrackState,
-    Pick<EighteenXXTitleRules, 'trackRules' | 'privatePowerRules'>
+    Pick<EighteenXXTitleRules, 'trackRules' | 'privatePowerRules' | 'stationRules'>
 >
 type TrackMap = {
     map: Pick<MapViewDefinition['map'], 'definition'>
@@ -53,6 +56,15 @@ export type TitleTrackLay = {
     commit(details: TrackLayDetails): Promise<void>
 }
 type Decisions = Pick<CompanyDecisionsModule, 'selectPrivateTile' | 'confirm'>
+export type StationCityChoice = { nodeIds: readonly string[]; companyIds: readonly string[] }
+type CityOccupant = { key: string; companyId: string; nodeId: string }
+
+function sameLayout(first: TrackRequest, second: TrackRequest): boolean {
+    return (
+        first.rotation === second.rotation &&
+        JSON.stringify(first.nodeMapping) === JSON.stringify(second.nodeMapping)
+    )
+}
 
 export class TrackModule {
     readonly stages = new StagedSelection<TrackStages>(TrackStageOrder)
@@ -67,6 +79,10 @@ export class TrackModule {
     ) {}
 
     private titleLay = $derived.by(() => this.titleLayOffer())
+    // A lay can open a home choice mid-step, as on 1828's Buffalo/Dunkirk (§13.3.2).
+    private homeChoicePending = $derived.by(
+        () => !!pendingHomeChoice(this.session.state, this.session.rules.stationRules)
+    )
     private laying = $derived.by(
         () =>
             !!this.titleLay ||
@@ -74,6 +90,7 @@ export class TrackModule {
                 (!!this.privateActions.trackPowerSelection ||
                     (this.session.state.machineState === 'LayingTrack' &&
                         !this.session.state.privateStation &&
+                        !this.homeChoicePending &&
                         !this.privateActions.selection)))
     )
     selection = $derived.by((): TrackSelection =>
@@ -244,10 +261,52 @@ export class TrackModule {
         this.selectTile(definitionId)
         this.chooseTile(definitionId, this.placements.slice(0, 1))
     }
+    /** Turns the previewed tile, keeping each station on the tile city it is on. */
     rotatePreview() {
         assert(this.canBuild && this.preview, 'Choose a track tile to rotate')
-        const next = this.nextLayout(this.preview)
+        const next = this.nextRotation(this.preview)
         if (next) this.selectPlacement(next)
+    }
+    /**
+     * Where the previewed rotation lets the hex's stations or reservations take another city, as
+     * a yellow OO tile laid over a station (1839 §15.3.1): the cities a tap moves them between,
+     * and whose they are.
+     */
+    stationCityChoice = $derived.by((): StationCityChoice | undefined => {
+        const preview = this.preview
+        if (!preview) return undefined
+        const arrangements = this.sameRotation(preview).map((placement) =>
+            this.cityOccupants(placement)
+        )
+        if (arrangements.length < 2) return undefined
+        const movers = [...new Set(arrangements.flat().map((occupant) => occupant.key))].flatMap(
+            (key) => {
+                const places = arrangements.flatMap((occupants) =>
+                    occupants.filter((occupant) => occupant.key === key)
+                )
+                return new Set(places.map((place) => place.nodeId)).size > 1 ? places : []
+            }
+        )
+        return {
+            nodeIds: [...new Set(movers.map((mover) => mover.nodeId))].sort(),
+            companyIds: [...new Set(movers.map((mover) => mover.companyId))]
+        }
+    })
+    /** Moves the previewed tile's movable stations so the tapped city's occupants change. */
+    moveStationsTo(nodeId: string) {
+        const preview = this.preview
+        assert(
+            this.canBuild && preview && this.stationCityChoice?.nodeIds.includes(nodeId),
+            'Choose a city a station may move to'
+        )
+        const held = this.occupantKeysAt(preview, nodeId)
+        const placements = this.sameRotation(preview)
+        const index = placements.findIndex((placement) => sameLayout(placement, preview))
+        const next = [...placements.slice(index + 1), ...placements.slice(0, index)].find(
+            (placement) => this.occupantKeysAt(placement, nodeId) !== held
+        )
+        assertExists(next, 'A movable city has another arrangement')
+        this.selectPlacement(next)
     }
     selectPlacement(request: TrackRequest) {
         assert(
@@ -349,14 +408,56 @@ export class TrackModule {
                 : this.session.createPlayerAction(LayTile, lay)
         )
     }
-    private nextLayout(preview: TrackRequest): TrackRequest | undefined {
-        const index = this.placements.findIndex(
-            (choice) =>
-                choice.rotation === preview.rotation &&
-                JSON.stringify(choice.nodeMapping) === JSON.stringify(preview.nodeMapping)
+    private nextRotation(preview: TrackRequest): TrackRequest | undefined {
+        const rotations = [...new Set(this.placements.map((placement) => placement.rotation))]
+        const rotation = rotations[(rotations.indexOf(preview.rotation) + 1) % rotations.length]
+        if (rotation === preview.rotation) return undefined
+        const turned = this.placements.filter((placement) => placement.rotation === rotation)
+        return (
+            turned.find(
+                (placement) =>
+                    JSON.stringify(placement.nodeMapping) === JSON.stringify(preview.nodeMapping)
+            ) ?? turned[0]
         )
-        const next = this.placements[(index + 1) % this.placements.length]
-        return next === this.placements[index] ? undefined : next
+    }
+    private sameRotation(preview: TrackRequest): TrackLayDetails[] {
+        return this.placements.filter((placement) => placement.rotation === preview.rotation)
+    }
+    private cityOccupants(lay: TrackRequest): CityOccupant[] {
+        const after = this.construction.stationsAfter(this.layDetails(lay))
+        return [
+            ...after.stations.flatMap((station) =>
+                station.status === 'placed' && station.position.locationId === lay.locationId
+                    ? [
+                          {
+                              key: station.id,
+                              companyId: station.companyId,
+                              nodeId: station.position.nodeId
+                          }
+                      ]
+                    : []
+            ),
+            ...after.stationReservations
+                .filter((reservation) => reservation.locationId === lay.locationId)
+                .map(({ companyId, nodeId }) => ({
+                    key: `reservation:${companyId}`,
+                    companyId,
+                    nodeId
+                }))
+        ]
+    }
+    private occupantKeysAt(lay: TrackRequest, nodeId: string): string {
+        return JSON.stringify(
+            this.cityOccupants(lay)
+                .filter((occupant) => occupant.nodeId === nodeId)
+                .map((occupant) => occupant.key)
+                .sort()
+        )
+    }
+    private layDetails(lay: TrackRequest): TrackLayDetails {
+        const details = this.placements.find((placement) => sameLayout(placement, lay))
+        assertExists(details, 'A previewed layout is one of the tile’s placements')
+        return details
     }
     private chooseTile(
         definitionId: string,

@@ -991,6 +991,7 @@ mod tests {
             bonuses_along_route: false,
             connection_bonuses: vec![],
             major_limit: None,
+            offboard_limit: None,
             interconnections: vec![],
             optional: vec![],
             ends: vec![],

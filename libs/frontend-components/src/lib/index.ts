@@ -3,6 +3,13 @@ export { default as AdminPanel } from './components/AdminPanel.svelte'
 export { default as DebugPanel } from './components/DebugPanel.svelte'
 export { default as HistoryControls } from './components/HistoryControls.svelte'
 export { default as PlayerName } from './components/PlayerName.svelte'
+export {
+    default as ReplayList,
+    type ReplayListKind,
+    type ReplayListWording
+} from './components/ReplayList.svelte'
+export { default as RestartTurnConfirm } from './components/RestartTurnConfirm.svelte'
+export { default as UndoList } from './components/UndoList.svelte'
 export { default as CalledGameEnding } from './components/CalledGameEnding.svelte'
 export { default as CalledGameDescription } from './components/CalledGameDescription.svelte'
 export { default as GameChat } from './components/GameChat.svelte'
@@ -70,6 +77,7 @@ export type {
     UndoneAction
 } from './model/gameRedo.js'
 export * from './model/replayListTrigger.js'
+export * from './model/undoListTrigger.svelte.js'
 export * from './model/gameSessionContext.js'
 export * from './model/appContext.js'
 export * from './model/stagedSelection.js'
@@ -81,6 +89,7 @@ export * from './definition/gameColorizer.js'
 export * from './utils/colorblindPalette.js'
 export * from './utils/actionPlayers.js'
 export * from './utils/holdPopover.js'
+export * from './utils/popoverPlacement.js'
 export * from './utils/animations.js'
 export * from './utils/trimInput.js'
 export * from './utils/moveToIndex.js'

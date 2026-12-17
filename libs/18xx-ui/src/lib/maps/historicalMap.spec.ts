@@ -4,6 +4,7 @@ import { ActionSource, type GameAction } from '@tabletop/common'
 import { expect, it } from 'vitest'
 import { historyStateFixture } from '../table/history.fixture.js'
 import { HistoricalMaps } from './historicalMap.js'
+import { recordedDistribution } from '../earnings/earnings.fixture.js'
 import type { MapViewDefinition } from './stationPresentation.js'
 
 it('shows the selected historical company and reservations, with cache invalidation for state and artwork', () => {
@@ -156,4 +157,75 @@ it('draws each snapshot with the marker art of its own moment, not the current o
     )
     const [location] = maps.preview(state, [lay, later], lay).scene.locations
     expect(location.markerArt.reserved).toEqual({ hidden: true })
+})
+
+it('sums up a previewed run: its trains in their route colours, leased ones, and its payout', () => {
+    const state = historyStateFixture()
+    state.tileInventory = minimalTileSet.createInventory()
+    state.trainInventory.trains = [
+        {
+            id: 'two',
+            definitionId: '2',
+            status: 'owned',
+            owner: { kind: 'company', companyId: 'R' }
+        },
+        { id: 'three', definitionId: '3', status: 'depot' }
+    ]
+    const start = { locationId: '0', nodeId: 'city' }
+    const route = (trainId: string, definitionId: string, revenue: number) => ({
+        trainId,
+        definitionId,
+        start,
+        paths: [],
+        visits: [start],
+        payments: [],
+        distance: 1,
+        revenue
+    })
+    const routes = [
+        route('two', '2', 20),
+        { ...route('three', '3', 30), attachedDefinitionIds: ['P'] }
+    ]
+    const run: RunTrains = {
+        id: 'run',
+        gameId: 'history',
+        type: 'RunTrains',
+        source: ActionSource.User,
+        playerId: 'alex',
+        companyId: 'R',
+        routes: routes.map(({ trainId, start, paths }) => ({ trainId, start, paths })),
+        metadata: { companyId: 'R', routes, revenue: 50 }
+    }
+    const distribution: GameAction = {
+        ...recordedDistribution('pay', 'R', 'half-pay'),
+        undoPatch: [{ op: 'replace', path: '', value: structuredClone(state) }]
+    }
+    const maps = new HistoricalMaps(
+        () => ({ map: minimalRailwayMap, tileSet: minimalTileSet, stations: {} }),
+        (companyId) => TestNames.company(companyId),
+        (state: EighteenXXState) => state
+    )
+    const preview = maps.preview(state, [run, distribution], run)
+    expect(preview.run).toEqual({
+        revenue: 50,
+        earningsMark: 'half-paid',
+        trains: [
+            {
+                definitionId: '2',
+                attachedDefinitionIds: [],
+                leased: false,
+                revenue: 20,
+                color: preview.routes[0].color
+            },
+            {
+                definitionId: '3',
+                attachedDefinitionIds: ['P'],
+                leased: true,
+                revenue: 30,
+                color: preview.routes[1].color
+            }
+        ]
+    })
+    expect(preview.routes[0].color).not.toBe(preview.routes[1].color)
+    expect(maps.preview(state, [run], run).run?.earningsMark).toBeUndefined()
 })

@@ -37,3 +37,9 @@ export function edgeLook(shape: BoardShape): string {
 export function shadowLook(shape: BoardShape, flat: boolean): string {
     return `shadow-${shape.toLowerCase()}${flat ? '-flat' : ''}`
 }
+
+// The tatami under the board: a tile straight down for the flat view, and as each board's tilted
+// view sees it.
+export function tatamiLook(shape: BoardShape, flat: boolean): string {
+    return flat ? 'tatami' : `tatami-${shape.toLowerCase()}`
+}

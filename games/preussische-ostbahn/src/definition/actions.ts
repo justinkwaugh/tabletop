@@ -8,5 +8,6 @@ export enum ActionType {
     DeterminePlayerOrder = 'DeterminePlayerOrder',
     PayDividends = 'PayDividends',
     CompleteExpansion = 'CompleteExpansion',
-    AwardShare = 'AwardShare'
+    AwardShare = 'AwardShare',
+    ChooseStart = 'ChooseStart'
 }

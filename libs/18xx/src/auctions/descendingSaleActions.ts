@@ -215,9 +215,10 @@ export class HydratedResolveDescendingSale
         const resolution = model.resolve()
         this.metadata = { resolution }
         if (!model.sale.completed) return
-        // The player after the last buyer has priority in the first stock round (§3.2).
-        state.turnManager.newFirstPlayer(model.playerId)
-        startFirstStockRound(state, state.turnManager.turnOrder)
+        const order = this.#rules.firstRoundOrder?.(state)
+        // The player after the last buyer has priority in the first stock round (1848 §3.2).
+        if (!order) state.turnManager.newFirstPlayer(model.playerId)
+        startFirstStockRound(state, [...(order ?? state.turnManager.turnOrder)])
         this.metadata.roundEnd = roundEnd(state, this.#valuationRules, 'opening')
     }
 }

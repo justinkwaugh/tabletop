@@ -42,6 +42,10 @@ _Avoid_: Rules release, backend game
 An immutable, versioned client module containing a Game Title’s UI and an embedded Game Runtime.
 _Avoid_: Frontend release, presentation artifact
 
+**Shared Library Artifact**:
+An immutable, content-addressed bundle of shared dependencies (such as TypeBox or `@tabletop/common`) published under `games/_runtimes/<name>/<hash>/` alongside Logic and UI Artifacts. A Logic Artifact or UI Artifact declares any Shared Library Artifacts it imports in a `runtimes.json` manifest so the backend and browser can share one evaluated copy across titles targeting the same hash; older hashes remain in place while any active or rollback-reachable Publication still references them.
+_Avoid_: Shared runtime, Game Runtime
+
 **Site Frontend Artifact**:
 The independently deployed client host that discovers and loads UI Artifacts and provides shared platform presentation and capabilities. It does not own Game Title-specific presentation.
 _Avoid_: Game UI, UI Artifact
@@ -73,7 +77,7 @@ A Publication change that selects a new UI Artifact while retaining the current 
 A Publication whose selected artifacts cannot currently be served. Its failure does not make unrelated Game Titles unavailable.
 
 **Publication Validation**:
-Proof that the artifacts required by a proposed Publication exist, load, identify the expected Game Title and versions, and form a valid selection. A failed validation leaves the previous Publication current.
+Proof that the artifacts required by a proposed Publication—including any Shared Library Artifacts declared in `runtimes.json`—exist, load, identify the expected Game Title and versions, and form a valid selection. A failed validation leaves the previous Publication current.
 
 ## Configuration
 

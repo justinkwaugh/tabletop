@@ -6,11 +6,14 @@
     import type { GameAction } from '@tabletop/common'
     import type { AuctionHistoryCard } from './auctionHistory.js'
     import type { HistoryDescription } from './historyDescription.js'
+    import PrivateSwatchText from '../privates/PrivateSwatchText.svelte'
+    import type { PrivateSwatchParts } from '../privates/privateSwatchText.js'
     let {
         money,
         card,
         lot,
         lotName,
+        privateParts,
         playerName,
         playerColor,
         describe
@@ -19,6 +22,7 @@
         card: AuctionHistoryCard
         lot: AuctionLot
         lotName: string
+        privateParts: PrivateSwatchParts
         playerName: (id: string) => string
         playerColor: (id: string) => string
         describe: (action: GameAction) => HistoryDescription
@@ -31,8 +35,8 @@
         style:--player-color={playerColor(card.offer.playerId)}
     >
         <div class="history-entry">
-            <strong>{playerName(card.offer.playerId)}</strong> offered <strong>{lotName}</strong> for
-            auction
+            <strong>{playerName(card.offer.playerId)}</strong> offered
+            <strong><PrivateSwatchText text={lotName} parts={privateParts} /></strong> for auction
         </div>
     </header>
     <div class="events">
@@ -48,8 +52,13 @@
             {@const { text, detail, routine } = describe(action)}
             {#if !routine}
                 <div class="history-entry income">
-                    <strong>{text}</strong>
-                    <span>{detail}</span>
+                    <strong><PrivateSwatchText {text} parts={privateParts} /></strong>
+                    <span
+                        >{#if detail}<PrivateSwatchText
+                                text={detail}
+                                parts={privateParts}
+                            />{/if}</span
+                    >
                 </div>
             {/if}
         {/each}

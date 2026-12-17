@@ -1,4 +1,4 @@
-import { GameVisibility, TitleTag, type GameInfo } from '@tabletop/common'
+import { TitleTag, type GameInfo } from '@tabletop/common'
 import { GAME_VERSION } from './version.js'
 import { HomeworldsConfigurator } from './config.js'
 import { HomeworldsPreferenceDefinition } from './preferences.js'
@@ -19,8 +19,7 @@ export const HomeworldsInfo: GameInfo = {
         version: GAME_VERSION,
         hasScores: false,
         tags: [TitleTag.Abstract],
-        beta: true,
-        visibility: GameVisibility.Beta
+        beta: false
     },
     configurator: new HomeworldsConfigurator(),
     preferences: HomeworldsPreferenceDefinition

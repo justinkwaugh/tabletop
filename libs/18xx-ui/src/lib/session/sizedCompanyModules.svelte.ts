@@ -22,6 +22,7 @@ import {
     ShortShare,
     activeAcquisitionRound,
     activeConversionRound,
+    controllingOwner,
     type AcquisitionRounds,
     type CompanyExcess,
     type ConversionRounds,
@@ -33,6 +34,7 @@ import {
 } from '@tabletop/18xx'
 import { PassableBidding, assert } from '@tabletop/common'
 import type { MapLocationChoice } from './eighteenXXSession.svelte.js'
+import { buyingPower, companyBuyingLimit } from '../sizedCompanies/buyingPower.js'
 import type { ModuleSession } from './moduleSession.js'
 
 type SizedCompanyTitleState = HydratedEighteenXXState & SizedCompanyRecords
@@ -198,9 +200,19 @@ export class AcquisitionRoundModule {
     })
     readonly offer = $derived.by(() => {
         const companyId = this.companyId
-        return companyId && this.session.validActionTypes.includes('OfferCompany')
-            ? { openingBid: this.sales.openingBid(this.session.state, companyId, 'offered') }
-            : undefined
+        const { state, validActionTypes } = this.session
+        if (!companyId || !validActionTypes.includes('OfferCompany')) return undefined
+        return {
+            openingBid: this.sales.openingBid(state, companyId, 'offered'),
+            /** Who could buy it if offered, and for how much. */
+            power: buyingPower(
+                this.sales,
+                state,
+                this.rounds.offeredSale(state, companyId),
+                controllingOwner(state, companyId)?.playerId,
+                { offered: false }
+            )
+        }
     })
     readonly sale = $derived.by(() => {
         const { state, validActionTypes } = this.session
@@ -208,6 +220,7 @@ export class AcquisitionRoundModule {
         if (!sale || state.machineState !== 'AcquisitionBidding') return undefined
         const bidding = new PassableBidding(sale.bidding)
         const playerId = actingPlayer(this.session)
+        const ownerId = controllingOwner(state, sale.companyId)?.playerId
         return {
             kind: sale.kind,
             highBid: bidding.hasBid
@@ -218,13 +231,29 @@ export class AcquisitionRoundModule {
                 playerId && validActionTypes.includes('BidToAcquire')
                     ? this.sales.bidCeiling(state, sale, playerId)
                     : undefined,
+            /** The most the bidder's companies could pay, past the president's one raise. */
+            limit: playerId ? this.sales.playerLimit(state, playerId, sale) : 0,
+            /** Whether the bidder presides the company for sale, and so bids only the minimum. */
+            ownsTarget: !!playerId && playerId === ownerId,
             /** The bidder's companies that could pay this amount. */
             payers: (amount: number) =>
                 playerId ? this.sales.buyersFor(state, playerId, sale, amount) : [],
             allows: (amount: number) =>
-                !!playerId && !this.sales.bidRejection(state, sale, playerId, amount)
+                !!playerId && !this.sales.bidRejection(state, sale, playerId, amount),
+            /** Who could buy it, and for how much, as every player sees it. */
+            power: buyingPower(this.sales, state, sale, ownerId, { increment: this.increment })
         }
     })
+    /** Who could buy the company on offer or for sale, as the cards show it. */
+    private readonly power = $derived(this.sale?.power ?? this.offer?.power)
+
+    /** The company on offer or for sale and the most a company could pay for it, if it could. */
+    companyBuyingLimit(companyId: string): { targetId: string; limit: number } | undefined {
+        const targetId = this.companyId
+        const limit = this.power && companyBuyingLimit(this.power, companyId)
+        return targetId && limit !== undefined ? { targetId, limit } : undefined
+    }
+
     readonly acquirerChoice = $derived.by(() =>
         this.session.validActionTypes.includes('AcquireCompany')
             ? this.rounds.acquirerChoice(this.session.state)

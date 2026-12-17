@@ -7,6 +7,7 @@
     import type { StationAppearance } from '../maps/stationPresentation.js'
     import type { PublishedCardPlate } from '../session/eighteenXXSession.svelte.js'
     import { Floater } from '@tabletop/frontend-components'
+    import PrivateSwatch from './PrivateSwatch.svelte'
 
     let {
         money,
@@ -18,7 +19,8 @@
         tokens,
         phaseColors = {},
         imageUrl,
-        plate
+        plate,
+        color
     }: {
         money: MoneyFormat
         shortName: string
@@ -30,6 +32,7 @@
         phaseColors?: Readonly<Record<string, string>>
         imageUrl?: string
         plate?: PublishedCardPlate
+        color?: string
     } = $props()
     const id = $props.id()
     let open = $state(false)
@@ -68,7 +71,8 @@
     class="name"
     use:triggerRow
     aria-expanded={open}
-    aria-describedby={open ? `${id}-description` : undefined}>{shortName}</button
+    aria-describedby={open ? `${id}-description` : undefined}
+    ><PrivateSwatch {color} />{shortName}</button
 >
 {#if open && imageUrl}
     <CardLightbox
@@ -105,6 +109,7 @@
                 {value}
                 {income}
                 {tokens}
+                {color}
             />
         </div>
     </Floater>

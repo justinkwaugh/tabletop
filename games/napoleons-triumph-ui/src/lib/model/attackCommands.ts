@@ -32,14 +32,16 @@ export function attackerGroups(
     const ridersListed = mayRide && rideOnAttackOrder(state, attack, riders) ? riders : []
     const commandable = (units: ProjectedUnit[]) =>
         units.filter((unit) => hasUsableCommand(state, unit) && !ridersListed.includes(unit))
-    const byRoad = state
-        .unitsOf(attack.attackerId)
-        .filter(
-            (unit) =>
-                unit.position?.locale !== locale &&
-                unit.face?.type === UnitType.Cavalry &&
-                roadAttackOrder(state, attack, [unit]) !== undefined
-        )
+    const byRoad = mayRide
+        ? state
+              .unitsOf(attack.attackerId)
+              .filter(
+                  (unit) =>
+                      unit.position?.locale !== locale &&
+                      unit.face?.type === UnitType.Cavalry &&
+                      roadAttackOrder(state, attack, [unit]) !== undefined
+              )
+        : []
     return [
         {
             label: 'On the approach',

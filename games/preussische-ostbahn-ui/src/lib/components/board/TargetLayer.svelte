@@ -1,19 +1,31 @@
 <script lang="ts">
-    import { mapSpace } from '@tabletop/preussische-ostbahn'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { hexCenter, hexPoints, spaceCenterById } from '$lib/utils/boardGeometry.js'
+    import { hexPoints } from '$lib/utils/boardGeometry.js'
 
     const gameSession = getGameSession()
+    const geometry = $derived(gameSession.geometry)
+    const targets = $derived([
+        ...gameSession.expansionTargets.map(({ spaceId, cost }) => ({
+            spaceId,
+            tag: `$${cost}`,
+            action: 'Build in'
+        })),
+        ...gameSession.startTargets.map((spaceId) => ({
+            spaceId,
+            tag: undefined,
+            action: 'Start in'
+        }))
+    ])
 </script>
 
 <g class="targets">
-    {#each gameSession.expansionTargets as target (target.spaceId)}
-        {@const space = mapSpace(target.spaceId)}
-        {@const center = spaceCenterById(target.spaceId)}
+    {#each targets as target (target.spaceId)}
+        {@const space = gameSession.map.space(target.spaceId)}
+        {@const center = geometry.spaceCenterById(target.spaceId)}
         <g
             role="button"
             tabindex="0"
-            aria-label={`Build in ${space.city?.name ?? target.spaceId} for $${target.cost}`}
+            aria-label={`${target.action} ${space.city?.name ?? target.spaceId}${target.tag ? ` for ${target.tag}` : ''}`}
             class="target"
             onclick={() => gameSession.chooseSpace(target.spaceId)}
             onkeydown={(event) => {
@@ -22,12 +34,15 @@
             }}
         >
             {#each space.hexes as coords (`${coords.q},${coords.r}`)}
-                <polygon points={hexPoints(hexCenter(coords), 36)} class="target-ring"></polygon>
+                <polygon points={hexPoints(geometry.hexCenter(coords), 36)} class="target-ring"
+                ></polygon>
             {/each}
-            <g transform={`translate(${center.x + 17}, ${center.y - 20})`}>
-                <rect x="-14" y="-9" width="28" height="18" rx="9" class="tag"></rect>
-                <text y="4.5" text-anchor="middle" class="tag-text">${target.cost}</text>
-            </g>
+            {#if target.tag}
+                <g transform={`translate(${center.x + 17}, ${center.y - 20})`}>
+                    <rect x="-14" y="-9" width="28" height="18" rx="9" class="tag"></rect>
+                    <text y="4.5" text-anchor="middle" class="tag-text">{target.tag}</text>
+                </g>
+            {/if}
         </g>
     {/each}
 </g>

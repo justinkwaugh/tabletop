@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest'
-import { copyFile, mkdir, readFile, utimes } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, utimes, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { setImmediate } from 'node:timers/promises'
 import { LibraryService } from './libraryService.js'
@@ -261,5 +261,214 @@ describe('Collectible title generations', () => {
         await library.refreshAndActivate()
         expect(await library.getTitle(f.titleId)).toBe(first)
         expect((await library.getServedManifest()).games[0].uiVersion).toBe('1.1.0')
+    })
+})
+
+describe('Shared runtime caching and retirement', () => {
+    const TB_V1 = '1111111111111111'
+    const COMMON_V1 = '2222222222222222'
+    const COMMON_V2 = '3333333333333333'
+
+    async function writeSharedRuntime(root: string, name: string, hash: string, source: string) {
+        const dir = path.join(root, '_runtimes', name, hash)
+        await mkdir(dir, { recursive: true })
+        await writeFile(path.join(dir, 'index.cjs'), source, 'utf8')
+        await writeFile(path.join(dir, 'runtime.json'), JSON.stringify({ name, hash }), 'utf8')
+    }
+
+    async function writeRuntimeBackedTitle(
+        root: string,
+        packageId: string,
+        gameId: string,
+        versionStr: string,
+        commonHash: string,
+        typeboxHash: string
+    ) {
+        const dir = path.join(root, packageId, 'logic', versionStr)
+        await mkdir(dir, { recursive: true })
+        await writeFile(
+            path.join(dir, 'runtimes.json'),
+            JSON.stringify({
+                runtimes: [
+                    { name: 'typebox', hash: typeboxHash },
+                    { name: 'common', hash: commonHash }
+                ]
+            }),
+            'utf8'
+        )
+        const source = `
+            const common = require('@tabletop/runtime/common/${commonHash}');
+            exports.Definition = {
+                info: {
+                    id: ${JSON.stringify(gameId)},
+                    metadata: {
+                        name: ${JSON.stringify(gameId)},
+                        designer: 'Test',
+                        description: common.evalToken + '|' + common.tbTag,
+                        year: '2026',
+                        minPlayers: 2,
+                        maxPlayers: 2,
+                        defaultPlayerCount: 2,
+                        version: ${JSON.stringify(versionStr)},
+                        beta: false
+                    }
+                },
+                runtime: { apiActions: {} }
+            };
+        `
+        await writeFile(path.join(dir, 'index.cjs'), source, 'utf8')
+    }
+
+    it('shares evaluated runtimes across titles, resolves transitive subpaths, and prunes retired runtimes', async () => {
+        const f = await fixture()
+        await writeSharedRuntime(
+            f.directory,
+            'typebox',
+            TB_V1,
+            `
+            const evalToken = 'tb-' + Math.random().toString(36).slice(2);
+            exports.__tabletopRuntimeSubpaths = {
+                '.': { evalToken },
+                './value': { tag: () => evalToken + '/value' }
+            };
+            `
+        )
+        const commonSource = (label: string) => `
+            const tb = require('@tabletop/runtime/typebox/${TB_V1}');
+            const tbValue = require('@tabletop/runtime/typebox/${TB_V1}/value');
+            exports.evalToken = '${label}-' + Math.random().toString(36).slice(2);
+            exports.tbTag = tbValue.tag() + ':' + tb.evalToken;
+        `
+        await writeSharedRuntime(f.directory, 'common', COMMON_V1, commonSource('c1'))
+        await writeSharedRuntime(f.directory, 'common', COMMON_V2, commonSource('c2'))
+
+        await writeRuntimeBackedTitle(f.directory, 'alpha', 'alpha', '1.0.0', COMMON_V1, TB_V1)
+        await writeRuntimeBackedTitle(f.directory, 'beta', 'beta', '1.0.0', COMMON_V1, TB_V1)
+        await writeRuntimeBackedTitle(f.directory, 'gamma', 'gamma', '1.0.0', COMMON_V1, TB_V1)
+        await writeRuntimeBackedTitle(f.directory, 'alpha', 'alpha', '2.0.0', COMMON_V2, TB_V1)
+        await writeRuntimeBackedTitle(f.directory, 'beta', 'beta', '2.0.0', COMMON_V2, TB_V1)
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '1.0.0', uiVersion: '1.0.0' },
+                { gameId: 'beta', packageId: 'beta', logicVersion: '1.0.0', uiVersion: '1.0.0' }
+            ]
+        })
+
+        const library = new LibraryService(RedisCacheService.prototype, f.options)
+        const alpha1 = (await library.getTitle('alpha'))?.info.metadata.description ?? ''
+        const beta1 = (await library.getTitle('beta'))?.info.metadata.description ?? ''
+        const [commonV1Token, tbV1Tag] = alpha1.split('|')
+        expect(alpha1).toBe(beta1)
+        expect(tbV1Tag).toContain('/value:')
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '2.0.0', uiVersion: '2.0.0' },
+                { gameId: 'beta', packageId: 'beta', logicVersion: '1.0.0', uiVersion: '1.0.0' },
+                { gameId: 'gamma', packageId: 'gamma', logicVersion: '1.0.0', uiVersion: '1.0.0' }
+            ]
+        })
+        await library.refreshAndActivate()
+        const gamma1 = (await library.getTitle('gamma'))?.info.metadata.description ?? ''
+        expect(gamma1).toBe(alpha1)
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '2.0.0', uiVersion: '2.0.0' },
+                { gameId: 'beta', packageId: 'beta', logicVersion: '2.0.0', uiVersion: '2.0.0' }
+            ]
+        })
+        await library.refreshAndActivate()
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '1.0.0', uiVersion: '1.0.0' },
+                { gameId: 'beta', packageId: 'beta', logicVersion: '2.0.0', uiVersion: '2.0.0' }
+            ]
+        })
+        await library.refreshAndActivate()
+        const [reloadedCommonToken, retainedTbTag] = (
+            (await library.getTitle('alpha'))?.info.metadata.description ?? ''
+        ).split('|')
+        expect(reloadedCommonToken).not.toBe(commonV1Token)
+        expect(retainedTbTag).toBe(tbV1Tag)
+    })
+
+    it('prunes newly loaded runtimes when a pending activation fails and rejects malformed manifests', async () => {
+        const f = await fixture()
+        await writeSharedRuntime(
+            f.directory,
+            'typebox',
+            TB_V1,
+            `exports.__tabletopRuntimeSubpaths = { '.': { evalToken: 'tb1' }, './value': { tag: () => 'v1' } };`
+        )
+        await writeSharedRuntime(
+            f.directory,
+            'common',
+            COMMON_V1,
+            `exports.evalToken = 'c1-' + Math.random().toString(36).slice(2); exports.tbTag = require('@tabletop/runtime/typebox/${TB_V1}/value').tag();`
+        )
+        await writeSharedRuntime(
+            f.directory,
+            'common',
+            COMMON_V2,
+            `exports.evalToken = 'c2-' + Math.random().toString(36).slice(2); exports.tbTag = require('@tabletop/runtime/typebox/${TB_V1}/value').tag();`
+        )
+        await writeRuntimeBackedTitle(f.directory, 'alpha', 'alpha', '1.0.0', COMMON_V1, TB_V1)
+        await writeRuntimeBackedTitle(f.directory, 'alpha', 'alpha', '2.0.0', COMMON_V2, TB_V1)
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '1.0.0', uiVersion: '1.0.0' }
+            ]
+        })
+
+        let shouldFail = true
+        let failedToken = ''
+        const library = new LibraryService(RedisCacheService.prototype, {
+            ...f.options,
+            prepare: async (generation) => {
+                if (generation.publication.logicVersion === '2.0.0' && shouldFail) {
+                    failedToken = generation.definition.info.metadata.description
+                    throw new Error('reject 2.0.0')
+                }
+            }
+        })
+        await library.getTitlesMap()
+
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '2.0.0', uiVersion: '2.0.0' }
+            ]
+        })
+        await expect(library.refreshAndActivate()).rejects.toThrow('reject 2.0.0')
+        expect(failedToken).toMatch(/^c2-/)
+
+        shouldFail = false
+        vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 60_000)
+        await library.refreshAndActivate()
+        const succeededToken = (await library.getTitle('alpha'))?.info.metadata.description ?? ''
+        expect(succeededToken).toMatch(/^c2-/)
+        expect(succeededToken).not.toBe(failedToken)
+
+        await writeFile(
+            path.join(f.directory, 'alpha', 'logic', '1.0.0', 'runtimes.json'),
+            '{invalid json',
+            'utf8'
+        )
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '1.0.0', uiVersion: '1.0.0' }
+            ]
+        })
+        await expect(library.refreshAndActivate()).rejects.toThrow(/Invalid JSON/)
     })
 })

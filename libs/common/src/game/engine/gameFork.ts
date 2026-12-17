@@ -1,4 +1,4 @@
-import { getActionCascadeEndIndex } from './actionHistory.js'
+import { getActionCascadeEndIndex, lastMove } from './actionHistory.js'
 import { resetCopiedGameVoting } from './callGame.js'
 import { nanoid } from 'nanoid'
 import { assert, assertExists } from '../../util/assertions.js'
@@ -95,8 +95,9 @@ export function createGameFork<T extends GameState, U extends HydratedGameState<
         fork.winningPlayerIds = []
         fork.activePlayerIds = [...state.activePlayerIds]
         fork.progress = reportGameProgress(runtime, state)
-        fork.lastActionAt = inherited.at(-1)?.createdAt
-        fork.lastActionPlayerId = inherited.at(-1)?.playerId
+        const move = lastMove(inherited)
+        fork.lastActionAt = move?.createdAt
+        fork.lastActionPlayerId = move?.playerId
         state.gameId = fork.id
         engine.validateCanonicalState(state)
 

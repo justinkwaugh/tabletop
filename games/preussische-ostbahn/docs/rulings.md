@@ -21,4 +21,15 @@ The owner's decisions where the printed rules are silent or leave a gap, as impl
 
 - **The game ends by itself at Determine Player Order** when every railroad is directly connected to two others, or when a sound check proves that impossible. The check over-estimates what each railroad could still reach, so it never ends a game that could still finish. Tests: the "the end of the game" suite in `rules.spec.ts`.
 
+## France Rails and Spain Rails
+
+Both maps are played under the Preußische Ostbahn rules with the changes their own rules list. Where the boards and rules disagree or are silent:
+
+- **Rouen has 13 track.** The France Rails rules' 12 is a typo: the redrawn board says 13, the green cubes the game borrows from Preußische Ostbahn. Tests: `maps.spec.ts` "records the chosen map and sets out its railroads in auction order".
+- **Marseille counts every city its track is in, home included,** and gains $1 of income for each whole three. Tests: "adds a dollar of Marseille income for every three cities".
+- **St Étienne's discount applies to cities in hills and mountains too,** after any City Penalty, as the Bayerische's does. Tests: "builds a dollar cheaper in hills and mountains for St Étienne".
+- **Spain Rails' railroads have all the Preußische Ostbahn cubes of their color,** since its rules give no track counts: Naranja 11, Morado 12, Verde 13, Amarillo 14, Rojo 15, Azul 16, Marrón 17 and Negro 20.
+- **A second railroad in a Spain Rails rural hex pays no extra.** The board's legend charges only cities for the railroads already there. Tests: "lets two railroads share a rural hex, at no extra cost".
+- **A Spain Rails railroad's first buyer places its start right after its opening auction,** in any start city no railroad is in, and then opens the next auction. Tests: the "the opening" suite in `maps.spec.ts`.
+
 There is no in-game vote to end early: the site's own call-the-game feature covers players agreeing to stop.

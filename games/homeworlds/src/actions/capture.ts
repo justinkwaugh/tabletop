@@ -5,10 +5,15 @@ import { HydratedHomeworldsGameState } from '../model/gameState.js'
 import { ActionType } from '../definition/actions.js'
 import { Power, type PowerUse } from '../model/powers.js'
 import { PieceId } from '../model/pieces.js'
+import { SystemId } from '../model/starMap.js'
 
 export type CaptureMetadata = Type.Static<typeof CaptureMetadata>
 export const CaptureMetadata = Type.Object({
     fromOwnerId: Type.String(),
+    // Optional: captures recorded by earlier logic carry no system.
+    systemId: Type.Optional(SystemId),
+    // The player whose homeworld the system is, if it is one, for history to name.
+    homeworldOf: Type.Optional(Type.String()),
     turnEnded: Type.Optional(Type.Boolean())
 })
 
@@ -53,8 +58,14 @@ export class HydratedCapture extends HydratableAction<typeof Capture> implements
         if (!this.isValid(state)) {
             throw Error('Invalid Capture action')
         }
+        const system = state.starMap.systemOfShip(this.ship)
+        assertExists(system, 'A captured ship is in a system')
         const { fromOwnerId } = state.usePower(this.playerId, this.use())
         assertExists(fromOwnerId, 'A capture takes a ship from its owner')
-        this.metadata = { fromOwnerId }
+        this.metadata = {
+            fromOwnerId,
+            systemId: system.id,
+            ...(system.homeworldOf === undefined ? {} : { homeworldOf: system.homeworldOf })
+        }
     }
 }

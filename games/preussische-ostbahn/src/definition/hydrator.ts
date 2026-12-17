@@ -2,6 +2,7 @@ import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
 import { HydratedOstbahnGameState, type OstbahnGameState } from '../model/gameState.js'
 import { HydratedAwardShare, isAwardShare } from '../actions/awardShare.js'
 import { HydratedCapitalize, isCapitalize } from '../actions/capitalize.js'
+import { HydratedChooseStart, isChooseStart } from '../actions/chooseStart.js'
 import {
     HydratedDeterminePlayerOrder,
     isDeterminePlayerOrder
@@ -25,6 +26,8 @@ export class OstbahnHydrator implements GameHydrator<OstbahnGameState, HydratedO
                 return new HydratedPlaceBid(data)
             case isPassBid(data):
                 return new HydratedPassBid(data)
+            case isChooseStart(data):
+                return new HydratedChooseStart(data)
             case isCapitalize(data):
                 return new HydratedCapitalize(data)
             case isBuildTrack(data):

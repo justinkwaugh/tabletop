@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { BOARD_HEIGHT, BOARD_PADDING, BOARD_WIDTH } from '$lib/utils/boardGeometry.js'
+    import { BOARD_PADDING } from '$lib/utils/boardGeometry.js'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import MapLayer from './board/MapLayer.svelte'
     import TrackLayer from './board/TrackLayer.svelte'
     import TargetLayer from './board/TargetLayer.svelte'
@@ -10,10 +11,11 @@
     import IncomeTrack from './board/IncomeTrack.svelte'
     import { APPROACH_HATCH, APPROACH_HATCH_ID } from '$lib/utils/terrainStyle.js'
 
+    const gameSession = getGameSession()
     const PADDING = BOARD_PADDING
     const FRAME = 8
-    const width = BOARD_WIDTH + 2 * PADDING
-    const height = BOARD_HEIGHT + 2 * PADDING
+    const width = $derived(gameSession.geometry.width + 2 * PADDING)
+    const height = $derived(gameSession.geometry.height + 2 * PADDING)
 </script>
 
 <svg
@@ -22,7 +24,7 @@
     viewBox={`${-PADDING} ${-PADDING} ${width} ${height}`}
     class="block"
     role="img"
-    aria-label="Map of the German states"
+    aria-label={`${gameSession.map.name} map`}
 >
     <defs>
         <pattern

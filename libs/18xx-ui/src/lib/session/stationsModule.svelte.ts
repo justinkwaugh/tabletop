@@ -120,17 +120,28 @@ export class StationsModule<State extends StationsState> {
         )
         if (!state.hexReservations?.length) return open
         const placement = new StationPlacement({ ...this.session.state, ...state }, rules)
+        // Each is shown in a city with a space still free once those before it take theirs, so
+        // two homes reserved on one hex of two cities are both shown.
+        const shown = new Map<string, number>()
+        const key = (locationId: string, nodeId: string) => `${locationId}:${nodeId}`
+        for (const reservation of open) {
+            const at = key(reservation.locationId, reservation.nodeId)
+            shown.set(at, (shown.get(at) ?? 0) + 1)
+        }
         const shownInOpenCity = state.hexReservations.flatMap((reservation) => {
             if (hexReservationFulfilled(state, reservation)) return []
+            const { locationId, companyId } = reservation
             const node = placement.mapState
-                .tile(reservation.locationId)
+                .tile(locationId)
                 .face.nodes.find(
                     (node) =>
                         node.kind === 'city' &&
-                        placement.openSlots(reservation.companyId, reservation.locationId, node.id)
-                            .length
+                        placement.openSlots(companyId, locationId, node.id).length >
+                            (shown.get(key(locationId, node.id)) ?? 0)
                 )
-            return node ? [{ ...reservation, nodeId: node.id }] : []
+            if (!node) return []
+            shown.set(key(locationId, node.id), (shown.get(key(locationId, node.id)) ?? 0) + 1)
+            return [{ ...reservation, nodeId: node.id }]
         })
         return [...open, ...shownInOpenCity]
     }

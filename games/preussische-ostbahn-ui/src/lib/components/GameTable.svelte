@@ -19,7 +19,7 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import GameEndPanel from '$lib/components/GameEndPanel.svelte'
     import FocusToggle from '$lib/components/FocusToggle.svelte'
-    import { BoardFocus, RAILROADS_FOCUS_RECT } from '$lib/utils/boardGeometry.js'
+    import { BoardFocus } from '$lib/utils/boardGeometry.js'
     import { OstbahnGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
     import LibreBaskervilleFont from '$lib/fonts/LibreBaskerville.woff2'
@@ -28,15 +28,14 @@
 
     let { gameSession }: { gameSession: GameSession<OstbahnGameState, HydratedOstbahnGameState> } =
         $props()
-    setGameSession(
-        untrack(() => {
-            assert(
-                gameSession instanceof OstbahnGameSession,
-                'Preußische Ostbahn needs its own session'
-            )
-            return gameSession
-        })
-    )
+    const ostbahnSession = untrack(() => {
+        assert(
+            gameSession instanceof OstbahnGameSession,
+            'Preußische Ostbahn needs its own session'
+        )
+        return gameSession
+    })
+    setGameSession(ostbahnSession)
 
     const FOCUS_INSET = 34
     let wrapper = $state<ScalingWrapper>()
@@ -48,7 +47,11 @@
         if (next === BoardFocus.Map) {
             wrapper.fitToContent({ animate: true })
         } else {
-            wrapper.focusRect(RAILROADS_FOCUS_RECT, { animate: true, maxScale: 2, padding: 8 })
+            wrapper.focusRect(ostbahnSession.geometry.railroadsFocusRect, {
+                animate: true,
+                maxScale: 2,
+                padding: 8
+            })
         }
     }
 

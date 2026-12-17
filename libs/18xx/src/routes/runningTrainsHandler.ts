@@ -1,5 +1,6 @@
 import { nextOperatingCompany, type OperatingState } from '../operating/operatingSet.js'
 import { trainsRustingAfterOperation } from '../trains/rustTrains.js'
+import type { TrainRules } from '../trains/trainPurchase.js'
 import {
     ActionSource,
     assertExists,
@@ -16,7 +17,8 @@ type State = HydratedGameState & OperatingState & TrainRunningState
 export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrains, State> {
     constructor(
         private readonly rules: RouteRules,
-        private readonly nextState: string
+        private readonly nextState: string,
+        private readonly trainRules?: Pick<TrainRules, 'rustsAfterRun'>
     ) {}
     isValidAction(action: HydratedAction, context: MachineContext<State>): boolean {
         const state = context.gameState
@@ -62,7 +64,8 @@ export class RunningTrainsHandler implements MachineStateHandler<HydratedRunTrai
         }
     }
     onAction(action: HydratedRunTrains, context: MachineContext<State>): string {
-        return trainsRustingAfterOperation(context.gameState, action.companyId).length
+        return trainsRustingAfterOperation(context.gameState, action.companyId, this.trainRules)
+            .length
             ? 'RustingTrains'
             : this.nextState
     }

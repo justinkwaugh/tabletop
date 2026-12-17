@@ -62,6 +62,7 @@ import {
     type LobbyScope,
     summarizeUserGames,
     sameGameProgress,
+    movesPlay,
     playersWithDeletedAccount,
     playersWithRenamedSeat,
     type ReplayEdit,
@@ -1368,7 +1369,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame)
             gameUpdates.updatedAt = updateDate
-            gameUpdates.lastActionAt = gameUpdates.updatedAt
+            if (movesPlay(storedActions)) gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, updateDate)
 
             if (existingState.result !== state.result) {
@@ -1516,7 +1517,9 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
                             winningPlayerIds: [],
                             activePlayerIds: [],
                             finishedAt: now,
-                            updatedAt: now
+                            updatedAt: now,
+                            // A finished Tournament Game is final, so no open vote could pass.
+                            vote: undefined
                         }
                         this.recordTurnStarts(game, updates, now)
                         const updated = { ...structuredClone(game), ...updates }
@@ -1946,7 +1949,8 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const updatedGame = structuredClone(existingGame) as Game
             gameUpdates.updatedAt = new Date()
-            gameUpdates.lastActionAt = gameUpdates.updatedAt
+            // A supersede only swaps a standing declaration; its replacement is a write of its own.
+            if (replay?.kind !== 'supersede') gameUpdates.lastActionAt = gameUpdates.updatedAt
             this.recordTurnStarts(existingGame, gameUpdates, gameUpdates.updatedAt)
 
             if (existingState.result !== state.result && !state.result) {

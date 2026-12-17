@@ -131,6 +131,9 @@ A Primary Game Context whose Action history requires repair before it agrees wit
 A host replay that lets a late User Action be recorded after the Processed Actions it raced when a Sequenced Out-of-Turn Action is involved on either side. It requires every raced Action to belong to another Player and none to reveal information, and each Action's System Action cascade and the final Game State to match in either order, compared by content without regard to Action counts, the Action History Checksum, Action positions, or System Action Identities.
 _Avoid_: Rebase, Merge
 
+**Last Move**:
+The latest Action in a Game Instance's Canonical Action History that moved play on: any Action other than an out-of-turn declaration that still only stands, such as a waiting Player's Autopass or Autobuy. A declaration that acts at once is a move. The games list shows its time as "Last action", and a Stalled Game counts from it (`Game.lastActionAt`, `lastActionPlayerId`).
+
 ## Undo and derivation
 
 **Undo Request**:

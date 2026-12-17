@@ -470,7 +470,7 @@ export class Session1828 extends BaseSession {
     protected override titleAwaitedDecision(state: HydratedState1828): AwaitedDecision | undefined {
         const merger = state.merger
         if (!merger || merger.stage === 'failed') return undefined
-        const pair = `${this.companyName(merger.absorbedId)} into ${this.companyName(merger.survivorId)}`
+        const pair = `${this.historyCompanyName(merger.absorbedId)} into ${this.historyCompanyName(merger.survivorId)}`
         const waiting = this.activePlayerNames(state)
         const text: Record<MergerStep, string> = {
             consent: `${waiting} decides whether to agree to merging ${pair}.`,

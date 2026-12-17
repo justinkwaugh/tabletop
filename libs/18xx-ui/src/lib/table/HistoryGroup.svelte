@@ -29,6 +29,8 @@
     import { historyPhaseChange, type PhaseChangePalette } from './historyPhaseChange.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
+    import PrivateSwatchText from '../privates/PrivateSwatchText.svelte'
+    import type { PrivateSwatchParts } from '../privates/privateSwatchText.js'
     import { bankBreakCallout, descriptionCallouts } from './historyCallouts.js'
     let {
         money,
@@ -50,11 +52,13 @@
         phasePalette,
         trainColors,
         trainName,
+        trainsPerCertificate,
         orderChanges,
         stations,
         cash,
         bankBreaks = new Map(),
-        shareCards = () => []
+        shareCards = () => [],
+        privateParts
     }: {
         money: MoneyFormat
         newestFirst?: boolean
@@ -67,9 +71,12 @@
         stations: Readonly<Record<string, StationAppearance>>
         trainColors: Readonly<Record<string, string>>
         trainName: (id: string) => string
+        /** How many trains each certificate holds, for train lists naming certificates. */
+        trainsPerCertificate?: (id: string) => number
         phasePalette: PhaseChangePalette
         /** Published certificate art for the shares an action traded; empty in the generic presentation. */
         shareCards?: (action: GameAction) => readonly ShareCard[]
+        privateParts: PrivateSwatchParts
         onJump: (index: number) => void
         onReturn?: () => void
         jumpDisabled?: boolean
@@ -202,14 +209,17 @@
                     {@render leadToken(row.companyToken)}
                     {#if row.stockPlayerId}{@render stockPlayer(row.stockPlayerId)}{' '}{/if}
                     <span
-                        >{#snippet stockSummary()}{row.stockPlayerId
-                                ? afterPlayerName(row.text, companyLabels)
-                                : row.text}{#if row.trainDefinitionIds?.length}<span
-                                    class="run-trains"
+                        >{#snippet stockSummary()}<PrivateSwatchText
+                                text={row.stockPlayerId
+                                    ? afterPlayerName(row.text, companyLabels)
+                                    : row.text}
+                                parts={privateParts}
+                            />{#if row.trainDefinitionIds?.length}<span class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
                                         attachments={row.trainAttachments}
                                         name={trainName}
+                                        perCertificate={trainsPerCertificate}
                                         colors={trainColors}
                                     /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"
@@ -222,8 +232,12 @@
                             stockSummary
                         )}</span
                     >
-                    {#if row.detail}<small>{row.detail}</small>{/if}
-                    {#each row.detailLines ?? [] as line, index (index)}<small>{line}</small>{/each}
+                    {#if row.detail}<small
+                            ><PrivateSwatchText text={row.detail} parts={privateParts} /></small
+                        >{/if}
+                    {#each row.detailLines ?? [] as line, index (index)}<small
+                            ><PrivateSwatchText text={line} parts={privateParts} /></small
+                        >{/each}
                     <ShareCardStrip cards={shareCards(row.action)} sign={shareSign(row.action)} />
                     {#if row.order}<OperatingOrderHistory
                             order={row.order}
@@ -304,14 +318,17 @@
                             >{playerName(row.action.playerId)}</small
                         >{/if}
                     <span
-                        >{#snippet actionSummary()}{startingCash !== undefined
-                                ? (row.ledgerText ?? row.text)
-                                : row.text}{#if row.trainDefinitionIds?.length}<span
-                                    class="run-trains"
+                        >{#snippet actionSummary()}<PrivateSwatchText
+                                text={startingCash !== undefined
+                                    ? (row.ledgerText ?? row.text)
+                                    : row.text}
+                                parts={privateParts}
+                            />{#if row.trainDefinitionIds?.length}<span class="run-trains"
                                     ><TrainBadgeList
                                         definitionIds={row.trainDefinitionIds}
                                         attachments={row.trainAttachments}
                                         name={trainName}
+                                        perCertificate={trainsPerCertificate}
                                         colors={trainColors}
                                     /></span
                                 >{/if}{#if row.phase}<span class="phase-colors"
@@ -330,8 +347,12 @@
                                 : ''
                             : (row.value ?? '')}</strong
                     >
-                    {#if row.detail}<small>{row.detail}</small>{/if}
-                    {#each row.detailLines ?? [] as line, index (index)}<small>{line}</small>{/each}
+                    {#if row.detail}<small
+                            ><PrivateSwatchText text={row.detail} parts={privateParts} /></small
+                        >{/if}
+                    {#each row.detailLines ?? [] as line, index (index)}<small
+                            ><PrivateSwatchText text={line} parts={privateParts} /></small
+                        >{/each}
                     <ShareCardStrip cards={shareCards(row.action)} sign={shareSign(row.action)} />
                     {#if row.order}<OperatingOrderHistory
                             order={row.order}

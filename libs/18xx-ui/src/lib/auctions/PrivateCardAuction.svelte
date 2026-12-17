@@ -9,6 +9,9 @@
     const bid = $derived(cardBid(session, lotId))
     const leader = $derived(cardLeader(session, lotId))
     const buttons = $derived(cardButtons(session, lotId))
+    const lowered = $derived(
+        session.descendingSale.lots.find((lot) => lot.id === lotId && lot.timesLowered)
+    )
 </script>
 
 {#if bid || leader}
@@ -40,11 +43,18 @@
                 />{/if}
         </div>
     </div>
-{:else if buttons.length}
-    <div class="auction buttons">
-        {#each buttons as { label, name, disabled, click } (name)}
-            <button aria-label={name} {disabled} onclick={() => void click()}>{label}</button>
-        {/each}
+{:else if buttons.length || lowered}
+    <div class="auction">
+        {#if lowered}<div class="figure">
+                <span>Lowered {lowered.timesLowered}×</span><strong>{money(lowered.price)}</strong>
+            </div>{/if}
+        {#if buttons.length}<div class="buttons">
+                {#each buttons as { label, name, disabled, click } (name)}
+                    <button aria-label={name} {disabled} onclick={() => void click()}
+                        >{label}</button
+                    >
+                {/each}
+            </div>{/if}
     </div>
 {/if}
 
@@ -103,7 +113,8 @@
         }
     }
     .buttons {
-        flex-direction: row;
+        display: flex;
+        gap: 8px;
     }
     .buttons button {
         flex: 1;

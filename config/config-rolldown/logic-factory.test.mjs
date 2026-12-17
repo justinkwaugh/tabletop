@@ -80,12 +80,33 @@ test('a logic build fails on a character Rolldown cannot escape', async () => {
     }
 })
 
-test('a logic build that still imports a package is not collectible', async () => {
+test('a logic build allows builtins and versioned shared runtimes, and rejects other imports', async () => {
     assert.equal(
-        collectibleChunkProblem({ imports: ['node:crypto'], dynamicImports: [] }),
+        collectibleChunkProblem({
+            imports: [
+                'node:crypto',
+                '@tabletop/runtime/common/0123456789abcdef',
+                '@tabletop/runtime/typebox/fedcba9876543210/value'
+            ],
+            dynamicImports: []
+        }),
         undefined
     )
     assert.match(collectibleChunkProblem({ imports: ['typebox'], dynamicImports: [] }), /builtin/)
+    assert.match(
+        collectibleChunkProblem({
+            imports: ['@tabletop/runtime/common/not-a-hash'],
+            dynamicImports: []
+        }),
+        /builtin/
+    )
+    assert.match(
+        collectibleChunkProblem({
+            imports: ['@tabletop/runtime/common/0123456789abcdef/../escape'],
+            dynamicImports: []
+        }),
+        /builtin/
+    )
     assert.match(
         collectibleChunkProblem({ imports: [], dynamicImports: ['./x.js'] }),
         /single bundle/

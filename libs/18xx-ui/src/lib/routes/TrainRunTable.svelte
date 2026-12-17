@@ -6,8 +6,8 @@
         type RevenueCenter,
         type Train
     } from '@tabletop/18xx'
-    import TrainBadge from '../trains/TrainBadge.svelte'
-    import { attachedStockPrefix } from '../trains/trainGroups.js'
+    import RunTrainBadge from '../trains/RunTrainBadge.svelte'
+    import RouteColorMark from './RouteColorMark.svelte'
     import SwitchTrack from '../table/SwitchTrack.svelte'
     import { capitalized } from '../presentation/words.js'
     import {
@@ -95,27 +95,19 @@
                             if (route) onFocusRoute?.(train.id)
                         }}
                         ><span class="train">
-                            <span
-                                class="route-color"
-                                style:background={route
-                                    ? routeColor(index + colorOffset)
-                                    : '#b6afa5'}
-                            ></span>
-                            <TrainBadge
-                                name={trainName(train.definitionId)}
-                                color={trainColors[train.definitionId]}
+                            <RouteColorMark
+                                color={route ? routeColor(index + colorOffset) : '#b6afa5'}
+                            />
+                            <RunTrainBadge
+                                definitionId={train.definitionId}
+                                attachedDefinitionIds={attached(route?.attachmentIds).map(
+                                    (stock) => stock.definitionId
+                                )}
+                                leased={train.status !== 'owned'}
                                 obsolete={isObsoleteTrain(train)}
-                            />{#if train.status !== 'owned'}<span
-                                    class="leased"
-                                    title="Leased from the bank for this run">leased</span
-                                >{/if}{#each attached(route?.attachmentIds) as stock (stock.id)}<span
-                                    class="attached"
-                                    title={`${trainName(stock.definitionId)} attached`}
-                                    >{attachedStockPrefix(trainName(stock.definitionId))}<TrainBadge
-                                        name={trainName(stock.definitionId)}
-                                        color={trainColors[stock.definitionId]}
-                                    /></span
-                                >{/each}
+                                name={trainName}
+                                colors={trainColors}
+                            />
                         </span><span class="income">{money(route?.revenue ?? 0)}</span></button
                     >{#if onClearTrain && chosenTrainId === train.id}<button
                             class="clear"
@@ -207,21 +199,6 @@
         border-top: 1px solid var(--rail-border, #d6cbbc);
         padding-top: 3px;
         font-weight: 650;
-    }
-    .leased {
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        opacity: 0.75;
-    }
-    .attached {
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        margin-left: 3px;
-        color: var(--rail-muted, #817565);
-        font-weight: 600;
     }
     .run-bonus th {
         font-weight: inherit;
@@ -329,11 +306,6 @@
         display: flex;
         align-items: center;
         gap: 6px;
-    }
-    .route-color {
-        width: 5px;
-        height: 14px;
-        border-radius: 2px;
     }
     .route-focus {
         font: inherit;

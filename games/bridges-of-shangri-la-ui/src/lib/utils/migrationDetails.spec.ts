@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Discipline, MigrationOutcome, type Migration } from '@tabletop/bridges-of-shangri-la'
 import {
     arrivedScholars,
+    eliminatedScholars,
     peaceNote,
     returnedScholars,
     strongerVillage
@@ -34,19 +35,49 @@ const migration: Migration = {
 describe('migration details', () => {
     it('tells which scholars arrived, and as what', () => {
         expect(arrivedScholars(migration)).toEqual([
-            { discipline: Discipline.Book, playerId: 'black', rank: 'master' },
-            { discipline: Discipline.Mask, playerId: 'white', rank: 'student' },
-            { discipline: Discipline.Claw, playerId: 'blue', rank: 'master' },
-            { discipline: Discipline.Moon, playerId: 'blue', rank: 'master' }
+            { discipline: Discipline.Book, playerId: 'black', shows: 'master' },
+            { discipline: Discipline.Mask, playerId: 'white', shows: 'student' },
+            { discipline: Discipline.Claw, playerId: 'blue', shows: 'master' },
+            { discipline: Discipline.Moon, playerId: 'blue', shows: 'master' }
         ])
     })
 
-    it('tells every scholar that went back to a supply', () => {
+    it('tells which rivals a stronger origin eliminated from the destination', () => {
+        expect(eliminatedScholars(migration)).toEqual([
+            { discipline: Discipline.Book, playerId: 'white', shows: 'master' },
+            { discipline: Discipline.Moon, playerId: 'red', shows: 'stack' }
+        ])
+    })
+
+    it('tells which students a stronger destination eliminated from the origin', () => {
+        const weaker: Migration = {
+            originStronger: false,
+            origin: { scholars: 5, masters: 4 },
+            destination: { scholars: 8, masters: 5 },
+            migrants: [
+                { discipline: Discipline.Eye, playerId: 'red', outcome: MigrationOutcome.Settles },
+                {
+                    discipline: Discipline.Mask,
+                    playerId: 'white',
+                    outcome: MigrationOutcome.Returns
+                },
+                { discipline: Discipline.Moon, playerId: 'blue', outcome: MigrationOutcome.Returns }
+            ],
+            peace: []
+        }
+        expect(arrivedScholars(weaker)).toEqual([
+            { discipline: Discipline.Eye, playerId: 'red', shows: 'master' }
+        ])
+        expect(eliminatedScholars(weaker)).toEqual([
+            { discipline: Discipline.Mask, playerId: 'white', shows: 'student' },
+            { discipline: Discipline.Moon, playerId: 'blue', shows: 'student' }
+        ])
+        expect(returnedScholars(weaker)).toEqual([])
+    })
+
+    it('tells which students found their own master and student already there', () => {
         expect(returnedScholars(migration)).toEqual([
-            { discipline: Discipline.Book, playerId: 'white', rank: 'master' },
-            { discipline: Discipline.Eye, playerId: 'red', rank: 'student' },
-            { discipline: Discipline.Moon, playerId: 'red', rank: 'master' },
-            { discipline: Discipline.Moon, playerId: 'red', rank: 'student' }
+            { discipline: Discipline.Eye, playerId: 'red', shows: 'student' }
         ])
     })
 

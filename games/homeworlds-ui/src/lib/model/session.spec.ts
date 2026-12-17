@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flushSync } from 'svelte'
 import {
+    assert,
     defaultGameConfig,
     GameEngine,
     GameStorage,
@@ -31,7 +32,9 @@ import {
     PyramidColor,
     PyramidSize,
     type HomeworldsGameState,
-    type HydratedHomeworldsGameState
+    type HydratedHomeworldsGameState,
+    FIRST_GAME_HOMEWORLDS,
+    Setup
 } from '@tabletop/homeworlds'
 import { HomeworldsGameColorizer } from '$lib/definitions/colorizer.js'
 import { UiDefinition } from '$lib/definitions/definition.js'
@@ -93,8 +96,9 @@ function scenario(name: string): Prepared {
     }
 }
 
-// A new game, before either homeworld is built, with Alice to build first.
-function newGame(): Prepared {
+// A new game, before either homeworld is built, with Alice to build first; or, set up as a First
+// Game, with both homeworlds built from the preset.
+function newGame(setup?: Setup): Prepared {
     const game = HomeworldsRuntime.initializer.initializeGame(
         {
             id: 'homeworlds-session',
@@ -102,7 +106,10 @@ function newGame(): Prepared {
             ownerId: HARNESS_USER,
             storage: GameStorage.Local,
             seed: 5,
-            config: defaultGameConfig(HomeworldsInfo.configurator?.options ?? []),
+            config: {
+                ...defaultGameConfig(HomeworldsInfo.configurator?.options ?? []),
+                ...(setup ? { setup } : {})
+            },
             players: [ALICE, BOB].map((id) => ({
                 id,
                 name: id,
@@ -537,5 +544,21 @@ describe('A choice belongs to its maker', () => {
 
         session.setViewingAsNonActivePlayer(false)
         expect(session.selectedShip).toBe(green)
+    })
+})
+
+describe("The draw token's home stars", () => {
+    it('are the First Game preset for each seat, though a catastrophe has taken one', async () => {
+        const prepared = newGame(Setup.FirstGame)
+        const home = prepared.state.starMap.systems.find((system) => system.homeworldOf === ALICE)
+        assert(home !== undefined, 'Alice has a homeworld')
+        home.stars = home.stars.slice(1)
+        const session = await sessionFor(prepared)
+        const seats = session.gameState.turnManager.turnOrder
+        for (const playerId of [ALICE, BOB]) {
+            expect(session.homeStarsOf(playerId)).toEqual(
+                FIRST_GAME_HOMEWORLDS[seats.indexOf(playerId)]?.stars
+            )
+        }
     })
 })

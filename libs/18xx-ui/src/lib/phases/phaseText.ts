@@ -1,3 +1,5 @@
+import { termAlternation } from '../presentation/termAlternation.js'
+
 export type PhaseTextPart = { text: string; phaseId?: string }
 
 const PhaseReference = /\b(?:phases?|at)\s$/i
@@ -9,10 +11,9 @@ const FurtherPhase = /^(?:[–-]|,\s+|,?\s+(?:and|or)\s+)$/i
  */
 export function phaseTextParts(text: string, phaseIds: readonly string[]): PhaseTextPart[] {
     if (!phaseIds.length) return [{ text }]
-    const ids = [...phaseIds]
-        .sort((first, second) => second.length - first.length)
-        .map((id) => id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    const pieces = text.split(new RegExp(`(?<![\\w+])(${ids.join('|')})(?![\\w+])`, 'g'))
+    const pieces = text.split(
+        new RegExp(`(?<![\\w+])(${termAlternation(phaseIds)})(?![\\w+])`, 'g')
+    )
     const parts: PhaseTextPart[] = []
     let afterPhase = false
     for (const [index, piece] of pieces.entries()) {

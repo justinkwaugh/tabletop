@@ -66,6 +66,8 @@ export type SolverTrain = {
     ends?: boolean[]
     /** The train calls only at its route's two ends, passing every stop between them. */
     ends_only?: boolean
+    /** The most off-boards the train's route may include. */
+    offboard_limit?: number
     /** What calling at each stop pays the treasury beside the route's revenue. */
     subsidies: number[]
     fleet?: {
@@ -73,6 +75,8 @@ export type SolverTrain = {
         limited: boolean[]
         paying_limit: number | null
         hex_subsidy: number
+        /** Stops that pay the train whatever other trains count there; none unless given. */
+        repeats?: boolean[]
         freight: 'required' | 'optional' | null
     }
 }
@@ -86,6 +90,8 @@ export type SolverFleet = {
     bonus_per_hex: number
     end_rates: number[]
     offboard_distance: boolean
+    /** Off-boards worth the best of a route's other stops, an off-board's value multiplied. */
+    matched_ends?: { stops: boolean[]; offboard_multiple: number }
 }
 export type SolverProblem = {
     version: number

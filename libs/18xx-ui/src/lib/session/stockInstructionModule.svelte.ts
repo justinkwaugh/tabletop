@@ -95,22 +95,23 @@ export class StockInstructionModule {
                     company.started &&
                     !company.closed
             )
-            .map((company) => ({
-                company,
-                pools: state.certificatePools.filter(
-                    (pool) =>
-                        purchasableShares(state, pool.id, company.id, buyer, rules.stockRules)
-                            .length > 0
-                )
-            }))
-            .filter(
-                (choice) =>
-                    choice.pools.length > 0 &&
-                    (!choice.company.floated ||
-                        choice.pools.some(
-                            (pool) => this.shareGoalRange(choice, pool.id) !== undefined
-                        ))
-            )
+            .map((company) => {
+                const candidate = {
+                    company,
+                    pools: state.certificatePools.filter(
+                        (pool) =>
+                            purchasableShares(state, pool.id, company.id, buyer, rules.stockRules)
+                                .length > 0
+                    )
+                }
+                return {
+                    company,
+                    pools: candidate.pools.filter(
+                        (pool) => this.shareGoalRange(candidate, pool.id) !== undefined
+                    )
+                }
+            })
+            .filter((choice) => choice.pools.length > 0)
     })
 
     shareGoalRange(

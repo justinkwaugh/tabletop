@@ -14,6 +14,7 @@ export class CompanyCardStarts {
             | 'chooseStartBuyer'
             | 'selectedStartCompany'
             | 'awaitingStartHome'
+            | 'startsOnMap'
             | 'availableMenus'
             | 'openMenu'
             | 'chooseMenu'
@@ -45,8 +46,13 @@ export class CompanyCardStarts {
     selected(companyId: string): boolean {
         return this.stagedCompanyId === companyId
     }
+    /** Whether the start takes a home, or hexes of the title's choice, picked on the map. */
     get awaitingHome(): boolean {
-        return this.stock.awaitingStartHome || this.auction.homePositions.length > 0
+        return (
+            this.stock.awaitingStartHome ||
+            this.stock.startsOnMap ||
+            this.auction.homePositions.length > 0
+        )
     }
     buyers(companyId: string): Owner[] {
         return this.stock

@@ -124,7 +124,7 @@ describe('scoring bonuses', () => {
         expect(scoring.results).toMatchObject([{ bonus: Bonus.Pagat, made: false, points: -2 }])
     })
 
-    it('scores King ultimo when declarer’s side wins the last trick holding the called King', () => {
+    it('scores King ultimo when declarer’s side wins the last trick containing the called King, whoever played it', () => {
         const scoring = scoreBonuses(
             hand({
                 tricks: tricks({ 0: 'c', 11: 'a' }, [

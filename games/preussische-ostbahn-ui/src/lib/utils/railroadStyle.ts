@@ -14,15 +14,40 @@ export function homeTint(fill: string): string {
     return `#${mixed.map((value) => value.toString(16).padStart(2, '0')).join('')}`
 }
 
+const BLACK = { fill: '#232323', text: '#f4efe0' }
+const BROWN = { fill: '#6e3b1e', text: '#f4efe0' }
+const ORANGE = { fill: '#e07a1f', text: '#26170a' }
+const BLUE = { fill: '#2f6db5', text: '#f4efe0' }
+const YELLOW = { fill: '#e8c51e', text: '#2b2418' }
+const RED = { fill: '#c4302b', text: '#f4efe0' }
+const PURPLE = { fill: '#5a3d8f', text: '#f4efe0' }
+const GREEN = { fill: '#2e7d4a', text: '#f4efe0' }
+
 export const RAILROAD_STYLES: Record<RailroadId, RailroadStyle> = {
-    [RailroadId.Ostbahn]: { fill: '#232323', text: '#f4efe0', initial: 'PO' },
-    [RailroadId.Niederschlesische]: { fill: '#6e3b1e', text: '#f4efe0', initial: 'NS' },
-    [RailroadId.Saechsische]: { fill: '#e07a1f', text: '#26170a', initial: 'SÄ' },
-    [RailroadId.Bayerische]: { fill: '#2f6db5', text: '#f4efe0', initial: 'BY' },
-    [RailroadId.MainWeser]: { fill: '#e8c51e', text: '#2b2418', initial: 'MW' },
-    [RailroadId.Badische]: { fill: '#c4302b', text: '#f4efe0', initial: 'BD' },
-    [RailroadId.KolnMindener]: { fill: '#5a3d8f', text: '#f4efe0', initial: 'KM' },
-    [RailroadId.BerlinHamburger]: { fill: '#2e7d4a', text: '#f4efe0', initial: 'BH' }
+    [RailroadId.Ostbahn]: { ...BLACK, initial: 'PO' },
+    [RailroadId.Niederschlesische]: { ...BROWN, initial: 'NS' },
+    [RailroadId.Saechsische]: { ...ORANGE, initial: 'SÄ' },
+    [RailroadId.Bayerische]: { ...BLUE, initial: 'BY' },
+    [RailroadId.MainWeser]: { ...YELLOW, initial: 'MW' },
+    [RailroadId.Badische]: { ...RED, initial: 'BD' },
+    [RailroadId.KolnMindener]: { ...PURPLE, initial: 'KM' },
+    [RailroadId.BerlinHamburger]: { ...GREEN, initial: 'BH' },
+    [RailroadId.Bordeaux]: { ...BLACK, initial: 'BX' },
+    [RailroadId.Marseille]: { ...BROWN, initial: 'MA' },
+    [RailroadId.StEtienne]: { ...YELLOW, initial: 'SE' },
+    [RailroadId.Strasbourg]: { ...BLUE, initial: 'SB' },
+    [RailroadId.Thionville]: { ...PURPLE, initial: 'TH' },
+    [RailroadId.Lille]: { ...ORANGE, initial: 'LI' },
+    [RailroadId.Rouen]: { ...GREEN, initial: 'RO' },
+    [RailroadId.Rennes]: { ...RED, initial: 'RE' },
+    [RailroadId.Naranja]: { ...ORANGE, initial: 'NA' },
+    [RailroadId.Morado]: { ...PURPLE, initial: 'MO' },
+    [RailroadId.Verde]: { ...GREEN, initial: 'VE' },
+    [RailroadId.Amarillo]: { ...YELLOW, initial: 'AM' },
+    [RailroadId.Rojo]: { ...RED, initial: 'RO' },
+    [RailroadId.Azul]: { ...BLUE, initial: 'AZ' },
+    [RailroadId.Marron]: { ...BROWN, initial: 'MA' },
+    [RailroadId.Negro]: { ...BLACK, initial: 'NE' }
 }
 
 export const ABILITY_LABELS: Record<Ability, string> = {
@@ -30,7 +55,10 @@ export const ABILITY_LABELS: Record<Ability, string> = {
     [Ability.NoCityPenalty]: 'No City Penalty',
     [Ability.TwoTrack]: '2 Track',
     [Ability.CheaperTrack]: '−1 Cost',
+    [Ability.CheaperRoughTrack]: '−1 Hills & Mountains',
+    [Ability.DearerTrack]: '+1 Cost',
     [Ability.DoubleCity]: 'Double City',
+    [Ability.CityBonus]: '+1 per 3 Cities',
     [Ability.FreeRural]: 'Free Rural',
     [Ability.FiveDollarMax]: '$5 Max',
     [Ability.MustConnect]: 'Must Connect'

@@ -87,20 +87,28 @@
     {#if session.stock.startOptionChoices.length}
         {#each session.stock.startOptionChoices as choice (choice.id)}
             {@const spaceId = session.stock.start.value('marketSpaceId')}
-            <StartChoice
-                {choice}
-                spaces={spaceId
-                    ? session.presentation.startChoiceSpaces?.(
-                          session.gameState,
-                          choice.id,
-                          spaceId
-                      )
-                    : undefined}
-                stations={session.mapView.stations}
-                selected={session.stock.selectedStartOptions[choice.id]}
-                {disabled}
-                onChoose={(optionId) => void session.stock.chooseStartOption(choice.id, optionId)}
-            />
+            {@const pick = session.stock.startLocationPick}
+            {#if pick?.choice.id === choice.id}<p class="start-home">
+                    {#if pick.picked.length}{choice.label}: {pick.picked
+                            .map((id) => session.placeName(id))
+                            .join(', ')}. Choose another highlighted hex on the map.
+                    {:else}{choice.label}: choose {choice.locations} highlighted hexes on the map.{/if}
+                </p>
+            {:else}<StartChoice
+                    {choice}
+                    spaces={spaceId
+                        ? session.presentation.startChoiceSpaces?.(
+                              session.gameState,
+                              choice.id,
+                              spaceId
+                          )
+                        : undefined}
+                    stations={session.mapView.stations}
+                    selected={session.stock.selectedStartOptions[choice.id]}
+                    {disabled}
+                    onChoose={(optionId) =>
+                        void session.stock.chooseStartOption(choice.id, optionId)}
+                />{/if}
         {/each}
     {/if}
 {/if}

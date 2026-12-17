@@ -240,13 +240,13 @@ describe('journey panel (R-3.3.3, R-3.3.4, R-3.3.1)', () => {
         assertExists(latest)
         expect(journeyLine(latest, 'p3')).toEqual([
             { playerId: 'p1' },
-            ': Kansas City → Cincinnati, via 1 city, 2 links',
+            ': Kansas City → Cincinnati, 3 cities, 2 links',
             ', fare $3',
             '; you +$2'
         ])
         expect(journeyLine(latest, 'p2')).toEqual([
             { playerId: 'p1' },
-            ': Kansas City → Cincinnati, via 1 city, 2 links',
+            ': Kansas City → Cincinnati, 3 cities, 2 links',
             ', fare $3'
         ])
     })

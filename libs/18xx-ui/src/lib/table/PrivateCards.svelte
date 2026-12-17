@@ -22,7 +22,7 @@
 </script>
 
 <CompanyCardLayout {wrap} {wide} label="Private companies">
-    {#each cards as { company, held, tint, value, income, status, holdings } (company.id)}
+    {#each cards as { company, held, tint, value, income, status, offSale, holdings } (company.id)}
         {@const bids = company.closed ? [] : cardBids(session, company.id)}
         {@const bidding = company.closed ? undefined : cardBidToggle(session, company.id)}
         {@const awaitingBids = !company.closed && cardAwaitsBids(session, company.id)}
@@ -67,7 +67,8 @@
                                     style:background={session.playerColorValue(bid.playerId)}
                                 ></span>{money(bid.amount)}
                             </li>{/each}
-                    </ul>{:else if awaitingBids}<span class="no-bids">No bids</span>{/if}
+                    </ul>{:else if awaitingBids}<span class="no-bids">No bids</span
+                    >{:else if offSale}<span class="no-bids">{offSale}</span>{/if}
                 {#if status}<span class="status">{status}</span>{/if}
                 {#if bidding}<button
                         type="button"
@@ -114,6 +115,12 @@
     article.closed :global(.private-card) {
         color: var(--rail-muted, #887969);
         --rail-text: var(--rail-muted, #887969);
+    }
+    /* A closed private's card keeps no printed colour. */
+    article.closed :global(.private-card header) {
+        --rail-text: var(--rail-muted, #887969);
+        background: var(--rail-surface-raised, #efe7db);
+        color: var(--rail-muted, #887969);
     }
     footer {
         display: flex;

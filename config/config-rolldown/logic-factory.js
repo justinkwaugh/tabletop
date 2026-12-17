@@ -1,4 +1,5 @@
 import { isBuiltin } from 'node:module'
+import { parseRuntimeSpecifier } from '@tabletop/common/node/collectible-factory'
 
 // V8 holds a source with any character outside Latin-1 at two bytes per character, and Node does
 // the same for a file over 1 MB with any non-ASCII byte, so logic is emitted ASCII-only. Rolldown
@@ -16,16 +17,19 @@ export const nonAsciiProblem = (code) => {
     return `Logic must be ASCII-only: line ${line} of the bundle holds U+${codePoint}, which Rolldown cannot escape inside a tagged template or a licence comment`
 }
 
-// The backend evaluates a logic factory with only Node's builtins available to it.
+// The backend evaluates a logic factory with only Node's builtins and versioned shared runtimes.
 export const collectibleChunkProblem = (chunk) => {
-    if (chunk.imports.some((id) => !isBuiltin(id)) || chunk.dynamicImports.length) {
-        return 'Logic must be a single bundle with only Node builtin imports'
+    if (
+        chunk.imports.some((id) => !isBuiltin(id) && !parseRuntimeSpecifier(id)) ||
+        chunk.dynamicImports.length
+    ) {
+        return 'Logic must be a single bundle with only Node builtin or shared runtime imports'
     }
     return undefined
 }
 
-// Fails a logic build whose CommonJS factory would need anything but Node's builtins, or whose
-// source V8 would hold at two bytes per character.
+// Fails a logic build whose CommonJS factory would need anything but Node's builtins or shared
+// runtimes, or whose source V8 would hold at two bytes per character.
 export const collectibleLogic = () => ({
     name: 'collectible-logic',
     generateBundle(options, output) {

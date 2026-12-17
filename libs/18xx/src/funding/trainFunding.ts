@@ -25,6 +25,7 @@ import {
     type ShareSaleDetails
 } from '../stock/shareSale.js'
 import { ProtectingPriceState } from '../stock/priceProtection.js'
+import { RedeemingSoldSharesState } from '../stock/soldShareRedemption.js'
 import { SaleBlockTerms } from '../stock/stockTurn.js'
 import type { RepeatSales, StockRules, ShareSaleTerms } from '../stock/stockRules.js'
 import type { CompanyDecisionState } from '../privates/companyDecision.js'
@@ -82,6 +83,11 @@ export interface TrainFundingRules {
         companyId: string,
         shares: number
     ): ShareSaleTerms | undefined
+    /**
+     * The treasury's shares are issued only once its contributors' cash and sales are spent, as
+     * 1839's director sells them last (§8.4.1); before anything else unless given.
+     */
+    issuesLast?: true
     /** The purchases the funding may be for, from every offer; the cheapest unless given. */
     fundablePurchases?(
         state: FundingState,
@@ -330,21 +336,21 @@ export class EmergencyTrainFunding {
         const treasury: Owner = { kind: 'company', companyId }
         const shortfall = this.shortfall()
         const voluntary = this.voluntary(companyId)
-        if (shortfall && !voluntary) {
+        const issuance = () => {
+            if (!shortfall || voluntary) return undefined
             const held = sharesOwned(this.state, companyId, treasury)
             const terms = held ? this.rules.issuanceTerms(this.state, companyId, held) : undefined
             const shares = Math.min(held, terms?.maximumShares ?? 0)
-            if (terms && shares > 0) {
-                const result = evaluateShareDisposal(
-                    this.state,
-                    treasury,
-                    [{ companyId, shares }],
-                    { ...this.stocks, saleTerms: () => terms }
-                )
-                assert(result.details, result.reason ?? 'Required treasury issuance is unavailable')
-                return { kind: 'issue', details: result.details }
-            }
+            if (!terms || shares <= 0) return undefined
+            const result = evaluateShareDisposal(this.state, treasury, [{ companyId, shares }], {
+                ...this.stocks,
+                saleTerms: () => terms
+            })
+            assert(result.details, result.reason ?? 'Required treasury issuance is unavailable')
+            return { kind: 'issue' as const, details: result.details }
         }
+        const first = this.rules.issuesLast ? undefined : issuance()
+        if (first) return first
         for (const owner of funding.contributors) {
             const required = voluntary ? [] : this.sales(owner, true)
             if (required.length) return { kind: 'sell', owner, sales: required }
@@ -367,6 +373,8 @@ export class EmergencyTrainFunding {
             const amount = Math.min(shortfall, cash)
             if (amount) return { kind: 'contribute', owner, amount }
         }
+        const last = this.rules.issuesLast ? issuance() : undefined
+        if (last) return last
         return shortfall
             ? { kind: 'bankrupt', shortfall }
             : { kind: 'buy', purchase: funding.purchase }
@@ -494,9 +502,14 @@ export function validateTrainFunding(state: {
     const funding = state.trainFunding
     if (funding) {
         assert(
-            ['FundingTrain', 'Bankrupt', 'GameOver', ProtectingPriceState].includes(
-                state.machineState
-            ) && funding.purchase.companyId === state.trainPurchaseStep?.companyId,
+            [
+                'FundingTrain',
+                'Bankrupt',
+                'GameOver',
+                ProtectingPriceState,
+                RedeemingSoldSharesState
+            ].includes(state.machineState) &&
+                funding.purchase.companyId === state.trainPurchaseStep?.companyId,
             'Funding must belong to the operating train purchase'
         )
         assert(

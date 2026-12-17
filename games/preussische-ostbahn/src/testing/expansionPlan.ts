@@ -1,4 +1,6 @@
-import { Ability, railroadDefinition, type RailroadId } from '../components/railroads.js'
+import type { OstbahnMap } from '../components/map.js'
+import { railroadDefinition } from '../components/maps.js'
+import { Ability, type RailroadId } from '../components/railroads.js'
 import {
     FRESH_EXPANSION,
     canBuild,
@@ -17,6 +19,7 @@ export type ExpansionPlan = {
 }
 
 export function planExpansion(
+    map: OstbahnMap,
     railroads: readonly RailroadState[],
     railroadId: RailroadId,
     spaceIds: readonly string[]
@@ -30,14 +33,14 @@ export function planExpansion(
     const costs: number[] = []
     const ruralCosts: [string, number][] = []
     for (const spaceId of spaceIds) {
-        if (!canBuild(working, railroadId, spaceId, tally)) {
+        if (!canBuild(map, working, railroadId, spaceId, tally)) {
             return undefined
         }
-        const charge = trackCharge(working, railroadId, spaceId, tally)
-        if (isRural(spaceId)) {
-            ruralCosts.push([spaceId, entryCost(working, railroadId, spaceId)])
+        const charge = trackCharge(map, working, railroadId, spaceId, tally)
+        if (isRural(map, spaceId)) {
+            ruralCosts.push([spaceId, entryCost(map, working, railroadId, spaceId)])
         }
-        tally = tallyAfter(working, railroadId, spaceId, tally)
+        tally = tallyAfter(map, working, railroadId, spaceId, tally)
         costs.push(charge)
         railroad.track.push(spaceId)
         railroad.treasury -= charge

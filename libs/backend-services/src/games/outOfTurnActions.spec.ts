@@ -30,6 +30,16 @@ describe('Out-of-turn Actions on the host', () => {
         expect(host.state().actionCount).toBe(2)
     })
 
+    it('keeps the last acting Player when a waiting Player only declares', async () => {
+        const host = createHost()
+        await host.apply(host.step('s1', 'p1'))
+        expect(host.game.lastActionPlayerId).toBe('p1')
+        await host.apply(host.note('n1', 'p3', 'first'))
+        expect(host.game.lastActionPlayerId).toBe('p1')
+        await host.apply(host.step('s2', 'p2'))
+        expect(host.game.lastActionPlayerId).toBe('p2')
+    })
+
     it('keeps the declaration when the replacement would be invalid without it', async () => {
         const host = createHost()
         await host.apply(host.step('s1', 'p1'))

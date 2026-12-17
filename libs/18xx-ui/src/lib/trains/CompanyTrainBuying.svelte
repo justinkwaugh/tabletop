@@ -2,7 +2,13 @@
     import { purchaseAssetKey } from '../finance/purchaseAssets.js'
     import { cashText, currencyAffixes } from '../presentation/money.js'
     import { assert, assertExists } from '@tabletop/common'
-    import { cashOwnedBy, getCompany, isCompanyPurchaseOffer } from '@tabletop/18xx'
+    import {
+        cashOwnedBy,
+        getCompany,
+        isCompanyPurchaseOffer,
+        isObsoleteTrain,
+        trainCertificateName
+    } from '@tabletop/18xx'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import DecisionResponse from '../finance/DecisionResponse.svelte'
     import TrainBadge from './TrainBadge.svelte'
@@ -44,12 +50,18 @@
             (train) => train.id === asset.trainId
         )
         assertExists(train, 'Selected purchase requires a train')
-        return session.trainDepot.trainDefinition(train.definitionId)
+        return train
     })
+    const selectedDefinition = $derived(
+        selectedTrain && session.trainDepot.trainDefinition(selectedTrain.definitionId)
+    )
+    const selectedMark = $derived(
+        selectedTrain && session.presentation.trainBadgeMark?.(session.gameState, selectedTrain)
+    )
 </script>
 
 <div class="company-trains">
-    {#if response?.asset.kind === 'train' && selectedTrain}
+    {#if response?.asset.kind === 'train' && selectedDefinition && selectedTrain}
         <DecisionResponse
             label="Train purchase response"
             disabled={!session.decisions.canResolve ||
@@ -63,7 +75,12 @@
             />
             <strong>{session.actionCompanyName(response.buyer.companyId)}</strong>
             <span>offers {money(response.price)} for</span>
-            <TrainBadge name={selectedTrain.name} color={trainColors[selectedTrain.id]} />
+            <TrainBadge
+                name={trainCertificateName(selectedDefinition)}
+                color={trainColors[selectedDefinition.id]}
+                obsolete={isObsoleteTrain(selectedTrain)}
+                mark={selectedMark}
+            />
             <span>from</span>
             {#if response.seller.kind === 'company'}
                 <CompanyToken
@@ -73,7 +90,7 @@
             {/if}
             <span>{session.ownerName(response.seller)}</span>
         </DecisionResponse>
-    {:else if request && selectedTrain}
+    {:else if request && selectedDefinition && selectedTrain}
         <div class="summary">
             {#if request.seller.kind === 'company'}
                 <CompanyToken
@@ -85,7 +102,12 @@
             {#if request.seller.kind === 'company'}<span class="treasury"
                     >has {treasury(request.seller.companyId)}</span
                 >{/if}
-            <TrainBadge name={selectedTrain.name} color={trainColors[selectedTrain.id]} />
+            <TrainBadge
+                name={trainCertificateName(selectedDefinition)}
+                color={trainColors[selectedDefinition.id]}
+                obsolete={isObsoleteTrain(selectedTrain)}
+                mark={selectedMark}
+            />
         </div>
         <div class="controls">
             <label
@@ -136,9 +158,13 @@
                                     session.trainBuying.selectCompanyTrain(choice.request)}
                             >
                                 <TrainBadge
-                                    name={session.trainDepot.trainDefinition(choice.definitionId)
-                                        .name}
+                                    name={session.certificateName(choice.definitionId)}
                                     color={trainColors[choice.definitionId]}
+                                    obsolete={isObsoleteTrain(choice.train)}
+                                    mark={session.presentation.trainBadgeMark?.(
+                                        session.gameState,
+                                        choice.train
+                                    )}
                                 />
                             </button>
                         {/each}

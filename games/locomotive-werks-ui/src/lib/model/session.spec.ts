@@ -348,6 +348,19 @@ describe('the development box', () => {
         expect(session.chosenLocomotive).toBeUndefined()
     })
 
+    it('names the cheapest locomotive just out of reach and how far short the viewer is', async () => {
+        const { session } = await openSession(danaDevelops())
+        expect(session.developShort).toEqual({
+            locomotiveId: LocomotiveId.Freight1,
+            cost: 12,
+            short: 2
+        })
+        const rich = await openSession(
+            edit(danaDevelops(), (state) => (state.getPlayerState('dana').cash = 40))
+        )
+        expect(rich.session.developShort).toBeUndefined()
+    })
+
     it('keeps the choice on show while the Develop saves', async () => {
         const { session, release } = await openSession(danaDevelops())
         session.chooseLocomotive(LocomotiveId.Fast1)
@@ -418,6 +431,39 @@ describe('the capacity box', () => {
         expect(
             [...session.buyOptions, ...session.upgradeOptions].some((option) => option.possible)
         ).toBe(false)
+    })
+
+    it('upgrades in two presses on the board: the werk to move from, then the werk to move into; Undo takes back the pick alone', async () => {
+        const session = await danaBuys()
+        expect(session.upgradeSources).toEqual([LocomotiveId.Passenger1])
+        session.pickUpgradeFrom(LocomotiveId.Fast1)
+        expect(session.upgradeFrom).toBeUndefined()
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        expect(session.upgradeFrom).toBe(LocomotiveId.Passenger1)
+        expect(session.upgradeTargets).toEqual([{ step: upgrade, cost: 2, possible: true }])
+        session.cancelUpgrade()
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.capacitySteps).toEqual([])
+
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        session.planStep(upgrade)
+        expect(session.capacitySteps).toEqual([upgrade])
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.upgradeTargets).toEqual([])
+
+        // Undo takes back the pick alone: the plan stays, and no Action is undone.
+        const undoAction = vi
+            .spyOn(GameSession.prototype, 'undoCommittedAction')
+            .mockResolvedValue()
+        session.pickUpgradeFrom(LocomotiveId.Passenger1)
+        expect(session.undoButton).toEqual({ live: true })
+        await session.undo()
+        expect(session.upgradeFrom).toBeUndefined()
+        expect(session.capacitySteps).toEqual([upgrade])
+        expect(undoAction).not.toHaveBeenCalled()
+        await session.undo()
+        expect(session.capacitySteps).toEqual([])
+        expect(undoAction).not.toHaveBeenCalled()
     })
 
     it('under Buy and Ship keeps the turn on show when nothing can sell after buying, until Done · pass', async () => {
@@ -644,6 +690,51 @@ describe('the round-end summary', () => {
         const again = await openSession(table)
         expect(again.session.roundEnd).toBeUndefined()
         expect(again.session.werksOrder).toEqual(['rhys', 'dana', 'ann', 'tovah'])
+    })
+
+    it('keeps the live game’s summary when the viewer presses past it in an exploration, and the live press still hides it', async () => {
+        const stored = fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        const liveId = session.game.id
+
+        await session.startExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(true)
+        expect(session.busy).toBe(false)
+        expect(session.game.id).not.toBe(liveId)
+        expect(session.roundEnd?.round).toBe(1)
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+
+        session.explorations.endExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(false)
+        expect(session.game.id).toBe(liveId)
+        expect(session.roundEnd?.round).toBe(1)
+        expect(Object.keys(stored)).not.toContain(`locomotive-werks:${liveId}:rhys:roundEndSeen`)
+
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+        expect(stored[`locomotive-werks:${liveId}:rhys:roundEndSeen`]).toBe('1')
+    })
+
+    it('carries the live press into an exploration started after it, writing nothing for the exploration', async () => {
+        const stored = fakeStorage()
+        const { session } = await openSession(endRoundOne())
+        const liveId = session.game.id
+        await session.acknowledgeRoundEnd()
+        expect(session.roundEnd).toBeUndefined()
+
+        await session.startExploring()
+        flushSync()
+        await session.waitForVisibleTransitionSettled()
+        expect(session.isExploring).toBe(true)
+        expect(session.game.id).not.toBe(liveId)
+        expect(session.roundEnd).toBeUndefined()
+        expect(session.myLiveTurn).toBe(true)
+        expect(Object.keys(stored)).toEqual([`locomotive-werks:${liveId}:rhys:roundEndSeen`])
     })
 
     it('comes back on reopening when the viewer never pressed on, whatever else storage holds', async () => {

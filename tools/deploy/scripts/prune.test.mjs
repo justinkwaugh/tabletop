@@ -109,6 +109,44 @@ test('ignores names that are not version directories or sit outside the prefix',
     )
 })
 
+test('never targets or deletes shared library artifacts under games/_runtimes', () => {
+    const targets = [...pruneTargets(manifest), frontendPruneTarget(manifest)]
+    assert.equal(
+        targets.some((target) => target.prefix.includes('_runtimes')),
+        false
+    )
+
+    const [logic, ui] = pruneTargets(manifest, ['sample-game'])
+    const runtimeObjects = [
+        { name: 'games/_runtimes/typebox/0123456789abcdef/index.cjs', size: 500, createdAt: old },
+        {
+            name: 'games/_runtimes/typebox/0123456789abcdef/runtime.json',
+            size: 100,
+            createdAt: old
+        },
+        { name: 'games/_runtimes/common/fedcba9876543210/index.js', size: 500, createdAt: old }
+    ]
+
+    assert.deepEqual(
+        planTarget(
+            logic,
+            [...versionObjects(logic.prefix, '1.1.0', old), ...runtimeObjects],
+            now,
+            0
+        ).versions.map((version) => version.version),
+        ['1.1.0']
+    )
+    assert.deepEqual(
+        planTarget(
+            ui,
+            [...versionObjects(ui.prefix, '1.4.0', old), ...runtimeObjects],
+            now,
+            0
+        ).versions.map((version) => version.version),
+        ['1.4.0']
+    )
+})
+
 test('refuses to plan when the current version is not in the listing', () => {
     const [, ui] = pruneTargets(manifest, ['sample-game'])
     assert.throws(

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { WerksMove } from '$lib/model/session.svelte.js'
-import { WORKS } from '$lib/utils/boardLayout.js'
 import {
     WERKS_SLIDE_MS,
     WerksSlideAnimator,
@@ -9,6 +8,9 @@ import {
     type SlideHost,
     type SlidingWerk
 } from './werksSlide.js'
+
+// The seat columns' spacing as the board measures it.
+const STEP = 82
 
 const BEFORE = ['rhys', 'ann', 'tovah', 'dana']
 const AFTER = ['rhys', 'dana', 'ann', 'tovah']
@@ -26,7 +28,7 @@ function boardOf(players: string[]) {
             return { cancel: () => cancelled.push(player) }
         }
     }))
-    const board: SlideBoard = { querySelectorAll: () => werks }
+    const board: SlideBoard = { querySelectorAll: () => werks, columnStep: () => STEP }
     return { board, played, cancelled }
 }
 
@@ -61,10 +63,10 @@ describe('the werks slide', () => {
         new WerksSlideAnimator(host, board, () => false).register()
         press({ from: BEFORE, to: AFTER })
         expect(played.map(({ player, keyframes }) => [player, keyframes])).toEqual([
-            ['dana', [{ transform: `translate(${2 * WORKS.step}px, 0px)` }, { transform: 'none' }]],
-            ['dana', [{ transform: `translate(${2 * WORKS.step}px, 0px)` }, { transform: 'none' }]],
-            ['ann', [{ transform: `translate(${-WORKS.step}px, 0px)` }, { transform: 'none' }]],
-            ['tovah', [{ transform: `translate(${-WORKS.step}px, 0px)` }, { transform: 'none' }]]
+            ['dana', [{ transform: `translate(${2 * STEP}px, 0px)` }, { transform: 'none' }]],
+            ['dana', [{ transform: `translate(${2 * STEP}px, 0px)` }, { transform: 'none' }]],
+            ['ann', [{ transform: `translate(${-STEP}px, 0px)` }, { transform: 'none' }]],
+            ['tovah', [{ transform: `translate(${-STEP}px, 0px)` }, { transform: 'none' }]]
         ])
         expect(played.every(({ options }) => options.duration === WERKS_SLIDE_MS)).toBe(true)
         expect(WERKS_SLIDE_MS).toBe(500)
@@ -74,6 +76,14 @@ describe('the werks slide', () => {
         const { host, press } = hostOf()
         const { board, played } = boardOf(['rhys', 'dana', 'ann', 'tovah'])
         new WerksSlideAnimator(host, board, () => true).register()
+        press({ from: BEFORE, to: AFTER })
+        expect(played).toEqual([])
+    })
+
+    it('does not slide on a phone, where the werks sit in no columns', () => {
+        const { host, press } = hostOf()
+        const { board, played } = boardOf(['rhys', 'dana', 'ann', 'tovah'])
+        new WerksSlideAnimator(host, { ...board, columnStep: () => 0 }, () => false).register()
         press({ from: BEFORE, to: AFTER })
         expect(played).toEqual([])
     })

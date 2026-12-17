@@ -207,15 +207,15 @@
         display: none;
     }
 
-    @media (min-width: 1440px) {
+    @container lw-action (width >= 64rem) {
         .lead {
             display: inline;
         }
     }
 
-    /* Narrower desktops keep the strip beside the sequence of play by dropping its label; the
-       list keeps its name. */
-    @media (min-width: 640px) and (max-width: 1439px) {
+    /* Narrower desktop panels keep the strip beside the sequence of play by dropping its label;
+       the list keeps its name. */
+    @container lw-action (56rem <= width < 64rem) {
         .label {
             display: none;
         }
@@ -330,8 +330,9 @@
         opacity: 0.55;
     }
 
-    /* Phones: Round, the pill and the phase dots on one line, the strip beneath. */
-    @media (max-width: 639px) {
+    /* A narrow panel (phones and tablets): Round, the pill and the phase dots on one line, the
+       strip beneath. */
+    @container lw-action (width < 56rem) {
         .status {
             flex-direction: column;
             align-items: stretch;

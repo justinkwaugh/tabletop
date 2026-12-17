@@ -4,7 +4,7 @@
     import { multiShareMark, type MultiShareMark } from '../finance/multiShareCertificates.js'
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import CertificateCount from '../stock/CertificateCount.svelte'
-    import { cashText, optionalMoney } from '../presentation/money.js'
+    import { cashText, optionalMoney, signedMoney } from '../presentation/money.js'
     import './playerTint.css'
     import '../stock/tradePopover.css'
     import './cardOpener.css'
@@ -17,6 +17,8 @@
     } from './companyPresentation.js'
     import { assert, assertExists, type GameAction } from '@tabletop/common'
     import { companyLastRun } from './companyLastRun.js'
+    import EarningsAmount from '../earnings/EarningsAmount.svelte'
+    import { earningsMarkSuffix } from '../earnings/earningsMark.js'
     import {
         cashOwnedBy,
         actingOperatingCompany,
@@ -63,6 +65,7 @@
 
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import TrainBadge from '../trains/TrainBadge.svelte'
+    import PrivateSwatch from '../privates/PrivateSwatch.svelte'
 
     let {
         session,
@@ -245,12 +248,9 @@
         )
     }
     function playerShareNumbers(ownerId: string, companyId: string): number[] {
-        if (!numberedShareNames[companyId] || !ownerId.startsWith('player:')) return []
-        return numberedSharesOwned(
-            session.gameState,
-            { kind: 'player', playerId: ownerId.slice(7) },
-            companyId
-        )
+        const playerId = ownerPlayerId(ownerId)
+        if (!numberedShareNames[companyId] || !playerId) return []
+        return numberedSharesOwned(session.gameState, { kind: 'player', playerId }, companyId)
     }
     type PurchaseCertificate = (typeof availablePurchases)[number]['certificate']
     const inPool = (poolId: string) => (certificate: PurchaseCertificate) =>
@@ -650,10 +650,12 @@
             ])
         ])
     )
+    function ownerPlayerId(ownerId: string) {
+        return ownerId.startsWith('player:') ? ownerId.slice('player:'.length) : undefined
+    }
     function ownerPlayerColor(ownerId: string) {
-        return ownerId.startsWith('player:')
-            ? session.playerColorValue(ownerId.slice(7))
-            : undefined
+        const playerId = ownerPlayerId(ownerId)
+        return playerId ? session.playerColorValue(playerId) : undefined
     }
     function poolAlternate(ownerId: string) {
         return (
@@ -698,9 +700,11 @@
         )
     )
     const legendPrivates = $derived(
-        heldPrivates.toSorted((a, b) =>
-            privateName(a.company.id).localeCompare(privateName(b.company.id))
-        )
+        session.presentation.privateLegendInTitleOrder
+            ? heldPrivates
+            : heldPrivates.toSorted((a, b) =>
+                  privateName(a.company.id).localeCompare(privateName(b.company.id))
+              )
     )
     const showLegend = $derived(heldPrivates.length > 0)
     const showOwnerPrivates = $derived(heldPrivates.some((held) => held.side === 'owner'))
@@ -844,8 +848,14 @@
 
 {#snippet ownerLabel(owner: { id: string; name: string }, column = false)}
     {@const color = ownerPlayerColor(owner.id)}
-    {#if color}
+    {@const playerId = ownerPlayerId(owner.id)}
+    {#if color && playerId}
         <PlayerName name={owner.name} {color} dot={false} />
+        {#each session.presentation.playerTags?.(session.gameState, playerId) ?? [] as tag (tag.label)}<span
+                class="player-tag"
+                class:stacked={column}
+                title={tag.description}>{tag.label}</span
+            >{/each}
     {:else if portfolioColumnLabels.has(owner.id)}
         <span class="owner-name portfolio-full">{owner.name}</span>
         <span class="owner-name portfolio-short">{portfolioColumnLabels.get(owner.id)}</span>
@@ -868,16 +878,19 @@
     {@const company = row.company}
     {#if company.lastRunRevenue === undefined}<span class="empty">—</span>
     {:else if row.lastRun && session.previewsHistoryMap(row.lastRun.run)}
-        {@const { run, withheld } = row.lastRun}
+        {@const { run, mark } = row.lastRun}
         <button
             class="last-run"
-            class:withheld
             disabled={session.busy || session.updatingVisibleState}
-            aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${withheld ? ', withheld' : ''}`}
-            onclick={() => onPreviewMap(run)}>{money(company.lastRunRevenue)}</button
+            aria-label={`View ${session.companyName(company.id)}'s last run for ${money(company.lastRunRevenue)}${earningsMarkSuffix(mark)}`}
+            onclick={() => onPreviewMap(run)}
+            ><EarningsAmount amount={money(company.lastRunRevenue)} {mark} /></button
         >
-    {:else}<span class="last-run-revenue" class:withheld={row.lastRun?.withheld}
-            >{money(company.lastRunRevenue)}</span
+    {:else}<span class="last-run-revenue"
+            ><EarningsAmount
+                amount={money(company.lastRunRevenue)}
+                mark={row.lastRun?.mark}
+            /></span
         >{/if}
 {/snippet}
 
@@ -901,10 +914,15 @@
 
 {#snippet privateMarks(holderId: string, side: PrivateHolderSide)}
     {@const held = privatesHeldBy(holderId, side)}
-    {#if held.length}<span class="private-marks"
+    {#if held.length}<span
+            class="private-marks"
+            class:swatched={held.some((entry) => session.privateCardColor(entry.company.id))}
             >{#each held as entry (entry.company.id)}<span
                     class="private-mark"
-                    title={privateName(entry.company.id)}>{privateInitials(entry.company.id)}</span
+                    title={privateName(entry.company.id)}
+                    ><PrivateSwatch
+                        color={session.privateCardColor(entry.company.id)}
+                    />{privateInitials(entry.company.id)}</span
                 >{/each}</span
         >{:else}<span class="empty">—</span>{/if}
 {/snippet}
@@ -932,9 +950,13 @@
                         <span role="cell" class="private-mark"
                             >{privateInitials(entry.company.id)}</span
                         >
-                        <span role="cell" class="legend-name">{privateName(entry.company.id)}</span>
+                        <span role="cell" class="legend-name"
+                            ><PrivateSwatch
+                                color={session.privateCardColor(entry.company.id)}
+                            />{privateName(entry.company.id)}</span
+                        >
                         {#if showIncome}<span role="cell" class="legend-number"
-                                >{money(entry.income)}</span
+                                >{signedMoney(money, entry.income)}</span
                             >{/if}
                         {#if showValue}<span role="cell" class="legend-number"
                                 >{money(entry.value)}</span
@@ -961,12 +983,13 @@
 
 {#snippet companyTrains(companyId: string)}
     <span class="company-trains">
-        {#each session.ownedTrains({ kind: 'company', companyId }) as train (train.id)}
+        {#each session.heldTrains({ kind: 'company', companyId }) as train (train.id)}
             <TrainBadge
-                name={session.trainDepot.trainDefinition(train.definitionId).name}
+                name={session.certificateName(train.definitionId)}
                 color={trainColors[train.definitionId]}
                 obsolete={isObsoleteTrain(train)}
                 tokens={session.presentation.trainTokens?.(session.gameState, train)}
+                mark={session.presentation.trainBadgeMark?.(session.gameState, train)}
             />
         {:else}<span class="empty">—</span>{/each}
     </span>
@@ -1777,6 +1800,26 @@
         color: var(--rail-muted, #887969);
         font-size: 11px;
     }
+    .player-tag {
+        display: inline-block;
+        margin-left: 6px;
+        padding: 0 4px;
+        border: 1px solid currentColor;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 14px;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        vertical-align: middle;
+        white-space: nowrap;
+        opacity: 0.85;
+    }
+    .player-tag.stacked {
+        display: block;
+        width: fit-content;
+        margin: 2px auto 0;
+    }
     .owner-name {
         display: inline-block;
         vertical-align: middle;
@@ -1937,9 +1980,6 @@
     }
     .last-run:disabled {
         cursor: default;
-    }
-    .withheld {
-        color: var(--rail-negative, #b33a32);
     }
 
     thead th,
@@ -2364,9 +2404,16 @@
         line-height: 1.25;
         vertical-align: middle;
     }
+    /* Two swatched marks a line, as each reads wider with its card's colour and the table would
+       otherwise squeeze the column to one. */
+    .private-marks.swatched {
+        min-inline-size: 8.5em;
+        max-inline-size: 9.5em;
+    }
     .private-mark {
         font-weight: 500;
         letter-spacing: 0.02em;
+        white-space: nowrap;
     }
     td.private-legend {
         vertical-align: top;

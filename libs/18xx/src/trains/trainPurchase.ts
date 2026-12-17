@@ -1,4 +1,5 @@
 import type { MapStateData } from '../map/mapState.js'
+import type { TrainRunningState } from '../routes/route.js'
 import type { TrainExport } from '../operating/exportTrains.js'
 import type { AccessRightState } from '../rights/accessRights.js'
 import { actsFor } from '../finance/receivership.js'
@@ -117,6 +118,11 @@ export interface TrainRules {
      * `declineResumes` true, the turn goes on.
      */
     declineTrains?(state: TrainPurchaseState, companyId: string): TrainExport | undefined
+    /**
+     * Whether an obsolete train leaves with the run its company has just made; every one unless
+     * given, as 1839's R trains stay until they have run a route (§16.3.2.5).
+     */
+    rustsAfterRun?(state: Pick<TrainRunningState, 'routeStep'>, train: Train): boolean
     /** Records the title's consequences of trains departing, returning what the bank pays. */
     afterTrainsDepart?(
         state: TrainPurchaseState,

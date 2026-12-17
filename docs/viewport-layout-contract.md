@@ -22,6 +22,7 @@ There should be one authoritative height budget.
 2. The app shell spends the top safe area.
 3. The app shell spends the actual rendered shell chrome:
     - shell navbar
+    - site notifications prompt banner, if present
     - hotseat banner, if present
     - exploration banner, if present
 4. `DefaultTableLayout` receives only the remaining height.
@@ -93,7 +94,7 @@ So the contract is shared, but the shell measurement source is environment-speci
 
 - Shell chrome height must be based on actual rendered height, not guessed constants.
 - Any breakpoint-driven navbar height changes must automatically change the remaining table height.
-- Hotseat and exploration banners must participate in the same measured shell height budget.
+- The site notifications prompt, hotseat and exploration banners must participate in the same measured shell height budget.
 
 ### DefaultTableLayout
 

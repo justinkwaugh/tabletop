@@ -1,4 +1,5 @@
 import { asciiOutput, collectibleLogic } from './logic-factory.js'
+import { findRepoRoot, runtimeOutputPaths, sharedRuntimesPlugin } from './shared-runtimes.js'
 import fs from 'node:fs'
 import { moduleWorkers } from './workers.js'
 import { publishCssAssets } from './css-assets.js'
@@ -38,6 +39,12 @@ const compiledToJs = Object.fromEntries(
 )
 
 const toPath = (value) => (value instanceof URL ? fileURLToPath(value) : value)
+
+const packageUses18xx = (packageJson) =>
+    Boolean(
+        packageJson.dependencies?.['@tabletop/18xx'] ||
+        packageJson.dependencies?.['@tabletop/18xx-ui']
+    )
 
 const analyzeBundle = (enabled) => ({
     name: 'analyze-bundle',
@@ -168,6 +175,7 @@ export const createGameUiRolldownConfig = ({ packageRootUrl }) => {
     process.env.NODE_ENV ??= 'production'
 
     const packageRoot = toPath(packageRootUrl)
+    const repoRoot = findRepoRoot(packageRoot)
     const packageJson = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
     const packageName = packageJson.name ?? ''
     const packageNameSlug = packageName
@@ -192,7 +200,8 @@ export const createGameUiRolldownConfig = ({ packageRootUrl }) => {
             dir: path.join(packageRoot, 'bundle'),
             format: 'es',
             sourcemap: true,
-            minify
+            minify,
+            paths: runtimeOutputPaths('from-bundle')
         },
         platform: 'browser',
         // SvelteKit's generated tsconfig maps $app/* to its runtime, which a game UI must not bundle.
@@ -216,6 +225,10 @@ export const createGameUiRolldownConfig = ({ packageRootUrl }) => {
             handler(warning)
         },
         plugins: [
+            sharedRuntimesPlugin({
+                repoRoot,
+                include18xx: packageUses18xx(packageJson)
+            }),
             createResolveJsExtensions(packageRoot),
             createLibAlias(packageRoot),
             moduleWorkers(),
@@ -267,6 +280,8 @@ export const createGameLogicRolldownConfig = ({ packageRootUrl }) => {
     }
 
     const packageRoot = toPath(packageRootUrl)
+    const repoRoot = findRepoRoot(packageRoot)
+    const packageJson = JSON.parse(fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'))
     const outputDir = path.join(packageRoot, 'bundle')
 
     return {
@@ -276,6 +291,7 @@ export const createGameLogicRolldownConfig = ({ packageRootUrl }) => {
             format,
             sourcemap: true,
             codeSplitting: false,
+            ...(format === 'es' ? { paths: runtimeOutputPaths('from-bundle') } : {}),
             ...asciiOutput
         })),
         platform: 'node',
@@ -286,6 +302,11 @@ export const createGameLogicRolldownConfig = ({ packageRootUrl }) => {
             extensions: ['.ts', '.js', '.mjs']
         },
         plugins: [
+            sharedRuntimesPlugin({
+                repoRoot,
+                include18xx: packageUses18xx(packageJson),
+                emitManifestForFormat: 'cjs'
+            }),
             createResolveJsExtensions(packageRoot),
             stripTypeScript(packageRoot),
             collectibleLogic()

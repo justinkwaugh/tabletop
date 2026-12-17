@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TrainPurchaseDetails } from '@tabletop/18xx'
+    import { trainCertificateName, type TrainPurchaseDetails } from '@tabletop/18xx'
     import CompanyTreasuryLine from '../finance/CompanyTreasuryLine.svelte'
     import type { TrainSource } from '../session/trainBuyingSelection.js'
     import TrainPurchaseButton from './TrainPurchaseButton.svelte'
@@ -63,7 +63,7 @@
     <div class="depot-entry" class:unavailable={!!reason}>
         <TrainPurchaseButton
             {money}
-            name={definition.name}
+            name={trainCertificateName(definition)}
             {price}
             color={trainColors[definitionId]}
             imageUrl={session.publishedTrainImage(definitionId)}
@@ -206,7 +206,7 @@
                                 <div class="depot-entry">
                                     <TrainPurchaseButton
                                         {money}
-                                        name={definition.name}
+                                        name={trainCertificateName(definition)}
                                         price={exchange.price}
                                         color={trainColors[exchange.definitionId]}
                                         imageUrl={session.publishedTrainImage(
@@ -219,9 +219,7 @@
                                     />
                                     <small class="remaining traded"
                                         >trading in <TrainBadge
-                                            name={session.trainDepot.trainDefinition(
-                                                tradedDefinitionId
-                                            ).name}
+                                            name={session.certificateName(tradedDefinitionId)}
                                             color={trainColors[tradedDefinitionId]}
                                         /></small
                                     >
@@ -241,9 +239,12 @@
                         <span class="purchased-train">
                             <span class="bought"
                                 ><TrainBadge
-                                    name={session.trainDepot.trainDefinition(purchase.definitionId)
-                                        .name}
+                                    name={session.certificateName(purchase.definitionId)}
                                     color={trainColors[purchase.definitionId]}
+                                    mark={session.presentation.trainBadgeMark?.(
+                                        session.gameState,
+                                        purchase.train
+                                    )}
                                 />{#if purchase.sellerCompanyId}<span
                                         >{' '}from {session.ownerName({
                                             kind: 'company',

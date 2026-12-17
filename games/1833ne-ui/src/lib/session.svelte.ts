@@ -271,6 +271,9 @@ export class Session1833NE extends BaseSession {
         )
     }
     protected override titleAwaitedDecision(state: HydratedState1833NE) {
-        return awaitedTakeover(state, this.takeoverNames)
+        return awaitedTakeover(state, {
+            ...this.takeoverNames,
+            companyName: (companyId) => this.historyCompanyName(companyId)
+        })
     }
 }

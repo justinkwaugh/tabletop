@@ -4,7 +4,7 @@
         EighteenXXPreferenceDefinition,
         type EighteenXXDisplayPreferences
     } from '@tabletop/18xx'
-    import { popoverBelowEnd } from '../presentation/popoverPlacement.js'
+    import { popoverBelowEnd } from '@tabletop/frontend-components'
     import { capitalized } from '../presentation/words.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import {

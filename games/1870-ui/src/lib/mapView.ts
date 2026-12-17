@@ -4,7 +4,6 @@ import {
     StandardTileLayouts,
     SpecialStationOutline,
     companyInitialsMark,
-    stationLogo,
     type MapViewDefinition,
     type TileLayout
 } from '@tabletop/18xx-ui'
@@ -139,7 +138,7 @@ export const MapView1870: MapViewDefinition = {
                     `station:${company.id}`,
                     {
                         token: {
-                            imageUrl: stationLogo(Stations, company.id),
+                            companyId: company.id,
                             place: markerPlace(company.id),
                             outline: SpecialStationOutline
                         }

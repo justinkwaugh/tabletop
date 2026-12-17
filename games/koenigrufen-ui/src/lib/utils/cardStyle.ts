@@ -1,22 +1,48 @@
 import { card, Face, isRed, Skus, Suit, type Pip, type SuitCard } from '@tabletop/koenigrufen'
 
+// The packs a viewer may play with: the indexed Tarot Nouveau, the Industrie und Glück Tarock as
+// printed, which names its trumps in Roman numerals, or the drawn Minimal pack.
+export const CardDeck = {
+    TarotNouveau: 'tarotNouveau',
+    IndustrieUndGlueck: 'industrieUndGlueck',
+    Minimal: 'minimal'
+} as const
+export type CardDeck = (typeof CardDeck)[keyof typeof CardDeck]
+
 export type CardStyle = {
     uniformPips: boolean
-    // The Industrie und Glück Tarock pack, which names its trumps in Roman numerals.
-    classicDeck: boolean
+    deck: CardDeck
 }
 
-export const StandardStyle: CardStyle = { uniformPips: false, classicDeck: false }
+export const StandardStyle: CardStyle = { uniformPips: false, deck: CardDeck.TarotNouveau }
 
-// The packs' own proportions, width over height, as their faces are cut.
-const TarotNouveauAspect = 229 / 432
-const IndustrieUndGlueckAspect = 239 / 432
+// The viewer's saved choices name a pack by two switches; the Minimal one wins.
+export function chosenDeck(choices: { classicDeck: boolean; minimalDeck: boolean }): CardDeck {
+    if (choices.minimalDeck) {
+        return CardDeck.Minimal
+    }
+    return choices.classicDeck ? CardDeck.IndustrieUndGlueck : CardDeck.TarotNouveau
+}
 
-// Places are laid out for a 5:9 width, `--card-w`. Cards of either pack stand as tall as that card,
+export function deckChoices(deck: CardDeck): { classicDeck: boolean; minimalDeck: boolean } {
+    return {
+        classicDeck: deck === CardDeck.IndustrieUndGlueck,
+        minimalDeck: deck === CardDeck.Minimal
+    }
+}
+
+// The packs' own proportions, width over height, as their faces are cut. The Minimal pack is drawn
+// to the places' own 5:9.
+const DeckAspects: Readonly<Record<CardDeck, number>> = {
+    [CardDeck.TarotNouveau]: 229 / 432,
+    [CardDeck.IndustrieUndGlueck]: 239 / 432,
+    [CardDeck.Minimal]: 5 / 9
+}
+
+// Places are laid out for a 5:9 width, `--card-w`. Cards of every pack stand as tall as that card,
 // so a card's width is this share of it.
 export function cardWidthShare(style: CardStyle): number {
-    const aspect = style.classicDeck ? IndustrieUndGlueckAspect : TarotNouveauAspect
-    return aspect / (5 / 9)
+    return DeckAspects[style.deck] / (5 / 9)
 }
 
 export const SuitSymbols: Readonly<Record<Suit, string>> = {
@@ -60,13 +86,13 @@ export function romanNumeral(value: number): string {
     return numeral
 }
 
-// Trumps are named as their pack prints them: the number in the Tarot Nouveau's corner, or the
-// Industrie und Glück's Roman numeral. The Sküs is named by name.
+// Trumps are named as their pack prints them: the number in the Tarot Nouveau's or the Minimal
+// pack's corner, or the Industrie und Glück's Roman numeral. The Sküs is named by name.
 export function trumpIndex(number: number, style: CardStyle): string {
     if (number === Skus) {
         return 'Sküs'
     }
-    return style.classicDeck ? romanNumeral(number) : String(number)
+    return style.deck === CardDeck.IndustrieUndGlueck ? romanNumeral(number) : String(number)
 }
 
 export function suitCardRank(suitCard: SuitCard, style: CardStyle): string {
@@ -86,7 +112,9 @@ export function cardLabel(cardId: string, style: CardStyle): string {
 export function cardTitle(cardId: string, style: CardStyle): string {
     const found = card(cardId)
     const label = cardLabel(cardId, style)
-    return found.kind === 'trump' && style.classicDeck && found.number !== Skus
+    return found.kind === 'trump' &&
+        style.deck === CardDeck.IndustrieUndGlueck &&
+        found.number !== Skus
         ? `${label} (${found.number})`
         : label
 }
