@@ -561,8 +561,9 @@ Action is submitted.
 
 ### Merger autopass
 
-1817 and 18USA add two rows to the instruction bar after Autorun, Mergers and then Sales, for a
-live seated player who may declare the autopass, and while one is declared for them. History
+1817 and 18USA add two rows to the instruction bar after Autorun, Mergers and then Sales, during
+the merger and acquisition rounds only, for a live seated player who may declare the autopass,
+and while one is declared for them. History
 hides them with the rest of the bar, and ordinary local hotseat play leaves them out unless the
 client is viewing as a non-active player. Each row is a pill like Autorun's: an uppercase label
 as wide as "Mergers", muted until any of its choices is on, a token for each railway the viewer
@@ -573,9 +574,8 @@ Sales it keeps the company off the market. Tokens and chips are styled as Autoru
 chip in the text color with a green outline. Each press declares the whole choice at once,
 leaving out companies the viewer no longer presides, and the token or chip changes when the
 declaration lands; controls disable while the session is busy. Turning off the last choice
-cancels the autopass. A "?" after each pill explains its row and how long the choices last: until
-the acquisition round ends, or through the next merger and acquisition rounds when declared
-outside them.
+cancels the autopass. A "?" after each pill explains its row and that the choices last until
+the acquisition round ends.
 
 The autopass stops passing one choice and hands it back when Trades could cost the viewer a
 presidency, or when they undo one of its passes. The row of that choice then shows "› <choice>

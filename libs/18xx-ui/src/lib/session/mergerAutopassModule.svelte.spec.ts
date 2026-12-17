@@ -13,12 +13,22 @@ import { testSession } from './moduleTestSession.js'
 const merger = { kind: 'merger', companyId: TestCompanyId } as const
 const sale = { kind: 'sale', companyId: TestCompanyId } as const
 
-function autopassModule(declared?: MergerAutopass) {
+const mergerRound = {
+    set: 1,
+    round: 1,
+    companyIds: [],
+    closingZones: [],
+    convertedIds: [],
+    completed: false
+}
+
+function autopassModule(declared?: MergerAutopass, { inMergerRound = true } = {}) {
     const alex = { owner: { kind: 'player', playerId: TestPlayerId } } as const
     const state = {
         ...minimalPlayState(),
         companies: [{ id: TestCompanyId, kind: 'major', started: true }],
-        certificates: createOrdinaryShareCertificates(TestCompanyId, [alex], alex)
+        certificates: createOrdinaryShareCertificates(TestCompanyId, [alex], alex),
+        ...(inMergerRound && { mergerRound })
     }
     const { session, applied } = testSession(
         { ...state, ...(declared && { mergerAutopasses: [declared] }) },
@@ -39,6 +49,13 @@ function declaredDecisions(applied: readonly GameAction[]) {
 }
 
 describe('MergerAutopassModule', () => {
+    it('shows its rows only during the merger and acquisition rounds', () => {
+        expect(autopassModule().module.shown).toBe(true)
+        const declared = { playerId: TestPlayerId, decisions: [merger] }
+        expect(autopassModule(declared, { inMergerRound: false }).module.shown).toBe(false)
+        expect(autopassModule(undefined, { inMergerRound: false }).module.shown).toBe(false)
+    })
+
     it('offers the companies the player presides', () => {
         expect(autopassModule().module.companyIds).toEqual([TestCompanyId])
     })
