@@ -690,10 +690,29 @@
         {/each}
     {/if}
 
-    <div class="flex justify-between mt-6">
+    <div class="form-actions">
         <div><Button color="light" onclick={cancel}>Cancel</Button></div>
         <div>
             <Button type="submit">{mode === EditMode.Create ? 'Create Game' : 'Save'}</Button>
         </div>
     </div>
 </form>
+
+<style>
+    /* Stays at the foot of whatever scrolls the form, so a long list of options never pushes the
+       buttons out of reach. A host on another surface than the default modal names its color in
+       --game-form-surface. */
+    .form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+        display: flex;
+        justify-content: space-between;
+        margin-top: 24px;
+        padding-top: 12px;
+        border-top: 1px solid var(--color-gray-600);
+        background: var(--game-form-surface, var(--color-gray-800));
+        /* Covers the host's padding below the bar, where the form would show while it scrolls. */
+        box-shadow: 0 2rem 0 var(--game-form-surface, var(--color-gray-800));
+    }
+</style>

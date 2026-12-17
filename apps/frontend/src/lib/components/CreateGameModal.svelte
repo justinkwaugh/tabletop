@@ -41,7 +41,7 @@
     bind:open
     size="xs"
     outsideclose
-    class="backdrop:bg-black/70 dark:bg-gray-900 border border-highlight-border dark:border-highlight-border divide-y-0 max-sm:mt-auto max-sm:mb-0 max-sm:mx-0 max-sm:max-w-none max-sm:h-[calc(100dvh-1.75rem)] max-sm:max-h-none max-sm:rounded-b-none max-sm:border-b-0"
+    class="backdrop:bg-black/70 dark:bg-gray-900 [--game-form-surface:var(--color-gray-900)] border border-highlight-border dark:border-highlight-border divide-y-0 max-sm:mt-auto max-sm:mb-0 max-sm:mx-0 max-sm:max-w-none max-sm:h-[calc(100dvh-1.75rem)] max-sm:max-h-none max-sm:rounded-b-none max-sm:border-b-0"
     classes={{ body: 'relative flex flex-col min-h-0 flex-auto' }}
 >
     <CreateGameSteps
