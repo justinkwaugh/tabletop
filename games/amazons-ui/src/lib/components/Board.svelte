@@ -5,6 +5,7 @@
         AMAZON_COUNT,
         SIDE,
         amazonColor,
+        facingAlong,
         squareName,
         type AmazonId,
         type Region,
@@ -23,7 +24,9 @@
         WALL_HEIGHT
     } from '$lib/board/view.js'
     import {
+        amazonHeading,
         amazonLook,
+        amazonShadowLook,
         arrowLook,
         boardTopLook,
         wallShadeLook,
@@ -201,19 +204,14 @@
     }
 </script>
 
+<!-- The shadow at her feet stays on the ground as her body lifts off it. -->
 {#snippet amazonPiece(amazon: Amazon, ghost: boolean)}
     {@const color = amazonColor(amazon.id)}
+    {@const heading = ghost ? amazonHeading(view, amazon.facing) : animator.headingOf(amazon, view)}
     <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'piece')}>
-        <ellipse
-            cx={0.06 * CELL}
-            cy={0.05 * CELL * view.tilt}
-            rx={0.4 * CELL}
-            ry={0.4 * CELL * view.tilt}
-            fill="url(#amazons-piece-shadow)"
-            class="piece-shadow"
-        ></ellipse>
+        <LookImage look={amazonShadowLook(heading, view.flat)} />
         <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'body')}>
-            <LookImage look={amazonLook(color, view.flat)} />
+            <LookImage look={amazonLook(color, heading, view.flat)} />
         </g>
     </g>
 {/snippet}
@@ -355,7 +353,14 @@
             {#if hoveredDestination !== undefined && session.chosen}
                 {@const at = view.centre(hoveredDestination)}
                 <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
-                    {@render amazonPiece({ ...session.chosen, square: hoveredDestination }, true)}
+                    {@render amazonPiece(
+                        {
+                            ...session.chosen,
+                            square: hoveredDestination,
+                            facing: facingAlong(session.chosen.square, hoveredDestination)
+                        },
+                        true
+                    )}
                 </g>
             {/if}
             {#if hoveredTarget !== undefined && session.shooter}

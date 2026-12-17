@@ -14,6 +14,7 @@ Choices made where the rules leave room, or where online play needs a firm rule.
 
 - **White moves first.** A turn is two steps: move one of your amazons like a chess queen (any distance in a straight line along a rank, file or diagonal, never over or onto an amazon or arrow), then have that same amazon shoot an arrow from where she landed, moving the same way. The arrow stays on its square for the rest of the game.
 - **An amazon may shoot back over or onto the square she just left.** So a moved amazon can always shoot, and only the move can be impossible.
+- **Each amazon faces the way she last moved or shot**, into the board at the start. The state keeps it for the board to draw; it plays no part in the rules.
 - **Each step is its own action**, so Undo takes back the shot before the move, and history shows the turn as one entry ("D1–D7 → G7").
 
 ## Balancing the first move

@@ -18,7 +18,7 @@
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionCard from '$lib/components/ActionCard.svelte'
-    import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import ViewMenu from '$lib/components/ViewMenu.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { AmazonsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -72,7 +72,7 @@
 </script>
 
 <!-- Upright, the turn row runs over the prompt above the board; on a phone held sideways both
-     stand to the right of the board with the view toggles under them, so the board takes the
+     stand to the right of the board with the view menu under them, so the board takes the
      column's full height. Only on phones: desktops keep them above the board. -->
 {#snippet turnControls()}
     {#if !sideways.current}
@@ -81,74 +81,13 @@
     {/if}
 {/snippet}
 
-{#snippet toggles()}
-    <OverlayToggle
-        glyph="A1"
-        label="Coordinates"
-        pressed={session.showCoordinates}
-        onToggle={() => session.toggleCoordinates()}
-    />
-    <OverlayToggle
-        label="Territory"
-        pressed={session.showTerritory}
-        onToggle={() => session.toggleTerritory()}
-    >
-        <!-- Two regions of squares, one tinted. -->
-        <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true">
-            <rect x="1" y="1" width="7" height="12" rx="1.2" fill="currentColor" opacity="0.45"
-            ></rect>
-            <rect x="10" y="1" width="7" height="12" rx="1.2" class="line"></rect>
-        </svg>
-    </OverlayToggle>
-    <OverlayToggle
-        glyph="9"
-        label="Room badges"
-        pressed={session.showRoom}
-        onToggle={() => session.toggleRoom()}
-    />
-    <OverlayToggle
-        label="Red dust"
-        pressed={session.redDust}
-        onToggle={() => session.toggleRedDust()}
-    >
-        <!-- A struck square: a crater cracked across, dusted at its point. -->
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <circle cx="8" cy="8" r="6" class="line"></circle>
-            <path d="M8 2 L8 5 M13.2 5 L10.6 6.5 M13.2 11 L10.6 9.5 M2.8 11 L5.4 9.5" class="line"
-            ></path>
-            <circle cx="8" cy="8" r="2.6" fill="currentColor"></circle>
-        </svg>
-    </OverlayToggle>
-    <OverlayToggle
-        label="Turn board"
-        pressed={session.quarterTurns !== 0}
-        onToggle={() => session.turnBoard()}
-    >
-        <!-- A quarter turn round. -->
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M13 8 A5 5 0 1 1 8 3 L11 3" class="line"></path>
-            <path d="M9.5 1 L11.6 3 L9.5 5" class="line"></path>
-        </svg>
-    </OverlayToggle>
-    <OverlayToggle
-        label="Flat board"
-        pressed={session.flatBoard}
-        onToggle={() => session.toggleFlatBoard()}
-    >
-        <!-- The board's outline seen from straight above. -->
-        <svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">
-            <rect x="1.5" y="1.5" width="13" height="11" rx="1" class="line"></rect>
-        </svg>
-    </OverlayToggle>
-{/snippet}
-
 {#snippet beside()}
     <div class="beside-header">
         <Header />
     </div>
     <ActionCard />
-    <div class="side-toggles flex flex-wrap justify-center gap-1.5">
-        {@render toggles()}
+    <div class="beside-menu">
+        <ViewMenu />
     </div>
 {/snippet}
 
@@ -222,10 +161,8 @@
                                 {@render beside()}
                             </div>
                         {:else}
-                            <div
-                                class="pointer-events-auto absolute right-3 bottom-2 z-10 flex items-center gap-1.5"
-                            >
-                                {@render toggles()}
+                            <div class="pointer-events-auto absolute right-3 bottom-2 z-10">
+                                <ViewMenu />
                             </div>
                         {/if}
                     {/snippet}
@@ -276,7 +213,7 @@
     }
 
     /* On a phone held sideways the board's surface keeps room at its right for the turn row, the
-       prompt and the toggles, drawn there from the overlay, compact, and scrolling if a very short
+       prompt and the view menu, drawn there from the overlay, compact, and scrolling if a very short
        screen can't hold them. The board stands beside them, leaving the zoom controls room at the
        bottom left. */
     .beside {
@@ -287,6 +224,13 @@
         flex-direction: column;
         gap: 6px;
         overflow-y: auto;
+    }
+
+    /* At the column's foot, its list opening up over the prompt. */
+    .beside-menu {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: auto;
     }
 
     .beside-header :global(> div) {

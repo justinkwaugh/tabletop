@@ -2,7 +2,7 @@
 // them at once. Sizes and anchors are in squares.
 import sheetUrl from '../images/looks/sheet.webp'
 
-export const LOOK_SHEET = { url: sheetUrl, width: 12.644, height: 1.944 }
+export const LOOK_SHEET = { url: sheetUrl, width: 12.569, height: 4.856 }
 
 export type PieceLook = {
     // The look's top-left corner from the piece's anchor, and its size.
@@ -16,109 +16,461 @@ export type PieceLook = {
 }
 
 export const PIECE_LOOKS: Record<string, PieceLook> = {
-    'amazon-white': {
-        x: -0.344,
-        y: -0.85,
-        width: 0.688,
-        height: 1.087,
+    'amazon-white-0': {
+        x: -0.375,
+        y: -0.8,
+        width: 0.75,
+        height: 0.994,
+        sheetX: 1.631,
+        sheetY: 1.363
+    },
+    'amazon-white-1': {
+        x: -0.35,
+        y: -0.875,
+        width: 0.606,
+        height: 1.075,
+        sheetX: 8.425,
+        sheetY: 0.037
+    },
+    'amazon-white-2': {
+        x: -0.263,
+        y: -0.887,
+        width: 0.519,
+        height: 1.081,
+        sheetX: 7.237,
+        sheetY: 0.037
+    },
+    'amazon-white-3': {
+        x: -0.356,
+        y: -0.919,
+        width: 0.675,
+        height: 1.119,
+        sheetX: 4.237,
+        sheetY: 0.037
+    },
+    'amazon-white-4': {
+        x: -0.381,
+        y: -0.975,
+        width: 0.75,
+        height: 1.175,
+        sheetX: 2.587,
+        sheetY: 0.037
+    },
+    'amazon-white-5': {
+        x: -0.263,
+        y: -1.056,
+        width: 0.606,
+        height: 1.25,
         sheetX: 0.037,
         sheetY: 0.037
     },
-    'amazon-black': {
-        x: -0.344,
-        y: -0.85,
-        width: 0.688,
-        height: 1.087,
-        sheetX: 0.8,
+    'amazon-white-6': {
+        x: -0.263,
+        y: -1.05,
+        width: 0.519,
+        height: 1.25,
+        sheetX: 0.719,
         sheetY: 0.037
     },
-    'arrow-0': { x: -0.113, y: -0.656, width: 0.719, height: 1.006, sheetX: 5.1, sheetY: 0.037 },
-    'arrow-1': { x: -0.113, y: -0.531, width: 0.681, height: 0.931, sheetX: 6.775, sheetY: 0.037 },
-    'arrow-2': { x: -0.131, y: -0.469, width: 0.656, height: 0.912, sheetX: 7.531, sheetY: 0.037 },
-    'arrow-3': { x: -0.319, y: -0.506, width: 0.806, height: 0.963, sheetX: 5.894, sheetY: 0.037 },
-    'arrow-4': { x: -0.394, y: -0.613, width: 0.881, height: 1.063, sheetX: 3.344, sheetY: 0.037 },
-    'arrow-5': { x: -0.319, y: -0.719, width: 0.887, height: 1.069, sheetX: 1.563, sheetY: 0.037 },
-    'arrow-6': { x: -0.131, y: -0.781, width: 0.744, height: 1.069, sheetX: 2.525, sheetY: 0.037 },
-    'arrow-7': { x: -0.113, y: -0.762, width: 0.725, height: 1.063, sheetX: 4.3, sheetY: 0.037 },
-    'amazon-white-flat': {
-        x: -0.344,
-        y: -0.344,
-        width: 0.688,
-        height: 0.688,
-        sheetX: 0.769,
-        sheetY: 1.2
+    'amazon-white-7': {
+        x: -0.325,
+        y: -0.919,
+        width: 0.675,
+        height: 1.113,
+        sheetX: 5.737,
+        sheetY: 0.037
     },
-    'amazon-black-flat': {
-        x: -0.344,
-        y: -0.344,
-        width: 0.688,
-        height: 0.688,
-        sheetX: 1.531,
-        sheetY: 1.2
+    'amazon-white-0-flat': {
+        x: -0.469,
+        y: -0.331,
+        width: 0.938,
+        height: 0.65,
+        sheetX: 4.281,
+        sheetY: 3.456
     },
+    'amazon-white-1-flat': {
+        x: -0.438,
+        y: -0.406,
+        width: 0.762,
+        height: 0.844,
+        sheetX: 4.844,
+        sheetY: 2.5
+    },
+    'amazon-white-2-flat': {
+        x: -0.325,
+        y: -0.469,
+        width: 0.65,
+        height: 0.938,
+        sheetX: 4.162,
+        sheetY: 1.363
+    },
+    'amazon-white-3-flat': {
+        x: -0.444,
+        y: -0.438,
+        width: 0.844,
+        height: 0.762,
+        sheetX: 10.769,
+        sheetY: 2.5
+    },
+    'amazon-white-4-flat': {
+        x: -0.475,
+        y: -0.325,
+        width: 0.938,
+        height: 0.65,
+        sheetX: 5.294,
+        sheetY: 3.456
+    },
+    'amazon-white-5-flat': {
+        x: -0.331,
+        y: -0.444,
+        width: 0.762,
+        height: 0.844,
+        sheetX: 5.681,
+        sheetY: 2.5
+    },
+    'amazon-white-6-flat': {
+        x: -0.331,
+        y: -0.475,
+        width: 0.65,
+        height: 0.938,
+        sheetX: 4.888,
+        sheetY: 1.363
+    },
+    'amazon-white-7-flat': {
+        x: -0.406,
+        y: -0.331,
+        width: 0.844,
+        height: 0.762,
+        sheetX: 11.688,
+        sheetY: 2.5
+    },
+    'amazon-black-0': {
+        x: -0.375,
+        y: -0.8,
+        width: 0.75,
+        height: 0.994,
+        sheetX: 2.456,
+        sheetY: 1.363
+    },
+    'amazon-black-1': {
+        x: -0.35,
+        y: -0.875,
+        width: 0.606,
+        height: 1.075,
+        sheetX: 9.106,
+        sheetY: 0.037
+    },
+    'amazon-black-2': {
+        x: -0.263,
+        y: -0.887,
+        width: 0.519,
+        height: 1.081,
+        sheetX: 7.831,
+        sheetY: 0.037
+    },
+    'amazon-black-3': {
+        x: -0.356,
+        y: -0.919,
+        width: 0.675,
+        height: 1.119,
+        sheetX: 4.987,
+        sheetY: 0.037
+    },
+    'amazon-black-4': {
+        x: -0.381,
+        y: -0.975,
+        width: 0.75,
+        height: 1.175,
+        sheetX: 3.413,
+        sheetY: 0.037
+    },
+    'amazon-black-5': {
+        x: -0.263,
+        y: -1.056,
+        width: 0.606,
+        height: 1.25,
+        sheetX: 1.313,
+        sheetY: 0.037
+    },
+    'amazon-black-6': {
+        x: -0.263,
+        y: -1.05,
+        width: 0.519,
+        height: 1.25,
+        sheetX: 1.994,
+        sheetY: 0.037
+    },
+    'amazon-black-7': {
+        x: -0.325,
+        y: -0.919,
+        width: 0.675,
+        height: 1.113,
+        sheetX: 6.487,
+        sheetY: 0.037
+    },
+    'amazon-black-0-flat': {
+        x: -0.469,
+        y: -0.331,
+        width: 0.938,
+        height: 0.65,
+        sheetX: 6.306,
+        sheetY: 3.456
+    },
+    'amazon-black-1-flat': {
+        x: -0.438,
+        y: -0.406,
+        width: 0.762,
+        height: 0.844,
+        sheetX: 6.519,
+        sheetY: 2.5
+    },
+    'amazon-black-2-flat': {
+        x: -0.325,
+        y: -0.469,
+        width: 0.65,
+        height: 0.938,
+        sheetX: 5.612,
+        sheetY: 1.363
+    },
+    'amazon-black-3-flat': {
+        x: -0.444,
+        y: -0.438,
+        width: 0.844,
+        height: 0.762,
+        sheetX: 0.037,
+        sheetY: 3.456
+    },
+    'amazon-black-4-flat': {
+        x: -0.475,
+        y: -0.325,
+        width: 0.938,
+        height: 0.65,
+        sheetX: 7.319,
+        sheetY: 3.456
+    },
+    'amazon-black-5-flat': {
+        x: -0.331,
+        y: -0.444,
+        width: 0.762,
+        height: 0.844,
+        sheetX: 7.356,
+        sheetY: 2.5
+    },
+    'amazon-black-6-flat': {
+        x: -0.331,
+        y: -0.475,
+        width: 0.65,
+        height: 0.938,
+        sheetX: 6.338,
+        sheetY: 1.363
+    },
+    'amazon-black-7-flat': {
+        x: -0.406,
+        y: -0.331,
+        width: 0.844,
+        height: 0.762,
+        sheetX: 0.956,
+        sheetY: 3.456
+    },
+    'amazon-shadow-0': {
+        x: -0.256,
+        y: -0.194,
+        width: 0.706,
+        height: 0.537,
+        sheetX: 9.088,
+        sheetY: 3.456
+    },
+    'amazon-shadow-1': {
+        x: -0.256,
+        y: -0.188,
+        width: 0.706,
+        height: 0.525,
+        sheetX: 11.431,
+        sheetY: 3.456
+    },
+    'amazon-shadow-2': {
+        x: -0.256,
+        y: -0.194,
+        width: 0.706,
+        height: 0.531,
+        sheetX: 9.869,
+        sheetY: 3.456
+    },
+    'amazon-shadow-3': {
+        x: -0.256,
+        y: -0.188,
+        width: 0.706,
+        height: 0.525,
+        sheetX: 0.037,
+        sheetY: 4.294
+    },
+    'amazon-shadow-4': {
+        x: -0.256,
+        y: -0.188,
+        width: 0.706,
+        height: 0.525,
+        sheetX: 0.819,
+        sheetY: 4.294
+    },
+    'amazon-shadow-5': {
+        x: -0.256,
+        y: -0.194,
+        width: 0.713,
+        height: 0.525,
+        sheetX: 1.6,
+        sheetY: 4.294
+    },
+    'amazon-shadow-6': {
+        x: -0.256,
+        y: -0.188,
+        width: 0.706,
+        height: 0.525,
+        sheetX: 2.388,
+        sheetY: 4.294
+    },
+    'amazon-shadow-7': {
+        x: -0.256,
+        y: -0.194,
+        width: 0.706,
+        height: 0.531,
+        sheetX: 10.65,
+        sheetY: 3.456
+    },
+    'amazon-shadow-0-flat': {
+        x: -0.325,
+        y: -0.325,
+        width: 0.887,
+        height: 0.894,
+        sheetX: 8.55,
+        sheetY: 1.363
+    },
+    'amazon-shadow-1-flat': {
+        x: -0.319,
+        y: -0.319,
+        width: 0.881,
+        height: 0.875,
+        sheetX: 1.962,
+        sheetY: 2.5
+    },
+    'amazon-shadow-2-flat': {
+        x: -0.319,
+        y: -0.325,
+        width: 0.881,
+        height: 0.881,
+        sheetX: 9.512,
+        sheetY: 1.363
+    },
+    'amazon-shadow-3-flat': {
+        x: -0.325,
+        y: -0.319,
+        width: 0.887,
+        height: 0.881,
+        sheetX: 10.469,
+        sheetY: 1.363
+    },
+    'amazon-shadow-4-flat': {
+        x: -0.319,
+        y: -0.319,
+        width: 0.881,
+        height: 0.881,
+        sheetX: 11.431,
+        sheetY: 1.363
+    },
+    'amazon-shadow-5-flat': {
+        x: -0.325,
+        y: -0.325,
+        width: 0.894,
+        height: 0.881,
+        sheetX: 0.037,
+        sheetY: 2.5
+    },
+    'amazon-shadow-6-flat': {
+        x: -0.325,
+        y: -0.319,
+        width: 0.887,
+        height: 0.875,
+        sheetX: 2.919,
+        sheetY: 2.5
+    },
+    'amazon-shadow-7-flat': {
+        x: -0.319,
+        y: -0.325,
+        width: 0.881,
+        height: 0.881,
+        sheetX: 1.006,
+        sheetY: 2.5
+    },
+    'arrow-0': { x: -0.113, y: -0.656, width: 0.719, height: 1.006, sheetX: 0.838, sheetY: 1.363 },
+    'arrow-1': { x: -0.113, y: -0.531, width: 0.681, height: 0.931, sheetX: 7.063, sheetY: 1.363 },
+    'arrow-2': { x: -0.131, y: -0.469, width: 0.656, height: 0.912, sheetX: 7.819, sheetY: 1.363 },
+    'arrow-3': { x: -0.319, y: -0.506, width: 0.806, height: 0.963, sheetX: 3.281, sheetY: 1.363 },
+    'arrow-4': { x: -0.394, y: -0.613, width: 0.881, height: 1.063, sheetX: 11.569, sheetY: 0.037 },
+    'arrow-5': { x: -0.319, y: -0.719, width: 0.887, height: 1.069, sheetX: 9.787, sheetY: 0.037 },
+    'arrow-6': { x: -0.131, y: -0.781, width: 0.744, height: 1.069, sheetX: 10.75, sheetY: 0.037 },
+    'arrow-7': { x: -0.113, y: -0.762, width: 0.725, height: 1.063, sheetX: 0.037, sheetY: 1.363 },
     'arrow-0-flat': {
         x: -0.113,
         y: -0.206,
         width: 0.719,
         height: 0.669,
-        sheetX: 2.294,
-        sheetY: 1.2
+        sheetX: 3.487,
+        sheetY: 3.456
     },
     'arrow-1-flat': {
         x: -0.113,
         y: -0.113,
         width: 0.681,
         height: 0.644,
-        sheetX: 3.087,
-        sheetY: 1.2
+        sheetX: 8.331,
+        sheetY: 3.456
     },
     'arrow-2-flat': {
         x: -0.131,
         y: -0.113,
         width: 0.656,
         height: 0.706,
-        sheetX: 0.037,
-        sheetY: 1.2
+        sheetX: 2.756,
+        sheetY: 3.456
     },
     'arrow-3-flat': {
         x: -0.319,
         y: -0.113,
         width: 0.806,
         height: 0.725,
-        sheetX: 11.8,
-        sheetY: 0.037
+        sheetX: 1.875,
+        sheetY: 3.456
     },
     'arrow-4-flat': {
         x: -0.394,
         y: -0.206,
         width: 0.881,
         height: 0.806,
-        sheetX: 10.044,
-        sheetY: 0.037
+        sheetX: 9.012,
+        sheetY: 2.5
     },
     'arrow-5-flat': {
         x: -0.319,
         y: -0.388,
         width: 0.887,
         height: 0.856,
-        sheetX: 8.262,
-        sheetY: 0.037
+        sheetX: 3.881,
+        sheetY: 2.5
     },
     'arrow-6-flat': {
         x: -0.131,
         y: -0.463,
         width: 0.744,
         height: 0.844,
-        sheetX: 9.225,
-        sheetY: 0.037
+        sheetX: 8.194,
+        sheetY: 2.5
     },
-    'arrow-7-flat': { x: -0.113, y: -0.4, width: 0.725, height: 0.806, sheetX: 11, sheetY: 0.037 },
+    'arrow-7-flat': { x: -0.113, y: -0.4, width: 0.725, height: 0.806, sheetX: 9.969, sheetY: 2.5 },
     'arrow-flying': {
         x: -0.563,
         y: -0.212,
         width: 1.125,
         height: 0.419,
-        sheetX: 3.844,
-        sheetY: 1.2
+        sheetX: 3.169,
+        sheetY: 4.294
     }
 }

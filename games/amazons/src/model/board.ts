@@ -2,6 +2,8 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { assert, assertExists, Color, Hydratable } from '@tabletop/common'
 import {
+    Facing,
+    facingAlong,
     isSquare,
     neighborsOf,
     QUEEN_STEPS,
@@ -26,7 +28,8 @@ export type AmazonId = Type.Static<typeof AmazonId>
 export const AmazonId = Type.Integer({ minimum: 0, maximum: AMAZON_COUNT - 1 })
 
 export type Amazon = Type.Static<typeof Amazon>
-export const Amazon = Type.Object({ id: AmazonId, square: Square })
+// She faces the way she last moved or shot.
+export const Amazon = Type.Object({ id: AmazonId, square: Square, facing: Facing })
 
 // An arrow's id is its place in the order shot; an arrow never moves. It lies leaning back towards
 // the square it was shot from.
@@ -138,12 +141,16 @@ export class HydratedAmazonsBoard extends Hydratable<typeof AmazonsBoard> implem
         assert(this.canReach(amazon.square, to), `Amazon ${id} cannot reach ${to}`)
         const from = amazon.square
         amazon.square = to
+        amazon.facing = facingAlong(from, to)
         derived.delete(this)
         return from
     }
 
     shoot(from: Square, to: Square): Arrow {
         assert(this.canReach(from, to), `No arrow from ${from} reaches ${to}`)
+        const shooter = this.amazonAt(from)
+        assertExists(shooter, `An amazon shoots from ${from}`)
+        shooter.facing = facingAlong(from, to)
         const arrow = { id: this.arrows.length, square: to, from }
         this.arrows.push(arrow)
         derived.delete(this)

@@ -1,15 +1,18 @@
 <script lang="ts">
     // Draws every look for scripts/render-looks.mjs to save (`window.amazonsLooks`), or, with
     // `?explore`, a side-by-side of each material on a piece of the board for choosing between.
-    // `?amazon=` and `?arrow=` pick the materials the saved looks use; `?part=pieces` or
-    // `?part=craters-<key>` draws only that share of them, so the script can draw them side by side.
+    // `?amazon=` and `?arrow=` pick the materials the saved looks use; `?part=pieces`,
+    // `?part=amazons-<color>[-flat]`, `?part=amazon-shadows[-flat]` or `?part=craters-<key>` draws
+    // only that share of them, so the script can draw them side by side.
     import type { Attachment } from 'svelte/attachments'
     import { Color } from '@tabletop/common'
     import type { AmazonColor } from '@tabletop/amazons'
     import {
         AMAZON_VARIANTS,
         ARROW_VARIANTS,
+        amazonLooks,
         amazonRaster,
+        amazonShadowLooks,
         arrowRaster,
         boardLooks,
         rubbleRaster,
@@ -25,8 +28,7 @@
         type Look
     } from '$lib/board/art/catalog.js'
     import { drawBoardTop } from '$lib/board/art/boardLight.js'
-    import { AMAZON_DESIGNS, facing, type AmazonDesign } from '$lib/board/art/amazonDesigns.js'
-    import { AMAZON_RADIUS, AMAZON_TOP, amazonField } from '$lib/board/art/pieceLight.js'
+    import { AMAZON_DESIGNS, facing } from '$lib/board/art/amazonDesigns.js'
     import type { Raster } from '$lib/board/art/noise.js'
     import { RIM_WIDTH, TILT } from '$lib/board/view.js'
 
@@ -50,6 +52,24 @@
         (key) => part === null || part === `craters-${key}`
     )
     Reflect.set(window, 'amazonsCraterKeys', Object.keys(CRATER_CHOICES))
+    // The amazons, a side and a view to each share, and the shadows at their feet, a view to each.
+    const AMAZON_PARTS: { key: string; looks: () => Generator<Look> }[] = [
+        ...([Color.White, Color.Black] satisfies AmazonColor[]).flatMap((color) =>
+            [false, true].map((flat) => ({
+                key: `amazons-${color}${flat ? '-flat' : ''}`,
+                looks: () => amazonLooks(amazon, arrow, color, flat)
+            }))
+        ),
+        ...[false, true].map((flat) => ({
+            key: `amazon-shadows${flat ? '-flat' : ''}`,
+            looks: () => amazonShadowLooks(flat)
+        }))
+    ]
+    Reflect.set(
+        window,
+        'amazonsAmazonParts',
+        AMAZON_PARTS.map(({ key }) => key)
+    )
 
     let status = $state('drawing')
     let shown: { name: string; url: string }[] = $state([])
@@ -81,10 +101,17 @@
     async function drawAll() {
         const pieces: Look[] = []
         const drawPieces = part === null || part === 'pieces'
-        for (const look of drawPieces ? pieceLooks(amazon, arrow) : []) {
-            pieces.push(look)
-            shown = [...shown, { name: look.name, url: canvasOf(look.raster).toDataURL() }]
-            await nextFrame()
+        const amazonParts = AMAZON_PARTS.filter(({ key }) => part === null || part === key)
+        const shares = [
+            ...(drawPieces ? [pieceLooks(arrow)] : []),
+            ...amazonParts.map(({ looks }) => looks())
+        ]
+        for (const share of shares) {
+            for (const look of share) {
+                pieces.push(look)
+                shown = [...shown, { name: look.name, url: canvasOf(look.raster).toDataURL() }]
+                await nextFrame()
+            }
         }
         const boards: { name: string; dataUrl: string }[] = []
         for (const look of drawPieces ? boardLooks() : []) {
@@ -186,11 +213,13 @@
                 strike(1, 2)
                 place(arrowRaster(arrowVariant, 4, false, SAMPLE, 2), 1, 0)
                 place(arrowRaster(arrowVariant, 2, false, SAMPLE, 2), 3, 1)
-                place(amazonRaster(variant, Color.White, false, SAMPLE, 2), 0, 1)
-                place(amazonRaster(variant, Color.Black, false, SAMPLE, 2), 2, 1)
+                const amazonAt = (color: AmazonColor, heading: number) =>
+                    amazonRaster(variant, arrowVariant, color, heading, false, SAMPLE, 2)
+                place(amazonAt(Color.White, 1), 0, 1)
+                place(amazonAt(Color.Black, 4), 2, 1)
                 place(arrowRaster(arrowVariant, 7, false, SAMPLE, 2), 1, 2)
-                place(amazonRaster(variant, Color.Black, false, SAMPLE, 2), 3, 3)
-                place(amazonRaster(variant, Color.White, false, SAMPLE, 2), 1, 3)
+                place(amazonAt(Color.Black, 6), 3, 3)
+                place(amazonAt(Color.White, 3), 1, 3)
                 console.log(variant, arrowVariant, Math.round(performance.now() - started), 'ms')
                 shown = [
                     ...shown,
@@ -207,7 +236,10 @@
 
     // One busy patch of board, six squares by four, for each struck flagstone: arrows side by
     // side and leaning over amazons, at a desktop's size and a phone's.
-    const PATCH: { arrows: [number, number, number][]; amazons: [number, number, boolean][] } = {
+    const PATCH: {
+        arrows: [number, number, number][]
+        amazons: [number, number, boolean, number][]
+    } = {
         arrows: [
             [1, 0, 4],
             [2, 0, 2],
@@ -219,10 +251,10 @@
             [0, 3, 0]
         ],
         amazons: [
-            [0, 2, true],
-            [4, 1, false],
-            [2, 2, true],
-            [5, 3, false]
+            [0, 2, true, 1],
+            [4, 1, false, 4],
+            [2, 2, true, 7],
+            [5, 3, false, 5]
         ]
     }
     // A struck flagstone for a square: drawn flat for the board's squash, or as the view sees it.
@@ -331,12 +363,20 @@
                         raster: () => arrowRaster(arrow, heading, false, size, 2),
                         key: `arrow-${heading}-${size}`
                     })),
-                    ...PATCH.amazons.map(([column, row, white]) => ({
+                    ...PATCH.amazons.map(([column, row, white, heading]) => ({
                         column,
                         row,
                         raster: () =>
-                            amazonRaster(amazon, white ? Color.White : Color.Black, false, size, 2),
-                        key: `amazon-${white}-${size}`
+                            amazonRaster(
+                                amazon,
+                                arrow,
+                                white ? Color.White : Color.Black,
+                                heading,
+                                false,
+                                size,
+                                2
+                            ),
+                        key: `amazon-${white}-${heading}-${size}`
                     }))
                 ].toSorted((a, b) => a.row - b.row || a.column - b.column)
                 for (const { column, row, raster, key } of standing) {
@@ -358,15 +398,9 @@
         status = 'ready'
     }
 
-    // The amazons being tried, white and black, close up and at the size the board saves them,
-    // after the one the board has now. `?amazons=A,C` draws only those.
+    // The amazons being tried, white and black, close up and at the size the board saves them.
+    // `?amazons=A,C` draws only those.
     async function drawDesigns(): Promise<void> {
-        const now: AmazonDesign = {
-            label: 'Now',
-            field: amazonField,
-            radius: AMAZON_RADIUS + 0.01,
-            top: AMAZON_TOP
-        }
         const only = params
             .get('amazons')
             ?.split(',')
@@ -375,7 +409,7 @@
             ([key]) => only === undefined || only.length === 0 || only.includes(key)
         )
         const close = Number(params.get('close') ?? 420)
-        for (const design of [now, ...chosen.map(([, design]) => design)]) {
+        for (const [, design] of chosen) {
             const rasters = [
                 designRaster(design, Color.White, false, close, 2),
                 designRaster(design, Color.Black, false, close, 2),

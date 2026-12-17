@@ -3,10 +3,7 @@ import { Color } from '@tabletop/common'
 import type { AmazonColor } from '@tabletop/amazons'
 import { linear, type Raster } from './noise.js'
 import {
-    AMAZON_RADIUS,
-    AMAZON_TOP,
     ARROW_LENGTH,
-    amazonField,
     buriedArrow,
     flyingArrow,
     footShadow,
@@ -24,11 +21,18 @@ import {
     RUBBLE_STYLE,
     type RubbleStyle
 } from './boardLight.js'
-import type { AmazonDesign } from './amazonDesigns.js'
+import { ARCHER, facing, type AmazonDesign } from './amazonDesigns.js'
 import { drawCrater, type CraterStyle } from './craterLight.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { CELL, TILT } from '../view.js'
-import { ARROW_HEADINGS, amazonLook, arrowLook, craterLook, FLYING_ARROW } from '../looks.js'
+import {
+    ARROW_HEADINGS,
+    amazonLook,
+    amazonShadowLook,
+    arrowLook,
+    craterLook,
+    FLYING_ARROW
+} from '../looks.js'
 
 const material = (hex: string, rest: Omit<Material, 'albedo'>): Material => ({
     albedo: linear(hex),
@@ -114,21 +118,50 @@ export type Look = { name: string; raster: Raster }
 
 const pieceScale = PIECE_PIXELS * CELL
 
+// Seen from straight above an amazon is mostly her crown and shoulders, so she is drawn larger
+// there to fill her square.
+export const FLAT_AMAZON = 1.25
+
+// The amazon facing `heading`, one of ARROW_HEADINGS, her arrows of the arrows' stone, without
+// the shadow at her feet, which amazonShadowRaster draws.
 export function amazonRaster(
     variant: AmazonVariant,
+    arrow: ArrowVariant,
     color: AmazonColor,
+    heading: number,
     flat: boolean,
     pixels = pieceScale,
     supersample = 3
 ): Raster {
     const look = AMAZON_VARIANTS[variant]
     return renderPiece({
-        field: amazonField,
-        materials: [look.body[color], look.trim],
+        field: facing(ARCHER, (heading * Math.PI) / 4).field,
+        materials: [look.body[color], look.trim, ARROW_VARIANTS[arrow].stone],
         camera: { tilt: flat ? 1 : TILT },
-        pixels,
-        radius: AMAZON_RADIUS + 0.01,
-        top: AMAZON_TOP,
+        pixels: flat ? pixels * FLAT_AMAZON : pixels,
+        radius: ARCHER.radius,
+        top: ARCHER.top,
+        supersample
+    })
+}
+
+// The shadow she casts on the board facing `heading`, the same for either side: drawn apart
+// from her, so it stays on the ground as she lifts to move.
+export function amazonShadowRaster(
+    heading: number,
+    flat: boolean,
+    pixels = pieceScale,
+    supersample = 3
+): Raster {
+    return renderPiece({
+        field: facing(ARCHER, (heading * Math.PI) / 4).field,
+        materials: [],
+        camera: { tilt: flat ? 1 : TILT },
+        pixels: flat ? pixels * FLAT_AMAZON : pixels,
+        radius: ARCHER.radius,
+        top: ARCHER.top,
+        ground: footShadow(ARCHER.radius),
+        groundOnly: true,
         supersample
     })
 }
@@ -192,16 +225,36 @@ export function flyingRaster(variant: ArrowVariant, pixels = pieceScale): Raster
     return { ...raster, anchorY: raster.anchorY - Math.round(FLIGHT_HEIGHT * rise * pixels) }
 }
 
-export function* pieceLooks(amazon: AmazonVariant, arrow: ArrowVariant): Generator<Look> {
+// The arrows' looks: standing in each way they lean, in either view, and in flight.
+export function* pieceLooks(arrow: ArrowVariant): Generator<Look> {
     for (const flat of [false, true]) {
-        for (const color of [Color.White, Color.Black] as const) {
-            yield { name: amazonLook(color, flat), raster: amazonRaster(amazon, color, flat) }
-        }
         for (let heading = 0; heading < ARROW_HEADINGS.length; heading++) {
             yield { name: arrowLook(heading, flat), raster: arrowRaster(arrow, heading, flat) }
         }
     }
     yield { name: FLYING_ARROW, raster: flyingRaster(arrow) }
+}
+
+// One side's amazons in one view, facing each way she can turn.
+export function* amazonLooks(
+    amazon: AmazonVariant,
+    arrow: ArrowVariant,
+    color: AmazonColor,
+    flat: boolean
+): Generator<Look> {
+    for (let heading = 0; heading < ARROW_HEADINGS.length; heading++) {
+        yield {
+            name: amazonLook(color, heading, flat),
+            raster: amazonRaster(amazon, arrow, color, heading, flat)
+        }
+    }
+}
+
+// The shadows at her feet in one view, facing each way she can turn.
+export function* amazonShadowLooks(flat: boolean): Generator<Look> {
+    for (let heading = 0; heading < ARROW_HEADINGS.length; heading++) {
+        yield { name: amazonShadowLook(heading, flat), raster: amazonShadowRaster(heading, flat) }
+    }
 }
 
 export function rubbleRaster(

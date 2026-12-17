@@ -1131,14 +1131,17 @@ const penthesileaLegs: Field = (point) => {
     return pick(body, trim)
 }
 
+// The board's amazon.
+export const ARCHER = grown({
+    label: 'B · Mattei amazon drawing her bow, in a stephane',
+    field: matteiArcher,
+    radius: 0.35,
+    top: 1.04
+})
+
 export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     A: { label: 'A · Staunton queen in a chiton', field: stauntonQueen, radius: 0.31, top: 1.15 },
-    B: grown({
-        label: 'B · Mattei amazon drawing her bow, in a stephane',
-        field: matteiArcher,
-        radius: 0.35,
-        top: 1.04
-    }),
+    B: ARCHER,
     C: {
         label: 'C · Penthesilea: helmet, shield, spear',
         field: penthesilea,

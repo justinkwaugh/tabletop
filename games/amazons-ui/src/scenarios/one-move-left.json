@@ -89,35 +89,43 @@
             "amazons": [
                 {
                     "id": 0,
-                    "square": 3
+                    "square": 3,
+                    "facing": 2
                 },
                 {
                     "id": 1,
-                    "square": 6
+                    "square": 6,
+                    "facing": 2
                 },
                 {
                     "id": 2,
-                    "square": 30
+                    "square": 30,
+                    "facing": 2
                 },
                 {
                     "id": 3,
-                    "square": 39
+                    "square": 39,
+                    "facing": 4
                 },
                 {
                     "id": 4,
-                    "square": 90
+                    "square": 90,
+                    "facing": 7
                 },
                 {
                     "id": 5,
-                    "square": 91
+                    "square": 91,
+                    "facing": 7
                 },
                 {
                     "id": 6,
-                    "square": 92
+                    "square": 92,
+                    "facing": 7
                 },
                 {
                     "id": 7,
-                    "square": 93
+                    "square": 93,
+                    "facing": 6
                 }
             ],
             "arrows": [

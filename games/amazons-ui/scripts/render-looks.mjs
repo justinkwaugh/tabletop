@@ -39,10 +39,14 @@ const drawn = async (page) => {
 }
 const page = await opened('pieces')
 const keys = await page.evaluate(() => Reflect.get(window, 'amazonsCraterKeys'))
-const craterPages = await Promise.all(keys.map((key) => opened(`craters-${key}`)))
-const [{ pieces, boards }, ...parts] = await Promise.all([page, ...craterPages].map(drawn))
+const amazonParts = await page.evaluate(() => Reflect.get(window, 'amazonsAmazonParts'))
+const otherPages = await Promise.all(
+    [...amazonParts, ...keys.map((key) => `craters-${key}`)].map((part) => opened(part))
+)
+const [{ pieces: arrows, boards }, ...parts] = await Promise.all([page, ...otherPages].map(drawn))
+const pieces = [...parts.flatMap((part) => part.pieces), ...arrows]
 const craters = Object.assign({}, ...parts.map((part) => part.craters))
-await Promise.all(craterPages.map((craterPage) => craterPage.context().close()))
+await Promise.all(otherPages.map((otherPage) => otherPage.context().close()))
 
 const unpacked = (looks) =>
     looks.map(({ name, width, height, anchorX, anchorY, rgba }) => ({

@@ -94,7 +94,11 @@ function position(
     arrows: string[]
 ): AmazonsGameState {
     const state = start(game)
-    state.board.amazons = [...white, ...black].map((square, id) => ({ id, square: sq(square) }))
+    state.board.amazons = [...white, ...black].map((square, id) => ({
+        id,
+        square: sq(square),
+        facing: 0
+    }))
     state.board.arrows = arrows.map((square, id) => ({ id, square: sq(square), from: sq(square) }))
     assert(AmazonsGameStateValidator.Check(state), 'The position is canonical')
     return state
@@ -181,6 +185,24 @@ describe('A turn', () => {
             amazonId: id,
             arrow: { id: 0, square: sq('D1'), from: sq('D7') }
         })
+    })
+
+    it('turns an amazon to face the way she moves, then the way she shoots', () => {
+        const game = createGame({ opening: Opening.Unbalanced })
+        const facingOf = (state: AmazonsGameState, square: string) =>
+            state.board.amazons.find((amazon) => amazon.square === sq(square))?.facing
+        const started = start(game)
+        // Into the board: D1 and G1 up the files, A4 and J4 along the rank, Black's likewise.
+        expect(
+            ['D1', 'G1', 'A4', 'J4', 'A7', 'J7', 'D10', 'G10'].map((square) =>
+                facingOf(started, square)
+            )
+        ).toEqual([2, 2, 0, 4, 0, 4, 6, 6])
+        const moved = execute(game, started, moveAction(game, W, idAt(started, 'D1'), 'H5'))
+        expect(facingOf(moved, 'H5')).toBe(1)
+        const shot = execute(game, moved, shootAction(game, W, 'B5'))
+        expect(facingOf(shot, 'H5')).toBe(4)
+        expect(facingOf(shot, 'G1')).toBe(2)
     })
 
     it('lets an amazon shoot back onto the square she left', () => {

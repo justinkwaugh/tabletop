@@ -21,6 +21,7 @@ import {
 import { assertExists, type Point } from '@tabletop/common'
 import type { AmazonsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { boardView, CELL, type BoardView } from '$lib/board/view.js'
+import { amazonHeading } from '$lib/board/looks.js'
 import { poseOf, REST, setPose } from './svgPose.js'
 import { arrowSink } from '$lib/board/craters.js'
 
@@ -53,6 +54,9 @@ const SHOT = {
     dust: 0.42
 }
 const FLAT_SHOT = { swell: 0.45 }
+// An amazon turns to face the way she moves or shoots an eighth of a turn at a time, the shorter
+// way round, before she sets off or the arrow leaves.
+const TURN_STEP = 0.045
 // A step without an action ends within QUICK.
 const QUICK = 0.18
 // A quick arrow taken back rises this far as it fades.
@@ -93,6 +97,11 @@ export class BoardAnimator implements MoveInterrupter {
     dust: readonly Dust[] = $derived.by(() => {
         void this.session.gameState
         return []
+    })
+    // The heading on screen each amazon partway round a turn has reached.
+    turning: ReadonlyMap<AmazonId, number> = $derived.by(() => {
+        void this.session.gameState
+        return new Map()
     })
 
     private readonly amazonNodes = new Map<AmazonId, { piece?: SVGGElement; body?: SVGGElement }>()
@@ -214,6 +223,12 @@ export class BoardAnimator implements MoveInterrupter {
         this.moving = new Set()
         this.flights = []
         this.dust = []
+        this.turning = new Map()
+    }
+
+    // The heading on screen an amazon shows in this view.
+    headingOf(amazon: Amazon, view: BoardView): number {
+        return this.turning.get(amazon.id) ?? amazonHeading(view, amazon.facing)
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
@@ -253,16 +268,20 @@ export class BoardAnimator implements MoveInterrupter {
         const touched = new Set<SVGElement>()
 
         this.fadeMarks(timeline, touched)
+        // The move or the shot sets off once she faces it.
+        const lead = this.turn(from, to, gliding || shooting, view, timeline)
+        const after = gsap.timeline()
+        timeline.add(after, lead)
         for (const amazon of moved) {
             const start = before.get(amazon.id)
             if (start === undefined) throw Error(`Amazon ${amazon.id} stands somewhere before`)
             const distance = this.squaresBetween(start, amazon.square)
             const delta = this.offset(view, start, amazon.square)
-            if (gliding) this.glide(amazon.id, delta, distance, view, timeline, touched)
+            if (gliding) this.glide(amazon.id, delta, distance, view, after, touched)
             else this.slide(amazon.id, delta, timeline, touched)
         }
         for (const arrow of struck) {
-            if (shooting) this.shoot(arrow, to.board.amazonAt(arrow.from), view, timeline, touched)
+            if (shooting) this.shoot(arrow, to.board.amazonAt(arrow.from), view, after, touched)
             else this.dropIn(arrow, timeline, touched)
         }
         for (const arrow of pulled) this.pullOut(arrow, timeline, touched)
@@ -281,6 +300,7 @@ export class BoardAnimator implements MoveInterrupter {
                 this.moving = new Set()
                 this.flights = []
                 this.dust = []
+                this.turning = new Map()
                 return
             }
             this.rest(to)
@@ -295,6 +315,36 @@ export class BoardAnimator implements MoveInterrupter {
             this.tweened.add(node)
             timeline.to(node, { opacity: 0, duration: 0.12, ease: 'power1.out' }, 0)
         }
+    }
+
+    // Turns each amazon whose facing the step changes: a heading at a time for a move or a shot,
+    // otherwise at once. Returns how long the turning takes.
+    private turn(
+        from: HydratedAmazonsGameState,
+        to: HydratedAmazonsGameState,
+        stepwise: boolean,
+        view: BoardView,
+        timeline: Timeline
+    ): number {
+        const before = new Map(from.board.amazons.map((amazon) => [amazon.id, amazon.facing]))
+        let longest = 0
+        for (const amazon of to.board.amazons) {
+            const facing = before.get(amazon.id)
+            if (facing === undefined || facing === amazon.facing) continue
+            const start = amazonHeading(view, facing)
+            const end = amazonHeading(view, amazon.facing)
+            const way = (end - start + 8) % 8 <= 4 ? 1 : -1
+            const steps = stepwise ? ((end - start) * way + 8) % 8 : 1
+            for (let k = 1; k <= steps; k++) {
+                const heading = (start + way * k + 8) % 8
+                const reach = () => {
+                    this.turning = new Map(this.turning).set(amazon.id, heading)
+                }
+                timeline.call(reach, undefined, (k - 1) * TURN_STEP)
+            }
+            longest = Math.max(longest, steps * TURN_STEP)
+        }
+        return stepwise ? longest : 0
     }
 
     private squaresBetween(from: Square, to: Square): number {
@@ -428,7 +478,8 @@ export class BoardAnimator implements MoveInterrupter {
         }
         this.tweened.add(fly)
         gsap.set(landed, { opacity: 0 })
-        gsap.set([body, shadow], { opacity: 1 })
+        gsap.set([body, shadow], { opacity: 0 })
+        timeline.set([body, shadow], { opacity: 1 }, 0)
         fly.u = 0
         timeline.to(fly, { u: 1, duration: time, ease: 'none' }, 0)
         // The shooter rocks back as she throws.

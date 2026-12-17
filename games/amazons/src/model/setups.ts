@@ -1,5 +1,5 @@
 import { Color } from '@tabletop/common'
-import { parseSquare, type Square } from './squares.js'
+import { facingInwards, parseSquare, type Square } from './squares.js'
 import { AMAZONS_PER_SIDE, SIDES, type Amazon, type AmazonColor } from './board.js'
 
 export enum Setup {
@@ -28,12 +28,13 @@ export function startingSquares(setup: Setup, color: AmazonColor): Square[] {
     return STARTS[setup][color].map(parseSquare)
 }
 
-// Amazons 0–3 are White's and 4–7 Black's, in the order listed above.
+// Amazons 0–3 are White's and 4–7 Black's, in the order listed above, each facing into the board.
 export function startingAmazons(setup: Setup): Amazon[] {
     return SIDES.flatMap((color, side) =>
         startingSquares(setup, color).map((square, index) => ({
             id: side * AMAZONS_PER_SIDE + index,
-            square
+            square,
+            facing: facingInwards(square)
         }))
     )
 }

@@ -82,3 +82,26 @@ export function queenStepBetween(from: Square, to: Square): Step | undefined {
     if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return undefined
     return { dx: Math.sign(dx), dy: Math.sign(dy) }
 }
+
+// The way an amazon faces: one of QUEEN_STEPS by its place in the list, 0 towards the J file, 2
+// towards the tenth rank, and so on round.
+export type Facing = Type.Static<typeof Facing>
+export const Facing = Type.Integer({ minimum: 0, maximum: 7 })
+
+function facingOf({ dx, dy }: Step): Facing {
+    return QUEEN_STEPS.findIndex((step) => step.dx === dx && step.dy === dy)
+}
+
+// The way along a queen's line from one square to another.
+export function facingAlong(from: Square, to: Square): Facing {
+    const step = queenStepBetween(from, to)
+    if (step === undefined) throw Error(`${to} is not on a queen's line from ${from}`)
+    return facingOf(step)
+}
+
+// The way nearest to the middle of the board, which each amazon faces as the game starts.
+export function facingInwards(square: Square): Facing {
+    const middle = (SIDE - 1) / 2
+    const angle = Math.atan2(middle - rowOf(square), middle - columnOf(square))
+    return (Math.round(angle / (Math.PI / 4)) + QUEEN_STEPS.length) % QUEEN_STEPS.length
+}

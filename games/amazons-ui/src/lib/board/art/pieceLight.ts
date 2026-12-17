@@ -106,78 +106,10 @@ export function lathe(
     }
 }
 
-// --- The amazon -------------------------------------------------------------------------------
+// --- The amazon, shaped in amazonDesigns.ts: her materials -----------------------------------
 
 export const BODY = 0
 export const TRIM = 1
-
-// A chess queen dressed for war: a heavy turned base, a skirt narrowing to a belted waist, a
-// flared bodice, a collar, and a crown of spear points round a small head.
-const QUEEN_PROFILE: readonly [number, number][] = [
-    [0.3, 0.0],
-    [0.335, 0.025],
-    [0.335, 0.065],
-    [0.3, 0.095],
-    [0.27, 0.115],
-    [0.262, 0.14],
-    [0.21, 0.24],
-    [0.155, 0.36],
-    [0.118, 0.47],
-    [0.1, 0.54],
-    [0.108, 0.6],
-    [0.14, 0.68],
-    [0.172, 0.75],
-    [0.16, 0.79],
-    [0.1, 0.81]
-]
-
-const queenBody = lathe(QUEEN_PROFILE)
-const SPEARS = 7
-export const AMAZON_TOP = 1.1
-export const AMAZON_RADIUS = 0.345
-
-function crown(p: Vec): number {
-    const rho = Math.hypot(p.x, p.y)
-    // The cup flares from the collar to its rim.
-    const t = clamp((p.z - 0.8) / 0.13)
-    const cup = 0.125 + 0.06 * t
-    const shell = Math.abs(rho - cup) - 0.017
-    // Its rim rises into spear points, each a leaf narrowing to a tip.
-    const angle = Math.atan2(p.y, p.x) + Math.PI / 2
-    const sector = (angle / (2 * Math.PI)) * SPEARS
-    const across = Math.abs(sector - Math.round(sector)) * 2
-    const leaf = Math.max(0, 1 - across * 1.9)
-    const rim = 0.9 + 0.15 * leaf ** 1.5
-    return Math.max(shell, 0.8 - p.z, p.z - rim)
-}
-
-function crownTips(p: Vec): number {
-    let near = Infinity
-    for (let k = 0; k < SPEARS; k++) {
-        const a = (2 * Math.PI * k) / SPEARS - Math.PI / 2
-        near = Math.min(
-            near,
-            sphere(p, { x: Math.cos(a) * 0.188, y: Math.sin(a) * 0.188, z: 1.045 }, 0.017)
-        )
-    }
-    return near
-}
-
-export const amazonField: Field = (p) => {
-    const reach = Math.hypot(p.x, p.y) - AMAZON_RADIUS - 0.02
-    if (reach > 0.05) return { distance: reach, material: BODY }
-    let body = queenBody(p)
-    // A bead round the base's top.
-    body = smin(body, torus(p, 0.108, 0.282, 0.018), 0.012)
-    const head = sphere(p, { x: 0, y: 0, z: 0.905 }, 0.088)
-    body = Math.min(body, head)
-    let trim = torus(p, 0.43, 0.143, 0.02)
-    trim = Math.min(trim, torus(p, 0.79, 0.165, 0.026))
-    trim = Math.min(trim, crown(p))
-    trim = Math.min(trim, crownTips(p))
-    trim = Math.min(trim, sphere(p, { x: 0, y: 0, z: 1.0 }, 0.027))
-    return body <= trim ? { distance: body, material: BODY } : { distance: trim, material: TRIM }
-}
 
 // --- The arrow --------------------------------------------------------------------------------
 
@@ -413,6 +345,9 @@ export type PieceRender = {
     // A ground the piece stands in, drawn round it: its colour and cover at a point of the
     // table, given how lit it is there.
     ground?: (x: number, y: number, lit: () => number) => [Rgb, number] | undefined
+    // The ground alone, under the piece too, for a look drawn beneath the piece's so the piece
+    // can rise off it.
+    groundOnly?: boolean
     seed?: number
 }
 
@@ -436,7 +371,7 @@ export function renderPiece(render: PieceRender): Raster {
     const march = (sx: number, sy: number): [Rgb, number] => {
         const { origin, direction } = rayOf(camera, sx, sy, high)
         let t = 0
-        for (let step = 0; step < 160; step++) {
+        for (let step = 0; step < (render.groundOnly ? 0 : 160); step++) {
             const p = {
                 x: origin.x + direction.x * t,
                 y: origin.y + direction.y * t,

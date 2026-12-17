@@ -107,23 +107,30 @@ test('sealing the board ends a game set to end when sealed off', async ({ page }
     await expect(page.getByText('sealed off, 46 to 36')).toBeVisible()
 })
 
-test('the toggles turn and flatten the board, hide territory and badges, and dust the craters red', async ({
+test('the view menu turns and flattens the board, hides territory and badges, and dusts the craters red', async ({
     page
 }) => {
     await openScenario(page, 'Sealed regions')
     const board = page.locator('svg.amazons-board')
+    const option = (name: string) => page.getByRole('menuitemcheckbox', { name })
     await expect(board.locator('.territory')).toHaveCount(2)
     await expect(board.locator('.badge')).toHaveCount(8)
-    await page.getByRole('button', { name: 'Territory' }).click()
-    await page.getByRole('button', { name: 'Room badges' }).click()
+    await page.getByRole('button', { name: 'View options' }).click()
+    // The menu stays open while options are changed.
+    await option('Territory').click()
+    await option('Room badges').click()
+    await expect(option('Territory')).toHaveAttribute('aria-checked', 'false')
     await expect(board.locator('.territory')).toHaveCount(0)
     await expect(board.locator('.badge')).toHaveCount(0)
     await expect(board.locator('image[href*="craters-red"]')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Red dust' }).click()
+    await option('Red dust').click()
     await expect(board.locator('image[href*="craters-red"]').first()).toBeAttached()
     const viewBox = await board.getAttribute('viewBox')
-    await page.getByRole('button', { name: 'Flat board' }).click()
+    await option('Top-down view').click()
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
-    await page.getByRole('button', { name: 'Turn board' }).click()
+    await option('Turn board 90°').click()
     await expect.poll(() => page.evaluate(() => window.amazonsSession.quarterTurns)).toBe(1)
+    // Escape closes it.
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toHaveCount(0)
 })

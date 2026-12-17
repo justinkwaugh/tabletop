@@ -3,10 +3,12 @@
     import { LOOK_SHEET, PIECE_LOOKS } from '$lib/board/pieceLooks.js'
     import { amazonLook } from '$lib/board/looks.js'
 
-    // An amazon as the tilted board shows her, from the looks' sheet, filling its box.
+    // An amazon as the tilted board shows her, turned three-quarters towards the viewer, from the
+    // looks' sheet, filling its box.
     let { color }: { color: AmazonColor } = $props()
 
-    const part = $derived(PIECE_LOOKS[amazonLook(color, false)])
+    const HEADING = 3
+    const part = $derived(PIECE_LOOKS[amazonLook(color, HEADING, false)])
 </script>
 
 <svg
