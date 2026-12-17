@@ -1,12 +1,13 @@
 # Dalian Red 5: supplied rule sources
 
 Two rule texts supplied by the user on 2026-12-17, kept here so the
-[family catalog](../family-catalog.md) can cite them. Neither names an author or a
-governing body.
+[family catalog](../family-catalog.md) can cite them, and the rules decided with the
+user where they leave a gap. Neither text names a governing body.
 
 ## [U-R5] Rules sheet `Dalian_Red_5.pdf`
 
-One page, typeset with TeX, created 2026-06-16. SHA-256
+A player's summary received by the user via Discord. One page, typeset with TeX,
+created 2026-06-16. SHA-256
 `765af5348f9b95399358c6f793274431033fd9ffc34fe6816a0a79f11e69c67a`. A copy is at
 `/workspace/tmp/card-games-research/sources/Dalian_Red_5.pdf` (outside the
 repository). Its rules, in summary:
@@ -48,8 +49,9 @@ repository). Its rules, in summary:
 
 ## [PUB-R5] Publicly posted rules
 
-Pasted by the user as "publicly posted rules"; the original location wasn't given.
-Verbatim:
+Posted on BoardGameGeek, geeklist ["Chinese climbing card games"](https://boardgamegeek.com/geeklist/295046/chinese-climbing-card-games?itemid=12032374#12032374),
+item 12032374. BGG refused automated access (HTTP 403), so this is the text as pasted
+by the user, verbatim:
 
 ```text
 Terminology
@@ -103,3 +105,13 @@ There's a large number of games named Red 5 (climbers AND tricktakers). Red5 cli
 - 4 players / 1 deck of 40 cards / 10 cards hand / Red Joker, Black Joker, 5 of hearts/diamonds, 3, 2, A, K, Q, J,10, 9, 8 / 8 of hearts is the first card played (in any meld type) / Single to quad (jokers pair is possible) / 1v3 or Free-for-All
 - 5 players / 1 deck of 54 cards / Red5 of hearts/diamonds are on a team vs 3
 ```
+
+## Decided with the user (2026-12-17)
+
+- **Heavenly (天外天).** Every declarer play, the final one included, must be passed
+  by all three opponents in succession. An opponent who beats a declarer play on
+  their turn defeats the contract. There is no out-of-turn reveal: the opponents share
+  one goal, so whoever can beat a play will, and "unbeatable" ([U-R5]) and "unbeaten"
+  ([PUB-R5]) come to the same thing.
+- **No Solo lead after going out.** When the last player to play went out with that
+  play, the lead passes to the next player in turn order.
