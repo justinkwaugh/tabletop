@@ -98,10 +98,10 @@ describe('the marketeers of the new milestones', () => {
             cell: { x: 8, y: 3 }
         })
 
-        expect(table.hydrated.workTurn().bonus).toMatchObject({
+        const [placed] = table.hydrated.campaigns
+        expect(table.hydrated.workTurn().bonus).toEqual({
             kind: BonusKind.Campaign,
-            tileKind: CampaignKind.Billboard,
-            good: Good.Pizza,
+            firstCampaignTile: placed.tile,
             turns: 3
         })
         const second = {

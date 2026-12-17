@@ -42,14 +42,14 @@ describe('what a viewer knows of the bank reserve', () => {
 
     it('is the cards turned up once the bank has broken', () => {
         const { state, viewer } = table()
-        state.reserve = {
+        state.reserve = { cards: [100, 300, 300], setsPrice: false, round: 2 }
+        expect(reserveView(state, viewer)).toEqual({
+            kind: 'opened',
             cards: [100, 300, 300],
+            total: 700,
             ceoSlots: 4,
-            unitPrice: 10,
-            added: 700,
-            setsPrice: false
-        }
-        expect(reserveView(state, viewer).kind).toBe('opened')
+            unitPrice: 10
+        })
     })
 
     it('is nothing for somebody with no card in it', () => {

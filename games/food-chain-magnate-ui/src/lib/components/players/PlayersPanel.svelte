@@ -1,5 +1,7 @@
 <script lang="ts">
+    import { flip } from 'svelte/animate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { seatSettle } from '$lib/utils/seatSettle.js'
     import Company from './Company.svelte'
 
     const session = getGameSession()
@@ -12,11 +14,14 @@
             .filter((playerId) => !playing.includes(playerId))
         return [...playing, ...out]
     })
+    const settle = $derived(seatSettle(session.restoredSilently))
 </script>
 
 <div class="checks">
     {#each order as playerId (playerId)}
-        <Company {playerId} />
+        <div animate:flip={settle}>
+            <Company {playerId} />
+        </div>
     {/each}
 </div>
 

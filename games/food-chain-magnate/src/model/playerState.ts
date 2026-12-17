@@ -35,8 +35,6 @@ export const FoodChainPlayerState = Type.Evaluate(
             recruits: Type.Record(Type.String(), Type.Integer({ minimum: 1 })),
             // The employees hired this turn who are still with the chain, in the order hired.
             hired: Type.Array(Type.String()),
-            // What the player has earned at dinnertime this turn.
-            earned: Type.Integer(),
             reserve: Visibility.protect(Type.Optional(Type.Integer()), {
                 policy: Visibility.Policy.Owner
             }),
@@ -67,7 +65,6 @@ export class HydratedFoodChainPlayerState
     declare milestones: MilestoneId[]
     declare recruits: Record<string, number>
     declare hired: string[]
-    declare earned: number
     declare reserve?: number
     declare reservesSeen?: number[]
 

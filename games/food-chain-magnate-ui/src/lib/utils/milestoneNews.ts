@@ -48,9 +48,9 @@ const MILESTONE_DEPARTMENTS: Record<MilestoneId, Department> = {
     [MilestoneId.FirstTrainerUsed]: Department.Staffing,
     [MilestoneId.FirstDiscountManagerUsed]: Department.Pricing,
     [MilestoneId.SomeoneSellsYourDemand]: Department.Marketing,
-    [MilestoneId.FirstCoffeeSold]: Department.Kitchen,
+    [MilestoneId.FirstCoffeeSold]: Department.Coffee,
     [MilestoneId.FirstRuralMarketeerUsed]: Department.Marketing,
-    [MilestoneId.FirstLobbyistUsed]: Department.Expansion
+    [MilestoneId.FirstLobbyistUsed]: Department.Service
 }
 
 export function milestoneFill(milestone: MilestoneId): string {

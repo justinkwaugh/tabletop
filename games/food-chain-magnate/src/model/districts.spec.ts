@@ -108,6 +108,21 @@ describe('advertising to an apartment building', () => {
         expect(state.demand[String(APARTMENT_PI)]).toEqual(goods({ burger: 6 }))
     })
 
+    it('pays a bankrupt chain nothing for the tokens its campaigns still place', () => {
+        const state = block()
+        const [owner] = state.turnManager.turnOrder
+        campaign(state, 15, { cell: { x: 0, y: 1 }, turns: undefined })
+        state.getPlayerState(owner).milestones.push(MilestoneId.FirstMarketeerUsed)
+
+        expect(runCampaigns(state, RULES).runs[0].income).toBe(10)
+
+        state.bankrupt.push(owner)
+        const cash = state.getPlayerState(owner).cash
+
+        expect(runCampaigns(state, RULES).runs[0].income).toBe(0)
+        expect(state.getPlayerState(owner).cash).toBe(cash)
+    })
+
     it('lets a mailbox campaign through the building to every corner of its block', () => {
         const state = block()
         campaign(state, 9, { cell: { x: 0, y: 0 } })

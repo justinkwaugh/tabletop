@@ -43,13 +43,15 @@ export const DEPARTMENTS: Record<Department, DepartmentLook> = {
     [Department.Pricing]: { name: 'Pricing', fill: '#f2a98f', ink: Ink },
     [Department.Buying]: { name: 'Buyers', fill: '#b5d99c', ink: Ink },
     [Department.Marketing]: { name: 'Marketing', fill: '#a6d4ea', ink: Ink },
-    [Department.Kitchen]: { name: 'Kitchen', fill: '#a3ad4f', ink: Ink }
+    [Department.Kitchen]: { name: 'Kitchen', fill: '#a3ad4f', ink: Ink },
+    [Department.Coffee]: { name: 'Coffee', fill: '#a2ceb4', ink: Ink }
 }
 
 export const DEPARTMENT_ORDER: readonly Department[] = [
     Department.Management,
     Department.Staffing,
     Department.Kitchen,
+    Department.Coffee,
     Department.Buying,
     Department.Marketing,
     Department.Pricing,
@@ -160,7 +162,7 @@ export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string
     if (route) {
         facts.push(
             route.byAir
-                ? `Flies from a tile holding one of your restaurants over up to ${plural(route.range, 'more tile')}, turning where you like, and brings ${plural(route.perSource, 'drink')} from every source under the flight.`
+                ? `Flies from a tile holding one of your restaurants over ${plural(route.range, 'more tile')}, turning where you like, and brings ${plural(route.perSource, 'drink')} from every source under the flight.`
                 : `Drives from one of your restaurants across up to ${plural(route.range, 'tile border')} and brings ${plural(route.perSource, 'drink')} from every source the road passes.`
         )
     } else if (definition.buys && 'anyDrink' in definition.buys) {

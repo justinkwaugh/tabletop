@@ -13,7 +13,7 @@ import { openReserve } from '../model/bank.js'
 import { Board } from '../model/board.js'
 import { serveDinner, unitPrice } from '../model/dinner.js'
 import { cleanUp, freezerProblem } from '../model/flow.js'
-import { BonusKind } from '../model/gameState.js'
+import { BonusKind, type HydratedFoodChainGameState } from '../model/gameState.js'
 import { mapTileProblem, mapTileSlots, parkProblem, roadProblem } from '../model/lobbying.js'
 import { hiringCapacity, orderOfChoosing } from '../model/structure.js'
 import { goods, opening, restaurant, staff, town } from '../testing/position.js'
@@ -582,7 +582,9 @@ describe('more of the new milestones', () => {
         ).toBeUndefined()
     })
 
-    it('take a hundred dollars out of the game for a discount of three', () => {
+    // Two chains open their structures, one of them with a discount manager used for the first
+    // time.
+    function discounting(prepare: (state: HydratedFoodChainGameState) => void) {
         const table = new Table(2, 11, undefined, NEW)
         const random = new Prng({ seed: 3, invocations: 0 })
         table.playBotUntil(MachineState.Working, random)
@@ -590,7 +592,7 @@ describe('more of the new milestones', () => {
         const [first, second] = table.state.activePlayerIds
         let discounter = ''
         table.edit((state) => {
-            state.bank = 150
+            prepare(state)
             for (const player of state.players) {
                 player.employees = []
                 player.working = []
@@ -601,6 +603,13 @@ describe('more of the new milestones', () => {
         })
         table.act(first, { type: ActionType.SubmitStructure, working: [discounter] })
         table.act(second, { type: ActionType.SubmitStructure, working: [] })
+        return { table, first }
+    }
+
+    it('take a hundred dollars out of the game for a discount of three', () => {
+        const { table, first } = discounting((state) => {
+            state.bank = 150
+        })
 
         expect(table.hydrated.getPlayerState(first).milestones).toEqual([
             MilestoneId.FirstDiscountManagerUsed
@@ -609,5 +618,17 @@ describe('more of the new milestones', () => {
         expect(table.hydrated.campaigns.map((campaign) => campaign.tile)).not.toContain(
             CampaignKind.Radio
         )
+    })
+
+    it('break the bank for the last time without ending the game before dinnertime', () => {
+        const { table } = discounting((state) => {
+            state.bank = 50
+            state.bankBreaks = 1
+        })
+
+        expect(table.state.bank).toBe(0)
+        expect(table.state.bankBreaks).toBe(2)
+        expect(table.state.result).toBeUndefined()
+        expect(table.state.machineState).toBe(MachineState.OrderOfBusiness)
     })
 })

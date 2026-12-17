@@ -8,6 +8,7 @@
 
     const session = getGameSession()
     const bonus = $derived(session.bonus)
+    const second = $derived(session.secondCampaign)
     const placed = $derived(session.ghost !== undefined)
     const [upright] = ROTATIONS
 </script>
@@ -17,10 +18,10 @@
         <span class="fc-label">Milestone</span>
         {#if bonus.kind === BonusKind.Offramp}
             First rural marketeer used: an offramp joins the town to the highway.
-        {:else if bonus.kind === BonusKind.Campaign}
+        {:else if second}
             First campaign manager used: a second
-            {bonus.tileKind ? CAMPAIGN_KIND_NAMES[bonus.tileKind].toLowerCase() : 'campaign'}
-            {bonus.good ? `for ${GOOD_NAMES[bonus.good]}` : ''} goes out with the first.
+            {CAMPAIGN_KIND_NAMES[second.kind].toLowerCase()}
+            for {GOOD_NAMES[second.good]} goes out with the first.
         {:else if bonus.kind === BonusKind.Mailbox}
             First new restaurant: a free mailbox goes in its block, for good.
         {:else}

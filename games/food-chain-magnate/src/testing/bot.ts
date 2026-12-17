@@ -46,14 +46,17 @@ import {
     campaignSites,
     campaignTilesLeft,
     marketeerRoads,
-    mayPlaceKind
+    marketingOf,
+    mayPlaceKind,
+    secondCampaign
 } from '../model/marketing.js'
 import { drawsSalary, payableGoods, paydayProblem, staysToTheLast } from '../model/payday.js'
 import type { Employee, HydratedFoodChainPlayerState } from '../model/playerState.js'
 import { restaurantsLeft } from '../model/restaurants.js'
 import { holdsLimited } from '../model/staff.js'
 import { availableEmployees } from '../model/structure.js'
-import { buyerRange, flightOptions, roadRouteOptions, routeBuyer } from '../model/supplies.js'
+import { roadRouteOptions } from '../model/roadRoutes.js'
+import { buyerRange, flightOptions, routeBuyer } from '../model/supplies.js'
 import {
     isDeveloperCard,
     isLobbyistCard,
@@ -273,14 +276,10 @@ function bonus(
             break
         }
         case BonusKind.Campaign: {
-            const { employeeId, good, turns } = pending
-            if (employeeId === undefined) break
-            const marketing = employeeDefinition(
-                state.getPlayerState(playerId).employee(employeeId).type
-            ).marketing
-            if (!marketing) break
+            const { employeeId, kind, good, turns } = secondCampaign(state, pending)
+            const marketing = marketingOf(state, playerId, employeeId)
             const roads = marketeerRoads(state, board, playerId)
-            const tiles = campaignTilesLeft(state).filter((tile) => tile.kind === pending.tileKind)
+            const tiles = campaignTilesLeft(state).filter((tile) => tile.kind === kind)
             for (const tile of tiles) {
                 for (const turned of [false, true]) {
                     const cell = pick(

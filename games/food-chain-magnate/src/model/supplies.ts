@@ -1,7 +1,7 @@
 import { assertExists, type Point } from '@tabletop/common'
 import { employeeDefinition, type Buying } from '../components/employees.js'
 import { noGoods, type Goods } from '../components/goods.js'
-import { ORTHOGONAL, TILE_SIZE, cellKey, sameCell, type CellKey } from '../components/map.js'
+import { ORTHOGONAL, TILE_SIZE, cellKey, sameCell } from '../components/map.js'
 import { MilestoneId } from '../components/milestones.js'
 import { DRINKS_FACTOR_WITH_MILESTONE } from '../components/setup.js'
 import type { Board, DrinkSource } from './board.js'
@@ -107,7 +107,8 @@ function tilesBeside(board: Board, tile: Point): Point[] {
     )
 }
 
-// A flight passes over no tile twice, and flies its full range unless no tile is left to fly on.
+// A flight passes over no tile twice and always flies its full range: no map is too small for
+// one, so a flight that boxes itself in short of the range is not allowed.
 export function flightProblem(
     state: HydratedFoodChainGameState,
     board: Board,
@@ -129,12 +130,9 @@ export function flightProblem(
             return 'A flight must move between tiles that share a side'
         }
     }
-    if (tiles.length - 1 > range) return 'That flight is longer than the pilot’s range'
-    const last = tiles[tiles.length - 1]
-    const fliesOn =
-        tiles.length - 1 < range &&
-        tilesBeside(board, last).some((next) => !tiles.some((tile) => sameCell(tile, next)))
-    return fliesOn ? 'A pilot must fly on until the range ends' : undefined
+    const flown = tiles.length - 1
+    if (flown > range) return 'That flight is longer than the pilot’s range'
+    return flown < range ? 'A pilot must fly the whole range' : undefined
 }
 
 function sourcesKey(sources: DrinkSource[]): string {
@@ -142,51 +140,6 @@ function sourcesKey(sources: DrinkSource[]): string {
         .map((source) => cellKey(source.cell))
         .sort()
         .join('|')
-}
-
-export type RouteOption = { from: Point; route: Point[]; sources: DrinkSource[] }
-
-// The search drives every full route within range; the road net within a few tiles of a
-// restaurant is small.
-export function roadRouteOptions(
-    state: HydratedFoodChainGameState,
-    board: Board,
-    playerId: string,
-    range: number
-): RouteOption[] {
-    const best = new Map<string, RouteOption>()
-    const driven = new Set<string>()
-    const drive = (from: Point, route: Point[], crossed: number) => {
-        const last = route[route.length - 1]
-        let wentOn = false
-        for (const next of board.roadLinks(last)) {
-            const key = stretch(last, next)
-            const cost = crossed + board.crossing(last, next)
-            if (driven.has(key) || cost > range) continue
-            wentOn = true
-            driven.add(key)
-            route.push(next)
-            drive(from, route, cost)
-            route.pop()
-            driven.delete(key)
-        }
-        if (wentOn) return
-        const sources = sourcesAlong(board, route)
-        const known = best.get(sourcesKey(sources))
-        if (!known || route.length < known.route.length) {
-            best.set(sourcesKey(sources), { from, route: [...route], sources })
-        }
-    }
-    const started = new Set<CellKey>()
-    for (const entrance of entrancesOf(state, board, playerId, true)) {
-        for (const road of board.roadsBeside(entrance)) {
-            const crossed = board.crossing(entrance, road)
-            if (crossed > range || started.has(`${cellKey(road)}/${crossed}`)) continue
-            started.add(`${cellKey(road)}/${crossed}`)
-            drive(entrance, [road], crossed)
-        }
-    }
-    return [...best.values()].filter((option) => option.sources.length > 0)
 }
 
 export type FlightOption = { tiles: Point[]; sources: DrinkSource[] }
@@ -197,25 +150,23 @@ export function flightOptions(
     playerId: string,
     range: number
 ): FlightOption[] {
-    const best = new Map<string, FlightOption>()
+    const found = new Map<string, FlightOption>()
     const fly = (tiles: Point[]) => {
+        if (tiles.length - 1 === range) {
+            const sources = sourcesUnder(board, tiles)
+            if (!found.has(sourcesKey(sources))) {
+                found.set(sourcesKey(sources), { tiles: [...tiles], sources })
+            }
+            return
+        }
         const last = tiles[tiles.length - 1]
-        const onward =
-            tiles.length - 1 < range
-                ? tilesBeside(board, last).filter(
-                      (next) => !tiles.some((tile) => sameCell(tile, next))
-                  )
-                : []
+        const onward = tilesBeside(board, last).filter(
+            (next) => !tiles.some((tile) => sameCell(tile, next))
+        )
         for (const next of onward) {
             tiles.push(next)
             fly(tiles)
             tiles.pop()
-        }
-        if (onward.length > 0) return
-        const sources = sourcesUnder(board, tiles)
-        const known = best.get(sourcesKey(sources))
-        if (!known || tiles.length < known.tiles.length) {
-            best.set(sourcesKey(sources), { tiles: [...tiles], sources })
         }
     }
     const homes = new Map<string, Point>()
@@ -224,5 +175,5 @@ export function flightOptions(
         homes.set(cellKey(home), home)
     }
     for (const home of homes.values()) fly([home])
-    return [...best.values()].filter((option) => option.sources.length > 0)
+    return [...found.values()].filter((option) => option.sources.length > 0)
 }

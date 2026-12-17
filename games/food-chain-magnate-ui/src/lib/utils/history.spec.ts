@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import { assertExists, type GameAction } from '@tabletop/common'
-import { Good, MILESTONES } from '@tabletop/food-chain-magnate'
+import { Good, MILESTONES, isServeDinner } from '@tabletop/food-chain-magnate'
 import { countOf, list, tell } from './describe.js'
 import { HistoryPhase, consequences, historyRounds, milestonesReached } from './history.js'
 
@@ -86,5 +86,32 @@ describe('the words of a line', () => {
         expect(countOf(2, Good.Pizza)).toBe('2 pizzas')
         expect(countOf(2, Good.Beer)).toBe('2 beer')
         expect(countOf(4, Good.Lemonade)).toBe('4 lemonade')
+    })
+})
+
+describe('the last dinnertime of a game', () => {
+    const dinner = games.flatMap(([, actions]) => actions).find(isServeDinner)
+
+    function ending(bankrupt: string[]) {
+        assertExists(dinner?.metadata, 'Some scenario has a dinnertime')
+        const earnings = ['flo', 'mel', 'vera'].map((playerId) => ({
+            playerId,
+            sales: 0,
+            coffee: 0,
+            tips: 0,
+            cfoBonus: 0
+        }))
+        const last = {
+            ...dinner,
+            metadata: { ...dinner.metadata, earnings, bankrupt, gameOver: true }
+        }
+        return consequences(last, (playerId) => playerId).at(-1)
+    }
+
+    it('says whether the bank or the bankruptcies ended it', () => {
+        expect(ending([])).toBe('The bank breaks for good: the game ends')
+        expect(ending(['flo'])).toBe('The bank breaks for good: the game ends')
+        expect(ending(['flo', 'mel'])).toBe('Only one chain is left in business: the game ends')
+        expect(ending(['flo', 'mel', 'vera'])).toBe('Every chain is bankrupt: the game ends')
     })
 })

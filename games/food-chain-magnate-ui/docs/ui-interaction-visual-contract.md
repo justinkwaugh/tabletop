@@ -217,8 +217,10 @@
 - **The career chart.** The Menu's Staff tab shows every card once, with its stock count, laid
   out by what trains into what. An ink arrow is one training. Management runs down a ladder,
   trainee to executive vice president, and beside each rung stand the other positions that rung
-  trains into. The kitchen, the buyers and the marketeers are lines read left to right, the
-  kitchen forking into burgers and pizza from one trunk. A career is a ladder only when more
+  trains into. The kitchen, the baristas, the buyers and the marketeers are lines read left to
+  right, the kitchen forking into burgers and pizza from one trunk. The baristas stand under
+  their own heading, Coffee, in the mint their cards are printed in, and the lobbyist is
+  purple with the waitress and the CFO. A career is a ladder only when more
   than one rung has positions beside it; otherwise it forks from the left into rows: each card
   that trains further starts a row, and the cards that train no further share the last one
   (with the new marketeers: the campaign line on top, the mass marketeer, rural marketeer and
@@ -316,8 +318,8 @@
   its card is printed in, which is the color of the staff it concerns: marketing blue for the
   billboard, airplane, radio and the three "marketed" milestones; kitchen green for the two
   "produced"; buyers' green for the errand boy and cart operator; pricing salmon for lower
-  prices; gray for training and for $20 in salaries; and purple for hire 3, throw away, the
-  waitress, $20 and $100. The colors are the staff cards' own, so one color means one thing.
+  prices; gray for training and for $20 in salaries; the baristas' mint for coffee sold; and
+  purple for hire 3, throw away, the waitress, the lobbyist, $20 and $100. The colors are the staff cards' own, so one color means one thing.
 - **A company's milestones in the side panel.** An unfolded check shows the chain's milestones
   as small copies of the printed cards, three to a row: the card in its color, its printed name
   in capitals, what it gives in a few words ("+$5 per drink sold"), and the drawing hung off
@@ -338,7 +340,10 @@
   alone.
 - **Seat pills.** The strip directly under the action panel, above the milestones reached and
   the last dinnertime, holds the bank with its two break pips and one pill per chain in the
-  order of business. A pill is round about the logo on its left and has a
+  order of business. When that order changes (the last place chosen, a chain gone bankrupt) the
+  pills, and the checks in the side panel, slide to their new places in about a third of a
+  second; nothing waits for them. They are simply in place when a position is put back in
+  silence and with reduced motion. A pill is round about the logo on its left and has a
   straight right edge with small corners. The logo is the pill's whole rounded end, as tall as
   the pill with its ring on the pill's own edge, as the company tokens are in the 18xx
   operating order. It shows the logo, then the player's name across the

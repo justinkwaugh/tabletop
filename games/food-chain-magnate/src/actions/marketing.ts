@@ -19,7 +19,8 @@ import {
     campaignTilesLeft,
     marketeerRoads,
     marketingOf,
-    placementProblem
+    placementProblem,
+    secondCampaign
 } from '../model/marketing.js'
 import { reachMilestone } from '../model/milestones.js'
 import { offrampProblem, offrampSites } from '../model/rural.js'
@@ -85,12 +86,12 @@ export function secondCampaignPossible(
     playerId: string,
     bonus: Bonus
 ): boolean {
-    if (bonus.employeeId === undefined) return false
+    const { employeeId, kind } = secondCampaign(state, bonus)
     const board = new Board(state)
-    const marketing = marketingOf(state, playerId, bonus.employeeId)
+    const marketing = marketingOf(state, playerId, employeeId)
     const roads = marketeerRoads(state, board, playerId)
     return campaignTilesLeft(state)
-        .filter((tile) => tile.kind === bonus.tileKind)
+        .filter((tile) => tile.kind === kind)
         .some((tile) =>
             [false, true].some(
                 (turned) =>
@@ -132,11 +133,12 @@ export class HydratedPlaceCampaign
             ? { ...takeBonus(state, this.playerId, BonusKind.Campaign), untrained: [] }
             : enterStepAfterTraining(state, this.playerId, WorkStep.Marketing)
         if (second) {
+            const first = secondCampaign(state, pending)
             assert(
-                pending.employeeId === this.employeeId &&
-                    pending.tileKind === campaignTile(this.tile).kind &&
-                    pending.good === this.good &&
-                    pending.turns === this.duration,
+                first.employeeId === this.employeeId &&
+                    first.kind === campaignTile(this.tile).kind &&
+                    first.good === this.good &&
+                    first.turns === this.duration,
                 'The second campaign must match the first in kind, item and length'
             )
         }
@@ -200,9 +202,7 @@ export class HydratedPlaceCampaign
         if (firstUse && type === EmployeeType.CampaignManager) {
             const bonus = {
                 kind: BonusKind.Campaign,
-                employeeId: this.employeeId,
-                tileKind: kind,
-                good: this.good,
+                firstCampaignTile: this.tile,
                 turns: this.duration
             }
             if (secondCampaignPossible(state, this.playerId, bonus)) turn.bonus = bonus

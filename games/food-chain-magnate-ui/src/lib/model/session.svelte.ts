@@ -124,6 +124,7 @@ import {
     rectCells,
     restaurantCells,
     restaurantsLeft,
+    secondCampaign,
     roadCells,
     roadRouteOptions,
     roadSites,
@@ -155,6 +156,7 @@ import {
     type ParkPlan,
     type PlacedTile,
     type RoadPlan,
+    type SecondCampaign,
     type DrinkSource,
     type Employee,
     type Flight,
@@ -572,7 +574,7 @@ export class FoodChainGameSession extends GameSession<
         })
     )
 
-    ceoSlots = $derived(this.me ? this.gameState.ceoSlotsOf(this.me) : this.gameState.ceoSlots)
+    ceoSlots = $derived(this.gameState.ceoSlotsOf(this.me))
 
     structureFit: StructureFit = $derived(structureFit(this.structureTypes, this.ceoSlots))
 
@@ -663,6 +665,14 @@ export class FoodChainGameSession extends GameSession<
     // What a milestone reached this turn lets the chain place before it does anything else.
     bonus: Bonus | undefined = $derived(this.turn?.bonus)
 
+    // What the second campaign of the first campaign manager used takes from the first.
+    secondCampaign: SecondCampaign | undefined = $derived.by(() => {
+        const bonus = this.bonus
+        return bonus?.kind === BonusKind.Campaign
+            ? secondCampaign(this.gameState, bonus)
+            : undefined
+    })
+
     private daySteps: readonly WorkStep[] = $derived(
         WORK_STEPS.filter((step) => step !== WorkStep.Lobbying || this.uses(Module.Lobbyists))
     )
@@ -732,6 +742,10 @@ export class FoodChainGameSession extends GameSession<
         this.leaving = { decision: this.decision, steps }
     }
 
+    // True while the position on screen was put there in silence: what settles by itself in the
+    // layout stays still for it.
+    restoredSilently = $state(false)
+
     // Kept until a state other than an Undo's is presented: a hosted Undo presents twice.
     private undoing: { setup: WorkSetup; index: number } | undefined
 
@@ -746,7 +760,8 @@ export class FoodChainGameSession extends GameSession<
 
     // Undoing an action of the working day keeps its step on the table with the employee who
     // took it chosen again. Not when the view passes to another seat.
-    override beforeNewState({ kind }: PresentedTransition): void {
+    override beforeNewState({ kind, intent }: PresentedTransition): void {
+        this.restoredSilently = intent === 'silent'
         this.dinnerPointedAt = undefined
         if (kind !== 'undo') {
             this.undoing = undefined
@@ -931,9 +946,9 @@ export class FoodChainGameSession extends GameSession<
     )
 
     marketeer: Employee | undefined = $derived.by(() => {
-        const bonus = this.bonus
-        if (bonus?.kind === BonusKind.Campaign) {
-            return this.me?.employees.find((employee) => employee.id === bonus.employeeId)
+        const second = this.secondCampaign
+        if (second) {
+            return this.me?.employees.find((employee) => employee.id === second.employeeId)
         }
         return this.subjectIn(WorkStep.Marketing, this.marketeers)
     })
@@ -974,7 +989,7 @@ export class FoodChainGameSession extends GameSession<
                 )
             }
             case 'second':
-                return left.filter((tile) => tile.kind === this.bonus?.tileKind)
+                return left.filter((tile) => tile.kind === this.secondCampaign?.kind)
             case 'mailbox': {
                 // Only the mailboxes that fit in the block are worth offering.
                 const restaurantId = this.bonus?.restaurantId
@@ -1016,7 +1031,7 @@ export class FoodChainGameSession extends GameSession<
     // A milestone's campaign advertises what the milestone says.
     campaignGoodFixed: Good | undefined = $derived.by(() => {
         if (this.campaignJob === 'radio') return Good.Pizza
-        return this.campaignJob === 'second' ? this.bonus?.good : undefined
+        return this.campaignJob === 'second' ? this.secondCampaign?.good : undefined
     })
 
     campaignGood: Good | undefined = $derived(
@@ -1067,7 +1082,7 @@ export class FoodChainGameSession extends GameSession<
             case 'radio':
                 return false
             case 'second':
-                return this.bonus?.turns === undefined || this.eternal
+                return this.eternal
             default:
                 return (
                     this.eternal ||
@@ -1085,7 +1100,7 @@ export class FoodChainGameSession extends GameSession<
     // A milestone's campaign runs as long as the milestone says.
     campaignLengthFixed: number | undefined = $derived.by(() => {
         if (this.campaignJob === 'radio') return PIZZA_RADIO_TURNS
-        return this.campaignJob === 'second' ? this.bonus?.turns : undefined
+        return this.campaignJob === 'second' ? this.secondCampaign?.turns : undefined
     })
 
     maxLength = $derived(this.campaignLengthFixed ?? this.marketing?.maxDuration ?? 1)
@@ -2208,7 +2223,9 @@ export class FoodChainGameSession extends GameSession<
         if (!dinner || seat === undefined) return
         this.seenDinners = { ...this.seenDinners, [dinnerSeenKey(this.game.id, seat)]: dinner.id }
         saveDinnerSeen(this.game.id, seat, dinner.id)
-        this.dinnerPointedAt = dinner.id
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            this.dinnerPointedAt = dinner.id
+        }
     }
 
     // The delivery drawn on the map belongs to one dinnertime: it is gone with the next.

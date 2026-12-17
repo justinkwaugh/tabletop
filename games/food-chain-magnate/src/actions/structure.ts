@@ -15,9 +15,10 @@ import { MachineState } from '../definition/states.js'
 import { BANK_DRAIN, DISCOUNT_FOR_BANK_DRAIN } from '../components/setup.js'
 import { Till } from '../model/bank.js'
 import { unitPrice } from '../model/dinner.js'
-import { OpenedReserve, type HydratedFoodChainGameState } from '../model/gameState.js'
+import type { HydratedFoodChainGameState } from '../model/gameState.js'
 import { reachMilestone } from '../model/milestones.js'
 import type { HydratedFoodChainPlayerState } from '../model/playerState.js'
+import { ReserveOutcome } from '../model/reserve.js'
 import { availableEmployees, orderOfChoosing, structureFit } from '../model/structure.js'
 import { PlayerAction, assertNoProblem, rulesIn } from './shared.js'
 
@@ -100,7 +101,7 @@ export const OpenStructuresMetadata = Type.Object({
     // The chains whose discount took money out of the bank and out of the game.
     drained: Type.Array(Type.String()),
     bankBroke: Type.Integer(),
-    reserveOpened: Type.Optional(OpenedReserve)
+    reserveOpened: Type.Optional(ReserveOutcome)
 })
 
 export type OpenStructures = Type.Static<typeof OpenStructures>
@@ -156,7 +157,7 @@ export class HydratedOpenStructures
         })
         // The price is set once the structures lie open: a discount manager at work has been
         // used, and the bank loses its money from this turn on (rulebook errata, 2nd edition).
-        const till = new Till(state, rules, false)
+        const till = new Till(state, rules)
         const drained: string[] = []
         for (const entry of structures) {
             const player = state.getPlayerState(entry.playerId)

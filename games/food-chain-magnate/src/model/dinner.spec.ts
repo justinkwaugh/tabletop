@@ -6,8 +6,8 @@ import { MilestoneId } from '../components/milestones.js'
 import { GameLength, rulesOf } from '../definition/gameConfig.js'
 import { goods, opening, staff } from '../testing/position.js'
 import { sameCell } from '../components/map.js'
+import { openReserve } from './bank.js'
 import { Board } from './board.js'
-import { reserveCeoSlots } from './bank.js'
 import {
     deliveriesTo,
     draftPrice,
@@ -16,9 +16,11 @@ import {
     unitPrice,
     waitressesPossible
 } from './dinner.js'
+import { beginRound } from './flow.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
 import { gardenSites } from './houses.js'
 import { entrancesOf, playerRoads } from './reach.js'
+import { reserveCeoSlots } from './reserve.js'
 
 const FULL = rulesOf({})
 
@@ -312,47 +314,96 @@ describe('the bank', () => {
         expect(reserveCeoSlots([100, 200, 300])).toBe(4)
         expect(reserveCeoSlots([200, 200, 100, 100])).toBe(3)
     })
+
+    it('gives them those slots from the next restructuring, the first to sell a burger aside', () => {
+        const state = opening()
+        const [first, second] = state.players
+        first.reserve = 100
+        second.reserve = 100
+        openReserve(state, FULL)
+
+        expect(state.ceoSlotsOf(first)).toBe(3)
+        beginRound(state)
+        expect(state.ceoSlotsOf(first)).toBe(2)
+        expect(state.ceoSlotsOf(undefined)).toBe(2)
+        first.milestones.push(MilestoneId.FirstBurgerSold)
+        expect(state.ceoSlotsOf(first)).toBe(4)
+        expect(state.ceoSlotsOf(second)).toBe(2)
+    })
 })
 
 describe('a price below nothing', () => {
-    it('costs the chain money, and closes one that cannot pay', () => {
-        const state = opening()
-        const { first, second, house } = sharedHouse(state)
+    // A chain with four discount managers sells one burger at $2 below nothing to a house it
+    // shares with the next chain.
+    function belowCost(cash: number, players = 2, ...others: EmployeeType[]) {
+        const state = opening(players)
+        const { first, house } = sharedHouse(state)
         want(state, house, { burger: 1 })
-        const loser = state.getPlayerState(first)
-        loser.goods = goods({ burger: 1 })
-        loser.cash = 2
-        staff(
-            state,
-            first,
-            ...Array<EmployeeType>(4).fill(EmployeeType.DiscountManager),
-            EmployeeType.Waitress
-        )
-        expect(unitPrice(state, loser)).toBe(-2)
+        const chain = state.getPlayerState(first)
+        chain.goods = goods({ burger: 1 })
+        chain.cash = cash
+        staff(state, first, ...Array<EmployeeType>(4).fill(EmployeeType.DiscountManager), ...others)
+        const rivals = state.turnManager.turnOrder.filter((playerId) => playerId !== first)
+        return { state, chain, first, rivals }
+    }
+
+    it('costs the chain money, and closes one that cannot pay', () => {
+        const paying = belowCost(2)
+        expect(unitPrice(paying.state, paying.chain)).toBe(-2)
+
+        const report = serveDinner(paying.state, FULL)
+
+        expect(report.sales[0]).toMatchObject({ playerId: paying.first, income: -2 })
+        expect(report.bankrupt).toEqual([])
+        expect(paying.chain.cash).toBe(0)
+        expect(paying.state.turnManager.turnOrder).toContain(paying.first)
+        expect(report.gameOver).toBe(false)
+
+        const { state, chain, first, rivals } = belowCost(1)
+
+        const closing = serveDinner(state, FULL)
+
+        expect(closing.bankrupt).toEqual([first])
+        expect(state.bankrupt).toEqual([first])
+        expect(state.turnManager.turnOrder).toEqual(rivals)
+        expect(chain.employees).toEqual([])
+        expect(chain.cash).toBe(0)
+        expect(state.restaurantsOf(first).length).toBeGreaterThan(0)
+    })
+
+    it('does not close a chain that makes the money back in the same dinnertime', () => {
+        const { state, chain, first } = belowCost(1, 2, EmployeeType.Waitress)
+        const bank = state.bank
 
         const report = serveDinner(state, FULL)
 
         expect(report.sales[0]).toMatchObject({ playerId: first, income: -2 })
         expect(report.bankrupt).toEqual([])
-        expect(loser.cash).toBe(3)
-        expect(state.turnManager.turnOrder).toContain(first)
+        expect(chain.cash).toBe(2)
+        expect(state.bank).toBe(bank - 1)
+        expect(report.gameOver).toBe(false)
+    })
 
-        const broke = opening()
-        const again = sharedHouse(broke)
-        want(broke, again.house, { burger: 1 })
-        const closed = broke.getPlayerState(again.first)
-        closed.goods = goods({ burger: 1 })
-        closed.cash = 1
-        staff(broke, again.first, ...Array<EmployeeType>(4).fill(EmployeeType.DiscountManager))
+    it('closes a chain whose CFO takes half the loss it could just pay', () => {
+        const { state, first } = belowCost(2, 2, EmployeeType.Cfo)
 
-        const closing = serveDinner(broke, FULL)
+        const report = serveDinner(state, FULL)
 
-        expect(closing.bankrupt).toEqual([again.first])
-        expect(broke.bankrupt).toEqual([again.first])
-        expect(broke.turnManager.turnOrder).toEqual([second])
-        expect(closed.employees).toEqual([])
-        expect(closed.cash).toBe(0)
-        expect(broke.restaurantsOf(again.first).length).toBeGreaterThan(0)
+        expect(report.earnings[0]).toMatchObject({ playerId: first, sales: -2, cfoBonus: -1 })
+        expect(report.bankrupt).toEqual([first])
+    })
+
+    it('ends the game when bankruptcy leaves one chain in business', () => {
+        const three = belowCost(1, 3)
+
+        expect(serveDinner(three.state, FULL).gameOver).toBe(false)
+        expect(three.state.turnManager.turnOrder).toEqual(three.rivals)
+        expect(three.state.result).toBeUndefined()
+
+        const two = belowCost(1)
+
+        expect(serveDinner(two.state, FULL).gameOver).toBe(true)
+        expect(two.state.winningPlayerIds).toEqual(two.rivals)
     })
 })
 

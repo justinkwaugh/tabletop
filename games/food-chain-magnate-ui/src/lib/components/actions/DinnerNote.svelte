@@ -227,16 +227,26 @@
         border-bottom: 2px solid var(--fc-ink);
         font-size: 14px;
     }
-    .note.pointed {
+    /* docs/phone-rendering.md: the flash is the opacity of a layer between the note's paper and
+       what is written on it, never the note's own background. */
+    .note.pointed::before {
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--fc-mustard);
+        opacity: 0;
+        pointer-events: none;
+        content: '';
         animation: pointed 0.7s ease-in-out 2;
     }
     @keyframes pointed {
         50% {
-            background: var(--fc-mustard);
+            opacity: 1;
         }
     }
     @media (prefers-reduced-motion: reduce) {
-        .note.pointed {
+        .note.pointed::before {
             animation: none;
         }
     }
@@ -387,7 +397,7 @@
     }
     @media (min-width: 1100px) {
         .note {
-            position: static;
+            position: relative;
             grid-area: note;
             gap: 8px;
             min-height: 0;

@@ -15,14 +15,14 @@ import {
     assertExists,
     type RandomState
 } from '@tabletop/common'
-import { CampaignKind } from '../components/campaigns.js'
 import { ParkShape, RoadShape } from '../components/lobbying.js'
 import { EmployeeType, type InPlay } from '../components/employees.js'
 import { Good, Goods } from '../components/goods.js'
 import { MilestoneId } from '../components/milestones.js'
-import { CEO_SLOTS_WITH_MILESTONE, UNIT_PRICE } from '../components/setup.js'
+import { CEO_SLOTS, CEO_SLOTS_WITH_MILESTONE, UNIT_PRICE } from '../components/setup.js'
 import { MachineState } from '../definition/states.js'
 import { FoodChainPlayerState, HydratedFoodChainPlayerState } from './playerState.js'
+import { reserveOutcome } from './reserve.js'
 
 export type PlacedTile = Type.Static<typeof PlacedTile>
 export const PlacedTile = Type.Object({
@@ -180,10 +180,9 @@ export enum BonusKind {
 export type Bonus = Type.Static<typeof Bonus>
 export const Bonus = Type.Object({
     kind: Type.Enum(BonusKind),
-    // For a second campaign: the marketeer placing it, and what it has in common with the first.
-    employeeId: Type.Optional(Type.String()),
-    tileKind: Type.Optional(Type.Enum(CampaignKind)),
-    good: Type.Optional(Type.Enum(Good)),
+    // For a second campaign: the tile of the first, whose marketeer, kind and item it shares, and
+    // the length chosen for the first, which a campaign that lasts for ever no longer shows.
+    firstCampaignTile: Type.Optional(Type.Integer()),
     turns: Type.Optional(Type.Integer({ minimum: 1 })),
     // For a mailbox: the new restaurant whose block it goes in.
     restaurantId: Type.Optional(Type.String())
@@ -222,16 +221,14 @@ export const OrderChoice = Type.Object({
     track: Type.Array(Type.Union([Type.String(), Type.Null()]))
 })
 
+// The reserve cards turned up when the bank first broke; what they do is `reserveOutcome`.
 export type OpenedReserve = Type.Static<typeof OpenedReserve>
 export const OpenedReserve = Type.Object({
     cards: Type.Array(Type.Integer()),
-    ceoSlots: Type.Integer(),
-    // What an item costs before any chain's own pricing, from then on.
-    unitPrice: Type.Integer(),
-    // The money the reserve put into the bank.
-    added: Type.Integer(),
-    // Whether the cards decided the price of an item rather than the CEO's slots.
-    setsPrice: Type.Boolean()
+    // Whether the cards decide the price of an item rather than the CEO's slots.
+    setsPrice: Type.Boolean(),
+    // The turn the bank first broke in.
+    round: Type.Integer({ minimum: 1 })
 })
 
 export enum Phase {
@@ -283,7 +280,6 @@ export const FoodChainGameState = Type.Evaluate(
             bank: Type.Integer({ minimum: 0 }),
             bankBreaks: Type.Integer({ minimum: 0, maximum: 2 }),
             bankrupt: Type.Array(Type.String()),
-            ceoSlots: Type.Integer({ minimum: 1 }),
             reserve: Type.Optional(OpenedReserve),
             // Milestones somebody has reached this turn, and those no longer to be had.
             milestonesReached: Type.Array(Type.Enum(MilestoneId)),
@@ -339,7 +335,6 @@ export class HydratedFoodChainGameState
     declare bank: number
     declare bankBreaks: number
     declare bankrupt: string[]
-    declare ceoSlots: number
     declare reserve?: OpenedReserve
     declare milestonesReached: MilestoneId[]
     declare milestonesClosed: MilestoneId[]
@@ -398,14 +393,19 @@ export class HydratedFoodChainGameState
         return this.coffeeShops.filter((shop) => shop.playerId === playerId)
     }
 
-    // The CEO of a chain that was first to sell a burger has more slots, whatever the reserve
-    // cards say.
-    ceoSlotsOf(player: HydratedFoodChainPlayerState): number {
-        return player.has(MilestoneId.FirstBurgerSold) ? CEO_SLOTS_WITH_MILESTONE : this.ceoSlots
+    // The slots the reserve cards show are every CEO's from the restructuring after the bank
+    // first broke (rulings, "What does the first break do?"). The CEO of a chain that was first
+    // to sell a burger has more, whatever the reserve cards say. Without a chain, the slots are
+    // those of a CEO with no milestone.
+    ceoSlotsOf(player: HydratedFoodChainPlayerState | undefined): number {
+        if (player?.has(MilestoneId.FirstBurgerSold)) return CEO_SLOTS_WITH_MILESTONE
+        const reserve = this.reserve
+        const inEffect = reserve !== undefined && this.round() > reserve.round
+        return inEffect ? reserveOutcome(reserve).ceoSlots : CEO_SLOTS
     }
 
     basePrice(): number {
-        return this.reserve?.unitPrice ?? UNIT_PRICE
+        return this.reserve ? reserveOutcome(this.reserve).unitPrice : UNIT_PRICE
     }
 
     campaignsOf(marketeerId: string): Campaign[] {

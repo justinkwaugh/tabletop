@@ -109,12 +109,6 @@
               : making.capacity.trips
     )
     const most = $derived(STOCK_GOODS.filter((good) => (atMost?.[good] ?? 0) > 0))
-
-    // The fold line is the control a keyboard reaches; a press on a staff card is that card's own.
-    function pressed(event: MouseEvent) {
-        if (event.target instanceof Element && event.target.closest('button')) return
-        session.toggleCheck(playerId)
-    }
 </script>
 
 {#snippet tilesLeft()}
@@ -313,8 +307,7 @@
         </div>
     </div>
 {:else}
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-    <article class="check foldable fc-paper" class:active onclick={pressed}>
+    <article class="check foldable fc-paper" class:active>
         <header style:background={chain.fill} style:color={chain.ink}>
             <img class="logo" src={chain.art.logo} alt="" draggable="false" />
             <span class="names">
@@ -424,7 +417,7 @@
         font-size: 14px;
     }
     .check.foldable {
-        cursor: pointer;
+        position: relative;
     }
     .check.active {
         outline: 3px solid var(--fc-mustard);
@@ -716,6 +709,17 @@
         font-size: 13px;
         text-align: left;
         cursor: pointer;
+    }
+    /* The fold line is the check's one control, so its press area is the whole check and every
+       other button lies above it. Hover titles under that area give way to it. */
+    .fold::after {
+        position: absolute;
+        inset: 0;
+        content: '';
+    }
+    .foldable :global(button:not(.fold)) {
+        position: relative;
+        z-index: 1;
     }
     .chevron {
         width: 12px;

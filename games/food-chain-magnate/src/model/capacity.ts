@@ -6,7 +6,8 @@ import type { Board } from './board.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
 import type { HydratedFoodChainPlayerState } from './playerState.js'
 import { availableEmployees, staffCapacity } from './structure.js'
-import { flightOptions, roadRouteOptions } from './supplies.js'
+import { roadRouteOptions } from './roadRoutes.js'
+import { flightOptions } from './supplies.js'
 
 // So many goods in all, each of whichever of these kinds the chain chooses as it is made.
 export type Choice = { goods: readonly Good[]; amount: number }

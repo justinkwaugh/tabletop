@@ -1,1178 +1,1194 @@
 {
-    "game": {
-        "id": "scenario-first-day",
-        "isPublic": false,
-        "status": "waitingForPlayers",
-        "typeId": "food-chain-magnate",
-        "deleted": false,
-        "name": "Good Game",
-        "ownerId": "owner",
-        "players": [
-            {
-                "id": "flo",
-                "name": "Flo",
-                "isHuman": true,
-                "status": "joined"
-            },
-            {
-                "id": "mel",
-                "name": "Mel",
-                "isHuman": true,
-                "status": "joined"
-            },
-            {
-                "id": "vera",
-                "name": "Vera",
-                "isHuman": true,
-                "status": "joined"
-            },
-            {
-                "id": "alice",
-                "name": "Alice",
-                "isHuman": true,
-                "status": "joined"
-            }
-        ],
-        "config": {},
-        "hotseat": false,
-        "winningPlayerIds": [],
-        "seed": 11,
-        "activePlayerIds": [],
-        "createdAt": "2026-12-17T16:42:55.248Z",
-        "storage": "remote",
-        "category": "standard"
+ "game": {
+  "id": "scenario-first-day",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "food-chain-magnate",
+  "deleted": false,
+  "name": "Good Game",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "flo",
+    "name": "Flo",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "mel",
+    "name": "Mel",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "vera",
+    "name": "Vera",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "alice",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 11,
+  "activePlayerIds": [],
+  "createdAt": "2026-12-17T20:10:47.988Z",
+  "storage": "remote",
+  "category": "standard"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "dxNa6B_0WMyFm8-LAYkdz",
+  "gameId": "scenario-first-day",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 112
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 0
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "mel"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 14,
+  "actionChecksum": -1731273945,
+  "players": [
+   {
+    "playerId": "flo",
+    "color": "red",
+    "cash": 0,
+    "employees": [],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
     },
-    "state": {
-        "systemVersion": 3,
-        "id": "qIRm40cDJkts7tjRZ3rpJ",
-        "gameId": "scenario-first-day",
-        "seed": 3367980177,
-        "prng": {
-            "seed": 3367980177,
-            "invocations": 112
-        },
-        "protectedPrng": {
-            "algorithm": "chacha20-v1",
-            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
-            "invocations": 0
-        },
-        "masterSeed": "0123456789abcdef0123456789abcdef",
-        "activePlayerIds": ["mel"],
-        "winningPlayerIds": [],
-        "actionCount": 14,
-        "actionChecksum": -1731273945,
-        "players": [
-            {
-                "playerId": "flo",
-                "color": "red",
-                "cash": 0,
-                "employees": [],
-                "working": [],
-                "goods": {
-                    "burger": 0,
-                    "pizza": 0,
-                    "soda": 0,
-                    "lemonade": 0,
-                    "beer": 0,
-                    "coffee": 0,
-                    "kimchi": 0,
-                    "sushi": 0,
-                    "noodles": 0
-                },
-                "milestones": [],
-                "previousWorking": [],
-                "recruits": {},
-                "hired": [],
-                "earned": 0,
-                "reserve": 300
-            },
-            {
-                "playerId": "mel",
-                "color": "black",
-                "cash": 0,
-                "employees": [],
-                "working": [],
-                "goods": {
-                    "burger": 0,
-                    "pizza": 0,
-                    "soda": 0,
-                    "lemonade": 0,
-                    "beer": 0,
-                    "coffee": 0,
-                    "kimchi": 0,
-                    "sushi": 0,
-                    "noodles": 0
-                },
-                "milestones": [],
-                "previousWorking": [],
-                "recruits": {},
-                "hired": [],
-                "earned": 0,
-                "reserve": 100
-            },
-            {
-                "playerId": "vera",
-                "color": "green",
-                "cash": 0,
-                "employees": [],
-                "working": [],
-                "goods": {
-                    "burger": 0,
-                    "pizza": 0,
-                    "soda": 0,
-                    "lemonade": 0,
-                    "beer": 0,
-                    "coffee": 0,
-                    "kimchi": 0,
-                    "sushi": 0,
-                    "noodles": 0
-                },
-                "milestones": [],
-                "previousWorking": [],
-                "recruits": {},
-                "hired": [],
-                "earned": 0,
-                "reserve": 300
-            },
-            {
-                "playerId": "alice",
-                "color": "purple",
-                "cash": 0,
-                "employees": [],
-                "working": [],
-                "goods": {
-                    "burger": 0,
-                    "pizza": 0,
-                    "soda": 0,
-                    "lemonade": 0,
-                    "beer": 0,
-                    "coffee": 0,
-                    "kimchi": 0,
-                    "sushi": 0,
-                    "noodles": 0
-                },
-                "milestones": [],
-                "previousWorking": [],
-                "recruits": {},
-                "hired": [],
-                "earned": 0,
-                "reserve": 300
-            }
-        ],
-        "machineState": "Working",
-        "turnManager": {
-            "series": [
-                {
-                    "type": "turn",
-                    "playerId": "vera",
-                    "start": 0,
-                    "end": 1
-                },
-                {
-                    "type": "turn",
-                    "playerId": "alice",
-                    "start": 0,
-                    "end": 2
-                },
-                {
-                    "type": "turn",
-                    "playerId": "flo",
-                    "start": 1,
-                    "end": 3
-                },
-                {
-                    "type": "turn",
-                    "playerId": "mel",
-                    "start": 2,
-                    "end": 4
-                },
-                {
-                    "type": "turn",
-                    "playerId": "alice",
-                    "start": 3,
-                    "end": 5
-                },
-                {
-                    "type": "turn",
-                    "playerId": "mel",
-                    "start": 9,
-                    "end": 11
-                },
-                {
-                    "type": "turn",
-                    "playerId": "flo",
-                    "start": 10,
-                    "end": 12
-                },
-                {
-                    "type": "turn",
-                    "playerId": "alice",
-                    "start": 11,
-                    "end": 13
-                },
-                {
-                    "type": "turn",
-                    "playerId": "vera",
-                    "start": 12,
-                    "end": 14
-                },
-                {
-                    "type": "turn",
-                    "playerId": "mel",
-                    "start": 13
-                }
-            ],
-            "turnOrder": ["mel", "vera", "flo", "alice"],
-            "turnCounts": {
-                "flo": 2,
-                "mel": 2,
-                "vera": 2,
-                "alice": 3
-            }
-        },
-        "rounds": {
-            "series": [
-                {
-                    "type": "round",
-                    "start": 8,
-                    "number": 1
-                }
-            ]
-        },
-        "phases": {
-            "series": [
-                {
-                    "type": "phase",
-                    "start": 0,
-                    "name": "setup",
-                    "end": 9
-                },
-                {
-                    "type": "phase",
-                    "start": 8,
-                    "name": "restructuring",
-                    "end": 10
-                },
-                {
-                    "type": "phase",
-                    "start": 9,
-                    "name": "order",
-                    "end": 14
-                },
-                {
-                    "type": "phase",
-                    "start": 13,
-                    "name": "working"
-                }
-            ]
-        },
-        "tiles": [
-            {
-                "tileId": 16,
-                "rotation": 1,
-                "column": 0,
-                "row": 0
-            },
-            {
-                "tileId": 10,
-                "rotation": 3,
-                "column": 1,
-                "row": 0
-            },
-            {
-                "tileId": 18,
-                "rotation": 3,
-                "column": 2,
-                "row": 0
-            },
-            {
-                "tileId": 13,
-                "rotation": 3,
-                "column": 3,
-                "row": 0
-            },
-            {
-                "tileId": 20,
-                "rotation": 1,
-                "column": 0,
-                "row": 1
-            },
-            {
-                "tileId": 3,
-                "rotation": 3,
-                "column": 1,
-                "row": 1
-            },
-            {
-                "tileId": 14,
-                "rotation": 0,
-                "column": 2,
-                "row": 1
-            },
-            {
-                "tileId": 19,
-                "rotation": 2,
-                "column": 3,
-                "row": 1
-            },
-            {
-                "tileId": 7,
-                "rotation": 2,
-                "column": 0,
-                "row": 2
-            },
-            {
-                "tileId": 9,
-                "rotation": 0,
-                "column": 1,
-                "row": 2
-            },
-            {
-                "tileId": 12,
-                "rotation": 1,
-                "column": 2,
-                "row": 2
-            },
-            {
-                "tileId": 15,
-                "rotation": 3,
-                "column": 3,
-                "row": 2
-            },
-            {
-                "tileId": 5,
-                "rotation": 1,
-                "column": 0,
-                "row": 3
-            },
-            {
-                "tileId": 1,
-                "rotation": 3,
-                "column": 1,
-                "row": 3
-            },
-            {
-                "tileId": 6,
-                "rotation": 2,
-                "column": 2,
-                "row": 3
-            },
-            {
-                "tileId": 4,
-                "rotation": 2,
-                "column": 3,
-                "row": 3
-            }
-        ],
-        "restaurants": [
-            {
-                "id": "vera/1",
-                "playerId": "vera",
-                "cell": {
-                    "x": 15,
-                    "y": 18
-                },
-                "entrance": {
-                    "x": 16,
-                    "y": 19
-                },
-                "open": true
-            },
-            {
-                "id": "flo/1",
-                "playerId": "flo",
-                "cell": {
-                    "x": 15,
-                    "y": 5
-                },
-                "entrance": {
-                    "x": 16,
-                    "y": 5
-                },
-                "open": true
-            },
-            {
-                "id": "mel/1",
-                "playerId": "mel",
-                "cell": {
-                    "x": 10,
-                    "y": 3
-                },
-                "entrance": {
-                    "x": 10,
-                    "y": 3
-                },
-                "open": true
-            },
-            {
-                "id": "alice/1",
-                "playerId": "alice",
-                "cell": {
-                    "x": 9,
-                    "y": 8
-                },
-                "entrance": {
-                    "x": 10,
-                    "y": 8
-                },
-                "open": true
-            }
-        ],
-        "houses": [],
-        "gardens": [],
-        "campaigns": [],
-        "coffeeShops": [],
-        "coffeeShopBuilders": [],
-        "offramps": [],
-        "pizzaRadios": [],
-        "parks": [],
-        "roads": [],
-        "roadworks": [],
-        "spareTiles": [],
-        "demand": {},
-        "marketedBy": {},
-        "supply": {
-            "management-trainee": 18,
-            "junior-vice-president": 12,
-            "vice-president": 6,
-            "senior-vice-president": 6,
-            "executive-vice-president": 2,
-            "recruiting-girl": 12,
-            "recruiting-manager": 6,
-            "hr-director": 2,
-            "trainer": 12,
-            "coach": 6,
-            "guru": 2,
-            "waitress": 12,
-            "new-business-developer": 6,
-            "local-manager": 6,
-            "regional-manager": 2,
-            "cfo": 2,
-            "pricing-manager": 12,
-            "luxuries-manager": 2,
-            "discount-manager": 6,
-            "errand-boy": 12,
-            "cart-operator": 6,
-            "truck-driver": 6,
-            "zeppelin-pilot": 2,
-            "marketing-trainee": 12,
-            "campaign-manager": 6,
-            "brand-manager": 6,
-            "brand-director": 2,
-            "kitchen-trainee": 12,
-            "burger-cook": 6,
-            "burger-chef": 2,
-            "pizza-cook": 6,
-            "pizza-chef": 2
-        },
-        "employeesMade": 0,
-        "bank": 200,
-        "bankBreaks": 0,
-        "bankrupt": [],
-        "ceoSlots": 3,
-        "milestonesReached": [],
-        "milestonesClosed": [],
-        "turn": {
-            "step": "recruit",
-            "trainingsUsed": {},
-            "trainedBy": {},
-            "acted": [],
-            "mustTrain": [],
-            "coffeeShopsDue": {
-                "ranged": 0,
-                "anywhere": 0
-            },
-            "twoGoodAirplane": false
-        }
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {},
+    "hired": [],
+    "reserve": 300
+   },
+   {
+    "playerId": "mel",
+    "color": "orange",
+    "cash": 0,
+    "employees": [],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
     },
-    "actions": [
-        {
-            "id": "bot-0",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "vera",
-            "type": "PlaceFirstRestaurant",
-            "cell": {
-                "x": 15,
-                "y": 18
-            },
-            "entrance": {
-                "x": 16,
-                "y": 19
-            },
-            "createdAt": "2026-12-17T16:42:55.250Z",
-            "index": 0,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "vera"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 0
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/0/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/1"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/vera",
-                    "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/restaurants/0"
-                }
-            ]
-        },
-        {
-            "id": "bot-1",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "alice",
-            "type": "PassFirstRestaurant",
-            "createdAt": "2026-12-17T16:42:55.250Z",
-            "index": 1,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "alice"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 1
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 1222549003
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/1/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/2"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/alice",
-                    "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/firstRestaurants/passed/0"
-                }
-            ]
-        },
-        {
-            "id": "bot-2",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "flo",
-            "type": "PlaceFirstRestaurant",
-            "cell": {
-                "x": 15,
-                "y": 5
-            },
-            "entrance": {
-                "x": 16,
-                "y": 5
-            },
-            "createdAt": "2026-12-17T16:42:55.252Z",
-            "index": 2,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "flo"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 2
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 192620780
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/2/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/3"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/flo",
-                    "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/restaurants/1"
-                }
-            ]
-        },
-        {
-            "id": "bot-3",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "mel",
-            "type": "PlaceFirstRestaurant",
-            "cell": {
-                "x": 10,
-                "y": 3
-            },
-            "entrance": {
-                "x": 10,
-                "y": 3
-            },
-            "createdAt": "2026-12-17T16:42:55.255Z",
-            "index": 3,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "mel"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 3
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 1480576150
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/3/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/4"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/mel",
-                    "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/restaurants/2"
-                },
-                {
-                    "op": "replace",
-                    "path": "/firstRestaurants/mustPlace",
-                    "value": false
-                }
-            ]
-        },
-        {
-            "id": "bot-4",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "alice",
-            "type": "PlaceFirstRestaurant",
-            "cell": {
-                "x": 9,
-                "y": 8
-            },
-            "entrance": {
-                "x": 10,
-                "y": 8
-            },
-            "createdAt": "2026-12-17T16:42:55.257Z",
-            "index": 4,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds",
-                    "value": ["alice"]
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 4
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 371014351
-                },
-                {
-                    "op": "replace",
-                    "path": "/machineState",
-                    "value": "FirstRestaurants"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/4/end"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/alice",
-                    "value": 1
-                },
-                {
-                    "op": "remove",
-                    "path": "/restaurants/3"
-                },
-                {
-                    "op": "add",
-                    "path": "/firstRestaurants",
-                    "value": {
-                        "passed": ["alice"],
-                        "mustPlace": true
-                    }
-                }
-            ]
-        },
-        {
-            "id": "bot-5",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "flo",
-            "type": "ChooseReserve",
-            "amount": 300,
-            "createdAt": "2026-12-17T16:42:55.258Z",
-            "index": 5,
-            "undoPatch": [
-                {
-                    "op": "add",
-                    "path": "/activePlayerIds/0",
-                    "value": "flo"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 5
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 1246605951
-                },
-                {
-                    "op": "remove",
-                    "path": "/players/0/reserve"
-                }
-            ]
-        },
-        {
-            "id": "bot-6",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "mel",
-            "type": "ChooseReserve",
-            "amount": 100,
-            "createdAt": "2026-12-17T16:42:55.259Z",
-            "index": 6,
-            "undoPatch": [
-                {
-                    "op": "add",
-                    "path": "/activePlayerIds/0",
-                    "value": "mel"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 6
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 492466747
-                },
-                {
-                    "op": "remove",
-                    "path": "/players/1/reserve"
-                }
-            ]
-        },
-        {
-            "id": "bot-7",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "vera",
-            "type": "ChooseReserve",
-            "amount": 300,
-            "createdAt": "2026-12-17T16:42:55.259Z",
-            "index": 7,
-            "undoPatch": [
-                {
-                    "op": "add",
-                    "path": "/activePlayerIds/0",
-                    "value": "vera"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 7
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 2079095192
-                },
-                {
-                    "op": "remove",
-                    "path": "/players/2/reserve"
-                }
-            ]
-        },
-        {
-            "id": "bot-8",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "alice",
-            "type": "ChooseReserve",
-            "amount": 300,
-            "createdAt": "2026-12-17T16:42:55.260Z",
-            "index": 8,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/prng/invocations",
-                    "value": 42
-                },
-                {
-                    "op": "add",
-                    "path": "/activePlayerIds/0",
-                    "value": "alice"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 8
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 445261802
-                },
-                {
-                    "op": "remove",
-                    "path": "/players/3/reserve"
-                },
-                {
-                    "op": "replace",
-                    "path": "/machineState",
-                    "value": "ChoosingReserve"
-                },
-                {
-                    "op": "remove",
-                    "path": "/rounds/series/0"
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/0/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/1"
-                }
-            ]
-        },
-        {
-            "id": "v9NQuyIv6GgFj8xNnwdo0",
-            "gameId": "scenario-first-day",
-            "source": "system",
-            "type": "OpenStructures",
-            "revealsInfo": true,
-            "createdAt": "2026-12-17T16:42:55.260Z",
-            "metadata": {
-                "structures": [
-                    {
-                        "playerId": "mel",
-                        "working": [],
-                        "milestones": []
-                    },
-                    {
-                        "playerId": "flo",
-                        "working": [],
-                        "milestones": []
-                    },
-                    {
-                        "playerId": "alice",
-                        "working": [],
-                        "milestones": []
-                    },
-                    {
-                        "playerId": "vera",
-                        "working": [],
-                        "milestones": []
-                    }
-                ],
-                "drained": [],
-                "bankBroke": 0
-            },
-            "index": 9,
-            "undoPatch": [
-                {
-                    "op": "remove",
-                    "path": "/activePlayerIds/0"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 9
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 950208763
-                },
-                {
-                    "op": "replace",
-                    "path": "/machineState",
-                    "value": "Restructuring"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/5"
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/1/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/2"
-                },
-                {
-                    "op": "remove",
-                    "path": "/order"
-                }
-            ]
-        },
-        {
-            "id": "bot-10",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "mel",
-            "type": "ChooseOrder",
-            "position": 0,
-            "createdAt": "2026-12-17T16:42:55.262Z",
-            "index": 10,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "mel"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 10
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": -368623160
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/5/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/6"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/mel",
-                    "value": 1
-                },
-                {
-                    "op": "replace",
-                    "path": "/order/track/0",
-                    "value": null
-                }
-            ]
-        },
-        {
-            "id": "bot-11",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "flo",
-            "type": "ChooseOrder",
-            "position": 2,
-            "createdAt": "2026-12-17T16:42:55.263Z",
-            "index": 11,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "flo"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 11
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 1439404686
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/6/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/7"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/flo",
-                    "value": 1
-                },
-                {
-                    "op": "replace",
-                    "path": "/order/track/2",
-                    "value": null
-                }
-            ]
-        },
-        {
-            "id": "bot-12",
-            "gameId": "scenario-first-day",
-            "source": "user",
-            "playerId": "alice",
-            "type": "ChooseOrder",
-            "position": 3,
-            "createdAt": "2026-12-17T16:42:55.264Z",
-            "index": 12,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/prng/invocations",
-                    "value": 77
-                },
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "alice"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 12
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 2123811486
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/7/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/8"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/alice",
-                    "value": 2
-                },
-                {
-                    "op": "replace",
-                    "path": "/order/track/3",
-                    "value": null
-                }
-            ]
-        },
-        {
-            "id": "tXcGAM4hhN24pqazHkA9Y",
-            "gameId": "scenario-first-day",
-            "source": "system",
-            "type": "ChooseOrder",
-            "playerId": "vera",
-            "position": 1,
-            "createdAt": "2026-12-17T16:42:55.264Z",
-            "index": 13,
-            "undoPatch": [
-                {
-                    "op": "replace",
-                    "path": "/activePlayerIds/0",
-                    "value": "vera"
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionCount",
-                    "value": 13
-                },
-                {
-                    "op": "replace",
-                    "path": "/actionChecksum",
-                    "value": 1611539673
-                },
-                {
-                    "op": "replace",
-                    "path": "/machineState",
-                    "value": "OrderOfBusiness"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/8/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turnManager/series/9"
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnOrder",
-                    "value": ["mel", "flo", "alice", "vera"]
-                },
-                {
-                    "op": "replace",
-                    "path": "/turnManager/turnCounts/vera",
-                    "value": 1
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/2/end"
-                },
-                {
-                    "op": "remove",
-                    "path": "/phases/series/3"
-                },
-                {
-                    "op": "remove",
-                    "path": "/turn"
-                },
-                {
-                    "op": "add",
-                    "path": "/order",
-                    "value": {
-                        "track": ["mel", null, "flo", "alice"]
-                    }
-                }
-            ]
-        }
-    ]
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {},
+    "hired": [],
+    "reserve": 100
+   },
+   {
+    "playerId": "vera",
+    "color": "green",
+    "cash": 0,
+    "employees": [],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {},
+    "hired": [],
+    "reserve": 300
+   },
+   {
+    "playerId": "alice",
+    "color": "purple",
+    "cash": 0,
+    "employees": [],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {},
+    "hired": [],
+    "reserve": 300
+   }
+  ],
+  "machineState": "Working",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "vera",
+     "start": 0,
+     "end": 1
+    },
+    {
+     "type": "turn",
+     "playerId": "alice",
+     "start": 0,
+     "end": 2
+    },
+    {
+     "type": "turn",
+     "playerId": "flo",
+     "start": 1,
+     "end": 3
+    },
+    {
+     "type": "turn",
+     "playerId": "mel",
+     "start": 2,
+     "end": 4
+    },
+    {
+     "type": "turn",
+     "playerId": "alice",
+     "start": 3,
+     "end": 5
+    },
+    {
+     "type": "turn",
+     "playerId": "mel",
+     "start": 9,
+     "end": 11
+    },
+    {
+     "type": "turn",
+     "playerId": "flo",
+     "start": 10,
+     "end": 12
+    },
+    {
+     "type": "turn",
+     "playerId": "alice",
+     "start": 11,
+     "end": 13
+    },
+    {
+     "type": "turn",
+     "playerId": "vera",
+     "start": 12,
+     "end": 14
+    },
+    {
+     "type": "turn",
+     "playerId": "mel",
+     "start": 13
+    }
+   ],
+   "turnOrder": [
+    "mel",
+    "vera",
+    "flo",
+    "alice"
+   ],
+   "turnCounts": {
+    "flo": 2,
+    "mel": 2,
+    "vera": 2,
+    "alice": 3
+   }
+  },
+  "rounds": {
+   "series": [
+    {
+     "type": "round",
+     "start": 8,
+     "number": 1
+    }
+   ]
+  },
+  "phases": {
+   "series": [
+    {
+     "type": "phase",
+     "start": 0,
+     "name": "setup",
+     "end": 9
+    },
+    {
+     "type": "phase",
+     "start": 8,
+     "name": "restructuring",
+     "end": 10
+    },
+    {
+     "type": "phase",
+     "start": 9,
+     "name": "order",
+     "end": 14
+    },
+    {
+     "type": "phase",
+     "start": 13,
+     "name": "working"
+    }
+   ]
+  },
+  "tiles": [
+   {
+    "tileId": 16,
+    "rotation": 1,
+    "column": 0,
+    "row": 0
+   },
+   {
+    "tileId": 10,
+    "rotation": 3,
+    "column": 1,
+    "row": 0
+   },
+   {
+    "tileId": 18,
+    "rotation": 3,
+    "column": 2,
+    "row": 0
+   },
+   {
+    "tileId": 13,
+    "rotation": 3,
+    "column": 3,
+    "row": 0
+   },
+   {
+    "tileId": 20,
+    "rotation": 1,
+    "column": 0,
+    "row": 1
+   },
+   {
+    "tileId": 3,
+    "rotation": 3,
+    "column": 1,
+    "row": 1
+   },
+   {
+    "tileId": 14,
+    "rotation": 0,
+    "column": 2,
+    "row": 1
+   },
+   {
+    "tileId": 19,
+    "rotation": 2,
+    "column": 3,
+    "row": 1
+   },
+   {
+    "tileId": 7,
+    "rotation": 2,
+    "column": 0,
+    "row": 2
+   },
+   {
+    "tileId": 9,
+    "rotation": 0,
+    "column": 1,
+    "row": 2
+   },
+   {
+    "tileId": 12,
+    "rotation": 1,
+    "column": 2,
+    "row": 2
+   },
+   {
+    "tileId": 15,
+    "rotation": 3,
+    "column": 3,
+    "row": 2
+   },
+   {
+    "tileId": 5,
+    "rotation": 1,
+    "column": 0,
+    "row": 3
+   },
+   {
+    "tileId": 1,
+    "rotation": 3,
+    "column": 1,
+    "row": 3
+   },
+   {
+    "tileId": 6,
+    "rotation": 2,
+    "column": 2,
+    "row": 3
+   },
+   {
+    "tileId": 4,
+    "rotation": 2,
+    "column": 3,
+    "row": 3
+   }
+  ],
+  "restaurants": [
+   {
+    "id": "vera/1",
+    "playerId": "vera",
+    "cell": {
+     "x": 15,
+     "y": 18
+    },
+    "entrance": {
+     "x": 16,
+     "y": 19
+    },
+    "open": true
+   },
+   {
+    "id": "flo/1",
+    "playerId": "flo",
+    "cell": {
+     "x": 15,
+     "y": 5
+    },
+    "entrance": {
+     "x": 16,
+     "y": 5
+    },
+    "open": true
+   },
+   {
+    "id": "mel/1",
+    "playerId": "mel",
+    "cell": {
+     "x": 10,
+     "y": 3
+    },
+    "entrance": {
+     "x": 10,
+     "y": 3
+    },
+    "open": true
+   },
+   {
+    "id": "alice/1",
+    "playerId": "alice",
+    "cell": {
+     "x": 9,
+     "y": 8
+    },
+    "entrance": {
+     "x": 10,
+     "y": 8
+    },
+    "open": true
+   }
+  ],
+  "houses": [],
+  "gardens": [],
+  "campaigns": [],
+  "coffeeShops": [],
+  "coffeeShopBuilders": [],
+  "offramps": [],
+  "pizzaRadios": [],
+  "parks": [],
+  "roads": [],
+  "roadworks": [],
+  "spareTiles": [],
+  "demand": {},
+  "marketedBy": {},
+  "supply": {
+   "management-trainee": 18,
+   "junior-vice-president": 12,
+   "vice-president": 6,
+   "senior-vice-president": 6,
+   "executive-vice-president": 2,
+   "recruiting-girl": 12,
+   "recruiting-manager": 6,
+   "hr-director": 2,
+   "trainer": 12,
+   "coach": 6,
+   "guru": 2,
+   "waitress": 12,
+   "new-business-developer": 6,
+   "local-manager": 6,
+   "regional-manager": 2,
+   "cfo": 2,
+   "pricing-manager": 12,
+   "luxuries-manager": 2,
+   "discount-manager": 6,
+   "errand-boy": 12,
+   "cart-operator": 6,
+   "truck-driver": 6,
+   "zeppelin-pilot": 2,
+   "marketing-trainee": 12,
+   "campaign-manager": 6,
+   "brand-manager": 6,
+   "brand-director": 2,
+   "kitchen-trainee": 12,
+   "burger-cook": 6,
+   "burger-chef": 2,
+   "pizza-cook": 6,
+   "pizza-chef": 2
+  },
+  "employeesMade": 0,
+  "bank": 200,
+  "bankBreaks": 0,
+  "bankrupt": [],
+  "milestonesReached": [],
+  "milestonesClosed": [],
+  "turn": {
+   "step": "recruit",
+   "trainingsUsed": {},
+   "trainedBy": {},
+   "acted": [],
+   "mustTrain": [],
+   "coffeeShopsDue": {
+    "ranged": 0,
+    "anywhere": 0
+   },
+   "twoGoodAirplane": false
+  }
+ },
+ "actions": [
+  {
+   "id": "bot-0",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "vera",
+   "type": "PlaceFirstRestaurant",
+   "cell": {
+    "x": 15,
+    "y": 18
+   },
+   "entrance": {
+    "x": 16,
+    "y": 19
+   },
+   "createdAt": "2026-12-17T20:10:47.991Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "vera"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/vera",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/restaurants/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-1",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "alice",
+   "type": "PassFirstRestaurant",
+   "createdAt": "2026-12-17T20:10:47.992Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "alice"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1222549003
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/alice",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/firstRestaurants/passed/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-2",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "flo",
+   "type": "PlaceFirstRestaurant",
+   "cell": {
+    "x": 15,
+    "y": 5
+   },
+   "entrance": {
+    "x": 16,
+    "y": 5
+   },
+   "createdAt": "2026-12-17T20:10:47.994Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "flo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 192620780
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/flo",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/restaurants/1"
+    }
+   ]
+  },
+  {
+   "id": "bot-3",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "mel",
+   "type": "PlaceFirstRestaurant",
+   "cell": {
+    "x": 10,
+    "y": 3
+   },
+   "entrance": {
+    "x": 10,
+    "y": 3
+   },
+   "createdAt": "2026-12-17T20:10:47.997Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "mel"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1480576150
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/mel",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/restaurants/2"
+    },
+    {
+     "op": "replace",
+     "path": "/firstRestaurants/mustPlace",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "bot-4",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "alice",
+   "type": "PlaceFirstRestaurant",
+   "cell": {
+    "x": 9,
+    "y": 8
+   },
+   "entrance": {
+    "x": 10,
+    "y": 8
+   },
+   "createdAt": "2026-12-17T20:10:47.999Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": [
+      "alice"
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 371014351
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "FirstRestaurants"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/alice",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/restaurants/3"
+    },
+    {
+     "op": "add",
+     "path": "/firstRestaurants",
+     "value": {
+      "passed": [
+       "alice"
+      ],
+      "mustPlace": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-5",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "flo",
+   "type": "ChooseReserve",
+   "amount": 300,
+   "createdAt": "2026-12-17T20:10:48.000Z",
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "flo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1246605951
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/reserve"
+    }
+   ]
+  },
+  {
+   "id": "bot-6",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "mel",
+   "type": "ChooseReserve",
+   "amount": 100,
+   "createdAt": "2026-12-17T20:10:48.001Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "mel"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 492466747
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/reserve"
+    }
+   ]
+  },
+  {
+   "id": "bot-7",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "vera",
+   "type": "ChooseReserve",
+   "amount": 300,
+   "createdAt": "2026-12-17T20:10:48.001Z",
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "vera"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2079095192
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/reserve"
+    }
+   ]
+  },
+  {
+   "id": "bot-8",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "alice",
+   "type": "ChooseReserve",
+   "amount": 300,
+   "createdAt": "2026-12-17T20:10:48.002Z",
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 42
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "alice"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 445261802
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/reserve"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "ChoosingReserve"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/0"
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/1"
+    }
+   ]
+  },
+  {
+   "id": "v9NQuyIv6GgFj8xNnwdo0",
+   "gameId": "scenario-first-day",
+   "source": "system",
+   "type": "OpenStructures",
+   "revealsInfo": true,
+   "createdAt": "2026-12-17T20:10:48.002Z",
+   "metadata": {
+    "structures": [
+     {
+      "playerId": "mel",
+      "working": [],
+      "milestones": []
+     },
+     {
+      "playerId": "flo",
+      "working": [],
+      "milestones": []
+     },
+     {
+      "playerId": "alice",
+      "working": [],
+      "milestones": []
+     },
+     {
+      "playerId": "vera",
+      "working": [],
+      "milestones": []
+     }
+    ],
+    "drained": [],
+    "bankBroke": 0
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 950208763
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Restructuring"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/2"
+    },
+    {
+     "op": "remove",
+     "path": "/order"
+    }
+   ]
+  },
+  {
+   "id": "bot-10",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "mel",
+   "type": "ChooseOrder",
+   "position": 0,
+   "createdAt": "2026-12-17T20:10:48.004Z",
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "mel"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -368623160
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/mel",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/order/track/0",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "bot-11",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "flo",
+   "type": "ChooseOrder",
+   "position": 2,
+   "createdAt": "2026-12-17T20:10:48.005Z",
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "flo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1439404686
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/flo",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/order/track/2",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "bot-12",
+   "gameId": "scenario-first-day",
+   "source": "user",
+   "playerId": "alice",
+   "type": "ChooseOrder",
+   "position": 3,
+   "createdAt": "2026-12-17T20:10:48.005Z",
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "alice"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2123811486
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/alice",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/order/track/3",
+     "value": null
+    }
+   ]
+  },
+  {
+   "id": "tXcGAM4hhN24pqazHkA9Y",
+   "gameId": "scenario-first-day",
+   "source": "system",
+   "type": "ChooseOrder",
+   "playerId": "vera",
+   "position": 1,
+   "createdAt": "2026-12-17T20:10:48.005Z",
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "vera"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1611539673
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "OrderOfBusiness"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "mel",
+      "flo",
+      "alice",
+      "vera"
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/vera",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/phases/series/3"
+    },
+    {
+     "op": "remove",
+     "path": "/turn"
+    },
+    {
+     "op": "add",
+     "path": "/order",
+     "value": {
+      "track": [
+       "mel",
+       null,
+       "flo",
+       "alice"
+      ]
+     }
+    }
+   ]
+  }
+ ]
 }

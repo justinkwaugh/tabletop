@@ -55,6 +55,7 @@ export enum EmployeeType {
     DMovieStar = 'd-movie-star'
 }
 
+// One department for each color the cards are printed in.
 export enum Department {
     Management = 'management',
     Staffing = 'staffing',
@@ -63,7 +64,8 @@ export enum Department {
     Pricing = 'pricing',
     Buying = 'buying',
     Marketing = 'marketing',
-    Kitchen = 'kitchen'
+    Kitchen = 'kitchen',
+    Coffee = 'coffee'
 }
 
 export type Marketing = {
@@ -313,16 +315,16 @@ export const EMPLOYEES: readonly EmployeeDefinition[] = [
     card(T.PizzaChef, 'Pizza Chef', Department.Kitchen, 3, [], {
         produces: { amount: 8, goods: [Good.Pizza] }
     }),
-    entry(T.BaristaTrainee, 'Barista Trainee', Department.Kitchen, 12, [T.Barista], {
+    entry(T.BaristaTrainee, 'Barista Trainee', Department.Coffee, 12, [T.Barista], {
         module: Module.Coffee,
         produces: { amount: 1, goods: [Good.Coffee] }
     }),
-    card(T.Barista, 'Barista', Department.Kitchen, 6, [T.LeadBarista], {
+    card(T.Barista, 'Barista', Department.Coffee, 6, [T.LeadBarista], {
         module: Module.Coffee,
         opensCoffeeShop: { ranged: true },
         produces: { amount: 2, goods: [Good.Coffee] }
     }),
-    card(T.LeadBarista, 'Lead Barista', Department.Kitchen, 3, [], {
+    card(T.LeadBarista, 'Lead Barista', Department.Coffee, 3, [], {
         module: Module.Coffee,
         opensCoffeeShop: { ranged: false },
         produces: { amount: 5, goods: [Good.Coffee] }
@@ -368,7 +370,7 @@ export const EMPLOYEES: readonly EmployeeDefinition[] = [
         module: Module.GourmetCritics,
         marketing: { kinds: [CampaignKind.GourmetGuide], maxDuration: 3 }
     }),
-    specialist(T.Lobbyist, 'Lobbyist', Department.Expansion, 6, {
+    specialist(T.Lobbyist, 'Lobbyist', Department.Service, 6, {
         module: Module.Lobbyists,
         lobbying: { range: 2 }
     }),

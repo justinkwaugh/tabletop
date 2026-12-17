@@ -28,7 +28,6 @@ export function beginReserveChoice(state: HydratedFoodChainGameState, rules: Rul
 export function beginRound(state: HydratedFoodChainGameState): MachineState {
     state.rounds.startRound(state.actionCount)
     startPhase(state, Phase.Restructuring)
-    if (state.reserve) state.ceoSlots = state.reserve.ceoSlots
     for (const player of state.players) {
         player.previousWorking = player.working
         player.working = []

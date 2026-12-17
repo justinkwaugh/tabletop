@@ -1,7 +1,9 @@
 <script lang="ts">
     import { stepsNearer } from '@tabletop/food-chain-magnate'
+    import { flip } from 'svelte/animate'
     import SaleBadges from './SaleBadges.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { seatSettle } from '$lib/utils/seatSettle.js'
     import { money, priceText, spanText } from '$lib/utils/staff.js'
 
     const session = getGameSession()
@@ -33,6 +35,7 @@
         })
     })
     const breaksToEnd = $derived(session.rules.reserve ? 2 : 1)
+    const settle = $derived(seatSettle(session.restoredSilently))
 </script>
 
 <div class="strip">
@@ -72,6 +75,7 @@
                 class:shown={session.openCompany === seat.playerId}
                 aria-expanded={session.openCompany === seat.playerId}
                 onclick={() => session.toggleCompany(seat.playerId)}
+                animate:flip={settle}
             >
                 <img class="logo" src={seat.chain.art.logo} alt="" draggable="false" />
                 <span class="who">{seat.mine ? 'You' : session.nameOf(seat.playerId)}</span>

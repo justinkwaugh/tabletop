@@ -34,7 +34,6 @@ export function strip(state: HydratedFoodChainGameState) {
         player.hired = []
         player.goods = noGoods()
         player.cash = 0
-        player.earned = 0
     }
 }
 

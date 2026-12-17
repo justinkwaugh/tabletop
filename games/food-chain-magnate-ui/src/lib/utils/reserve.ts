@@ -1,38 +1,26 @@
 import {
-    CEO_SLOTS,
     RESERVE_PRICE_BANK_PER_PLAYER,
-    UNIT_PRICE,
     reserveCard,
-    reserveCeoSlots,
-    reserveMoney,
-    reserveUnitPrice,
+    reserveOutcome,
     type HydratedFoodChainGameState,
     type HydratedFoodChainPlayerState,
-    type OpenedReserve
+    type ReserveCards,
+    type ReserveOutcome
 } from '@tabletop/food-chain-magnate'
 import { money } from './staff.js'
 
-// What the reserve does when the bank first breaks.
-export type ReserveOutcome = { total: number; ceoSlots: number; unitPrice: number }
+// The cards a viewer knows of and what they do when the bank first breaks.
+type KnownReserve = { cards: number[]; total: number; ceoSlots: number; unitPrice: number }
 
 export type ReserveView =
-    | ({ kind: 'opened'; cards: number[] } & ReserveOutcome)
-    | ({ kind: 'seen'; cards: number[]; own?: number } & ReserveOutcome)
+    | ({ kind: 'opened' } & KnownReserve)
+    | ({ kind: 'seen'; own?: number } & KnownReserve)
     | { kind: 'own'; cards: number[]; own: number }
     | { kind: 'hidden'; cards: number[] }
 
-function outcomeOf(cards: number[], prices: boolean): ReserveOutcome {
-    return prices
-        ? {
-              total: reserveMoney(cards, true),
-              ceoSlots: CEO_SLOTS,
-              unitPrice: reserveUnitPrice(cards)
-          }
-        : {
-              total: reserveMoney(cards, false),
-              ceoSlots: reserveCeoSlots(cards),
-              unitPrice: UNIT_PRICE
-          }
+function known(reserve: ReserveCards): KnownReserve {
+    const { cards, added, ceoSlots, unitPrice } = reserveOutcome(reserve)
+    return { cards, total: added, ceoSlots, unitPrice }
 }
 
 export function reserveView(
@@ -40,13 +28,10 @@ export function reserveView(
     viewer: HydratedFoodChainPlayerState | undefined,
     prices = false
 ): ReserveView {
-    if (state.reserve) {
-        const { cards, ceoSlots, unitPrice, added } = state.reserve
-        return { kind: 'opened', cards, total: added, ceoSlots, unitPrice }
-    }
+    if (state.reserve) return { kind: 'opened', ...known(state.reserve) }
     const seen = viewer?.reservesSeen
     if (seen) {
-        return { kind: 'seen', cards: seen, ...outcomeOf(seen, prices), own: viewer.reserve }
+        return { kind: 'seen', ...known({ cards: seen, setsPrice: prices }), own: viewer.reserve }
     }
     if (viewer?.reserve !== undefined) {
         return { kind: 'own', cards: [viewer.reserve], own: viewer.reserve }
@@ -61,7 +46,7 @@ export function reserveCardText(amount: number, prices: boolean): string {
 }
 
 // What the opened reserve changed, to follow "The reserve adds".
-export function reserveNews(opened: OpenedReserve): string {
+export function reserveNews(opened: ReserveOutcome): string {
     const change = opened.setsPrice
         ? `food and drink cost ${money(opened.unitPrice)} from now on`
         : `every CEO has ${opened.ceoSlots} slots from now on`

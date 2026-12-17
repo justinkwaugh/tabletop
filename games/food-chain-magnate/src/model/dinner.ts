@@ -31,11 +31,12 @@ import type { Rules } from '../definition/gameConfig.js'
 import { Till, bankIsBroken } from './bank.js'
 import { Board, type HouseOnMap } from './board.js'
 import { coffeePlaces, coffeeRun } from './coffee.js'
-import { OpenedReserve, type HydratedFoodChainGameState, type PizzaRadio } from './gameState.js'
+import type { HydratedFoodChainGameState, PizzaRadio } from './gameState.js'
 import { demandOf, hasCfo } from './marketing.js'
 import { MilestoneGain, isInPlay, mayReach, reachMilestone } from './milestones.js'
 import type { Employee, HydratedFoodChainPlayerState } from './playerState.js'
 import { restaurantEntrances } from './reach.js'
+import { ReserveOutcome } from './reserve.js'
 import { shiftsAmong, shiftsOf } from './shifts.js'
 import { returnEmployee } from './staff.js'
 import { availableEmployees, staffCapacity, starBilling } from './structure.js'
@@ -246,7 +247,7 @@ export type DinnerReport = Type.Static<typeof DinnerReport>
 export const DinnerReport = Type.Object({
     sales: Type.Array(Sale),
     earnings: Type.Array(Earnings),
-    reserveOpened: Type.Optional(OpenedReserve),
+    reserveOpened: Type.Optional(ReserveOutcome),
     bankBroke: Type.Integer(),
     cfosLetGo: Type.Array(Type.String()),
     bankrupt: Type.Array(Type.String()),
@@ -367,7 +368,7 @@ export function serveDinner(state: HydratedFoodChainGameState, rules: Rules): Di
         gameOver: false
     }
     const held = new Map(state.players.map((player) => [player.playerId, [...player.milestones]]))
-    const till = new Till(state, rules, true)
+    const till = new Till(state, rules)
     const order = state.turnManager.turnOrder
     const reaches = new Map(order.map((playerId) => [playerId, reachOf(state, board, playerId)]))
     const places = coffeePlaces(state, board)
@@ -386,7 +387,6 @@ export function serveDinner(state: HydratedFoodChainGameState, rules: Rules): Di
         order.map((playerId) => [playerId, unitPrice(state, state.getPlayerState(playerId))])
     )
     const priceOf = (playerId: string) => prices.get(playerId) ?? 0
-    for (const player of state.players) player.earned = 0
 
     for (const diner of diners(state, board)) {
         const demand = demandOf(state, diner.house)
@@ -525,7 +525,7 @@ export function serveDinner(state: HydratedFoodChainGameState, rules: Rules): Di
         const tips = waitresses(player) * tip
         till.settle(player, tips)
         if (tips > 0) reachMilestone(state, player, MilestoneId.FirstWaitressUsed, rules)
-        const cfoBonus = hasCfo(player) ? Math.ceil(player.earned / 2) : 0
+        const cfoBonus = hasCfo(player) ? Math.ceil(till.earningsOf(playerId) / 2) : 0
         till.settle(player, cfoBonus)
         report.earnings.push({
             playerId,
@@ -578,8 +578,8 @@ export function serveDinner(state: HydratedFoodChainGameState, rules: Rules): Di
         )
     )
 
-    const everyoneOut = state.turnManager.turnOrder.length === 0
-    if (bankIsBroken(state, rules) || everyoneOut) {
+    const lastChainStanding = state.turnManager.turnOrder.length <= 1
+    if (bankIsBroken(state, rules) || lastChainStanding) {
         report.gameOver = true
         endGame(state)
     }

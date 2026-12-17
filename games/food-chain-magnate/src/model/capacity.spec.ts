@@ -107,7 +107,7 @@ describe('what a chain could bring in while the structures are face down', () =>
             EmployeeType.KitchenTrainee,
             EmployeeType.PizzaCook
         )
-        expect(state.ceoSlots).toBe(3)
+        expect(state.ceoSlotsOf(player)).toBe(3)
         expect(capacityPossible(state, board, player, FULL)).toEqual(
             goods({ burger: 14, pizza: 4 })
         )

@@ -427,15 +427,9 @@ export class HydratedTrain extends HydratableAction<typeof Train> implements Tra
             const shop = employeeDefinition(step.to).opensCoffeeShop
             if (shop) turn.coffeeShopsDue[shop.ranged ? 'ranged' : 'anywhere'] += 1
         }
-        const seats = trainerSeats(player)
-        const byTrainer = this.steps.some(
-            (step) =>
-                seats.find((seat) => seat.id === step.trainerId)?.employee.type ===
-                EmployeeType.Trainer
-        )
-        if (byTrainer) {
-            reachMilestone(state, player, MilestoneId.FirstTrainerUsed, rulesIn(context))
-        }
+        // The first training of a game is always a Trainer's: coaches and gurus only come of
+        // being trained.
+        reachMilestone(state, player, MilestoneId.FirstTrainerUsed, rulesIn(context))
         reachMilestone(state, player, MilestoneId.FirstToTrain, rulesIn(context))
         reachHiringMilestone(state, player, turn, rulesIn(context))
         this.metadata = { from, milestones: milestonesSince(player, held) }

@@ -18,6 +18,8 @@ import {
     WorkStep,
     addRestaurant,
     buyerRange,
+    campaignSites,
+    campaignTilesLeft,
     cellKey,
     coffeeShopSites,
     coffeeShopsLeft,
@@ -25,6 +27,8 @@ import {
     flightOptions,
     freeMailboxSites,
     giveEmployee,
+    marketeerRoads,
+    marketingOf,
     mayPlaceCoffeeShop,
     placeCoffeeShop,
     restaurantEntrances,
@@ -150,6 +154,7 @@ play('deliveries', {
     }
 })
 play('price-ranges', {
+    botSeed: 21,
     round: 8,
     stop: (state) => {
         if (state.machineState !== MachineState.Restructuring) return false
@@ -378,15 +383,30 @@ ketchup('ketchup-offramp', 'Ketchup: offramp', (state) => {
 ketchup('ketchup-map-tile', 'Ketchup: new map tile', (state) => {
     state.workTurn().bonus = { kind: BonusKind.MapTile }
 })
+// The second campaign takes its marketeer, kind and item from the first, so the manager has
+// placed a mailbox.
 ketchup('ketchup-second-campaign', 'Ketchup: second campaign', (state, player) => {
     const manager = atWork(state, player, T.CampaignManager)
-    state.workTurn().bonus = {
-        kind: BonusKind.Campaign,
-        employeeId: manager.id,
-        tileKind: CampaignKind.Mailbox,
+    const board = new Board(state)
+    const marketing = marketingOf(state, player.playerId, manager.id)
+    const roads = marketeerRoads(state, board, player.playerId)
+    const mailbox = campaignTilesLeft(state).find((tile) => tile.kind === CampaignKind.Mailbox)
+    const [cell] = campaignSites(state, board, marketing, roads, mailbox.number, false)
+    if (!cell) throw Error('ketchup-second-campaign: no room for the first campaign')
+    state.campaigns.push({
+        tile: mailbox.number,
+        playerId: player.playerId,
+        round: state.round(),
+        marketeerId: manager.id,
         good: Good.Burger,
-        turns: 3
-    }
+        turns: 3,
+        cell,
+        turned: false
+    })
+    const turn = state.workTurn()
+    turn.step = WorkStep.Marketing
+    turn.acted.push(manager.id)
+    turn.bonus = { kind: BonusKind.Campaign, firstCampaignTile: mailbox.number, turns: 3 }
 })
 // The bonus is the new restaurant's, so one is opened where a mailbox fits beside it.
 ketchup('ketchup-free-mailbox', 'Ketchup: free mailbox', (state, player) => {

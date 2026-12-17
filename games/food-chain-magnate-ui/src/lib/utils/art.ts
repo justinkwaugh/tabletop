@@ -74,19 +74,14 @@ import portraitWaitress from '$lib/images/portraits/waitress.webp'
 import portraitZeppelinPilot from '$lib/images/portraits/zeppelin-pilot.webp'
 import chainFriedGeeseAndDonkeyLogo from '$lib/images/chains/fried-geese-and-donkey-logo.webp'
 import chainFriedGeeseAndDonkeyOpen from '$lib/images/chains/fried-geese-and-donkey-open.webp'
-import chainFriedGeeseAndDonkeySoon from '$lib/images/chains/fried-geese-and-donkey-soon.webp'
 import chainGluttonyBurgersLogo from '$lib/images/chains/gluttony-burgers-logo.webp'
 import chainGluttonyBurgersOpen from '$lib/images/chains/gluttony-burgers-open.webp'
-import chainGluttonyBurgersSoon from '$lib/images/chains/gluttony-burgers-soon.webp'
 import chainGoldenDuckDinerLogo from '$lib/images/chains/golden-duck-diner-logo.webp'
 import chainGoldenDuckDinerOpen from '$lib/images/chains/golden-duck-diner-open.webp'
-import chainGoldenDuckDinerSoon from '$lib/images/chains/golden-duck-diner-soon.webp'
 import chainSiapFajiLogo from '$lib/images/chains/siap-faji-logo.webp'
 import chainSiapFajiOpen from '$lib/images/chains/siap-faji-open.webp'
-import chainSiapFajiSoon from '$lib/images/chains/siap-faji-soon.webp'
 import chainXangoBluesBarLogo from '$lib/images/chains/xango-blues-bar-logo.webp'
 import chainXangoBluesBarOpen from '$lib/images/chains/xango-blues-bar-open.webp'
-import chainXangoBluesBarSoon from '$lib/images/chains/xango-blues-bar-soon.webp'
 import boardGarden from '$lib/images/board/garden.webp'
 import boardHouse from '$lib/images/board/house.webp'
 import sourceBeer from '$lib/images/board/source-beer.webp'
@@ -133,11 +128,9 @@ import milestoneSalaries from '$lib/images/milestones/salaries.webp'
 import milestoneThrowAway from '$lib/images/milestones/throw-away.webp'
 import milestoneTrain from '$lib/images/milestones/train.webp'
 import milestoneWaitress from '$lib/images/milestones/waitress.webp'
-import miscFired from '$lib/images/misc/fired.webp'
 import miscReserve100 from '$lib/images/misc/reserve-100.webp'
 import miscReserve200 from '$lib/images/misc/reserve-200.webp'
 import miscReserve300 from '$lib/images/misc/reserve-300.webp'
-import miscSalary from '$lib/images/misc/salary.webp'
 import miscWaitressFace from '$lib/images/misc/waitress-face.webp'
 import cardBaristaTrainee from '$lib/images/cards/barista-trainee.webp'
 import cardBarista from '$lib/images/cards/barista.webp'
@@ -181,7 +174,6 @@ import chainXangoBluesBarCoffee from '$lib/images/chains/xango-blues-bar-coffee.
 import chainSantaMariaCoffee from '$lib/images/chains/santa-maria-coffee.webp'
 import chainSantaMariaLogo from '$lib/images/chains/santa-maria-logo.webp'
 import chainSantaMariaOpen from '$lib/images/chains/santa-maria-open.webp'
-import chainSantaMariaSoon from '$lib/images/chains/santa-maria-soon.webp'
 import boardApartment from '$lib/images/board/apartment.webp'
 import boardRuralArea from '$lib/images/board/rural-area.webp'
 import boardFreeway from '$lib/images/board/freeway.webp'
@@ -412,43 +404,37 @@ export const CAMPAIGN_ART: Record<number, string> = {
     24: campaignGiantBillboard
 }
 
-export type ChainArt = { logo: string; open: string; soon: string; coffee: string }
+export type ChainArt = { logo: string; open: string; coffee: string }
 
 export const CHAIN_ART: Record<string, ChainArt> = {
     'xango-blues-bar': {
         logo: chainXangoBluesBarLogo,
         open: chainXangoBluesBarOpen,
-        soon: chainXangoBluesBarSoon,
         coffee: chainXangoBluesBarCoffee
     },
     'gluttony-burgers': {
         logo: chainGluttonyBurgersLogo,
         open: chainGluttonyBurgersOpen,
-        soon: chainGluttonyBurgersSoon,
         coffee: chainGluttonyBurgersCoffee
     },
     'fried-geese-and-donkey': {
         logo: chainFriedGeeseAndDonkeyLogo,
         open: chainFriedGeeseAndDonkeyOpen,
-        soon: chainFriedGeeseAndDonkeySoon,
         coffee: chainFriedGeeseAndDonkeyCoffee
     },
     'golden-duck-diner': {
         logo: chainGoldenDuckDinerLogo,
         open: chainGoldenDuckDinerOpen,
-        soon: chainGoldenDuckDinerSoon,
         coffee: chainGoldenDuckDinerCoffee
     },
     'santa-maria': {
         logo: chainSantaMariaLogo,
         open: chainSantaMariaOpen,
-        soon: chainSantaMariaSoon,
         coffee: chainSantaMariaCoffee
     },
     'siap-faji': {
         logo: chainSiapFajiLogo,
         open: chainSiapFajiOpen,
-        soon: chainSiapFajiSoon,
         coffee: chainSiapFajiCoffee
     }
 }
@@ -497,8 +483,6 @@ export const MILESTONE_ART: Record<MilestoneId, string> = {
 
 export const HOUSE_ART = boardHouse
 export const GARDEN_ART = boardGarden
-export const SALARY_ART = miscSalary
-export const FIRED_ART = miscFired
 export const WAITRESS_FACE_ART = miscWaitressFace
 export const RESERVE_ART: Record<number, string> = {
     100: miscReserve100,

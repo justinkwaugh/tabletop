@@ -21,13 +21,14 @@ import { Till } from './bank.js'
 import { Board, campaignFootprint } from './board.js'
 import {
     Axis,
-    OpenedReserve,
+    type Bonus,
     type Campaign,
     type Flight,
     type HydratedFoodChainGameState
 } from './gameState.js'
 import type { HydratedFoodChainPlayerState } from './playerState.js'
 import { playerRoads } from './reach.js'
+import { ReserveOutcome } from './reserve.js'
 import { airplaneBerth } from './rural.js'
 
 export type CampaignPlacement = {
@@ -60,6 +61,30 @@ export function marketingOf(
 
 export function mayPlaceKind(marketing: Marketing, kind: CampaignKind): boolean {
     return marketing.kinds.includes(kind)
+}
+
+export type SecondCampaign = {
+    employeeId: string
+    kind: CampaignKind
+    good: Good
+    turns: number
+}
+
+// The second campaign a milestone allows goes out with the first: the same marketeer places a
+// tile of the same kind, for the same item and length.
+export function secondCampaign(state: HydratedFoodChainGameState, bonus: Bonus): SecondCampaign {
+    const { firstCampaignTile, turns } = bonus
+    assertExists(firstCampaignTile, 'That milestone gives no second campaign')
+    assertExists(turns, 'A second campaign runs as long as the first')
+    const first = state.campaigns.find((campaign) => campaign.tile === firstCampaignTile)
+    assertExists(first, 'The first campaign is no longer out')
+    assertExists(first.marketeerId, 'The first campaign has a marketeer')
+    return {
+        employeeId: first.marketeerId,
+        kind: campaignTile(first.tile).kind,
+        good: first.good,
+        turns
+    }
 }
 
 export function placementProblem(
@@ -151,7 +176,7 @@ export const MarketingReport = Type.Object({
     // What a CFO adds to the money a chain's campaigns brought it.
     cfoBonuses: Type.Array(Type.Object({ playerId: Type.String(), bonus: Type.Integer() })),
     bankBroke: Type.Integer(),
-    reserveOpened: Type.Optional(OpenedReserve)
+    reserveOpened: Type.Optional(ReserveOutcome)
 })
 
 export function hasCfo(player: HydratedFoodChainPlayerState): boolean {
@@ -230,10 +255,9 @@ function advertise(
 // the last round of them.
 export function runCampaigns(state: HydratedFoodChainGameState, rules: Rules): MarketingReport {
     const board = new Board(state)
-    const till = new Till(state, rules, false)
+    const till = new Till(state, rules)
     const rounds = campaignRounds(state)
     const runs: CampaignRun[] = []
-    const made = new Map<string, number>()
     const running = [...state.campaigns].sort((a, b) => a.tile - b.tile)
     for (let round = 1; round <= rounds; round++) {
         for (const campaign of running) {
@@ -243,12 +267,13 @@ export function runCampaigns(state: HydratedFoodChainGameState, rules: Rules): M
             ].flatMap((good) => advertise(state, board, campaign, good))
             const owner = state.getPlayerState(campaign.playerId)
             const tokens = placed.reduce((total, entry) => total + entry.count, 0)
-            const income =
-                !campaign.free && owner.has(MilestoneId.FirstMarketeerUsed)
-                    ? tokens * DEMAND_TOKEN_BONUS
-                    : 0
+            // The campaigns of a bankrupt chain run their course and pay nobody.
+            const paid =
+                !campaign.free &&
+                owner.has(MilestoneId.FirstMarketeerUsed) &&
+                !state.bankrupt.includes(owner.playerId)
+            const income = paid ? tokens * DEMAND_TOKEN_BONUS : 0
             till.settle(owner, income)
-            made.set(owner.playerId, (made.get(owner.playerId) ?? 0) + income)
             const ended = round === rounds && campaign.turns === 1
             runs.push({
                 tile: campaign.tile,
@@ -271,8 +296,9 @@ export function runCampaigns(state: HydratedFoodChainGameState, rules: Rules): M
     // The CFO's half comes at the end of the phase, rounded up by itself (the designer on the
     // forum, 2020).
     const cfoBonuses: MarketingReport['cfoBonuses'] = []
-    for (const [playerId, income] of made) {
+    for (const playerId of new Set(running.map((campaign) => campaign.playerId))) {
         const owner = state.getPlayerState(playerId)
+        const income = till.earningsOf(playerId)
         if (income === 0 || !hasCfo(owner)) continue
         const bonus = Math.ceil(income / 2)
         till.settle(owner, bonus)

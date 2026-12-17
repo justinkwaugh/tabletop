@@ -24,7 +24,7 @@ import {
     milestoneDefinition,
     type DemandPlaced,
     type MilestoneGain,
-    type OpenedReserve
+    type ReserveOutcome
 } from '@tabletop/food-chain-magnate'
 import { goodsText, list } from './describe.js'
 import { reserveNews } from './reserve.js'
@@ -108,10 +108,19 @@ export function historyRounds(actions: readonly GameAction[]): HistoryRound[] {
 
 // The bank running dry, which any payment out of it can bring about.
 function bankLines(
-    report: { bankBroke: number; reserveOpened?: OpenedReserve } | undefined
+    report: { bankBroke: number; reserveOpened?: ReserveOutcome } | undefined
 ): string[] {
     if (!report?.reserveOpened) return []
     return [`The bank breaks: the reserve adds ${reserveNews(report.reserveOpened)}`]
+}
+
+// Every chain in business has a line of earnings, the ones that then went bankrupt too.
+function dinnerEnding(report: { earnings: unknown[]; bankrupt: string[] }): string {
+    const left = report.earnings.length - report.bankrupt.length
+    if (report.bankrupt.length === 0 || left > 1) return 'The bank breaks for good: the game ends'
+    return left === 1
+        ? 'Only one chain is left in business: the game ends'
+        : 'Every chain is bankrupt: the game ends'
 }
 
 export function consequences(action: GameAction, nameOf: (playerId: string) => string): string[] {
@@ -151,7 +160,7 @@ export function consequences(action: GameAction, nameOf: (playerId: string) => s
         })
         lines.push(...bankLines(report))
         for (const playerId of report.bankrupt) lines.push(`${nameOf(playerId)} goes bankrupt`)
-        if (report.gameOver) lines.push('The bank breaks for good: the game ends')
+        if (report.gameOver) lines.push(dinnerEnding(report))
         return lines
     }
     if (isRunCampaigns(action)) {

@@ -12,7 +12,7 @@ import {
 } from '@tabletop/common'
 import { noGoods } from '../components/goods.js'
 import { ROTATIONS, mapSizeFor, mapTilesOf, type Rotation } from '../components/map.js'
-import { BANK_PER_PLAYER, CEO_SLOTS, INTRODUCTORY_BANK_PER_PLAYER } from '../components/setup.js'
+import { BANK_PER_PLAYER, INTRODUCTORY_BANK_PER_PLAYER } from '../components/setup.js'
 import {
     HydratedFoodChainGameState,
     Phase,
@@ -54,8 +54,7 @@ export class FoodChainGameInitializer
                     milestones: [],
                     previousWorking: [],
                     recruits: {},
-                    hired: [],
-                    earned: 0
+                    hired: []
                 })
         )
         const turnManager = HydratedTurnManager.generate(players, prng.random, assignment)
@@ -99,7 +98,6 @@ export class FoodChainGameInitializer
             bank: (rules.reserve ? BANK_PER_PLAYER : INTRODUCTORY_BANK_PER_PLAYER) * playerCount,
             bankBreaks: 0,
             bankrupt: [],
-            ceoSlots: CEO_SLOTS,
             milestonesReached: [],
             milestonesClosed: [],
             firstRestaurants: { passed: [], mustPlace: false },

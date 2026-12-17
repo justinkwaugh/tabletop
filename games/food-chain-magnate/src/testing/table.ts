@@ -44,15 +44,18 @@ type ActionFields = Record<string, unknown> & { type: string }
 
 export class Table {
     readonly game: Game
+    readonly startedGame: Game
     state: FoodChainGameState
     processed: GameAction[] = []
 
     constructor(count: number, seed = 11, seatedPlayerIds?: string[], config: GameConfig = {}) {
         this.game = createGame(count, seed, config)
-        this.state = engine.startGame(this.game, {
+        const { startedGame, initialState } = engine.startGame(this.game, {
             masterSeed,
             ...(seatedPlayerIds ? { startingPositions: { playerIds: seatedPlayerIds } } : {})
-        }).initialState
+        })
+        this.startedGame = startedGame
+        this.state = initialState
     }
 
     get hydrated(): HydratedFoodChainGameState {

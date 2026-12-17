@@ -252,7 +252,9 @@ describe('where a new structure starts', () => {
         const managers = staff(
             state,
             player.playerId,
-            ...Array<EmployeeType>(state.ceoSlots + 1).fill(EmployeeType.ManagementTrainee)
+            ...Array<EmployeeType>(state.ceoSlotsOf(player) + 1).fill(
+                EmployeeType.ManagementTrainee
+            )
         )
         player.previousWorking = managers.map((employee) => employee.id)
         player.working = []
