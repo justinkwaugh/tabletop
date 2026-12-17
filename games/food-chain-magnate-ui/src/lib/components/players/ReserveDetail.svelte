@@ -1,14 +1,21 @@
 <script lang="ts">
-    import { reserveCard } from '@tabletop/food-chain-magnate'
+    import {
+        Module,
+        RESERVE_PRICE_BANK_PER_PLAYER,
+        reserveCard
+    } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { RESERVE_ART } from '$lib/utils/art.js'
     import { modal } from '$lib/utils/modal.js'
+    import { reserveCardText } from '$lib/utils/reserve.js'
     import { money } from '$lib/utils/staff.js'
 
     const session = getGameSession()
     const view = $derived(session.reserve)
-    const MAJORITY =
-        'the number shown on the majority of the reserve cards, or the higher number on a tie'
+    const prices = $derived(session.uses(Module.ReservePrices))
+    const everyCard = $derived(RESERVE_PRICE_BANK_PER_PLAYER * session.gameState.players.length)
+    const PRICE_MAJORITY = 'the price shown on the most cards; if prices tie, $20 wins, then $5'
+    const MAJORITY = 'the number shown on the most reserve cards; in a tie, the higher number'
 
     function close() {
         session.reserveShown = false
@@ -37,15 +44,49 @@
                             <img
                                 class="art"
                                 src={RESERVE_ART[amount]}
-                                alt="Reserve card: adds {money(amount)}, {reserveCard(amount)
-                                    .ceoSlots} CEO slots"
+                                alt="Reserve card: {reserveCardText(amount, prices)}"
                                 draggable="false"
                             />
                         {/each}
                     </div>
                 {/if}
                 <ul>
-                    {#if view.kind === 'opened'}
+                    {#if prices && view.kind === 'opened'}
+                        <li>The bank broke, and the reserve added {money(view.total)} to it.</li>
+                        <li>
+                            Food and drink now cost {money(view.unitPrice)} before each chain’s own pricing:
+                            {PRICE_MAJORITY}.
+                        </li>
+                        <li>The game ends when the bank breaks again.</li>
+                    {:else if prices && view.kind === 'seen'}
+                        <li>
+                            Your milestone lets you look at every card in the reserve. The cards do
+                            not show who chose them{view.own === undefined
+                                ? ''
+                                : `; yours shows ${money(view.own)}`}.
+                        </li>
+                        <li>When the bank first breaks, it gains {money(view.total)}.</li>
+                        <li>
+                            Food and drink will then cost {money(view.unitPrice)}: {PRICE_MAJORITY}.
+                        </li>
+                    {:else if prices && view.kind === 'own'}
+                        <li>
+                            Your card adds {money(RESERVE_PRICE_BANK_PER_PLAYER)} to the bank when the
+                            bank first breaks, as every chain’s card does: {money(everyCard)} in all.
+                        </li>
+                        <li>
+                            It is also a vote for food and drink at {money(view.own)} from then on. The
+                            winning price is {PRICE_MAJORITY}.
+                        </li>
+                        <li>The other chains’ cards stay face down until then.</li>
+                    {:else if prices}
+                        <li>Each chain put one card face down in the reserve.</li>
+                        <li>
+                            When the bank first breaks, each card adds {money(
+                                RESERVE_PRICE_BANK_PER_PLAYER
+                            )} to it, {money(everyCard)} in all, and food and drink cost {PRICE_MAJORITY}.
+                        </li>
+                    {:else if view.kind === 'opened'}
                         <li>
                             The bank broke, and these cards added {money(view.total)} to it.
                         </li>
@@ -53,8 +94,8 @@
                         <li>The game ends when the bank breaks again.</li>
                     {:else if view.kind === 'seen'}
                         <li>
-                            Your milestone lets you look at every card in the reserve. They are not
-                            marked with who chose them{view.own === undefined
+                            Your milestone lets you look at every card in the reserve. The cards do
+                            not show who chose them{view.own === undefined
                                 ? ''
                                 : `; yours adds ${money(view.own)}`}.
                         </li>
@@ -70,7 +111,7 @@
                             It counts for {reserveCard(view.own).ceoSlots} CEO slots. From then on every
                             CEO has {MAJORITY}.
                         </li>
-                        <li>The other chains' cards stay face down until then.</li>
+                        <li>The other chains’ cards stay face down until then.</li>
                     {:else}
                         <li>Each chain put one card face down in the reserve.</li>
                         <li>

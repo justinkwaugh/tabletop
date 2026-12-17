@@ -2,12 +2,14 @@
     import { MachineState } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ActionLine from '../ActionLine.svelte'
+    import CoffeeShopPanel from './CoffeeShopPanel.svelte'
     import DinnerPanel from './DinnerPanel.svelte'
     import FirstRestaurantPanel from './FirstRestaurantPanel.svelte'
     import FreezerPanel from './FreezerPanel.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import OrderPanel from './OrderPanel.svelte'
     import PaydayPanel from './PaydayPanel.svelte'
+    import PizzaRadioPanel from './PizzaRadioPanel.svelte'
     import ReservePanel from './ReservePanel.svelte'
     import StructurePanel from './StructurePanel.svelte'
     import WaitingView from './WaitingView.svelte'
@@ -43,6 +45,10 @@
     <WorkPanel />
 {:else if state === MachineState.Payday}
     <PaydayPanel />
+{:else if state === MachineState.PizzaRadios}
+    <PizzaRadioPanel />
+{:else if state === MachineState.CleanUp && session.coffeeShop?.errand}
+    <CoffeeShopPanel />
 {:else if state === MachineState.CleanUp}
     <FreezerPanel />
 {:else}

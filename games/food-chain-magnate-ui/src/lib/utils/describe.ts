@@ -1,7 +1,9 @@
 import type { GameAction } from '@tabletop/common'
 import {
-    GOODS,
+    BonusKind,
+    FOODS,
     GOOD_NAMES,
+    STOCK_GOODS,
     campaignTile,
     employeeDefinition,
     isChooseOrder,
@@ -10,26 +12,38 @@ import {
     isCollectDrinks,
     isEndTurn,
     isHire,
+    isLayPark,
+    isLayRoad,
     isMoveRestaurant,
     isOpenStructures,
+    isPassCoffeeShop,
     isPassFirstRestaurant,
     isPaySalaries,
     isPlaceCampaign,
+    isPlaceCoffeeShop,
     isPlaceFirstRestaurant,
+    isPlaceFreeMailbox,
     isPlaceGarden,
     isPlaceHouse,
+    isPlaceMapTile,
+    isPlaceOfframp,
+    isPlacePizzaRadio,
     isPlaceRestaurant,
     isProduce,
     isRunCampaigns,
     isServeDinner,
+    isSkipBonus,
+    isSkipPizzaRadio,
     isStoreGoods,
     isSubmitStructure,
     isTrain,
     goodsTotal,
+    houseName,
     type EmployeeType,
     type TrainingRoom,
     type Good,
-    type Goods
+    type Goods,
+    withArticle
 } from '@tabletop/food-chain-magnate'
 import { CAMPAIGN_KIND_NAMES } from './art.js'
 import { money } from './staff.js'
@@ -40,22 +54,27 @@ export type Told = {
     goods?: Goods
 }
 
-export function list(parts: readonly string[]): string {
+export function list(parts: readonly string[], joiner: 'and' | 'or' = 'and'): string {
     if (parts.length <= 1) return parts.join('')
-    return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+    return `${parts.slice(0, -1).join(', ')} ${joiner} ${parts[parts.length - 1]}`
 }
 
 export function countOf(count: number, good: Good): string {
     const name = GOOD_NAMES[good]
-    return `${count} ${count === 1 || name === 'beer' || name === 'lemonade' || name === 'soda' ? name : `${name}s`}`
+    return `${count} ${count === 1 || !FOODS.includes(good) ? name : `${name}s`}`
 }
 
 export function goodsText(goods: Goods): string {
-    return list(GOODS.filter((good) => goods[good] > 0).map((good) => countOf(goods[good], good)))
+    return list(
+        STOCK_GOODS.filter((good) => goods[good] > 0).map((good) => countOf(goods[good], good))
+    )
 }
 
-function article(name: string): string {
-    return /^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`
+const BONUS_NAMES: Record<BonusKind, string> = {
+    [BonusKind.Offramp]: 'offramp',
+    [BonusKind.Campaign]: 'second campaign',
+    [BonusKind.Mailbox]: 'free mailbox',
+    [BonusKind.MapTile]: 'new map tile'
 }
 
 export function idleTrainingText(room: TrainingRoom): string {
@@ -65,7 +84,7 @@ export function idleTrainingText(room: TrainingRoom): string {
         return `${trainer} no one on the beach to train. Only someone you hire today could be trained.`
     }
     const rest = spare === 1 ? 'The other' : `The other ${spare}`
-    return `You can train ${room.trainings} times today and those on the beach can take only ${room.taken}. ${rest} could only go to someone you hire today.`
+    return `You have ${room.trainings} trainings today, but the staff on the beach can use only ${room.taken}. ${rest} can go only to someone you hire today.`
 }
 
 export function hireToTrainText(spare: number): string {
@@ -81,10 +100,10 @@ export function borrowedHiresText(types: readonly EmployeeType[]): string {
         counts.set(name, (counts.get(name) ?? 0) + 1)
     }
     const hired = list(
-        [...counts].map(([name, count]) => (count === 1 ? article(name) : `${count} ${name}s`))
+        [...counts].map(([name, count]) => (count === 1 ? withArticle(name) : `${count} ${name}s`))
     )
     const those = types.length === 1 ? 'it' : 'them'
-    return `You hired ${hired} with none left in the stock. Train ${those} today or you lose ${those}.`
+    return `You hired ${hired} with none left in the supply. Train ${those} today or you lose ${those}.`
 }
 
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth']
@@ -100,6 +119,8 @@ function untrainedHires(action: GameAction): EmployeeType[] {
         isPlaceGarden(action) ||
         isPlaceRestaurant(action) ||
         isMoveRestaurant(action) ||
+        isLayRoad(action) ||
+        isLayPark(action) ||
         isEndTurn(action)
     ) {
         return action.metadata?.untrained ?? []
@@ -110,8 +131,8 @@ function untrainedHires(action: GameAction): EmployeeType[] {
 export function untrainedHiresText(types: readonly EmployeeType[]): string {
     const hires = list(types.map((type) => employeeDefinition(type).name.toLowerCase()))
     return types.length === 1
-        ? `the ${hires} hired from an empty stock leaves untrained`
-        : `the ${hires} hired from an empty stock leave untrained`
+        ? `the ${hires} hired from an empty supply leaves untrained`
+        : `the ${hires} hired from an empty supply leave untrained`
 }
 
 export function tell(action: GameAction): Told | undefined {
@@ -123,18 +144,18 @@ export function tell(action: GameAction): Told | undefined {
 
 function tellAction(action: GameAction): Told | undefined {
     if (isPlaceFirstRestaurant(action)) {
-        return { playerId: action.playerId, text: 'opens a first restaurant' }
+        return { playerId: action.playerId, text: 'opens their first restaurant' }
     }
     if (isPassFirstRestaurant(action)) {
-        return { playerId: action.playerId, text: 'waits before opening a first restaurant' }
+        return { playerId: action.playerId, text: 'waits before opening their first restaurant' }
     }
     if (isChooseReserve(action)) {
         return { playerId: action.playerId, text: 'slips a card into the bank reserve' }
     }
     if (isSubmitStructure(action)) {
-        return { playerId: action.playerId, text: 'has chosen who goes to work' }
+        return { playerId: action.playerId, text: 'chooses who goes to work' }
     }
-    if (isOpenStructures(action)) return { text: 'The company structures are opened' }
+    if (isOpenStructures(action)) return { text: 'The org charts are revealed' }
     if (isChooseOrder(action)) {
         return {
             playerId: action.playerId,
@@ -144,7 +165,7 @@ function tellAction(action: GameAction): Told | undefined {
     if (isHire(action)) {
         return {
             playerId: action.playerId,
-            text: `hires ${article(employeeDefinition(action.employee).name)}`
+            text: `hires ${withArticle(employeeDefinition(action.employee).name)}`
         }
     }
     if (isTrain(action)) {
@@ -153,8 +174,8 @@ function tellAction(action: GameAction): Told | undefined {
         return {
             playerId: action.playerId,
             text: from
-                ? `trains ${article(employeeDefinition(from).name)} to ${employeeDefinition(to).name}`
-                : `trains someone to ${employeeDefinition(to).name}`
+                ? `trains ${withArticle(employeeDefinition(from).name)} into ${employeeDefinition(to).name}`
+                : `trains someone into ${employeeDefinition(to).name}`
         }
     }
     if (isPlaceCampaign(action)) {
@@ -162,10 +183,60 @@ function tellAction(action: GameAction): Told | undefined {
         const length = action.metadata?.eternal
             ? 'for good'
             : `for ${action.duration} ${action.duration === 1 ? 'turn' : 'turns'}`
+        const goods =
+            action.secondGood === undefined
+                ? GOOD_NAMES[action.good]
+                : `${GOOD_NAMES[action.good]} and ${GOOD_NAMES[action.secondGood]}`
+        const campaign = action.metadata?.second ? `a second ${kind}` : withArticle(kind)
         return {
             playerId: action.playerId,
-            text: `starts ${article(kind)} campaign for ${GOOD_NAMES[action.good]}, ${length}`
+            text: `starts ${campaign} campaign for ${goods}, ${length}`
         }
+    }
+    if (isPlaceFreeMailbox(action)) {
+        return {
+            playerId: action.playerId,
+            text: `starts a free mailbox campaign for ${GOOD_NAMES[action.good]}, for good`
+        }
+    }
+    if (isPlacePizzaRadio(action)) {
+        const house = action.metadata?.house
+        return {
+            playerId: action.playerId,
+            text:
+                house === undefined
+                    ? 'places a pizza radio'
+                    : `places a pizza radio by ${houseName(house)}`
+        }
+    }
+    if (isSkipPizzaRadio(action)) {
+        return { playerId: action.playerId, text: 'has nowhere to place a pizza radio' }
+    }
+    if (isPlaceOfframp(action)) {
+        return { playerId: action.playerId, text: 'builds an offramp from the highway' }
+    }
+    if (isPlaceMapTile(action)) {
+        return { playerId: action.playerId, text: 'adds a map tile to the town' }
+    }
+    if (isSkipBonus(action)) {
+        const kind = action.metadata?.kind
+        return {
+            playerId: action.playerId,
+            text: `places no ${kind ? BONUS_NAMES[kind] : 'milestone bonus'}`
+        }
+    }
+    if (isLayRoad(action)) {
+        return { playerId: action.playerId, text: 'lays a road: it opens after dinner' }
+    }
+    if (isLayPark(action)) return { playerId: action.playerId, text: 'lays a park' }
+    if (isPlaceCoffeeShop(action)) {
+        return {
+            playerId: action.playerId,
+            text: action.metadata?.from ? 'moves a coffee shop' : 'opens a coffee shop'
+        }
+    }
+    if (isPassCoffeeShop(action)) {
+        return { playerId: action.playerId, text: 'opens no coffee shop' }
     }
     if (isProduce(action)) {
         const gained = action.metadata?.gained
@@ -211,15 +282,22 @@ function tellAction(action: GameAction): Told | undefined {
         const fired = action.metadata?.fired ?? []
         const lets =
             fired.length > 0
-                ? ` and lets go of ${list(fired.map((type) => article(employeeDefinition(type).name)))}`
+                ? ` and lets ${list(fired.map((type) => withArticle(employeeDefinition(type).name)))} go`
                 : ''
+        const inKind = action.inKind && goodsTotal(action.inKind) > 0 ? action.inKind : undefined
+        const due = action.metadata?.due ?? paid
+        const pays =
+            paid === undefined
+                ? 'pays the salaries'
+                : `pays ${money(paid)}${paid === due ? '' : ` of ${money(due ?? paid)}`} in salaries`
         return {
             playerId: action.playerId,
-            text: `${paid === undefined ? 'pays the salaries' : `pays ${money(paid)} in salaries`}${lets}`
+            text: `${pays}${inKind ? ` and ${goodsText(inKind)} in kind` : ''}${lets}`,
+            ...(inKind ? { goods: inKind } : {})
         }
     }
     if (isRunCampaigns(action)) {
-        const runs = action.metadata?.campaigns.length ?? 0
+        const runs = action.metadata?.runs.length ?? 0
         return {
             text:
                 runs === 0

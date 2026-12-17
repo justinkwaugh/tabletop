@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { CEO, isManager } from '@tabletop/food-chain-magnate'
+    import { CEO, isManager, withArticle } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { idleTrainingText } from '$lib/utils/describe.js'
     import { groupStaff, cardName } from '$lib/utils/staff.js'
@@ -43,8 +43,7 @@
     </p>
     {#if over > 0}
         <p class="fc-warn over" role="status">
-            {over} more at work than there {over === 1 ? 'is a slot' : 'are slots'} for. Send {over ===
-            1
+            {over} too many at work for your slots. Send {over === 1
                 ? 'someone'
                 : `${over} of them`} to the beach{managerBack
                 ? ', or put a manager back to work'
@@ -61,8 +60,8 @@
                 <span class="fc-meter" class:full={open === 0} class:over={over > 0}>
                     {fit.managers + fit.staff} of {fit.slots} slots
                 </span>
-                <span class="fc-meter" class:full={fit.managers >= gameState.ceoSlots}>
-                    {fit.managers} of {gameState.ceoSlots} managers
+                <span class="fc-meter" class:full={fit.managers >= session.ceoSlots}>
+                    {fit.managers} of {session.ceoSlots} managers
                 </span>
             </h3>
             <div class="cards">
@@ -71,7 +70,7 @@
                     <StaffCard
                         card={group.type}
                         count={group.employees.length}
-                        label="Send a {cardName(group.type)} to the beach"
+                        label="Send {withArticle(cardName(group.type))} to the beach"
                         disabled={!session.canAct}
                         onpress={() => session.removeWorker(group.type)}
                     />
@@ -90,7 +89,7 @@
                             card={group.type}
                             count={group.employees.length}
                             dim={group.block !== undefined}
-                            label="Put a {cardName(group.type)} to work"
+                            label="Put {withArticle(cardName(group.type))} to work"
                             disabled={!session.canAct || group.block !== undefined}
                             onpress={() => session.addWorker(group.type)}
                         />
@@ -116,7 +115,7 @@
             type="button"
             class="fc-button quiet"
             disabled={!session.canAct || !couldFill}
-            onclick={() => session.fillStructure()}>Auto fill</button
+            onclick={() => session.fillStructure()}>Auto-fill</button
         >
         <button
             type="button"

@@ -25,13 +25,30 @@ describe('what a viewer knows of the bank reserve', () => {
             cards: [100, 300, 300],
             total: 700,
             ceoSlots: 4,
+            unitPrice: 10,
             own: 300
+        })
+    })
+
+    it('is a vote on the price with price cards, which all add the same', () => {
+        const { state, viewer } = table()
+        viewer.reservesSeen = [5, 20, 20]
+        expect(reserveView(state, viewer, true)).toMatchObject({
+            total: 600,
+            ceoSlots: 3,
+            unitPrice: 20
         })
     })
 
     it('is the cards turned up once the bank has broken', () => {
         const { state, viewer } = table()
-        state.reserve = { cards: [100, 300, 300], ceoSlots: 4 }
+        state.reserve = {
+            cards: [100, 300, 300],
+            ceoSlots: 4,
+            unitPrice: 10,
+            added: 700,
+            setsPrice: false
+        }
         expect(reserveView(state, viewer).kind).toBe('opened')
     })
 

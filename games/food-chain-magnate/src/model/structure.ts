@@ -3,6 +3,7 @@ import { MilestoneId } from '../components/milestones.js'
 import { AIRPLANE_ORDER_SLOTS, CEO_HIRES } from '../components/setup.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
 import type { HydratedFoodChainPlayerState } from './playerState.js'
+import { shiftsOf } from './shifts.js'
 
 export type StructureFit = { managers: number; staff: number; slots: number; fits: boolean }
 
@@ -62,8 +63,8 @@ export function staffCapacity(
         .map((employee) => (employeeDefinition(employee.type).slots ?? 0) - 1)
         .filter((gain) => gain > 0)
         .sort((a, b) => b - a)
-        .slice(0, state.ceoSlots)
-    return gains.reduce((total, gain) => total + gain, state.ceoSlots)
+        .slice(0, state.ceoSlotsOf(player))
+    return gains.reduce((total, gain) => total + gain, state.ceoSlotsOf(player))
 }
 
 export function startingStructure(
@@ -74,7 +75,7 @@ export function startingStructure(
     const kept = available.filter((employee) => player.previousWorking.includes(employee.id))
     const fit = structureFit(
         kept.map((employee) => employee.type),
-        state.ceoSlots
+        state.ceoSlotsOf(player)
     )
     return fit.fits ? kept.map((employee) => employee.id) : []
 }
@@ -84,15 +85,27 @@ export function openSlots(
     player: HydratedFoodChainPlayerState
 ): number {
     const types = player.workers().map((employee) => employee.type)
-    const fit = structureFit(types, state.ceoSlots)
+    const fit = structureFit(types, state.ceoSlotsOf(player))
     const bonus = player.has(MilestoneId.FirstAirplane) ? AIRPLANE_ORDER_SLOTS : 0
     return fit.slots - types.length + bonus
 }
 
-// The most open slots choose first; among equals, the player ahead in the turn just played.
+// The billing of the movie star at work for the chain, the B-movie star's being 1.
+export function starBilling(player: HydratedFoodChainPlayerState): number | undefined {
+    const billings = player
+        .workers()
+        .flatMap((employee) => employeeDefinition(employee.type).billing ?? [])
+    return billings.length > 0 ? Math.min(...billings) : undefined
+}
+
+// Chains with a movie star at work choose first, in the order of the stars' billing. Then the
+// most open slots choose first; among equals, the player ahead in the turn just played.
 export function orderOfChoosing(state: HydratedFoodChainGameState): string[] {
     const previous = state.turnManager.turnOrder
+    const billing = (playerId: string) =>
+        starBilling(state.getPlayerState(playerId)) ?? Number.POSITIVE_INFINITY
     return [...previous].sort((a, b) => {
+        if (billing(a) !== billing(b)) return billing(a) < billing(b) ? -1 : 1
         const difference =
             openSlots(state, state.getPlayerState(b)) - openSlots(state, state.getPlayerState(a))
         return difference !== 0 ? difference : previous.indexOf(a) - previous.indexOf(b)
@@ -100,16 +113,14 @@ export function orderOfChoosing(state: HydratedFoodChainGameState): string[] {
 }
 
 export function recruiterHires(player: HydratedFoodChainPlayerState, recruiterId: string): number {
-    return employeeDefinition(player.employee(recruiterId).type).hires ?? 0
+    const recruiter = player.employee(recruiterId)
+    return (employeeDefinition(recruiter.type).hires ?? 0) * shiftsOf(player, recruiter)
 }
 
 export function hiringCapacity(player: HydratedFoodChainPlayerState): number {
     return player
         .workers()
-        .reduce(
-            (total, employee) => total + (employeeDefinition(employee.type).hires ?? 0),
-            CEO_HIRES
-        )
+        .reduce((total, employee) => total + recruiterHires(player, employee.id), CEO_HIRES)
 }
 
 // A recruiting manager's and an HR director's hires lower the salaries when left unused.

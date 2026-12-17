@@ -12,7 +12,10 @@ import { EmployeeType } from '../components/employees.js'
 import { MilestoneId } from '../components/milestones.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import type { HydratedFoodChainGameState } from '../model/gameState.js'
+import { BANK_DRAIN, DISCOUNT_FOR_BANK_DRAIN } from '../components/setup.js'
+import { Till } from '../model/bank.js'
+import { unitPrice } from '../model/dinner.js'
+import { OpenedReserve, type HydratedFoodChainGameState } from '../model/gameState.js'
 import { reachMilestone } from '../model/milestones.js'
 import type { HydratedFoodChainPlayerState } from '../model/playerState.js'
 import { availableEmployees, orderOfChoosing, structureFit } from '../model/structure.js'
@@ -43,7 +46,7 @@ export function structureProblem(
     player: HydratedFoodChainPlayerState,
     working: readonly string[]
 ): string | undefined {
-    if (new Set(working).size !== working.length) return 'An employee works in one place'
+    if (new Set(working).size !== working.length) return 'That employee is already in the org chart'
     const available = new Map(
         availableEmployees(state, player).map((employee) => [employee.id, employee.type])
     )
@@ -53,8 +56,9 @@ export function structureProblem(
         if (type === undefined) return 'That employee cannot go to work'
         types.push(type)
     }
-    const fit = structureFit(types, state.ceoSlots)
-    if (fit.managers > state.ceoSlots) return 'Every manager reports to the CEO'
+    const ceoSlots = state.ceoSlotsOf(player)
+    const fit = structureFit(types, ceoSlots)
+    if (fit.managers > ceoSlots) return 'There are more managers than CEO slots'
     return fit.fits ? undefined : 'There are more employees than slots'
 }
 
@@ -71,8 +75,11 @@ export class HydratedSubmitStructure
     }
 
     apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        assert(state.machineState === MachineState.Restructuring, 'Structures are not being set')
-        assert(state.activePlayerIds.includes(this.playerId), 'Your structure is settled')
+        assert(
+            state.machineState === MachineState.Restructuring,
+            'Org charts are not being set now'
+        )
+        assert(state.activePlayerIds.includes(this.playerId), 'Your org chart is already set')
         const player = state.getPlayerState(this.playerId)
         const problem = structureProblem(state, player, this.working)
         assertNoProblem(problem)
@@ -89,7 +96,11 @@ export const OpenStructuresMetadata = Type.Object({
             working: Type.Array(Type.Enum(EmployeeType)),
             milestones: Type.Array(Type.Enum(MilestoneId))
         })
-    )
+    ),
+    // The chains whose discount took money out of the bank and out of the game.
+    drained: Type.Array(Type.String()),
+    bankBroke: Type.Integer(),
+    reserveOpened: Type.Optional(OpenedReserve)
 })
 
 export type OpenStructures = Type.Static<typeof OpenStructures>
@@ -143,7 +154,34 @@ export class HydratedOpenStructures
             ).map(([milestone]) => milestone)
             return { playerId, working, milestones }
         })
-        this.metadata = { structures }
+        // The price is set once the structures lie open: a discount manager at work has been
+        // used, and the bank loses its money from this turn on (rulebook errata, 2nd edition).
+        const till = new Till(state, rules, false)
+        const drained: string[] = []
+        for (const entry of structures) {
+            const player = state.getPlayerState(entry.playerId)
+            const used = entry.working.includes(EmployeeType.DiscountManager)
+            if (
+                used &&
+                reachMilestone(state, player, MilestoneId.FirstDiscountManagerUsed, rules)
+            ) {
+                entry.milestones.push(MilestoneId.FirstDiscountManagerUsed)
+            }
+        }
+        for (const entry of structures) {
+            const player = state.getPlayerState(entry.playerId)
+            if (!player.has(MilestoneId.FirstDiscountManagerUsed)) continue
+            if (state.basePrice() - unitPrice(state, player) < DISCOUNT_FOR_BANK_DRAIN) continue
+            till.drain(BANK_DRAIN)
+            drained.push(entry.playerId)
+        }
+        this.metadata = {
+            structures,
+            drained,
+            bankBroke: till.broke,
+            ...(till.reserveOpened ? { reserveOpened: till.reserveOpened } : {})
+        }
+        if (till.reserveOpened) this.revealsInfo = true
     }
 }
 
@@ -190,9 +228,12 @@ export class HydratedChooseOrder
     }
 
     apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        assert(state.machineState === MachineState.OrderOfBusiness, 'The order is settled')
+        assert(
+            state.machineState === MachineState.OrderOfBusiness,
+            'The order of business is already chosen'
+        )
         assert(state.turnPlayerId() === this.playerId, 'It is not your turn to choose')
-        assert(openPositions(state).includes(this.position), 'That position is taken')
+        assert(openPositions(state).includes(this.position), 'That position is already taken')
         const order = state.orderChoice()
         order.track[this.position] = this.playerId
         state.turnManager.endTurn(state.actionCount)

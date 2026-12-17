@@ -1,6 +1,6 @@
 import { assertExists, type Point } from '@tabletop/common'
 import { sameCell, type CellKey } from '../components/map.js'
-import { RESTAURANTS_PER_PLAYER, RESTAURANT_SIZE } from '../components/setup.js'
+import { RESTAURANTS_PER_PLAYER } from '../components/setup.js'
 import { Board, restaurantCells } from './board.js'
 import type { HydratedFoodChainGameState, Restaurant } from './gameState.js'
 
@@ -14,7 +14,7 @@ export function restaurantProblem(
     const cells = restaurantCells(cell)
     if (!cells.every((covered) => board.contains(covered))) return 'That is off the map'
     if (!cells.some((covered) => sameCell(covered, entrance))) {
-        return 'The entrance is one of the restaurant’s corners'
+        return 'The entrance must be one of the restaurant’s corners'
     }
     if (!board.allFree(cells, moving ? restaurantCells(moving.cell) : [])) {
         return 'A restaurant needs four empty squares'
@@ -58,11 +58,9 @@ export type RestaurantSite = { cell: Point; entrance: Point }
 
 export function restaurantSites(board: Board): RestaurantSite[] {
     const sites: RestaurantSite[] = []
-    for (let y = 0; y + RESTAURANT_SIZE <= board.height; y++) {
-        for (let x = 0; x + RESTAURANT_SIZE <= board.width; x++) {
-            const cell = { x, y }
-            for (const entrance of restaurantCells(cell)) sites.push({ cell, entrance })
-        }
+    for (const cell of board.cells()) {
+        if (!restaurantCells(cell).every((covered) => board.contains(covered))) continue
+        for (const entrance of restaurantCells(cell)) sites.push({ cell, entrance })
     }
     return sites
 }

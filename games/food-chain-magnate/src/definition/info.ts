@@ -12,7 +12,7 @@ export const FoodChainInfo: GameInfo = {
         hasScores: true,
         designer: 'Jeroen Doumen, Joris Wiersinga',
         description:
-            'Build a fast food chain from a single restaurant. Hire and train the staff of your company, stir up a craving for burgers, pizza and drinks in the houses around town, and undercut your rivals at dinnertime. The richest chain when the bank runs dry wins.',
+            'Build a fast food chain from a single restaurant. Hire and train your staff, stir up a craving for burgers, pizza and drinks in the houses around town, and undercut your rivals at dinnertime. When the bank runs dry, the richest chain wins.',
         year: '2015',
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,

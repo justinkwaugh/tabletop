@@ -1,10 +1,14 @@
 import * as Type from 'typebox'
-import { goodsTotal, noGoods } from '../components/goods.js'
-import { MilestoneId } from '../components/milestones.js'
+import { employeeDefinition } from '../components/employees.js'
+import { Good, Goods, goodsTotal, noGoods } from '../components/goods.js'
+import { MilestoneId, milestonesInPlay, removedAfterRound } from '../components/milestones.js'
+import { FREEZER_SIZE } from '../components/setup.js'
 import type { Rules } from '../definition/gameConfig.js'
 import { MachineState } from '../definition/states.js'
 import { Phase, WorkStep, type HydratedFoodChainGameState, type WorkTurn } from './gameState.js'
+import { openRoads } from './lobbying.js'
 import { closeReachedMilestones, reachMilestone } from './milestones.js'
+import type { HydratedFoodChainPlayerState } from './playerState.js'
 import { owesSalaries } from './payday.js'
 import { availableEmployees, orderOfChoosing } from './structure.js'
 
@@ -52,7 +56,9 @@ export function newWorkTurn(): WorkTurn {
         trainingsUsed: {},
         trainedBy: {},
         acted: [],
-        mustTrain: []
+        mustTrain: [],
+        coffeeShopsDue: { ranged: 0, anywhere: 0 },
+        twoGoodAirplane: false
     }
 }
 
@@ -85,33 +91,92 @@ export function beginPayday(state: HydratedFoodChainGameState, rules: Rules) {
         : []
 }
 
+export function hasFreezer(player: HydratedFoodChainPlayerState): boolean {
+    return player.has(MilestoneId.FirstToThrowAway) || player.has(MilestoneId.FirstCokeSold)
+}
+
+// Coffee never keeps: it is poured away at every clean-up, which is no throwing away of food
+// or drink.
+export function keepable(goods: Goods): Goods {
+    return { ...goods, [Good.Coffee]: 0 }
+}
+
+// Kimchi needs the freezer to itself.
+export function freezerProblem(held: Goods, keep: Goods): string | undefined {
+    if (keep[Good.Coffee] > 0) return 'Coffee cannot be kept'
+    if (goodsTotal(keep) > FREEZER_SIZE) return `A freezer keeps at most ${FREEZER_SIZE} items`
+    if (!Object.values(Good).every((good) => keep[good] <= held[good])) {
+        return 'You cannot keep more than you have'
+    }
+    return keep[Good.Kimchi] > 0 && goodsTotal(keep) > keep[Good.Kimchi]
+        ? 'A freezer with kimchi in it cannot keep anything else'
+        : undefined
+}
+
 // A freezer may keep up to its size, so its owner chooses what stays even when it all fits.
 export function beginCleanUp(state: HydratedFoodChainGameState) {
     startPhase(state, Phase.CleanUp)
     state.activePlayerIds = state.turnManager.turnOrder.filter((playerId) => {
         const player = state.getPlayerState(playerId)
-        return player.has(MilestoneId.FirstToThrowAway) && goodsTotal(player.goods) > 0
+        return hasFreezer(player) && goodsTotal(keepable(player.goods)) > 0
     })
 }
 
 export type CleanUpReport = Type.Static<typeof CleanUpReport>
-export const CleanUpReport = Type.Array(
-    Type.Object({ playerId: Type.String(), thrownAway: Type.Integer() })
-)
+export const CleanUpReport = Type.Object({
+    thrownAway: Type.Array(Type.Object({ playerId: Type.String(), thrownAway: Type.Integer() })),
+    // What the kimchi masters put up for the next turn.
+    preserved: Type.Array(Type.Object({ playerId: Type.String(), goods: Goods })),
+    // Milestones nobody reached in time, which leave the game.
+    milestonesRemoved: Type.Array(Type.Enum(MilestoneId))
+})
+
+function preserve(state: HydratedFoodChainGameState): CleanUpReport['preserved'] {
+    const preserved: CleanUpReport['preserved'] = []
+    for (const player of state.players) {
+        const made = noGoods()
+        for (const employee of player.workers()) {
+            const preserves = employeeDefinition(employee.type).preserves
+            if (preserves) made[preserves.good] += preserves.amount
+        }
+        if (goodsTotal(made) === 0) continue
+        for (const good of Object.values(Good)) player.goods[good] += made[good]
+        preserved.push({ playerId: player.playerId, goods: made })
+    }
+    return preserved
+}
+
+function removeUnreachedMilestones(state: HydratedFoodChainGameState, rules: Rules): MilestoneId[] {
+    if (!rules.milestones) return []
+    const removed = milestonesInPlay(rules.modules)
+        .map((entry) => entry.id)
+        .filter(
+            (milestone) =>
+                removedAfterRound(milestone, rules.modules) === state.round() &&
+                state.milestoneOpen(milestone) &&
+                !state.milestonesReached.includes(milestone)
+        )
+    state.milestonesClosed.push(...removed)
+    return removed
+}
 
 export function cleanUp(state: HydratedFoodChainGameState, rules: Rules): CleanUpReport {
-    const report: CleanUpReport = []
+    const thrownAway: CleanUpReport['thrownAway'] = []
     for (const player of state.players) {
-        if (player.has(MilestoneId.FirstToThrowAway)) continue
-        const thrownAway = goodsTotal(player.goods)
-        if (thrownAway === 0) continue
+        player.goods[Good.Coffee] = 0
+        if (hasFreezer(player)) continue
+        const count = goodsTotal(player.goods)
+        if (count === 0) continue
         player.goods = noGoods()
-        report.push({ playerId: player.playerId, thrownAway })
+        thrownAway.push({ playerId: player.playerId, thrownAway: count })
         reachMilestone(state, player, MilestoneId.FirstToThrowAway, rules)
     }
+    const preserved = preserve(state)
     for (const restaurant of state.restaurants) restaurant.open = true
+    openRoads(state)
+    const milestonesRemoved = removeUnreachedMilestones(state, rules)
     closeReachedMilestones(state)
     state.phases.endPhase(state.actionCount)
     state.rounds.endRound(state.actionCount)
-    return report
+    return { thrownAway, preserved, milestonesRemoved }
 }

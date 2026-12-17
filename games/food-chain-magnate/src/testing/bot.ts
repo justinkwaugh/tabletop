@@ -1,17 +1,45 @@
-import { ActionSource, type GameAction, type Prng } from '@tabletop/common'
+import { ActionSource, assertExists, type GameAction, type Prng } from '@tabletop/common'
+import { freeMailboxSites, pizzaRadioSites } from '../actions/bonus.js'
+import { coffeeShopBuilder } from '../actions/coffee.js'
 import { managedRestaurantSites } from '../actions/building.js'
 import { firstRestaurantSites, mayPassFirstRestaurant } from '../actions/setup.js'
 import { stepProblem } from '../actions/shared.js'
 import { hiresLeft, trainersFor, trainingProblem } from '../actions/staff.js'
 import { openPositions, structureProblem } from '../actions/structure.js'
-import { CampaignKind, campaignTile } from '../components/campaigns.js'
-import { EMPLOYEES, EmployeeType, employeeDefinition, isManager } from '../components/employees.js'
-import { DRINKS, GOODS, goodsTotal, noGoods, type Good, type Goods } from '../components/goods.js'
-import { FREEZER_SIZE, RESERVE_CARDS } from '../components/setup.js'
+import { CampaignKind, campaignTile, liesOffTheMap } from '../components/campaigns.js'
+import {
+    EMPLOYEES,
+    EmployeeType,
+    employeeDefinition,
+    isManager,
+    nextCards
+} from '../components/employees.js'
+import {
+    DRINKS,
+    GOODS,
+    STOCK_GOODS,
+    goodsTotal,
+    isAdvertised,
+    noGoods,
+    type Good,
+    type Goods
+} from '../components/goods.js'
+import { PARK_TILES, ROAD_TILES } from '../components/lobbying.js'
+import { FREEZER_SIZE } from '../components/setup.js'
+import { reserveChoices } from '../definition/contents.js'
+import { rulesOf, type Rules } from '../definition/gameConfig.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Board } from '../model/board.js'
-import { WorkStep, type HydratedFoodChainGameState } from '../model/gameState.js'
+import { coffeeShopDue, coffeeShopSites } from '../model/coffeeShops.js'
+import {
+    BonusKind,
+    WorkStep,
+    type Bonus,
+    type HydratedFoodChainGameState
+} from '../model/gameState.js'
+import { mapTileSlots, parkSites, roadSites } from '../model/lobbying.js'
+import { offrampSites } from '../model/rural.js'
 import { gardenSites, houseNumbersLeft, houseSites } from '../model/houses.js'
 import {
     airplaneSites,
@@ -20,13 +48,15 @@ import {
     marketeerRoads,
     mayPlaceKind
 } from '../model/marketing.js'
-import { drawsSalary, paydayProblem } from '../model/payday.js'
+import { drawsSalary, payableGoods, paydayProblem, staysToTheLast } from '../model/payday.js'
 import type { Employee, HydratedFoodChainPlayerState } from '../model/playerState.js'
 import { restaurantsLeft } from '../model/restaurants.js'
+import { holdsLimited } from '../model/staff.js'
 import { availableEmployees } from '../model/structure.js'
 import { buyerRange, flightOptions, roadRouteOptions, routeBuyer } from '../model/supplies.js'
 import {
     isDeveloperCard,
+    isLobbyistCard,
     isMarketeerCard,
     isRestaurantCard,
     isRouteBuyerCard,
@@ -80,7 +110,7 @@ function structure(
     const managers = available
         .filter((employee) => isManager(employee.type))
         .sort((a, b) => slots(b) - slots(a))
-        .slice(0, state.ceoSlots - 1)
+        .slice(0, state.ceoSlotsOf(player) - 1)
     const staff = available.filter((employee) => !isManager(employee.type))
     const working = managers.map((employee) => employee.id)
     while (staff.length > 0) {
@@ -106,7 +136,7 @@ function hire(
     player: HydratedFoodChainPlayerState,
     random: Prng
 ): EmployeeType | undefined {
-    const inStock = (type: EmployeeType) => state.stockOf(type) > 0
+    const inStock = (type: EmployeeType) => state.stockOf(type) > 0 && !holdsLimited(player, type)
     const department = (type: EmployeeType) => employeeDefinition(type).department
     const held = (type: EmployeeType) =>
         player.employees.filter((employee) => department(employee.type) === department(type)).length
@@ -132,7 +162,7 @@ function training(
         .filter((employee) => !player.isWorking(employee.id) && !state.isBusy(employee.id))
         .sort((a, b) => urgent(a) - urgent(b))
     for (const employee of beach) {
-        const targets = [...employeeDefinition(employee.type).trainsTo]
+        const targets = nextCards(employee.type, state.cardsInPlay())
         while (targets.length > 0) {
             const [to] = targets.splice(random.randInt(targets.length), 1)
             const [trainerId] = trainersFor(player, turn, employee.id, 1)
@@ -153,7 +183,7 @@ function makes(player: HydratedFoodChainPlayerState): Good[] {
         for (const good of definition.produces?.goods ?? []) goods.add(good)
         if (definition.buys) for (const drink of DRINKS) goods.add(drink)
     }
-    return [...goods]
+    return [...goods].filter(isAdvertised)
 }
 
 function campaign(
@@ -173,9 +203,10 @@ function campaign(
         const common = {
             employeeId: marketeer.id,
             good,
-            duration: 1 + random.randInt(marketing.maxDuration)
+            duration: 1 + random.randInt(marketing.maxDuration ?? 1)
         }
         for (const tile of tiles) {
+            if (liesOffTheMap(tile.kind)) return { ...common, tile: tile.number }
             if (campaignTile(tile.number).kind === CampaignKind.Airplane) {
                 const flight = pick(random, airplaneSites(state, board, marketing, tile.number))
                 if (flight) return { ...common, tile: tile.number, flight }
@@ -206,17 +237,114 @@ function mostWanted(state: HydratedFoodChainGameState, goods: readonly Good[], r
     return demand[best] > 0 ? best : (pick(random, goods) ?? best)
 }
 
+// What a milestone lets the chain place, where the bot finds a place for it.
+function bonus(
+    state: HydratedFoodChainGameState,
+    playerId: string,
+    board: Board,
+    pending: Bonus,
+    random: Prng
+): ActionFields {
+    switch (pending.kind) {
+        case BonusKind.Offramp: {
+            const cells = pick(random, offrampSites(state, board))
+            if (cells) return { type: ActionType.PlaceOfframp, cells }
+            break
+        }
+        case BonusKind.Mailbox: {
+            const site = pending.restaurantId
+                ? pick(random, freeMailboxSites(state, board, pending.restaurantId))
+                : undefined
+            if (site)
+                return { type: ActionType.PlaceFreeMailbox, ...site, good: pick(random, GOODS) }
+            break
+        }
+        case BonusKind.MapTile: {
+            const slot = pick(random, mapTileSlots(state, board))
+            const tileId = pick(random, state.spareTiles)
+            if (slot && tileId !== undefined) {
+                return {
+                    type: ActionType.PlaceMapTile,
+                    ...slot,
+                    tileId,
+                    rotation: random.randInt(4)
+                }
+            }
+            break
+        }
+        case BonusKind.Campaign: {
+            const { employeeId, good, turns } = pending
+            if (employeeId === undefined) break
+            const marketing = employeeDefinition(
+                state.getPlayerState(playerId).employee(employeeId).type
+            ).marketing
+            if (!marketing) break
+            const roads = marketeerRoads(state, board, playerId)
+            const tiles = campaignTilesLeft(state).filter((tile) => tile.kind === pending.tileKind)
+            for (const tile of tiles) {
+                for (const turned of [false, true]) {
+                    const cell = pick(
+                        random,
+                        campaignSites(state, board, marketing, roads, tile.number, turned)
+                    )
+                    if (cell) {
+                        return {
+                            type: ActionType.PlaceCampaign,
+                            employeeId,
+                            good,
+                            duration: turns,
+                            tile: tile.number,
+                            cell,
+                            turned
+                        }
+                    }
+                }
+            }
+            break
+        }
+    }
+    return { type: ActionType.SkipBonus }
+}
+
+function lobbying(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    board: Board,
+    random: Prng
+): ActionFields | undefined {
+    const [lobbyist] = unspent(state, player, isLobbyistCard)
+    const range = lobbyist ? employeeDefinition(lobbyist.type).lobbying?.range : undefined
+    if (!lobbyist || range === undefined) return undefined
+    const playerId = player.playerId
+    const employeeId = lobbyist.id
+    const roads = ROAD_TILES.flatMap((tile) => roadSites(state, board, playerId, range, tile.shape))
+    const parks = PARK_TILES.flatMap((tile) => parkSites(state, board, playerId, range, tile.shape))
+    const road = pick(random, roads)
+    const park = pick(random, parks)
+    if (road && (!park || random.random() < 0.5)) {
+        return { type: ActionType.LayRoad, employeeId, ...road }
+    }
+    return park ? { type: ActionType.LayPark, employeeId, ...park } : undefined
+}
+
 function work(state: HydratedFoodChainGameState, playerId: string, random: Prng): GameAction {
     const player = state.getPlayerState(playerId)
     const board = new Board(state)
     const open = (step: WorkStep) => stepProblem(state, playerId, step) === undefined
     const turn = state.workTurn()
 
+    if (turn.bonus) return act(state, playerId, bonus(state, playerId, board, turn.bonus, random))
+
     if (open(WorkStep.Recruit) && turn.mustTrain.length === 0 && hiresLeft(player) > 0) {
         const employee = hire(state, player, random)
         if (employee) return act(state, playerId, { type: ActionType.Hire, employee })
     }
     if (open(WorkStep.Train)) {
+        const shop = coffeeShopDue(state, board, playerId, turn)
+        if (shop) {
+            const cell = pick(random, coffeeShopSites(state, board, playerId, shop.ranged))
+            if (cell) return act(state, playerId, { type: ActionType.PlaceCoffeeShop, cell })
+        }
         const choice = training(state, player, random)
         if (choice) return act(state, playerId, { type: ActionType.Train, ...choice })
     }
@@ -284,6 +412,10 @@ function work(state: HydratedFoodChainGameState, playerId: string, random: Prng)
             }
         }
     }
+    if (open(WorkStep.Lobbying)) {
+        const choice = lobbying(state, player, board, random)
+        if (choice) return act(state, playerId, choice)
+    }
     if (open(WorkStep.Restaurants) && restaurantsLeft(state, playerId) > 0) {
         const [manager] = unspent(state, player, isRestaurantCard)
         const site = manager
@@ -300,19 +432,52 @@ function work(state: HydratedFoodChainGameState, playerId: string, random: Prng)
     return act(state, playerId, { type: ActionType.EndTurn })
 }
 
+const PAY_IN_KIND = 'You pay all you can: add food and drink'
+
 function payday(state: HydratedFoodChainGameState, playerId: string): GameAction {
     const player = state.getPlayerState(playerId)
     const salaried = player.employees.filter((employee) => drawsSalary(player, employee))
     const order = [
-        ...salaried.filter((employee) => !state.isBusy(employee.id)),
-        ...salaried.filter((employee) => state.campaignOf(employee.id)?.turns !== undefined)
+        ...salaried.filter((employee) => !staysToTheLast(state, player, employee)),
+        ...salaried.filter((employee) => staysToTheLast(state, player, employee))
     ]
     const fire: string[] = []
     while (paydayProblem(state, player, fire) !== undefined && order.length > 0) {
         const next = order.shift()
         if (next) fire.push(next.id)
     }
-    return act(state, playerId, { type: ActionType.PaySalaries, fire })
+    // A chain that keeps staff it cannot pay hands over all the food and drink it can.
+    const inKind = noGoods()
+    const payable = payableGoods(player)
+    while (paydayProblem(state, player, fire, inKind) === PAY_IN_KIND) {
+        const good = STOCK_GOODS.find((candidate) => payable[candidate] > inKind[candidate])
+        if (good === undefined) break
+        inKind[good] += 1
+    }
+    return act(state, playerId, {
+        type: ActionType.PaySalaries,
+        fire,
+        ...(goodsTotal(inKind) > 0 ? { inKind } : {})
+    })
+}
+
+function cleanUp(state: HydratedFoodChainGameState, playerId: string, random: Prng): GameAction {
+    if (coffeeShopBuilder(state) !== playerId) return freezer(state, playerId)
+    const cell = pick(random, coffeeShopSites(state, new Board(state), playerId, false))
+    return act(
+        state,
+        playerId,
+        cell ? { type: ActionType.PlaceCoffeeShop, cell } : { type: ActionType.PassCoffeeShop }
+    )
+}
+
+function pizzaRadio(state: HydratedFoodChainGameState, playerId: string, random: Prng): GameAction {
+    const [radio] = state.pizzaRadios
+    const site = radio
+        ? pick(random, pizzaRadioSites(state, new Board(state), radio.house))
+        : undefined
+    assertExists(site, 'A radio with nowhere to go is skipped by the game')
+    return act(state, playerId, { type: ActionType.PlacePizzaRadio, ...site })
 }
 
 function freezer(state: HydratedFoodChainGameState, playerId: string): GameAction {
@@ -328,7 +493,8 @@ function freezer(state: HydratedFoodChainGameState, playerId: string): GameActio
 export function botAction(
     state: HydratedFoodChainGameState,
     playerId: string,
-    random: Prng
+    random: Prng,
+    rules: Rules = rulesOf({})
 ): GameAction {
     switch (state.machineState) {
         case MachineState.FirstRestaurants:
@@ -336,7 +502,7 @@ export function botAction(
         case MachineState.ChoosingReserve:
             return act(state, playerId, {
                 type: ActionType.ChooseReserve,
-                amount: RESERVE_CARDS[random.randInt(RESERVE_CARDS.length)].amount
+                amount: pick(random, reserveChoices(rules))
             })
         case MachineState.Restructuring:
             return act(state, playerId, {
@@ -351,8 +517,10 @@ export function botAction(
             return work(state, playerId, random)
         case MachineState.Payday:
             return payday(state, playerId)
+        case MachineState.PizzaRadios:
+            return pizzaRadio(state, playerId, random)
         case MachineState.CleanUp:
-            return freezer(state, playerId)
+            return cleanUp(state, playerId, random)
         default:
             throw new Error(`Nobody acts in ${state.machineState}`)
     }

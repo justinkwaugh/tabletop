@@ -49,7 +49,7 @@
 {#snippet face()}
     <span class="art">
         <img src={portraitOf(card)} alt="" draggable="false" />
-        {#if marks.limited}<span class="mark single" title="One to a company">1x</span>{/if}
+        {#if marks.limited}<span class="mark single" title="One per chain">1x</span>{/if}
         {#if marks.salaried}<span class="mark salary" title="Draws a salary">$</span>{/if}
     </span>
     <span class="name" style:background={department.fill} style:color={department.ink}>{name}</span>

@@ -9,7 +9,7 @@
 
 {#if session.developers.length === 0}
     <p class="fc-prompt idle">
-        Nobody on today’s staff builds: a new business developer adds a house or a garden.
+        No one at work today can build: that takes a new business developer.
     </p>
 {:else}
     {#if session.developers.length > 1 && !session.developer}
@@ -49,11 +49,11 @@
                     Choose a house number to build it, or plant a garden at a house without one.
                 {:else if placed}
                     {house !== undefined
-                        ? `House ${house} goes here, garden and all. Choose the square again to turn it.`
+                        ? `House ${house} goes here, garden and all.${session.canTurn ? ' Choose the square again to turn it.' : ''}`
                         : 'The garden goes here.'}
                 {:else if house !== undefined}
-                    Choose a marked square: the top left corner of house {house}. Choose it again to
-                    turn it.
+                    Choose a marked square: the top-left corner of house {house}.
+                    {#if session.turnable.size > 0}Choose it again to turn it.{/if}
                 {:else}
                     Choose a marked square beside a house for its garden.
                 {/if}

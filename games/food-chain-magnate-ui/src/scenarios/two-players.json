@@ -26,13 +26,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-16T21:26:18.097Z",
+        "createdAt": "2026-12-17T16:43:16.289Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "GcrgHWQFgnJSV3P-hRRL8",
+        "id": "pqUDGdS1dMIUR4n0u1GKL",
         "gameId": "scenario-two-players",
         "seed": 3367980177,
         "prng": {
@@ -87,7 +87,11 @@
                     "pizza": 1,
                     "soda": 2,
                     "lemonade": 2,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [
                     "first-billboard",
@@ -153,7 +157,11 @@
                     "pizza": 1,
                     "soda": 0,
                     "lemonade": 1,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [
                     "first-burger-produced",
@@ -686,14 +694,29 @@
                 "turned": true
             }
         ],
+        "coffeeShops": [],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
         "demand": {
             "18": {
                 "burger": 0,
                 "pizza": 0,
                 "soda": 1,
                 "lemonade": 0,
-                "beer": 0
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
             }
+        },
+        "marketedBy": {
+            "18": ["mel"]
         },
         "supply": {
             "management-trainee": 16,
@@ -750,7 +773,12 @@
             "trainingsUsed": {},
             "trainedBy": {},
             "acted": [],
-            "mustTrain": []
+            "mustTrain": [],
+            "coffeeShopsDue": {
+                "ranged": 0,
+                "anywhere": 0
+            },
+            "twoGoodAirplane": false
         }
     },
     "actions": [
@@ -768,7 +796,7 @@
                 "x": 14,
                 "y": 13
             },
-            "createdAt": "2026-12-16T21:26:18.098Z",
+            "createdAt": "2026-12-17T16:43:16.290Z",
             "index": 0,
             "undoPatch": [
                 {
@@ -811,7 +839,7 @@
             "source": "user",
             "playerId": "flo",
             "type": "PassFirstRestaurant",
-            "createdAt": "2026-12-16T21:26:18.098Z",
+            "createdAt": "2026-12-17T16:43:16.291Z",
             "index": 1,
             "undoPatch": [
                 {
@@ -861,7 +889,7 @@
                 "x": 11,
                 "y": 3
             },
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.291Z",
             "index": 2,
             "undoPatch": [
                 {
@@ -913,7 +941,7 @@
             "playerId": "flo",
             "type": "ChooseReserve",
             "amount": 200,
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.292Z",
             "index": 3,
             "undoPatch": [
                 {
@@ -944,7 +972,7 @@
             "playerId": "mel",
             "type": "ChooseReserve",
             "amount": 300,
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.292Z",
             "index": 4,
             "undoPatch": [
                 {
@@ -996,7 +1024,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.292Z",
             "metadata": {
                 "structures": [
                     {
@@ -1009,7 +1037,9 @@
                         "working": [],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 5,
             "undoPatch": [
@@ -1057,7 +1087,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.292Z",
             "index": 6,
             "undoPatch": [
                 {
@@ -1107,7 +1137,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.099Z",
+            "createdAt": "2026-12-17T16:43:16.292Z",
             "index": 7,
             "undoPatch": [
                 {
@@ -1171,7 +1201,7 @@
             "playerId": "flo",
             "type": "Hire",
             "employee": "marketing-trainee",
-            "createdAt": "2026-12-16T21:26:18.100Z",
+            "createdAt": "2026-12-17T16:43:16.293Z",
             "metadata": {
                 "milestones": []
             },
@@ -1222,7 +1252,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "flo",
-            "createdAt": "2026-12-16T21:26:18.100Z",
+            "createdAt": "2026-12-17T16:43:16.293Z",
             "metadata": {
                 "untrained": []
             },
@@ -1265,7 +1295,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "recruiting-girl",
-            "createdAt": "2026-12-16T21:26:18.100Z",
+            "createdAt": "2026-12-17T16:43:16.293Z",
             "metadata": {
                 "milestones": []
             },
@@ -1316,7 +1346,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "mel",
-            "createdAt": "2026-12-16T21:26:18.100Z",
+            "createdAt": "2026-12-17T16:43:16.293Z",
             "metadata": {
                 "untrained": []
             },
@@ -1372,7 +1402,12 @@
                         "trainingsUsed": {},
                         "trainedBy": {},
                         "acted": [],
-                        "mustTrain": []
+                        "mustTrain": [],
+                        "coffeeShopsDue": {
+                            "ranged": 0,
+                            "anywhere": 0
+                        },
+                        "twoGoodAirplane": false
                     }
                 }
             ]
@@ -1382,19 +1417,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "ServeDinner",
-            "createdAt": "2026-12-16T21:26:18.100Z",
+            "createdAt": "2026-12-17T16:43:16.293Z",
             "metadata": {
                 "sales": [],
                 "earnings": [
                     {
                         "playerId": "flo",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     },
                     {
                         "playerId": "mel",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     }
@@ -1442,9 +1479,12 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "RunCampaigns",
-            "createdAt": "2026-12-16T21:26:18.101Z",
+            "createdAt": "2026-12-17T16:43:16.294Z",
             "metadata": {
-                "campaigns": []
+                "runs": [],
+                "rounds": 1,
+                "cfoBonuses": [],
+                "bankBroke": 0
             },
             "index": 13,
             "undoPatch": [
@@ -1483,9 +1523,11 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CleanUp",
-            "createdAt": "2026-12-16T21:26:18.101Z",
+            "createdAt": "2026-12-17T16:43:16.294Z",
             "metadata": {
                 "thrownAway": [],
+                "preserved": [],
+                "milestonesRemoved": [],
                 "milestonesClosed": [],
                 "milestones": []
             },
@@ -1556,7 +1598,7 @@
             "playerId": "flo",
             "type": "SubmitStructure",
             "working": ["marketing-trainee#1"],
-            "createdAt": "2026-12-16T21:26:18.101Z",
+            "createdAt": "2026-12-17T16:43:16.295Z",
             "index": 15,
             "undoPatch": [
                 {
@@ -1587,7 +1629,7 @@
             "playerId": "mel",
             "type": "SubmitStructure",
             "working": ["recruiting-girl#2"],
-            "createdAt": "2026-12-16T21:26:18.102Z",
+            "createdAt": "2026-12-17T16:43:16.295Z",
             "index": 16,
             "undoPatch": [
                 {
@@ -1622,7 +1664,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.102Z",
+            "createdAt": "2026-12-17T16:43:16.295Z",
             "metadata": {
                 "structures": [
                     {
@@ -1635,7 +1677,9 @@
                         "working": ["recruiting-girl"],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 17,
             "undoPatch": [
@@ -1701,7 +1745,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.102Z",
+            "createdAt": "2026-12-17T16:43:16.295Z",
             "index": 18,
             "undoPatch": [
                 {
@@ -1751,7 +1795,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.102Z",
+            "createdAt": "2026-12-17T16:43:16.295Z",
             "index": 19,
             "undoPatch": [
                 {
@@ -1815,7 +1859,7 @@
             "playerId": "flo",
             "type": "Hire",
             "employee": "kitchen-trainee",
-            "createdAt": "2026-12-16T21:26:18.103Z",
+            "createdAt": "2026-12-17T16:43:16.296Z",
             "metadata": {
                 "milestones": []
             },
@@ -1870,9 +1914,10 @@
                 "y": 3
             },
             "turned": true,
-            "createdAt": "2026-12-16T21:26:18.103Z",
+            "createdAt": "2026-12-17T16:43:16.297Z",
             "metadata": {
                 "eternal": true,
+                "second": false,
                 "milestones": ["first-billboard", "first-burger-marketed"],
                 "untrained": []
             },
@@ -1924,7 +1969,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "flo",
-            "createdAt": "2026-12-16T21:26:18.103Z",
+            "createdAt": "2026-12-17T16:43:16.297Z",
             "metadata": {
                 "untrained": []
             },
@@ -1977,7 +2022,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "marketing-trainee",
-            "createdAt": "2026-12-16T21:26:18.104Z",
+            "createdAt": "2026-12-17T16:43:16.297Z",
             "metadata": {
                 "milestones": []
             },
@@ -2024,7 +2069,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "kitchen-trainee",
-            "createdAt": "2026-12-16T21:26:18.104Z",
+            "createdAt": "2026-12-17T16:43:16.298Z",
             "metadata": {
                 "milestones": []
             },
@@ -2075,7 +2120,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "mel",
-            "createdAt": "2026-12-16T21:26:18.104Z",
+            "createdAt": "2026-12-17T16:43:16.298Z",
             "metadata": {
                 "untrained": []
             },
@@ -2131,7 +2176,12 @@
                         "trainingsUsed": {},
                         "trainedBy": {},
                         "acted": [],
-                        "mustTrain": []
+                        "mustTrain": [],
+                        "coffeeShopsDue": {
+                            "ranged": 0,
+                            "anywhere": 0
+                        },
+                        "twoGoodAirplane": false
                     }
                 }
             ]
@@ -2141,19 +2191,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "ServeDinner",
-            "createdAt": "2026-12-16T21:26:18.104Z",
+            "createdAt": "2026-12-17T16:43:16.298Z",
             "metadata": {
                 "sales": [],
                 "earnings": [
                     {
                         "playerId": "flo",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     },
                     {
                         "playerId": "mel",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     }
@@ -2201,17 +2253,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "RunCampaigns",
-            "createdAt": "2026-12-16T21:26:18.105Z",
+            "createdAt": "2026-12-17T16:43:16.298Z",
             "metadata": {
-                "campaigns": [
+                "runs": [
                     {
                         "tile": 11,
                         "playerId": "flo",
                         "good": "burger",
                         "placed": [],
+                        "income": 0,
                         "ended": false
                     }
-                ]
+                ],
+                "rounds": 1,
+                "cfoBonuses": [],
+                "bankBroke": 0
             },
             "index": 27,
             "undoPatch": [
@@ -2250,9 +2306,11 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CleanUp",
-            "createdAt": "2026-12-16T21:26:18.105Z",
+            "createdAt": "2026-12-17T16:43:16.299Z",
             "metadata": {
                 "thrownAway": [],
+                "preserved": [],
+                "milestonesRemoved": [],
                 "milestonesClosed": ["first-billboard", "first-burger-marketed"],
                 "milestones": []
             },
@@ -2354,7 +2412,7 @@
             "playerId": "flo",
             "type": "SubmitStructure",
             "working": ["kitchen-trainee#3"],
-            "createdAt": "2026-12-16T21:26:18.105Z",
+            "createdAt": "2026-12-17T16:43:16.299Z",
             "index": 29,
             "undoPatch": [
                 {
@@ -2385,7 +2443,7 @@
             "playerId": "mel",
             "type": "SubmitStructure",
             "working": ["marketing-trainee#4", "kitchen-trainee#5", "recruiting-girl#2"],
-            "createdAt": "2026-12-16T21:26:18.106Z",
+            "createdAt": "2026-12-17T16:43:16.300Z",
             "index": 30,
             "undoPatch": [
                 {
@@ -2420,7 +2478,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.106Z",
+            "createdAt": "2026-12-17T16:43:16.300Z",
             "metadata": {
                 "structures": [
                     {
@@ -2433,7 +2491,9 @@
                         "working": ["marketing-trainee", "kitchen-trainee", "recruiting-girl"],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 31,
             "undoPatch": [
@@ -2500,7 +2560,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.106Z",
+            "createdAt": "2026-12-17T16:43:16.300Z",
             "index": 32,
             "undoPatch": [
                 {
@@ -2550,7 +2610,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.106Z",
+            "createdAt": "2026-12-17T16:43:16.300Z",
             "index": 33,
             "undoPatch": [
                 {
@@ -2614,7 +2674,7 @@
             "playerId": "flo",
             "type": "Hire",
             "employee": "errand-boy",
-            "createdAt": "2026-12-16T21:26:18.107Z",
+            "createdAt": "2026-12-17T16:43:16.301Z",
             "metadata": {
                 "milestones": []
             },
@@ -2666,14 +2726,18 @@
                     "good": "burger"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.107Z",
+            "createdAt": "2026-12-17T16:43:16.301Z",
             "metadata": {
                 "gained": {
                     "burger": 1,
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": ["first-burger-produced"],
                 "untrained": []
@@ -2739,7 +2803,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "flo",
-            "createdAt": "2026-12-16T21:26:18.107Z",
+            "createdAt": "2026-12-17T16:43:16.301Z",
             "metadata": {
                 "untrained": []
             },
@@ -2792,7 +2856,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "errand-boy",
-            "createdAt": "2026-12-16T21:26:18.108Z",
+            "createdAt": "2026-12-17T16:43:16.302Z",
             "metadata": {
                 "milestones": []
             },
@@ -2839,7 +2903,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "marketing-trainee",
-            "createdAt": "2026-12-16T21:26:18.109Z",
+            "createdAt": "2026-12-17T16:43:16.303Z",
             "metadata": {
                 "milestones": []
             },
@@ -2894,9 +2958,10 @@
                 "y": 10
             },
             "turned": false,
-            "createdAt": "2026-12-16T21:26:18.109Z",
+            "createdAt": "2026-12-17T16:43:16.303Z",
             "metadata": {
                 "eternal": false,
+                "second": false,
                 "milestones": [],
                 "untrained": []
             },
@@ -2939,14 +3004,18 @@
                     "good": "burger"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.110Z",
+            "createdAt": "2026-12-17T16:43:16.304Z",
             "metadata": {
                 "gained": {
                     "burger": 1,
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": ["first-burger-produced"],
                 "untrained": []
@@ -3008,7 +3077,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "mel",
-            "createdAt": "2026-12-16T21:26:18.110Z",
+            "createdAt": "2026-12-17T16:43:16.304Z",
             "metadata": {
                 "untrained": []
             },
@@ -3064,7 +3133,12 @@
                         "trainingsUsed": {},
                         "trainedBy": {},
                         "acted": ["marketing-trainee#4", "kitchen-trainee#5"],
-                        "mustTrain": []
+                        "mustTrain": [],
+                        "coffeeShopsDue": {
+                            "ranged": 0,
+                            "anywhere": 0
+                        },
+                        "twoGoodAirplane": false
                     }
                 }
             ]
@@ -3074,19 +3148,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "ServeDinner",
-            "createdAt": "2026-12-16T21:26:18.110Z",
+            "createdAt": "2026-12-17T16:43:16.304Z",
             "metadata": {
                 "sales": [],
                 "earnings": [
                     {
                         "playerId": "flo",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     },
                     {
                         "playerId": "mel",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     }
@@ -3136,11 +3212,12 @@
             "playerId": "flo",
             "type": "PaySalaries",
             "fire": ["burger-cook#7"],
-            "createdAt": "2026-12-16T21:26:18.111Z",
+            "createdAt": "2026-12-17T16:43:16.305Z",
             "metadata": {
                 "fired": ["burger-cook"],
                 "salaried": 0,
                 "discount": 0,
+                "due": 0,
                 "paid": 0,
                 "milestones": []
             },
@@ -3183,11 +3260,12 @@
             "playerId": "mel",
             "type": "PaySalaries",
             "fire": ["burger-cook#10"],
-            "createdAt": "2026-12-16T21:26:18.111Z",
+            "createdAt": "2026-12-17T16:43:16.306Z",
             "metadata": {
                 "fired": ["burger-cook"],
                 "salaried": 0,
                 "discount": 0,
+                "due": 0,
                 "paid": 0,
                 "milestones": []
             },
@@ -3233,14 +3311,15 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "RunCampaigns",
-            "createdAt": "2026-12-16T21:26:18.111Z",
+            "createdAt": "2026-12-17T16:43:16.306Z",
             "metadata": {
-                "campaigns": [
+                "runs": [
                     {
                         "tile": 11,
                         "playerId": "flo",
                         "good": "burger",
                         "placed": [],
+                        "income": 0,
                         "ended": false
                     },
                     {
@@ -3248,9 +3327,13 @@
                         "playerId": "mel",
                         "good": "burger",
                         "placed": [],
+                        "income": 0,
                         "ended": true
                     }
-                ]
+                ],
+                "rounds": 1,
+                "cfoBonuses": [],
+                "bankBroke": 0
             },
             "index": 45,
             "undoPatch": [
@@ -3306,7 +3389,7 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CleanUp",
-            "createdAt": "2026-12-16T21:26:18.111Z",
+            "createdAt": "2026-12-17T16:43:16.306Z",
             "metadata": {
                 "thrownAway": [
                     {
@@ -3318,6 +3401,8 @@
                         "thrownAway": 1
                     }
                 ],
+                "preserved": [],
+                "milestonesRemoved": [],
                 "milestonesClosed": ["first-burger-produced", "first-to-throw-away"],
                 "milestones": [
                     {
@@ -3451,7 +3536,7 @@
             "playerId": "flo",
             "type": "SubmitStructure",
             "working": ["kitchen-trainee#3", "errand-boy#6"],
-            "createdAt": "2026-12-16T21:26:18.112Z",
+            "createdAt": "2026-12-17T16:43:16.307Z",
             "index": 47,
             "undoPatch": [
                 {
@@ -3482,7 +3567,7 @@
             "playerId": "mel",
             "type": "SubmitStructure",
             "working": ["kitchen-trainee#5", "marketing-trainee#4", "marketing-trainee#9"],
-            "createdAt": "2026-12-16T21:26:18.112Z",
+            "createdAt": "2026-12-17T16:43:16.307Z",
             "index": 48,
             "undoPatch": [
                 {
@@ -3517,7 +3602,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.113Z",
+            "createdAt": "2026-12-17T16:43:16.307Z",
             "metadata": {
                 "structures": [
                     {
@@ -3530,7 +3615,9 @@
                         "working": ["kitchen-trainee", "marketing-trainee", "marketing-trainee"],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 49,
             "undoPatch": [
@@ -3606,7 +3693,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.113Z",
+            "createdAt": "2026-12-17T16:43:16.308Z",
             "index": 50,
             "undoPatch": [
                 {
@@ -3656,7 +3743,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.113Z",
+            "createdAt": "2026-12-17T16:43:16.308Z",
             "index": 51,
             "undoPatch": [
                 {
@@ -3720,7 +3807,7 @@
             "playerId": "flo",
             "type": "Hire",
             "employee": "marketing-trainee",
-            "createdAt": "2026-12-16T21:26:18.114Z",
+            "createdAt": "2026-12-17T16:43:16.308Z",
             "metadata": {
                 "milestones": []
             },
@@ -3776,14 +3863,18 @@
                     "good": "lemonade"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.114Z",
+            "createdAt": "2026-12-17T16:43:16.309Z",
             "metadata": {
                 "gained": {
                     "burger": 0,
                     "pizza": 1,
                     "soda": 0,
                     "lemonade": 2,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": ["first-pizza-produced"],
                 "untrained": []
@@ -3811,14 +3902,13 @@
                 },
                 {
                     "op": "replace",
-                    "path": "/players/0/goods",
-                    "value": {
-                        "burger": 0,
-                        "pizza": 0,
-                        "soda": 0,
-                        "lemonade": 0,
-                        "beer": 0
-                    }
+                    "path": "/players/0/goods/pizza",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/goods/lemonade",
+                    "value": 0
                 },
                 {
                     "op": "remove",
@@ -3856,7 +3946,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "flo",
-            "createdAt": "2026-12-16T21:26:18.114Z",
+            "createdAt": "2026-12-17T16:43:16.309Z",
             "metadata": {
                 "untrained": []
             },
@@ -3909,7 +3999,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "management-trainee",
-            "createdAt": "2026-12-16T21:26:18.115Z",
+            "createdAt": "2026-12-17T16:43:16.310Z",
             "metadata": {
                 "milestones": []
             },
@@ -3964,9 +4054,10 @@
                 "y": 8
             },
             "turned": true,
-            "createdAt": "2026-12-16T21:26:18.116Z",
+            "createdAt": "2026-12-17T16:43:16.311Z",
             "metadata": {
                 "eternal": false,
+                "second": false,
                 "milestones": ["first-pizza-marketed"],
                 "untrained": []
             },
@@ -4020,9 +4111,10 @@
                 "y": 6
             },
             "turned": true,
-            "createdAt": "2026-12-16T21:26:18.117Z",
+            "createdAt": "2026-12-17T16:43:16.312Z",
             "metadata": {
                 "eternal": false,
+                "second": false,
                 "milestones": [],
                 "untrained": []
             },
@@ -4060,14 +4152,18 @@
                     "good": "pizza"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.117Z",
+            "createdAt": "2026-12-17T16:43:16.312Z",
             "metadata": {
                 "gained": {
                     "burger": 0,
                     "pizza": 1,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": ["first-pizza-produced"],
                 "untrained": []
@@ -4129,7 +4225,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "mel",
-            "createdAt": "2026-12-16T21:26:18.117Z",
+            "createdAt": "2026-12-17T16:43:16.312Z",
             "metadata": {
                 "untrained": []
             },
@@ -4189,7 +4285,12 @@
                             "marketing-trainee#9",
                             "kitchen-trainee#5"
                         ],
-                        "mustTrain": []
+                        "mustTrain": [],
+                        "coffeeShopsDue": {
+                            "ranged": 0,
+                            "anywhere": 0
+                        },
+                        "twoGoodAirplane": false
                     }
                 }
             ]
@@ -4199,19 +4300,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "ServeDinner",
-            "createdAt": "2026-12-16T21:26:18.117Z",
+            "createdAt": "2026-12-17T16:43:16.312Z",
             "metadata": {
                 "sales": [],
                 "earnings": [
                     {
                         "playerId": "flo",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     },
                     {
                         "playerId": "mel",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     }
@@ -4261,11 +4364,12 @@
             "playerId": "flo",
             "type": "PaySalaries",
             "fire": ["pizza-cook#12"],
-            "createdAt": "2026-12-16T21:26:18.118Z",
+            "createdAt": "2026-12-17T16:43:16.313Z",
             "metadata": {
                 "fired": ["pizza-cook"],
                 "salaried": 0,
                 "discount": 0,
+                "due": 0,
                 "paid": 0,
                 "milestones": []
             },
@@ -4308,11 +4412,12 @@
             "playerId": "mel",
             "type": "PaySalaries",
             "fire": ["pizza-cook#14"],
-            "createdAt": "2026-12-16T21:26:18.119Z",
+            "createdAt": "2026-12-17T16:43:16.314Z",
             "metadata": {
                 "fired": ["pizza-cook"],
                 "salaried": 0,
                 "discount": 0,
+                "due": 0,
                 "paid": 0,
                 "milestones": []
             },
@@ -4358,14 +4463,15 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "RunCampaigns",
-            "createdAt": "2026-12-16T21:26:18.119Z",
+            "createdAt": "2026-12-17T16:43:16.314Z",
             "metadata": {
-                "campaigns": [
+                "runs": [
                     {
                         "tile": 11,
                         "playerId": "flo",
                         "good": "burger",
                         "placed": [],
+                        "income": 0,
                         "ended": false
                     },
                     {
@@ -4373,6 +4479,7 @@
                         "playerId": "mel",
                         "good": "pizza",
                         "placed": [],
+                        "income": 0,
                         "ended": true
                     },
                     {
@@ -4380,9 +4487,13 @@
                         "playerId": "mel",
                         "good": "pizza",
                         "placed": [],
+                        "income": 0,
                         "ended": false
                     }
-                ]
+                ],
+                "rounds": 1,
+                "cfoBonuses": [],
+                "bankBroke": 0
             },
             "index": 63,
             "undoPatch": [
@@ -4461,9 +4572,13 @@
                 "pizza": 1,
                 "soda": 0,
                 "lemonade": 2,
-                "beer": 0
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
             },
-            "createdAt": "2026-12-16T21:26:18.120Z",
+            "createdAt": "2026-12-17T16:43:16.315Z",
             "index": 64,
             "undoPatch": [
                 {
@@ -4494,9 +4609,13 @@
                 "pizza": 1,
                 "soda": 0,
                 "lemonade": 0,
-                "beer": 0
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
             },
-            "createdAt": "2026-12-16T21:26:18.120Z",
+            "createdAt": "2026-12-17T16:43:16.316Z",
             "index": 65,
             "undoPatch": [
                 {
@@ -4526,9 +4645,11 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CleanUp",
-            "createdAt": "2026-12-16T21:26:18.120Z",
+            "createdAt": "2026-12-17T16:43:16.316Z",
             "metadata": {
                 "thrownAway": [],
+                "preserved": [],
+                "milestonesRemoved": [],
                 "milestonesClosed": [
                     "first-errand-boy",
                     "first-pizza-produced",
@@ -4639,7 +4760,7 @@
             "playerId": "flo",
             "type": "SubmitStructure",
             "working": ["errand-boy#6", "kitchen-trainee#3", "marketing-trainee#11"],
-            "createdAt": "2026-12-16T21:26:18.121Z",
+            "createdAt": "2026-12-17T16:43:16.316Z",
             "index": 67,
             "undoPatch": [
                 {
@@ -4676,7 +4797,7 @@
                 "recruiting-girl#2",
                 "marketing-trainee#4"
             ],
-            "createdAt": "2026-12-16T21:26:18.121Z",
+            "createdAt": "2026-12-17T16:43:16.317Z",
             "index": 68,
             "undoPatch": [
                 {
@@ -4711,7 +4832,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.121Z",
+            "createdAt": "2026-12-17T16:43:16.317Z",
             "metadata": {
                 "structures": [
                     {
@@ -4730,7 +4851,9 @@
                         ],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 69,
             "undoPatch": [
@@ -4804,7 +4927,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.122Z",
+            "createdAt": "2026-12-17T16:43:16.318Z",
             "index": 70,
             "undoPatch": [
                 {
@@ -4854,7 +4977,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.122Z",
+            "createdAt": "2026-12-17T16:43:16.318Z",
             "index": 71,
             "undoPatch": [
                 {
@@ -4918,7 +5041,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "recruiting-girl",
-            "createdAt": "2026-12-16T21:26:18.123Z",
+            "createdAt": "2026-12-17T16:43:16.318Z",
             "metadata": {
                 "milestones": []
             },
@@ -4965,7 +5088,7 @@
             "playerId": "mel",
             "type": "Hire",
             "employee": "kitchen-trainee",
-            "createdAt": "2026-12-16T21:26:18.123Z",
+            "createdAt": "2026-12-17T16:43:16.319Z",
             "metadata": {
                 "milestones": []
             },
@@ -5020,9 +5143,10 @@
                 "y": 8
             },
             "turned": false,
-            "createdAt": "2026-12-16T21:26:18.124Z",
+            "createdAt": "2026-12-17T16:43:16.320Z",
             "metadata": {
                 "eternal": false,
+                "second": false,
                 "milestones": ["first-drink-marketed"],
                 "untrained": []
             },
@@ -5077,14 +5201,18 @@
                     "good": "burger"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.125Z",
+            "createdAt": "2026-12-17T16:43:16.321Z",
             "metadata": {
                 "gained": {
                     "burger": 1,
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 1,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "untrained": []
@@ -5108,14 +5236,13 @@
                 },
                 {
                     "op": "replace",
-                    "path": "/players/1/goods",
-                    "value": {
-                        "burger": 0,
-                        "pizza": 1,
-                        "soda": 0,
-                        "lemonade": 0,
-                        "beer": 0
-                    }
+                    "path": "/players/1/goods/burger",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/goods/lemonade",
+                    "value": 0
                 },
                 {
                     "op": "replace",
@@ -5135,7 +5262,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "mel",
-            "createdAt": "2026-12-16T21:26:18.125Z",
+            "createdAt": "2026-12-17T16:43:16.321Z",
             "metadata": {
                 "untrained": []
             },
@@ -5188,7 +5315,7 @@
             "playerId": "flo",
             "type": "Hire",
             "employee": "management-trainee",
-            "createdAt": "2026-12-16T21:26:18.126Z",
+            "createdAt": "2026-12-17T16:43:16.322Z",
             "metadata": {
                 "milestones": []
             },
@@ -5244,14 +5371,18 @@
                     "good": "burger"
                 }
             ],
-            "createdAt": "2026-12-16T21:26:18.127Z",
+            "createdAt": "2026-12-17T16:43:16.322Z",
             "metadata": {
                 "gained": {
                     "burger": 1,
                     "pizza": 0,
                     "soda": 2,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "untrained": []
@@ -5275,14 +5406,13 @@
                 },
                 {
                     "op": "replace",
-                    "path": "/players/0/goods",
-                    "value": {
-                        "burger": 0,
-                        "pizza": 1,
-                        "soda": 0,
-                        "lemonade": 2,
-                        "beer": 0
-                    }
+                    "path": "/players/0/goods/burger",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/goods/soda",
+                    "value": 0
                 },
                 {
                     "op": "replace",
@@ -5302,7 +5432,7 @@
             "source": "system",
             "type": "EndTurn",
             "playerId": "flo",
-            "createdAt": "2026-12-16T21:26:18.127Z",
+            "createdAt": "2026-12-17T16:43:16.322Z",
             "metadata": {
                 "untrained": []
             },
@@ -5358,7 +5488,12 @@
                         "trainingsUsed": {},
                         "trainedBy": {},
                         "acted": ["errand-boy#6", "kitchen-trainee#3"],
-                        "mustTrain": []
+                        "mustTrain": [],
+                        "coffeeShopsDue": {
+                            "ranged": 0,
+                            "anywhere": 0
+                        },
+                        "twoGoodAirplane": false
                     }
                 }
             ]
@@ -5368,19 +5503,21 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "ServeDinner",
-            "createdAt": "2026-12-16T21:26:18.127Z",
+            "createdAt": "2026-12-17T16:43:16.323Z",
             "metadata": {
                 "sales": [],
                 "earnings": [
                     {
                         "playerId": "mel",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     },
                     {
                         "playerId": "flo",
                         "sales": 0,
+                        "coffee": 0,
                         "tips": 0,
                         "cfoBonus": 0
                     }
@@ -5428,14 +5565,15 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "RunCampaigns",
-            "createdAt": "2026-12-16T21:26:18.127Z",
+            "createdAt": "2026-12-17T16:43:16.323Z",
             "metadata": {
-                "campaigns": [
+                "runs": [
                     {
                         "tile": 11,
                         "playerId": "flo",
                         "good": "burger",
                         "placed": [],
+                        "income": 0,
                         "ended": false
                     },
                     {
@@ -5445,9 +5583,11 @@
                         "placed": [
                             {
                                 "house": 18,
+                                "good": "soda",
                                 "count": 1
                             }
                         ],
+                        "income": 0,
                         "ended": true
                     },
                     {
@@ -5455,9 +5595,13 @@
                         "playerId": "mel",
                         "good": "pizza",
                         "placed": [],
+                        "income": 0,
                         "ended": true
                     }
-                ]
+                ],
+                "rounds": 1,
+                "cfoBonuses": [],
+                "bankBroke": 0
             },
             "index": 81,
             "undoPatch": [
@@ -5526,6 +5670,10 @@
                 {
                     "op": "remove",
                     "path": "/demand/18"
+                },
+                {
+                    "op": "remove",
+                    "path": "/marketedBy/18"
                 }
             ]
         },
@@ -5540,9 +5688,13 @@
                 "pizza": 1,
                 "soda": 0,
                 "lemonade": 1,
-                "beer": 0
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
             },
-            "createdAt": "2026-12-16T21:26:18.128Z",
+            "createdAt": "2026-12-17T16:43:16.324Z",
             "index": 82,
             "undoPatch": [
                 {
@@ -5573,9 +5725,13 @@
                 "pizza": 1,
                 "soda": 2,
                 "lemonade": 2,
-                "beer": 0
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
             },
-            "createdAt": "2026-12-16T21:26:18.129Z",
+            "createdAt": "2026-12-17T16:43:16.324Z",
             "index": 83,
             "undoPatch": [
                 {
@@ -5605,9 +5761,11 @@
             "gameId": "scenario-two-players",
             "source": "system",
             "type": "CleanUp",
-            "createdAt": "2026-12-16T21:26:18.129Z",
+            "createdAt": "2026-12-17T16:43:16.324Z",
             "metadata": {
                 "thrownAway": [],
+                "preserved": [],
+                "milestonesRemoved": [],
                 "milestonesClosed": ["first-drink-marketed"],
                 "milestones": []
             },
@@ -5721,7 +5879,7 @@
                 "errand-boy#6",
                 "marketing-trainee#11"
             ],
-            "createdAt": "2026-12-16T21:26:18.129Z",
+            "createdAt": "2026-12-17T16:43:16.325Z",
             "index": 85,
             "undoPatch": [
                 {
@@ -5758,7 +5916,7 @@
                 "kitchen-trainee#5",
                 "marketing-trainee#9"
             ],
-            "createdAt": "2026-12-16T21:26:18.130Z",
+            "createdAt": "2026-12-17T16:43:16.326Z",
             "index": 86,
             "undoPatch": [
                 {
@@ -5793,7 +5951,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:26:18.130Z",
+            "createdAt": "2026-12-17T16:43:16.326Z",
             "metadata": {
                 "structures": [
                     {
@@ -5817,7 +5975,9 @@
                         ],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 87,
             "undoPatch": [
@@ -5896,7 +6056,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 1,
-            "createdAt": "2026-12-16T21:26:18.131Z",
+            "createdAt": "2026-12-17T16:43:16.327Z",
             "index": 88,
             "undoPatch": [
                 {
@@ -5946,7 +6106,7 @@
             "type": "ChooseOrder",
             "playerId": "mel",
             "position": 0,
-            "createdAt": "2026-12-16T21:26:18.131Z",
+            "createdAt": "2026-12-17T16:43:16.327Z",
             "index": 89,
             "undoPatch": [
                 {

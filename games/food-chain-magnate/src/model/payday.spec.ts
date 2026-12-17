@@ -89,7 +89,12 @@ describe('payday', () => {
             EmployeeType.BurgerCook,
             EmployeeType.JuniorVicePresident
         )
-        expect(salaryBill(player, [])).toEqual({ salaried: 2, gross: 10, discount: 0, due: 10 })
+        expect(salaryBill(player, [])).toMatchObject({
+            salaried: 2,
+            gross: 10,
+            discount: 0,
+            due: 10
+        })
     })
 
     it('pays the employees on the beach as well as those at work', () => {
@@ -124,7 +129,12 @@ describe('payday', () => {
         const player = state.getPlayerState(first)
         player.milestones.push(MilestoneId.FirstToTrain)
         staff(state, first, EmployeeType.BurgerCook, EmployeeType.HrDirector)
-        expect(salaryBill(player, [])).toEqual({ salaried: 2, gross: 10, discount: 10, due: 0 })
+        expect(salaryBill(player, [])).toMatchObject({
+            salaried: 2,
+            gross: 10,
+            discount: 10,
+            due: 0
+        })
     })
 
     it('pays marketeers nothing once the chain has placed the first billboard', () => {
@@ -190,8 +200,14 @@ describe('payday', () => {
         expect(paydayProblem(state, player, [cook.id])).toBeDefined()
         expect(paydayProblem(state, player, [cook.id, marketeer.id])).toBeUndefined()
 
+        // A campaign that never ends keeps its marketeer only while no salary is saved by
+        // letting them go.
         const [campaign] = state.campaigns
         campaign.turns = undefined
-        expect(paydayProblem(state, player, [cook.id, marketeer.id])).toBeDefined()
+        expect(paydayProblem(state, player, [cook.id, marketeer.id])).toBeUndefined()
+        player.milestones.push(MilestoneId.FirstBillboard)
+        expect(paydayProblem(state, player, [cook.id, marketeer.id])).toBe(
+            'A marketeer on a permanent campaign who draws no salary cannot be let go'
+        )
     })
 })

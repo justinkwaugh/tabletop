@@ -9,12 +9,15 @@
     const over = $derived(session.overFreezer)
     const held = $derived(goodsTotal(session.kept))
     const out = $derived(items.length - held)
+    const problem = $derived(over > 0 ? undefined : session.freezerProblem)
 </script>
 
 <div class="fc-panel">
     <p class="fc-prompt">
         {#if over > 0}
-            The freezer keeps {FREEZER_SIZE}. Choose what to throw away — {over} too many.
+            The freezer keeps {FREEZER_SIZE} items. You have {over} too many: choose what to throw away.
+        {:else if problem}
+            {problem}. Choose what to throw away.
         {:else}
             It all fits. Choose anything you would rather throw away.
         {/if}
@@ -52,7 +55,7 @@
         <button
             type="button"
             class="fc-button"
-            disabled={!session.canAct || over > 0}
+            disabled={!session.canAct || session.freezerProblem !== undefined}
             onclick={() => session.storeGoods()}>Close the freezer</button
         >
         {#if out > 0}

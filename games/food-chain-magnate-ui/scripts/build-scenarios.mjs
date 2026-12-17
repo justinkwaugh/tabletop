@@ -7,29 +7,43 @@ import { Prng, scenarioJson } from '@tabletop/common'
 import { startingPositionFile } from '@tabletop/common/testing'
 import {
     Board,
+    BonusKind,
+    CampaignKind,
     EmployeeType,
     FoodChainRuntime,
     Good,
     MachineState,
     MilestoneId,
+    Module,
     WorkStep,
     addRestaurant,
     buyerRange,
     cellKey,
+    coffeeShopSites,
+    coffeeShopsLeft,
     employeeDefinition,
     flightOptions,
+    freeMailboxSites,
     giveEmployee,
+    mayPlaceCoffeeShop,
+    placeCoffeeShop,
+    restaurantEntrances,
     restaurantProblem,
     restaurantSites,
     roadRouteOptions,
-    routeBuyer
+    routeBuyer,
+    rulesOf,
+    serveDinner
 } from '@tabletop/food-chain-magnate'
 import {
     Table,
     botAction,
     createGame,
     engine,
-    masterSeed
+    goods,
+    masterSeed,
+    strip,
+    town
 } from '@tabletop/food-chain-magnate/testing'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
@@ -51,13 +65,14 @@ function playWith(
 ) {
     const game = { ...createGame(count, seed, config), id: `scenario-${slug}` }
     let state = engine.startGame(game, { masterSeed }).initialState
+    const rules = rulesOf(game.config)
     const random = new Prng({ seed: botSeed, invocations: 0 })
     const actions = []
     for (let step = 0; step < 8000; step++) {
         if (state.rounds.series.length >= round && stop(state, actions)) break
         if (state.result !== undefined && !pastEnd) return false
         const [playerId] = state.activePlayerIds
-        const action = botAction(hydrate(state), playerId, random)
+        const action = botAction(hydrate(state), playerId, random, rules)
         const result = engine.executeCanonicalAction({ game, state, action })
         state = result.updatedState
         actions.push(...result.processedActions)
@@ -152,6 +167,15 @@ play('late-game', { count: 5, round: 12, stop: freshDay })
 play('two-players', { count: 2, round: 6, stop: freshDay })
 play('three-players', { count: 3, round: 6, stop: freshDay })
 play('game-end', { stop: (state) => state.result !== undefined, pastEnd: true })
+
+const EVERY_MODULE = Object.fromEntries(
+    Object.values(Module)
+        .filter((module) => module !== Module.HardChoices)
+        .map((module) => [module, true])
+)
+play('ketchup-first-day', { stop: freshDay, round: 1, config: EVERY_MODULE })
+play('ketchup-mid-game', { stop: freshDay, round: 8, config: EVERY_MODULE })
+play('ketchup-late-game', { count: 5, stop: freshDay, round: 13, config: EVERY_MODULE })
 
 // These are set up by hand, so they come with no history.
 function card(step, type, { beach = [] } = {}) {
@@ -272,3 +296,258 @@ freezer('freezer', 'Freezer', {
     [Good.Lemonade]: 1
 })
 freezer('freezer-with-room', 'Freezer with room', { [Good.Burger]: 3, [Good.Soda]: 2 })
+
+// Positions of The Ketchup Mechanism, with every module in play.
+function ketchup(slug, name, setUp, until) {
+    if (only && only !== slug) return
+    const table = new Table(4, 11, undefined, EVERY_MODULE)
+    const random = new Prng({ seed: 3, invocations: 0 })
+    table.playBotUntil(MachineState.Working, random)
+    table.edit((state) => {
+        const player = state.getPlayerState(table.active)
+        player.cash += 15
+        state.bank -= 15
+        setUp(state, player)
+    })
+    if (until) table.playBotUntil(until, random)
+    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    writeFileSync(join(OUT, file.fileName), file.contents)
+    console.log(slug)
+}
+
+function atWork(state, player, type) {
+    const worker = giveEmployee(state, player, type)
+    player.working.push(worker.id)
+    return worker
+}
+
+ketchup('ketchup-lobbyist', 'Ketchup: lobbyist', (state, player) => {
+    atWork(state, player, T.Lobbyist)
+})
+ketchup('ketchup-rural-marketeer', 'Ketchup: rural marketeer', (state, player) => {
+    atWork(state, player, T.RuralMarketeer)
+})
+ketchup('ketchup-gourmet-critic', 'Ketchup: gourmet food critic', (state, player) => {
+    atWork(state, player, T.GourmetFoodCritic)
+})
+ketchup('ketchup-two-good-airplane', 'Ketchup: airplane for two goods', (state, player) => {
+    atWork(state, player, T.BrandManager)
+})
+ketchup('ketchup-coffee-shop', 'Ketchup: coffee shop for a barista', (state, player) => {
+    atWork(state, player, T.Trainer)
+    giveEmployee(state, player, T.Barista)
+    giveEmployee(state, player, T.KitchenTrainee)
+    state.workTurn().step = WorkStep.Train
+    state.workTurn().coffeeShopsDue = { ranged: 1, anywhere: 0 }
+})
+// With its three shops on the map, the chain moves one of them to open the barista's.
+ketchup('ketchup-coffee-shop-to-move', 'Ketchup: coffee shop to move', (state, player) => {
+    atWork(state, player, T.Trainer)
+    giveEmployee(state, player, T.Barista)
+    giveEmployee(state, player, T.KitchenTrainee)
+    while (coffeeShopsLeft(state, player.playerId) > 0) {
+        const [cell] = coffeeShopSites(state, new Board(state), player.playerId, true)
+        if (!cell) throw Error('ketchup-coffee-shop-to-move: no room for three coffee shops')
+        placeCoffeeShop(state, player.playerId, { cell, ranged: true })
+    }
+    if (!mayPlaceCoffeeShop(state, new Board(state), player.playerId, true)) {
+        throw Error('ketchup-coffee-shop-to-move: no shop can move')
+    }
+    state.workTurn().step = WorkStep.Train
+    state.workTurn().coffeeShopsDue = { ranged: 1, anywhere: 0 }
+})
+// The chain's coffee shop stands as far from its restaurant as the map allows, so what its
+// staff reach from the shop is plain to see.
+ketchup('ketchup-coffee-shop-range', 'Ketchup: range from a coffee shop', (state, player) => {
+    const board = new Board(state)
+    const fromRestaurants = board.roadDistances(
+        restaurantEntrances(state, board, player.playerId, true)
+    )
+    const far = (cell) => board.distanceTo([cell], fromRestaurants) ?? -1
+    const [cell] = coffeeShopSites(state, board, player.playerId, false).toSorted(
+        (a, b) => far(b) - far(a)
+    )
+    placeCoffeeShop(state, player.playerId, { cell, ranged: false })
+    for (const type of [T.CampaignManager, T.CartOperator, T.LocalManager]) {
+        atWork(state, player, type)
+    }
+})
+ketchup('ketchup-offramp', 'Ketchup: offramp', (state) => {
+    state.workTurn().bonus = { kind: BonusKind.Offramp }
+})
+ketchup('ketchup-map-tile', 'Ketchup: new map tile', (state) => {
+    state.workTurn().bonus = { kind: BonusKind.MapTile }
+})
+ketchup('ketchup-second-campaign', 'Ketchup: second campaign', (state, player) => {
+    const manager = atWork(state, player, T.CampaignManager)
+    state.workTurn().bonus = {
+        kind: BonusKind.Campaign,
+        employeeId: manager.id,
+        tileKind: CampaignKind.Mailbox,
+        good: Good.Burger,
+        turns: 3
+    }
+})
+// The bonus is the new restaurant's, so one is opened where a mailbox fits beside it.
+ketchup('ketchup-free-mailbox', 'Ketchup: free mailbox', (state, player) => {
+    const board = new Board(state)
+    for (const site of restaurantSites(board)) {
+        if (restaurantProblem(board, site.cell, site.entrance)) continue
+        const built = addRestaurant(state, player.playerId, site.cell, site.entrance, true)
+        const tiles = new Set(
+            freeMailboxSites(state, new Board(state), built.id).map((place) => place.tile)
+        )
+        if (tiles.size > 1) {
+            state.workTurn().bonus = { kind: BonusKind.Mailbox, restaurantId: built.id }
+            return
+        }
+        state.restaurants.pop()
+    }
+    throw Error('ketchup-free-mailbox: no restaurant leaves room for a mailbox')
+})
+ketchup('ketchup-pizza-radio', 'Ketchup: pizza radio', (state, player) => {
+    const [house] = new Board(state).houses()
+    state.pizzaRadios = [{ playerId: player.playerId, house: house.house }]
+    state.machineState = MachineState.PizzaRadios
+    state.activePlayerIds = [player.playerId]
+})
+ketchup(
+    'ketchup-payday-in-kind',
+    'Ketchup: salaries in food and drink',
+    (state, player) => {
+        player.milestones.push(MilestoneId.FirstBeerSold)
+        state.milestonesClosed.push(MilestoneId.FirstBeerSold)
+        for (const type of [T.BurgerCook, T.CampaignManager, T.CartOperator]) {
+            giveEmployee(state, player, type)
+        }
+        player.goods = { ...player.goods, [Good.Beer]: 2, [Good.Burger]: 1, [Good.Kimchi]: 1 }
+    },
+    MachineState.Payday
+)
+ketchup(
+    'ketchup-payday-short',
+    'Ketchup: salaries it cannot pay',
+    (state, player) => {
+        player.milestones.push(MilestoneId.FirstTrainerUsed)
+        for (const type of [T.Trainer, T.BurgerCook, T.CampaignManager, T.CartOperator]) {
+            giveEmployee(state, player, type)
+        }
+        state.bank += player.cash - 12
+        player.cash = 12
+    },
+    MachineState.Payday
+)
+ketchup(
+    'ketchup-kimchi-freezer',
+    'Ketchup: kimchi in the freezer',
+    (state, player) => {
+        player.milestones.push(MilestoneId.FirstCokeSold)
+        state.milestonesClosed.push(MilestoneId.FirstCokeSold)
+        player.goods = { ...player.goods, [Good.Kimchi]: 2, [Good.Soda]: 3, [Good.Burger]: 2 }
+    },
+    MachineState.CleanUp
+)
+play('ketchup-bank-reserve', { stop: at(MachineState.ChoosingReserve), config: EVERY_MODULE })
+play('ketchup-coffee-on-the-way', {
+    round: 6,
+    count: 5,
+    config: EVERY_MODULE,
+    stop: (state, actions) => {
+        if (state.machineState !== MachineState.Payday) return false
+        const sales = actions.findLast((action) => action.type === 'ServeDinner')?.metadata?.sales
+        return sales?.some((sale) => sale.coffees.length > 0) ?? false
+    }
+})
+
+// Dinner in a small town laid out for one house's drive, with three chains: the cook serves the
+// house, the barista and the rival sell coffee. The position is the last chain's working day,
+// so ending it serves dinner. The stops the rules give are checked before the file is written.
+function coffeeDrive(slug, name, rows, house, setUp, stops) {
+    if (only && only !== slug) return
+    const table = new Table(3, 11, undefined, EVERY_MODULE)
+    const random = new Prng({ seed: 3, invocations: 0 })
+    table.playBotUntil(MachineState.Working, random)
+    while (table.active !== table.state.turnManager.turnOrder.at(-1)) table.playBot(random)
+    if (table.state.machineState !== MachineState.Working) throw Error(`${slug}: not a working day`)
+    table.edit((state) => {
+        strip(state)
+        town(state, rows)
+        const [cook, barista, rival] = state.turnManager.turnOrder
+        setUp(state, { cook, barista, rival })
+        state.demand[String(house)] = goods({ [Good.Burger]: 1 })
+        state.getPlayerState(cook).goods[Good.Burger] = 1
+        for (const playerId of [barista, rival])
+            state.getPlayerState(playerId).goods[Good.Coffee] = 3
+        for (const player of state.players) {
+            player.cash = 20
+            state.bank -= 20
+        }
+        const [sale] = serveDinner(hydrate(state.dehydrate()), rulesOf(table.game.config)).sales
+        const stopped = sale.coffees.map((coffee) => coffee.placeId).sort()
+        const expected = stops({ cook, barista, rival }).sort()
+        if (sale.playerId !== cook || stopped.join() !== expected.join()) {
+            throw Error(`${slug}: the house stops at ${stopped.join(', ') || 'no place'}`)
+        }
+    })
+    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    writeFileSync(join(OUT, file.fileName), file.contents)
+    console.log(slug)
+}
+
+function open(state, playerId, cell, entrance) {
+    const problem = restaurantProblem(new Board(state), cell, entrance)
+    if (problem) throw Error(`No restaurant at ${cellKey(cell)}: ${problem}`)
+    addRestaurant(state, playerId, cell, entrance, true)
+}
+
+function brew(state, playerId, cell) {
+    return placeCoffeeShop(state, playerId, { cell, ranged: false }).id
+}
+
+// House 2 has two ways of two tiles to the cook's: east and then south past two of the
+// barista's coffee shops, or south and then east past one of the rival's. A way round to the
+// east passes three places, and is longer.
+coffeeDrive(
+    'ketchup-coffee-most-on-the-way',
+    'Ketchup: coffee, the most on the shortest way',
+    [
+        [16, 3, 15, 13],
+        [7, 1, 19, 20],
+        [5, 4, 14, 17]
+    ],
+    2,
+    (state, { cook, barista, rival }) => {
+        open(state, cook, { x: 5, y: 5 }, { x: 6, y: 6 })
+        open(state, barista, { x: 5, y: 13 }, { x: 5, y: 13 })
+        open(state, rival, { x: 13, y: 13 }, { x: 13, y: 13 })
+        brew(state, barista, { x: 8, y: 3 })
+        brew(state, barista, { x: 8, y: 5 })
+        brew(state, rival, { x: 3, y: 6 })
+        brew(state, rival, { x: 13, y: 3 })
+        brew(state, rival, { x: 11, y: 8 })
+    },
+    ({ barista }) => [`${barista}/coffee/1`, `${barista}/coffee/2`]
+)
+// House 13 can only set out east, past the cook's own coffee shop. From there two ways of the
+// same length lead to the cook's restaurant, one past the barista's shop and one past the
+// rival's: it buys at the shop both ways pass and at neither of the other two.
+coffeeDrive(
+    'ketchup-coffee-undecided-ways',
+    'Ketchup: coffee, two ways as good',
+    [
+        [5, 3, 15, 13],
+        [16, 7, 1, 20],
+        [4, 14, 17, 19]
+    ],
+    13,
+    (state, { cook, barista, rival }) => {
+        open(state, cook, { x: 10, y: 5 }, { x: 11, y: 6 })
+        open(state, barista, { x: 5, y: 13 }, { x: 5, y: 13 })
+        open(state, rival, { x: 18, y: 13 }, { x: 18, y: 13 })
+        state.getPlayerState(cook).goods[Good.Coffee] = 3
+        brew(state, cook, { x: 6, y: 3 })
+        brew(state, barista, { x: 13, y: 3 })
+        brew(state, rival, { x: 8, y: 6 })
+    },
+    ({ cook }) => [`${cook}/coffee/1`]
+)

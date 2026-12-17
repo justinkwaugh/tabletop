@@ -1,21 +1,33 @@
 import type { GameAction } from '@tabletop/common'
 import {
     ActionType,
+    BANK_DRAIN,
     GOOD_NAMES,
     employeeDefinition,
     isCleanUp,
+    isCollectDrinks,
+    isEndTurn,
     isHire,
+    isLayPark,
+    isLayRoad,
     isOpenStructures,
     isPaySalaries,
     isPlaceCampaign,
+    isPlaceGarden,
+    isPlaceHouse,
+    isPlaceRestaurant,
     isProduce,
     isRunCampaigns,
     isServeDinner,
     isTrain,
+    houseLabel,
     milestoneDefinition,
-    type MilestoneGain
+    type DemandPlaced,
+    type MilestoneGain,
+    type OpenedReserve
 } from '@tabletop/food-chain-magnate'
-import { list } from './describe.js'
+import { goodsText, list } from './describe.js'
+import { reserveNews } from './reserve.js'
 import { money } from './staff.js'
 
 export enum HistoryPhase {
@@ -37,7 +49,7 @@ export const HISTORY_PHASE_NAMES: Record<HistoryPhase, string> = {
     [HistoryPhase.Dinnertime]: 'Dinnertime',
     [HistoryPhase.Payday]: 'Payday',
     [HistoryPhase.Marketing]: 'Marketing campaigns',
-    [HistoryPhase.CleanUp]: 'Clean up'
+    [HistoryPhase.CleanUp]: 'Clean-up'
 }
 
 const PHASE_OF: Record<string, HistoryPhase> = {
@@ -94,9 +106,17 @@ export function historyRounds(actions: readonly GameAction[]): HistoryRound[] {
     return rounds
 }
 
+// The bank running dry, which any payment out of it can bring about.
+function bankLines(
+    report: { bankBroke: number; reserveOpened?: OpenedReserve } | undefined
+): string[] {
+    if (!report?.reserveOpened) return []
+    return [`The bank breaks: the reserve adds ${reserveNews(report.reserveOpened)}`]
+}
+
 export function consequences(action: GameAction, nameOf: (playerId: string) => string): string[] {
     if (isOpenStructures(action)) {
-        return (action.metadata?.structures ?? []).flatMap((structure) => {
+        const lines = (action.metadata?.structures ?? []).flatMap((structure) => {
             const counts = new Map<string, number>()
             for (const type of structure.working) {
                 const name = employeeDefinition(type).name
@@ -109,50 +129,80 @@ export function consequences(action: GameAction, nameOf: (playerId: string) => s
                 `${nameOf(structure.playerId)}: ${staff.length > 0 ? staff.join(', ') : 'the CEO alone'}`
             ]
         })
+        const metadata = action.metadata
+        const drained = (metadata?.drained ?? []).map(
+            (playerId) =>
+                `${nameOf(playerId)}’s discount takes ${money(BANK_DRAIN)} out of the bank`
+        )
+        return [...lines, ...drained, ...bankLines(metadata)]
     }
     if (isServeDinner(action)) {
         const report = action.metadata
         if (!report) return []
         const lines = report.earnings.map((earning) => {
-            const total = earning.sales + earning.tips + earning.cfoBonus
+            const total = earning.sales + earning.coffee + earning.tips + earning.cfoBonus
             const parts = [
                 `${money(earning.sales)} in sales`,
+                ...(earning.coffee > 0 ? [`${money(earning.coffee)} for coffee`] : []),
                 ...(earning.tips > 0 ? [`${money(earning.tips)} from waitresses`] : []),
                 ...(earning.cfoBonus !== 0 ? [`${money(earning.cfoBonus)} from the CFO`] : [])
             ]
             return `${nameOf(earning.playerId)} earns ${money(total)}${parts.length > 1 ? ` (${parts.join(', ')})` : ''}`
         })
-        if (report.reserveOpened) {
-            lines.push(
-                `The bank breaks: the reserve adds ${money(
-                    report.reserveOpened.cards.reduce((total, amount) => total + amount, 0)
-                )}, and every CEO has ${report.reserveOpened.ceoSlots} slots`
-            )
-        }
+        lines.push(...bankLines(report))
         for (const playerId of report.bankrupt) lines.push(`${nameOf(playerId)} goes bankrupt`)
         if (report.gameOver) lines.push('The bank breaks for good: the game ends')
         return lines
     }
     if (isRunCampaigns(action)) {
-        return (action.metadata?.campaigns ?? []).map((run) => {
-            const houses = run.placed.map((placed) =>
-                placed.count > 1 ? `${placed.house} (×${placed.count})` : `${placed.house}`
-            )
-            const reach =
-                houses.length > 0
-                    ? `${GOOD_NAMES[run.good]} to ${houses.length === 1 ? 'house' : 'houses'} ${list(houses)}`
+        const report = action.metadata
+        if (!report) return []
+        const lines = report.runs.map((run) => {
+            const places = new Map<string, DemandPlaced[]>()
+            for (const placed of run.placed) {
+                const name = houseLabel(placed.house)
+                places.set(name, [...(places.get(name) ?? []), placed])
+            }
+            const everyGood = new Set(run.placed.map((placed) => placed.good))
+            const reach = [...places].map(([name, placed]) => {
+                const count = placed.reduce((total, entry) => total + entry.count, 0)
+                return count > 1 ? `${name} (×${count})` : name
+            })
+            const goods = list([...everyGood].map((good) => GOOD_NAMES[good]))
+            const told =
+                reach.length > 0
+                    ? `${goods} to ${list(reach)}`
                     : `${GOOD_NAMES[run.good]} reaches nobody`
-            return `No. ${run.tile}, ${nameOf(run.playerId)}: ${reach}${run.ended ? ' — it ends' : ''}`
+            const income = run.income > 0 ? `, earning ${money(run.income)}` : ''
+            return `No. ${run.tile}, ${nameOf(run.playerId)}: ${told}${income}${run.ended ? ' — it ends' : ''}`
         })
+        if (report.rounds > 1) {
+            lines.unshift(`Mass marketing: every campaign runs ${report.rounds} times`)
+        }
+        for (const entry of report.cfoBonuses) {
+            lines.push(`${nameOf(entry.playerId)}’s CFO adds ${money(entry.bonus)}`)
+        }
+        return [...lines, ...bankLines(report)]
     }
     if (isCleanUp(action)) {
         const lines = (action.metadata?.thrownAway ?? []).map(
             (entry) => `${nameOf(entry.playerId)} throws away ${entry.thrownAway}`
         )
-        const closed = action.metadata?.milestonesClosed ?? []
+        for (const entry of action.metadata?.preserved ?? []) {
+            lines.push(`${nameOf(entry.playerId)} makes ${goodsText(entry.goods)}`)
+        }
+        const removed = action.metadata?.milestonesRemoved ?? []
+        if (removed.length > 0) {
+            lines.push(
+                `Not reached in time: ${list(removed.map((id) => `“${milestoneDefinition(id).name}”`))}`
+            )
+        }
+        const closed = (action.metadata?.milestonesClosed ?? []).filter(
+            (id) => !removed.includes(id)
+        )
         if (closed.length > 0) {
             lines.push(
-                `No longer to be had: ${list(closed.map((id) => `“${milestoneDefinition(id).name}”`))}`
+                `No longer available: ${list(closed.map((id) => `“${milestoneDefinition(id).name}”`))}`
             )
         }
         return lines
@@ -172,6 +222,13 @@ export function milestonesReached(action: GameAction): MilestoneGain[] {
         isTrain(action) ||
         isPlaceCampaign(action) ||
         isProduce(action) ||
+        isCollectDrinks(action) ||
+        isPlaceHouse(action) ||
+        isPlaceGarden(action) ||
+        isPlaceRestaurant(action) ||
+        isLayRoad(action) ||
+        isLayPark(action) ||
+        isEndTurn(action) ||
         isPaySalaries(action)
     ) {
         const playerId = action.playerId

@@ -1,7 +1,7 @@
 import { assertExists } from '@tabletop/common'
 
 export const MIN_PLAYERS = 2
-export const MAX_PLAYERS = 5
+export const MAX_PLAYERS = 6
 
 export const BANK_PER_PLAYER = 50
 export const INTRODUCTORY_BANK_PER_PLAYER = 75
@@ -51,7 +51,37 @@ export function reserveCard(amount: number): ReserveCard {
     return card
 }
 
-const LIMITED_COPIES: Record<number, number> = { 2: 1, 3: 1, 4: 2, 5: 3 }
+// The reserve cards of the reserve prices module: each is a vote for what an item costs once the
+// bank has first run dry, and the bank gains the same whatever was chosen.
+export const RESERVE_PRICES: readonly number[] = [5, 10, 20]
+export const RESERVE_PRICE_BANK_PER_PLAYER = 200
+// Of prices chosen equally often, $20 wins, and $5 wins over $10.
+const RESERVE_PRICE_PRECEDENCE: readonly number[] = [20, 5, 10]
+
+export function reservePriceWins(a: number, b: number): number {
+    return RESERVE_PRICE_PRECEDENCE.indexOf(a) - RESERVE_PRICE_PRECEDENCE.indexOf(b)
+}
+
+export const PARK_PRICE_FACTOR = 2
+export const GARDEN_AND_PARK_PRICE_FACTOR = 3
+export const APARTMENT_DEMAND_FACTOR = 2
+export const GIANT_BILLBOARD_GOODS = 2
+export const DEMAND_TOKEN_BONUS = 5
+export const SALARY_WITH_MILESTONE = 3
+export const PIZZA_RADIOS = 3
+export const PIZZA_RADIO_TURNS = 2
+export const DISCOUNT_FOR_BANK_DRAIN = 3
+export const BANK_DRAIN = 100
+export const DRINKS_FACTOR_WITH_MILESTONE = 2
+export const KETCHUP_STEPS_NEARER = 1
+export const ORIGINALS_STEPS_NEARER = 2
+export const KIMCHI_PER_HOUSE = 1
+export const OFFRAMPS = 3
+export const COFFEE_SHOPS_PER_PLAYER = 3
+export const COFFEE_SHOP_RANGE = 2
+export const CEO_SLOTS_WITH_MILESTONE = 4
+
+const LIMITED_COPIES: Record<number, number> = { 2: 1, 3: 1, 4: 2, 5: 3, 6: 3 }
 
 export function limitedCopies(playerCount: number): number {
     const copies = LIMITED_COPIES[playerCount]

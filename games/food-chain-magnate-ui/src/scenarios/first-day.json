@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": [],
-        "createdAt": "2026-12-16T21:25:58.259Z",
+        "createdAt": "2026-12-17T16:42:55.248Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "6cVbwp_aFf2PLEnKhVES9",
+        "id": "qIRm40cDJkts7tjRZ3rpJ",
         "gameId": "scenario-first-day",
         "seed": 3367980177,
         "prng": {
@@ -73,7 +73,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -93,7 +97,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -113,7 +121,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -133,7 +145,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -405,7 +421,16 @@
         "houses": [],
         "gardens": [],
         "campaigns": [],
+        "coffeeShops": [],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
         "demand": {},
+        "marketedBy": {},
         "supply": {
             "management-trainee": 18,
             "junior-vice-president": 12,
@@ -452,7 +477,12 @@
             "trainingsUsed": {},
             "trainedBy": {},
             "acted": [],
-            "mustTrain": []
+            "mustTrain": [],
+            "coffeeShopsDue": {
+                "ranged": 0,
+                "anywhere": 0
+            },
+            "twoGoodAirplane": false
         }
     },
     "actions": [
@@ -470,7 +500,7 @@
                 "x": 16,
                 "y": 19
             },
-            "createdAt": "2026-12-16T21:25:58.261Z",
+            "createdAt": "2026-12-17T16:42:55.250Z",
             "index": 0,
             "undoPatch": [
                 {
@@ -513,7 +543,7 @@
             "source": "user",
             "playerId": "alice",
             "type": "PassFirstRestaurant",
-            "createdAt": "2026-12-16T21:25:58.262Z",
+            "createdAt": "2026-12-17T16:42:55.250Z",
             "index": 1,
             "undoPatch": [
                 {
@@ -564,7 +594,7 @@
                 "x": 16,
                 "y": 5
             },
-            "createdAt": "2026-12-16T21:25:58.263Z",
+            "createdAt": "2026-12-17T16:42:55.252Z",
             "index": 2,
             "undoPatch": [
                 {
@@ -615,7 +645,7 @@
                 "x": 10,
                 "y": 3
             },
-            "createdAt": "2026-12-16T21:25:58.264Z",
+            "createdAt": "2026-12-17T16:42:55.255Z",
             "index": 3,
             "undoPatch": [
                 {
@@ -671,7 +701,7 @@
                 "x": 10,
                 "y": 8
             },
-            "createdAt": "2026-12-16T21:25:58.265Z",
+            "createdAt": "2026-12-17T16:42:55.257Z",
             "index": 4,
             "undoPatch": [
                 {
@@ -724,7 +754,7 @@
             "playerId": "flo",
             "type": "ChooseReserve",
             "amount": 300,
-            "createdAt": "2026-12-16T21:25:58.266Z",
+            "createdAt": "2026-12-17T16:42:55.258Z",
             "index": 5,
             "undoPatch": [
                 {
@@ -755,7 +785,7 @@
             "playerId": "mel",
             "type": "ChooseReserve",
             "amount": 100,
-            "createdAt": "2026-12-16T21:25:58.267Z",
+            "createdAt": "2026-12-17T16:42:55.259Z",
             "index": 6,
             "undoPatch": [
                 {
@@ -786,7 +816,7 @@
             "playerId": "vera",
             "type": "ChooseReserve",
             "amount": 300,
-            "createdAt": "2026-12-16T21:25:58.267Z",
+            "createdAt": "2026-12-17T16:42:55.259Z",
             "index": 7,
             "undoPatch": [
                 {
@@ -817,7 +847,7 @@
             "playerId": "alice",
             "type": "ChooseReserve",
             "amount": 300,
-            "createdAt": "2026-12-16T21:25:58.268Z",
+            "createdAt": "2026-12-17T16:42:55.260Z",
             "index": 8,
             "undoPatch": [
                 {
@@ -869,7 +899,7 @@
             "source": "system",
             "type": "OpenStructures",
             "revealsInfo": true,
-            "createdAt": "2026-12-16T21:25:58.268Z",
+            "createdAt": "2026-12-17T16:42:55.260Z",
             "metadata": {
                 "structures": [
                     {
@@ -892,7 +922,9 @@
                         "working": [],
                         "milestones": []
                     }
-                ]
+                ],
+                "drained": [],
+                "bankBroke": 0
             },
             "index": 9,
             "undoPatch": [
@@ -940,7 +972,7 @@
             "playerId": "mel",
             "type": "ChooseOrder",
             "position": 0,
-            "createdAt": "2026-12-16T21:25:58.270Z",
+            "createdAt": "2026-12-17T16:42:55.262Z",
             "index": 10,
             "undoPatch": [
                 {
@@ -985,7 +1017,7 @@
             "playerId": "flo",
             "type": "ChooseOrder",
             "position": 2,
-            "createdAt": "2026-12-16T21:25:58.270Z",
+            "createdAt": "2026-12-17T16:42:55.263Z",
             "index": 11,
             "undoPatch": [
                 {
@@ -1030,7 +1062,7 @@
             "playerId": "alice",
             "type": "ChooseOrder",
             "position": 3,
-            "createdAt": "2026-12-16T21:25:58.271Z",
+            "createdAt": "2026-12-17T16:42:55.264Z",
             "index": 12,
             "undoPatch": [
                 {
@@ -1080,7 +1112,7 @@
             "type": "ChooseOrder",
             "playerId": "vera",
             "position": 1,
-            "createdAt": "2026-12-16T21:25:58.271Z",
+            "createdAt": "2026-12-17T16:42:55.264Z",
             "index": 13,
             "undoPatch": [
                 {

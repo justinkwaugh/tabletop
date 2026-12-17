@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["alice"],
-        "createdAt": "2026-12-16T21:26:19.544Z",
+        "createdAt": "2026-12-17T16:43:18.830Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "rrhAJLevdFajraUefx1M1",
+        "id": "r_w4URmAev-2c-AgL_JNX",
         "gameId": "scenario-freezer",
         "seed": 3367980177,
         "prng": {
@@ -78,7 +78,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -105,7 +109,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -132,7 +140,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -159,7 +171,11 @@
                     "pizza": 3,
                     "soda": 3,
                     "lemonade": 1,
-                    "beer": 2
+                    "beer": 2,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": ["first-to-throw-away"],
                 "previousWorking": [],
@@ -173,13 +189,7 @@
         ],
         "machineState": "CleanUp",
         "turnManager": {
-            "series": [
-                {
-                    "type": "turn",
-                    "playerId": "vera",
-                    "start": 0
-                }
-            ],
+            "series": [],
             "turnOrder": ["alice", "flo", "mel", "vera"],
             "turnCounts": {
                 "flo": 3,
@@ -361,7 +371,16 @@
         "houses": [],
         "gardens": [],
         "campaigns": [],
+        "coffeeShops": [],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
         "demand": {},
+        "marketedBy": {},
         "supply": {
             "management-trainee": 17,
             "junior-vice-president": 12,

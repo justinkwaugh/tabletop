@@ -10,7 +10,9 @@ export const CEO = 'ceo'
 export type Employee = Type.Static<typeof Employee>
 export const Employee = Type.Object({
     id: Type.String(),
-    type: Type.Enum(EmployeeType)
+    type: Type.Enum(EmployeeType),
+    // A card a milestone gave for good, on which no salary is ever due.
+    unpaid: Type.Optional(Type.Boolean())
 })
 
 export type FoodChainPlayerState = Type.Static<typeof FoodChainPlayerState>

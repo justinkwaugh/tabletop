@@ -1,7 +1,12 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, assert, remove } from '@tabletop/common'
-import { EmployeeType, employeeDefinition } from '../components/employees.js'
+import {
+    EmployeeType,
+    employeeDefinition,
+    nextCards,
+    withArticle
+} from '../components/employees.js'
 import { MilestoneId } from '../components/milestones.js'
 import { CEO_HIRES, HIRES_FOR_MILESTONE } from '../components/setup.js'
 import type { Rules } from '../definition/gameConfig.js'
@@ -9,6 +14,7 @@ import { ActionType } from '../definition/actions.js'
 import { WorkStep, type HydratedFoodChainGameState, type WorkTurn } from '../model/gameState.js'
 import { reachMilestone } from '../model/milestones.js'
 import { CEO, type Employee, type HydratedFoodChainPlayerState } from '../model/playerState.js'
+import { trainerSeats, type TrainerSeat } from '../model/shifts.js'
 import { giveEmployee, holdsLimited, newEmployee } from '../model/staff.js'
 import {
     availableEmployees,
@@ -73,15 +79,10 @@ export function nextRecruiter(player: HydratedFoodChainPlayerState): string | un
 }
 
 export function trainingsLeft(player: HydratedFoodChainPlayerState, turn: WorkTurn): number {
-    return player
-        .workers()
-        .reduce(
-            (total, employee) =>
-                total +
-                (employeeDefinition(employee.type).trainings ?? 0) -
-                (turn.trainingsUsed[employee.id] ?? 0),
-            0
-        )
+    return trainerSeats(player).reduce(
+        (total, seat) => total + seat.trainings - (turn.trainingsUsed[seat.id] ?? 0),
+        0
+    )
 }
 
 export class HydratedHire extends HydratableAction<typeof Hire> implements Hire {
@@ -99,7 +100,10 @@ export class HydratedHire extends HydratableAction<typeof Hire> implements Hire 
         const turn = enterStep(state, this.playerId, WorkStep.Recruit)
         const player = state.getPlayerState(this.playerId)
         const held = [...player.milestones]
-        assert(employeeDefinition(this.employee).entry, 'Only entry-level employees are hired')
+        assert(
+            employeeDefinition(this.employee).entry && state.inPlay(this.employee),
+            'That employee cannot be hired'
+        )
         const first = nextRecruiter(player)
         assert(first !== undefined, 'You have no hires left')
         const recruiter = this.recruiterId ?? first
@@ -107,14 +111,17 @@ export class HydratedHire extends HydratableAction<typeof Hire> implements Hire 
         assert(hiresLeftFor(player, recruiter) > 0, 'That recruiter has no hires left')
         assert(
             !sparesSalaries(player, recruiter) || sparesSalaries(player, first),
-            'The CEO and the recruiting girls hire first'
+            'The CEO and the recruiting girls must hire first'
         )
         player.countHire(recruiter)
+        if (recruiter !== CEO && player.employee(recruiter).type === EmployeeType.RecruitingGirl) {
+            reachMilestone(state, player, MilestoneId.FirstRecruitingGirlUsed, rulesIn(context))
+        }
         if (state.stockOf(this.employee) > 0) {
             player.hired.push(giveEmployee(state, player, this.employee).id)
         } else {
             assert(
-                employeeDefinition(this.employee).trainsTo.length > 0 &&
+                nextCards(this.employee, state.cardsInPlay()).length > 0 &&
                     trainingsLeft(player, turn) > turn.mustTrain.length,
                 'None of those are left, and you cannot train one this turn'
             )
@@ -142,6 +149,14 @@ function reachHiringMilestone(
     if (player.hiresMade() - turn.mustTrain.length >= HIRES_FOR_MILESTONE) {
         reachMilestone(state, player, MilestoneId.FirstToHireThree, rules)
     }
+}
+
+// Several trainers may train the same person in a turn.
+export function stacksTrainings(player: HydratedFoodChainPlayerState): boolean {
+    return (
+        player.has(MilestoneId.FirstToPayTwentyInSalaries) ||
+        player.has(MilestoneId.FirstHouseBuilt)
+    )
 }
 
 export const TrainingStep = Type.Object({
@@ -186,22 +201,34 @@ export function trainingProblem(
 ): string | undefined {
     const employee = player.employees.find((candidate) => candidate.id === employeeId)
     if (!employee) return 'That employee is not yours'
-    if (player.isWorking(employeeId)) return 'Only employees on the beach are trained'
+    const atWork = player.isWorking(employeeId)
+    if (atWork && !player.has(MilestoneId.FirstLemonadeSold)) {
+        return 'Only employees on the beach can be trained'
+    }
     if (state.isBusy(employeeId)) return 'A marketeer on a campaign cannot be trained'
     const used = { ...turn.trainingsUsed }
     const trainers = [...(turn.trainedBy[employeeId] ?? [])]
     let type = employee.type
     for (const step of steps) {
-        if (!employeeDefinition(type).trainsTo.includes(step.to)) {
-            return `${employeeDefinition(type).name} cannot become ${employeeDefinition(step.to).name}`
+        if (!nextCards(type, state.cardsInPlay()).includes(step.to)) {
+            const trainee = withArticle(employeeDefinition(type).name)
+            return `${trainee.charAt(0).toUpperCase()}${trainee.slice(1)} cannot become ${withArticle(employeeDefinition(step.to).name)}`
         }
-        const trainer = player.workers().find((candidate) => candidate.id === step.trainerId)
-        const trainings = trainer ? (employeeDefinition(trainer.type).trainings ?? 0) : 0
+        // Someone at work is trained only along the line of their own color (rulebook, First
+        // lemonade sold).
+        if (
+            atWork &&
+            employeeDefinition(step.to).department !== employeeDefinition(type).department
+        ) {
+            return 'Someone at work can only train into a card of the same color'
+        }
+        const trainer = trainerSeats(player).find((seat) => seat.id === step.trainerId)
+        const trainings = trainer?.trainings ?? 0
         if (trainings === 0) return 'That trainer is not at work'
         if ((used[step.trainerId] ?? 0) >= trainings) return 'That trainer has no training left'
         const sharesTrainer = trainers.every((id) => id === step.trainerId)
-        if (!sharesTrainer && !player.has(MilestoneId.FirstToPayTwentyInSalaries)) {
-            return 'One trainer trains a person in a turn'
+        if (!sharesTrainer && !stacksTrainings(player)) {
+            return 'Only one trainer can train the same person in a turn'
         }
         used[step.trainerId] = (used[step.trainerId] ?? 0) + 1
         trainers.push(step.trainerId)
@@ -216,9 +243,9 @@ function cardProblem(
     type: EmployeeType
 ): string | undefined {
     if (state.stockOf(type) === 0) return `No ${employeeDefinition(type).name} is left`
-    if (holdsLimited(player, type)) return `You may hold one ${employeeDefinition(type).name}`
+    if (holdsLimited(player, type)) return `You can have only one ${employeeDefinition(type).name}`
     if (type === EmployeeType.Cfo && player.has(MilestoneId.FirstToHaveHundred)) {
-        return 'Your CEO does the CFO’s work'
+        return 'You cannot hire a CFO: your CEO already does that job'
     }
     return undefined
 }
@@ -233,7 +260,7 @@ function trainingLengths(
     const lengths = new Set<number>()
     const walk = (from: EmployeeType, steps: number) => {
         if (steps > mostSteps) return
-        for (const to of employeeDefinition(from).trainsTo) {
+        for (const to of nextCards(from, state.cardsInPlay())) {
             if (cardProblem(state, player, to) === undefined) lengths.add(steps)
             walk(to, steps + 1)
         }
@@ -264,7 +291,7 @@ function trainingRoom(
     beach: readonly Employee[]
 ): TrainingRoom {
     const trainings = trainingsLeftByTrainer.reduce((total, left) => total + left, 0)
-    const pooled = player.has(MilestoneId.FirstToPayTwentyInSalaries)
+    const pooled = stacksTrainings(player)
     const trainers = (pooled ? [trainings] : [...trainingsLeftByTrainer]).filter((left) => left > 0)
     const longest = Math.max(0, ...trainers)
     const lengths = beach
@@ -321,14 +348,11 @@ export function turnTraining(
     return trainingRoom(
         state,
         player,
-        player
-            .workers()
-            .map(
-                (employee) =>
-                    (employeeDefinition(employee.type).trainings ?? 0) -
-                    (turn.trainingsUsed[employee.id] ?? 0)
-            ),
-        availableEmployees(state, player).filter((employee) => !player.isWorking(employee.id))
+        trainerSeats(player).map((seat) => seat.trainings - (turn.trainingsUsed[seat.id] ?? 0)),
+        availableEmployees(state, player).filter(
+            (employee) =>
+                !player.isWorking(employee.id) || player.has(MilestoneId.FirstLemonadeSold)
+        )
     )
 }
 
@@ -342,7 +366,7 @@ export function trainingTargets(
 ): TrainingTarget[] {
     const targets: TrainingTarget[] = []
     const walk = (type: EmployeeType, path: EmployeeType[]) => {
-        for (const to of employeeDefinition(type).trainsTo) {
+        for (const to of nextCards(type, state.cardsInPlay())) {
             const next = [...path, to]
             const trainers = trainersFor(player, turn, employee.id, next.length)
             if (trainers.length === 0) continue
@@ -363,7 +387,6 @@ export function trainees(
 ): Employee[] {
     return player.employees.filter(
         (employee) =>
-            !player.isWorking(employee.id) &&
             !state.isBusy(employee.id) &&
             trainingTargets(state, player, turn, employee).some((target) => !target.problem)
     )
@@ -400,6 +423,19 @@ export class HydratedTrain extends HydratableAction<typeof Train> implements Tra
             trainers.push(step.trainerId)
         }
         turn.trainedBy[employee.id] = trainers
+        for (const step of this.steps) {
+            const shop = employeeDefinition(step.to).opensCoffeeShop
+            if (shop) turn.coffeeShopsDue[shop.ranged ? 'ranged' : 'anywhere'] += 1
+        }
+        const seats = trainerSeats(player)
+        const byTrainer = this.steps.some(
+            (step) =>
+                seats.find((seat) => seat.id === step.trainerId)?.employee.type ===
+                EmployeeType.Trainer
+        )
+        if (byTrainer) {
+            reachMilestone(state, player, MilestoneId.FirstTrainerUsed, rulesIn(context))
+        }
         reachMilestone(state, player, MilestoneId.FirstToTrain, rulesIn(context))
         reachHiringMilestone(state, player, turn, rulesIn(context))
         this.metadata = { from, milestones: milestonesSince(player, held) }
@@ -413,17 +449,15 @@ export function trainersFor(
     employeeId: string,
     steps: number
 ): string[] {
-    const left = (trainerId: string, type: EmployeeType) =>
-        (employeeDefinition(type).trainings ?? 0) - (turn.trainingsUsed[trainerId] ?? 0)
-    const trainers = player
-        .workers()
-        .filter((employee) => left(employee.id, employee.type) > 0)
-        .sort((a, b) => left(a.id, a.type) - left(b.id, b.type))
+    const left = (seat: TrainerSeat) => seat.trainings - (turn.trainingsUsed[seat.id] ?? 0)
+    const trainers = trainerSeats(player)
+        .filter((seat) => left(seat) > 0)
+        .sort((a, b) => left(a) - left(b))
     const already = turn.trainedBy[employeeId] ?? []
-    if (player.has(MilestoneId.FirstToPayTwentyInSalaries)) {
+    if (stacksTrainings(player)) {
         const chosen: string[] = []
         for (const trainer of trainers) {
-            for (let n = left(trainer.id, trainer.type); n > 0 && chosen.length < steps; n--) {
+            for (let n = left(trainer); n > 0 && chosen.length < steps; n--) {
                 chosen.push(trainer.id)
             }
         }
@@ -431,8 +465,7 @@ export function trainersFor(
     }
     const [bound] = already
     const candidate = trainers.find(
-        (trainer) =>
-            (bound === undefined || trainer.id === bound) && left(trainer.id, trainer.type) >= steps
+        (trainer) => (bound === undefined || trainer.id === bound) && left(trainer) >= steps
     )
     return candidate ? Array.from({ length: steps }, () => candidate.id) : []
 }

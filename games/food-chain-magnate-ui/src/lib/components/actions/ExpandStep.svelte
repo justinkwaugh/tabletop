@@ -9,7 +9,7 @@
 
 {#if session.managers.length === 0}
     <p class="fc-prompt idle">
-        Nobody on today’s staff expands the chain: a local or regional manager opens a restaurant.
+        No one at work today can expand the chain: that takes a local or regional manager.
     </p>
 {:else}
     {#if session.managers.length > 1}
@@ -23,11 +23,13 @@
             {#if !session.manager}
                 Choose the manager who expands the chain.
             {:else if placed}
-                Choose the square again to turn the restaurant around its door.
+                {session.canTurn
+                    ? 'Choose the square again to turn the restaurant around its entrance.'
+                    : 'The restaurant fits only one way at this entrance.'}
             {:else if moving}
-                Choose a marked square: the restaurant’s new door.
+                Choose a marked square: the restaurant’s new entrance.
             {:else if session.placingRestaurant}
-                Choose a marked square: the new restaurant’s door opens onto the road there.
+                Choose a marked square: the new restaurant’s entrance opens onto the road there.
             {:else if session.mayMove && session.myRestaurants.length > 0}
                 Place a new restaurant, or choose one of yours on the map to move it.
             {:else}

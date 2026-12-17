@@ -7,8 +7,9 @@ export const PHASE_NAMES: Record<MachineState, string> = {
     [MachineState.OrderOfBusiness]: 'Order of business',
     [MachineState.Working]: 'Working 9–5',
     [MachineState.Dinnertime]: 'Dinnertime',
+    [MachineState.PizzaRadios]: 'Pizza radios',
     [MachineState.Payday]: 'Payday',
-    [MachineState.CleanUp]: 'Clean up',
+    [MachineState.CleanUp]: 'Clean-up',
     [MachineState.EndOfGame]: 'Closing time'
 }
 
@@ -18,5 +19,6 @@ export const STEP_TITLES: Record<WorkStep, string> = {
     [WorkStep.Marketing]: 'Advertise',
     [WorkStep.Supplies]: 'Kitchen',
     [WorkStep.Houses]: 'Build',
+    [WorkStep.Lobbying]: 'Lobby',
     [WorkStep.Restaurants]: 'Expand'
 }

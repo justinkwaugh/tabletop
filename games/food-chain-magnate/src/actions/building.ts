@@ -3,9 +3,11 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, Point, assert } from '@tabletop/common'
 import { employeeDefinition } from '../components/employees.js'
 import type { CellKey } from '../components/map.js'
+import { MilestoneId } from '../components/milestones.js'
 import { ActionType } from '../definition/actions.js'
 import { Board } from '../model/board.js'
-import { Side, WorkStep, type HydratedFoodChainGameState } from '../model/gameState.js'
+import { BonusKind, Side, WorkStep, type HydratedFoodChainGameState } from '../model/gameState.js'
+import { reachMilestone } from '../model/milestones.js'
 import { HOUSE_BUILDER, gardenProblem, houseProblem } from '../model/houses.js'
 import type { HydratedFoodChainPlayerState } from '../model/playerState.js'
 import { playerRoads } from '../model/reach.js'
@@ -23,8 +25,11 @@ import {
     UntrainedHires,
     assertNoProblem,
     enterStepAfterTraining,
+    milestonesSince,
+    rulesIn,
     spendAction
 } from './shared.js'
+import { freeMailboxSites } from './bonus.js'
 
 export type PlaceHouse = Type.Static<typeof PlaceHouse>
 export const PlaceHouse = Type.Evaluate(
@@ -52,7 +57,7 @@ export function isPlaceHouse(action?: GameAction): action is PlaceHouse {
 function assertBuilder(player: HydratedFoodChainPlayerState, employeeId: string) {
     assert(
         player.employee(employeeId).type === HOUSE_BUILDER,
-        'Only a new business developer builds houses and gardens'
+        'Only a new business developer can build houses and gardens'
     )
 }
 
@@ -69,16 +74,18 @@ export class HydratedPlaceHouse extends HydratableAction<typeof PlaceHouse> impl
         super(data, PlaceHouseValidator)
     }
 
-    apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
+    apply(state: HydratedFoodChainGameState, context?: MachineContext) {
         const { turn, untrained } = enterStepAfterTraining(state, this.playerId, WorkStep.Houses)
         const player = state.getPlayerState(this.playerId)
+        const held = [...player.milestones]
         assertBuilder(player, this.employeeId)
         const problem = houseProblem(state, new Board(state), this.house, this.cell, this.garden)
         assertNoProblem(problem)
         spendAction(state, player, turn, this.employeeId)
         state.houses.push({ house: this.house, cell: this.cell })
         state.gardens.push({ house: this.house, side: this.garden })
-        this.metadata = { untrained }
+        reachMilestone(state, player, MilestoneId.FirstHouseBuilt, rulesIn(context))
+        this.metadata = { untrained, milestones: milestonesSince(player, held) }
     }
 }
 
@@ -151,8 +158,9 @@ export function managedRestaurantProblem(
     if (movingId !== undefined && (!moving || moving.playerId !== playerId)) {
         return 'That restaurant is not yours'
     }
-    if (moving && !work.mayMove) return 'Only a regional manager moves a restaurant'
-    if (!moving && restaurantsLeft(state, playerId) === 0) return 'All your restaurants are placed'
+    if (moving && !work.mayMove) return 'Only a regional manager can move a restaurant'
+    if (!moving && restaurantsLeft(state, playerId) === 0)
+        return 'All your restaurants are already placed'
     const problem = restaurantProblem(board, cell, entrance, moving)
     if (problem) return problem
     if (work.range === undefined) return undefined
@@ -221,13 +229,14 @@ export class HydratedPlaceRestaurant
         super(data, PlaceRestaurantValidator)
     }
 
-    apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
+    apply(state: HydratedFoodChainGameState, context?: MachineContext) {
         const { turn, untrained } = enterStepAfterTraining(
             state,
             this.playerId,
             WorkStep.Restaurants
         )
         const player = state.getPlayerState(this.playerId)
+        const held = [...player.milestones]
         const problem = managedRestaurantProblem(
             state,
             new Board(state),
@@ -239,8 +248,24 @@ export class HydratedPlaceRestaurant
         assertNoProblem(problem)
         const work = restaurantWork(player, this.employeeId)
         spendAction(state, player, turn, this.employeeId)
-        addRestaurant(state, this.playerId, this.cell, this.entrance, work.opensAtOnce)
-        this.metadata = { untrained }
+        const built = addRestaurant(
+            state,
+            this.playerId,
+            this.cell,
+            this.entrance,
+            work.opensAtOnce
+        )
+        // The free mailbox of the milestone goes in the block of the restaurant just placed.
+        const first = reachMilestone(
+            state,
+            player,
+            MilestoneId.FirstNewRestaurant,
+            rulesIn(context)
+        )
+        if (first && freeMailboxSites(state, new Board(state), built.id).length > 0) {
+            turn.bonus = { kind: BonusKind.Mailbox, restaurantId: built.id }
+        }
+        this.metadata = { untrained, milestones: milestonesSince(player, held) }
     }
 }
 
@@ -304,7 +329,7 @@ export class HydratedMoveRestaurant
         assertNoProblem(problem)
         spendAction(state, player, turn, this.employeeId)
         const restaurant = state.restaurants.find((candidate) => candidate.id === this.restaurantId)
-        assert(restaurant !== undefined, 'That restaurant is on the map')
+        assert(restaurant !== undefined, 'That restaurant is not on the map')
         this.metadata = { from: restaurant.cell, untrained }
         restaurant.cell = this.cell
         restaurant.entrance = this.entrance

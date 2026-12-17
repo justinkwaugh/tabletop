@@ -1,0 +1,417 @@
+{
+    "game": {
+        "id": "scenario-ketchup-coffee-undecided-ways",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "food-chain-magnate",
+        "deleted": false,
+        "name": "Ketchup: coffee, two ways as good",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "flo",
+                "name": "Flo",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "mel",
+                "name": "Mel",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "vera",
+                "name": "Vera",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "newDistricts": true,
+            "lobbyists": true,
+            "newMilestones": true,
+            "coffee": true,
+            "kimchi": true,
+            "sushi": true,
+            "noodles": true,
+            "ketchup": true,
+            "fryChefs": true,
+            "nightShift": true,
+            "massMarketeers": true,
+            "ruralMarketeers": true,
+            "gourmetCritics": true,
+            "movieStars": true,
+            "reservePrices": true
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": ["mel"],
+        "createdAt": "2026-12-17T16:43:21.084Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "D25yEiDeEsH7r_FzlLbt5",
+        "gameId": "scenario-ketchup-coffee-undecided-ways",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 183
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["mel"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "flo",
+                "color": "red",
+                "cash": 20,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0,
+                    "coffee": 3,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0,
+                "reserve": 5
+            },
+            {
+                "playerId": "mel",
+                "color": "black",
+                "cash": 20,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 0,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0,
+                    "coffee": 3,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0,
+                "reserve": 10
+            },
+            {
+                "playerId": "vera",
+                "color": "green",
+                "cash": 20,
+                "employees": [],
+                "working": [],
+                "goods": {
+                    "burger": 1,
+                    "pizza": 0,
+                    "soda": 0,
+                    "lemonade": 0,
+                    "beer": 0,
+                    "coffee": 3,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
+                },
+                "milestones": [],
+                "previousWorking": [],
+                "recruits": {},
+                "hired": [],
+                "earned": 0,
+                "reserve": 20
+            }
+        ],
+        "machineState": "Working",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "mel",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["vera", "flo", "mel"],
+            "turnCounts": {
+                "flo": 3,
+                "mel": 2,
+                "vera": 3
+            }
+        },
+        "rounds": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 0,
+                    "number": 1
+                }
+            ]
+        },
+        "phases": {
+            "series": [
+                {
+                    "type": "phase",
+                    "start": 0,
+                    "name": "working"
+                }
+            ]
+        },
+        "tiles": [
+            {
+                "tileId": 5,
+                "rotation": 0,
+                "column": 0,
+                "row": 0
+            },
+            {
+                "tileId": 3,
+                "rotation": 0,
+                "column": 1,
+                "row": 0
+            },
+            {
+                "tileId": 15,
+                "rotation": 0,
+                "column": 2,
+                "row": 0
+            },
+            {
+                "tileId": 13,
+                "rotation": 0,
+                "column": 3,
+                "row": 0
+            },
+            {
+                "tileId": 16,
+                "rotation": 0,
+                "column": 0,
+                "row": 1
+            },
+            {
+                "tileId": 7,
+                "rotation": 0,
+                "column": 1,
+                "row": 1
+            },
+            {
+                "tileId": 1,
+                "rotation": 0,
+                "column": 2,
+                "row": 1
+            },
+            {
+                "tileId": 20,
+                "rotation": 0,
+                "column": 3,
+                "row": 1
+            },
+            {
+                "tileId": 4,
+                "rotation": 0,
+                "column": 0,
+                "row": 2
+            },
+            {
+                "tileId": 14,
+                "rotation": 0,
+                "column": 1,
+                "row": 2
+            },
+            {
+                "tileId": 17,
+                "rotation": 0,
+                "column": 2,
+                "row": 2
+            },
+            {
+                "tileId": 19,
+                "rotation": 0,
+                "column": 3,
+                "row": 2
+            }
+        ],
+        "restaurants": [
+            {
+                "id": "vera/1",
+                "playerId": "vera",
+                "cell": {
+                    "x": 10,
+                    "y": 5
+                },
+                "entrance": {
+                    "x": 11,
+                    "y": 6
+                },
+                "open": true
+            },
+            {
+                "id": "flo/1",
+                "playerId": "flo",
+                "cell": {
+                    "x": 5,
+                    "y": 13
+                },
+                "entrance": {
+                    "x": 5,
+                    "y": 13
+                },
+                "open": true
+            },
+            {
+                "id": "mel/1",
+                "playerId": "mel",
+                "cell": {
+                    "x": 18,
+                    "y": 13
+                },
+                "entrance": {
+                    "x": 18,
+                    "y": 13
+                },
+                "open": true
+            }
+        ],
+        "houses": [],
+        "gardens": [],
+        "campaigns": [],
+        "coffeeShops": [
+            {
+                "id": "vera/coffee/1",
+                "playerId": "vera",
+                "cell": {
+                    "x": 6,
+                    "y": 3
+                }
+            },
+            {
+                "id": "flo/coffee/1",
+                "playerId": "flo",
+                "cell": {
+                    "x": 13,
+                    "y": 3
+                }
+            },
+            {
+                "id": "mel/coffee/1",
+                "playerId": "mel",
+                "cell": {
+                    "x": 8,
+                    "y": 6
+                }
+            }
+        ],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
+        "demand": {
+            "13": {
+                "burger": 1,
+                "pizza": 0,
+                "soda": 0,
+                "lemonade": 0,
+                "beer": 0,
+                "coffee": 0,
+                "kimchi": 0,
+                "sushi": 0,
+                "noodles": 0
+            }
+        },
+        "marketedBy": {},
+        "supply": {
+            "management-trainee": 18,
+            "junior-vice-president": 12,
+            "vice-president": 6,
+            "senior-vice-president": 6,
+            "executive-vice-president": 1,
+            "recruiting-girl": 12,
+            "recruiting-manager": 6,
+            "hr-director": 1,
+            "trainer": 12,
+            "coach": 6,
+            "guru": 1,
+            "waitress": 12,
+            "new-business-developer": 6,
+            "local-manager": 6,
+            "regional-manager": 1,
+            "cfo": 1,
+            "pricing-manager": 12,
+            "luxuries-manager": 2,
+            "discount-manager": 6,
+            "errand-boy": 12,
+            "cart-operator": 6,
+            "truck-driver": 6,
+            "zeppelin-pilot": 1,
+            "marketing-trainee": 10,
+            "campaign-manager": 6,
+            "brand-manager": 6,
+            "brand-director": 1,
+            "kitchen-trainee": 12,
+            "burger-cook": 6,
+            "burger-chef": 1,
+            "pizza-cook": 6,
+            "pizza-chef": 1,
+            "barista-trainee": 12,
+            "barista": 6,
+            "lead-barista": 1,
+            "kimchi-master": 1,
+            "sushi-cook": 6,
+            "sushi-chef": 1,
+            "noodle-cook": 6,
+            "noodle-chef": 1,
+            "fry-chef": 6,
+            "night-shift-manager": 1,
+            "mass-marketeer": 6,
+            "rural-marketeer": 6,
+            "gourmet-food-critic": 6,
+            "lobbyist": 6,
+            "b-movie-star": 1
+        },
+        "employeesMade": 2,
+        "bank": 940,
+        "bankBreaks": 0,
+        "bankrupt": [],
+        "ceoSlots": 3,
+        "milestonesReached": [],
+        "milestonesClosed": [],
+        "turn": {
+            "step": "recruit",
+            "trainingsUsed": {},
+            "trainedBy": {},
+            "acted": [],
+            "mustTrain": [],
+            "coffeeShopsDue": {
+                "ranged": 0,
+                "anywhere": 0
+            },
+            "twoGoodAirplane": false
+        }
+    },
+    "actions": []
+}

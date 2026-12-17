@@ -12,10 +12,10 @@ import {
 describe('the warning about hires from an empty stock', () => {
     it('names the one card and what happens to it', () => {
         expect(borrowedHiresText([EmployeeType.KitchenTrainee])).toBe(
-            'You hired a kitchen trainee with none left in the stock. Train it today or you lose it.'
+            'You hired a kitchen trainee with none left in the supply. Train it today or you lose it.'
         )
         expect(borrowedHiresText([EmployeeType.ErrandBoy])).toBe(
-            'You hired an errand boy with none left in the stock. Train it today or you lose it.'
+            'You hired an errand boy with none left in the supply. Train it today or you lose it.'
         )
     })
 
@@ -27,7 +27,7 @@ describe('the warning about hires from an empty stock', () => {
                 EmployeeType.KitchenTrainee
             ])
         ).toBe(
-            'You hired 2 kitchen trainees and an errand boy with none left in the stock. Train them today or you lose them.'
+            'You hired 2 kitchen trainees and an errand boy with none left in the supply. Train them today or you lose them.'
         )
     })
 })
@@ -44,10 +44,10 @@ describe('the warning about trainings nobody on the beach can take', () => {
 
     it('counts the trainings left over', () => {
         expect(idleTrainingText({ trainings: 2, taken: 1 })).toBe(
-            'You can train 2 times today and those on the beach can take only 1. The other could only go to someone you hire today.'
+            'You have 2 trainings today, but the staff on the beach can use only 1. The other can go only to someone you hire today.'
         )
         expect(idleTrainingText({ trainings: 4, taken: 1 })).toBe(
-            'You can train 4 times today and those on the beach can take only 1. The other 3 could only go to someone you hire today.'
+            'You have 4 trainings today, but the staff on the beach can use only 1. The other 3 can go only to someone you hire today.'
         )
     })
 })
@@ -90,10 +90,10 @@ describe('a card hired from an empty stock and never trained', () => {
 
     it('is told with the action that moved past training', () => {
         expect(tell(endOfDay([EmployeeType.KitchenTrainee]))?.text).toBe(
-            'ends the working day; the kitchen trainee hired from an empty stock leaves untrained'
+            'ends the working day; the kitchen trainee hired from an empty supply leaves untrained'
         )
         expect(tell(endOfDay([EmployeeType.KitchenTrainee, EmployeeType.ErrandBoy]))?.text).toBe(
-            'ends the working day; the kitchen trainee and errand boy hired from an empty stock leave untrained'
+            'ends the working day; the kitchen trainee and errand boy hired from an empty supply leave untrained'
         )
     })
 

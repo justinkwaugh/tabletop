@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { GOOD_NAMES, GOODS, goodsTotal, noGoods } from '@tabletop/food-chain-magnate'
+    import { GOOD_NAMES, STOCK_GOODS, goodsTotal, noGoods } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { goodsText } from '$lib/utils/describe.js'
     import { cardName, shortName } from '$lib/utils/staff.js'
@@ -17,7 +17,7 @@
     const held = $derived(
         session.myPlayerId ? session.gameState.getPlayerState(session.myPlayerId).goods : undefined
     )
-    const stocked = $derived(GOODS.filter((good) => (held?.[good] ?? 0) > 0))
+    const stocked = $derived(STOCK_GOODS.filter((good) => (held?.[good] ?? 0) > 0))
     const option = $derived(session.drinkOption)
 </script>
 
@@ -98,12 +98,12 @@
                 Brings back {goodsText(option.drinks)}.
                 {#if session.routeRefused}
                     <span class="fc-warn"
-                        >No route leaves that drink out: a buyer drives its full range and collects
-                        from every drink it passes.</span
+                        >No route skips that drink: a buyer drives its full range and collects at
+                        every drink source it passes.</span
                     >
                 {:else if session.drinkOptions.length > 1}
                     <span class="fc-soft"
-                        >Choose a drink to add it to the route, or a ticked one to leave it out.</span
+                        >Choose a drink to add it to the route, or a checked one to leave it out.</span
                     >
                 {/if}
             {:else}

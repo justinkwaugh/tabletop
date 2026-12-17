@@ -1,4 +1,4 @@
-import { Prng } from '@tabletop/common'
+import { Prng, type GameConfig, type Point } from '@tabletop/common'
 import type { EmployeeType } from '../components/employees.js'
 import { noGoods, type Goods } from '../components/goods.js'
 import { MachineState } from '../definition/states.js'
@@ -10,11 +10,18 @@ export function goods(wanted: Partial<Goods>): Goods {
     return { ...noGoods(), ...wanted }
 }
 
-export function opening(count = 2): HydratedFoodChainGameState {
-    const table = new Table(count, 11)
+export function opening(count = 2, config: GameConfig = {}): HydratedFoodChainGameState {
+    const table = new Table(count, 11, undefined, config)
     table.playBotUntil(MachineState.Working, new Prng({ seed: 3, invocations: 0 }))
     const state = table.hydrated
+    strip(state)
+    return state
+}
+
+// Takes what the chains hold and what the houses want off the table; the map stays as it is.
+export function strip(state: HydratedFoodChainGameState) {
     state.demand = {}
+    state.marketedBy = {}
     state.campaigns = []
     state.bank = 1000
     state.bankBreaks = 0
@@ -29,7 +36,6 @@ export function opening(count = 2): HydratedFoodChainGameState {
         player.cash = 0
         player.earned = 0
     }
-    return state
 }
 
 let made = 0
@@ -46,4 +52,45 @@ export function staff(
         player.working.push(employee.id)
         return employee
     })
+}
+
+// Lays the map out afresh from rows of tile ids, each as printed, with nothing built on it.
+export function town(state: HydratedFoodChainGameState, rows: readonly (readonly number[])[]) {
+    state.tiles = rows.flatMap((tiles, row) =>
+        tiles.map((tileId, column) => ({ tileId, rotation: 0 as const, column, row }))
+    )
+    state.restaurants = []
+    state.houses = []
+    state.gardens = []
+    state.campaigns = []
+    state.coffeeShops = []
+    state.parks = []
+    state.roads = []
+    state.roadworks = []
+    state.spareTiles = []
+    state.offramps = []
+    state.pizzaRadios = []
+    state.demand = {}
+    state.marketedBy = {}
+}
+
+export function restaurant(
+    state: HydratedFoodChainGameState,
+    playerId: string,
+    cell: Point,
+    entrance: Point
+) {
+    const count = state.restaurantsOf(playerId).length
+    state.restaurants.push({
+        id: `${playerId}/${count + 1}`,
+        playerId,
+        cell,
+        entrance,
+        open: true
+    })
+}
+
+export function coffeeShop(state: HydratedFoodChainGameState, playerId: string, cell: Point) {
+    const count = state.coffeeShopsOf(playerId).length
+    state.coffeeShops.push({ id: `${playerId}/coffee/${count + 1}`, playerId, cell })
 }

@@ -2,17 +2,17 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, assert, remove } from '@tabletop/common'
 import { EmployeeType } from '../components/employees.js'
-import { GOODS, Goods, goodsTotal } from '../components/goods.js'
+import { Goods, noGoods, removeGoods } from '../components/goods.js'
 import { MilestoneId } from '../components/milestones.js'
-import { FREEZER_SIZE, SALARIES_FOR_MILESTONE } from '../components/setup.js'
+import { SALARIES_FOR_MILESTONE } from '../components/setup.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { DinnerReport, serveDinner } from '../model/dinner.js'
-import { CleanUpReport, cleanUp } from '../model/flow.js'
+import { CleanUpReport, cleanUp, freezerProblem } from '../model/flow.js'
 import type { HydratedFoodChainGameState } from '../model/gameState.js'
-import { CampaignRun, runCampaigns } from '../model/marketing.js'
+import { MarketingReport, runCampaigns } from '../model/marketing.js'
 import { MilestoneGain, reachMilestone } from '../model/milestones.js'
-import { paydayProblem, salaryBill } from '../model/payday.js'
+import { paydayProblem, salariesPaid, salaryBill } from '../model/payday.js'
 import { returnEmployee } from '../model/staff.js'
 import {
     MilestonesReached,
@@ -67,6 +67,8 @@ export type PaySalariesMetadata = Type.Static<typeof PaySalariesMetadata>
 export const PaySalariesMetadata = Type.Object({
     fired: Type.Array(Type.Enum(EmployeeType)),
     salaried: Type.Integer(),
+    // What the bill came to, where the chain could not pay all of it.
+    due: Type.Integer(),
     discount: Type.Integer(),
     paid: Type.Integer(),
     milestones: MilestonesReached
@@ -80,6 +82,8 @@ export const PaySalaries = Type.Evaluate(
             type: Type.Literal(ActionType.PaySalaries),
             playerId: Type.String(),
             fire: Type.Array(Type.String()),
+            // Food and drink handed over in place of money, one for a salary.
+            inKind: Type.Optional(Goods),
             metadata: Type.Optional(PaySalariesMetadata)
         })
     ])
@@ -98,6 +102,7 @@ export class HydratedPaySalaries
     declare type: ActionType.PaySalaries
     declare playerId: string
     declare fire: string[]
+    declare inKind?: Goods
     declare metadata?: PaySalariesMetadata
 
     constructor(data: PaySalaries) {
@@ -106,36 +111,36 @@ export class HydratedPaySalaries
 
     apply(state: HydratedFoodChainGameState, context?: MachineContext) {
         assert(state.machineState === MachineState.Payday, 'It is not payday')
-        assert(state.activePlayerIds.includes(this.playerId), 'Your salaries are paid')
+        assert(state.activePlayerIds.includes(this.playerId), 'Your salaries are already paid')
         const player = state.getPlayerState(this.playerId)
         const held = [...player.milestones]
-        const problem = paydayProblem(state, player, this.fire)
+        const inKind = this.inKind ?? noGoods()
+        const problem = paydayProblem(state, player, this.fire, inKind)
         assertNoProblem(problem)
-        const bill = salaryBill(player, this.fire)
+        const bill = salaryBill(player, this.fire, inKind)
+        const paid = salariesPaid(player, bill)
         const fired = this.fire.map((id) => player.employee(id).type)
         for (const id of this.fire) {
-            const campaign = state.campaignOf(id)
-            if (campaign) campaign.marketeerId = undefined
+            for (const campaign of state.campaignsOf(id)) campaign.marketeerId = undefined
             returnEmployee(state, player, id)
         }
-        player.cash -= bill.due
-        state.bank += bill.due
-        if (bill.due >= SALARIES_FOR_MILESTONE) {
+        removeGoods(player.goods, inKind)
+        player.cash -= paid
+        state.bank += paid
+        if (paid >= SALARIES_FOR_MILESTONE) {
             reachMilestone(state, player, MilestoneId.FirstToPayTwentyInSalaries, rulesIn(context))
         }
         this.metadata = {
             fired,
             salaried: bill.salaried,
             discount: bill.discount,
-            paid: bill.due,
+            due: bill.due,
+            paid,
             milestones: milestonesSince(player, held)
         }
         remove(state.activePlayerIds, this.playerId)
     }
 }
-
-export type RunCampaignsMetadata = Type.Static<typeof RunCampaignsMetadata>
-export const RunCampaignsMetadata = Type.Object({ campaigns: Type.Array(CampaignRun) })
 
 export type RunCampaigns = Type.Static<typeof RunCampaigns>
 export const RunCampaigns = Type.Evaluate(
@@ -143,7 +148,7 @@ export const RunCampaigns = Type.Evaluate(
         GameAction,
         Type.Object({
             type: Type.Literal(ActionType.RunCampaigns),
-            metadata: Type.Optional(RunCampaignsMetadata)
+            metadata: Type.Optional(MarketingReport)
         })
     ])
 )
@@ -159,14 +164,15 @@ export class HydratedRunCampaigns
     implements RunCampaigns
 {
     declare type: ActionType.RunCampaigns
-    declare metadata?: RunCampaignsMetadata
+    declare metadata?: MarketingReport
 
     constructor(data: RunCampaigns) {
         super(data, RunCampaignsValidator)
     }
 
-    apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        this.metadata = { campaigns: runCampaigns(state) }
+    apply(state: HydratedFoodChainGameState, context?: MachineContext) {
+        this.metadata = runCampaigns(state, rulesIn(context))
+        if (this.metadata.reserveOpened !== undefined) this.revealsInfo = true
     }
 }
 
@@ -199,13 +205,12 @@ export class HydratedStoreGoods extends HydratableAction<typeof StoreGoods> impl
 
     apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
         assert(state.machineState === MachineState.CleanUp, 'Nothing is being stored now')
-        assert(state.activePlayerIds.includes(this.playerId), 'Your freezer is filled')
-        const player = state.getPlayerState(this.playerId)
-        assert(goodsTotal(this.keep) <= FREEZER_SIZE, `A freezer keeps ${FREEZER_SIZE} items`)
         assert(
-            GOODS.every((good) => this.keep[good] <= player.goods[good]),
-            'You cannot keep more than you have'
+            state.activePlayerIds.includes(this.playerId),
+            'You have already filled your freezer'
         )
+        const player = state.getPlayerState(this.playerId)
+        assertNoProblem(freezerProblem(player.goods, this.keep))
         player.goods = { ...this.keep }
         remove(state.activePlayerIds, this.playerId)
     }
@@ -213,7 +218,7 @@ export class HydratedStoreGoods extends HydratableAction<typeof StoreGoods> impl
 
 export type CleanUpMetadata = Type.Static<typeof CleanUpMetadata>
 export const CleanUpMetadata = Type.Object({
-    thrownAway: CleanUpReport,
+    ...CleanUpReport.properties,
     milestonesClosed: Type.Array(Type.Enum(MilestoneId)),
     milestones: Type.Array(MilestoneGain)
 })
@@ -248,9 +253,9 @@ export class HydratedCleanUp extends HydratableAction<typeof CleanUp> implements
         const held = new Map(
             state.players.map((player) => [player.playerId, [...player.milestones]])
         )
-        const thrownAway = cleanUp(state, rulesIn(context))
+        const report = cleanUp(state, rulesIn(context))
         this.metadata = {
-            thrownAway,
+            ...report,
             milestonesClosed: state.milestonesClosed.filter((milestone) => !before.has(milestone)),
             milestones: state.players.flatMap((player) =>
                 milestonesSince(player, held.get(player.playerId) ?? []).map((milestone) => ({

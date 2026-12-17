@@ -1,20 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '@tabletop/common'
-import { TILE_SIZE, cellKey } from '../components/map.js'
+import { cellKey } from '../components/map.js'
 import { opening } from '../testing/position.js'
 import { Board } from './board.js'
 import { Axis } from './gameState.js'
 import { playerRoads } from './reach.js'
 
 const TABLES = [2, 3, 4, 5]
-const MIDDLE = (TILE_SIZE - 1) / 2
 
 function squares(board: Board): Point[] {
-    const all: Point[] = []
-    for (let y = 0; y < board.height; y++) {
-        for (let x = 0; x < board.width; x++) all.push({ x, y })
-    }
-    return all
+    return board.cells()
 }
 
 function roads(board: Board): Point[] {
@@ -33,12 +28,12 @@ describe.each(TABLES)('the roads of a %i-player map', (count) => {
         }
     })
 
-    it('join the next tile only through the middle of the shared edge', () => {
+    it('join the road square beside them on the next tile, anywhere along the shared edge', () => {
         for (const road of roads(board)) {
-            for (const next of board.roadLinks(road)) {
-                if (board.crossing(road, next) === 0) continue
-                const along = next.x !== road.x ? road.y : road.x
-                expect(along % TILE_SIZE, `${cellKey(road)} to ${cellKey(next)}`).toBe(MIDDLE)
+            const links = board.roadLinks(road).map(cellKey)
+            for (const next of board.neighbors(road)) {
+                if (!board.isRoad(next) || board.crossing(road, next) === 0) continue
+                expect(links, `${cellKey(road)} to ${cellKey(next)}`).toContain(cellKey(next))
             }
         }
     })

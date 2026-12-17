@@ -13,7 +13,7 @@ export function hasDriveIn(state: HydratedFoodChainGameState, playerId: string):
         .some((employee) => employeeDefinition(employee.type).restaurants !== undefined)
 }
 
-export function entrancesOf(
+export function restaurantEntrances(
     state: HydratedFoodChainGameState,
     board: Board,
     playerId: string,
@@ -24,6 +24,20 @@ export function entrancesOf(
         .restaurantsOf(playerId)
         .filter((restaurant: Restaurant) => restaurant.open || !openOnly)
         .flatMap((restaurant) => board.entrances(restaurant, driveIn))
+}
+
+// Where the range of a chain's staff is counted from: a coffee shop serves as well as a
+// restaurant, and has an entrance on every side.
+export function entrancesOf(
+    state: HydratedFoodChainGameState,
+    board: Board,
+    playerId: string,
+    openOnly: boolean
+): Point[] {
+    return [
+        ...restaurantEntrances(state, board, playerId, openOnly),
+        ...state.coffeeShopsOf(playerId).map((shop) => shop.cell)
+    ]
 }
 
 export function playerRoads(

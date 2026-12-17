@@ -164,7 +164,7 @@ describe('a stage outside the order of its selection', () => {
 
     it('cannot arise in play: the order names every stage once', () => {
         expect([...WorkStageOrder].sort()).toEqual(
-            ['good', 'item', 'length', 'site', 'step', 'subject'].sort()
+            ['good', 'item', 'length', 'second', 'site', 'step', 'subject'].sort()
         )
     })
 })

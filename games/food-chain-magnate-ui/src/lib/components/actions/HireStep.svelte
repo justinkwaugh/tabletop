@@ -2,6 +2,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { hireToTrainText } from '$lib/utils/describe.js'
     import { cardHint, cardName } from '$lib/utils/staff.js'
+    import { withArticle } from '@tabletop/food-chain-magnate'
     import StaffCard from '../staff/StaffCard.svelte'
 
     const session = getGameSession()
@@ -33,15 +34,15 @@
                     : 'None left'
                 : cardHint(offer.type)}
             caution={offer.stock > 0 && remind?.cannot.includes(offer.type)
-                ? 'Can’t be trained'
+                ? 'Cannot be trained'
                 : undefined}
             dim={left === 0 || none}
             disabled={!session.canAct || left === 0 || none}
-            label="Hire a {cardName(offer.type)}, {offer.stock} left"
+            label="Hire {withArticle(cardName(offer.type))}, {offer.stock} left"
             onpress={() => session.hire(offer.type)}
         >
             {#snippet corner()}
-                <span class="fc-count stock" title="{offer.stock} left in the stock"
+                <span class="fc-count stock" title="{offer.stock} left in the supply"
                     >{offer.stock}</span
                 >
             {/snippet}

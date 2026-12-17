@@ -1,6 +1,7 @@
 import { assertExists, type Point } from '@tabletop/common'
 import { campaignTile, CampaignKind, type CampaignTile } from '../components/campaigns.js'
 import type { Good } from '../components/goods.js'
+import { laid, parkTile, roadTile } from '../components/lobbying.js'
 import {
     DRINK_OF_SQUARE,
     HOUSE_SIZE,
@@ -22,15 +23,19 @@ import {
     type Campaign,
     type Flight,
     type HydratedFoodChainGameState,
+    type LaidPark,
+    type LaidRoad,
     type Restaurant
 } from './gameState.js'
 
 export type HouseOnMap = {
     house: number
+    // The squares of the building, the top left first.
     cells: Point[]
     gardenCells: Point[]
     // A house built during play comes with its garden.
     built: boolean
+    apartment: boolean
 }
 
 export type DrinkSource = { cell: Point; good: Good }
@@ -78,68 +83,98 @@ type DriveStep = {
     entrance?: Point
 }
 
+export function roadCells(road: LaidRoad): Point[] {
+    return roadTile(road.shape).cells.map((square) => laid(square, road))
+}
+
+export function parkCells(park: LaidPark): Point[] {
+    return parkTile(park.shape).cells.map((square) => laid(square, park))
+}
+
 export type Drive = { distance: number; from: Point; road: Point[]; to: Point }
 
 export class Board {
-    readonly width: number
-    readonly height: number
+    // The squares the map spans, the far edges exclusive. A tile a lobbyist added may leave
+    // corners of that span off the map.
+    readonly left: number
+    readonly top: number
+    readonly right: number
+    readonly bottom: number
+    private readonly roadworks: Set<CellKey>
     private readonly squares = new Map<CellKey, Square>()
     private readonly occupied = new Set<CellKey>()
     private readonly printedHouses: HouseOnMap[] = []
     private readonly overpassTopRoadAxes = new Map<CellKey, Axis>()
     readonly drinkSources: DrinkSource[] = []
 
-    constructor(private readonly state: HydratedFoodChainGameState) {
-        const columns = Math.max(...state.tiles.map((tile) => tile.column)) + 1
-        const rows = Math.max(...state.tiles.map((tile) => tile.row)) + 1
-        this.width = columns * TILE_SIZE
-        this.height = rows * TILE_SIZE
+    // At dinnertime every roadworks marker driven past counts as another tile border; buyers and
+    // marketeers are not held up (the designer on the forum, 2019).
+    constructor(
+        private readonly state: HydratedFoodChainGameState,
+        atDinner = false
+    ) {
+        const columns = state.tiles.map((tile) => tile.column)
+        const rows = state.tiles.map((tile) => tile.row)
+        this.left = Math.min(...columns) * TILE_SIZE
+        this.top = Math.min(...rows) * TILE_SIZE
+        this.right = (Math.max(...columns) + 1) * TILE_SIZE
+        this.bottom = (Math.max(...rows) + 1) * TILE_SIZE
+        this.roadworks = new Set(atDinner ? state.roadworks.map(cellKey) : [])
         this.readTiles()
+        for (const road of state.roads) {
+            const square = road.underConstruction ? Square.Roadworks : Square.Road
+            for (const cell of roadCells(road)) this.squares.set(cellKey(cell), square)
+        }
         for (const restaurant of state.restaurants) this.occupy(restaurantCells(restaurant.cell))
         for (const house of this.houses()) this.occupy([...house.cells, ...house.gardenCells])
         for (const campaign of state.campaigns) this.occupy(campaignCells(campaign))
+        for (const shop of state.coffeeShops) this.occupy([shop.cell])
+        for (const park of state.parks) {
+            for (const cell of parkCells(park)) this.squares.set(cellKey(cell), Square.Park)
+        }
     }
 
     private readTiles() {
-        const houseCells = new Map<number, Point[]>()
         for (const placed of this.state.tiles) {
             const tile = mapTileDefinition(placed.tileId)
-            if (tile.overpass) {
-                const middle = {
-                    x: placed.column * TILE_SIZE + TILE_MIDDLE,
-                    y: placed.row * TILE_SIZE + TILE_MIDDLE
+            const onMap = (square: Point): Point => {
+                const turned = rotatedSquare(square, placed.rotation)
+                return {
+                    x: placed.column * TILE_SIZE + turned.x,
+                    y: placed.row * TILE_SIZE + turned.y
                 }
+            }
+            if (tile.overpass) {
                 this.overpassTopRoadAxes.set(
-                    cellKey(middle),
+                    cellKey(onMap({ x: TILE_MIDDLE, y: TILE_MIDDLE })),
                     placed.rotation % 2 === 0 ? Axis.Row : Axis.Column
                 )
             }
             tile.rows.forEach((row, y) => {
-                ;[...row].forEach((_, x) => {
-                    const turned = rotatedSquare({ x, y }, placed.rotation)
-                    const cell = {
-                        x: placed.column * TILE_SIZE + turned.x,
-                        y: placed.row * TILE_SIZE + turned.y
-                    }
-                    const square = squareOfChar(row.charAt(x))
+                ;[...row].forEach((written, x) => {
+                    const cell = onMap({ x, y })
+                    const square = squareOfChar(written)
                     this.squares.set(cellKey(cell), square)
                     const drink = DRINK_OF_SQUARE[square]
                     if (drink) this.drinkSources.push({ cell, good: drink })
-                    if (square === Square.House && tile.house !== undefined) {
-                        houseCells.set(tile.house, [...(houseCells.get(tile.house) ?? []), cell])
-                    }
                 })
             })
-        }
-        for (const [house, cells] of houseCells) {
-            const origin = Board.topLeft(cells)
-            const garden = this.state.gardenOf(house)
-            this.printedHouses.push({
-                house,
-                cells: rectCells(origin, HOUSE_SIZE, HOUSE_SIZE),
-                gardenCells: garden ? gardenCells(origin, garden.side) : [],
-                built: false
-            })
+            for (const printed of tile.houses) {
+                const cells = printed.cells.map(onMap).sort(Board.readingOrder)
+                const garden = this.state.gardenOf(printed.number)
+                this.printedHouses.push({
+                    house: printed.number,
+                    cells,
+                    gardenCells:
+                        printed.gardenCells.length > 0
+                            ? printed.gardenCells.map(onMap).sort(Board.readingOrder)
+                            : garden
+                              ? gardenCells(cells[0], garden.side)
+                              : [],
+                    built: false,
+                    apartment: printed.apartment
+                })
+            }
         }
     }
 
@@ -148,7 +183,18 @@ export class Board {
     }
 
     contains(cell: Point): boolean {
-        return cell.x >= 0 && cell.y >= 0 && cell.x < this.width && cell.y < this.height
+        return this.squares.has(cellKey(cell))
+    }
+
+    // Every square of the map, row by row.
+    cells(): Point[] {
+        const cells: Point[] = []
+        for (let y = this.top; y < this.bottom; y++) {
+            for (let x = this.left; x < this.right; x++) {
+                if (this.contains({ x, y })) cells.push({ x, y })
+            }
+        }
+        return cells
     }
 
     square(cell: Point): Square | undefined {
@@ -180,7 +226,8 @@ export class Board {
     crossing(from: Point, to: Point): number {
         const a = this.tileOf(from)
         const b = this.tileOf(to)
-        return a.x === b.x && a.y === b.y ? 0 : 1
+        const border = a.x === b.x && a.y === b.y ? 0 : 1
+        return border + (this.roadworks.has(cellKey(to)) ? 1 : 0)
     }
 
     neighbors(cell: Point): Point[] {
@@ -201,7 +248,8 @@ export class Board {
                 house: house.house,
                 cells: rectCells(house.cell, HOUSE_SIZE, HOUSE_SIZE),
                 gardenCells: gardenCells(house.cell, garden.side),
-                built: true
+                built: true,
+                apartment: false
             }
         })
         return [...this.printedHouses, ...built].sort((a, b) => a.house - b.house)
@@ -213,7 +261,9 @@ export class Board {
         return house
     }
 
+    // An apartment building takes whatever is advertised to it.
     demandLimit(house: HouseOnMap): number {
+        if (house.apartment) return Number.POSITIVE_INFINITY
         return house.gardenCells.length > 0 ? GARDEN_DEMAND : HOUSE_DEMAND
     }
 
@@ -226,9 +276,9 @@ export class Board {
         return this.overpassTopRoadAxes.get(cellKey(cell))
     }
 
-    // Roads on neighboring tiles join only where they run off the middle of the shared edge, and
-    // the two roads of an overpass never meet: the road underneath leads straight on to the
-    // square beyond the middle.
+    // Any two road squares side by side join, on one tile or across a tile border (the designer on
+    // the forum, 2022). The two roads of an overpass never meet: the road underneath leads straight
+    // on to the square beyond the middle.
     roadLinks(cell: Point): Point[] {
         const over = this.overpassTopRoadAxes.get(cellKey(cell))
         const links: Point[] = []
@@ -241,8 +291,6 @@ export class Board {
                 next = { x: next.x + step.x, y: next.y + step.y }
             }
             if (!this.contains(next) || !this.isRoad(next)) continue
-            const along = axis === Axis.Row ? cell.y : cell.x
-            if (this.crossing(cell, next) === 1 && along % TILE_SIZE !== TILE_MIDDLE) continue
             links.push(next)
         }
         return links
@@ -341,6 +389,18 @@ export class Board {
         )
     }
 
+    // A park raises what its neighbors pay, whether it touches the house or its garden.
+    besidePark(house: HouseOnMap): boolean {
+        return [...house.cells, ...house.gardenCells].some((cell) =>
+            this.neighbors(cell).some((neighbor) => this.square(neighbor) === Square.Park)
+        )
+    }
+
+    // Where the highway leaves town for the rural area: squares just off the map.
+    offramps(): Point[] {
+        return this.state.offramps.flatMap((offramp) => offramp.cells)
+    }
+
     touchesRoad(cells: Point[]): boolean {
         return cells.some((cell) => this.roadsBeside(cell).length > 0)
     }
@@ -351,7 +411,10 @@ export class Board {
         while (queue.length > 0) {
             const cell = queue.pop()
             assertExists(cell, 'The queue is not empty')
-            if (block.has(cellKey(cell)) || this.isRoad(cell)) continue
+            const square = this.square(cell)
+            if (block.has(cellKey(cell)) || square === Square.Road || square === Square.Roadworks) {
+                continue
+            }
             block.add(cellKey(cell))
             queue.push(...this.neighbors(cell))
         }
@@ -359,9 +422,8 @@ export class Board {
     }
 
     flightCells(flight: Flight, width: number): Point[] {
-        return flight.axis === Axis.Row
-            ? rectCells({ x: 0, y: flight.start }, this.width, width)
-            : rectCells({ x: flight.start, y: 0 }, width, this.height)
+        const under = (line: number) => line >= flight.start && line < flight.start + width
+        return this.cells().filter((cell) => under(flight.axis === Axis.Row ? cell.y : cell.x))
     }
 
     reach(campaign: Campaign): HouseOnMap[] {
@@ -388,13 +450,14 @@ export class Board {
                 const origin = { x: (home.x - 1) * TILE_SIZE, y: (home.y - 1) * TILE_SIZE }
                 return within(new Set(rectCells(origin, TILE_SIZE * 3, TILE_SIZE * 3).map(cellKey)))
             }
+            case CampaignKind.GourmetGuide:
+                return houses.filter((house) => house.gardenCells.length > 0 && !house.apartment)
+            case CampaignKind.GiantBillboard:
+                return []
         }
     }
 
-    private static topLeft(cells: Point[]): Point {
-        return {
-            x: Math.min(...cells.map((cell) => cell.x)),
-            y: Math.min(...cells.map((cell) => cell.y))
-        }
+    private static readingOrder(a: Point, b: Point): number {
+        return a.y - b.y || a.x - b.x
     }
 }

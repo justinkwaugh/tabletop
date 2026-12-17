@@ -1,16 +1,21 @@
 <script lang="ts">
     import {
         CEO,
+        COFFEE_SHOPS_PER_PLAYER,
         FREEZER_SIZE,
-        GOODS,
         GOOD_NAMES,
-        MilestoneId,
+        Module,
+        RESERVE_PRICE_BANK_PER_PLAYER,
+        STOCK_GOODS,
+        coffeeShopsLeft,
         hasDriveIn,
+        hasFreezer,
         isManager,
         structureFit,
         RESTAURANTS_PER_PLAYER,
         milestoneDefinition,
-        restaurantsLeft
+        restaurantsLeft,
+        stepsNearer
     } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { MILESTONE_ART, RESERVE_ART } from '$lib/utils/art.js'
@@ -28,8 +33,10 @@
         priceText,
         spanText
     } from '$lib/utils/staff.js'
+    import { reserveCardText } from '$lib/utils/reserve.js'
     import { priceNotes, workdayOf } from '$lib/utils/today.js'
     import GoodIcon from '../GoodIcon.svelte'
+    import SaleBadges from './SaleBadges.svelte'
     import Snowflake from '../Snowflake.svelte'
     import StaffCard from '../staff/StaffCard.svelte'
 
@@ -40,6 +47,7 @@
     const player = $derived(gameState.getPlayerState(playerId))
     const chain = $derived(session.chain(playerId))
     const open = $derived(session.structuresOpen)
+    const reservePrices = $derived(session.uses(Module.ReservePrices))
 
     const workers = $derived(player.workers())
     const managers = $derived(groupStaff(workers.filter((employee) => isManager(employee.type))))
@@ -47,7 +55,7 @@
     const busy = $derived(
         player.employees
             .filter((employee) => gameState.isBusy(employee.id))
-            .map((employee) => ({ employee, campaign: gameState.campaignOf(employee.id) }))
+            .map((employee) => ({ employee, campaigns: gameState.campaignsOf(employee.id) }))
     )
     const beach = $derived(
         groupStaff(
@@ -60,7 +68,7 @@
     const fit = $derived(
         structureFit(
             workers.map((employee) => employee.type),
-            gameState.ceoSlots
+            gameState.ceoSlotsOf(player)
         )
     )
     const emptySlots = $derived(Math.max(0, fit.slots - workers.length))
@@ -72,7 +80,7 @@
             open
                 ? `${workers.length} at work · ${resting} on the beach`
                 : `${resting} staff · today’s workers hidden`,
-            ...(busy.length > 0 ? [`${busy.length} marketing`] : [])
+            ...(busy.length > 0 ? [`${busy.length} on a campaign`] : [])
         ].join(' · ')
     )
     const bankrupt = $derived(gameState.bankrupt.includes(playerId))
@@ -82,13 +90,16 @@
     const price = $derived(session.priceOf(playerId))
     const notes = $derived(open ? priceNotes(player) : [])
     const waiting = $derived(session.waitressesOf(playerId))
+    const nearer = $derived(stepsNearer(player))
     const workday = $derived(workdayOf(gameState, playerId))
     const left = $derived(restaurantsLeft(gameState, playerId))
-    const stocked = $derived(GOODS.filter((good) => player.goods[good] > 0))
-    const freezer = $derived(player.has(MilestoneId.FirstToThrowAway))
+    const stocked = $derived(STOCK_GOODS.filter((good) => player.goods[good] > 0))
+    const freezer = $derived(hasFreezer(player))
+    const coffee = $derived(session.uses(Module.Coffee))
+    const shopsLeft = $derived(coffeeShopsLeft(gameState, playerId))
     const making = $derived(session.makingOf(playerId))
     const capacity = $derived(making && 'capacity' in making ? making.capacity : undefined)
-    const sure = $derived(GOODS.filter((good) => (capacity?.sure[good] ?? 0) > 0))
+    const sure = $derived(STOCK_GOODS.filter((good) => (capacity?.sure[good] ?? 0) > 0))
     const choices = $derived(capacity?.choices ?? [])
     const atMost = $derived(
         making === undefined
@@ -97,7 +108,7 @@
               ? making.atMost
               : making.capacity.trips
     )
-    const most = $derived(GOODS.filter((good) => (atMost?.[good] ?? 0) > 0))
+    const most = $derived(STOCK_GOODS.filter((good) => (atMost?.[good] ?? 0) > 0))
 
     // The fold line is the control a keyboard reaches; a press on a staff card is that card's own.
     function pressed(event: MouseEvent) {
@@ -117,6 +128,18 @@
             {/if}
         {/each}
     </span>
+    {#if coffee}
+        {@const shops = `${shopsLeft} of ${COFFEE_SHOPS_PER_PLAYER} coffee shops left to place`}
+        <span class="left shops" role="img" aria-label={shops} title={shops}>
+            {#each { length: COFFEE_SHOPS_PER_PLAYER }, index (index)}
+                {#if index < shopsLeft}
+                    <img class="tile" src={chain.art.coffee} alt="" draggable="false" />
+                {:else}
+                    <span class="tile placed"></span>
+                {/if}
+            {/each}
+        </span>
+    {/if}
 {/snippet}
 
 {#snippet stockLine()}
@@ -130,7 +153,7 @@
         <span class="fc-soft quiet">Nothing</span>
     {/each}
     {#if freezer}
-        <span class="freezer" title="Keeps up to {FREEZER_SIZE} food and drink between turns">
+        <span class="freezer" title="Keeps up to {FREEZER_SIZE} items between turns">
             <Snowflake />
             Freezer
         </span>
@@ -139,7 +162,7 @@
 
 {#snippet makingLine()}
     <h4 class="fc-label">
-        {capacity ? 'Can make' : 'Could make'}
+        Can make
         <span class="upto">up to</span>
     </h4>
     <span class="run">
@@ -223,18 +246,19 @@
             <h4 class="fc-label">On a campaign</h4>
             <div class="cards away">
                 {#each busy as entry (entry.employee.id)}
-                    {@const campaign = entry.campaign}
+                    {@const campaign = entry.campaigns.at(0)}
                     {#if campaign}
+                        {@const note = campaignNote(
+                            entry.campaigns.map((placed) => placed.tile),
+                            campaign.turns
+                        )}
                         <StaffCard
                             card={entry.employee.type}
                             owner={player}
-                            note={campaignNote(campaign.tile, campaign.turns)}
+                            {note}
                             label="{cardName(entry.employee.type)}: {GOOD_NAMES[
                                 campaign.good
-                            ]} campaign, {campaignNote(campaign.tile, campaign.turns).replace(
-                                '\n',
-                                ', '
-                            )}"
+                            ]} campaign, {note.replace('\n', ', ')}"
                             onpress={() => (session.shownCard = entry.employee.type)}
                         >
                             {#snippet noteIcon()}
@@ -301,36 +325,55 @@
                 <button
                     type="button"
                     class="reserve-card"
-                    aria-label="Reserve card: adds {money(
-                        player.reserve
+                    aria-label="Reserve card: {reserveCardText(
+                        player.reserve,
+                        reservePrices
                     )} when the bank first breaks"
                     onclick={() => (session.reserveShown = true)}
                 >
                     <img src={RESERVE_ART[player.reserve]} alt="" draggable="false" />
-                    <b class="adds fc-caps">+{money(player.reserve)}</b>
+                    {#if reservePrices}
+                        <b class="adds two fc-caps">
+                            <span>+{money(RESERVE_PRICE_BANK_PER_PLAYER)}</span>
+                            <span class="vote">{money(player.reserve)}</span>
+                        </b>
+                    {:else}
+                        <b class="adds fc-caps">+{money(player.reserve)}</b>
+                    {/if}
                 </button>
             {/if}
             <span class="cash fc-caps">{bankrupt ? 'Bankrupt' : money(player.cash)}</span>
         </header>
-        <div class="selling">
+        <div class="selling" class:crowded={coffee}>
             <span class="price">
-                <span class="fc-label">{price.low === price.high ? 'Price' : 'Could charge'}</span>
+                <span class="fc-label">Price</span>
                 <b class="fc-caps">{priceText(price)}</b>
             </span>
-            <span class="mods">
-                {#each notes as note (note.label)}
-                    <span class="mod"
-                        >{note.amount > 0 ? '+' : ''}{money(note.amount)} {note.label}</span
-                    >
-                {/each}
-                {#if waiting.high > 0}
-                    <span class="mod"
-                        >{spanText(waiting)} {waiting.high === 1 ? 'waitress' : 'waitresses'}</span
-                    >
-                {/if}
-                {#if driveIn}<span class="mod">drive-in</span>{/if}
-            </span>
             {@render tilesLeft()}
+            {#if nearer > 0 || waiting.high > 0 || driveIn}
+                <span class="sale-marks">
+                    <span class="fc-label">Perks</span>
+                    <SaleBadges
+                        {nearer}
+                        waitresses={waiting.high > 0 ? spanText(waiting) : undefined}
+                        {driveIn}
+                    />
+                </span>
+            {/if}
+            {#if notes.length > 0}
+                <span class="price-sum">
+                    <span class="part base">
+                        <b class="fc-caps">{money(gameState.basePrice())}</b>
+                        <span class="what">base</span>
+                    </span>
+                    {#each notes as note (note.label)}
+                        <span class="part">
+                            <b class="fc-caps">{note.amount > 0 ? '+' : ''}{money(note.amount)}</b>
+                            <span class="what">{note.label}</span>
+                        </span>
+                    {/each}
+                </span>
+            {/if}
         </div>
         <section class="stock">{@render stockLine()}</section>
         {#if sure.length + choices.length + most.length > 0}
@@ -444,21 +487,64 @@
         font-size: 28px;
         line-height: 1;
     }
-    .mods {
+    .sale-marks .fc-label {
+        margin-right: 3px;
+    }
+    .selling .left:not(.shops) {
+        margin-left: auto;
+    }
+    .selling.crowded .left {
+        gap: 2px;
+    }
+    .selling.crowded .tile {
+        width: 20px;
+        height: 20px;
+    }
+    .sale-marks {
         display: flex;
-        flex: 1;
         flex-wrap: wrap;
-        gap: 0 5px;
+        align-items: center;
+        gap: 5px;
+        width: 100%;
+        padding-top: 2px;
+        --mark-height: 22px;
+        --mark-font: 14px;
+    }
+    /* The price added up like a diner's check: the base price, then every change to it. */
+    .price-sum {
+        display: flex;
+        width: 100%;
+        margin: 3px 0 1px;
+        border: 1.5px solid var(--fc-paper-edge);
+        border-radius: 6px;
+        background: var(--fc-paper-deep);
+    }
+    .part {
+        display: flex;
+        flex: 1 1 0;
+        flex-direction: column;
+        align-items: center;
+        min-width: 0;
+        padding: 2px 2px 3px;
+    }
+    .part + .part {
+        border-left: 1.5px dashed var(--fc-paper-edge);
+    }
+    .part b {
+        font-size: 17px;
+        line-height: 1.1;
+    }
+    .part.base b {
         color: var(--fc-ink-soft);
-        font-size: 12px;
-        line-height: 1.25;
     }
-    .mod {
-        white-space: nowrap;
-    }
-    .mod + .mod::before {
-        margin-right: 5px;
-        content: '·';
+    .what {
+        color: var(--fc-ink-soft);
+        font-family: var(--fc-caps);
+        font-size: 10.5px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        line-height: 1.1;
+        text-transform: uppercase;
     }
     .left {
         display: flex;
@@ -579,6 +665,20 @@
         background: none;
         color: var(--fc-ink);
         cursor: pointer;
+    }
+    .adds.two {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        padding: 2px 3px 1px;
+        font-size: 11px;
+    }
+    .vote {
+        align-self: stretch;
+        padding-top: 2px;
+        border-top: 1.5px solid var(--fc-ink);
+        font-size: 12px;
+        text-align: center;
     }
     .reserve-card img {
         height: 44px;

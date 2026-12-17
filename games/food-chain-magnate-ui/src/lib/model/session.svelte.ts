@@ -4,11 +4,12 @@ import {
     type PresentedTransition,
     type TitlePreferences
 } from '@tabletop/frontend-components'
-import { assertExists, type GameAction, type Point } from '@tabletop/common'
+import { assertExists, type BoundingBox, type GameAction, type Point } from '@tabletop/common'
 import {
     ActionType,
     Axis,
     Board,
+    BonusKind,
     CEO,
     CampaignKind,
     FoodChainPreferenceDefinition,
@@ -20,27 +21,45 @@ import {
     EndTurn,
     EmployeeType,
     FREEZER_SIZE,
-    GOODS,
     Good,
     Hire,
+    LayPark,
+    LayRoad,
     MachineState,
+    Module,
     MoveRestaurant,
+    PARK_TILES,
+    PIZZA_RADIO_TURNS,
+    PassCoffeeShop,
     PassFirstRestaurant,
     PaySalaries,
     PlaceCampaign,
+    PlaceCoffeeShop,
     PlaceFirstRestaurant,
+    PlaceFreeMailbox,
     PlaceGarden,
     PlaceHouse,
+    PlaceMapTile,
+    PlaceOfframp,
+    PlacePizzaRadio,
     PlaceRestaurant,
     Produce,
+    ROAD_TILES,
+    ROTATIONS,
+    STOCK_GOODS,
     Side,
+    SkipBonus,
     StoreGoods,
     SubmitStructure,
+    TILE_MIDDLE,
+    TILE_SIZE,
     Train,
     WORK_STEPS,
     WorkStep,
+    airplaneBerth,
     airplaneSites,
     availableEmployees,
+    campaignTile,
     draftPrice,
     draftTraining,
     takesTraining,
@@ -54,11 +73,18 @@ import {
     campaignSites,
     campaignTilesLeft,
     cellKey,
+    coffeeShopBuilder,
+    coffeeShopDue,
+    coffeeShopSites,
+    coffeeShopsLeft,
+    deliveriesTo,
     drinksFrom,
     drinksPerSource,
     employeeDefinition,
     firstRestaurantSites,
     flightOptions,
+    freeMailboxSites,
+    freezerProblem,
     gardenCells,
     gardenSites,
     goodsTotal,
@@ -66,6 +92,7 @@ import {
     houseNumbersLeft,
     houseSites,
     isDeveloperCard,
+    isLobbyistCard,
     isManager,
     isServeDinner,
     joinProblem,
@@ -73,22 +100,36 @@ import {
     isRestaurantCard,
     isRouteBuyerCard,
     isSupplierCard,
+    liesOffTheMap,
     managedRestaurantSites,
+    mapTileProblem,
+    mapTileSlots,
     marketeerRoads,
     mayMoveRestaurants,
     mayPassFirstRestaurant,
     mayPlaceKind,
+    mayReach,
     noGoods,
+    offrampSites,
     openPositions,
     openSlots,
+    parkCells,
+    parkSites,
+    parkTilesLeft,
+    payableGoods,
     paydayProblem,
+    pizzaRadioSites,
     placementProblem,
     priceRange,
     rectCells,
     restaurantCells,
     restaurantsLeft,
+    roadCells,
     roadRouteOptions,
+    roadSites,
+    roadTilesLeft,
     routeBuyer,
+    routeDrinksPerSource,
     rulesOf,
     salaryBill,
     sameCell,
@@ -102,9 +143,18 @@ import {
     waitresses,
     waitressesPossible,
     unspent,
+    uses,
     HOUSE_SIZE,
     MilestoneId,
+    type Bonus,
     type CampaignTile,
+    type CoffeeShop,
+    type CoffeeShopDue,
+    type Delivery,
+    type Marketing,
+    type ParkPlan,
+    type PlacedTile,
+    type RoadPlan,
     type DrinkSource,
     type Employee,
     type Flight,
@@ -127,6 +177,18 @@ import { tell } from '../utils/describe.js'
 import { dinnerQuiet } from '../utils/dinnerSummary.js'
 import { planAfterPress, planSite, sitePlan, type RoutePlan } from '../utils/drinkRoutes.js'
 import type { Span } from '../utils/staff.js'
+import {
+    MARGIN,
+    SQUARE,
+    TILE,
+    corner,
+    planeSquares,
+    mapFrame,
+    outOfTownLayout,
+    outOfTownSide,
+    type OutOfTown,
+    type OutOfTownLayout
+} from '../utils/geometry.js'
 import { capacityToday, workdayOf } from '../utils/today.js'
 import { reserveView, type ReserveView } from '../utils/reserve.js'
 import { turnRestart, type TurnRestart } from '../utils/turnRestart.js'
@@ -174,11 +236,44 @@ export type Spot = {
 export type Ghost =
     | { kind: 'restaurant'; cell: Point; entrance: Point; chain: Chain; soon: boolean }
     | { kind: 'campaign'; tile: number; cell: Point; turned: boolean; good: Good }
-    | { kind: 'airplane'; tile: number; flight: Flight; good: Good }
+    | { kind: 'airplane'; tile: number; flight: Flight; good: Good; second?: Good }
+    | { kind: 'out-of-town'; tile: number; good: Good }
     | { kind: 'house'; house: number; cell: Point; garden: Side }
     | { kind: 'garden'; house: number; cells: Point[] }
+    | { kind: 'offramp'; cells: Point[] }
+    | { kind: 'coffee-shop'; cell: Point; chain: Chain }
+    | { kind: 'road'; road: RoadPlan }
+    | { kind: 'park'; park: ParkPlan }
+    | { kind: 'map-tile'; tile: PlacedTile }
 
-export type EdgeTarget = { axis: Axis; index: number; fromEnd: boolean }
+// Where the mark for a flight stands: the square off the map beside its middle row or column.
+export type EdgeTarget = { axis: Axis; index: number; fromEnd: boolean; cell: Point }
+
+// Who places a campaign: a marketeer at work, or a milestone that gives one.
+export type CampaignJob = 'marketeer' | 'second' | 'mailbox' | 'radio'
+
+export type HouseQuote = Delivery & { price: PriceRange; waitresses: Span }
+export type HouseQuotes = { house: number; quotes: HouseQuote[] }
+
+export type LobbyPiece = {
+    item: string
+    kind: 'road' | 'park'
+    name: string
+    cells: readonly Point[]
+    left: number
+}
+
+const ROAD_NAMES: Record<string, string> = {
+    short: 'Short road',
+    long: 'Long road',
+    corner: 'Corner'
+}
+
+const PARK_NAMES: Record<string, string> = {
+    strip: 'Long park',
+    tee: 'T park',
+    ell: 'L park'
+}
 
 export type DrinkOption = {
     key: string
@@ -213,6 +308,7 @@ const STEP_NAMES: Record<WorkStep, string> = {
     [WorkStep.Marketing]: 'Advertise',
     [WorkStep.Supplies]: 'Kitchen',
     [WorkStep.Houses]: 'Build',
+    [WorkStep.Lobbying]: 'Lobby',
     [WorkStep.Restaurants]: 'Expand'
 }
 
@@ -271,7 +367,7 @@ export class FoodChainGameSession extends GameSession<
         this.openCompany = this.openCompany === playerId ? undefined : playerId
     }
 
-    aidOpen: 'milestones' | 'staff' | undefined = $state()
+    aidOpen: 'milestones' | 'staff' | 'modules' | undefined = $state()
     shownDinner: string | undefined = $state()
 
     readonly preferences: TitlePreferences<typeof FoodChainPreferences> = this.createPreferences(
@@ -329,7 +425,9 @@ export class FoodChainGameSession extends GameSession<
 
     canAct = $derived(this.myStep && !this.busy)
 
-    reserve: ReserveView = $derived(reserveView(this.gameState, this.me))
+    reserve: ReserveView = $derived(
+        reserveView(this.gameState, this.me, this.uses(Module.ReservePrices))
+    )
 
     acting(state: MachineState): boolean {
         return this.myStep && this.gameState.machineState === state
@@ -342,6 +440,75 @@ export class FoodChainGameSession extends GameSession<
     rules: Rules = $derived(rulesOf(this.game.config))
 
     board: Board = $derived(new Board(this.gameState))
+
+    uses(module: Module): boolean {
+        return uses(this.rules, module)
+    }
+
+    outOfTown: OutOfTown = $derived({
+        rural: this.uses(Module.RuralMarketeers),
+        guides: this.uses(Module.GourmetCritics)
+    })
+
+    // A square off the map takes a press only once the drawing has grown to hold it.
+    private beyond: Point[] = $derived.by(() => [
+        ...this.gameState.offramps.flatMap((offramp) => offramp.cells),
+        ...this.gameState.campaigns.flatMap((campaign) =>
+            campaign.flight
+                ? planeSquares(
+                      this.board,
+                      campaign.flight,
+                      campaignTile(campaign.tile).width,
+                      campaign.secondGood !== undefined
+                  )
+                : []
+        ),
+        ...(this.ghost?.kind === 'airplane'
+            ? planeSquares(
+                  this.board,
+                  this.ghost.flight,
+                  campaignTile(this.ghost.tile).width,
+                  this.ghost.second !== undefined
+              )
+            : []),
+        ...this.spots.flatMap((spot) => spot.cells.filter((cell) => !this.board.contains(cell)))
+    ])
+
+    frame: BoundingBox = $derived(mapFrame(this.board, this.beyond))
+
+    // The room the table has on screen, which decides the side the out-of-town pieces lie on.
+    boardRoomWidth = $state(0)
+    boardRoomHeight = $state(0)
+
+    // What the out-of-town pieces keep clear of: the map tiles with the row of squares around
+    // them where airplanes stand, and whatever lies or may be put further out.
+    private taken: BoundingBox[] = $derived([
+        ...this.gameState.tiles.map((tile) => ({
+            x: tile.column * TILE - MARGIN,
+            y: tile.row * TILE - MARGIN,
+            width: TILE + 2 * MARGIN,
+            height: TILE + 2 * MARGIN
+        })),
+        ...this.beyond.map((cell) => ({ ...corner(cell), width: SQUARE, height: SQUARE }))
+    ])
+
+    outOfTownLayout: OutOfTownLayout = $derived(
+        outOfTownLayout(
+            this.frame,
+            this.taken,
+            this.outOfTown,
+            outOfTownSide(this.frame, this.taken, this.outOfTown, {
+                width: this.boardRoomWidth,
+                height: this.boardRoomHeight
+            })
+        )
+    )
+
+    tableBox: BoundingBox = $derived(this.outOfTownLayout.table)
+
+    private willReach(milestone: MilestoneId): boolean {
+        return this.me !== undefined && mayReach(this.gameState, this.me, milestone, this.rules)
+    }
 
     chain(playerId: string | undefined): Chain {
         const player = this.gameState.players.find((seat) => seat.playerId === playerId)
@@ -405,9 +572,9 @@ export class FoodChainGameSession extends GameSession<
         })
     )
 
-    structureFit: StructureFit = $derived(
-        structureFit(this.structureTypes, this.gameState.ceoSlots)
-    )
+    ceoSlots = $derived(this.me ? this.gameState.ceoSlotsOf(this.me) : this.gameState.ceoSlots)
+
+    structureFit: StructureFit = $derived(structureFit(this.structureTypes, this.ceoSlots))
 
     // A manager sent to the beach leaves the staff it had room for, and the player says who
     // follows.
@@ -423,7 +590,7 @@ export class FoodChainGameSession extends GameSession<
         if (!this.me) return 'You are watching'
         const joining = this.available.find((candidate) => candidate.id === employeeId)
         if (!joining) return 'That employee cannot go to work'
-        return joinProblem(this.structureTypes, joining.type, this.gameState.ceoSlots)
+        return joinProblem(this.structureTypes, joining.type, this.ceoSlots)
     }
 
     toggleWorker(employeeId: string) {
@@ -462,7 +629,7 @@ export class FoodChainGameSession extends GameSession<
         const types = [...this.structureTypes]
         for (const employee of order) {
             if (working.includes(employee.id)) continue
-            if (!joinProblem(types, employee.type, this.gameState.ceoSlots)) {
+            if (!joinProblem(types, employee.type, this.ceoSlots)) {
                 working.push(employee.id)
                 types.push(employee.type)
             }
@@ -493,24 +660,34 @@ export class FoodChainGameSession extends GameSession<
         return me && turn ? openWork(this.gameState, me, turn, step) : 0
     }
 
+    // What a milestone reached this turn lets the chain place before it does anything else.
+    bonus: Bonus | undefined = $derived(this.turn?.bonus)
+
+    private daySteps: readonly WorkStep[] = $derived(
+        WORK_STEPS.filter((step) => step !== WorkStep.Lobbying || this.uses(Module.Lobbyists))
+    )
+
     steps: StepInfo[] = $derived.by(() => {
         const turn = this.turn
         if (!turn) return []
         const reached = WORK_STEPS.indexOf(turn.step)
         const shown = this.workStep
-        return WORK_STEPS.map((step, index) => ({
-            step,
-            name: STEP_NAMES[step],
-            short: SHORT_STEP_NAMES[step] ?? STEP_NAMES[step],
-            open: index < reached ? 0 : this.openIn(step),
-            passed: index < reached,
-            current: step === shown
-        }))
+        return this.daySteps.map((step) => {
+            const passed = WORK_STEPS.indexOf(step) < reached
+            return {
+                step,
+                name: STEP_NAMES[step],
+                short: SHORT_STEP_NAMES[step] ?? STEP_NAMES[step],
+                open: passed ? 0 : this.openIn(step),
+                passed,
+                current: step === shown
+            }
+        })
     })
 
     workStep: WorkStep | undefined = $derived.by(() => {
         const turn = this.turn
-        if (!turn) return undefined
+        if (!turn || turn.bonus) return undefined
         const reached = WORK_STEPS.indexOf(turn.step)
         const chosen = selected(this.work, 'step')
         if (chosen !== undefined && WORK_STEPS.indexOf(chosen) >= reached) return chosen
@@ -589,6 +766,10 @@ export class FoodChainGameSession extends GameSession<
         this.send(this.createPlayerAction(EndTurn, {}))
     }
 
+    skipBonus() {
+        if (this.bonus) this.send(this.createPlayerAction(SkipBonus, {}))
+    }
+
     choosingAfterMe: string[] = $derived(
         this.gameState.order ? stillToChoose(this.gameState).slice(1) : []
     )
@@ -606,7 +787,10 @@ export class FoodChainGameSession extends GameSession<
         const turn = this.turn
         if (!me || !turn) return []
         const spare = trainingsLeft(me, turn) > turn.mustTrain.length
-        return EMPLOYEES.filter((employee) => employee.entry).map((employee) => {
+        const offered = EMPLOYEES.filter(
+            (employee) => employee.entry && this.gameState.inPlay(employee.type)
+        )
+        return offered.map((employee) => {
             const stock = this.gameState.stockOf(employee.type)
             return {
                 type: employee.type,
@@ -687,7 +871,16 @@ export class FoodChainGameSession extends GameSession<
     private item = $derived(selected(this.work, 'item'))
     private site = $derived(selected(this.work, 'site'))
 
+    // Whether what is being placed is an errand of its own rather than a step of the day.
+    private errand = $derived.by(
+        () => this.bonus !== undefined || this.placingRadio || this.coffeeShop?.errand === true
+    )
+
     private withItem(item: string): WorkSelection | undefined {
+        if (this.errand) return withStage({}, 'item', item)
+        if (this.coffeeShop && this.workStep === WorkStep.Train) {
+            return withStage(this.stepBase, 'item', item)
+        }
         const subject = this.actor
         if (!subject) return undefined
         const base = withStage(this.stepBase, 'subject', subject.id, this.subjectSource)
@@ -720,6 +913,8 @@ export class FoodChainGameSession extends GameSession<
                 return this.buyer
             case WorkStep.Houses:
                 return this.developer
+            case WorkStep.Lobbying:
+                return this.lobbyist
             case WorkStep.Restaurants:
                 return this.manager
             default:
@@ -735,77 +930,221 @@ export class FoodChainGameSession extends GameSession<
         this.me && this.turn ? unspent(this.gameState, this.me, isMarketeerCard) : []
     )
 
-    marketeer: Employee | undefined = $derived(this.subjectIn(WorkStep.Marketing, this.marketeers))
+    marketeer: Employee | undefined = $derived.by(() => {
+        const bonus = this.bonus
+        if (bonus?.kind === BonusKind.Campaign) {
+            return this.me?.employees.find((employee) => employee.id === bonus.employeeId)
+        }
+        return this.subjectIn(WorkStep.Marketing, this.marketeers)
+    })
 
-    private marketing = $derived(
+    placingRadio = $derived(this.acting(MachineState.PizzaRadios))
+
+    // The house whose map tile the next pizza radio goes on.
+    radioHouse: number | undefined = $derived(
+        this.placingRadio ? this.gameState.pizzaRadios[0]?.house : undefined
+    )
+
+    campaignJob: CampaignJob | undefined = $derived.by(() => {
+        if (this.placingRadio) return 'radio'
+        const bonus = this.bonus
+        if (bonus?.kind === BonusKind.Campaign) return 'second'
+        if (bonus?.kind === BonusKind.Mailbox) return 'mailbox'
+        if (bonus) return undefined
+        return this.workStep === WorkStep.Marketing && this.marketeer ? 'marketeer' : undefined
+    })
+
+    private marketing: Marketing | undefined = $derived(
         this.marketeer ? employeeDefinition(this.marketeer.type).marketing : undefined
     )
 
     campaignTiles: CampaignTile[] = $derived.by(() => {
+        const left = campaignTilesLeft(this.gameState)
         const marketing = this.marketing
-        if (!marketing) return []
-        return campaignTilesLeft(this.gameState).filter((tile) =>
-            mayPlaceKind(marketing, tile.kind)
-        )
+        switch (this.campaignJob) {
+            case 'marketeer': {
+                if (!marketing) return []
+                // Giant billboards are printed alike and all reach the same place, so one
+                // stands for however many are left.
+                const giant = left.find((tile) => tile.kind === CampaignKind.GiantBillboard)
+                return left.filter(
+                    (tile) =>
+                        mayPlaceKind(marketing, tile.kind) &&
+                        (tile.kind !== CampaignKind.GiantBillboard || tile === giant)
+                )
+            }
+            case 'second':
+                return left.filter((tile) => tile.kind === this.bonus?.tileKind)
+            case 'mailbox': {
+                // Only the mailboxes that fit in the block are worth offering.
+                const restaurantId = this.bonus?.restaurantId
+                const fits = new Set(
+                    restaurantId === undefined
+                        ? []
+                        : freeMailboxSites(this.gameState, this.board, restaurantId).map(
+                              (site) => site.tile
+                          )
+                )
+                return left.filter((tile) => fits.has(tile.number))
+            }
+            case 'radio': {
+                const house = this.radioHouse
+                const fits = new Set(
+                    house === undefined
+                        ? []
+                        : pizzaRadioSites(this.gameState, this.board, house).map(
+                              (site) => site.tile
+                          )
+                )
+                return left.filter((tile) => fits.has(tile.number))
+            }
+            default:
+                return []
+        }
     })
 
+    // The number on a pizza radio decides nothing but its place in the order, so the lowest is
+    // taken unless another is chosen. A rural marketeer has the one giant billboard to place.
     campaignTile: CampaignTile | undefined = $derived.by(() => {
-        if (this.workStep !== WorkStep.Marketing) return undefined
-        return this.campaignTiles.find((tile) => String(tile.number) === this.item)
+        const chosen = this.campaignTiles.find((tile) => String(tile.number) === this.item)
+        if (chosen) return chosen
+        const [first, ...others] = this.campaignTiles
+        const sole = others.length === 0 && first?.kind === CampaignKind.GiantBillboard
+        return this.campaignJob === 'radio' || sole ? first : undefined
+    })
+
+    // A milestone's campaign advertises what the milestone says.
+    campaignGoodFixed: Good | undefined = $derived.by(() => {
+        if (this.campaignJob === 'radio') return Good.Pizza
+        return this.campaignJob === 'second' ? this.bonus?.good : undefined
     })
 
     campaignGood: Good | undefined = $derived(
-        this.campaignTile ? selected(this.work, 'good') : undefined
+        this.campaignGoodFixed ?? (this.campaignTile ? selected(this.work, 'good') : undefined)
     )
 
     chooseGood(good: Good) {
-        if (!this.campaignTile) return
-        this.work = keeping(withStage(this.work, 'good', good), this.work, ['site', 'length'])
+        if (!this.campaignTile || this.campaignGoodFixed !== undefined) return
+        this.work = keeping(withStage(this.work, 'good', good), this.work, [
+            'second',
+            'site',
+            'length'
+        ])
+    }
+
+    // The first airplane a brand manager places in the turn of the milestone carries two goods.
+    mayAdvertiseTwo = $derived(
+        this.campaignJob === 'marketeer' &&
+            this.campaignTile?.kind === CampaignKind.Airplane &&
+            this.marketeer?.type === EmployeeType.BrandManager &&
+            ((this.turn?.twoGoodAirplane ?? false) ||
+                this.willReach(MilestoneId.FirstBrandManagerUsed))
+    )
+
+    secondGood: Good | undefined = $derived.by(() => {
+        const second = this.mayAdvertiseTwo ? selected(this.work, 'second') : undefined
+        return second === this.campaignGood ? undefined : second
+    })
+
+    chooseSecondGood(good: Good) {
+        if (!this.mayAdvertiseTwo || this.campaignGood === undefined) return
+        const base = { ...this.work }
+        delete base.second
+        this.work =
+            this.secondGood === good
+                ? base
+                : keeping(withStage(this.work, 'second', good), this.work, ['site', 'length'])
     }
 
     eternal = $derived(this.me?.has(MilestoneId.FirstBillboard) ?? false)
 
     // Placing a first billboard makes the campaign itself eternal.
-    willBeEternal = $derived(
-        this.eternal ||
-            (this.campaignTile?.kind === CampaignKind.Billboard &&
-                this.gameState.milestoneOpen(MilestoneId.FirstBillboard) &&
-                this.rules.milestones)
-    )
+    willBeEternal = $derived.by(() => {
+        const kind = this.campaignTile?.kind
+        switch (this.campaignJob) {
+            case 'mailbox':
+                return true
+            case 'radio':
+                return false
+            case 'second':
+                return this.bonus?.turns === undefined || this.eternal
+            default:
+                return (
+                    this.eternal ||
+                    kind === CampaignKind.GiantBillboard ||
+                    (kind === CampaignKind.Billboard &&
+                        this.willReach(MilestoneId.FirstBillboard)) ||
+                    (kind === CampaignKind.Radio &&
+                        ((this.me?.has(MilestoneId.FirstBrandDirectorUsed) ?? false) ||
+                            (this.marketeer?.type === EmployeeType.BrandDirector &&
+                                this.willReach(MilestoneId.FirstBrandDirectorUsed))))
+                )
+        }
+    })
 
-    maxLength = $derived(this.marketing?.maxDuration ?? 1)
+    // A milestone's campaign runs as long as the milestone says.
+    campaignLengthFixed: number | undefined = $derived.by(() => {
+        if (this.campaignJob === 'radio') return PIZZA_RADIO_TURNS
+        return this.campaignJob === 'second' ? this.bonus?.turns : undefined
+    })
+
+    maxLength = $derived(this.campaignLengthFixed ?? this.marketing?.maxDuration ?? 1)
 
     campaignLength = $derived(
-        Math.min(this.maxLength, selected(this.work, 'length') ?? this.maxLength)
+        this.campaignLengthFixed ??
+            Math.min(this.maxLength, selected(this.work, 'length') ?? this.maxLength)
     )
 
     chooseLength(length: number) {
+        if (this.campaignLengthFixed !== undefined) return
         if (length < 1 || length > this.maxLength) return
         this.work = withStage(this.work, 'length', length)
     }
 
-    private campaignSpots: Spot[] = $derived.by(() => {
+    // A gourmet guide and a giant billboard lie beside the map, so there is no square to choose.
+    campaignOffMap = $derived(
+        this.campaignTile !== undefined && liesOffTheMap(this.campaignTile.kind)
+    )
+
+    private campaignPlacements: { cell: Point; turned: boolean }[] = $derived.by(() => {
         const tile = this.campaignTile
         const marketing = this.marketing
         const playerId = this.myPlayerId
-        if (!tile || !marketing || !playerId || this.campaignGood === undefined) return []
-        if (tile.kind === CampaignKind.Airplane) return []
+        if (!tile || !playerId || this.campaignGood === undefined) return []
+        if (tile.kind === CampaignKind.Airplane || this.campaignOffMap) return []
+        const bonus = this.bonus
+        if (this.campaignJob === 'mailbox') {
+            if (bonus?.restaurantId === undefined) return []
+            return freeMailboxSites(this.gameState, this.board, bonus.restaurantId).filter(
+                (site) => site.tile === tile.number
+            )
+        }
+        if (this.campaignJob === 'radio') {
+            if (this.radioHouse === undefined) return []
+            return pizzaRadioSites(this.gameState, this.board, this.radioHouse)
+                .filter((site) => site.tile === tile.number)
+                .map((site) => ({ cell: site.cell, turned: false }))
+        }
+        if (!marketing) return []
         const roads = marketeerRoads(this.gameState, this.board, playerId)
         const turns = tile.width === tile.height ? [false] : [false, true]
-        return turns.flatMap((turned) => {
+        return turns.flatMap((turned) =>
+            campaignSites(this.gameState, this.board, marketing, roads, tile.number, turned).map(
+                (cell) => ({ cell, turned })
+            )
+        )
+    })
+
+    private campaignSpots: Spot[] = $derived.by(() => {
+        const tile = this.campaignTile
+        if (!tile) return []
+        return this.campaignPlacements.map(({ cell, turned }) => {
             const { width, height } = campaignFootprint(tile, turned)
-            return campaignSites(
-                this.gameState,
-                this.board,
-                marketing,
-                roads,
-                tile.number,
-                turned
-            ).map((cell) => ({
+            return {
                 key: FoodChainGameSession.spotKey(cellKey(cell), turned),
                 anchor: cell,
                 cells: rectCells(cell, width, height)
-            }))
+            }
         })
     })
 
@@ -813,7 +1152,7 @@ export class FoodChainGameSession extends GameSession<
         const tile = this.campaignTile
         const marketing = this.marketing
         if (!tile || !marketing || this.campaignGood === undefined) return []
-        if (tile.kind !== CampaignKind.Airplane) return []
+        if (this.campaignJob !== 'marketeer' || tile.kind !== CampaignKind.Airplane) return []
         return airplaneSites(this.gameState, this.board, marketing, tile.number)
     })
 
@@ -823,11 +1162,11 @@ export class FoodChainGameSession extends GameSession<
         const tile = this.campaignTile
         if (!tile) return []
         const middle = FoodChainGameSession.flightMiddle(tile.width)
-        return this.flights.map((flight) => ({
-            axis: flight.axis,
-            index: flight.start + middle,
-            fromEnd: flight.fromEnd
-        }))
+        return this.flights.flatMap((flight) => {
+            const index = flight.start + middle
+            const [cell] = airplaneBerth(this.board, { ...flight, start: index }, 1)
+            return cell ? [{ axis: flight.axis, index, fromEnd: flight.fromEnd, cell }] : []
+        })
     })
 
     pressEdge(target: EdgeTarget) {
@@ -862,10 +1201,28 @@ export class FoodChainGameSession extends GameSession<
 
     startCampaign() {
         const tile = this.campaignTile
-        const marketeer = this.marketeer
         const good = this.campaignGood
-        if (!tile || !marketeer || good === undefined) return
         const spot = this.spot
+        if (!tile || good === undefined) return
+        const lies = spot ? { cell: spot.anchor, turned: spot.key.endsWith('|true') } : undefined
+        if (this.campaignJob === 'mailbox') {
+            if (lies) {
+                this.send(
+                    this.createPlayerAction(PlaceFreeMailbox, { tile: tile.number, good, ...lies })
+                )
+            }
+            return
+        }
+        if (this.campaignJob === 'radio') {
+            if (lies) {
+                this.send(
+                    this.createPlayerAction(PlacePizzaRadio, { tile: tile.number, cell: lies.cell })
+                )
+            }
+            return
+        }
+        const marketeer = this.marketeer
+        if (!marketeer) return
         const common = {
             employeeId: marketeer.id,
             tile: tile.number,
@@ -873,15 +1230,272 @@ export class FoodChainGameSession extends GameSession<
             duration: this.campaignLength
         }
         if (this.flight) {
-            this.send(this.createPlayerAction(PlaceCampaign, { ...common, flight: this.flight }))
-        } else if (spot) {
-            const [, turned] = spot.key.split('|')
+            const second = this.secondGood
             this.send(
                 this.createPlayerAction(PlaceCampaign, {
                     ...common,
-                    cell: spot.anchor,
-                    turned: turned === 'true'
+                    flight: this.flight,
+                    ...(second === undefined ? {} : { secondGood: second })
                 })
+            )
+        } else if (this.campaignOffMap) {
+            this.send(this.createPlayerAction(PlaceCampaign, common))
+        } else if (lies) {
+            this.send(this.createPlayerAction(PlaceCampaign, { ...common, ...lies }))
+        }
+    }
+
+    // The highway offramp a first giant billboard brings.
+    placingOfframp = $derived(this.bonus?.kind === BonusKind.Offramp)
+
+    private offrampSpots: Spot[] = $derived(
+        this.placingOfframp
+            ? offrampSites(this.gameState, this.board).map((cells) => ({
+                  key: cells.map(cellKey).join(';'),
+                  anchor: cells[0],
+                  cells
+              }))
+            : []
+    )
+
+    placeOfframp() {
+        const spot = this.spot
+        if (this.placingOfframp && spot) {
+            this.send(this.createPlayerAction(PlaceOfframp, { cells: spot.cells }))
+        }
+    }
+
+    // The map tile a first lobbyist adds to the town.
+    placingMapTile = $derived(this.bonus?.kind === BonusKind.MapTile)
+
+    spareTiles: number[] = $derived(this.placingMapTile ? this.gameState.spareTiles : [])
+
+    spareTile: number | undefined = $derived(
+        this.spareTiles.find((tileId) => String(tileId) === this.item)
+    )
+
+    chooseSpareTile(tileId: number) {
+        this.chooseItem(String(tileId))
+    }
+
+    private mapTilePlans: PlacedTile[] = $derived.by(() => {
+        const tileId = this.spareTile
+        if (tileId === undefined) return []
+        return mapTileSlots(this.gameState, this.board).flatMap((slot) =>
+            ROTATIONS.map((rotation) => ({ ...slot, tileId, rotation })).filter(
+                (tile) => !mapTileProblem(this.gameState, this.board, tile)
+            )
+        )
+    })
+
+    private mapTileSpots: Spot[] = $derived(
+        this.mapTilePlans.map((tile) => {
+            const origin = { x: tile.column * TILE_SIZE, y: tile.row * TILE_SIZE }
+            return {
+                key: FoodChainGameSession.spotKey(tile.column, tile.row, tile.rotation),
+                anchor: { x: origin.x + TILE_MIDDLE, y: origin.y + TILE_MIDDLE },
+                cells: rectCells(origin, TILE_SIZE, TILE_SIZE)
+            }
+        })
+    )
+
+    private mapTilePlan: PlacedTile | undefined = $derived(
+        this.mapTilePlans.find(
+            (tile) =>
+                FoodChainGameSession.spotKey(tile.column, tile.row, tile.rotation) === this.site
+        )
+    )
+
+    placeMapTile() {
+        const tile = this.mapTilePlan
+        if (tile) this.send(this.createPlayerAction(PlaceMapTile, tile))
+    }
+
+    // A coffee shop to open: a training's in the Train step, the milestone's as an errand of
+    // the clean-up.
+    coffeeShop: (CoffeeShopDue & { errand: boolean }) | undefined = $derived.by(() => {
+        const playerId = this.myPlayerId
+        if (!playerId || !this.myStep) return undefined
+        if (coffeeShopBuilder(this.gameState) === playerId) {
+            return { ranged: false, due: 1, errand: true }
+        }
+        const turn = this.turn
+        if (!turn || turn.bonus) return undefined
+        if (WORK_STEPS.indexOf(turn.step) > WORK_STEPS.indexOf(WorkStep.Train)) return undefined
+        const due = coffeeShopDue(this.gameState, this.board, playerId, turn)
+        return due ? { ...due, errand: false } : undefined
+    })
+
+    myCoffeeShops: CoffeeShop[] = $derived(
+        this.myPlayerId ? this.gameState.coffeeShopsOf(this.myPlayerId) : []
+    )
+
+    // With every shop on the map, opening one means moving one.
+    coffeeShopsLeft = $derived(
+        this.myPlayerId ? coffeeShopsLeft(this.gameState, this.myPlayerId) : 0
+    )
+
+    private coffeeShopOnShow = $derived(
+        this.coffeeShop !== undefined &&
+            (this.coffeeShop.errand ||
+                (this.workStep === WorkStep.Train && this.trainee === undefined))
+    )
+
+    movableShops: string[] = $derived(
+        this.canAct && this.coffeeShopOnShow && this.coffeeShopsLeft === 0
+            ? this.myCoffeeShops.map((shop) => shop.id)
+            : []
+    )
+
+    movingShop: CoffeeShop | undefined = $derived(
+        this.movableShops.length > 0
+            ? this.myCoffeeShops.find((shop) => shop.id === this.item)
+            : undefined
+    )
+
+    chooseShop(shopId: string) {
+        this.chooseItem(shopId)
+    }
+
+    private coffeeSpots: Spot[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const shop = this.coffeeShop
+        if (!playerId || !shop || !this.coffeeShopOnShow) return []
+        if (this.coffeeShopsLeft === 0 && !this.movingShop) return []
+        return coffeeShopSites(
+            this.gameState,
+            this.board,
+            playerId,
+            shop.ranged,
+            this.movingShop?.id
+        ).map((cell) => ({ key: cellKey(cell), anchor: cell, cells: [cell] }))
+    })
+
+    // Whether there is anywhere at all to open the shop, or to move one to.
+    coffeeShopPossible = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const shop = this.coffeeShop
+        if (!playerId || !shop) return false
+        const moving = this.coffeeShopsLeft > 0 ? [undefined] : this.myCoffeeShops
+        return moving.some(
+            (candidate) =>
+                coffeeShopSites(this.gameState, this.board, playerId, shop.ranged, candidate?.id)
+                    .length > 0
+        )
+    })
+
+    openCoffeeShop() {
+        const spot = this.spot
+        if (!this.coffeeShop || !spot) return
+        const moving = this.movingShop
+        this.send(
+            this.createPlayerAction(PlaceCoffeeShop, {
+                cell: spot.anchor,
+                ...(moving ? { movingId: moving.id } : {})
+            })
+        )
+    }
+
+    passCoffeeShop() {
+        if (this.coffeeShop?.errand) {
+            this.send(this.createPlayerAction(PassCoffeeShop, {}))
+        }
+    }
+
+    lobbyists: Employee[] = $derived(
+        this.me && this.turn ? unspent(this.gameState, this.me, isLobbyistCard) : []
+    )
+
+    lobbyist: Employee | undefined = $derived(this.subjectIn(WorkStep.Lobbying, this.lobbyists))
+
+    lobbyPieces: LobbyPiece[] = $derived([
+        ...ROAD_TILES.map((tile) => ({
+            item: `road:${tile.shape}`,
+            kind: 'road' as const,
+            name: ROAD_NAMES[tile.shape],
+            cells: tile.cells,
+            left: roadTilesLeft(this.gameState, tile.shape)
+        })),
+        ...PARK_TILES.map((tile) => ({
+            item: `park:${tile.shape}`,
+            kind: 'park' as const,
+            name: PARK_NAMES[tile.shape],
+            cells: tile.cells,
+            left: parkTilesLeft(this.gameState, tile.shape)
+        }))
+    ])
+
+    lobbyPiece: LobbyPiece | undefined = $derived(
+        this.workStep === WorkStep.Lobbying
+            ? this.lobbyPieces.find((piece) => piece.item === this.item)
+            : undefined
+    )
+
+    chooseLobbyPiece(piece: LobbyPiece) {
+        if (piece.left > 0) this.chooseItem(piece.item)
+    }
+
+    private lobbyRange = $derived(
+        this.lobbyist ? (employeeDefinition(this.lobbyist.type).lobbying?.range ?? 0) : 0
+    )
+
+    private roadPlans: RoadPlan[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const piece = this.lobbyPiece
+        if (!playerId || !this.lobbyist || piece?.kind !== 'road') return []
+        const tile = ROAD_TILES.find((candidate) => `road:${candidate.shape}` === piece.item)
+        if (!tile) return []
+        return roadSites(this.gameState, this.board, playerId, this.lobbyRange, tile.shape)
+    })
+
+    private parkPlans: ParkPlan[] = $derived.by(() => {
+        const playerId = this.myPlayerId
+        const piece = this.lobbyPiece
+        if (!playerId || !this.lobbyist || piece?.kind !== 'park') return []
+        const tile = PARK_TILES.find((candidate) => `park:${candidate.shape}` === piece.item)
+        if (!tile) return []
+        return parkSites(this.gameState, this.board, playerId, this.lobbyRange, tile.shape)
+    })
+
+    private static roadKey(road: RoadPlan): string {
+        return FoodChainGameSession.spotKey(cellKey(road.cell), road.rotation)
+    }
+
+    private static parkKey(park: ParkPlan): string {
+        return FoodChainGameSession.spotKey(cellKey(park.cell), park.rotation, park.flipped)
+    }
+
+    private lobbySpots: Spot[] = $derived([
+        ...this.roadPlans.map((road) => ({
+            key: FoodChainGameSession.roadKey(road),
+            anchor: road.cell,
+            cells: roadCells({ ...road, underConstruction: true })
+        })),
+        ...this.parkPlans.map((park) => ({
+            key: FoodChainGameSession.parkKey(park),
+            anchor: park.cell,
+            cells: parkCells(park)
+        }))
+    ])
+
+    private roadPlan: RoadPlan | undefined = $derived(
+        this.roadPlans.find((road) => FoodChainGameSession.roadKey(road) === this.site)
+    )
+
+    private parkPlan: ParkPlan | undefined = $derived(
+        this.parkPlans.find((park) => FoodChainGameSession.parkKey(park) === this.site)
+    )
+
+    lobby() {
+        const lobbyist = this.lobbyist
+        if (!lobbyist) return
+        if (this.roadPlan) {
+            this.send(
+                this.createPlayerAction(LayRoad, { employeeId: lobbyist.id, ...this.roadPlan })
+            )
+        } else if (this.parkPlan) {
+            this.send(
+                this.createPlayerAction(LayPark, { employeeId: lobbyist.id, ...this.parkPlan })
             )
         }
     }
@@ -901,7 +1515,7 @@ export class FoodChainGameSession extends GameSession<
             const [employeeId, good] = entry.split('=')
             orders.set(
                 employeeId,
-                GOODS.find((candidate) => candidate === good)
+                STOCK_GOODS.find((candidate) => candidate === good)
             )
         }
         return orders
@@ -959,7 +1573,7 @@ export class FoodChainGameSession extends GameSession<
         const route = routeBuyer(employeeDefinition(buyer.type).buys)
         if (!route) return []
         const range = buyerRange(me, route)
-        const each = drinksPerSource(me, route.perSource)
+        const each = routeDrinksPerSource(me, drinksPerSource(me, route.perSource))
         const keyOf = (sources: DrinkSource[]) =>
             sources
                 .map((source) => cellKey(source.cell))
@@ -1191,9 +1805,17 @@ export class FoodChainGameSession extends GameSession<
     spots: Spot[] = $derived.by(() => {
         if (!this.myStep) return []
         if (this.placingFirst) return this.restaurantSpots
+        if (this.placingOfframp) return this.offrampSpots
+        if (this.placingMapTile) return this.mapTileSpots
+        if (this.campaignJob !== undefined && this.campaignJob !== 'marketeer') {
+            return this.campaignSpots
+        }
+        if (this.coffeeShopOnShow) return this.coffeeSpots
         switch (this.workStep) {
             case WorkStep.Marketing:
                 return this.campaignSpots
+            case WorkStep.Lobbying:
+                return this.lobbySpots
             case WorkStep.Houses:
                 if (this.buildingHouse !== undefined) {
                     return this.houseSpots.map((site) => ({
@@ -1236,13 +1858,18 @@ export class FoodChainGameSession extends GameSession<
         return turns
     })
 
+    // Whether the piece in hand could lie another way on the square it is on.
+    canTurn: boolean = $derived(
+        this.spot !== undefined && this.turnable.has(cellKey(this.spot.anchor))
+    )
+
     turnProblem: string | undefined = $derived.by(() => {
         const tile = this.campaignTile
         const marketing = this.marketing
         const playerId = this.myPlayerId
         const ghost = this.ghost
         if (!tile || !marketing || !playerId || ghost?.kind !== 'campaign') return undefined
-        if (tile.width === tile.height) return undefined
+        if (tile.width === tile.height || this.campaignJob === 'mailbox') return undefined
         return placementProblem(
             this.gameState,
             this.board,
@@ -1274,14 +1901,26 @@ export class FoodChainGameSession extends GameSession<
     ghost: Ghost | undefined = $derived.by(() => {
         const spot = this.spot
         if (this.flight && this.campaignTile && this.campaignGood !== undefined) {
+            const second = this.secondGood
             return {
                 kind: 'airplane',
                 tile: this.campaignTile.number,
                 flight: this.flight,
-                good: this.campaignGood
+                good: this.campaignGood,
+                ...(second === undefined ? {} : { second })
             }
         }
+        if (this.campaignOffMap && this.campaignTile && this.campaignGood !== undefined) {
+            return { kind: 'out-of-town', tile: this.campaignTile.number, good: this.campaignGood }
+        }
+        if (this.mapTilePlan) return { kind: 'map-tile', tile: this.mapTilePlan }
+        if (this.roadPlan) return { kind: 'road', road: this.roadPlan }
+        if (this.parkPlan) return { kind: 'park', park: this.parkPlan }
         if (!spot) return undefined
+        if (this.placingOfframp) return { kind: 'offramp', cells: spot.cells }
+        if (this.coffeeShopOnShow) {
+            return { kind: 'coffee-shop', cell: spot.anchor, chain: this.chain(this.myPlayerId) }
+        }
         if (this.placingFirst || this.workStep === WorkStep.Restaurants) {
             const [cell, entrance] = spot.key.split('|').map((part) => {
                 const [x, y] = part.split(',').map(Number)
@@ -1340,18 +1979,58 @@ export class FoodChainGameSession extends GameSession<
                 })
                 .map((house) => house.house)
         }
+        if (ghost.kind === 'out-of-town') {
+            return this.board
+                .reach({ tile: ghost.tile, playerId, round: this.round, good: ghost.good })
+                .map((house) => house.house)
+        }
         return []
     })
 
     payingSalaries = $derived(this.acting(MachineState.Payday))
 
-    fired: string[] = $derived(this.payingSalaries ? (this.pressed ?? []) : [])
+    // A press on a food or drink that pays a salary is kept beside the employees let go, as the
+    // one item pressed: its good and its place among the chain's stock of that good.
+    private static readonly IN_KIND = 'kind:'
 
-    bill: SalaryBill | undefined = $derived(this.me ? salaryBill(this.me, this.fired) : undefined)
+    private static payToken(good: Good, index: number): string {
+        return `${FoodChainGameSession.IN_KIND}${good}:${index}`
+    }
+
+    private payPresses: string[] = $derived(this.payingSalaries ? (this.pressed ?? []) : [])
+
+    fired: string[] = $derived(
+        this.payPresses.filter((entry) => !entry.startsWith(FoodChainGameSession.IN_KIND))
+    )
+
+    // What the chain may hand over in place of a salary, with the first beer sold.
+    payable: Goods = $derived(this.me ? payableGoods(this.me) : noGoods())
+
+    payTokens: { good: Good; index: number; paying: boolean }[] = $derived(
+        STOCK_GOODS.flatMap((good) =>
+            Array.from({ length: this.payable[good] }, (_, index) => ({
+                good,
+                index,
+                paying: this.payPresses.includes(FoodChainGameSession.payToken(good, index))
+            }))
+        )
+    )
+
+    paidInKind: Goods = $derived.by(() => {
+        const paid = noGoods()
+        for (const token of this.payTokens) {
+            if (token.paying) paid[token.good] += 1
+        }
+        return paid
+    })
+
+    bill: SalaryBill | undefined = $derived(
+        this.me ? salaryBill(this.me, this.fired, this.paidInKind) : undefined
+    )
 
     paydayProblem: string | undefined = $derived(
         this.me && this.payingSalaries
-            ? paydayProblem(this.gameState, this.me, this.fired)
+            ? paydayProblem(this.gameState, this.me, this.fired, this.paidInKind)
             : undefined
     )
 
@@ -1359,13 +2038,28 @@ export class FoodChainGameSession extends GameSession<
         if (!this.payingSalaries) return
         this.press(
             this.fired.includes(employeeId)
-                ? this.fired.filter((id) => id !== employeeId)
-                : [...this.fired, employeeId]
+                ? this.payPresses.filter((id) => id !== employeeId)
+                : [...this.payPresses, employeeId]
         )
     }
 
+    payWith(good: Good, index: number) {
+        if (!this.payingSalaries) return
+        const entry = FoodChainGameSession.payToken(good, index)
+        if (this.payPresses.includes(entry)) {
+            this.press(this.payPresses.filter((pressed) => pressed !== entry))
+            return
+        }
+        const room = (this.bill?.salaried ?? 0) - goodsTotal(this.paidInKind)
+        if (room > 0 && index < this.payable[good]) this.press([...this.payPresses, entry])
+    }
+
     paySalaries() {
-        const action = this.createPlayerAction(PaySalaries, { fire: this.fired })
+        const inKind = this.paidInKind
+        const action = this.createPlayerAction(PaySalaries, {
+            fire: this.fired,
+            ...(goodsTotal(inKind) > 0 ? { inKind } : {})
+        })
         action.simultaneousGroupId = `payday-${this.round}`
         this.send(action)
     }
@@ -1379,7 +2073,7 @@ export class FoodChainGameSession extends GameSession<
         const goods = this.me?.goods
         if (!goods) return []
         const thrown = new Set(this.thrownItems)
-        return GOODS.flatMap((good) =>
+        return STOCK_GOODS.filter((good) => good !== Good.Coffee).flatMap((good) =>
             Array.from({ length: goods[good] }, (_, index) => {
                 const key = `${good}:${index}`
                 return { key, good, thrown: thrown.has(key) }
@@ -1395,6 +2089,10 @@ export class FoodChainGameSession extends GameSession<
 
     overFreezer = $derived(Math.max(0, goodsTotal(this.kept) - FREEZER_SIZE))
 
+    freezerProblem: string | undefined = $derived(
+        this.me && this.storing ? freezerProblem(this.me.goods, this.kept) : undefined
+    )
+
     toggleThrown(key: string) {
         if (!this.storing) return
         if (this.thrownItems.includes(key)) {
@@ -1405,7 +2103,7 @@ export class FoodChainGameSession extends GameSession<
     }
 
     storeGoods() {
-        if (this.overFreezer > 0) return
+        if (this.freezerProblem) return
         const action = this.createPlayerAction(StoreGoods, { keep: this.kept })
         action.simultaneousGroupId = `freezer-${this.round}`
         this.send(action)
@@ -1421,7 +2119,7 @@ export class FoodChainGameSession extends GameSession<
             return priceRange(this.gameState, player, this.rules)
         }
         const price = this.structuresOpen
-            ? unitPrice(player)
+            ? unitPrice(this.gameState, player)
             : draftPrice(this.gameState, player, this.faceDownStructureOf(player), this.rules)
         return { low: price, high: price }
     }
@@ -1528,6 +2226,40 @@ export class FoodChainGameSession extends GameSession<
         if (!dinner) return
         this.shownDelivery =
             this.delivery?.house === house ? undefined : { dinner: dinner.id, house }
+        this.askedHouse = undefined
+    }
+
+    // Nothing on the map is waiting for a press, so a press on a house is free to ask about it.
+    mapIdle: boolean = $derived(
+        this.spots.length === 0 &&
+            this.edgeTargets.length === 0 &&
+            this.sourceTargets.length === 0 &&
+            this.movable.length === 0 &&
+            this.movableShops.length === 0 &&
+            this.ghost === undefined
+    )
+
+    // The house asked about: what an item would cost it at each chain as things stand, the
+    // drive counted in, and the waitresses that would settle a tie. Both are ranges while a
+    // chain's structure is still face down.
+    private askedHouse: number | undefined = $state()
+
+    houseQuotes: HouseQuotes | undefined = $derived.by(() => {
+        const house = this.askedHouse
+        if (house === undefined || !this.mapIdle) return undefined
+        return {
+            house,
+            quotes: deliveriesTo(this.gameState, house).map((delivery) => ({
+                ...delivery,
+                price: this.priceOf(delivery.playerId),
+                waitresses: this.waitressesOf(delivery.playerId)
+            }))
+        }
+    })
+
+    askHouse(house: number) {
+        this.askedHouse = this.houseQuotes?.house === house ? undefined : house
+        this.shownDelivery = undefined
     }
 
     historyStep: GameAction | undefined = $derived(

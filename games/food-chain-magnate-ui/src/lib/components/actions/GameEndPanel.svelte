@@ -30,7 +30,7 @@
                 Everybody went bankrupt
             {:else}
                 {list(winners.map((row) => session.nameOf(row.playerId)))}
-                {winners.length === 1 ? 'is' : 'are'} the food chain magnate
+                {winners.length === 1 ? 'is the food chain magnate' : 'are the food chain magnates'}
             {/if}
         </p>
         <ol>

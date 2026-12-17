@@ -13,12 +13,13 @@ import { Definition } from '../definition/definition.js'
 import { FoodChainRuntime } from '../definition/runtime.js'
 import type { MachineState } from '../definition/states.js'
 import { HydratedFoodChainGameState, type FoodChainGameState } from '../model/gameState.js'
+import { rulesOf } from '../definition/gameConfig.js'
 import { botAction } from './bot.js'
 
 export const engine = new GameEngine(FoodChainRuntime)
 export const masterSeed = '0123456789abcdef0123456789abcdef'
 
-export const SEATS = ['Flo', 'Mel', 'Vera', 'Alice', 'Earl'] as const
+export const SEATS = ['Flo', 'Mel', 'Vera', 'Alice', 'Earl', 'Tommy'] as const
 
 export function createGame(count: number, seed = 11, config: GameConfig = {}): Game {
     return FoodChainRuntime.initializer.initializeGame(
@@ -96,7 +97,7 @@ export class Table {
             gameId: _game,
             source: _source,
             ...fields
-        } = botAction(this.hydrated, this.active, random)
+        } = botAction(this.hydrated, this.active, random, rulesOf(this.game.config))
         return this.act(this.active, fields)
     }
 

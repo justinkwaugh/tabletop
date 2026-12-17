@@ -3,12 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { MILESTONE_ART } from '$lib/utils/art.js'
     import { list } from '$lib/utils/describe.js'
-    import {
-        MILESTONE_CHIP_NAMES,
-        milestoneEffect,
-        milestoneFill,
-        milestoneNews
-    } from '$lib/utils/milestoneNews.js'
+    import { MILESTONE_CHIP_NAMES, milestoneFill, milestoneNews } from '$lib/utils/milestoneNews.js'
 
     const session = getGameSession()
     const gameState = $derived(session.gameState)
@@ -18,27 +13,6 @@
     const news = $derived(
         session.rules.milestones ? milestoneNews(session.actions, turn, seat) : []
     )
-    const latest = $derived(news.findLast((entry) => entry.fresh)?.milestone)
-
-    const told = $derived.by(() => {
-        const entry = news.find((candidate) => candidate.milestone === latest)
-        if (!entry) return undefined
-        const mine =
-            session.myPlayerId !== undefined && entry.playerIds.includes(session.myPlayerId)
-        const others = entry.playerIds.filter((playerId) => playerId !== session.myPlayerId)
-        const names = [...(mine ? ['You'] : []), ...others.map((id) => session.nameOf(id))]
-        const everyone = gameState.players.every((player) => player.has(entry.milestone))
-        return {
-            name: milestoneDefinition(entry.milestone).name,
-            effect: milestoneEffect(entry.milestone, mine),
-            who: list(names),
-            rest: everyone
-                ? undefined
-                : gameState.milestoneOpen(entry.milestone)
-                  ? 'Others can still reach it this turn.'
-                  : 'No one else can reach it now.'
-        }
-    })
 </script>
 
 {#if news.length > 0}
@@ -80,12 +54,6 @@
                 </li>
             {/each}
         </ul>
-        {#if told}
-            <p class="detail" aria-live="polite">
-                <b>{told.who}</b> reached <b>{told.name}</b>. {told.effect}
-                {#if told.rest}<span class="fc-soft">{told.rest}</span>{/if}
-            </p>
-        {/if}
     </div>
 {/if}
 
@@ -160,14 +128,6 @@
         border-radius: 50%;
         object-fit: cover;
     }
-    .detail {
-        flex: 1 1 100%;
-        margin: 0;
-        line-height: 1.3;
-    }
-    .detail .fc-soft {
-        white-space: nowrap;
-    }
     @media (max-width: 639px) {
         .milestones {
             padding: 5px 10px;
@@ -181,9 +141,6 @@
         }
         .reached {
             flex-basis: 100%;
-        }
-        .detail .fc-soft {
-            white-space: normal;
         }
     }
 </style>

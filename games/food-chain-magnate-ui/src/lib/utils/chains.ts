@@ -46,6 +46,14 @@ const CHAINS: Partial<Record<Color, Chain>> = {
         deep: '#1c7c8a',
         ink: Ink
     },
+    [Color.Orange]: {
+        name: 'Santa Maria Pizza',
+        short: 'Santa Maria',
+        art: CHAIN_ART['santa-maria'],
+        fill: '#ef8f7c',
+        deep: '#b2492f',
+        ink: Ink
+    },
     [Color.Black]: {
         name: 'Siap Faji',
         short: 'Siap Faji',

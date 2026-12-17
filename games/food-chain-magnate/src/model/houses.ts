@@ -24,7 +24,7 @@ export function houseProblem(
     cell: Point,
     side: Side
 ): string | undefined {
-    if (!houseNumbersLeft(state).includes(house)) return 'That house is not in the stock'
+    if (!houseNumbersLeft(state).includes(house)) return 'That house is not in the supply'
     const cells = [...rectCells(cell, HOUSE_SIZE, HOUSE_SIZE), ...gardenCells(cell, side)]
     if (!cells.every((covered) => board.contains(covered))) return 'That is off the map'
     if (!board.allFree(cells)) return 'A house and its garden need six empty squares'
@@ -39,7 +39,7 @@ export function gardenProblem(
 ): string | undefined {
     const target = board.houses().find((candidate) => candidate.house === house)
     if (!target) return 'There is no such house'
-    if (target.gardenCells.length > 0) return 'That house has its garden'
+    if (target.gardenCells.length > 0) return 'That house already has a garden'
     if (gardenTilesLeft(state) === 0) return 'No garden is left'
     const cells = gardenCells(target.cells[0], side)
     if (!cells.every((covered) => board.contains(covered))) return 'That is off the map'
@@ -54,12 +54,9 @@ export function houseSites(state: HydratedFoodChainGameState, board: Board): Hou
     const [house] = houseNumbersLeft(state)
     if (house === undefined) return []
     const sites: HouseSite[] = []
-    for (let y = 0; y + HOUSE_SIZE <= board.height; y++) {
-        for (let x = 0; x + HOUSE_SIZE <= board.width; x++) {
-            const cell = { x, y }
-            for (const garden of SIDES) {
-                if (!houseProblem(state, board, house, cell, garden)) sites.push({ cell, garden })
-            }
+    for (const cell of board.cells()) {
+        for (const garden of SIDES) {
+            if (!houseProblem(state, board, house, cell, garden)) sites.push({ cell, garden })
         }
     }
     return sites

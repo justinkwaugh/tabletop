@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["alice"],
-        "createdAt": "2026-12-16T21:26:19.272Z",
+        "createdAt": "2026-12-17T16:43:18.471Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "_7Q6-aZJIRLcYQok1GYsd",
+        "id": "ihI2uCQviewn30lGi-03m",
         "gameId": "scenario-train-guru",
         "seed": 3367980177,
         "prng": {
@@ -73,7 +73,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -93,7 +97,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -113,7 +121,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -154,7 +166,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -354,7 +370,16 @@
         "houses": [],
         "gardens": [],
         "campaigns": [],
+        "coffeeShops": [],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
         "demand": {},
+        "marketedBy": {},
         "supply": {
             "management-trainee": 17,
             "junior-vice-president": 12,
@@ -401,7 +426,12 @@
             "trainingsUsed": {},
             "trainedBy": {},
             "acted": [],
-            "mustTrain": []
+            "mustTrain": [],
+            "coffeeShopsDue": {
+                "ranged": 0,
+                "anywhere": 0
+            },
+            "twoGoodAirplane": false
         }
     },
     "actions": []

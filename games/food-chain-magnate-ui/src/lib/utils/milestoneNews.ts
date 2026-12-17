@@ -29,7 +29,28 @@ const MILESTONE_DEPARTMENTS: Record<MilestoneId, Department> = {
     [MilestoneId.FirstAirplane]: Department.Marketing,
     [MilestoneId.FirstRadio]: Department.Marketing,
     [MilestoneId.FirstToLowerPrices]: Department.Pricing,
-    [MilestoneId.FirstToPayTwentyInSalaries]: Department.Staffing
+    [MilestoneId.FirstToPayTwentyInSalaries]: Department.Staffing,
+    [MilestoneId.FirstMarketeerUsed]: Department.Marketing,
+    [MilestoneId.FirstMarketingTraineeUsed]: Department.Marketing,
+    [MilestoneId.FirstCampaignManagerUsed]: Department.Marketing,
+    [MilestoneId.FirstBrandManagerUsed]: Department.Marketing,
+    [MilestoneId.FirstBrandDirectorUsed]: Department.Marketing,
+    [MilestoneId.FirstBurgerSold]: Department.Kitchen,
+    [MilestoneId.FirstPizzaSold]: Department.Kitchen,
+    [MilestoneId.FirstLemonadeSold]: Department.Buying,
+    [MilestoneId.FirstBeerSold]: Department.Buying,
+    [MilestoneId.FirstCokeSold]: Department.Buying,
+    [MilestoneId.FirstNewRestaurant]: Department.Expansion,
+    [MilestoneId.FirstHouseBuilt]: Department.Service,
+    [MilestoneId.FirstWaitressUsed]: Department.Service,
+    [MilestoneId.FirstCartOperatorUsed]: Department.Buying,
+    [MilestoneId.FirstRecruitingGirlUsed]: Department.Staffing,
+    [MilestoneId.FirstTrainerUsed]: Department.Staffing,
+    [MilestoneId.FirstDiscountManagerUsed]: Department.Pricing,
+    [MilestoneId.SomeoneSellsYourDemand]: Department.Marketing,
+    [MilestoneId.FirstCoffeeSold]: Department.Kitchen,
+    [MilestoneId.FirstRuralMarketeerUsed]: Department.Marketing,
+    [MilestoneId.FirstLobbyistUsed]: Department.Expansion
 }
 
 export function milestoneFill(milestone: MilestoneId): string {
@@ -47,14 +68,35 @@ export const MILESTONE_BRIEFS: Record<MilestoneId, string> = {
     [MilestoneId.FirstPizzaProduced]: '+1 pizza cook',
     [MilestoneId.FirstToThrowAway]: 'Freezer keeps 10 items',
     [MilestoneId.FirstWaitress]: 'Waitresses earn $5',
-    [MilestoneId.FirstErrandBoy]: 'Buyers bring +1 drink a source',
-    [MilestoneId.FirstCartOperator]: 'Buyers go 1 further',
+    [MilestoneId.FirstErrandBoy]: 'Buyers bring +1 drink per source',
+    [MilestoneId.FirstCartOperator]: 'Buyers go 1 farther',
     [MilestoneId.FirstToHaveTwenty]: 'May look at the reserve',
     [MilestoneId.FirstToHaveHundred]: 'CEO earns as a CFO, +50%',
     [MilestoneId.FirstAirplane]: '+2 slots for the order of business',
-    [MilestoneId.FirstRadio]: 'Radios advertise 2 goods',
+    [MilestoneId.FirstRadio]: 'Radios add 2 demand',
     [MilestoneId.FirstToLowerPrices]: 'Price −$1',
-    [MilestoneId.FirstToPayTwentyInSalaries]: 'Several trainers on one employee'
+    [MilestoneId.FirstToPayTwentyInSalaries]: 'Several trainers on one employee',
+    [MilestoneId.FirstMarketeerUsed]: '$5 per demand placed; houses count you 2 nearer',
+    [MilestoneId.FirstMarketingTraineeUsed]: '+1 kitchen trainee, +1 errand boy',
+    [MilestoneId.FirstCampaignManagerUsed]: 'A second campaign this turn',
+    [MilestoneId.FirstBrandManagerUsed]: 'An airplane for 2 items this turn',
+    [MilestoneId.FirstBrandDirectorUsed]: 'Radios stay for good',
+    [MilestoneId.FirstBurgerSold]: 'CEO has 4 slots',
+    [MilestoneId.FirstPizzaSold]: 'Pizza radios at 3 houses',
+    [MilestoneId.FirstLemonadeSold]: 'May train staff at work',
+    [MilestoneId.FirstBeerSold]: 'Food or drink pays a salary',
+    [MilestoneId.FirstCokeSold]: 'Freezer keeps 10 items',
+    [MilestoneId.FirstNewRestaurant]: 'A free mailbox, for good',
+    [MilestoneId.FirstHouseBuilt]: 'Several trainers on one employee',
+    [MilestoneId.FirstWaitressUsed]: 'Salaries are $3',
+    [MilestoneId.FirstCartOperatorUsed]: 'Route buyers bring double',
+    [MilestoneId.FirstRecruitingGirlUsed]: '+1 executive VP, no salary',
+    [MilestoneId.FirstTrainerUsed]: '+1 trainer; no one has to be let go at payday',
+    [MilestoneId.FirstDiscountManagerUsed]: '$100 leaves the bank when you cut prices $3 or more',
+    [MilestoneId.SomeoneSellsYourDemand]: 'Houses count you 1 nearer',
+    [MilestoneId.FirstCoffeeSold]: 'Another coffee shop, anywhere',
+    [MilestoneId.FirstRuralMarketeerUsed]: 'A highway offramp',
+    [MilestoneId.FirstLobbyistUsed]: 'A new map tile'
 }
 
 export const MILESTONE_CHIP_NAMES: Record<MilestoneId, string> = {
@@ -75,7 +117,28 @@ export const MILESTONE_CHIP_NAMES: Record<MilestoneId, string> = {
     [MilestoneId.FirstAirplane]: '1st airplane',
     [MilestoneId.FirstRadio]: '1st radio',
     [MilestoneId.FirstToLowerPrices]: '1st to lower prices',
-    [MilestoneId.FirstToPayTwentyInSalaries]: '1st to pay $20 salaries'
+    [MilestoneId.FirstToPayTwentyInSalaries]: '1st to pay $20 salaries',
+    [MilestoneId.FirstMarketeerUsed]: '1st marketeer used',
+    [MilestoneId.FirstMarketingTraineeUsed]: '1st marketing trainee used',
+    [MilestoneId.FirstCampaignManagerUsed]: '1st campaign manager used',
+    [MilestoneId.FirstBrandManagerUsed]: '1st brand manager used',
+    [MilestoneId.FirstBrandDirectorUsed]: '1st brand director used',
+    [MilestoneId.FirstBurgerSold]: '1st burger sold',
+    [MilestoneId.FirstPizzaSold]: '1st pizza sold',
+    [MilestoneId.FirstLemonadeSold]: '1st lemonade sold',
+    [MilestoneId.FirstBeerSold]: '1st beer sold',
+    [MilestoneId.FirstCokeSold]: '1st coke sold',
+    [MilestoneId.FirstNewRestaurant]: '1st new restaurant',
+    [MilestoneId.FirstHouseBuilt]: '1st house built',
+    [MilestoneId.FirstWaitressUsed]: '1st waitress used',
+    [MilestoneId.FirstCartOperatorUsed]: '1st cart operator used',
+    [MilestoneId.FirstRecruitingGirlUsed]: '1st recruiting girl used',
+    [MilestoneId.FirstTrainerUsed]: '1st trainer used',
+    [MilestoneId.FirstDiscountManagerUsed]: '1st discount manager used',
+    [MilestoneId.SomeoneSellsYourDemand]: 'Your demand sold',
+    [MilestoneId.FirstCoffeeSold]: '1st coffee sold',
+    [MilestoneId.FirstRuralMarketeerUsed]: '1st rural marketeer used',
+    [MilestoneId.FirstLobbyistUsed]: '1st lobbyist used'
 }
 
 // Only where the rules' own wording says "you".
@@ -83,7 +146,7 @@ const EFFECTS_FOR_OTHERS: Partial<Record<MilestoneId, string>> = {
     [MilestoneId.FirstBillboard]:
         'Their marketeers draw no salary, and every campaign they place stays for good.',
     [MilestoneId.FirstToTrain]: '$15 off their salaries.',
-    [MilestoneId.FirstToHireThree]: 'Two management trainees join them at once.',
+    [MilestoneId.FirstToHireThree]: 'Two management trainees join them right away.',
     [MilestoneId.FirstBurgerMarketed]: '+$5 for each burger they sell.',
     [MilestoneId.FirstPizzaMarketed]: '+$5 for each pizza they sell.',
     [MilestoneId.FirstDrinkMarketed]: '+$5 for each drink they sell.',
@@ -91,17 +154,47 @@ const EFFECTS_FOR_OTHERS: Partial<Record<MilestoneId, string>> = {
     [MilestoneId.FirstPizzaProduced]: 'A pizza cook joins them.',
     [MilestoneId.FirstWaitress]: 'Each of their waitresses earns $5, not $3.',
     [MilestoneId.FirstErrandBoy]: 'Their buyers bring one more drink from every source.',
-    [MilestoneId.FirstCartOperator]: 'Their buyers travel one tile further.',
+    [MilestoneId.FirstCartOperator]: 'Their buyers travel one tile farther.',
     [MilestoneId.FirstToHaveTwenty]: 'They may look at the bank reserve cards.',
     [MilestoneId.FirstToHaveHundred]:
-        'Their CEO does a CFO’s work: +50% on what they earn each turn. They may hold no CFO.',
+        'Their CEO does a CFO’s work: +50% on what they earn each turn. They cannot have a CFO.',
     [MilestoneId.FirstAirplane]:
         'They count 2 more open slots when the order of business is settled.',
     [MilestoneId.FirstRadio]:
-        'Houses take 2 goods a turn from each of their radio campaigns, not 1.',
+        'Each of their radio campaigns adds 2 demand to a house each turn, not 1.',
     [MilestoneId.FirstToLowerPrices]: 'Their prices are $1 lower.',
     [MilestoneId.FirstToPayTwentyInSalaries]:
-        'Several of their trainers may train the same person in one turn.'
+        'Several of their trainers may train the same person in one turn.',
+    [MilestoneId.FirstMarketeerUsed]:
+        '$5 for every demand token their marketeers’ campaigns place, and houses count them 2 steps nearer at dinnertime.',
+    [MilestoneId.FirstMarketingTraineeUsed]: 'A kitchen trainee and an errand boy join them.',
+    [MilestoneId.FirstCampaignManagerUsed]:
+        'This turn, their campaign manager places a second tile of the same kind, for the same item and length.',
+    [MilestoneId.FirstBrandManagerUsed]:
+        'This turn, the airplane their brand manager places advertises two items.',
+    [MilestoneId.FirstBrandDirectorUsed]: 'Every radio campaign they place stays for good.',
+    [MilestoneId.FirstBurgerSold]: 'Their CEO has 4 slots.',
+    [MilestoneId.FirstLemonadeSold]:
+        'They may train staff who are at work, as long as the new card is the same color.',
+    [MilestoneId.FirstBeerSold]: 'They may pay a salary with one food or drink instead of cash.',
+    [MilestoneId.FirstNewRestaurant]:
+        'They place a free mailbox in their new restaurant’s block; it stays for good.',
+    [MilestoneId.FirstHouseBuilt]:
+        'Several of their trainers may train the same person in one turn.',
+    [MilestoneId.FirstWaitressUsed]: 'Their salaries are $3, not $5.',
+    [MilestoneId.FirstCartOperatorUsed]:
+        'Their cart operators, truck drivers and zeppelin pilots bring twice as many drinks from every source.',
+    [MilestoneId.FirstRecruitingGirlUsed]:
+        'An executive vice president joins them and never draws a salary.',
+    [MilestoneId.FirstTrainerUsed]:
+        'Another trainer joins them, and no one has to be let go when they cannot pay.',
+    [MilestoneId.FirstDiscountManagerUsed]:
+        'Each turn they cut their price by $3 or more, $100 leaves the bank for good.',
+    [MilestoneId.SomeoneSellsYourDemand]: 'Houses count them 1 step nearer at dinnertime.',
+    [MilestoneId.FirstCoffeeSold]:
+        'They open another coffee shop anywhere at this turn’s clean-up.',
+    [MilestoneId.FirstRuralMarketeerUsed]: 'They place a highway offramp right away.',
+    [MilestoneId.FirstLobbyistUsed]: 'They add a map tile to the town right away.'
 }
 
 export function milestoneEffect(milestone: MilestoneId, mine: boolean): string {

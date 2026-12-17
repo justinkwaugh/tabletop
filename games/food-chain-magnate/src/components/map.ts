@@ -1,4 +1,4 @@
-import { assertExists, type Point } from '@tabletop/common'
+import { assert, assertExists, type Point } from '@tabletop/common'
 import { Good } from './goods.js'
 
 export const TILE_SIZE = 5
@@ -11,7 +11,12 @@ export enum Square {
     Soda = 'soda',
     Lemonade = 'lemonade',
     Beer = 'beer',
-    House = 'house'
+    House = 'house',
+    Apartment = 'apartment',
+    Garden = 'garden',
+    Park = 'park',
+    // A road a lobbyist had laid this turn, which nothing drives on yet.
+    Roadworks = 'roadworks'
 }
 
 export const DRINK_OF_SQUARE: Partial<Record<Square, Good>> = {
@@ -20,14 +25,51 @@ export const DRINK_OF_SQUARE: Partial<Record<Square, Good>> = {
     [Square.Beer]: Good.Beer
 }
 
+// The apartment buildings eat between the houses whose numbers they lie between.
+export const APARTMENT_PI = 3.14
+export const APARTMENT_NINE_THREE_QUARTERS = 9.75
+// The rural area eats after every house.
+export const RURAL_AREA = 100
+
+const HOUSE_LABELS: Record<number, string> = {
+    [APARTMENT_PI]: 'π',
+    [APARTMENT_NINE_THREE_QUARTERS]: '9¾',
+    [RURAL_AREA]: 'Rural area'
+}
+
+export function houseLabel(house: number): string {
+    return HOUSE_LABELS[house] ?? String(house)
+}
+
+export function houseName(house: number): string {
+    if (house === RURAL_AREA) return 'the rural area'
+    return HOUSE_LABELS[house] === undefined ? `house ${house}` : `apartments ${houseLabel(house)}`
+}
+
+export type PrintedHouse = {
+    number: number
+    apartment: boolean
+    // Squares as printed, the top left first.
+    cells: readonly Point[]
+    gardenCells: readonly Point[]
+}
+
+export enum TileSet {
+    Base = 'base',
+    NewDistricts = 'new-districts',
+    // The tile with two parks, which joins the new districts only when lobbyists are in play.
+    Parks = 'parks'
+}
+
 export type MapTile = {
     id: number
-    // Rows from the top as printed: # road, S soda, L lemonade, B beer, H house, . empty.
+    set: TileSet
+    // Rows from the top as printed: # road, S soda, L lemonade, B beer, H house, A apartment
+    // building, G garden, P park, . empty.
     rows: readonly string[]
-    // The number of the house printed on the tile.
-    house?: number
+    houses: readonly PrintedHouse[]
     // The road across the tile as printed runs over the road down it, and the two do not meet.
-    overpass?: boolean
+    overpass: boolean
 }
 
 const SQUARE_OF: Record<string, Square> = {
@@ -36,7 +78,10 @@ const SQUARE_OF: Record<string, Square> = {
     S: Square.Soda,
     L: Square.Lemonade,
     B: Square.Beer,
-    H: Square.House
+    H: Square.House,
+    A: Square.Apartment,
+    G: Square.Garden,
+    P: Square.Park
 }
 
 export function squareOfChar(char: string): Square {
@@ -45,13 +90,64 @@ export function squareOfChar(char: string): Square {
     return square
 }
 
+function squaresWritten(rows: readonly string[], char: string): Point[] {
+    return rows.flatMap((row, y) =>
+        [...row].flatMap((written, x) => (written === char ? [{ x, y }] : []))
+    )
+}
+
+function touching(a: Point, b: Point): boolean {
+    return Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1
+}
+
+// Buildings as printed, in reading order of their top left squares; a garden belongs to the
+// house it lies against.
+function printedHouses(rows: readonly string[], numbers: readonly number[]): PrintedHouse[] {
+    const blocks: { apartment: boolean; cells: Point[] }[] = []
+    for (const [char, apartment] of [
+        ['H', false],
+        ['A', true]
+    ] as const) {
+        for (const cell of squaresWritten(rows, char)) {
+            const block = blocks.find(
+                (candidate) =>
+                    candidate.apartment === apartment &&
+                    candidate.cells.some((other) => touching(other, cell))
+            )
+            if (block) block.cells.push(cell)
+            else blocks.push({ apartment, cells: [cell] })
+        }
+    }
+    assert(blocks.length === numbers.length, 'Every printed building has a number')
+    const gardens = squaresWritten(rows, 'G')
+    return blocks
+        .sort((a, b) => a.cells[0].y - b.cells[0].y || a.cells[0].x - b.cells[0].x)
+        .map((block, index) => ({
+            number: numbers[index],
+            apartment: block.apartment,
+            cells: block.cells,
+            gardenCells: gardens.filter((garden) =>
+                block.cells.some((cell) => touching(cell, garden))
+            )
+        }))
+}
+
 function mapTile(
     id: number,
     rows: readonly string[],
-    extra: { house?: number; overpass?: boolean } = {}
+    extra: { house?: number; houses?: readonly number[]; overpass?: boolean; set?: TileSet } = {}
 ): MapTile {
-    return { id, rows, ...extra }
+    const numbers = extra.houses ?? (extra.house === undefined ? [] : [extra.house])
+    return {
+        id,
+        set: extra.set ?? TileSet.Base,
+        rows,
+        houses: printedHouses(rows, numbers),
+        overpass: extra.overpass ?? false
+    }
 }
+
+const NEW = { set: TileSet.NewDistricts }
 
 export const MAP_TILES: readonly MapTile[] = [
     mapTile(1, ['..#..', '..#..', '#####', '...L.', '.....']),
@@ -73,13 +169,26 @@ export const MAP_TILES: readonly MapTile[] = [
     mapTile(17, ['..#HH', '..#HH', '#####', '..#..', '..#..'], { house: 4 }),
     mapTile(18, ['..###', '...L#', '#...#', '#S...', '###..']),
     mapTile(19, ['..#S.', '..#..', '#####', 'B.#..', '..#..']),
-    mapTile(20, ['..#..', '..#..', '#####', '.S...', '.....'])
+    mapTile(20, ['..#..', '..#..', '#####', '.S...', '.....']),
+    mapTile(21, ['.....', 'HH...', 'HH###', 'GG...', '.....'], { ...NEW, house: 25 }),
+    mapTile(22, ['..HH.', '..HH.', '#####', '.HH..', '.HH..'], { ...NEW, houses: [22, 21] }),
+    mapTile(23, ['.###.', '##.##', '#L.L#', '##L##', '.###.'], NEW),
+    mapTile(24, ['..#..', '.AAA.', '#AAA#', '.AAA.', '..#..'], { ...NEW, house: APARTMENT_PI }),
+    mapTile(25, ['#####', '#AAA#', '#AAA#', '#AAA.', '###..'], {
+        ...NEW,
+        house: APARTMENT_NINE_THREE_QUARTERS
+    }),
+    mapTile(26, ['PP#..', 'PP#..', '#####', '..#PP', '..#PP'], { set: TileSet.Parks })
 ]
 
 export function mapTileDefinition(id: number): MapTile {
     const tile = MAP_TILES.find((candidate) => candidate.id === id)
     assertExists(tile, `No map tile ${id}`)
     return tile
+}
+
+export function mapTilesOf(sets: readonly TileSet[]): MapTile[] {
+    return MAP_TILES.filter((tile) => sets.includes(tile.set))
 }
 
 export type Rotation = 0 | 1 | 2 | 3
@@ -99,7 +208,8 @@ const MAP_SIZES: Record<number, MapSize> = {
     2: { columns: 3, rows: 3 },
     3: { columns: 4, rows: 3 },
     4: { columns: 4, rows: 4 },
-    5: { columns: 5, rows: 4 }
+    5: { columns: 5, rows: 4 },
+    6: { columns: 6, rows: 4 }
 }
 
 export function mapSizeFor(playerCount: number): MapSize {

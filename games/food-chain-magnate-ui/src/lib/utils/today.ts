@@ -5,6 +5,7 @@ import {
     MilestoneId,
     capacityOf,
     employeeDefinition,
+    shiftsAmong,
     type Board,
     type Capacity,
     type Employee,
@@ -35,11 +36,15 @@ const PRICE_LABELS: Partial<Record<EmployeeType, string>> = {
     [EmployeeType.LuxuriesManager]: 'luxury'
 }
 
+// What moves a chain's price off the base price, adding up to its unit price: a pricing manager
+// on the night shift cuts twice.
 export function priceNotes(player: HydratedFoodChainPlayerState): PriceNote[] {
     const notes: PriceNote[] = []
-    for (const employee of player.workers()) {
-        const change = employeeDefinition(employee.type).priceChange
-        if (change === undefined) continue
+    const workers = player.workers()
+    for (const employee of workers) {
+        const each = employeeDefinition(employee.type).priceChange
+        if (each === undefined) continue
+        const change = each * shiftsAmong(workers, employee)
         const label = PRICE_LABELS[employee.type] ?? 'pricing'
         const note = notes.find((candidate) => candidate.label === label)
         if (note) note.amount += change

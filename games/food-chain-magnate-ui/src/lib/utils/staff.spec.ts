@@ -88,9 +88,9 @@ describe('the staff cards', () => {
     })
 
     it('says which tile a campaign is and how long it still runs', () => {
-        expect(campaignNote(7, 3)).toBe('No. 7\n3 turns')
-        expect(campaignNote(12, 1)).toBe('No. 12\n1 turn')
-        expect(campaignNote(13, undefined)).toBe('No. 13\nfor good')
+        expect(campaignNote([7], 3)).toBe('No. 7\n3 turns')
+        expect(campaignNote([12], 1)).toBe('No. 12\n1 turn')
+        expect(campaignNote([13], undefined)).toBe('No. 13\nfor good')
     })
 
     it('writes a loss with a true minus sign', () => {
@@ -112,14 +112,27 @@ describe('the marks on a card', () => {
         expect(cardMarks(EmployeeType.ExecutiveVicePresident).limited).toBe(true)
         expect(cardMarks(EmployeeType.Trainer).limited).toBe(false)
     })
+    it('drops the salary mark on a card a milestone brought the chain for nothing', () => {
+        const type = EmployeeType.ExecutiveVicePresident
+        const holder = { has: () => false, employees: [{ type, unpaid: true }] }
+        const other = { has: () => false, employees: [{ type }] }
+        expect(cardMarks(type, holder).salaried).toBe(false)
+        expect(cardMarks(type, other).salaried).toBe(true)
+        expect(cardMarks(EmployeeType.SeniorVicePresident, holder).salaried).toBe(true)
+        expect(cardFacts(type, 3, holder).join(' ')).toContain('Yours draws no salary')
+        expect(cardFacts(type, 3, other)).toContain('Draws a salary of $5.')
+    })
     it('drops the salary mark on the marketeers of a chain with the first billboard', () => {
-        const holder = { has: (milestone: MilestoneId) => milestone === MilestoneId.FirstBillboard }
-        const other = { has: () => false }
+        const holder = {
+            has: (milestone: MilestoneId) => milestone === MilestoneId.FirstBillboard,
+            employees: []
+        }
+        const other = { has: () => false, employees: [] }
         expect(cardMarks(EmployeeType.CampaignManager, holder).salaried).toBe(false)
         expect(cardMarks(EmployeeType.CampaignManager, other).salaried).toBe(true)
         expect(cardMarks(EmployeeType.BurgerCook, holder).salaried).toBe(true)
         expect(cardFacts(EmployeeType.CampaignManager, 3, holder).join(' ')).toContain(
-            'Draws no salary from you'
+            'Yours draws no salary'
         )
         expect(cardFacts(EmployeeType.CampaignManager, 3, other)).toContain('Draws a salary of $5.')
     })

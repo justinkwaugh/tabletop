@@ -22,7 +22,6 @@
     import condensedSemi from '$lib/fonts/BarlowCondensed-SemiBold-Latin.woff2'
     import condensedBold from '$lib/fonts/BarlowCondensed-Bold-Latin.woff2'
     import yellowtail from '$lib/fonts/Yellowtail-Regular-Latin.woff2'
-    import { boardSize } from '$lib/utils/geometry.js'
     import ActionArea from './actions/ActionArea.svelte'
     import DinnerNote from './actions/DinnerNote.svelte'
     import PlayerAid from './aid/PlayerAid.svelte'
@@ -50,7 +49,7 @@
     })
     setGameSession(session)
 
-    const size = $derived(boardSize(session.board))
+    const size = $derived({ width: session.tableBox.width, height: session.tableBox.height })
     const phone = new MediaQuery('(width < 40rem)')
     const still = new MediaQuery('(prefers-reduced-motion: reduce)')
 
@@ -136,7 +135,12 @@
                     <MilestoneNote />
                 </div>
                 <DinnerNote onshow={revealBoard} />
-                <div class="board-frame" bind:this={frame}>
+                <div
+                    class="board-frame"
+                    bind:this={frame}
+                    bind:clientWidth={session.boardRoomWidth}
+                    bind:clientHeight={session.boardRoomHeight}
+                >
                     <ScalingWrapper
                         bind:this={wrapper}
                         justify="center"

@@ -8,9 +8,11 @@
     <div class="fc-row ask">
         <p class="fc-prompt">
             {#if session.spot}
-                Choose the square again to turn the restaurant around its door.
+                {session.canTurn
+                    ? 'Choose the square again to turn the restaurant around its entrance.'
+                    : 'The restaurant fits only one way at this entrance.'}
             {:else}
-                Choose a marked square: your first restaurant’s door opens onto the road there.
+                Choose a marked square: your first restaurant’s entrance opens onto the road there.
             {/if}
         </p>
         <span class="fc-row">

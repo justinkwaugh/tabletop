@@ -1,6 +1,16 @@
 <script lang="ts">
-    import { GOODS, isServeDinner } from '@tabletop/food-chain-magnate'
+    import { isServeDinner } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import {
+        houseTag,
+        menuNote,
+        offerMenu,
+        offerSum,
+        saleFactor,
+        servedGoods,
+        wantedGoods
+    } from '$lib/utils/deliveryTags.js'
+    import { list } from '$lib/utils/describe.js'
     import { modal } from '$lib/utils/modal.js'
     import { money } from '$lib/utils/staff.js'
     import GoodIcon from '../GoodIcon.svelte'
@@ -13,6 +23,7 @@
         const action = session.actions.find((candidate) => candidate.id === id)
         return isServeDinner(action) ? action.metadata : undefined
     })
+    const coffee = $derived(report?.earnings.some((earning) => earning.coffee !== 0) ?? false)
     function close() {
         session.shownDinner = undefined
     }
@@ -37,15 +48,28 @@
                 <ul class="houses">
                     {#each report.sales as sale (sale.house)}
                         {@const chain = sale.playerId ? session.chain(sale.playerId) : undefined}
+                        {@const factor = saleFactor(sale)}
+                        {@const menu = menuNote(sale)}
                         <li class:unserved={!chain}>
-                            <span class="number fc-caps">{sale.house}</span>
+                            <span
+                                class="number fc-caps"
+                                class:wide={houseTag(sale.house).length > 2}
+                                >{houseTag(sale.house)}</span
+                            >
                             <span class="wants">
-                                {#each GOODS as good (good)}
-                                    {#each { length: sale.demand[good] }, index (index)}
-                                        <GoodIcon {good} size={20} />
-                                    {/each}
+                                {#each sale.playerId ? servedGoods(sale) : wantedGoods(sale.demand) as want (want.good)}
+                                    {#if want.count > 4}
+                                        <b class="fc-caps">{want.count}×</b>
+                                        <GoodIcon good={want.good} size={20} />
+                                    {:else}
+                                        {#each { length: want.count }, index (index)}
+                                            <GoodIcon good={want.good} size={20} />
+                                        {/each}
+                                    {/if}
                                 {/each}
-                                {#if sale.garden}<span class="garden fc-caps">Garden ×2</span>{/if}
+                                {#if factor}
+                                    <span class="garden fc-caps">{factor.why} ×{factor.times}</span>
+                                {/if}
                             </span>
                             {#if chain && sale.playerId}
                                 <span class="served">
@@ -61,12 +85,40 @@
                                 </span>
                             {/if}
                             <span class="sum"><SaleSum {sale} total /></span>
+                            {#if menu}
+                                <span class="offers fc-soft">{menu}.</span>
+                            {/if}
+                            {#each sale.coffees as cup (cup.placeId)}
+                                <span class="offers">
+                                    Coffee on the way: {session.nameOf(cup.playerId)}
+                                    <b>{money(cup.income)}</b>{cup.fries > 0
+                                        ? `, ${money(cup.fries)} of it for fries`
+                                        : ''}
+                                </span>
+                            {/each}
+                            {#if sale.coffeePassedUp.length > 0}
+                                <span class="offers fc-soft">
+                                    Two routes were equally good: no coffee from {list(
+                                        [
+                                            ...new Set(
+                                                sale.coffeePassedUp.map((place) => place.playerId)
+                                            )
+                                        ].map((playerId) => session.nameOf(playerId)),
+                                        'or'
+                                    )}.
+                                </span>
+                            {/if}
                             {#if sale.offers.length > 1}
                                 <span class="offers fc-soft">
                                     {#each sale.offers as offer, index (offer.playerId)}
                                         {#if index > 0}{' · '}{/if}
-                                        {session.nameOf(offer.playerId)}
-                                        {money(offer.price)} + {offer.distance} away
+                                        {@const plate = offerMenu(offer, sale.offers)}
+                                        {session.nameOf(offer.playerId)}{plate ? `, ${plate}:` : ''}
+                                        {money(offer.price)}
+                                        + {offer.distance} away{offer.nearer > 0
+                                            ? ` − ${offer.nearer}`
+                                            : ''} =
+                                        {offerSum(offer)}
                                         {#if offer.waitresses > 0}({offer.waitresses}
                                             {offer.waitresses === 1
                                                 ? 'waitress'
@@ -79,10 +131,13 @@
                         <li class="fc-soft">No house wanted anything tonight.</li>
                     {/each}
                 </ul>
-                <h3 class="fc-label">The takings</h3>
+                <h3 class="fc-label">Earnings</h3>
                 <table>
                     <thead>
-                        <tr><th></th><th>Sales</th><th>Waitresses</th><th>CFO</th><th>Total</th></tr
+                        <tr
+                            ><th></th><th>Sales</th>{#if coffee}<th>Coffee</th>{/if}<th
+                                >Waitresses</th
+                            ><th>CFO</th><th>Total</th></tr
                         >
                     </thead>
                     <tbody>
@@ -90,10 +145,16 @@
                             <tr>
                                 <td class="name">{session.nameOf(earning.playerId)}</td>
                                 <td>{money(earning.sales)}</td>
+                                {#if coffee}<td>{money(earning.coffee)}</td>{/if}
                                 <td>{money(earning.tips)}</td>
                                 <td>{money(earning.cfoBonus)}</td>
                                 <td class="total"
-                                    >{money(earning.sales + earning.tips + earning.cfoBonus)}</td
+                                    >{money(
+                                        earning.sales +
+                                            earning.coffee +
+                                            earning.tips +
+                                            earning.cfoBonus
+                                    )}</td
                                 >
                             </tr>
                         {/each}
@@ -117,7 +178,7 @@
     }
     .houses li {
         display: grid;
-        grid-template-columns: 34px 1fr auto;
+        grid-template-columns: minmax(34px, auto) 1fr auto;
         align-items: center;
         gap: 2px 10px;
         padding: 6px 0;
@@ -133,6 +194,12 @@
         background: var(--fc-ink);
         color: var(--fc-paper);
         font-size: 17px;
+    }
+    .number.wide {
+        width: auto;
+        padding: 0 7px;
+        border-radius: 15px;
+        font-size: 12px;
     }
     .wants {
         display: flex;

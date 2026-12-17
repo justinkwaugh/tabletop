@@ -5,6 +5,7 @@ import {
 } from '../components/employees.js'
 import { routeBuyer } from './supplies.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
+import { actionsLeft } from './shifts.js'
 import type { Employee, HydratedFoodChainPlayerState } from './playerState.js'
 
 export function unspent(
@@ -12,14 +13,11 @@ export function unspent(
     player: HydratedFoodChainPlayerState,
     does: (definition: EmployeeDefinition) => boolean
 ): Employee[] {
-    const acted = state.turn?.acted ?? []
     return player
         .workers()
         .filter(
             (employee) =>
-                !acted.includes(employee.id) &&
-                !state.isBusy(employee.id) &&
-                does(employeeDefinition(employee.type))
+                actionsLeft(state, player, employee) > 0 && does(employeeDefinition(employee.type))
         )
 }
 
@@ -35,6 +33,8 @@ export const isRouteBuyerCard = (definition: EmployeeDefinition) =>
 
 export const isDeveloperCard = (definition: EmployeeDefinition) =>
     definition.type === EmployeeType.NewBusinessDeveloper
+
+export const isLobbyistCard = (definition: EmployeeDefinition) => definition.lobbying !== undefined
 
 export const isRestaurantCard = (definition: EmployeeDefinition) =>
     definition.restaurants !== undefined

@@ -1,11 +1,11 @@
 import * as Type from 'typebox'
 import { EmployeeType } from '../components/employees.js'
-import { MilestoneId } from '../components/milestones.js'
+import { MilestoneId, milestonesInPlay } from '../components/milestones.js'
 import { TRAINEES_FOR_HIRING_MILESTONE } from '../components/setup.js'
 import type { Rules } from '../definition/gameConfig.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
 import type { HydratedFoodChainPlayerState } from './playerState.js'
-import { giveEmployee } from './staff.js'
+import { giveEmployee, holdsLimited } from './staff.js'
 
 export type MilestoneGain = Type.Static<typeof MilestoneGain>
 export const MilestoneGain = Type.Object({
@@ -20,11 +20,26 @@ export function reachMilestone(
     milestone: MilestoneId,
     rules: Rules
 ): boolean {
-    if (!rules.milestones || player.has(milestone) || !state.milestoneOpen(milestone)) return false
+    if (!mayReach(state, player, milestone, rules)) return false
     player.milestones.push(milestone)
     if (!state.milestonesReached.includes(milestone)) state.milestonesReached.push(milestone)
     grantAtOnce(state, player, milestone)
     return true
+}
+
+export function isInPlay(milestone: MilestoneId, rules: Rules): boolean {
+    return (
+        rules.milestones && milestonesInPlay(rules.modules).some((entry) => entry.id === milestone)
+    )
+}
+
+export function mayReach(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    milestone: MilestoneId,
+    rules: Rules
+): boolean {
+    return isInPlay(milestone, rules) && !player.has(milestone) && state.milestoneOpen(milestone)
 }
 
 function grantAtOnce(
@@ -47,6 +62,16 @@ function grantAtOnce(
         case MilestoneId.FirstToHaveTwenty:
             showReserves(state, player)
             break
+        case MilestoneId.FirstMarketingTraineeUsed:
+            grantEmployee(state, player, EmployeeType.KitchenTrainee)
+            grantEmployee(state, player, EmployeeType.ErrandBoy)
+            break
+        case MilestoneId.FirstTrainerUsed:
+            grantEmployee(state, player, EmployeeType.Trainer)
+            break
+        case MilestoneId.FirstRecruitingGirlUsed:
+            grantVicePresident(state, player)
+            break
     }
 }
 
@@ -57,6 +82,18 @@ function grantEmployee(
     type: EmployeeType
 ) {
     if (state.stockOf(type) > 0) giveEmployee(state, player, type)
+}
+
+// The executive vice president of the first recruiting girl used never draws a salary. When the
+// stock has none the card comes from the box (rulebook, First recruiting girl used).
+function grantVicePresident(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState
+) {
+    const type = EmployeeType.ExecutiveVicePresident
+    if (holdsLimited(player, type)) return
+    state.supply[type] = Math.max(1, state.stockOf(type))
+    giveEmployee(state, player, type).unpaid = true
 }
 
 function showReserves(state: HydratedFoodChainGameState, player: HydratedFoodChainPlayerState) {

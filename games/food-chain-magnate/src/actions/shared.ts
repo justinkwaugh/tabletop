@@ -5,10 +5,13 @@ import { MachineState } from '../definition/states.js'
 import {
     WORK_STEPS,
     WorkStep,
+    type Bonus,
+    type BonusKind,
     type HydratedFoodChainGameState,
     type WorkTurn
 } from '../model/gameState.js'
 import type { HydratedFoodChainPlayerState } from '../model/playerState.js'
+import { actionsLeft, tiedUp } from '../model/shifts.js'
 import { EmployeeType } from '../components/employees.js'
 import { MilestoneId } from '../components/milestones.js'
 
@@ -41,9 +44,11 @@ export function stepProblem(
     playerId: string,
     step: WorkStep
 ): string | undefined {
-    if (!isAtWork(state, playerId)) return 'It is not your working day'
+    if (!isAtWork(state, playerId)) return 'It is not your turn to work'
     const turn = state.workTurn()
-    return stepIndex(step) < stepIndex(turn.step) ? `The time to ${step} has passed` : undefined
+    return stepIndex(step) < stepIndex(turn.step)
+        ? 'That step of the working day has already passed'
+        : undefined
 }
 
 export function assertNoProblem(problem: string | undefined): asserts problem is undefined {
@@ -57,14 +62,32 @@ export function enterStep(
 ): WorkTurn {
     assertNoProblem(stepProblem(state, playerId, step))
     const turn = state.workTurn()
+    assert(turn.bonus === undefined, 'First place what your milestone gives you, or skip it')
     turn.step = step
     return turn
+}
+
+// What a milestone gives is placed at once or not at all (the designer on the forum, 2022).
+export function takeBonus(
+    state: HydratedFoodChainGameState,
+    playerId: string,
+    kind: BonusKind
+): { turn: WorkTurn; bonus: Bonus } {
+    assert(isAtWork(state, playerId), 'It is not your turn to work')
+    const turn = state.workTurn()
+    const bonus = turn.bonus
+    assert(bonus?.kind === kind, 'Your milestones give you nothing of that kind to place')
+    turn.bonus = undefined
+    return { turn, bonus }
 }
 
 export const UntrainedHires = Type.Array(Type.Enum(EmployeeType))
 
 export type LateStepMetadata = Type.Static<typeof LateStepMetadata>
-export const LateStepMetadata = Type.Object({ untrained: UntrainedHires })
+export const LateStepMetadata = Type.Object({
+    untrained: UntrainedHires,
+    milestones: Type.Optional(MilestonesReached)
+})
 
 export type LateStep = { turn: WorkTurn; untrained: EmployeeType[] }
 
@@ -86,6 +109,7 @@ export function enterStepAfterTraining(
         return type
     })
     turn.mustTrain = []
+    turn.coffeeShopsDue = { ranged: 0, anywhere: 0 }
     return { turn, untrained }
 }
 
@@ -96,7 +120,10 @@ export function spendAction(
     employeeId: string
 ) {
     assert(player.isWorking(employeeId), 'That employee is not at work')
-    assert(!state.isBusy(employeeId), 'That employee is busy with a campaign')
-    assert(!turn.acted.includes(employeeId), 'That employee has done their work for the turn')
+    assert(!tiedUp(state, employeeId), 'That employee is busy with a campaign')
+    assert(
+        actionsLeft(state, player, player.employee(employeeId)) > 0,
+        'That employee has already worked this turn'
+    )
     turn.acted.push(employeeId)
 }

@@ -26,7 +26,7 @@
         if (holders.length === 0) {
             return open
                 ? 'No chain has reached it yet. It goes to every chain that reaches it in the turn it is first reached.'
-                : 'No chain can reach it any more.'
+                : 'No chain can reach it anymore.'
         }
         if (holders.length === gameState.players.length) return undefined
         return open ? 'Others can still reach it this turn.' : 'No one else can reach it now.'

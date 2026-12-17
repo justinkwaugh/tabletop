@@ -1,27 +1,40 @@
 <script lang="ts">
-    import { RESERVE_CARDS } from '@tabletop/food-chain-magnate'
+    import {
+        Module,
+        RESERVE_PRICE_BANK_PER_PLAYER,
+        reserveChoices
+    } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { RESERVE_ART } from '$lib/utils/art.js'
+    import { reserveCardText } from '$lib/utils/reserve.js'
+    import { money } from '$lib/utils/staff.js'
 
     const session = getGameSession()
+    const prices = $derived(session.uses(Module.ReservePrices))
 </script>
 
 <div class="fc-panel">
     <p class="fc-prompt ask">Choose one card to put face down in the bank reserve.</p>
     <p class="fc-soft ask why">
-        When the bank first breaks, the cards add their money to it. Every CEO then has the number
-        of slots shown on the majority of the cards, or the higher number on a tie.
+        {#if prices}
+            When the bank first breaks, it gains {money(RESERVE_PRICE_BANK_PER_PLAYER)} for each chain.
+            From then on food and drink cost the price shown on the most cards. If prices tie, $20 wins,
+            then $5.
+        {:else}
+            When the bank first breaks, the cards add their money to it. Every CEO then has the
+            number of slots shown on the most cards; in a tie, the higher number.
+        {/if}
     </p>
     <div class="fc-row cards">
-        {#each RESERVE_CARDS as card (card.amount)}
+        {#each reserveChoices(session.rules) as amount (amount)}
             <button
                 type="button"
                 class="reserve"
                 disabled={!session.canAct}
-                aria-label="Add ${card.amount}; the CEO gets {card.ceoSlots} slots"
-                onclick={() => session.chooseReserve(card.amount)}
+                aria-label="Reserve card: {reserveCardText(amount, prices)}"
+                onclick={() => session.chooseReserve(amount)}
             >
-                <img src={RESERVE_ART[card.amount]} alt="" draggable="false" />
+                <img src={RESERVE_ART[amount]} alt="" draggable="false" />
             </button>
         {/each}
     </div>

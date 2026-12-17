@@ -7,10 +7,11 @@ import { GameLength, rulesOf } from '../definition/gameConfig.js'
 import { goods, opening, staff } from '../testing/position.js'
 import { sameCell } from '../components/map.js'
 import { Board } from './board.js'
+import { reserveCeoSlots } from './bank.js'
 import {
+    deliveriesTo,
     draftPrice,
     priceRange,
-    reserveCeoSlots,
     serveDinner,
     unitPrice,
     waitressesPossible
@@ -123,7 +124,7 @@ describe('dinnertime', () => {
 
         const report = serveDinner(state, FULL)
 
-        expect(unitPrice(state.getPlayerState(second))).toBe(10 - cuts)
+        expect(unitPrice(state, state.getPlayerState(second))).toBe(10 - cuts)
         expect(report.sales[0].playerId).toBe(second)
         expect(report.sales[0].income).toBe(10 - cuts)
         expect(report.sales[0].offers.map((offer) => offer.playerId)).toEqual([second, first])
@@ -210,6 +211,42 @@ describe('dinnertime', () => {
     })
 })
 
+describe('the drive to a house', () => {
+    it('is known for every chain that reaches it, whatever the house wants', () => {
+        const state = opening()
+        const { first, second, house, near, far } = sharedHouse(state)
+
+        const deliveries = deliveriesTo(state, house)
+
+        expect(deliveries.map((delivery) => delivery.playerId)).toEqual([first, second])
+        expect(deliveries.map((delivery) => delivery.distance)).toEqual([near, far])
+        expect(deliveries.every((delivery) => delivery.nearer === 0)).toBe(true)
+    })
+
+    it('is the drive its dinner then takes', () => {
+        const state = opening()
+        const { first, house } = sharedHouse(state)
+        state.getPlayerState(first).milestones.push(MilestoneId.FirstMarketeerUsed)
+        const [asked] = deliveriesTo(state, house)
+        want(state, house, { burger: 1 })
+        state.getPlayerState(first).goods = goods({ burger: 1 })
+
+        const [sale] = serveDinner(state, rulesOf({ ketchup: true })).sales
+
+        expect(asked).toEqual({
+            playerId: first,
+            distance: sale.offers[0].distance,
+            nearer: sale.offers[0].nearer,
+            route: sale.offers[0].route
+        })
+        expect(asked.nearer).toBe(2)
+    })
+
+    it('is nobody’s for a house that is not on the map', () => {
+        expect(deliveriesTo(opening(), 99)).toEqual([])
+    })
+})
+
 describe('the bank', () => {
     it('opens the reserve the first time it cannot pay, and pays in full', () => {
         const state = opening()
@@ -224,7 +261,13 @@ describe('the bank', () => {
 
         expect(report.bankBroke).toBe(1)
         expect(report.gameOver).toBe(false)
-        expect(report.reserveOpened).toEqual({ cards: [100, 300], ceoSlots: 4 })
+        expect(report.reserveOpened).toEqual({
+            cards: [100, 300],
+            ceoSlots: 4,
+            unitPrice: 10,
+            added: 400,
+            setsPrice: false
+        })
         expect(state.bank).toBe(5 + 400 - 10)
         expect(state.getPlayerState(first).cash).toBe(10)
         expect(state.getPlayerState(first).reserve).toBeUndefined()
@@ -285,7 +328,7 @@ describe('a price below nothing', () => {
             ...Array<EmployeeType>(4).fill(EmployeeType.DiscountManager),
             EmployeeType.Waitress
         )
-        expect(unitPrice(loser)).toBe(-2)
+        expect(unitPrice(state, loser)).toBe(-2)
 
         const report = serveDinner(state, FULL)
 
@@ -390,6 +433,21 @@ describe('the prices a chain could charge', () => {
         expect(draftPrice(state, player, [], FULL)).toBe(10)
         expect(draftPrice(state, player, [luxury.id], FULL)).toBe(20)
         expect(draftPrice(state, player, [cutter.id, luxury.id], FULL)).toBe(16)
+    })
+
+    it('counts a night shift manager it could play: he takes a slot and doubles the unsalaried', () => {
+        const { state, first, player } = chain()
+        state.milestonesClosed.push(MilestoneId.FirstToLowerPrices)
+        staff(
+            state,
+            first,
+            EmployeeType.NightShiftManager,
+            EmployeeType.PricingManager,
+            EmployeeType.Waitress
+        )
+        player.working = []
+        expect(priceRange(state, player, FULL)).toEqual({ low: 8, high: 10 })
+        expect(waitressesPossible(state, player)).toBe(2)
     })
 
     it('could play every waitress it holds, as far as its slots go', () => {

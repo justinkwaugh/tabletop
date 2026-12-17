@@ -9,5 +9,6 @@ export const FoodChainSeatPalette: PlayerColorPalette = {
     [Color.Red]: { fill: '#c8372d', text: Paper, contrast: Paper },
     [Color.Purple]: { fill: '#d39ad0', text: Ink, contrast: Ink },
     [Color.Blue]: { fill: '#6fc3cf', text: Ink, contrast: Ink },
+    [Color.Orange]: { fill: '#ef8f7c', text: Ink, contrast: Ink },
     [Color.Black]: { fill: '#1d1a1b', text: Paper, contrast: Paper }
 }

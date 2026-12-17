@@ -1,6 +1,7 @@
 <script lang="ts">
+    import { stepsNearer } from '@tabletop/food-chain-magnate'
+    import SaleBadges from './SaleBadges.svelte'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { WAITRESS_FACE_ART } from '$lib/utils/art.js'
     import { money, priceText, spanText } from '$lib/utils/staff.js'
 
     const session = getGameSession()
@@ -24,6 +25,7 @@
                 price: priceText(price),
                 open: price.low !== price.high,
                 waitresses: waitresses.high > 0 ? spanText(waitresses) : undefined,
+                nearer: stepsNearer(player),
                 active: gameState.activePlayerIds.includes(playerId),
                 mine: playerId === session.myPlayerId,
                 bankrupt: gameState.bankrupt.includes(playerId)
@@ -64,9 +66,9 @@
                 class:out={seat.bankrupt}
                 aria-label="{session.nameOf(seat.playerId)}, {seat.chain.name}: {money(
                     seat.cash
-                )}, {seat.open ? 'could sell at' : 'sells at'} {seat.price}{seat.waitresses
-                    ? `, waitresses ${seat.waitresses}`
-                    : ''}"
+                )}, {seat.open ? 'could sell at' : 'sells at'} {seat.price}{seat.nearer > 0
+                    ? `, counted ${seat.nearer} nearer`
+                    : ''}{seat.waitresses ? `, waitresses ${seat.waitresses}` : ''}"
                 class:shown={session.openCompany === seat.playerId}
                 aria-expanded={session.openCompany === seat.playerId}
                 onclick={() => session.toggleCompany(seat.playerId)}
@@ -74,21 +76,15 @@
                 <img class="logo" src={seat.chain.art.logo} alt="" draggable="false" />
                 <span class="who">{seat.mine ? 'You' : session.nameOf(seat.playerId)}</span>
                 <span class="cash fc-caps">{seat.bankrupt ? 'Out' : money(seat.cash)}</span>
-                <span
-                    class="price fc-caps"
-                    title={seat.open
-                        ? 'The prices it could charge, by who goes to work'
-                        : 'Price of each item'}>{seat.price}</span
-                >
-                {#if seat.waitresses}
+                <span class="chips">
                     <span
-                        class="waitresses fc-caps"
-                        title="Waitresses at work: the most win a sale tied on price and distance"
+                        class="price fc-caps"
+                        title={seat.open
+                            ? 'The prices it could charge, depending on who goes to work'
+                            : 'Price of each item'}>{seat.price}</span
                     >
-                        <img class="face" src={WAITRESS_FACE_ART} alt="" draggable="false" />
-                        {seat.waitresses}
-                    </span>
-                {/if}
+                    <SaleBadges nearer={seat.nearer} waitresses={seat.waitresses} />
+                </span>
             </button>
         {/each}
     </span>
@@ -148,20 +144,26 @@
     }
     .seat {
         display: grid;
-        grid-template: 'logo who who who' auto 'logo cash price waitresses' auto / auto auto auto 1fr;
+        grid-template: 'logo who who' auto 'logo cash chips' auto / auto auto 1fr;
         align-items: center;
         gap: 2px 5px;
         min-width: 0;
-        padding: 2px 5px 2px 2px;
+        padding: 2px 5px 2px 0;
         border: 2px solid var(--fc-ink);
-        border-radius: 20px 8px 8px 20px;
+        border-radius: calc(var(--logo) / 2) 8px 8px calc(var(--logo) / 2);
         background: var(--fc-paper);
         color: var(--fc-ink);
         line-height: 1;
         cursor: pointer;
+        /* The pill's whole height, and how far the logo of the chain to act stands out of it. */
+        --logo: 43px;
+        --grown: 0px;
+        /* Room beside the logo beyond the pill's gap, which a grown logo takes up. */
+        --clear: 2px;
     }
     .seat.active {
         background: var(--fc-mustard);
+        --grown: 3px;
     }
     .seat.out {
         opacity: 0.55;
@@ -170,11 +172,19 @@
         outline: 2.5px solid var(--fc-paper);
         outline-offset: 0;
     }
+    /* The logo is the pill's rounded end, its ring on the pill's own border. A grown logo stands
+       out of the pill on every side and takes no more room in it, so the rest of the pill is
+       the same for every chain. */
     .logo {
         grid-area: logo;
-        width: 32px;
-        height: 32px;
-        border: 1.5px solid var(--fc-ink);
+        box-sizing: border-box;
+        width: calc(var(--logo) + 2 * var(--grown));
+        height: calc(var(--logo) + 2 * var(--grown));
+        /* Wider than the column it is laid out in, which the site's image reset would not allow. */
+        max-width: none;
+        margin: calc(-4px - var(--grown)) calc(var(--clear) - var(--grown))
+            calc(-4px - var(--grown)) calc(-2px - var(--grown));
+        border: 2px solid var(--fc-ink);
         border-radius: 50%;
         object-fit: cover;
     }
@@ -193,34 +203,25 @@
         font-size: 17px;
         text-align: left;
     }
-    .price,
-    .waitresses {
+    .chips {
+        grid-area: chips;
+        display: flex;
+        gap: 5px;
+        --mark-height: 20px;
+        --mark-font: 13px;
+    }
+    .price {
         display: flex;
         align-items: center;
         box-sizing: border-box;
-        height: 20px;
+        height: var(--mark-height);
+        padding: 0 5px;
         border: 1.5px solid var(--fc-ink);
         border-radius: 5px;
-        font-size: 13px;
-        white-space: nowrap;
-    }
-    .price {
-        grid-area: price;
-        padding: 0 5px;
         background: var(--fc-ink);
         color: var(--fc-paper);
-    }
-    .waitresses {
-        grid-area: waitresses;
-        justify-self: start;
-        gap: 3px;
-        padding: 0 5px 0 1px;
-        background: #b9a3d0;
-    }
-    .face {
-        width: 15px;
-        height: 15px;
-        border-radius: 3px;
+        font-size: var(--mark-font);
+        white-space: nowrap;
     }
     @media (max-width: 639px) {
         .strip {
@@ -233,11 +234,8 @@
         .seat {
             gap: 2px 4px;
             padding-right: 4px;
-            border-radius: 18px 7px 7px 18px;
-        }
-        .logo {
-            width: 28px;
-            height: 28px;
+            --logo: 39px;
+            --clear: 1px;
         }
         .cash {
             font-size: 15px;
@@ -246,17 +244,13 @@
             max-width: 96px;
             font-size: 10.5px;
         }
-        .price,
-        .waitresses {
-            height: 18px;
-            font-size: 11.5px;
+        .chips {
+            gap: 4px;
+            --mark-height: 18px;
+            --mark-font: 11.5px;
         }
         .price {
             padding: 0 4px;
-        }
-        .face {
-            width: 13px;
-            height: 13px;
         }
         .amount {
             font-size: 18px;

@@ -1,6 +1,17 @@
 <script lang="ts">
     import { MediaQuery } from 'svelte/reactivity'
-    import { saleSum, tieNote, wantedGoods } from '$lib/utils/deliveryTags.js'
+    import { houseName } from '@tabletop/food-chain-magnate'
+    import {
+        decidedBy,
+        houseTag,
+        menuNote,
+        saleFactor,
+        saleSum,
+        servedGoods,
+        wantedGoods
+    } from '$lib/utils/deliveryTags.js'
+    import { coffeeByChain, dinnerSummary } from '$lib/utils/dinnerSummary.js'
+    import { list } from '$lib/utils/describe.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { money } from '$lib/utils/staff.js'
     import SaleSum from '../aid/SaleSum.svelte'
@@ -15,25 +26,33 @@
 
     const dinner = $derived(session.dinner)
     const takings = $derived(
-        (dinner?.report.earnings ?? []).map((earning) => ({
-            playerId: earning.playerId,
-            chain: session.chain(earning.playerId),
-            total: earning.sales + earning.tips + earning.cfoBonus,
-            parts: [
-                { label: 'sales', amount: earning.sales },
-                { label: 'tips', amount: earning.tips },
-                { label: 'CFO', amount: earning.cfoBonus }
-            ].filter((part) => part.amount !== 0)
-        }))
+        dinner
+            ? dinnerSummary(dinner.report).chains.map((taking) => ({
+                  ...taking,
+                  chain: session.chain(taking.playerId)
+              }))
+            : []
     )
     const shown = $derived(session.delivery)
     const mine = $derived(takings.find((taking) => taking.playerId === session.myPlayerId))
 
-    const decided = $derived.by(() => {
-        if (!shown || shown.offers.length < 2) return undefined
-        const tie = tieNote(shown.offers)
-        if (tie === undefined) return 'The lowest price + distance won.'
-        return `Tied on price + distance, won ${tie === 'plays first' ? 'by playing first' : `on ${tie}`}.`
+    const decided = $derived(shown ? decidedBy(shown.offers) : undefined)
+    const coffee = $derived.by(() => {
+        if (!shown) return undefined
+        const bought = coffeeByChain(shown.coffees).map(
+            ({ playerId, cups, income }) =>
+                `${cups === 1 ? 'a coffee' : `${cups} coffees`} from ${session.nameOf(playerId)} (${money(income)})`
+        )
+        const passedUp = [...new Set(shown.coffeePassedUp.map((place) => place.playerId))].map(
+            (playerId) => session.nameOf(playerId)
+        )
+        const told = [
+            ...(bought.length > 0 ? [`On the way it bought ${list(bought)}.`] : []),
+            ...(passedUp.length > 0
+                ? [`Two routes were equally good, so it bought no coffee from ${list(passedUp)}.`]
+                : [])
+        ]
+        return told.length > 0 ? told.join(' ') : undefined
     })
 
     function show(house: number) {
@@ -98,14 +117,18 @@
                                 class:on={shown?.house === sale.house}
                                 class:unserved={!chain}
                                 aria-pressed={shown?.house === sale.house}
-                                aria-label="House {sale.house}{sale.playerId
+                                aria-label="{houseName(sale.house)}{sale.playerId
                                     ? `, served by ${session.nameOf(sale.playerId)}`
                                     : ', not served'}"
                                 onclick={() => show(sale.house)}
                             >
-                                <span class="house fc-caps">{sale.house}</span>
+                                <span
+                                    class="house fc-caps"
+                                    class:wide={houseTag(sale.house).length > 2}
+                                    >{houseTag(sale.house)}</span
+                                >
                                 <span class="wants">
-                                    {#each wantedGoods(sale.demand) as want (want.good)}
+                                    {#each sale.playerId ? servedGoods(sale) : wantedGoods(sale.demand) as want (want.good)}
                                         <span class="want">
                                             {#if want.count > 1}<b class="fc-caps">{want.count}×</b
                                                 >{/if}
@@ -145,18 +168,21 @@
                             <span class="fc-soft">Choose a delivery to see it on the map.</span>
                         </span>
                     {:else if shown.playerId}
-                        <b>{session.nameOf(shown.playerId)}</b> served house {shown.house} for
+                        {@const factor = saleFactor(shown)}
+                        {@const menu = menuNote(shown)}
+                        <b>{session.nameOf(shown.playerId)}</b> served {houseName(shown.house)} for
                         <b>{money(shown.income)}</b>{#if saleSum(shown)}:
-                            <SaleSum sale={shown} />{/if}{#if shown.garden && !saleSum(shown)},
-                            doubled by the garden{/if}.
+                            <SaleSum sale={shown} />{:else if factor}, × {factor.times} for the {factor.why}{/if}.
+                        {#if menu}{menu}.{/if}
+                        {#if coffee}{coffee}{/if}
                         {#if decided}<span class="fc-soft">{decided}</span>{/if}
                     {:else}
-                        Nobody served house {shown.house}: no chain within reach had everything it
-                        wanted.
+                        Nobody served {houseName(shown.house)}: no chain within reach had everything
+                        it wanted.
                     {/if}
                 </p>
-                <ul class="totals" aria-label="What each chain took at dinnertime">
-                    <li class="fc-label">Takings</li>
+                <ul class="totals" aria-label="What each chain earned at dinnertime">
+                    <li class="fc-label">Earnings</li>
                     {#each takings as taking (taking.playerId)}
                         <li>
                             <img
@@ -335,6 +361,12 @@
         color: #f7edd6;
         font-size: 15px;
         font-weight: 700;
+    }
+    .house.wide {
+        width: auto;
+        padding: 0 7px;
+        border-radius: 13px;
+        font-size: 12px;
     }
     .wants {
         display: inline-flex;

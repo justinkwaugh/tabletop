@@ -3,6 +3,7 @@ import type { HydratedFoodChainGameState } from '../model/gameState.js'
 import {
     CleanUpStateHandler,
     DinnertimeStateHandler,
+    PizzaRadiosStateHandler,
     EndOfGameStateHandler,
     OrderOfBusinessStateHandler,
     PaydayStateHandler,
@@ -25,6 +26,7 @@ export const FoodChainStateHandlers: Record<
     [MachineState.OrderOfBusiness]: new OrderOfBusinessStateHandler(),
     [MachineState.Working]: new WorkingStateHandler(),
     [MachineState.Dinnertime]: new DinnertimeStateHandler(),
+    [MachineState.PizzaRadios]: new PizzaRadiosStateHandler(),
     [MachineState.Payday]: new PaydayStateHandler(),
     [MachineState.CleanUp]: new CleanUpStateHandler(),
     [MachineState.EndOfGame]: new EndOfGameStateHandler()

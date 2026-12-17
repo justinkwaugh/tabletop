@@ -1,5 +1,5 @@
 import type { ExplorationPopulation, GameExploration } from '@tabletop/common'
-import { RESERVE_CARDS } from '../components/setup.js'
+import { reserveChoices } from './contents.js'
 import { rulesOf } from './gameConfig.js'
 import { MachineState } from './states.js'
 import type { FoodChainProjectedState } from '../model/gameState.js'
@@ -26,7 +26,7 @@ export class FoodChainGameExploration implements GameExploration<FoodChainProjec
             if (restructuring && !waiting && player.structure === undefined) player.structure = []
             const choosing = result.machineState === MachineState.ChoosingReserve && waiting
             if (reservesHidden && !choosing && player.reserve === undefined) {
-                player.reserve = RESERVE_CARDS[1].amount
+                player.reserve = reserveChoices(rulesOf(game.config))[1]
             }
         }
         return result

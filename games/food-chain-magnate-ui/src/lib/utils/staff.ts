@@ -6,11 +6,13 @@ import {
     EMPLOYEES,
     EmployeeType,
     GOOD_NAMES,
+    Good,
     MilestoneId,
     SALARY,
     employeeDefinition,
     isMarketeer,
     isSalaried,
+    liesOffTheMap,
     routeBuyer,
     type Employee,
     type PriceRange
@@ -24,6 +26,9 @@ import {
 } from './art.js'
 
 export type CardId = EmployeeType | typeof CEO
+
+// Goods whose name stands for any number of them.
+const UNCOUNTED: readonly Good[] = [Good.Coffee, Good.Kimchi, Good.Sushi, Good.Noodles]
 
 export type DepartmentLook = { name: string; fill: string; ink: string }
 
@@ -59,7 +64,9 @@ const SHORT_NAMES: Partial<Record<EmployeeType, string>> = {
     [EmployeeType.SeniorVicePresident]: 'Senior VP',
     [EmployeeType.ExecutiveVicePresident]: 'Executive VP',
     [EmployeeType.NewBusinessDeveloper]: 'Business Developer',
-    [EmployeeType.MarketingTrainee]: 'Mktg Trainee'
+    [EmployeeType.MarketingTrainee]: 'Mktg Trainee',
+    [EmployeeType.NightShiftManager]: 'Night Shift Mgr',
+    [EmployeeType.GourmetFoodCritic]: 'Food Critic'
 }
 
 export function cardName(card: CardId): string {
@@ -86,17 +93,25 @@ function plural(count: number, one: string, many = `${one}s`): string {
     return `${count} ${count === 1 ? one : many}`
 }
 
-export type Payer = { has(milestone: MilestoneId): boolean }
+export type Payer = {
+    has(milestone: MilestoneId): boolean
+    employees: readonly Pick<Employee, 'type' | 'unpaid'>[]
+}
+
+// A card a milestone brought the chain that never draws a salary.
+function joinedFree(card: EmployeeType, payer: Payer): boolean {
+    return payer.employees.some((employee) => employee.type === card && employee.unpaid === true)
+}
 
 export function salaryWaived(card: CardId, payer: Payer | undefined): boolean {
-    if (card === CEO || payer === undefined) return false
-    return isSalaried(card) && isMarketeer(card) && payer.has(MilestoneId.FirstBillboard)
+    if (card === CEO || payer === undefined || !isSalaried(card)) return false
+    return (isMarketeer(card) && payer.has(MilestoneId.FirstBillboard)) || joinedFree(card, payer)
 }
 
 export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string[] {
     if (card === CEO) {
         return [
-            `Heads the company: ${plural(ceoSlots, 'employee')} report to the CEO.`,
+            `Heads the chain: ${plural(ceoSlots, 'employee')} report to the CEO.`,
             `Hires ${plural(CEO_HIRES, 'person', 'people')} a turn.`,
             'Always at work, and draws no salary.'
         ]
@@ -117,40 +132,88 @@ export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string
     }
     if (definition.trainings !== undefined) {
         facts.push(
-            `Trains ${plural(definition.trainings, 'time')} a turn: an employee on the beach moves a step up their career.`
+            `Trains ${plural(definition.trainings, 'time')} a turn: an employee on the beach moves one step up the career ladder.`
         )
     }
     if (definition.produces) {
         const goods = definition.produces.goods.map((good) => GOOD_NAMES[good]).join(' or ')
-        facts.push(`Makes ${plural(definition.produces.amount, goods)} a turn.`)
+        const { amount } = definition.produces
+        facts.push(
+            UNCOUNTED.includes(definition.produces.goods[0])
+                ? `Makes ${amount} ${goods} a turn.`
+                : `Makes ${plural(amount, goods)} a turn.`
+        )
+    }
+    if (definition.opensCoffeeShop) {
+        facts.push(
+            definition.opensCoffeeShop.ranged
+                ? 'Training someone into this card opens a coffee shop within 2 tile borders by road of your restaurants and coffee shops.'
+                : 'Training someone into this card opens a coffee shop anywhere in town.'
+        )
+    }
+    if (definition.preserves) {
+        facts.push(
+            `Makes ${definition.preserves.amount} ${GOOD_NAMES[definition.preserves.good]} at the end of every clean-up, after the unsold food and drink are thrown away.`
+        )
     }
     const route = routeBuyer(definition.buys)
     if (route) {
         facts.push(
             route.byAir
-                ? `Flies from a tile with one of your restaurants on to up to ${plural(route.range, 'more tile')}, turning where you like, and brings ${plural(route.perSource, 'drink')} from every source under the flight.`
+                ? `Flies from a tile holding one of your restaurants over up to ${plural(route.range, 'more tile')}, turning where you like, and brings ${plural(route.perSource, 'drink')} from every source under the flight.`
                 : `Drives from one of your restaurants across up to ${plural(route.range, 'tile border')} and brings ${plural(route.perSource, 'drink')} from every source the road passes.`
         )
     } else if (definition.buys && 'anyDrink' in definition.buys) {
         facts.push(`Brings ${plural(definition.buys.anyDrink, 'drink')} of any kind.`)
     }
     if (definition.marketing) {
-        const kinds = [
-            CampaignKind.Billboard,
-            CampaignKind.Mailbox,
-            CampaignKind.Airplane,
-            CampaignKind.Radio
-        ]
-        const upTo = kinds.slice(0, kinds.indexOf(definition.marketing.highest) + 1)
+        const { kinds, maxDuration, range } = definition.marketing
         facts.push(
-            `Starts a campaign: ${upTo.map((kind) => CAMPAIGN_KIND_NAMES[kind].toLowerCase()).join(', ')}.`
+            `Starts a campaign: ${kinds.map((kind) => CAMPAIGN_KIND_NAMES[kind].toLowerCase()).join(', ')}.`
         )
+        if (kinds.includes(CampaignKind.GourmetGuide)) {
+            facts.push(
+                'A gourmet guide is placed beside the map and reaches every house with a garden.'
+            )
+        }
+        if (kinds.includes(CampaignKind.GiantBillboard)) {
+            facts.push(
+                'A giant billboard stands in the rural area, and adds 2 of its item to the rural area’s demand every turn, without limit. The rural area eats last, and only chains joined to it by a highway offramp can serve it.'
+            )
+        }
+        const where = liesOffTheMap(kinds[0])
+            ? ''
+            : range !== undefined
+              ? `, within ${plural(range, 'tile border')} of one of your restaurants by road`
+              : ', anywhere on the map'
         facts.push(
-            `It runs up to ${plural(definition.marketing.maxDuration, 'turn')}${
-                definition.marketing.range !== undefined
-                    ? `, within ${plural(definition.marketing.range, 'tile border')} of one of your restaurants by road`
-                    : ', anywhere on the map'
-            }. The marketeer is busy until it ends.`
+            maxDuration === undefined
+                ? 'It never ends, and the marketeer stays busy with it.'
+                : `It runs up to ${plural(maxDuration, 'turn')}${where}. The marketeer is busy until it ends.`
+        )
+    }
+    if (definition.campaignRuns !== undefined) {
+        facts.push(
+            'While this card is at work, every campaign on the map runs once more in the marketing phase.'
+        )
+    }
+    if (definition.lobbying) {
+        facts.push(
+            `Lays a new road or a park within ${plural(definition.lobbying.range, 'tile border')} of one of your restaurants by road. A new road opens after dinner. Tonight, driving past its construction counts as one more tile border.`
+        )
+        facts.push('A house beside a park pays double, or triple if it also has a garden.')
+    }
+    if (definition.houseBonus !== undefined) {
+        facts.push(`Adds $${definition.houseBonus} for every house you sell to.`)
+    }
+    if (definition.nightShift) {
+        facts.push(
+            'While this card is at work, everyone at work whose card shows no salary works twice.'
+        )
+    }
+    if (definition.billing !== undefined) {
+        facts.push(
+            'Wins a tied sale ahead of any number of waitresses. Against another star, the earlier letter wins.'
         )
     }
     if (definition.priceChange !== undefined) {
@@ -164,7 +227,7 @@ export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string
         facts.push(
             definition.restaurants.range !== undefined
                 ? `Places a new restaurant within ${plural(definition.restaurants.range, 'tile border')} of one of yours by road. It opens at the end of the turn.`
-                : 'Places a new restaurant anywhere, open at once, or moves one of yours.'
+                : 'Places a new restaurant anywhere, open right away, or moves one of yours.'
         )
         facts.push(
             'While this card is at work your restaurants are drive-ins: every corner is an entrance.'
@@ -172,7 +235,9 @@ export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string
     }
     switch (card) {
         case EmployeeType.Waitress:
-            facts.push('Earns $3 at dinnertime, and wins ties for a house.')
+            facts.push(
+                'Earns $3 at dinnertime. The chain with the most waitresses wins a tied sale.'
+            )
             break
         case EmployeeType.NewBusinessDeveloper:
             facts.push(
@@ -180,17 +245,21 @@ export function cardFacts(card: CardId, ceoSlots: number, payer?: Payer): string
             )
             break
         case EmployeeType.Cfo:
-            facts.push('Adds half again to everything you earn at dinnertime.')
+            facts.push('Adds 50% to everything you earn at dinnertime.')
             break
     }
+    if (definition.entry && definition.salaried) facts.push('Hired straight from the supply.')
     facts.push(
-        definition.entry
+        !definition.salaried
             ? 'Draws no salary.'
-            : salaryWaived(card, payer)
-              ? `Draws no salary from you: your first billboard pays your marketeers. Other chains pay $${SALARY}.`
-              : `Draws a salary of $${SALARY}.`
+            : payer !== undefined && joinedFree(card, payer)
+              ? 'Yours draws no salary: it joined you through a milestone and works for free.'
+              : salaryWaived(card, payer)
+                ? `Yours draws no salary, thanks to your “First billboard placed” milestone. Other chains pay $${SALARY}.`
+                : `Draws a salary of $${SALARY}.`
     )
-    if (definition.limited) facts.push('A company holds only one.')
+    if (definition.billing !== undefined) facts.push('A chain holds only one movie star.')
+    else if (definition.limited) facts.push('A chain holds only one.')
     return facts
 }
 
@@ -199,20 +268,27 @@ export function cardMarks(card: CardId, payer?: Payer): { limited: boolean; sala
     const definition = employeeDefinition(card)
     return {
         limited: definition.limited,
-        salaried: !definition.entry && !salaryWaived(card, payer)
+        salaried: definition.salaried && !salaryWaived(card, payer)
     }
 }
 
 export function cardHint(card: EmployeeType): string {
     const definition = employeeDefinition(card)
+    if (definition.nightShift) return 'Unsalaried\nwork twice'
     if (definition.slots !== undefined) return `${definition.slots} slots`
     if (definition.hires !== undefined) return `Hires ${definition.hires}`
     if (definition.trainings !== undefined) return `Trains ${definition.trainings}`
     if (definition.produces) {
         const [good, other] = definition.produces.goods.map((made) => GOOD_NAMES[made])
-        return other
-            ? `${definition.produces.amount} ${good}\nor ${other}`
-            : plural(definition.produces.amount, good)
+        const { amount } = definition.produces
+        if (other) return `${amount} ${good}\nor ${other}`
+        const made = UNCOUNTED.includes(definition.produces.goods[0])
+            ? `${amount} ${good}`
+            : plural(amount, good)
+        return definition.opensCoffeeShop ? `${made}\nCoffee shop` : made
+    }
+    if (definition.preserves) {
+        return `${definition.preserves.amount} ${GOOD_NAMES[definition.preserves.good]}\nat clean-up`
     }
     const route = routeBuyer(definition.buys)
     if (route) {
@@ -222,11 +298,16 @@ export function cardHint(card: EmployeeType): string {
         return `${plural(definition.buys.anyDrink, 'drink')},\nany kind`
     }
     if (definition.marketing) {
-        const kind = CAMPAIGN_KIND_NAMES[definition.marketing.highest]
-        return definition.marketing.highest === CampaignKind.Billboard
-            ? kind
-            : `Up to\n${kind.toLowerCase()}`
+        const highest = definition.marketing.kinds[definition.marketing.kinds.length - 1]
+        const kind = CAMPAIGN_KIND_NAMES[highest]
+        if (highest === CampaignKind.GourmetGuide) return 'Guide: all\ngarden houses'
+        if (highest === CampaignKind.GiantBillboard) return 'Giant billboard\nRural area'
+        return definition.marketing.kinds.length === 1 ? kind : `Up to\n${kind.toLowerCase()}`
     }
+    if (definition.campaignRuns !== undefined) return 'Campaigns\nrun again'
+    if (definition.lobbying) return `Road or park\nwithin ${definition.lobbying.range}`
+    if (definition.houseBonus !== undefined) return `+$${definition.houseBonus}\nper house served`
+    if (definition.billing !== undefined) return 'Wins ties\nover waitresses'
     if (definition.priceChange !== undefined) {
         return definition.priceChange > 0
             ? `Price +$${definition.priceChange}`
@@ -271,9 +352,9 @@ export function newHiresNote(group: StaffGroup, hired: readonly string[]): strin
     return group.employees.length === 1 ? 'New' : `${fresh} new`
 }
 
-export function campaignNote(tile: number, turns: number | undefined): string {
+export function campaignNote(tiles: readonly number[], turns: number | undefined): string {
     const runs = turns === undefined ? 'for good' : `${turns} ${turns === 1 ? 'turn' : 'turns'}`
-    return `No. ${tile}\n${runs}`
+    return `No. ${tiles.join(' & ')}\n${runs}`
 }
 
 export function money(amount: number): string {

@@ -12,7 +12,7 @@
 - **Prompts and their controls.** In every panel the buttons that answer a prompt follow its
   words on the same line, and drop under them when the line is too narrow. They are never
   pushed to the far edge of a wide table, where they would sit a long way from what they
-  answer. The step rail is only as long as its six stops need, with End turn at its end. While the structures are chosen, the shelf at work is as wide as the CEO and every slot, filled or empty, and the beach and those on a campaign stand right beside it, not across the table; that width only changes when a manager adds or removes slots, so the beach stays put as cards go to work and back.
+  answer. The step rail is only as long as its stops need; End turn stands in the row under the step's controls, not on the rail. While the structures are chosen, the shelf at work is as wide as the CEO and every slot, filled or empty, and the beach and those on a campaign stand right beside it, not across the table; that width only changes when a manager adds or removes slots, so the beach stays put as cards go to work and back.
 - **Choosing a reserve card.** The three cards are shown whole, as printed: the banner, the
   amount, and the CEO's slots as numbered boxes, with no line of text standing in for any
   part. Pressing a card slips it into the reserve. The instruction is one short line, and what
@@ -28,9 +28,9 @@
   A chip is mustard while it is new to the reader: reached since their own last move, that move
   included. Where one person plays every seat in turn, or only watches, there is no such move,
   and mustard marks what the last chain to move has brought since it began moving, so a change
-  of seat never lights an older chip again. The newest of those is told in a line under the chips that says who reached
-  it, what it gives (worded for the reader when it is theirs, for the other chains when not) and
-  whether others can still reach it this turn. A press on a chip shows that milestone in full.
+  of seat never lights an older chip again. The strip has no line of its own about any one
+  milestone: a press on a chip shows that milestone in full, with who reached it, what it gives
+  and whether others still can.
   With nothing reached the strip is absent.
 - **A milestone in full.** A press on a milestone, in the strip of the turn's milestones, on a
   chip in the panel a seat pill opens, or on a small card in the side panel, opens it as its
@@ -40,7 +40,7 @@
   a first ("1st waitress", "1st to hire 3"); the printed name is always on the card.
 - **Folding the last dinnertime.** Where the last dinnertime lies across the table (phones, and
   any window too narrow for the column beside the map), its heading is a press that folds it to
-  one line: the heading, the reader's own takings, and See the bills. The fold is the player's
+  one line: the heading, the reader's own earnings, and See the bills. The fold is the player's
   saved preference, so it holds across turns, reloads and games. Folding lets go of a delivery
   drawn on the map, whose legend the fold would hide. Beside the map the note is always whole.
 - **Hiring for a trainer.** In the Hire step, while a training has nobody on the beach to take
@@ -52,7 +52,8 @@
   "Choose what the … becomes" with the cards the trainee can become after an arrow. Each of
   those keeps the note of what it does; one that takes more than one training says "2
   trainings" (or 3) in red on a second line under the note, never in its place.
-- **The step rail.** The working day is six steps in a fixed order. The rail shows all six: the
+- **The step rail.** The working day is six steps in a fixed order, seven with Lobby (between
+  Build and Expand) in a game that plays the lobbyists. The rail shows them all: the
   step on screen is mustard, a step already passed is struck through and takes no press, a step
   with nothing to do today is soft ink and takes no press either (it comes alive the moment
   something earlier in the day gives it work, as a hire does for Train), and a step with work in it carries a count of the cards
@@ -64,9 +65,9 @@
   names what acting here would skip ("acting here skips Hire and Train"). It leaves out the steps the player left through the panel's own "Skip to" button, which has already said so, and goes when none are left to name; a step reached through the rail still names every step jumped over. Each move to a later step, by the button or the rail, is its own press for Undo: Undo returns to the step moved on from, and the warning comes back with it. Moving on is offered in the panel itself, under the step's
   own controls and a dashed rule: a paper button naming the next step with work
   in it, which shows that step and sends nothing, as a press on the rail would. It reads "Skip to Build" while the step on screen still has work the player could do, as moving on leaves that undone, and "Next: Build" when it has none. Where no later
-  step has work the same place says so and holds End turn. So a player who leaves a card
+  step has work the same place holds End turn alone. So a player who leaves a card
   unused, such as a kitchen trainee, is never left facing only a disabled button, and the
-  rail is a shortcut, never the only way forward. End turn sits beside the rail throughout, to end the day early; once no
+  rail is a shortcut, never the only way forward. End turn is offered throughout, to end the day early, and says so: while any step still has work the player could do (a hire left, a card that has not acted) the button reads "End turn early", and plain "End turn" once nothing is left undone. It stands once, in the row under the dashed rule, after Skip to (or after an errand's commit and Skip, where it takes no press), and never on the rail. Whenever the row holds another button a soft "or" stands before End turn, so the row reads as a choice: "Open here or End turn", "Skip to Advertise or End turn". On a phone the rail takes the whole width and End turn is pushed to the lower right of the panel. Once no
   step has work left the turn ends by itself, as part of the last action, so one Undo takes
   both back.
 - **Marked squares.** While something is in hand that goes on the map (a first restaurant, a
@@ -105,7 +106,10 @@
   every rule, so each lot is marked once, at its top-left square, with the house at the top or
   left end; no turn only swaps the garden's end. With a campaign tile on a one-way square the panel says so under what it reaches, with
   what the rules hold against the other way ("turned, it would be out of this marketeer's
-  range").
+  range"). The panel's words follow the marks: "choose the square again to turn it" is said
+  only for a piece on a square where it can turn (or, before a square is chosen, only when some
+  marked square offers a turn); on a one-way square the panel says where the piece goes, or
+  that it fits one way, and never offers a turn the square will not give.
 - **A radio's or a mailbox's reach.** While a radio is in hand, the map tiles it reaches (its
   own and every one around it) are washed in the chain's color inside one thin line of that
   color edged in ink, as an airplane's band is. A mailbox in hand washes and outlines its
@@ -117,9 +121,16 @@
   color, the one in hand and one placed this turn, is a thin line of that color edged in ink,
   so a pale chain's band is as plain on the paper as a dark one's.
 - **An airplane's plaque.** The plane's tile lies beside the map on a plaque as long as the
-  plane is wide: one, three or five squares, at the end of its band. A wide plane's art runs
-  along the edge, turned a quarter beside a row, with the tile's number kept in view and the
-  good it advertises at the plaque's end.
+  plane is wide: one, three or five squares, at the end of its band. The art is drawn at the
+  size it is printed and cropped to the plaque, never shrunk to fit: a wide plane's art runs
+  along the edge, turned a quarter beside a row, and the single square shows the end of its
+  tile that carries the number. The goods stand at the plaque's other end, so the number
+  stays in view. An airplane carrying two goods shows both at full size, each with the turns
+  it runs, the second close beside the first. A plane of a single square, which has room for
+  one, then lies two squares long, standing out from the map, and shows its whole tile. The
+  drawing grows to hold that square, in hand as well as once placed. On the upright
+  two-square plaque above or below a column, two goods that include a bottle reach the
+  number.
 - **A campaign's mark.** Every campaign in play, and the one in hand, shows the good it
   advertises as the same sticker a house gets for its demand, and at the same size, so what is
   advertised reads from as far off as what is wanted. Only a tile of a single square draws it
@@ -166,12 +177,12 @@
   goes past it and past every drink pressed before it, so any set of drinks one route can pass
   is reached by pressing them in any order, and where they cannot all be had the latest
   presses win and the oldest that does not fit is dropped. The first press shows the fullest
-  route past that drink. A press on a ticked drink leaves it out: the route keeps every drink
+  route past that drink. A press on a checked drink leaves it out: the route keeps every drink
   the player asked for and takes on as little else as it can, which is how a trip to a single
   source is chosen; a drink left out stays out while later presses allow it. A buyer drives
   its full range and collects from every drink it passes (the designer's ruling), so a route
   is always one of the full ones: when every route past the drinks asked for passes the
-  ticked drink too, the press changes nothing and the panel says so in the warning color.
+  checked drink too, the press changes nothing and the panel says so in the warning color.
   Drinks that no route separates count as one: two sources on the same map tile under a
   zeppelin are always collected together, so a press on either adds both and a press on either
   leaves both out, whichever was pressed first. Leaving out a route's last drink clears the
@@ -195,7 +206,7 @@
   fit, and otherwise with everyone on the beach. Pressing a card on one of the first two moves one card of that kind
   to the other; cards on a campaign take no press. Two meters count slots used and managers
   under the CEO, red when over. The panel closes, under a dashed rule, with its two buttons:
-  Auto fill, which puts everyone who fits to work, and Lock in staff, which is off until the
+  Auto-fill, which puts everyone who fits to work, and Lock in staff, which is off until the
   structure fits. A draft
   goes over only when a manager is sent to the beach and leaves the staff it had room for: a
   red line then says how many must follow, staff on the beach take no press, and a manager can
@@ -207,9 +218,17 @@
   out by what trains into what. An ink arrow is one training. Management runs down a ladder,
   trainee to executive vice president, and beside each rung stand the other positions that rung
   trains into. The kitchen, the buyers and the marketeers are lines read left to right, the
-  kitchen forking into burgers and pizza from one trunk. The four cards that are hired as they
-  are stand apart under Can't be trained. On a wide sheet the ladder is on the left and the
-  rest on the right; on a phone they follow one another, and a rung's cards stay on one row.
+  kitchen forking into burgers and pizza from one trunk. A career is a ladder only when more
+  than one rung has positions beside it; otherwise it forks from the left into rows: each card
+  that trains further starts a row, and the cards that train no further share the last one
+  (with the new marketeers: the campaign line on top, the mass marketeer, rural marketeer and
+  food critic below). Two or more cards one card trains into that stand side by side in a row
+  lie together on one dashed tray with a single arrow leading to it: any one of them, not one
+  after the other. Cards trained one after the other have an arrow between each and no tray.
+  The four cards that are hired as they are stand apart under Can't be
+  trained. On a wide sheet the careers are dealt over two columns of about the same height,
+  management first on the left; on a phone they follow one another, and a rung's cards stay on
+  one row.
 - **The salary bill.** The payday panel asks "Choose staff to let go before paying salaries"
   with no heading in words, then shows the salaried cards. The bill closes the panel under a
   dashed rule: Salaries written out as a sum (2 × $5 = $10), Discount with its minus amount
@@ -257,10 +276,17 @@
   green, inside the same ink edge as the other squares. The art stands upright whichever way
   its tile lies.
 - **The guest check.** Each chain's panel is a guest check headed in the chain's color, laid
-  out for reading a rival during the working day. First the price, large, and beside it in small
-  print what moves it (pricing, discount, luxury, the lower-prices milestone), the waitresses
-  and a drive-in, and at the end of the line the chain's three restaurant tiles: one small
-  tile for each still in hand and a dashed place for each on the map. The header gives the
+  out for reading a rival during the working day. The price section has three fixed places, so
+  checks line up from chain to chain and nothing wraps. First the price, large, and at the end
+  of that line the chain's three restaurant tiles: one small tile for each still in hand and a
+  dashed place for each on the map (with coffee shops beside them, all six are a little
+  smaller to stay on the line). Under it, only when there is one, a line labelled "Perks" with
+  the badges that decide a sale beside the price, drawn as in the seat pills: the car with the steps counted
+  nearer, the waitresses on the waitress card's purple, and "Drive-in". Last, only when
+  something moves the price, the price added up like a diner's check: a band of equal columns,
+  the base price first in soft ink, then each change with its amount over its name (luxury,
+  discount, pricing, milestone). The columns add up to the price above, night shifts counted.
+  The header gives the
   player's name and the chain's, with no "(you)": the seat pill and the player's own reserve
   card mark which check is theirs. The stock is
   one line beside its label: only the goods held, each with its count, the icons the same size as on the line below. A chain with a freezer has a snowflake and "Freezer" at the right end of that line, as its stock is still there next turn. While the chain has yet
@@ -313,12 +339,16 @@
 - **Seat pills.** The strip directly under the action panel, above the milestones reached and
   the last dinnertime, holds the bank with its two break pips and one pill per chain in the
   order of business. A pill is round about the logo on its left and has a
-  straight right edge with small corners. It shows the logo, then the player's name across the
+  straight right edge with small corners. The logo is the pill's whole rounded end, as tall as
+  the pill with its ring on the pill's own edge, as the company tokens are in the 18xx
+  operating order. It shows the logo, then the player's name across the
   top, and beneath it the cash, the unit price on an ink chip, and the waitresses at work on a
   chip in the waitress card's purple with her face turned upright, left out when there are none. A pill is as
   wide as what it holds, on a phone too, where the pills wrap and are never stretched to fill
   a row; a long name ends in an ellipsis and the guest check gives it in full. The chain to
-  act has a mustard pill. Pressing a pill opens that chain's company under the pills.
+  act has a mustard pill whose logo is larger and stands out of the pill above, below and
+  to the left. Nothing else about a pill changes with whose turn it is: every pill is the same
+  height and its name, cash and chips sit in the same places. Pressing a pill opens that chain's company under the pills.
 - **A company opened in place.** A pill is a tab on every table, phone or desktop: pressing it opens
   that chain's company directly under the pills, with no dialog, so it stays in view while the
   turn is played above it. Pressing the same pill closes it and pressing another switches to
@@ -339,19 +369,20 @@
 - **Prices and waitresses while structures are face down.** During restructuring nobody's
   staff is at work yet, so a pill and a guest check never show the bare printed price as if it
   were settled. Another chain shows the lowest and highest price its cards and slots would
-  allow, as "$7–$10", and its guest check heads the figure "Could charge"; a chain with no
+  allow, as "$7–$10", under the same "Price" label on its guest check, the range itself saying
+  it is not settled; a chain with no
   pricing staff to play shows its one price. Its waitresses run the same way, from none to
   all it could play, as "0–3". The player's own pill and check show the price and the
   waitresses of the structure being drafted, changing as cards go to work, and then of the one
   settled on. A first price cut counts the milestone it would bring. What another chain could
-  bring in is shown the same way: "Could make", with the same "up to" under it, and the most of each
+  bring in is shown the same way, under the same "Can make" label, with "up to" under it, and the most of each
   good its cards and slots would allow, each good counted with the cards that bring in the
   most of it. The player's own check shows what the drafted structure can make.
 - **The deliveries.** From dinnertime until the next turn's work begins, a strip under the
   action panel lists the last dinnertime: one pill per house that wanted something, with its
   number, what it wanted (a count before a good wanted more than once), and the chain that
   served it with its income, or No sale in a dashed pill. With none chosen the line below gives
-  each chain's takings. The strip stays at the top of the table while the map is scrolled, so
+  each chain's earnings. The strip stays at the top of the table while the map is scrolled, so
   the list and the map are read together, on a phone as well. On a wide table (1100px and
   up) the list stands instead as a column on the right of the map, under the seat pills: one
   delivery to a line, the list scrolling by itself when it is long, then the line about the
@@ -367,20 +398,160 @@
   it go. The pill gets a mustard ring and a mustard number, never a mustard fill, which would
   hide the lemonade; the house and its garden get the same ring, and the map is brought into
   view under the strip. Every chain that could have served the house has its drive drawn from
-  its door to the curb in its color on an ink line: the chain that served wide and solid with a
-  dot at the house, the others narrow and dashed, and always drawn beneath the wide line, which
-  covers them where they share the road. A cream bead sits on every tile border a drive crosses, so the beads on a drive
-  count its distance.
+  its door to the curb in its color on an ink line: the chain that served wide with a dot at the house, the others narrow. Every line is solid.
+  A line keeps to the middle of the road while it has the road to itself; where drives share
+  a road they run next to one another, each in a lane of its own with a thin ink line
+  between, the row centered on the road, and a line slants over where its place in the row
+  changes. Up to six run abreast: with five or six drives the narrow lines are drawn slimmer
+  so the row still fits the road. The order across the road is never arbitrary: the drive
+  that came onto the shared road from the left runs on the left, so lines that need not cross
+  never do. A house asked about draws its drives by the same rule. A cream bead sits on every tile border a drive crosses, so the beads on a drive
+  count its distance; where the last border is the one between the road and the house, the
+  bead lies on top of the dot at the curb, not under it.
+- **Coffee on a delivery.** Where the house bought coffee on its way, the drive drawn for the
+  chain that served is the one it took for the coffee: a shortest way that passes every place
+  it bought at, and of those the one over the fewest squares. Each restaurant or coffee shop
+  it bought at gets the house's mustard ring and a paper tag with a cup and what the cup
+  brought in, "+$10". A place it passed up because two or more ways were as good as each
+  other gets the same ring in dashes and a dashed tag with a cup and TIED, whether or not the
+  drive drawn runs past it. The note under the deliveries counts the cups by chain, "On the
+  way it bought 2 coffees from Flo ($20)", and then names the chains passed up: "Two ways
+  there were as good as each other, so it passed up coffee from Flo and Mel." The bills say
+  the same under the house. The tags of a delivery lie over the marked squares of whatever
+  the map is waiting to place.
 - **Quotes and the bill.** The map explains the sale by itself. Beside each competing
   restaurant stands a one-line quote, price + distance = total, mustard for the chain that
   served; only that one adds a small second line when the lowest total was tied, saying how it
-  was won (the waitresses counted, or plays first). Beside the house stands its bill: what it
+  was won (a movie star, the waitresses counted, or plays first). Steps a milestone brings a
+  chain nearer are never folded into the distance: the quote keeps the distance driven and takes
+  the steps off as a term of their own, "$10 + 2 − 2 = 10", so a total is never left to read
+  "+ 0" with no cause. The dinner bills write the same sum. The car mark stays on the pill and
+  the company card, where the number stands alone and needs a name. Where
+  the chains would hand the house different things (sushi, what it asked for, noodles, with
+  or without kimchi), every quote names its plate on the second line, since a house looks at
+  that before the price. Beside the house stands its bill: what it
   wanted, with counts, and what was paid, with Garden ×2 when the garden doubled it, or No sale
   in a dashed tag. They are small pills with no logo, as each stands by its own restaurant;
   they keep one size on screen at any zoom and stand clear of the pieces and the drives where
   there is room. The line under the pills is their legend: who served for how much, how
   that adds up, and that the lowest price + distance won or how the tie went. In the History View the strip and the
   drives are those of the dinnertime last served at that point.
+
+### The Ketchup Mechanism & Other Ideas
+
+Every module is a game option of its own, and nothing below is drawn in a game that does not
+play its module.
+
+- **Asking a house.** Whenever the map is waiting for no press of its own (nothing marked,
+  nothing in hand, nothing to move), a press on a house, an apartment building or the rural
+  area tile asks what an item would cost it at each chain as things stand. It is drawn the
+  way a delivery is: the house ringed in mustard, each chain's drive from its nearest open
+  restaurant with a bead on every border crossed. At that restaurant stands what the player
+  most wants to know and nothing else: the total the house would compare, price plus the
+  drive, on an ink tag ringed in the chain's color, and stacked under it on a lilac row the
+  waitresses the chain has, shown only when it has or may have one. The tag lies across the
+  restaurant's top or bottom edge, whichever is away from the door the drive leaves by, and
+  covers no more than a quarter of the restaurant, so the logo and the start of the drive
+  stay in view. The sum behind the total (price + distance − steps nearer) is in the tag's
+  tooltip; the written-out sum on the map belongs to a dinner's delivery, where it explains
+  a result. No chain is marked as the one that would serve: what a house likes best, ties
+  and stock still decide that. A total is exact where the price is known (every chain once
+  the structures are open, and the player's own from the cards they have laid) and a range
+  while another chain's structure is face down, "$7–$10"; waitresses are a count or a range
+  the same way.
+  A chain that cannot drive there has no tag; if none can, the house says "No service" on a dashed
+  tag. Pressing the house again puts it away, another house moves it there, and it gives way
+  at once when the map has something to place or a delivery is shown. It is a look, not a
+  move: it sends nothing and Undo does not count it.
+- **The modules in play.** The Menu sheet gains a Modules tab in a game with any module: each
+  module by its name with its rules in a few plain sentences. A scenario that changes the map
+  (the Korean city's apartment building, the upmarket area's two parks) comes first in that
+  list under its name, with what it did to the map and the park's price rule. The Staff tab shows the cards of
+  the modules in play in the chart; a card several cards train into (the fry chef) stands once,
+  after its department's tree, with a line naming where it comes from. The Milestones tab
+  lists the milestones in play; one that leaves the game unreached says "Turn 2 at the
+  latest" where the others say Open.
+- **A milestone's errand.** A milestone that lets the player place something at once (a second
+  campaign, a free mailbox, an offramp, a map tile) takes over the working day's panel the
+  moment it is reached: a Milestone lead line saying what was reached and what it gives, the
+  picker or the prompt for the map, the commit button (Start campaign, Place mailbox, Build
+  offramp, Add tile) and Skip beside it. The rail and End turn take no press until it is
+  placed or skipped. Skipping is an action, so Undo brings the errand back.
+- **Campaigns with fixed parts.** A campaign whose good or length is not the player's to
+  choose shows that part as plain capitals in the row where the choice would stand (PIZZA,
+  2 TURNS), never as a disabled control. Tiles that fit nowhere on the map are not offered.
+  A brand manager's first airplane of the turn that may carry two goods adds an "And" row of
+  the other goods under "For"; choosing none flies it with one.
+- **Campaigns off the map.** A giant billboard and a gourmet guide need no square: choosing
+  the tile and the good is enough, the ghost stands in its place beside the map, and the prompt
+  says who it reaches now. The giant billboards are printed alike, carry no number and all
+  reach the rural area, so the campaign row offers one tile for however many are left, already
+  chosen, and drawn as the long strip it is: the same shape it has beside the rural area tile.
+- **Out of town.** What lies beside the town lies on the table beside the map, in the map's
+  own drawing so it pans and zooms with it, as bare pieces: no panel, no label, no frame of
+  their own. The rural area is its printed tile, three squares across. Each giant billboard
+  lies along one side of it as on the table, its foot against the tile, the first along the
+  top and the rest a quarter turn on each, with its good upright on it; a side with no
+  billboard shows nothing. What the rural area wants lies on its tile as a house's demand
+  does, but it has no limit, so each good lies there once with its count on a dark badge at
+  its foot. The gourmet guides lie next to it in two rows of two, each in its own place.
+- **Where they lie.** The pieces lie right of the map or below it, whichever leaves the whole
+  drawing largest in the room the table has on screen: beside it on a wide screen, under it
+  on a phone held upright. They lie as near the map as they can while clear of the row of
+  squares where airplanes stand, so where the town leaves a corner open (a map tile added on
+  one side) they settle in that corner and cost no room at all. They never cover a place a
+  piece may go: while a map tile or an offramp is being placed they stand clear of every
+  marked site, and a tile put where they lay moves them out for good.
+- **Lobby.** The Lobby step offers the road and park pieces as shapes with the number left of
+  each; the squares in reach are marked, a press sets the piece down as a ghost and a second
+  press on it turns it. A road laid today is drawn as roadworks until dinner is over.
+- **A map tile.** The spare tiles are the tiles left over from setup, and each is drawn small
+  exactly as it would lie on the map: the same roads with their lanes, houses and apartments
+  with their numbers, gardens, parks, drinks and overpass, never a diagram of colored squares.
+  The tile in hand is drawn the same way where it would go, faded like every piece not yet
+  placed. On a phone the tiles stand five to a row. The places a tile may join are marked
+  around the map, the drawing grows to hold them, and a second press on the place turns the
+  tile.
+- **Coffee shops.** A coffee shop a training brings is placed in the Train step, before a trainee is
+  chosen, since it must open before the day moves on: a barista’s within reach of the chain and
+  first, a lead barista’s anywhere in town, and the prompt says which; the one a milestone brings is an errand
+  of the clean-up with Pass. Marks show where a shop may open, and a shop is drawn in its
+  chain's color. A company's check counts the coffee shops it has left.
+- **Coffee on the way.** The dinnertime summary adds each chain's coffee earnings under its
+  name; the bills list every coffee a house bought on its way, to whom and for how much, and
+  the earnings gain a Coffee column.
+- **What a house was handed.** A bill shows what was served where it differs from what was
+  asked (sushi, noodles, kimchi on top), and a line says why in words ("It settled for
+  noodles"). A park doubles like a garden and the two together triple: the tag reads Garden ×2,
+  Park ×2 or Garden + park ×3. The delivery's legend says what decided it when it was not the
+  lowest price + distance: kimchi, sushi for a garden, or being alone in having what was asked.
+- **Salaries in kind.** At payday a chain that may pay in food or drink has a row of its stock
+  as stickers under the cards: a press pays one salary with that item, a press on a chosen
+  item takes it back, and the bill counts the salaries left to pay in money beside "In kind n".
+- **A card that works for nothing.** The $ mark on a card means its chain pays a salary for
+  it. A card a milestone brought for nothing (the executive vice president of the first
+  recruiting girl used) shows no $ for its chain, like the marketeers of the first billboard,
+  and its card detail says it draws no salary and why.
+- **Counted nearer.** A chain whose milestones bring it nearer at dinnertime (first marketeer
+  used, someone sells your demand) carries it wherever its price is read: a paper chip with a
+  small ink car and the steps, "−2", right after the price chip on its pill in the strip,
+  and the same car and number among the notes beside the price on its company card: the drive
+  to this chain counts that much shorter. The car sits tight against the number and centered
+  on it, and is a shape no digit can be taken for. The number is the total of the chain's
+  milestones, and the tooltip says it in words.
+- **Salaries it cannot pay.** A chain that may keep staff it cannot pay is told so above the
+  bill whenever its cash falls short: how much it is short, that nobody has to go, and what it
+  pays. The bill gains "Short −n" and the button reads the cash actually handed over, not the
+  bill. Letting someone go until the bill is covered takes the note away. In the history the
+  payment reads "pays $12 of $15 in salaries".
+- **A freezer with kimchi.** When what is kept breaks the kimchi rule, the lead line of the
+  freezer says so in place of "It all fits", and Close the freezer stays off until it holds.
+- **The reserve with prices.** With the price cards, the three reserve cards show the price
+  they vote for in place of CEO slots, the note says how the vote is settled, and a company's
+  chip and the bank reserve dialog name the price, never slots. Every such card also adds the
+  same money to the bank, and that is never left out: the small card on the check sets both
+  figures in type, "+$200" over the price, and the dialog gives what the card adds and what
+  all the cards add together before it comes to the vote.
 
 ## Coexistence and precedence
 
@@ -476,7 +647,7 @@ run under `pnpm run test:integration`; the staged selections' rules are in
   Open here places it; Undo takes it back.
 - **Restructuring.** Fill the slots, then send a manager to the beach: the slot meter turns
   red, a red line says how many are over, and Lock in staff goes off. The manager can be
-  pressed back to work. Auto fill makes a structure that fits.
+  pressed back to work. Auto-fill makes a structure that fits.
 - **Mid game.** Advertise with a billboard: the houses in reach are ringed while the tile is a
   ghost. Choose an airplane: marks stand along the edge, none at the ends for a plane three or five wide, and the band and the long plaque follow the press.
 - **Buyers.** Choose the buyer: sources are ringed; press one and the route is drawn. Collect.
@@ -503,5 +674,34 @@ run under `pnpm run test:integration`; the staged selections' rules are in
 - **Deliveries, the summary** (automated, `tests/table.spec.ts`). The dinnertime summary
   stands in the turn panel. Continue removes it, sends no action, and leaves the Last
   dinnertime note in place; by hand, the note flashes mustard twice, once only.
+- **Ketchup lobbyist.** Lobby, choose a road piece, press a marked square twice: the ghost
+  turns. Lay road. **Ketchup map tile**, **Ketchup offramp**, **Ketchup second campaign**,
+  **Ketchup free mailbox**: the errand stands in the panel with its commit button and Skip, and
+  the rail takes no press.
+- **Ketchup coffee shop.** The Train step offers the shop first; a marked square, Open coffee
+  shop. **Ketchup pizza radio**: the good and the two turns are plain capitals.
+- **Ketchup coffee shop to move.** All three shops are on the map, so the Train step asks for
+  one to move: choose a shop, then a marked square within 2 of the restaurants and the other
+  shops.
+- **Ketchup coffee shop range.** The chain's one coffee shop stands far from its restaurant.
+  Advertise, Kitchen and Expand each mark what the campaign manager, the cart operator and the
+  local manager reach from the shop as well as from the restaurant.
+- **Ketchup coffee most on the way.** End the turn: house 2 eats at Vera's and buys two
+  coffees from Flo, whose two shops lie on one of its two shortest ways; Mel's shop on the
+  other way and Mel's two on a longer way round sell nothing. Choose the delivery: the drive
+  runs east and then south past Flo's two shops, each ringed with a cup tag.
+- **Ketchup coffee undecided ways.** End the turn: house 13 eats at Vera's and buys one coffee,
+  at Vera's own shop, which both shortest ways pass; Flo's and Mel's shops, one on each of
+  the two ways, sell nothing. Choose the delivery: Vera's shop is ringed with a cup tag, and
+  Flo's and Mel's are ringed in dashes and tagged TIED.
+- **Ketchup gourmet critic** and **Ketchup rural marketeer.** The tile needs no square and its
+  ghost stands beside the map: right of it on a desk, below it on a phone held upright.
+- **Ketchup payday in kind.** Press a sticker: the bill falls by one salary and reads In kind 1.
+- **Ketchup payday short.** The note reads "You are $3 short", the bill shows Short −$3 and
+  the button Pay $12. Press a card: the note goes and the button reads the whole bill.
+- **Ketchup kimchi freezer.** The lead line names the kimchi rule and Close the freezer is off
+  until the kimchi or everything else is crossed out.
+- **Ketchup coffee on the way.** See the bills: coffee lines under the houses, a Coffee column,
+  and house 22's offers named "as asked" and "noodles".
 - **The dinnertime note, folded** (by hand, at a width under 1100 px). The note's heading
   folds it to one line and unfolds it; a delivery on show is let go when it folds.

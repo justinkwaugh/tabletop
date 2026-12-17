@@ -1,4 +1,6 @@
 import type { HydratedAction } from '@tabletop/common'
+import { SkipPizzaRadio, pizzaRadioSites } from '../actions/bonus.js'
+import { PassCoffeeShop, coffeeShopBuilder } from '../actions/coffee.js'
 import { CleanUp, RunCampaigns, ServeDinner, isCleanUp, isRunCampaigns } from '../actions/rounds.js'
 import {
     ChooseOrder,
@@ -16,6 +18,8 @@ import {
     beginRound,
     beginWorking
 } from '../model/flow.js'
+import { Board } from '../model/board.js'
+import { mayPlaceCoffeeShop } from '../model/coffeeShops.js'
 import type { HydratedFoodChainGameState } from '../model/gameState.js'
 import { FoodChainStateHandler, type FoodChainContext } from './handler.js'
 
@@ -76,6 +80,37 @@ export class DinnertimeStateHandler extends FoodChainStateHandler {
     onAction(_action: HydratedAction, context: FoodChainContext): MachineState {
         const state = context.gameState
         if (state.result) return MachineState.EndOfGame
+        if (state.pizzaRadios.length > 0) return MachineState.PizzaRadios
+        beginPayday(state, rulesOf(context.gameConfig))
+        return MachineState.Payday
+    }
+}
+
+// The sellers of the first pizzas place a radio by each house that bought one, in the order
+// the houses ate.
+export class PizzaRadiosStateHandler extends FoodChainStateHandler {
+    protected readonly accepts = [ActionType.PlacePizzaRadio, ActionType.SkipPizzaRadio]
+
+    protected override available(
+        playerId: string,
+        state: HydratedFoodChainGameState
+    ): [ActionType, boolean][] {
+        return [[ActionType.PlacePizzaRadio, state.pizzaRadios[0]?.playerId === playerId]]
+    }
+
+    enter(context: FoodChainContext) {
+        const state = context.gameState
+        const [radio] = state.pizzaRadios
+        if (!radio) return
+        state.activePlayerIds = [radio.playerId]
+        if (pizzaRadioSites(state, new Board(state), radio.house).length === 0) {
+            context.addSystemAction(SkipPizzaRadio, { playerId: radio.playerId })
+        }
+    }
+
+    onAction(_action: HydratedAction, context: FoodChainContext): MachineState {
+        const state = context.gameState
+        if (state.pizzaRadios.length > 0) return MachineState.PizzaRadios
         beginPayday(state, rulesOf(context.gameConfig))
         return MachineState.Payday
     }
@@ -98,13 +133,39 @@ export class PaydayStateHandler extends FoodChainStateHandler {
     }
 }
 
+// Freezers are filled first, all at once; then the chains that sold the first coffee open their
+// coffee shops one after another, in the order of business.
 export class CleanUpStateHandler extends FoodChainStateHandler {
-    protected readonly accepts = [ActionType.StoreGoods, ActionType.CleanUp]
-    protected override available = activeMay(ActionType.StoreGoods)
+    protected readonly accepts = [
+        ActionType.StoreGoods,
+        ActionType.PlaceCoffeeShop,
+        ActionType.PassCoffeeShop,
+        ActionType.CleanUp
+    ]
+
+    protected override available(
+        playerId: string,
+        state: HydratedFoodChainGameState
+    ): [ActionType, boolean][] {
+        const building = coffeeShopBuilder(state) === playerId
+        return [
+            [ActionType.StoreGoods, !building && state.activePlayerIds.includes(playerId)],
+            [ActionType.PlaceCoffeeShop, building],
+            [ActionType.PassCoffeeShop, building]
+        ]
+    }
 
     enter(context: FoodChainContext) {
-        if (context.gameState.activePlayerIds.length === 0) {
+        const state = context.gameState
+        if (state.activePlayerIds.length > 0) return
+        const [builder] = state.coffeeShopBuilders
+        if (builder === undefined) {
             context.addSystemAction(CleanUp, {})
+            return
+        }
+        state.activePlayerIds = [builder]
+        if (!mayPlaceCoffeeShop(state, new Board(state), builder, false)) {
+            context.addSystemAction(PassCoffeeShop, { playerId: builder })
         }
     }
 

@@ -1,5 +1,10 @@
 <script lang="ts">
-    import { CampaignKind, GOODS, GOOD_NAMES } from '@tabletop/food-chain-magnate'
+    import {
+        CampaignKind,
+        GOODS,
+        GOOD_NAMES,
+        type CampaignTile
+    } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CAMPAIGN_ART, CAMPAIGN_KIND_NAMES } from '$lib/utils/art.js'
     import { oneWayText } from '$lib/utils/describe.js'
@@ -10,23 +15,42 @@
     const session = getGameSession()
     const tile = $derived(session.campaignTile)
     const good = $derived(session.campaignGood)
-    const airplane = $derived(tile?.kind === CampaignKind.Airplane)
+    const job = $derived(session.campaignJob)
+    const kind = $derived(tile?.kind)
+    const fixedGood = $derived(session.campaignGoodFixed)
+    const airplane = $derived(kind === CampaignKind.Airplane)
     const placed = $derived(session.ghost !== undefined)
+
+    // Giant billboards carry no number and cover no squares.
+    function tileName(offer: CampaignTile): string {
+        const name = CAMPAIGN_KIND_NAMES[offer.kind]
+        return offer.kind === CampaignKind.GiantBillboard ? name : `${name} ${offer.number}`
+    }
+    function tileLabel(offer: CampaignTile): string {
+        return offer.kind === CampaignKind.GiantBillboard
+            ? tileName(offer)
+            : `${tileName(offer)}, ${offer.width} by ${offer.height}`
+    }
+
+    function turnsText(turns: number): string {
+        return `${turns} ${turns === 1 ? 'turn' : 'turns'}`
+    }
     const nowhere = $derived(
         tile !== undefined &&
             good !== undefined &&
+            !session.campaignOffMap &&
             session.spots.length === 0 &&
             session.edgeTargets.length === 0
     )
 </script>
 
-{#if session.marketeers.length > 1 || !session.marketeer}
+{#if (job === undefined || job === 'marketeer') && (session.marketeers.length > 1 || !session.marketeer)}
     <div class="fc-row">
         <span class="fc-label">Who</span>
         <ActorPicker staff={session.marketeers} chosen={session.marketeer} />
     </div>
 {/if}
-{#if session.marketeer}
+{#if job !== undefined}
     <div class="fc-row">
         <span class="fc-label">Campaign</span>
         <span class="tiles">
@@ -38,10 +62,8 @@
                     class:on={tile?.number === offer.number}
                     disabled={!session.canAct}
                     aria-pressed={tile?.number === offer.number}
-                    aria-label="{CAMPAIGN_KIND_NAMES[
-                        offer.kind
-                    ]} {offer.number}, {offer.width} by {offer.height}"
-                    title="{CAMPAIGN_KIND_NAMES[offer.kind]} {offer.number}"
+                    aria-label={tileLabel(offer)}
+                    title={tileName(offer)}
                     onclick={() => session.chooseTile(offer)}
                 >
                     <img
@@ -53,7 +75,7 @@
                     />
                 </button>
             {:else}
-                <span class="fc-soft">No campaign tiles are left for this marketeer.</span>
+                <span class="fc-soft">No campaign tiles of this kind are left.</span>
             {/each}
         </span>
     </div>
@@ -61,24 +83,33 @@
 {#if tile}
     <div class="fc-row">
         <span class="fc-label">For</span>
-        <span class="fc-row goods">
-            {#each GOODS as offer (offer)}
-                <button
-                    type="button"
-                    class="fc-chip"
-                    class:on={good === offer}
-                    disabled={!session.canAct}
-                    aria-pressed={good === offer}
-                    aria-label={GOOD_NAMES[offer]}
-                    onclick={() => session.chooseGood(offer)}
-                >
-                    <GoodIcon good={offer} size={24} />
-                </button>
-            {/each}
-        </span>
+        {#if fixedGood !== undefined}
+            <span class="sole-good fc-caps">
+                <GoodIcon good={fixedGood} size={24} />
+                {GOOD_NAMES[fixedGood]}
+            </span>
+        {:else}
+            <span class="fc-row goods">
+                {#each GOODS as offer (offer)}
+                    <button
+                        type="button"
+                        class="fc-chip"
+                        class:on={good === offer}
+                        disabled={!session.canAct}
+                        aria-pressed={good === offer}
+                        aria-label={GOOD_NAMES[offer]}
+                        onclick={() => session.chooseGood(offer)}
+                    >
+                        <GoodIcon good={offer} size={24} />
+                    </button>
+                {/each}
+            </span>
+        {/if}
         <span class="fc-label turns" class:hide-narrow={!session.willBeEternal}>Runs</span>
         {#if session.willBeEternal}
             <span class="forever fc-caps">For good</span>
+        {:else if session.campaignLengthFixed !== undefined}
+            <span class="forever fc-caps">{turnsText(session.campaignLength)}</span>
         {:else}
             <span class="fc-row stepper">
                 <button
@@ -88,10 +119,7 @@
                     disabled={!session.canAct || session.campaignLength <= 1}
                     onclick={() => session.chooseLength(session.campaignLength - 1)}>−</button
                 >
-                <span class="length fc-caps"
-                    >{session.campaignLength}
-                    {session.campaignLength === 1 ? 'turn' : 'turns'}</span
-                >
+                <span class="length fc-caps">{turnsText(session.campaignLength)}</span>
                 <button
                     type="button"
                     class="fc-chip"
@@ -103,13 +131,40 @@
         {/if}
     </div>
 {/if}
+{#if session.mayAdvertiseTwo && good !== undefined}
+    <div class="fc-row">
+        <span class="fc-label">And</span>
+        <span class="fc-row goods">
+            {#each GOODS.filter((offer) => offer !== good) as offer (offer)}
+                <button
+                    type="button"
+                    class="fc-chip"
+                    class:on={session.secondGood === offer}
+                    disabled={!session.canAct}
+                    aria-pressed={session.secondGood === offer}
+                    aria-label="Also {GOOD_NAMES[offer]}"
+                    onclick={() => session.chooseSecondGood(offer)}
+                >
+                    <GoodIcon good={offer} size={24} />
+                </button>
+            {/each}
+        </span>
+        <span class="fc-soft">This airplane may carry a second item.</span>
+    </div>
+{/if}
 <p class="fc-prompt">
-    {#if !session.marketeer}
+    {#if job === undefined}
         Choose the marketeer who starts a campaign.
     {:else if !tile}
         Choose the campaign to start.
     {:else if good === undefined}
         Choose what it advertises.
+    {:else if kind === CampaignKind.GiantBillboard}
+        It stands in the rural area and advertises there, for good.
+    {:else if kind === CampaignKind.GourmetGuide}
+        {session.ghostReach.length === 0
+            ? 'No house has a garden yet: it reaches nobody now.'
+            : `It reaches every house with a garden: ${session.ghostReach.join(', ')}.`}
     {:else if nowhere}
         <span class="fc-warn">There is no room on the map for this campaign.</span>
     {:else if placed}
@@ -121,8 +176,16 @@
         {/if}
     {:else if airplane}
         Choose a marked edge of the map: the airplane flies over that row or column.
+    {:else if job === 'radio'}
+        Choose a marked square for the radio.
+    {:else if job === 'mailbox'}
+        Choose a marked square in the restaurant’s block{session.turnable.size > 0
+            ? '; choose it again to turn the mailbox'
+            : ''}.
     {:else}
-        Choose a marked square for the campaign; choose it again to turn it.
+        Choose a marked square for the campaign{session.turnable.size > 0
+            ? '; choose it again to turn it'
+            : ''}.
     {/if}
 </p>
 
@@ -183,6 +246,12 @@
         font-size: 16px;
     }
     .forever {
+        font-size: 16px;
+    }
+    .sole-good {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         font-size: 16px;
     }
     @media (max-width: 639px) {

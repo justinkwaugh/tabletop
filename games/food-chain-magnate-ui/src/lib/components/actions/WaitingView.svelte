@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { MachineState } from '@tabletop/food-chain-magnate'
+    import { MachineState, coffeeShopBuilder } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { list } from '$lib/utils/describe.js'
     import ActionLine from '../ActionLine.svelte'
@@ -15,7 +15,7 @@
         const is = names.length === 1 ? 'is' : 'are'
         switch (gameState.machineState) {
             case MachineState.FirstRestaurants:
-                return `${who} ${is} choosing where a first restaurant opens`
+                return `${who} ${is} choosing where their first restaurant opens`
             case MachineState.ChoosingReserve:
                 return `${who} ${is} choosing a bank reserve card`
             case MachineState.Restructuring:
@@ -26,8 +26,12 @@
                 return `${who} ${is} at work`
             case MachineState.Payday:
                 return `${who} ${is} paying salaries`
+            case MachineState.PizzaRadios:
+                return `${who} ${is} placing a pizza radio`
             case MachineState.CleanUp:
-                return `${who} ${is} packing the freezer`
+                return coffeeShopBuilder(gameState) !== undefined
+                    ? `${who} ${is} opening a coffee shop`
+                    : `${who} ${is} packing the freezer`
             default:
                 return `Waiting for ${who}`
         }

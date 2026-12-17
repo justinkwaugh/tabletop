@@ -38,7 +38,7 @@
                 <div class="text">
                     <p class="department fc-label">{departmentOf(card).name}</p>
                     <ul>
-                        {#each cardFacts(card, session.gameState.ceoSlots, session.me) as fact (fact)}
+                        {#each cardFacts(card, session.ceoSlots, session.me) as fact (fact)}
                             <li>{fact}</li>
                         {/each}
                     </ul>
@@ -47,7 +47,7 @@
                             <span class="fc-count"
                                 >{session.gameState.stockOf(definition.type)}</span
                             >
-                            left in the stock
+                            left in the supply
                         </p>
                         {#if from.length > 0}
                             <h3 class="fc-label">Trained from</h3>
@@ -61,7 +61,7 @@
                             </div>
                         {/if}
                         {#if definition.trainsTo.length > 0}
-                            <h3 class="fc-label">Trains to</h3>
+                            <h3 class="fc-label">Trains into</h3>
                             <div class="cards">
                                 {#each definition.trainsTo as type (type)}
                                     <StaffCard

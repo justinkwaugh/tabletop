@@ -285,7 +285,7 @@ describe('hires that lower the salaries when left unused', () => {
             recruiterId: manager
         }
         expect(() => table.act(playerId, byManager)).toThrow(
-            'The CEO and the recruiting girls hire first'
+            'The CEO and the recruiting girls must hire first'
         )
         table.act(playerId, { type: ActionType.Hire, employee: EmployeeType.Waitress })
         table.act(playerId, byManager)

@@ -10,7 +10,7 @@ import {
     remove
 } from '@tabletop/common'
 import { cellKey } from '../components/map.js'
-import { RESERVE_CARDS } from '../components/setup.js'
+import { reserveChoices } from '../definition/contents.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { Board } from '../model/board.js'
@@ -21,7 +21,7 @@ import {
     restaurantSites,
     type RestaurantSite
 } from '../model/restaurants.js'
-import { PlayerAction, assertNoProblem } from './shared.js'
+import { PlayerAction, assertNoProblem, rulesIn } from './shared.js'
 
 export type PlaceFirstRestaurant = Type.Static<typeof PlaceFirstRestaurant>
 export const PlaceFirstRestaurant = Type.Evaluate(
@@ -56,7 +56,7 @@ export function firstRestaurantProblem(
     const shared = state.restaurants.some(
         (restaurant) => cellKey(board.tileOf(restaurant.entrance)) === tile
     )
-    return shared ? 'Another restaurant has its entrance on that tile' : undefined
+    return shared ? 'Another restaurant already has its entrance on that tile' : undefined
 }
 
 export function firstRestaurantSites(
@@ -93,7 +93,10 @@ export class HydratedPlaceFirstRestaurant
     }
 
     apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        assert(state.machineState === MachineState.FirstRestaurants, 'The game is under way')
+        assert(
+            state.machineState === MachineState.FirstRestaurants,
+            'The game is already under way'
+        )
         assert(state.turnPlayerId() === this.playerId, 'It is not your turn')
         const problem = firstRestaurantProblem(state, new Board(state), this.cell, this.entrance)
         assertNoProblem(problem)
@@ -136,7 +139,10 @@ export class HydratedPassFirstRestaurant
     }
 
     apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        assert(state.machineState === MachineState.FirstRestaurants, 'The game is under way')
+        assert(
+            state.machineState === MachineState.FirstRestaurants,
+            'The game is already under way'
+        )
         assert(mayPassFirstRestaurant(state, this.playerId), 'You must place your restaurant now')
         state.firstRestaurantStep().passed.push(this.playerId)
         passFirstRestaurantTurn(state)
@@ -173,11 +179,17 @@ export class HydratedChooseReserve
         super(data, ChooseReserveValidator)
     }
 
-    apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
-        assert(state.machineState === MachineState.ChoosingReserve, 'Reserve cards are chosen')
-        assert(state.activePlayerIds.includes(this.playerId), 'You have chosen your reserve card')
+    apply(state: HydratedFoodChainGameState, context?: MachineContext) {
         assert(
-            RESERVE_CARDS.some((card) => card.amount === this.amount),
+            state.machineState === MachineState.ChoosingReserve,
+            'Reserve cards are not being chosen now'
+        )
+        assert(
+            state.activePlayerIds.includes(this.playerId),
+            'You have already chosen your reserve card'
+        )
+        assert(
+            reserveChoices(rulesIn(context)).includes(this.amount),
             'There is no such reserve card'
         )
         state.getPlayerState(this.playerId).reserve = this.amount

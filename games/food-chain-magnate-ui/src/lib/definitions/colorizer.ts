@@ -8,6 +8,7 @@ const BG_CLASSES: Partial<Record<Color, string>> = {
     [Color.Red]: 'bg-[#c8372d]',
     [Color.Purple]: 'bg-[#d39ad0]',
     [Color.Blue]: 'bg-[#6fc3cf]',
+    [Color.Orange]: 'bg-[#ef8f7c]',
     [Color.Black]: 'bg-[#1d1a1b]'
 }
 
@@ -16,6 +17,7 @@ const BORDER_CLASSES: Partial<Record<Color, string>> = {
     [Color.Red]: 'border-[#c8372d]',
     [Color.Purple]: 'border-[#d39ad0]',
     [Color.Blue]: 'border-[#6fc3cf]',
+    [Color.Orange]: 'border-[#ef8f7c]',
     [Color.Black]: 'border-[#1d1a1b]'
 }
 
@@ -25,6 +27,7 @@ const TEXT_CLASSES: Partial<Record<Color, string>> = {
     [Color.Red]: 'text-[#b02a22]',
     [Color.Purple]: 'text-[#8e4a8b]',
     [Color.Blue]: 'text-[#1c7c8a]',
+    [Color.Orange]: 'text-[#b2492f]',
     [Color.Black]: 'text-[#1d1a1b]'
 }
 
@@ -33,6 +36,7 @@ const INK_CLASSES: Partial<Record<Color, string>> = {
     [Color.Red]: 'text-[#f7edd6]',
     [Color.Purple]: 'text-[#1d1a1b]',
     [Color.Blue]: 'text-[#1d1a1b]',
+    [Color.Orange]: 'text-[#1d1a1b]',
     [Color.Black]: 'text-[#f7edd6]'
 }
 

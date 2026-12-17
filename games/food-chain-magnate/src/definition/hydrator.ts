@@ -1,5 +1,23 @@
 import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
 import {
+    HydratedLayPark,
+    HydratedLayRoad,
+    HydratedPlaceMapTile,
+    isLayPark,
+    isLayRoad,
+    isPlaceMapTile
+} from '../actions/lobbying.js'
+import {
+    HydratedPlaceFreeMailbox,
+    HydratedPlacePizzaRadio,
+    HydratedSkipBonus,
+    HydratedSkipPizzaRadio,
+    isPlaceFreeMailbox,
+    isPlacePizzaRadio,
+    isSkipBonus,
+    isSkipPizzaRadio
+} from '../actions/bonus.js'
+import {
     HydratedEndTurn,
     HydratedMoveRestaurant,
     HydratedPlaceGarden,
@@ -11,7 +29,18 @@ import {
     isPlaceHouse,
     isPlaceRestaurant
 } from '../actions/building.js'
-import { HydratedPlaceCampaign, isPlaceCampaign } from '../actions/marketing.js'
+import {
+    HydratedPassCoffeeShop,
+    HydratedPlaceCoffeeShop,
+    isPassCoffeeShop,
+    isPlaceCoffeeShop
+} from '../actions/coffee.js'
+import {
+    HydratedPlaceCampaign,
+    HydratedPlaceOfframp,
+    isPlaceCampaign,
+    isPlaceOfframp
+} from '../actions/marketing.js'
 import {
     HydratedCleanUp,
     HydratedPaySalaries,
@@ -85,6 +114,26 @@ export class FoodChainHydrator implements GameHydrator<
                 return new HydratedPlaceRestaurant(data)
             case isMoveRestaurant(data):
                 return new HydratedMoveRestaurant(data)
+            case isPlaceOfframp(data):
+                return new HydratedPlaceOfframp(data)
+            case isPlaceFreeMailbox(data):
+                return new HydratedPlaceFreeMailbox(data)
+            case isPlacePizzaRadio(data):
+                return new HydratedPlacePizzaRadio(data)
+            case isSkipPizzaRadio(data):
+                return new HydratedSkipPizzaRadio(data)
+            case isSkipBonus(data):
+                return new HydratedSkipBonus(data)
+            case isLayRoad(data):
+                return new HydratedLayRoad(data)
+            case isLayPark(data):
+                return new HydratedLayPark(data)
+            case isPlaceMapTile(data):
+                return new HydratedPlaceMapTile(data)
+            case isPlaceCoffeeShop(data):
+                return new HydratedPlaceCoffeeShop(data)
+            case isPassCoffeeShop(data):
+                return new HydratedPassCoffeeShop(data)
             case isEndTurn(data):
                 return new HydratedEndTurn(data)
             case isServeDinner(data):

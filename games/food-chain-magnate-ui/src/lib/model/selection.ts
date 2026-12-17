@@ -13,6 +13,8 @@ export type WorkValues = {
     subject: string
     item: string
     good: Good
+    // The second good of an airplane that carries two.
+    second: Good
     site: string
     // How many turns a campaign runs.
     length: number
@@ -25,6 +27,7 @@ export const WorkStageOrder = [
     'subject',
     'item',
     'good',
+    'second',
     'site',
     'length'
 ] as const satisfies readonly (keyof WorkValues)[]

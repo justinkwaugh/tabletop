@@ -11,8 +11,8 @@
 {#if sum}
     <span class="sum">
         <span class="part">{sum.items} × {money(sum.price)}</span>
-        {#if sum.garden}
-            <span class="part">× 2 <span class="why">garden</span></span>
+        {#if sum.factor}
+            <span class="part">× {sum.factor.times} <span class="why">{sum.factor.why}</span></span>
         {/if}
         {#each sum.bonuses as bonus (bonus.good)}
             <span class="part">
@@ -21,6 +21,9 @@
                 <span class="why">milestone</span>
             </span>
         {/each}
+        {#if sum.fries > 0}
+            <span class="part">+ {money(sum.fries)} <span class="why">fries</span></span>
+        {/if}
         {#if total}
             <span class="part">= <b>{money(sale.income)}</b></span>
         {/if}

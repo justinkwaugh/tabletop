@@ -5,6 +5,7 @@ export enum MachineState {
     OrderOfBusiness = 'OrderOfBusiness',
     Working = 'Working',
     Dinnertime = 'Dinnertime',
+    PizzaRadios = 'PizzaRadios',
     Payday = 'Payday',
     CleanUp = 'CleanUp',
     EndOfGame = 'EndOfGame'

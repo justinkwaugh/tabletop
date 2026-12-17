@@ -10,15 +10,9 @@ import {
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
-import { EMPLOYEES } from '../components/employees.js'
 import { noGoods } from '../components/goods.js'
-import { MAP_TILES, ROTATIONS, mapSizeFor, type Rotation } from '../components/map.js'
-import {
-    BANK_PER_PLAYER,
-    CEO_SLOTS,
-    INTRODUCTORY_BANK_PER_PLAYER,
-    limitedCopies
-} from '../components/setup.js'
+import { ROTATIONS, mapSizeFor, mapTilesOf, type Rotation } from '../components/map.js'
+import { BANK_PER_PLAYER, CEO_SLOTS, INTRODUCTORY_BANK_PER_PLAYER } from '../components/setup.js'
 import {
     HydratedFoodChainGameState,
     Phase,
@@ -26,8 +20,10 @@ import {
     type PlacedTile
 } from '../model/gameState.js'
 import { HydratedFoodChainPlayerState } from '../model/playerState.js'
-import { FoodChainColors } from './colors.js'
-import { rulesOf } from './gameConfig.js'
+import { chainColorsFor } from './colors.js'
+import { startingStock, tileSetsFor, tilesWantedInCity, withTilesInCity } from './contents.js'
+import { Module } from '../components/modules.js'
+import { rulesOf, uses } from './gameConfig.js'
 import { MachineState } from './states.js'
 
 export class FoodChainGameInitializer
@@ -44,7 +40,7 @@ export class FoodChainGameInitializer
         const prng = new Prng(state.prng)
         const rules = rulesOf(game.config)
         const playerCount = game.players.length
-        const colors = [...FoodChainColors]
+        const colors = chainColorsFor(playerCount)
         shuffle(colors, prng.random)
         const players = game.players.map(
             (player, index) =>
@@ -67,24 +63,38 @@ export class FoodChainGameInitializer
         turnManager.startTurn(firstToPlace, 0)
         const phases = HydratedPhaseManager.generate()
         phases.startPhase(Phase.Setup, 0)
+        const shuffled = mapTilesOf(tileSetsFor(rules, playerCount)).map((tile) => tile.id)
+        shuffle(shuffled, prng.random)
+        const city = mapSizeFor(playerCount)
+        const tileIds = withTilesInCity(
+            shuffled,
+            city.columns * city.rows,
+            tilesWantedInCity(rules),
+            (below) => prng.randInt(below)
+        )
+        const tiles = this.dealMap(tileIds, playerCount, prng)
         const gameState: FoodChainGameState = Object.assign(state, {
             players,
             machineState: MachineState.FirstRestaurants,
             turnManager,
             rounds: HydratedRoundManager.generate(),
             phases,
-            tiles: this.dealMap(playerCount, prng),
+            tiles,
             restaurants: [],
             houses: [],
             gardens: [],
             campaigns: [],
+            coffeeShops: [],
+            coffeeShopBuilders: [],
+            offramps: [],
+            pizzaRadios: [],
+            parks: [],
+            roads: [],
+            roadworks: [],
+            spareTiles: uses(rules, Module.Lobbyists) ? tileIds.slice(tiles.length) : [],
             demand: {},
-            supply: Object.fromEntries(
-                EMPLOYEES.map((employee) => [
-                    employee.type,
-                    employee.limited ? limitedCopies(playerCount) : employee.copies
-                ])
-            ),
+            marketedBy: {},
+            supply: startingStock(rules, playerCount),
             employeesMade: 0,
             bank: (rules.reserve ? BANK_PER_PLAYER : INTRODUCTORY_BANK_PER_PLAYER) * playerCount,
             bankBreaks: 0,
@@ -98,10 +108,8 @@ export class FoodChainGameInitializer
         return new HydratedFoodChainGameState(gameState)
     }
 
-    private dealMap(playerCount: number, prng: Prng): PlacedTile[] {
+    private dealMap(tileIds: readonly number[], playerCount: number, prng: Prng): PlacedTile[] {
         const size = mapSizeFor(playerCount)
-        const tileIds = MAP_TILES.map((tile) => tile.id)
-        shuffle(tileIds, prng.random)
         const turn = (): Rotation => ROTATIONS[prng.randInt(ROTATIONS.length)]
         return Array.from({ length: size.columns * size.rows }, (_, index) => ({
             tileId: tileIds[index],

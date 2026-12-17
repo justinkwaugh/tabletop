@@ -1,7 +1,7 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, MachineContext, Point, assert } from '@tabletop/common'
-import { employeeDefinition } from '../components/employees.js'
+import { EmployeeType, employeeDefinition } from '../components/employees.js'
 import { DRINKS, Good, Goods, addGoods, noGoods } from '../components/goods.js'
 import { MilestoneId } from '../components/milestones.js'
 import { ActionType } from '../definition/actions.js'
@@ -16,6 +16,7 @@ import {
     flightProblem,
     roadRouteProblem,
     routeBuyer,
+    routeDrinksPerSource,
     sourcesAlong,
     sourcesUnder
 } from '../model/supplies.js'
@@ -91,7 +92,7 @@ export class HydratedProduce extends HydratableAction<typeof Produce> implements
             }
             const buying = definition.buys
             assert(buying !== undefined && 'anyDrink' in buying, 'That employee fetches nothing')
-            assert(DRINKS.includes(order.good), 'An errand boy fetches drinks')
+            assert(DRINKS.includes(order.good), 'An errand boy can fetch only drinks')
             gained[order.good] += drinksPerSource(player, buying.anyDrink)
         }
         addGoods(player.goods, gained)
@@ -102,7 +103,11 @@ export class HydratedProduce extends HydratableAction<typeof Produce> implements
 }
 
 export type CollectDrinksMetadata = Type.Static<typeof CollectDrinksMetadata>
-export const CollectDrinksMetadata = Type.Object({ gained: Goods, untrained: UntrainedHires })
+export const CollectDrinksMetadata = Type.Object({
+    gained: Goods,
+    milestones: Type.Optional(MilestonesReached),
+    untrained: UntrainedHires
+})
 
 export type CollectDrinks = Type.Static<typeof CollectDrinks>
 export const CollectDrinks = Type.Evaluate(
@@ -142,28 +147,37 @@ export class HydratedCollectDrinks
         super(data, CollectDrinksValidator)
     }
 
-    apply(state: HydratedFoodChainGameState, _context?: MachineContext) {
+    apply(state: HydratedFoodChainGameState, context?: MachineContext) {
         const { turn, untrained } = enterStepAfterTraining(state, this.playerId, WorkStep.Supplies)
         const player = state.getPlayerState(this.playerId)
+        const held = [...player.milestones]
         const buyer = routeBuyer(buyingOf(player, this.employeeId))
         assert(buyer !== undefined, 'That employee drives no route')
         const board = new Board(state)
         const range = buyerRange(player, buyer)
-        const each = drinksPerSource(player, buyer.perSource)
+        // A cart operator is used by setting out, and brings double from the first source on
+        // (the designer on the forum, 2019).
+        if (player.employee(this.employeeId).type === EmployeeType.CartOperator) {
+            reachMilestone(state, player, MilestoneId.FirstCartOperatorUsed, rulesIn(context))
+        }
+        const each = routeDrinksPerSource(player, buyer.perSource)
         let gained: Goods
         if (buyer.byAir) {
-            assert(this.flight !== undefined && !this.road, 'A pilot flies over tiles')
+            assert(
+                this.flight !== undefined && !this.road,
+                'A pilot must fly over tiles, not along roads'
+            )
             const problem = flightProblem(state, board, this.playerId, range, this.flight)
             assertNoProblem(problem)
             gained = drinksFrom(sourcesUnder(board, this.flight), each)
         } else {
-            assert(this.road !== undefined && !this.flight, 'This buyer keeps to the roads')
+            assert(this.road !== undefined && !this.flight, 'This buyer must keep to the roads')
             const problem = roadRouteProblem(state, board, this.playerId, range, this.road)
             assertNoProblem(problem)
             gained = drinksFrom(sourcesAlong(board, this.road), each)
         }
         spendAction(state, player, turn, this.employeeId)
         addGoods(player.goods, gained)
-        this.metadata = { gained, untrained }
+        this.metadata = { gained, milestones: milestonesSince(player, held), untrained }
     }
 }

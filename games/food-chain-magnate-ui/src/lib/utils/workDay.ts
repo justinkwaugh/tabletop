@@ -6,6 +6,9 @@ import {
     hiresLeft,
     isCollectDrinks,
     isDeveloperCard,
+    isLayPark,
+    isLayRoad,
+    isLobbyistCard,
     isMarketeerCard,
     isMoveRestaurant,
     isPlaceCampaign,
@@ -34,6 +37,8 @@ export const ACTION_STEPS: Readonly<Record<string, WorkStep>> = {
     [ActionType.CollectDrinks]: WorkStep.Supplies,
     [ActionType.PlaceHouse]: WorkStep.Houses,
     [ActionType.PlaceGarden]: WorkStep.Houses,
+    [ActionType.LayRoad]: WorkStep.Lobbying,
+    [ActionType.LayPark]: WorkStep.Lobbying,
     [ActionType.PlaceRestaurant]: WorkStep.Restaurants,
     [ActionType.MoveRestaurant]: WorkStep.Restaurants
 }
@@ -52,6 +57,8 @@ export function workSetup(action: GameAction): WorkSetup | undefined {
         isCollectDrinks(action) ||
         isPlaceHouse(action) ||
         isPlaceGarden(action) ||
+        isLayRoad(action) ||
+        isLayPark(action) ||
         isPlaceRestaurant(action) ||
         isMoveRestaurant(action)
     return chose ? { step, subject: action.employeeId } : { step }
@@ -77,6 +84,8 @@ export function openWork(
             )
         case WorkStep.Houses:
             return unspent(state, player, isDeveloperCard).length
+        case WorkStep.Lobbying:
+            return unspent(state, player, isLobbyistCard).length
         case WorkStep.Restaurants:
             return unspent(state, player, isRestaurantCard).length
     }
@@ -96,6 +105,7 @@ export function stepWithWork(
 const SOLE_ACTORS: Partial<Record<WorkStep, (definition: EmployeeDefinition) => boolean>> = {
     [WorkStep.Marketing]: isMarketeerCard,
     [WorkStep.Houses]: isDeveloperCard,
+    [WorkStep.Lobbying]: isLobbyistCard,
     [WorkStep.Restaurants]: isRestaurantCard
 }
 

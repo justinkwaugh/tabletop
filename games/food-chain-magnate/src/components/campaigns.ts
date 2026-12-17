@@ -4,7 +4,9 @@ export enum CampaignKind {
     Billboard = 'billboard',
     Mailbox = 'mailbox',
     Airplane = 'airplane',
-    Radio = 'radio'
+    Radio = 'radio',
+    GourmetGuide = 'gourmet-guide',
+    GiantBillboard = 'giant-billboard'
 }
 
 // From the least to the most senior kind: a marketeer may place their own kind or any before it.
@@ -14,6 +16,15 @@ export const CAMPAIGN_KINDS: readonly CampaignKind[] = [
     CampaignKind.Airplane,
     CampaignKind.Radio
 ]
+
+export function kindsUpTo(kind: CampaignKind): CampaignKind[] {
+    return CAMPAIGN_KINDS.slice(0, CAMPAIGN_KINDS.indexOf(kind) + 1)
+}
+
+// A gourmet guide lies beside the map and a giant billboard beside the rural area.
+export function liesOffTheMap(kind: CampaignKind): boolean {
+    return kind === CampaignKind.GourmetGuide || kind === CampaignKind.GiantBillboard
+}
 
 export type CampaignTile = {
     // The number printed on the tile, which is also the order campaigns run in.
@@ -47,25 +58,40 @@ export const CAMPAIGN_TILES: readonly CampaignTile[] = [
     tile(16, CampaignKind.Billboard, 1, 1)
 ]
 
+export const GOURMET_GUIDES: readonly CampaignTile[] = [17, 18, 19, 20].map((number) =>
+    tile(number, CampaignKind.GourmetGuide, 1, 1)
+)
+
+// The giant billboards carry no number; they are numbered here after every other tile, which
+// changes nothing, as they alone reach the rural area and it takes any amount of demand.
+export const GIANT_BILLBOARDS: readonly CampaignTile[] = [21, 22, 23, 24].map((number) =>
+    tile(number, CampaignKind.GiantBillboard, 1, 1)
+)
+
 const BILLBOARDS_LEFT_OUT: Record<number, readonly number[]> = {
     2: [12, 15, 16],
     3: [15, 16],
     4: [16],
-    5: []
+    5: [],
+    6: []
 }
 
+const ALL_TILES = [...CAMPAIGN_TILES, ...GOURMET_GUIDES, ...GIANT_BILLBOARDS]
+
 export function campaignTile(number: number): CampaignTile {
-    const found = CAMPAIGN_TILES.find((candidate) => candidate.number === number)
+    const found = ALL_TILES.find((candidate) => candidate.number === number)
     assertExists(found, `No campaign tile ${number}`)
     return found
 }
 
-export function campaignTilesFor(playerCount: number): CampaignTile[] {
-    const leftOut = BILLBOARDS_LEFT_OUT[playerCount]
-    assertExists(leftOut, `No campaign tiles for ${playerCount} players`)
-    return CAMPAIGN_TILES.filter((candidate) => !leftOut.includes(candidate.number))
-}
+export type CampaignTileSet = { playerCount: number; guides: boolean; giantBillboards: boolean }
 
-export function kindRank(kind: CampaignKind): number {
-    return CAMPAIGN_KINDS.indexOf(kind)
+export function campaignTilesFor(set: CampaignTileSet): CampaignTile[] {
+    const leftOut = BILLBOARDS_LEFT_OUT[set.playerCount]
+    assertExists(leftOut, `No campaign tiles for ${set.playerCount} players`)
+    return [
+        ...CAMPAIGN_TILES.filter((candidate) => !leftOut.includes(candidate.number)),
+        ...(set.guides ? GOURMET_GUIDES : []),
+        ...(set.giantBillboards ? GIANT_BILLBOARDS : [])
+    ]
 }

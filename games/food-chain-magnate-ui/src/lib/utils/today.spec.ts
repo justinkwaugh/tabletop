@@ -5,7 +5,8 @@ import {
     FOODS,
     MachineState,
     MilestoneId,
-    rulesOf
+    rulesOf,
+    unitPrice
 } from '@tabletop/food-chain-magnate'
 import { goods, opening, staff } from '@tabletop/food-chain-magnate/testing'
 import { capacityToday, priceNotes, workdayOf } from './today.js'
@@ -59,6 +60,16 @@ describe('what moves a price', () => {
             { label: 'discount', amount: -3 },
             { label: 'luxury', amount: 10 }
         ])
+    })
+
+    it('counts a pricing manager twice on the night shift, as the price does', () => {
+        const { state, first } = table()
+        const player = state.getPlayerState(first)
+        staff(state, first, EmployeeType.PricingManager, EmployeeType.NightShiftManager)
+        const notes = priceNotes(player)
+
+        expect(notes).toEqual([{ label: 'pricing', amount: -2 }])
+        expect(state.basePrice() + notes[0].amount).toBe(unitPrice(state, player))
     })
 
     it('leaves out pricing staff on the beach', () => {

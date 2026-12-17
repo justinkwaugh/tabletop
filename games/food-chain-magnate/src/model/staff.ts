@@ -22,10 +22,12 @@ export function giveEmployee(
 }
 
 export function holdsLimited(player: HydratedFoodChainPlayerState, type: EmployeeType): boolean {
-    return (
-        employeeDefinition(type).limited &&
-        player.employees.some((employee) => employee.type === type)
-    )
+    const definition = employeeDefinition(type)
+    // A chain has one movie star, whatever the billing.
+    const alike = (other: EmployeeType) =>
+        other === type ||
+        (definition.billing !== undefined && employeeDefinition(other).billing !== undefined)
+    return definition.limited && player.employees.some((employee) => alike(employee.type))
 }
 
 export function returnEmployee(

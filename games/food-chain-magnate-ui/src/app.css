@@ -219,6 +219,48 @@
     font-weight: 600;
 }
 
+/* Map pieces drawn by more than one component of the board. */
+.fc-map-lot {
+    fill: #f7edd6;
+    stroke: #d9ccae;
+    stroke-width: 1;
+}
+
+.fc-map-road {
+    fill: #858a8c;
+    /* Closes the hairline a scaled board leaves between neighboring road squares. */
+    stroke: #858a8c;
+    stroke-width: 0.6;
+}
+
+.fc-map-lane {
+    fill: none;
+    stroke: #f7edd6;
+    stroke-width: 1.8;
+    /* Ten to a period, so every half square holds two dashes and starts and ends mid-gap:
+       the runs between square centers then meet without a long or doubled dash. */
+    stroke-dasharray: 6 4;
+    stroke-dashoffset: 8;
+}
+
+.fc-piece-edge {
+    fill: none;
+    stroke: var(--fc-ink);
+    stroke-width: 1.6;
+}
+
+.fc-number-disc {
+    fill: var(--fc-ink);
+    stroke: #f7edd6;
+    stroke-width: 1.2;
+}
+
+.fc-number {
+    fill: #f7edd6;
+    font-weight: 700;
+    text-anchor: middle;
+}
+
 .fc-meter {
     padding: 1px 8px;
     border: 1.5px solid var(--fc-ink);

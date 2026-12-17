@@ -15,9 +15,12 @@ import {
     assertExists,
     type RandomState
 } from '@tabletop/common'
-import { EmployeeType } from '../components/employees.js'
+import { CampaignKind } from '../components/campaigns.js'
+import { ParkShape, RoadShape } from '../components/lobbying.js'
+import { EmployeeType, type InPlay } from '../components/employees.js'
 import { Good, Goods } from '../components/goods.js'
 import { MilestoneId } from '../components/milestones.js'
+import { CEO_SLOTS_WITH_MILESTONE, UNIT_PRICE } from '../components/setup.js'
 import { MachineState } from '../definition/states.js'
 import { FoodChainPlayerState, HydratedFoodChainPlayerState } from './playerState.js'
 
@@ -26,9 +29,34 @@ export const PlacedTile = Type.Object({
     tileId: Type.Integer(),
     // Quarter turns clockwise from the tile as printed.
     rotation: Type.Union([Type.Literal(0), Type.Literal(1), Type.Literal(2), Type.Literal(3)]),
-    // Where the tile lies, in tiles from the map's top left.
-    column: Type.Integer({ minimum: 0 }),
-    row: Type.Integer({ minimum: 0 })
+    // Where the tile lies, in tiles from the top left of the map as dealt; a tile a lobbyist
+    // has added may lie above or left of it.
+    column: Type.Integer(),
+    row: Type.Integer()
+})
+
+const QuarterTurns = Type.Union([
+    Type.Literal(0),
+    Type.Literal(1),
+    Type.Literal(2),
+    Type.Literal(3)
+])
+
+export type LaidRoad = Type.Static<typeof LaidRoad>
+export const LaidRoad = Type.Object({
+    shape: Type.Enum(RoadShape),
+    cell: Point,
+    rotation: QuarterTurns,
+    // Laid this turn: it opens at clean-up.
+    underConstruction: Type.Boolean()
+})
+
+export type LaidPark = Type.Static<typeof LaidPark>
+export const LaidPark = Type.Object({
+    shape: Type.Enum(ParkShape),
+    cell: Point,
+    rotation: QuarterTurns,
+    flipped: Type.Boolean()
 })
 
 export type Restaurant = Type.Static<typeof Restaurant>
@@ -41,6 +69,23 @@ export const Restaurant = Type.Object({
     entrance: Point,
     // A restaurant a local manager has placed shows "coming soon" until the turn ends.
     open: Type.Boolean()
+})
+
+export type CoffeeShop = Type.Static<typeof CoffeeShop>
+export const CoffeeShop = Type.Object({
+    id: Type.String(),
+    playerId: Type.String(),
+    cell: Point
+})
+
+export type PizzaRadio = Type.Static<typeof PizzaRadio>
+export const PizzaRadio = Type.Object({ playerId: Type.String(), house: Type.Number() })
+
+export type Offramp = Type.Static<typeof Offramp>
+export const Offramp = Type.Object({
+    // The three squares of the tile, all just off the map, one of them beside the road it joins.
+    cells: Type.Array(Point),
+    playerId: Type.String()
 })
 
 export enum Side {
@@ -71,7 +116,7 @@ export type Flight = Type.Static<typeof Flight>
 export const Flight = Type.Object({
     axis: Type.Enum(Axis),
     // The first of the rows or columns under the airplane.
-    start: Type.Integer({ minimum: 0 }),
+    start: Type.Integer(),
     fromEnd: Type.Boolean()
 })
 
@@ -84,6 +129,10 @@ export const Campaign = Type.Object({
     // The marketeer kept busy by it, unless that marketeer was let go.
     marketeerId: Type.Optional(Type.String()),
     good: Type.Enum(Good),
+    // The good an airplane advertises after the first, for a brand manager with the milestone.
+    secondGood: Type.Optional(Type.Enum(Good)),
+    // Placed by a milestone rather than a marketeer.
+    free: Type.Optional(Type.Boolean()),
     // Turns it has left to run; an eternal campaign has none.
     turns: Type.Optional(Type.Integer({ minimum: 1 })),
     // The top left square of a billboard, mailbox or radio, and whether it lies turned a quarter.
@@ -98,6 +147,7 @@ export enum WorkStep {
     Marketing = 'marketing',
     Supplies = 'supplies',
     Houses = 'houses',
+    Lobbying = 'lobbying',
     Restaurants = 'restaurants'
 }
 
@@ -107,6 +157,7 @@ export const WORK_STEPS: readonly WorkStep[] = [
     WorkStep.Marketing,
     WorkStep.Supplies,
     WorkStep.Houses,
+    WorkStep.Lobbying,
     WorkStep.Restaurants
 ]
 
@@ -118,6 +169,26 @@ export const BorrowedHire = Type.Object({
     recruiterId: Type.String()
 })
 
+export enum BonusKind {
+    Offramp = 'offramp',
+    Campaign = 'campaign',
+    Mailbox = 'mailbox',
+    MapTile = 'map-tile'
+}
+
+// Something a milestone lets the chain place the moment it is reached: placed then, or never.
+export type Bonus = Type.Static<typeof Bonus>
+export const Bonus = Type.Object({
+    kind: Type.Enum(BonusKind),
+    // For a second campaign: the marketeer placing it, and what it has in common with the first.
+    employeeId: Type.Optional(Type.String()),
+    tileKind: Type.Optional(Type.Enum(CampaignKind)),
+    good: Type.Optional(Type.Enum(Good)),
+    turns: Type.Optional(Type.Integer({ minimum: 1 })),
+    // For a mailbox: the new restaurant whose block it goes in.
+    restaurantId: Type.Optional(Type.String())
+})
+
 export type WorkTurn = Type.Static<typeof WorkTurn>
 export const WorkTurn = Type.Object({
     step: Type.Enum(WorkStep),
@@ -125,7 +196,17 @@ export const WorkTurn = Type.Object({
     trainingsUsed: Type.Record(Type.String(), Type.Integer({ minimum: 1 })),
     trainedBy: Type.Record(Type.String(), Type.Array(Type.String())),
     acted: Type.Array(Type.String()),
-    mustTrain: Type.Array(BorrowedHire)
+    mustTrain: Type.Array(BorrowedHire),
+    // Coffee shops the training of baristas lets the chain open before it does anything else:
+    // a barista's within reach of the chain, a lead barista's anywhere.
+    coffeeShopsDue: Type.Object({
+        ranged: Type.Integer({ minimum: 0 }),
+        anywhere: Type.Integer({ minimum: 0 })
+    }),
+    // What a milestone reached this turn lets the chain place before it does anything else.
+    bonus: Type.Optional(Bonus),
+    // Whether a brand manager's airplane may still carry two goods this turn.
+    twoGoodAirplane: Type.Boolean()
 })
 
 export type FirstRestaurants = Type.Static<typeof FirstRestaurants>
@@ -144,7 +225,13 @@ export const OrderChoice = Type.Object({
 export type OpenedReserve = Type.Static<typeof OpenedReserve>
 export const OpenedReserve = Type.Object({
     cards: Type.Array(Type.Integer()),
-    ceoSlots: Type.Integer()
+    ceoSlots: Type.Integer(),
+    // What an item costs before any chain's own pricing, from then on.
+    unitPrice: Type.Integer(),
+    // The money the reserve put into the bank.
+    added: Type.Integer(),
+    // Whether the cards decided the price of an item rather than the CEO's slots.
+    setsPrice: Type.Boolean()
 })
 
 export enum Phase {
@@ -172,8 +259,24 @@ export const FoodChainGameState = Type.Evaluate(
             houses: Type.Array(BuiltHouse),
             gardens: Type.Array(Garden),
             campaigns: Type.Array(Campaign),
+            coffeeShops: Type.Array(CoffeeShop),
+            // Chains that open a coffee shop in the coming clean-up, in the order of business.
+            coffeeShopBuilders: Type.Array(Type.String()),
+            offramps: Type.Array(Offramp),
+            // Houses whose seller still has a pizza radio to place on their tile, for the
+            // milestone of the first pizza sold.
+            pizzaRadios: Type.Array(PizzaRadio),
+            // The squares of each park a lobbyist has had laid out.
+            parks: Type.Array(LaidPark),
+            roads: Type.Array(LaidRoad),
+            // Road squares where roadworks hold up the traffic to dinner this turn.
+            roadworks: Type.Array(Point),
+            // Map tiles left over from setup, for the milestone of the first lobbyist used.
+            spareTiles: Type.Array(Type.Integer()),
             // The food and drink each house wants, by house number.
             demand: Type.Record(Type.String(), Goods),
+            // The chains whose campaigns put the demand now on each house there.
+            marketedBy: Type.Record(Type.String(), Type.Array(Type.String())),
             // Employee cards left in the stock.
             supply: Type.Record(Type.String(), Type.Integer({ minimum: 0 })),
             employeesMade: Type.Integer({ minimum: 0 }),
@@ -221,7 +324,16 @@ export class HydratedFoodChainGameState
     declare houses: BuiltHouse[]
     declare gardens: Garden[]
     declare campaigns: Campaign[]
+    declare coffeeShops: CoffeeShop[]
+    declare coffeeShopBuilders: string[]
+    declare offramps: Offramp[]
+    declare pizzaRadios: PizzaRadio[]
+    declare parks: LaidPark[]
+    declare roads: LaidRoad[]
+    declare roadworks: Point[]
+    declare spareTiles: number[]
     declare demand: Record<string, Goods>
+    declare marketedBy: Record<string, string[]>
     declare supply: Record<string, number>
     declare employeesMade: number
     declare bank: number
@@ -269,16 +381,39 @@ export class HydratedFoodChainGameState
         return this.supply[type] ?? 0
     }
 
+    // The stock has a pile, which may have run out, for every card the game is played with.
+    inPlay(type: EmployeeType): boolean {
+        return this.supply[type] !== undefined
+    }
+
+    cardsInPlay(): InPlay {
+        return (type) => this.inPlay(type)
+    }
+
     restaurantsOf(playerId: string): Restaurant[] {
         return this.restaurants.filter((restaurant) => restaurant.playerId === playerId)
     }
 
-    campaignOf(marketeerId: string): Campaign | undefined {
-        return this.campaigns.find((campaign) => campaign.marketeerId === marketeerId)
+    coffeeShopsOf(playerId: string): CoffeeShop[] {
+        return this.coffeeShops.filter((shop) => shop.playerId === playerId)
+    }
+
+    // The CEO of a chain that was first to sell a burger has more slots, whatever the reserve
+    // cards say.
+    ceoSlotsOf(player: HydratedFoodChainPlayerState): number {
+        return player.has(MilestoneId.FirstBurgerSold) ? CEO_SLOTS_WITH_MILESTONE : this.ceoSlots
+    }
+
+    basePrice(): number {
+        return this.reserve?.unitPrice ?? UNIT_PRICE
+    }
+
+    campaignsOf(marketeerId: string): Campaign[] {
+        return this.campaigns.filter((campaign) => campaign.marketeerId === marketeerId)
     }
 
     isBusy(employeeId: string): boolean {
-        return this.campaignOf(employeeId) !== undefined
+        return this.campaignsOf(employeeId).length > 0
     }
 
     gardenOf(house: number): Garden | undefined {

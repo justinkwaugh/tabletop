@@ -38,13 +38,13 @@
         "winningPlayerIds": [],
         "seed": 11,
         "activePlayerIds": ["alice"],
-        "createdAt": "2026-12-16T21:26:19.318Z",
+        "createdAt": "2026-12-17T16:43:18.534Z",
         "storage": "remote",
         "category": "standard"
     },
     "state": {
         "systemVersion": 3,
-        "id": "ihmdOGI5e7BUR3qCKhx0M",
+        "id": "bCQJFZA5VjvSe7jCVCuag",
         "gameId": "scenario-kitchen-burger-chef",
         "seed": 3367980177,
         "prng": {
@@ -73,7 +73,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -93,7 +97,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -113,7 +121,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -138,7 +150,11 @@
                     "pizza": 0,
                     "soda": 0,
                     "lemonade": 0,
-                    "beer": 0
+                    "beer": 0,
+                    "coffee": 0,
+                    "kimchi": 0,
+                    "sushi": 0,
+                    "noodles": 0
                 },
                 "milestones": [],
                 "previousWorking": [],
@@ -338,7 +354,16 @@
         "houses": [],
         "gardens": [],
         "campaigns": [],
+        "coffeeShops": [],
+        "coffeeShopBuilders": [],
+        "offramps": [],
+        "pizzaRadios": [],
+        "parks": [],
+        "roads": [],
+        "roadworks": [],
+        "spareTiles": [],
         "demand": {},
+        "marketedBy": {},
         "supply": {
             "management-trainee": 18,
             "junior-vice-president": 12,
@@ -385,7 +410,12 @@
             "trainingsUsed": {},
             "trainedBy": {},
             "acted": [],
-            "mustTrain": []
+            "mustTrain": [],
+            "coffeeShopsDue": {
+                "ranged": 0,
+                "anywhere": 0
+            },
+            "twoGoodAirplane": false
         }
     },
     "actions": []

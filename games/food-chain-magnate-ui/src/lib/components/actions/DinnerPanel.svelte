@@ -1,7 +1,10 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { houseName } from '@tabletop/food-chain-magnate'
+    import { houseTag } from '$lib/utils/deliveryTags.js'
     import { dinnerSummary } from '$lib/utils/dinnerSummary.js'
     import { list } from '$lib/utils/describe.js'
+    import { reserveNews } from '$lib/utils/reserve.js'
     import { money } from '$lib/utils/staff.js'
 
     const session = getGameSession()
@@ -22,16 +25,17 @@
         type="button"
         class="house fc-caps"
         class:on={shown === number}
+        class:wide={houseTag(number).length > 2}
         aria-pressed={shown === number}
-        aria-label="House {number}: see the delivery on the map"
-        onclick={() => session.showDelivery(number)}>{number}</button
+        aria-label="{houseName(number)}: see the delivery on the map"
+        onclick={() => session.showDelivery(number)}>{houseTag(number)}</button
     >
 {/snippet}
 
 {#if news && summary}
     <div class="fc-panel" data-testid="fcm-dinner-summary">
         <p class="fc-prompt"><span class="fc-label">Dinnertime</span> {headline}</p>
-        <ul class="chains" aria-label="What each chain took at dinnertime">
+        <ul class="chains" aria-label="What each chain earned at dinnertime">
             {#each summary.chains as chain (chain.playerId)}
                 {@const look = session.chain(chain.playerId)}
                 <li class:own={chain.playerId === session.myPlayerId}>
@@ -71,9 +75,7 @@
         {/if}
         {#if reserve}
             <p class="line fc-warn">
-                The bank ran out. The reserve adds {money(
-                    reserve.cards.reduce((total, amount) => total + amount, 0)
-                )}, and every CEO now has {reserve.ceoSlots} slots.
+                The bank broke. The reserve adds {reserveNews(reserve)}.
             </p>
         {/if}
         {#if news.report.bankrupt.length > 0}
@@ -92,8 +94,8 @@
                 onclick={() => (session.shownDinner = news.id)}>See the bills</button
             >
             <span class="fc-soft after">
-                Choose a house to see its delivery on the map. This stays by the map as Last
-                dinnertime until the next one, and in the history.
+                Choose a house to see its delivery on the map. This summary stays beside the map as
+                “Last dinnertime” until the next dinner, and in the history.
             </span>
         </div>
     </div>
@@ -154,6 +156,12 @@
         font-size: 15px;
         font-weight: 700;
         cursor: pointer;
+    }
+    .house.wide {
+        width: auto;
+        padding: 0 8px;
+        border-radius: 14px;
+        font-size: 12px;
     }
     .house.on {
         background: var(--fc-mustard);
