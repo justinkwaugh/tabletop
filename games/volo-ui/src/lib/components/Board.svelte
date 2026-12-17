@@ -13,11 +13,12 @@
     import { loadLookSheet } from '$lib/board/lookSheet.svelte.js'
     import LookImage from './LookImage.svelte'
     import Piece from './Piece.svelte'
+    import LastMove from './LastMove.svelte'
     import TurningLook from './TurningLook.svelte'
     import { restingHeading } from '$lib/board/headings.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
     import { pieceLook } from '$lib/board/pieces.js'
-    import { closedPath, convexHull, ringPoints } from '$lib/board/pieceOutline.js'
+    import { closedPath, loopAround, ringPoints } from '$lib/board/pieceOutline.js'
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
@@ -102,12 +103,11 @@
 
     // Which way each pebble points on screen, turned with the board.
     function headingOf(bird: { heading: number }): number {
-        return view.turned ? (bird.heading + 3) % 6 : bird.heading
+        return view.facing(bird.heading)
     }
     // A held line points the way it would fly; a bird to be added rests.
     function previewHeading(coords: AxialCoordinates): number {
-        const heading = hoveredDestination?.flight.direction ?? restingHeading(coords)
-        return view.turned ? (heading + 3) % 6 : heading
+        return view.facing(hoveredDestination?.flight.direction ?? restingHeading(coords))
     }
 
     const radius = DISC_RADIUS
@@ -124,14 +124,9 @@
 
     // The held line's loop: round every held piece's ring at once.
     const heldBirds = $derived(birds.filter((bird) => roleOf(bird.coords) === 'held'))
-    const heldLoop = $derived.by(() => {
-        if (heldBirds.length === 0) return undefined
-        const points = heldBirds.flatMap((bird) => {
-            const center = view.center(bird.coords)
-            return ringOf(bird).map((point) => ({ x: point.x + center.x, y: point.y + center.y }))
-        })
-        return closedPath(convexHull(points))
-    })
+    const heldLoop = $derived(
+        heldBirds.length === 0 ? undefined : loopAround(heldBirds, view, RING_GAP)
+    )
     const heldFocused = $derived(heldBirds.some((bird) => bird.id === focusedBird))
     const LABEL_SIZE = 18
 
@@ -301,6 +296,8 @@
             ></ellipse>
         {/each}
 
+        <LastMove layer="board" />
+
         <!-- Every piece's shadow under all the pieces, so one never falls across a neighbour. -->
         {#each birds as bird (bird.id)}
             {@const center = view.center(bird.coords)}
@@ -312,6 +309,8 @@
                 </g>
             </g>
         {/each}
+
+        <LastMove layer="feet" />
 
         <!-- Rings on the board round each piece's foot, under the pieces; one loop round the
         whole held line. -->

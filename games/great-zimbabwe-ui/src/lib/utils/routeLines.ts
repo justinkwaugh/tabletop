@@ -9,6 +9,7 @@ import {
 import { squareCentre } from './geometry.js'
 
 export const ROUTE_EASE = 22
+export const ROUTE_LANE = 10
 
 export type RouteLines = {
     carried: Point[][]
@@ -63,6 +64,59 @@ export function routeLines(
         lines.sources.push(good.input.resourceCell)
     }
     return lines
+}
+
+export type RoutePaths = {
+    carried: string[]
+    drawn: string[]
+}
+
+// The ochre lines are drawn over the bone ones, so a bone line sharing a step with one moves aside.
+export function routePaths(lines: readonly RouteLines[]): RoutePaths {
+    const carried = lines.flatMap((each) => each.carried)
+    const carriedSteps = new Set(carried.flatMap(undirectedStepKeys))
+    return {
+        carried: carried.map((line) => easedPath(line, ROUTE_EASE)),
+        drawn: lines
+            .flatMap((each) => each.drawn)
+            .map((line) =>
+                undirectedStepKeys(line).some((step) => carriedSteps.has(step))
+                    ? shiftedLeft(line, ROUTE_LANE)
+                    : line
+            )
+            .map((line) => easedPath(line, ROUTE_EASE))
+    }
+}
+
+export function undirectedStepKeys(line: readonly Point[]): string[] {
+    return line.slice(1).map((point, index) => {
+        const before = line[index]
+        return [`${before.x},${before.y}`, `${point.x},${point.y}`].sort().join(' ')
+    })
+}
+
+export function shiftedLeft(line: readonly Point[], distance: number): Point[] {
+    const directions = line.slice(1).map((point, index) => {
+        const before = line[index]
+        const length = Math.hypot(point.x - before.x, point.y - before.y)
+        return { x: (point.x - before.x) / length, y: (point.y - before.y) / length }
+    })
+    const shifted = (point: Point, direction: Point): Point => ({
+        x: point.x + direction.y * distance,
+        y: point.y - direction.x * distance
+    })
+    const corners = line.slice(1, -1).map((point, index) => {
+        const into = directions[index]
+        const out = directions[index + 1]
+        const turnCosine = into.x * out.x + into.y * out.y
+        const miter = distance / (1 + turnCosine)
+        return { x: point.x + (into.y + out.y) * miter, y: point.y - (into.x + out.x) * miter }
+    })
+    return [
+        shifted(line[0], directions[0]),
+        ...corners,
+        shifted(line[line.length - 1], directions[directions.length - 1])
+    ]
 }
 
 export function easedPath(points: readonly Point[], radius: number): string {

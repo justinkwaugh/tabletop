@@ -21,7 +21,10 @@ import {
     isStartOperatingTurn,
     type DistributeEarnings,
     type FloatCompany,
-    type Owner
+    type Owner,
+    controllingOwner,
+    decidedByPlayer,
+    type FinancialState
 } from '@tabletop/18xx'
 import type { MoneyFormat } from '../presentation/money.js'
 import { isTreasuryPayment, paymentsInDisplayOrder } from '../earnings/earningsPayments.js'
@@ -35,7 +38,7 @@ import { isAutomaticStockDecision, isHistoryBookkeeping } from './historyNavigat
 import { beginsStockRound } from './roundProgress.js'
 
 export type LastActionCredit =
-    { kind: 'company'; companyId: string } | { kind: 'player'; playerId: string }
+    { kind: 'company'; companyId: string; playerId?: string } | { kind: 'player'; playerId: string }
 
 export type LastActionPrice = { connective: 'for' | '·' | ''; amount: string }
 
@@ -146,11 +149,30 @@ export function actionCredit(
     turnCompanyId: string | undefined
 ): LastActionCredit | undefined {
     const companyId = companyActedFor(action)
-    if (companyId && companyId === turnCompanyId) return { kind: 'company', companyId }
-    const decidedByPlayer = action.source === ActionSource.User || isAutomaticStockDecision(action)
-    return action.playerId && decidedByPlayer && !description.omitActor
-        ? { kind: 'player', playerId: action.playerId }
-        : undefined
+    if (companyId && companyId === turnCompanyId)
+        return { kind: 'company', companyId, playerId: companyDecider(action) }
+    const playerId = decidingPlayer(action)
+    return playerId && !description.omitActor ? { kind: 'player', playerId } : undefined
+}
+
+export function companyActionPlayer(
+    credit: CompanyCredit,
+    state: Pick<FinancialState, 'companies' | 'certificates'>
+): string | undefined {
+    return credit.playerId ?? controllingOwner(state, credit.companyId)?.playerId
+}
+
+type CompanyCredit = Extract<LastActionCredit, { kind: 'company' }>
+
+function decidingPlayer(action: GameAction): string | undefined {
+    return decidedByPlayer(action) || isAutomaticStockDecision(action) ? action.playerId : undefined
+}
+
+// A seller answers a company's offer; the buyer's president made it.
+function companyDecider(action: GameAction): string | undefined {
+    return isRespondToPurchaseOffer(action)
+        ? action.metadata?.offer.buyerPlayerId
+        : decidingPlayer(action)
 }
 
 export function creditedSentence(

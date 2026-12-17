@@ -30,28 +30,35 @@
         describeAction?: TitleActionDescription
         session: EighteenXXSessionView
     } = $props()
+    // Steps that keep the header on one row: the round's abbreviation, then the
+    // turn company's token without its name.
     let compact = $state(false)
+    let tokenOnly = $state(false)
     function fitRoundLabel(header: HTMLElement) {
         const phase = header.querySelector<HTMLElement>('.phase')
         const turn = header.querySelector<HTMLElement>('.turn')
         assert(phase && turn, 'Table header requires phase and turn regions')
+        const width = (element: Element | null) => element?.getBoundingClientRect().width ?? 0
         const observer = new ResizeObserver(() => {
             const full = phase.querySelector<HTMLElement>('.round-full')
             const short = phase.querySelector<HTMLElement>('.round-short')
-            if (!full || !short) return
+            const companyLabel = phase.querySelector<HTMLElement>('.company-label')
             const style = getComputedStyle(header)
             const available =
                 header.clientWidth -
                 parseFloat(style.paddingLeft) -
                 parseFloat(style.paddingRight) -
                 parseFloat(style.columnGap)
-            const fullWidth =
-                phase.getBoundingClientRect().width +
-                (compact
-                    ? full.getBoundingClientRect().width - short.getBoundingClientRect().width
-                    : 0)
-            compact =
-                fullWidth + (centered ? 2 : 1) * turn.getBoundingClientRect().width > available
+            const roundSaving = full && short ? width(full) - width(short) : 0
+            const labelSaving = companyLabel
+                ? width(companyLabel) +
+                  parseFloat(getComputedStyle(companyLabel.parentElement!).columnGap)
+                : 0
+            const abbreviated =
+                width(phase) + (compact ? 0 : -roundSaving) + (tokenOnly ? labelSaving : 0)
+            const turnWidth = (centered ? 2 : 1) * width(turn)
+            compact = !!full && !!short && abbreviated + roundSaving + turnWidth > available
+            tokenOnly = droppableCompanyLabel && abbreviated + turnWidth > available
         })
         for (const element of [header, phase, turn]) observer.observe(element)
         return { destroy: () => observer.disconnect() }
@@ -145,6 +152,8 @@
         assertExists(token, `The turn header requires a token for ${company.id}`)
         return token
     })
+    // A plain colour disc doesn't name its company, so its name stays.
+    const droppableCompanyLabel = $derived(!!companyToken && !companyToken.solid)
 </script>
 
 {#snippet turnLabel()}
@@ -193,10 +202,19 @@
         {#if company && companyToken && gameState.stockRound.completed && !gameState.result}<span
                 class="separator"
                 aria-hidden="true">/</span
-            ><span class="company" title={session.companyName(company.id)}
-                ><CompanyToken appearance={companyToken} size={22} /><span class="max-sm:hidden"
-                    >{session.companyName(company.id)}</span
-                ><span class="sm:hidden">{session.companyInitials(company.id)}</span></span
+            ><span
+                class="company"
+                class:token-only={tokenOnly}
+                title={session.companyName(company.id)}
+                role={tokenOnly ? 'img' : undefined}
+                aria-label={tokenOnly ? session.companyName(company.id) : undefined}
+                ><CompanyToken appearance={companyToken} size={22} /><span
+                    class="company-label"
+                    aria-hidden={tokenOnly}
+                    ><span class="max-sm:hidden">{session.companyName(company.id)}</span><span
+                        class="sm:hidden">{session.companyInitials(company.id)}</span
+                    ></span
+                ></span
             >{/if}
         {#if centered && turnPlayerIds.length}<span class="separator" aria-hidden="true">/</span
             >{@render turnLabel()}{/if}
@@ -434,8 +452,18 @@
         gap: 6px;
         color: inherit;
     }
-    .company > span {
+    .company-label,
+    .company-label > span {
         font: inherit;
+    }
+    .company.token-only {
+        position: relative;
+        overflow-x: clip;
+    }
+    .token-only .company-label {
+        position: absolute;
+        visibility: hidden;
+        width: max-content;
     }
     .player-color {
         width: 14px;
@@ -523,5 +551,37 @@
     .display-toggle[aria-expanded='true'] {
         background: var(--rail-hover, #69554016);
         color: var(--rail-text, #443c34);
+    }
+    @media (width < 40rem) {
+        /* Tighter spacing so a phone keeps the header on one row. */
+        header {
+            gap: 8px;
+        }
+        .phase {
+            gap: 6px;
+        }
+        .turn {
+            gap: 8px;
+        }
+        strong {
+            letter-spacing: 0.02em;
+        }
+        button {
+            padding-inline: 6px;
+            letter-spacing: 0.04em;
+        }
+        .undo {
+            padding-right: 4px;
+        }
+        .redo {
+            margin-left: -8px;
+            padding-left: 4px;
+        }
+        .restart {
+            margin-right: -6px;
+        }
+        .display-control {
+            margin-left: -6px;
+        }
     }
 </style>

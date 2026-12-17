@@ -236,6 +236,8 @@ export class BoardAnimator implements MoveInterrupter {
     moving = $state(false)
     // Whether a homeworld pick is flying: the choice marks wait for the table to settle.
     picking = $state(false)
+    // Whether any step or pick is playing, quick or not: the last turn's marks wait for it to land.
+    playing = $state(false)
     // The pieces in flight still to lift off the Bank, and those landed in it, while a move plays:
     // the Bank's counts change only as a piece leaves or reaches its tower.
     leavingBank: ReadonlySet<number> = $state(new Set())
@@ -685,6 +687,7 @@ export class BoardAnimator implements MoveInterrupter {
         )
         this.moving = !quick
         this.picking = pick
+        this.playing = true
         this.ripples = ripples
         this.capture.beam = seizer !== undefined
         this.capture.net = seized !== undefined
@@ -784,6 +787,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.reachedBank = new Set()
             this.moving = false
             this.picking = false
+            this.playing = false
             this.ripples = []
             this.capture.beam = false
             this.capture.net = false

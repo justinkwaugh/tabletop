@@ -24,6 +24,7 @@
     import {
         companyActedFor,
         creditedSentence,
+        companyActionPlayer,
         lastActionCredit,
         lastActionPrice,
         lastNotableStep,
@@ -174,15 +175,22 @@
             : trainCards.length
               ? `${description.text} ${trainCards.map((card) => card.name).join(', ')}`
               : (description.afterActorText ?? description.text)
-        const actor =
-            credit?.kind === 'company'
-                ? session.historyCompanyName(credit.companyId)
-                : credit
-                  ? session.getPlayerName(credit.playerId)
-                  : undefined
-        const creditedCompanyId = credit?.kind === 'company' ? credit.companyId : undefined
+        const companyCredit = credit?.kind === 'company' ? credit : undefined
+        const actor = companyCredit
+            ? session.historyCompanyName(companyCredit.companyId)
+            : credit?.kind === 'player'
+              ? session.getPlayerName(credit.playerId)
+              : undefined
+        const creditedCompanyId = companyCredit?.companyId
+        const companyPlayerId = companyCredit && companyActionPlayer(companyCredit, gameState)
         return {
             credit,
+            companyPlayer: companyPlayerId
+                ? {
+                      name: session.getPlayerName(companyPlayerId),
+                      color: session.playerColorValue(companyPlayerId)
+                  }
+                : undefined,
             sentence: creditedSentence(text, actor, labels),
             price: lastActionPrice(action, description),
             payments: isDistributeEarnings(action)
@@ -261,7 +269,15 @@
             </div>
         {/if}
         {#if !session.isViewingHistory && latest}
-            <header class="section-heading"><strong>Last action</strong></header>
+            <header class="section-heading">
+                <strong>Last action</strong>{#if latest.companyPlayer}<span class="company-player"
+                        ><span
+                            class="player-dot"
+                            style:background={latest.companyPlayer.color}
+                            aria-hidden="true"
+                        ></span><strong>{latest.companyPlayer.name}</strong></span
+                    >{/if}
+            </header>
         {:else if session.isViewingHistory && status}<header>
                 <strong>{status}</strong>
             </header>{/if}
@@ -459,6 +475,15 @@
         width: 10px;
         height: 10px;
         border-radius: 50%;
+    }
+    .company-player {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .company-player .player-dot {
+        width: 8px;
+        height: 8px;
     }
     .trains {
         display: inline-flex;

@@ -97,7 +97,7 @@
         choice && pool ? instructions.shareGoalRange(choice, pool.id) : undefined
     )
     const floatGoal = $derived(!!choice && !choice.company.floated)
-    const goalKind = $derived(!floatGoal ? 'shares' : shareRange ? draft.goal : 'floated')
+    const goalKind = $derived(floatGoal ? draft.goal : 'shares')
     const shareGoal = $derived(
         shareRange ? shareGoalWithin(shareRange, draft.shareCount) : draft.shareCount
     )
@@ -168,7 +168,7 @@
             >
         {:else if mode === undefined && instructions.lastStop}
             <span class="connector" aria-hidden="true">›</span>
-            <span class="tray notice" role="status"
+            <span class="stop-notice" role="status"
                 ><StopNotice
                     subject={stockInstructionKindLabel(instructions.lastStop.instruction.kind)}
                     reason={session.terms.reword(
@@ -251,7 +251,7 @@
                     <span class="label">until</span>
                     <div class="segment" role="group" aria-label="Goal">
                         <SlidingToggle
-                            count={floatGoal && shareRange ? 2 : 1}
+                            count={floatGoal ? 2 : 1}
                             selectedIndex={goalKind === 'floated' || !floatGoal ? 0 : 1}
                         >
                             {#if floatGoal}
@@ -319,12 +319,12 @@
         min-height: 26px;
     }
     @container instruction-bar (max-width: 759px) {
-        .tray:not(.notice, .bare) {
+        .tray:not(.bare) {
             order: 1;
             flex: 1 0 100%;
             box-sizing: border-box;
         }
-        .connector:has(+ .tray:not(.notice, .bare)) {
+        .connector:has(+ .tray:not(.bare)) {
             display: none;
         }
     }
@@ -362,11 +362,6 @@
         outline: 2px solid var(--rail-focus, #b8cddd);
         outline-offset: 1px;
     }
-    .connector {
-        margin-inline: -2px;
-        font-size: 16px;
-        color: var(--rail-muted, #7f8e9e);
-    }
     .tray {
         display: flex;
         flex-wrap: wrap;
@@ -375,11 +370,6 @@
         padding: 3px 10px 3px 6px;
         border: 1px solid var(--rail-border, #485666);
         border-radius: 17px;
-    }
-    .tray.notice {
-        display: inline-block;
-        padding: 4px 12px;
-        color: var(--rail-muted, #7f8e9e);
     }
     .tray.bare {
         padding: 0;
@@ -401,26 +391,6 @@
     }
     .switch[aria-checked='true'] {
         color: var(--rail-text, #e3e9ef);
-    }
-    .commit {
-        padding: 4px 12px;
-        border-radius: 6px;
-        background: var(--rail-positive, #2e7d5b);
-        color: #ffffff;
-        font-weight: 600;
-    }
-    .commit.muted {
-        background: transparent;
-        border: 1px solid var(--rail-border, #485666);
-        color: var(--rail-muted, #7f8e9e);
-        font-weight: 400;
-    }
-    .commit:hover:not(:disabled) {
-        background: var(--rail-positive-hover, #35916a);
-        color: #ffffff;
-    }
-    .commit.muted:hover:not(:disabled) {
-        background: var(--rail-surface-selected, #3a4c5e);
     }
     .token {
         padding: 0;
@@ -479,22 +449,6 @@
     .company-menu [role='option']:hover,
     .company-menu [role='option'][aria-selected='true'] {
         background: var(--rail-surface-selected, #3a4c5e);
-    }
-    .segment {
-        --rail-surface: var(--rail-surface-inset, #1b232d);
-    }
-    .segment button {
-        position: relative;
-        padding: 3px 10px;
-        border-radius: 999px;
-        font-size: 11px;
-        letter-spacing: 0.04em;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-    .segment button[aria-pressed='true'] {
-        color: #ffffff;
-        font-weight: 600;
     }
     .stepper {
         display: inline-flex;

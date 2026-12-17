@@ -4,6 +4,7 @@
     import type { BidBoxLot } from '../session/bidBoxModule.svelte.js'
     import { currencyAffixes } from '../presentation/money.js'
     import PlayerName from '../table/PlayerName.svelte'
+    import { upcomingLabel, upcomingStacks } from './upcomingStacks.js'
 
     /** The boxes of one kind of lot, in the order the board prints them, with the stack they fill from. */
     export type BidBoxGroup = {
@@ -31,6 +32,7 @@
         groups,
         lot,
         lotName,
+        upcomingMark,
         board = false
     }: {
         session: EighteenXXSessionView
@@ -38,7 +40,9 @@
         /** What a lot is, as the title shows it in a box. */
         lot: Snippet<[string]>
         lotName: (lotId: string) => string
-        /** Drawn on the board: every box and bid, without the bidder's controls. */
+        /** No upcoming strip under the boxes unless given. */
+        upcomingMark?: Snippet<[string]>
+        /** Drawn on the board: every box, bid and stack list, without the bidder's controls. */
         board?: boolean
     } = $props()
     const money = $derived(session.presentation.money)
@@ -95,24 +99,20 @@
                         >{group.boxStacks ? 'stacks empty' : 'stack empty'}</span
                     >{/if}
             </header>
-            {#if openStack === group.id && !board}
-                {#if group.boxStacks}
-                    {#each group.boxStacks as stack, index (index)}
-                        <h4 class="stack-box">Box {index + 1}</h4>
-                        {#if stack.length}
-                            <ol
-                                class="stack"
-                                aria-label={`${group.label} still to come to box ${index + 1}`}
-                            >
-                                {#each stack as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
-                            </ol>
-                        {:else}<p class="stack-none">Nothing more</p>{/if}
-                    {/each}
-                {:else}
-                    <ol class="stack" aria-label={`${group.label} still to come`}>
-                        {#each group.upcoming as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
-                    </ol>
-                {/if}
+            {#if openStack === group.id && group.upcoming.length}
+                {#each upcomingStacks(group) as stack (stack.box ?? 0)}
+                    {#if stack.box}<h4 class="stack-box">Box {stack.box}</h4>{/if}
+                    {#if stack.lotIds.length}
+                        <ol
+                            class="stack"
+                            aria-label={stack.box
+                                ? `${group.label} still to come to box ${stack.box}`
+                                : `${group.label} still to come`}
+                        >
+                            {#each stack.lotIds as lotId (lotId)}<li>{lotName(lotId)}</li>{/each}
+                        </ol>
+                    {:else}<p class="stack-none">Nothing more</p>{/if}
+                {/each}
                 {#if group.removed?.length}
                     <p class="stack-removed">
                         Not in this game: {group.removed.map(lotName).join('; ')}
@@ -212,6 +212,19 @@
                     </article>
                 {/each}
             </div>
+            {#if upcomingMark}
+                {#each upcomingStacks(group).filter((stack) => stack.lotIds.length) as stack (stack.box ?? 0)}
+                    {@const label = upcomingLabel(stack)}
+                    <div class="upcoming">
+                        <span class="upcoming-label" aria-hidden="true">{label}</span>
+                        <ol aria-label={`${group.label} ${label.toLowerCase()}, in order`}>
+                            {#each stack.lotIds as lotId (lotId)}<li title={lotName(lotId)}>
+                                    {@render upcomingMark(lotId)}
+                                </li>{/each}
+                        </ol>
+                    </div>
+                {/each}
+            {/if}
         </div>
     {/each}
     {#if !board && viewerId && bidding.available}
@@ -302,6 +315,31 @@
         column-gap: 18px;
         color: var(--rail-text, #443c34);
         font-size: 11px;
+    }
+    .upcoming {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+    }
+    .upcoming-label {
+        flex: none;
+        line-height: 24px;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--rail-muted, #887664);
+        font-size: 11px;
+        font-weight: 600;
+    }
+    .upcoming ol {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .upcoming li {
+        display: inline-flex;
     }
     .boxes {
         display: grid;
@@ -481,14 +519,14 @@
     }
     .board {
         width: 760px;
+        gap: 22px;
         font-size: 13px;
     }
     .board .boxes {
         grid-template-columns: repeat(4, 1fr);
     }
-    .board .stack-toggle {
-        cursor: default;
-        text-decoration: none;
+    .board .stack {
+        columns: 2;
     }
     @media (pointer: coarse) {
         .box button,

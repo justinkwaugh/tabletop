@@ -111,7 +111,7 @@
     const spotlightLand = $derived.by(() => {
         if (!spotlight) return undefined
         if ('nationId' in spotlight) return nationLand(spotlight.nationId)
-        return states.find((state) => state.kingdomId === spotlight.kingdomId)?.land
+        return states.find((state) => state.kingdomId === spotlight.kingdomId)?.areas
     })
 
     function areaTitle(hexId: HexId) {
@@ -338,6 +338,7 @@
             d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
             fill="rgba(20, 12, 8, 0.5)"
             fill-rule="evenodd"
+            clip-path="url(#ur-board-frame)"
             pointer-events="none"
         ></path>
     {/if}

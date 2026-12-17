@@ -17,7 +17,7 @@
         URBAN_ZONE_FILL,
         terrainMarkPath
     } from '$lib/utils/terrainStyle.js'
-    import { cityNameLines } from '$lib/utils/cityNames.js'
+    import { cityNameLines, namedCityIds } from '$lib/utils/cityNames.js'
 
     type PlacedHex = { space: MapSpace; center: Point }
 
@@ -51,6 +51,7 @@
 
     const urbanZone = $derived(map.urbanZoneId ? map.space(map.urbanZoneId) : undefined)
     const cities = $derived(map.spaces.filter((space) => space.city !== undefined))
+    const named = $derived(namedCityIds(map, geometry.layout.cityNames))
     const edges = $derived(map.impassable.map(([a, b]) => geometry.sharedEdge(a, b)))
 
     function fill(space: MapSpace): string {
@@ -61,8 +62,8 @@
     }
 
     // A named city keeps its top for the name, so its terrain is marked at the bottom.
-    function markBase(center: Point): number {
-        return geometry.layout.cityNames ? center.y + 31 : center.y - HEX_SIZE + 22
+    function markBase(space: MapSpace, center: Point): number {
+        return named.has(space.id) ? center.y + 31 : center.y - HEX_SIZE + 22
     }
 
     function homeColor(space: MapSpace): string {
@@ -105,7 +106,7 @@
     {#each [...tintedHexes, ...homeHexes] as { space, center } (`mark-${space.id}-${center.x}-${center.y}`)}
         {@const mark =
             space.kind === SpaceKind.City
-                ? terrainMarkPath(space.terrain, center.x, markBase(center), 1.35)
+                ? terrainMarkPath(space.terrain, center.x, markBase(space, center), 1.35)
                 : undefined}
         {#if mark}
             <path d={mark} fill={TERRAIN_MARKS[space.terrain]}></path>
@@ -138,7 +139,7 @@
             <text x={center.x} y={center.y - 10} class="urban-name" text-anchor="middle"
                 >{space.city?.name}</text
             >
-        {:else if geometry.layout.cityNames && space.city}
+        {:else if named.has(space.id) && space.city}
             {@const lines = cityNameLines(space.city.name)}
             <text
                 x={center.x}

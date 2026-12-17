@@ -22,6 +22,7 @@ import {
     isOutOfTurnDeclaration,
     isUndoTargetAt,
     isStandingDeclaration,
+    movesPlay,
     isSameSimultaneousGroup,
     type CallVote,
     createCallGameAction,
@@ -1844,7 +1845,7 @@ export class GameService {
                     gameUpdates.activePlayerIds = newState.activePlayerIds
                     gameUpdates.progress = reportGameProgress(definition.runtime, newState)
                     const lastPlayerAction = findLast(actions, (a) => a.playerId != undefined)
-                    if (lastPlayerAction) {
+                    if (lastPlayerAction && movesPlay(actions)) {
                         gameUpdates.lastActionPlayerId = lastPlayerAction.playerId
                     }
                     // A finished Tournament Game is final, so an Undo Vote cannot pass after it ends.
@@ -2274,10 +2275,11 @@ export class GameService {
             game,
             fields: { vote },
             validator: (existingGame) => {
-                // An Undo Vote's target was found in the history as it was read.
+                // An Undo Vote's target was found in the history as it was read. Any write since
+                // may have moved it, even one that moves no play on, like replacing a declaration.
                 if (
                     vote.kind === PlayerVoteKind.Undo &&
-                    existingGame.lastActionAt?.getTime() !== game.lastActionAt?.getTime()
+                    existingGame.updatedAt?.getTime() !== game.updatedAt?.getTime()
                 ) {
                     throw new GameUpdateCollisionError({ id: game.id })
                 }

@@ -68,6 +68,23 @@ export function isStandingDeclaration(
     return next === undefined || !isCascadedSystemAction(next)
 }
 
+/**
+ * Whether a batch of Actions stored together moves play on: it holds anything other than
+ * out-of-turn declarations that still only stand, such as a waiting Player's Autopass.
+ */
+export function movesPlay(
+    actions: readonly Pick<GameAction, 'outOfTurn' | 'sequenced' | 'source' | 'type'>[]
+): boolean {
+    return actions.some((_, position) => !isStandingDeclaration(actions, position))
+}
+
+/** The last Action in a history that moved play on, skipping declarations that only stand. */
+export function lastMove<T extends Pick<GameAction, 'outOfTurn' | 'sequenced' | 'source' | 'type'>>(
+    actions: readonly T[]
+): T | undefined {
+    return actions.findLast((_, position) => !isStandingDeclaration(actions, position))
+}
+
 export function isSupersedableActionType(
     apiActions: Readonly<Record<string, Type.TSchema>>,
     type: string

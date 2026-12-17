@@ -31,6 +31,7 @@ export type FlyEntry = Span &
         birdIds: number[]
         from: AxialCoordinates[]
         to: AxialCoordinates[]
+        direction: number
     }
 
 // A region choice whose move is not in the list (history may start between them).
@@ -84,6 +85,7 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
                 birdIds: metadata.birdIds,
                 from: action.line,
                 to: flightTargets(action),
+                direction: action.direction,
                 passedPlayerId: metadata.passedPlayerId
             })
             return

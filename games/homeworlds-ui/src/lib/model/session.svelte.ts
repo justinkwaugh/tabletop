@@ -37,6 +37,8 @@ import {
 } from '@tabletop/homeworlds'
 import { boardView, type BoardView } from '$lib/board/view.js'
 import { tableLayout, type TableLayout } from '$lib/board/layout.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
+import { historyEntries } from '$lib/history/historyEntries.js'
 import {
     chosenPower,
     chosenShip,
@@ -204,6 +206,8 @@ export class HomeworldsGameSession extends GameSession<
             this.boardBox
         )
     )
+
+    lastTurn: LastTurn = $derived(lastTurnOf(historyEntries(this.actions)))
 
     // The selection is the player's who made it: in hotseat the other player never inherits it.
     private selectionOwner: string | undefined = $state(undefined)

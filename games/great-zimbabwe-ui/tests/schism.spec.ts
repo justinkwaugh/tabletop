@@ -97,7 +97,7 @@ test('Ekwensu’s plaque pays his player’s craftsman for another player', asyn
     await pressSquare(page, '5,9')
     const ritual = page.getByTestId('gz-ritual')
     await expect(ritual.getByTestId('gz-plaque')).toHaveText(
-        'Ekwensu − 3 + cattle from Amina’s plaque'
+        'Ekwensu covers − 3 + cattle owed to Amina’s craftsmen'
     )
     await ritual.getByRole('button', { name: 'Raise for 0 cattle' }).click()
     await settle(page)
@@ -128,8 +128,8 @@ test('the player sets how much the plaque pays, down to what they can pay themse
 
 test('a gift laid on Aja’s card leaves the plaques alone', async ({ page }) => {
     await openScenario(page, 'Schism aja')
-    await page.getByRole('button', { name: 'Give more' }).click()
-    await page.getByRole('button', { name: 'Give 2 to Aja' }).click()
+    await page.getByRole('button', { name: 'Bid more' }).click()
+    await page.getByRole('button', { name: 'Bid 2 on Aja' }).click()
     await settle(page)
     const gifts = await page.evaluate(() => {
         const state = window.gzSession.gameState

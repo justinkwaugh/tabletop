@@ -1,10 +1,38 @@
 import { describe, expect, it } from 'vitest'
+import { Suit } from '../components/cards.js'
 import { Contract } from '../components/contracts.js'
 import { Bonus } from '../model/announcements.js'
 import { bidValue } from '../model/auction.js'
-import { startTestGame, contractsOf } from '../util/testHelper.js'
+import { Rules } from '../model/gameState.js'
+import {
+    contractsOf,
+    declareByMeinSpiel,
+    startTestGame,
+    type TestSession
+} from '../util/testHelper.js'
 import { ActionType } from './actions.js'
 import { MachineState } from './states.js'
+
+// Moves every King into the player's hand, swapping cards with whoever held them.
+function giveAllKings(session: TestSession, holderId: string) {
+    session.edit((state) => {
+        const kings = ['hearts-K', 'diamonds-K', 'spades-K', 'clubs-K']
+        const holder = state.players.find((player) => player.playerId === holderId)
+        const others = state.players.filter((player) => player.playerId !== holderId)
+        for (const king of kings) {
+            const owner = others.find((player) => player.hand?.includes(king))
+            const swap = holder?.hand?.find((cardId) => !kings.includes(cardId))
+            if (owner?.hand && holder?.hand && swap) {
+                owner.hand[owner.hand.indexOf(king)] = swap
+                holder.hand[holder.hand.indexOf(swap)] = king
+            }
+            if (state.talon?.includes(king) && holder?.hand && swap) {
+                state.talon[state.talon.indexOf(king)] = swap
+                holder.hand[holder.hand.indexOf(swap)] = king
+            }
+        }
+    })
+}
 
 describe('the auction', () => {
     it('starts with Forehand, who must say Mein Spiel or bid', () => {
@@ -68,26 +96,27 @@ describe('the auction', () => {
         expect(session.state.machineState).toBe(MachineState.LayingAway)
     })
 
-    it('keeps king-calling contracts from a player holding all four kings', () => {
+    it('lets a player holding all four kings declare a king-calling contract and call one of them', () => {
         const session = startTestGame()
+        const [forehand] = session.hydrated().seats()
+        giveAllKings(session, forehand)
+        expect(contractsOf(session.hydrated().biddableChoices(forehand))).toContain(
+            Contract.Solorufer
+        )
+        declareByMeinSpiel(session, Contract.Rufer)
+        expect(session.hydrated().callableKings(forehand)).toEqual([
+            Suit.Hearts,
+            Suit.Diamonds,
+            Suit.Spades,
+            Suit.Clubs
+        ])
+    })
+
+    it('keeps king-calling contracts from a player holding all four kings under ruleset 2', () => {
+        const session = startTestGame()
+        session.state.rules = Rules.PlaytestRound3
         const [forehand, second] = session.hydrated().seats()
-        session.edit((state) => {
-            const kings = ['hearts-K', 'diamonds-K', 'spades-K', 'clubs-K']
-            const holder = state.players.find((player) => player.playerId === forehand)
-            const others = state.players.filter((player) => player.playerId !== forehand)
-            for (const king of kings) {
-                const owner = others.find((player) => player.hand?.includes(king))
-                const swap = holder?.hand?.find((cardId) => !kings.includes(cardId))
-                if (owner?.hand && holder?.hand && swap) {
-                    owner.hand[owner.hand.indexOf(king)] = swap
-                    holder.hand[holder.hand.indexOf(swap)] = king
-                }
-                if (state.talon?.includes(king) && holder?.hand && swap) {
-                    state.talon[state.talon.indexOf(king)] = swap
-                    holder.hand[holder.hand.indexOf(swap)] = king
-                }
-            }
-        })
+        giveAllKings(session, forehand)
         const opening = contractsOf(session.hydrated().biddableChoices(forehand))
         expect(opening).not.toContain(Contract.Solorufer)
         expect(opening).toContain(Contract.Dreier)

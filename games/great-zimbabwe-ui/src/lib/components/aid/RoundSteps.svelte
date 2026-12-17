@@ -17,8 +17,8 @@
 
 {#snippet generosity()}
     <p>
-        The plaques stand in VR order, highest first. In that order the kings take turns to give
-        cattle, shared out one to a plaque. Each gift must beat the one before. Passing takes the
+        The plaques stand in VR order, highest first. In that order the kings take turns to bid
+        cattle, shared out one to a plaque. Each bid must beat the one before. Passing takes the
         last open place in the turn order. At the end everyone takes the cattle on their plaque.
     </p>
 {/snippet}

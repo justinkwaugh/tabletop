@@ -16,6 +16,7 @@
     import { ms } from '$lib/animators/tempo.js'
     import { drawOrder, type DrawnPiece } from '$lib/board/pieces.js'
     import { labelSpot, ringDashLength, ringPoints } from '$lib/board/stage.js'
+    import { NO_LAST_TURN, placedBlasts, placedRoutes } from '$lib/board/lastTurn.js'
 
     // How far each mark stands off its piece's footprint, in table units.
     const SHIP_MARGIN = 7
@@ -23,6 +24,7 @@
     const RING_DASH = 12
 
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
+    const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
 
     // Whether the board fills the screen, in the wrapper's full-screen dialog.
     let { expanded = false }: { expanded?: boolean } = $props()
@@ -180,6 +182,21 @@
 
     const selectable = $derived(session.shipPowers)
 
+    // The last turn's marks wait for each step to land, and for a replay to finish: between its
+    // steps the board shows the turn before, whose marks would flash up.
+    const lastTurn = $derived(
+        animator.playing || session.history.replaying ? NO_LAST_TURN : session.lastTurn
+    )
+    const lastRoutes = $derived(
+        placedRoutes(lastTurn, layout, lanes).map((route) => ({
+            key: route.key,
+            path: lanePath(view, route.points),
+            from: onTable(view, route.start.x, route.start.y),
+            to: onTable(view, route.end.x, route.end.y)
+        }))
+    )
+    const lastBlasts = $derived(placedBlasts(lastTurn, layout))
+
     // Marks lie on the table round the pieces' footprints, seen through the board's view.
     function onTablePoints(points: readonly Point[]): string {
         return points
@@ -191,12 +208,15 @@
     }
 
     // A rounded triangle round the face a ship lies on, its tip along the ship's heading.
-    function shipRing(piece: number): string | undefined {
+    function shipOutline(piece: number): Point[] | undefined {
         const ship = shipsById.get(piece)
         if (!ship) return undefined
-        return onTablePoints(
-            roundedOutline(shipFootprint(ship, pieceSize(piece), ship.heading), SHIP_MARGIN)
-        )
+        return roundedOutline(shipFootprint(ship, pieceSize(piece), ship.heading), SHIP_MARGIN)
+    }
+
+    function shipRing(piece: number): string | undefined {
+        const outline = shipOutline(piece)
+        return outline && onTablePoints(outline)
     }
 
     // A rounded square round a tower in the Bank, turned as its pieces stand.
@@ -321,6 +341,20 @@
                 {/each}
             </g>
 
+            <!-- The last turn's catastrophes: ripples outside the ring, in the colour that blew up,
+                 fading as they spread. -->
+            {#each lastBlasts as blast (blast.id)}
+                <g class="last-blast" style:--last={PLASTIC_INK[blast.color]}>
+                    {#each blast.ripples as ripple, index (index)}
+                        <polygon
+                            class="ripple-{index} appear"
+                            style:animation-delay="{index * 70}ms"
+                            points={ringPoints(view, ripple)}
+                        ></polygon>
+                    {/each}
+                </g>
+            {/each}
+
             <!-- Each system ringed on the table, its name in front. -->
             <g class="systems">
                 {#each layout.systems as system (system.id)}
@@ -344,6 +378,32 @@
                     >
                 {/each}
             </g>
+
+            <!-- The last turn's moves, each along its lane, brightening towards where it arrived; under the
+                 lanes, so a lane open to the chosen ship shows over it. -->
+            {#each lastRoutes as route, index (route.key)}
+                <linearGradient
+                    id="{uid}-route-{index}"
+                    gradientUnits="userSpaceOnUse"
+                    x1={route.from.x}
+                    y1={route.from.y}
+                    x2={route.to.x}
+                    y2={route.to.y}
+                >
+                    <stop offset="0" stop-color={TRAVEL_INK} stop-opacity="0.12"></stop>
+                    <stop offset="1" stop-color={TRAVEL_INK}></stop>
+                </linearGradient>
+                <path
+                    class="last-route glow appear"
+                    d={route.path}
+                    stroke="url(#{uid}-route-{index})"
+                ></path>
+                <path
+                    class="last-route core appear"
+                    d={route.path}
+                    stroke="url(#{uid}-route-{index})"
+                ></path>
+            {/each}
 
             <!-- Wormholes between connected systems, brightest where the chosen ship can go. -->
             <!-- A move carries each lane along with the rings it joins. -->
@@ -452,6 +512,18 @@
                     <path class="core"></path>
                 </g>
             {/if}
+
+            <!-- The ships the last turn left where they are, in the colour of the power used. Each pad
+                 lies on the table's own colour, so the ring and ripples under it don't show through. -->
+            {#each [...lastTurn.ships] as [piece, color] (piece)}
+                {@const pad = shipRing(piece)}
+                {#if pad}
+                    <g class="last-ship appear" style:--last={PLASTIC_INK[color]}>
+                        <polygon class="base" points={pad}></polygon>
+                        <polygon class="tint" points={pad}></polygon>
+                    </g>
+                {/if}
+            {/each}
 
             <!-- Marks on the table round the pieces that can be chosen, once a pick has landed. -->
             <g class="marks" class:waiting={animator.picking}>
@@ -1013,6 +1085,78 @@
 
     .faded {
         opacity: 0.4;
+    }
+
+    .last-ship,
+    .last-blast,
+    .last-route {
+        pointer-events: none;
+    }
+
+    .last-ship polygon {
+        stroke-linejoin: round;
+        stroke-width: 3;
+    }
+
+    .last-ship .base {
+        fill: var(--hw-table);
+        fill-opacity: 0.8;
+        stroke: var(--hw-table);
+        stroke-opacity: 0.8;
+    }
+
+    .last-ship .tint {
+        fill: var(--last);
+        fill-opacity: 0.4;
+        stroke: var(--last);
+        stroke-opacity: 0.45;
+    }
+
+    .last-blast polygon {
+        fill: none;
+        stroke: var(--last);
+        stroke-linejoin: round;
+    }
+
+    .last-blast .ripple-0 {
+        stroke-width: 2;
+        stroke-opacity: 0.75;
+    }
+
+    .last-blast .ripple-1 {
+        stroke-width: 1.6;
+        stroke-opacity: 0.45;
+    }
+
+    .last-blast .ripple-2 {
+        stroke-width: 1.2;
+        stroke-opacity: 0.2;
+    }
+
+    .last-route {
+        fill: none;
+        stroke-linecap: round;
+    }
+
+    .last-route.glow {
+        stroke-width: 8;
+        stroke-opacity: 0.3;
+    }
+
+    .last-route.core {
+        stroke-width: 2.4;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .appear {
+            animation: appear 0.28s ease-out both;
+        }
+    }
+
+    @keyframes appear {
+        from {
+            opacity: 0;
+        }
     }
 
     .hit {

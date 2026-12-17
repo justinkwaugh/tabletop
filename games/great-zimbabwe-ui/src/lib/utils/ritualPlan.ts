@@ -1,4 +1,4 @@
-import type { Offer, OfferNeed, Ritual } from '@tabletop/great-zimbabwe'
+import type { GoodsChoice, Offer, OfferNeed, Ritual } from '@tabletop/great-zimbabwe'
 
 export type RitualPart = string
 
@@ -32,14 +32,18 @@ function using(part: RitualPart): OfferNeed {
     return (offer) => partsOf(offer).includes(part)
 }
 
-function cheapestWith(ritual: Ritual, offers: readonly Offer[], wishes: readonly Wish[]) {
+function chosenWith(choose: GoodsChoice, offers: readonly Offer[], wishes: readonly Wish[]) {
     const out = new Set(wishes.filter((wish) => wish.out).map((wish) => wish.part))
     const wanted = wishes.filter((wish) => !wish.out).map((wish) => using(wish.part))
     const allowed =
         out.size > 0
             ? offers.filter((offer) => !partsOf(offer).some((part) => out.has(part)))
             : offers
-    return ritual.cheapest(allowed, wanted)
+    return choose(allowed, wanted)
+}
+
+function cheapestOf(ritual: Ritual): GoodsChoice {
+    return (offers, needs) => ritual.cheapest(offers, needs)
 }
 
 // The search keeps the first of several rituals that cost the same, so the offers nearest the
@@ -68,7 +72,7 @@ export function ritualParts(ritual: Ritual, offers: readonly Offer[]): RitualPar
     if (cheapest.size === 0) return { usable, spare }
     for (const part of all) {
         if (!cheapest.has(part)) spare.add(part)
-        else if (cheapestWith(ritual, offers, [{ part, out: true }])) spare.add(part)
+        else if (chosenWith(cheapestOf(ritual), offers, [{ part, out: true }])) spare.add(part)
         if (usable.has(part)) continue
         for (const found of ritual.cheapest(offers, [using(part)])?.flatMap(partsOf) ?? []) {
             usable.add(found)
@@ -82,10 +86,11 @@ export function ritualParts(ritual: Ritual, offers: readonly Offer[]): RitualPar
 export function planRitual(
     ritual: Ritual,
     offers: readonly Offer[],
-    presses: readonly RitualPart[]
+    presses: readonly RitualPart[],
+    choose: GoodsChoice = cheapestOf(ritual)
 ): RitualPlan {
     let wishes: Wish[] = []
-    let plan = ritual.cheapest(offers)
+    let plan = choose(offers, [])
     let enteredAtPress = new Map<RitualPart, number>(
         plan?.flatMap(partsOf).map((part) => [part, 0])
     )
@@ -93,11 +98,11 @@ export function planRitual(
         if (!plan) return
         const ordered = nearestFirst(offers, enteredAtPress)
         const kept: Wish[] = [{ part, out: enteredAtPress.has(part) }]
-        let next = cheapestWith(ritual, ordered, kept)
+        let next = chosenWith(choose, ordered, kept)
         if (!next) return
         for (const earlier of wishes) {
             if (earlier.part === part) continue
-            const both = cheapestWith(ritual, ordered, [...kept, earlier])
+            const both = chosenWith(choose, ordered, [...kept, earlier])
             if (!both) continue
             kept.push(earlier)
             next = both

@@ -913,10 +913,20 @@ export function createEighteenXXRuntime<
             }
         },
         apiActions: actions.schemas,
-        exploration: new EighteenXXGameExploration<Type.Static<Schema>>(
+        exploration: new EighteenXXGameExploration<Type.Static<Schema>, State>(
             (state) => stateDefinition.hydrate(state, components),
             options.canonicalState?.populate,
-            options.canonicalState?.isCompleteProjection
+            options.canonicalState?.isCompleteProjection,
+            {
+                is: (action) =>
+                    (options.everyStateActions ?? []).some(
+                        (actions) => !!actions.declarations?.is(action)
+                    ),
+                clear: (state) => {
+                    for (const actions of options.everyStateActions ?? [])
+                        actions.declarations?.clear(state)
+                }
+            }
         ),
         stopUndoneDeclaration: stopUndoneInstruction,
         stateHandlers

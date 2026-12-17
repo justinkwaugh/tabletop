@@ -427,6 +427,11 @@ export type TitlePresentation<State extends GameState = EighteenXXState> = {
      * 1839's Rotterdamsche Handelsvereeniging costs its owner, shown as −ƒ100. Display only.
      */
     privateIncomeShown?(state: State, privateCompanyId: string): number | undefined
+    /**
+     * The order of the private companies' cards, as 1822 lists its privates and concessions in
+     * the order its stacks deal them. Cards it leaves out follow in the family's order.
+     */
+    privateCardOrder?(state: State): readonly string[]
     /** A word for an open private's state in place of its income, such as Flipped. */
     privateStatus?(state: State, privateCompanyId: string): string | undefined
     /**

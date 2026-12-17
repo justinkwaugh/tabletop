@@ -192,14 +192,14 @@ export function actionStory(action: GameAction): Story | undefined {
     if (isPlaceFirstMonument(action)) {
         return { playerId, parts: [text('raised a first monument')], details: [] }
     }
-    if (isBid(action)) return { playerId, parts: [text('gave'), paid(action.amount)], details: [] }
+    if (isBid(action)) return { playerId, parts: [text('bid'), paid(action.amount)], details: [] }
     if (isPassBid(action)) {
         const metadata = action.metadata
         const place = metadata ? [text(`· plays ${ordinal(metadata.place)}`)] : []
         const payouts = (metadata?.payouts ?? []).filter((payout) => payout.cattle > 0)
         return {
             playerId,
-            parts: [text(action.metadata?.forced ? 'could not give more' : 'passed'), ...place],
+            parts: [text(action.metadata?.forced ? 'could not bid more' : 'passed'), ...place],
             details: [
                 ...(metadata?.playOrder
                     ? [

@@ -3,6 +3,7 @@ import {
     getPrng,
     assertExists,
     resetCopiedGameVoting,
+    lastMove,
     type Visibility,
     GameCategory,
     GameStorage,
@@ -160,8 +161,9 @@ export class GameExplorations<T extends GameState, U extends HydratedGameState<T
                 game.status = game.result === undefined ? GameStatus.Started : GameStatus.Finished
                 game.winningPlayerIds = [...originalContext.state.winningPlayerIds]
                 game.activePlayerIds = [...originalContext.state.activePlayerIds]
-                game.lastActionPlayerId = originalContext.actions.at(-1)?.playerId
-                game.lastActionAt = originalContext.actions.at(-1)?.createdAt
+                const move = lastMove(originalContext.actions)
+                game.lastActionPlayerId = move?.playerId
+                game.lastActionAt = move?.createdAt
                 if (game.result === undefined) delete game.finishedAt
                 resetCopiedGameVoting(game, originalContext.actions)
                 for (const player of game.players) {

@@ -44,7 +44,7 @@ export function announcedValue(bonus: Bonus, definition: ContractDefinition): nu
 const BonusGoals: Readonly<Record<Bonus, string>> = {
     [Bonus.Trull]: 'Take Pagat, Mond and Sküs.',
     [Bonus.FourKings]: 'Take all four Kings.',
-    [Bonus.KingUltimo]: 'Win the last trick with the called King.',
+    [Bonus.KingUltimo]: 'Play the called King in the last trick, and your side wins that trick.',
     [Bonus.Pagat]: 'Win the last trick with the Pagat (trump I).',
     [Bonus.Uhu]: 'Win the second-last trick with trump II.',
     [Bonus.Kakadu]: 'Win the third-last trick with trump III.',

@@ -33,13 +33,13 @@
         if (!plan) return ''
         switch (plan.cattleFrom) {
             case PlanCattle.AfterGift:
-                return `This gift leaves you ${plan.cattle}`
+                return `This bid leaves you ${plan.cattle}`
             case PlanCattle.AfterGifts:
-                return `The gifts so far leave you ${plan.cattle}`
+                return `The bids so far leave you ${plan.cattle}`
             case PlanCattle.Held:
                 return `You hold ${plan.cattle}`
             case PlanCattle.RoundBefore:
-                return `You hold ${plan.cattle} now, before the revenues and gifts to come.`
+                return `You hold ${plan.cattle} now, before the revenues and bids to come.`
         }
     })
     // What a round brings before the turn is not known, so a plan for it is held to nothing.

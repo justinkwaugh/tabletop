@@ -53,7 +53,7 @@
                     <OwnershipMarker x={0} y={0} size={38} {color} />
                 </svg>
             {/if}
-            {name}
+            <span class="name-text" title={name}>{name}</span>
         </span>
         {#if primogeniture}
             <span class="pottage" title="Primogeniture">mess of pottage</span>
@@ -155,9 +155,12 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 8px;
         padding-top: 4px;
     }
+    /* A long name gives way to the mess of pottage: it ends in an ellipsis, the badge stays whole. */
     .name {
+        min-width: 0;
         display: flex;
         align-items: center;
         gap: 8px;
@@ -174,7 +177,14 @@
         white-space: nowrap;
         color: var(--seal-ink);
     }
+    .name-text {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
     .pottage {
+        flex: none;
+        white-space: nowrap;
         font-size: 11px;
         font-weight: 700;
         background: var(--ur-shell);

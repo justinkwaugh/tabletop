@@ -8,7 +8,9 @@ import {
     BUILDER_REBATE,
     Bid,
     playOrderSoFar,
+    isBid,
     isEndTurn,
+    isPassBid,
     isRaiseMonument,
     BuildMonument,
     CRAFTSMAN_TYPES,
@@ -35,6 +37,7 @@ import {
     PricingRight,
     RESOURCES,
     RaiseMonument,
+    RaisesLeftOpen,
     Resource,
     Ritual,
     ajaOpen,
@@ -69,6 +72,7 @@ import {
     pricingRight,
     raisableMonuments,
     reachedResources,
+    resourceKindsOf,
     raiseBlock,
     rebirthOpen,
     requirementWithGod,
@@ -132,6 +136,7 @@ import {
     resourcePart,
     type RitualPart
 } from '../utils/ritualPlan.js'
+import { GoodsAim, ritualTradeOff, type RitualTradeOff } from '../utils/ritualTradeOff.js'
 
 type SessionOptions = ConstructorParameters<
     typeof GameSession<ZimbabweGameState, HydratedZimbabweGameState>
@@ -158,6 +163,8 @@ export type TilePlacement = {
     newRequirement?: number
     turnsInPlace: boolean
     reached: ReachedResource[]
+    // Resources of other kinds in range, which Agwu Nsi lets it work in the placer's own rituals.
+    workedInRituals: CellId[]
 }
 
 export type Seat = {
@@ -191,6 +198,7 @@ export type RitualView = {
     avoided: ReadonlySet<RitualPart>
     choices: ReadonlySet<RitualPart>
     spare: ReadonlySet<RitualPart>
+    tradeOff?: RitualTradeOff
 }
 
 export type PlannedRitual = {
@@ -246,6 +254,7 @@ export type GodInHand = {
 }
 
 const PLAQUE_PICK = 'plaque='
+const GOODS_PICK = 'goods='
 const GIFT_PICK = 'gift='
 
 const PLACING_SPECIALISTS: Partial<Record<SpecialistId, Tool>> = {
@@ -398,6 +407,15 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         this.gameState.generosity ? minimumGift(this.gameState.generosity) : undefined
     )
 
+    // The bid to beat, and who made it. Bids and passes run unbroken through a Generosity, so the
+    // last bid in that run is the highest; before the history arrives the bidder is not known.
+    highBid: { amount: number; playerId?: string } | undefined = $derived.by(() => {
+        const amount = this.gameState.generosity?.highestGift ?? 0
+        if (amount === 0) return undefined
+        const bid = this.actions.findLast((action) => !isPassBid(action))
+        return { amount, playerId: isBid(bid) && bid.amount === amount ? bid.playerId : undefined }
+    })
+
     largestGift = $derived(
         this.giving && this.myPlayerId ? largestGift(this.gameState, this.myPlayerId) : 0
     )
@@ -525,9 +543,20 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             cells,
             newRequirement: this.newRequirement(type),
             turnsInPlace: canTurnInPlace(type, this.craftsmanSiteOptions, { cell, turned }),
-            reached: reachedResources(this.gameState, this.table, type, cells)
+            reached: reachedResources(this.gameState, this.table, type, cells),
+            workedInRituals: this.workedInRituals(type, cells)
         }
     })
+
+    private workedInRituals(type: CraftsmanType, cells: readonly CellId[]): CellId[] {
+        const playerId = this.myPlayerId
+        if (!playerId || !this.gameState.adores(playerId, GodId.AgwuNsi)) return []
+        const { board, transport, range } = this.table
+        const own = resourceKindsOf(type)
+        return RESOURCES.filter((resource) => !own.includes(resource)).flatMap((resource) =>
+            transport.cellsInRange(cells, board.resourceCells(resource), range)
+        )
+    }
 
     private pressCraftsmanSite(pressed: CellId) {
         const type = this.craftsmanType
@@ -566,13 +595,50 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
         }
         const ritual = new Ritual(this.gameState, playerId, monument, this.table)
         const offers = ritual.offers()
-        return { playerId, monument, ritual, offers, parts: ritualParts(ritual, offers) }
+        const raises = new RaisesLeftOpen(this.gameState, playerId, ritual, monument)
+        const leftOpenWithoutPresses = raises.anyOthers
+            ? raises.leftOpen(raises.keepingOpen(offers, []) ?? [])
+            : []
+        return {
+            playerId,
+            monument,
+            ritual,
+            offers,
+            parts: ritualParts(ritual, offers),
+            raises,
+            leftOpenWithoutPresses
+        }
+    })
+
+    private goodsInHand = $derived.by(() => {
+        const rite = this.rite
+        if (!rite) return undefined
+        const cheapest = planRitual(rite.ritual, rite.offers, this.partPicks)
+        if (!cheapest.offers || !rite.raises.anyOthers) return { plan: cheapest }
+        const keepingOpen = planRitual(
+            rite.ritual,
+            rite.offers,
+            this.partPicks,
+            rite.raises.keepingOpen
+        )
+        assertExists(keepingOpen.offers, 'Goods that keep monuments open exist with the cheapest')
+        const aim = this.goodsAim
+        const tradeOff = ritualTradeOff({
+            ritual: rite.ritual,
+            raises: rite.raises,
+            aim,
+            cheapest: cheapest.offers,
+            keepingOpen: keepingOpen.offers,
+            leftOpenWithoutPresses: rite.leftOpenWithoutPresses
+        })
+        return { plan: aim === GoodsAim.Cheapest ? cheapest : keepingOpen, tradeOff }
     })
 
     ritual: RitualView | undefined = $derived.by(() => {
         const rite = this.rite
-        if (!rite) return undefined
-        const plan = planRitual(rite.ritual, rite.offers, this.partPicks)
+        const inHand = this.goodsInHand
+        if (!rite || !inHand) return undefined
+        const { plan, tradeOff } = inHand
         const goods = plan.offers
         if (!goods) return undefined
         const cost = goods.reduce((total, offer) => total + offer.cost, 0)
@@ -614,11 +680,27 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             chosen: new Set(plan.chosen),
             avoided: new Set(plan.avoided),
             choices: new Set([...rite.parts.usable].filter((part) => !used.has(part))),
-            spare: new Set([...rite.parts.spare].filter((part) => used.has(part)))
+            spare: new Set([...rite.parts.spare].filter((part) => used.has(part))),
+            ...(tradeOff ? { tradeOff } : {})
         }
     })
 
-    private partPicks = $derived(this.picks.filter((pick) => !pick.startsWith(PLAQUE_PICK)))
+    private partPicks = $derived(
+        this.picks.filter((pick) => !pick.startsWith(PLAQUE_PICK) && !pick.startsWith(GOODS_PICK))
+    )
+
+    private goodsAim: GoodsAim = $derived.by(() => {
+        const pick = this.picks.findLast((each) => each.startsWith(GOODS_PICK))
+        return (
+            Object.values(GoodsAim).find((aim) => pick === `${GOODS_PICK}${aim}`) ??
+            GoodsAim.KeepOpen
+        )
+    })
+
+    aimGoods(aim: GoodsAim) {
+        if (!this.ritual?.tradeOff || aim === this.goodsAim) return
+        this.selection = withPick(this.selection, `${GOODS_PICK}${aim}`)
+    }
 
     private plaquePick: number | undefined = $derived.by(() => {
         const pick = this.picks.findLast((each) => each.startsWith(PLAQUE_PICK))
@@ -1022,6 +1104,9 @@ export class ZimbabweGameSession extends GameSession<ZimbabweGameState, Hydrated
             (cell) => state.monumentAt(cell)?.playerId !== playerId
         )
         if (others && this.tool === undefined) powers.push({ godId: GodId.Yemoja, playerId })
+        if (this.placement && this.placement.workedInRituals.length > 0) {
+            powers.push({ godId: GodId.AgwuNsi, playerId })
+        }
         const godId = travelGod(state)
         const type = this.craftsmanType
         if (godId !== undefined && type !== undefined) {

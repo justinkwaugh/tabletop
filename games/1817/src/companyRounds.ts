@@ -6,6 +6,7 @@ import {
     ConversionRounds,
     CorporateBuyBacks,
     Liquidations,
+    MergerAutopasses,
     ShortSelling,
     controllingOwner,
     type CashPayment,
@@ -109,3 +110,10 @@ export const EighteenSeventeenCompanyExcess = new CompanyExcess<HydratedEighteen
     conversionRounds: EighteenSeventeenConversionRounds,
     acquisitionRounds: EighteenSeventeenAcquisitionRounds
 })
+
+/** A player may pass every merger and acquisition decision until the next acquisition round ends. */
+export const EighteenSeventeenMergerAutopasses =
+    new MergerAutopasses<HydratedEighteenSeventeenState>(
+        EighteenSeventeenConversionRounds,
+        EighteenSeventeenAcquisitionRounds
+    )

@@ -13,20 +13,16 @@ import {
     isResolveSelectionAuction,
     isResolveDescendingSale,
     isStartOperatingRound,
-    isSetPrivatePowerRequest,
-    isDropPrivatePowerRequest,
     isExportTrains,
     isPayInterest,
     type EighteenXXState,
-    isStockInstructionAction,
-    isRunInstructionAction,
     type AuctionAward
 } from '@tabletop/18xx'
 import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
 import { historyOperatingOrder, type HistoryOperatingOrder } from './historyOperatingOrder.js'
 import { historyCash, changedCompanyCash, type HistoryCash } from './historyCash.js'
 import { auctionHistory, type ActionHistoryEntry } from './auctionHistory.js'
-import { isGameEndAction } from './historyNavigation.js'
+import { isGameEndAction, isUnshownAction } from './historyNavigation.js'
 import type { TitleRound } from '../session/titlePresentation.js'
 import {
     AuctionHeading,
@@ -125,10 +121,7 @@ export function historyRounds(
         }
         const entry =
             (isStartOperatingRound(action) && !action.metadata?.payments.length) ||
-            isStockInstructionAction(action) ||
-            isRunInstructionAction(action) ||
-            isSetPrivatePowerRequest(action) ||
-            isDropPrivatePowerRequest(action)
+            isUnshownAction(action)
                 ? undefined
                 : (entries.get(action.id) ??
                   (orderChanges.has(action.id) ||

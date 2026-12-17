@@ -4,7 +4,7 @@
     import { craftsmanPieces, monumentStacks, shadeAround } from '$lib/utils/boardPieces.js'
     import { boxOf } from '$lib/utils/geometry.js'
     import { pieceColors } from '$lib/utils/palette.js'
-    import { ROUTE_EASE, easedPath, type RouteLines } from '$lib/utils/routeLines.js'
+    import { routePaths, type RouteLines } from '$lib/utils/routeLines.js'
     import { boardSize } from './Board.svelte'
     import CraftsmanTile from './CraftsmanTile.svelte'
     import Ground from './Ground.svelte'
@@ -42,10 +42,7 @@
         session.myPlayerId !== undefined && gameState.adores(session.myPlayerId, GodId.Atete)
     )
     const dim = $derived(shadeAround(size, boxes))
-    const routes = $derived({
-        drawn: (lines?.drawn ?? []).map((line) => easedPath(line, ROUTE_EASE)),
-        carried: (lines?.carried ?? []).map((line) => easedPath(line, ROUTE_EASE))
-    })
+    const routes = $derived(routePaths(lines ? [lines] : []))
 </script>
 
 {#snippet stack(monument: (typeof monuments)[number])}

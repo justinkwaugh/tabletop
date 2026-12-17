@@ -61,14 +61,16 @@ it('plays from the opening through a company auction into a first operating roun
     expect(play.valid(play.state.activePlayerIds[0])).toEqual([
         'TakeLoan',
         'FinishOperatingTurn',
-        'SetRunInstruction'
+        'SetRunInstruction',
+        'SetMergerAutopass'
     ])
     play.act('FinishOperatingTurn', { companyId: 'AS' })
     expect(play.state.machineState).toBe('MergerRound')
     expect(play.valid(play.state.activePlayerIds[0])).toEqual([
         'ConvertCompany',
         'PassMerger',
-        'SetRunInstruction'
+        'SetRunInstruction',
+        'SetMergerAutopass'
     ])
     play.act('PassMerger', { companyId: 'AS' })
     expect(play.state.operatingSet?.roundNumber).toBe(2)

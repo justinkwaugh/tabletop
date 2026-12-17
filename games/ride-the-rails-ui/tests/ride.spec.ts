@@ -160,7 +160,7 @@ test('14. Railroad choice on a link: Orange or Yellow, each with what it pays', 
     await yellow.click()
     await settled(page)
     await expect(popup).toHaveCount(0)
-    await routeHeading(page, 'Des Moines → Milwaukee, via 1 city')
+    await routeHeading(page, 'Des Moines → Milwaukee, 3 cities')
     await expect(page.getByText(/^2 links · fare \$3/)).toBeVisible()
     await expect(
         stagedRoute(page).and(page.locator('[stroke="var(--rtr-railroad-yellow)"]'))
@@ -229,7 +229,7 @@ test('16. City by city, and cut back: no Best route; a press on the route cuts i
         .getByRole('button', { name: /^Link by Orange, / })
         .click()
     await settled(page)
-    await routeHeading(page, 'Saint Louis → Milwaukee, via 1 city')
+    await routeHeading(page, 'Saint Louis → Milwaukee, 3 cities')
     await expect(page.getByText(/^2 links · fare \$3/)).toBeVisible()
     await expect(bestRoute).toHaveCount(0)
 
@@ -238,7 +238,7 @@ test('16. City by city, and cut back: no Best route; a press on the route cuts i
     await routeHeading(page, 'Saint Louis → Chicago')
     await expect(linkCount(page)).toHaveText('1')
     await undo(page)
-    await routeHeading(page, 'Saint Louis → Milwaukee, via 1 city')
+    await routeHeading(page, 'Saint Louis → Milwaukee, 3 cities')
     await expect(linkCount(page)).toHaveText('2')
 
     const shown = await page.evaluate(() => ({
@@ -257,7 +257,7 @@ test('16. City by city, and cut back: no Best route; a press on the route cuts i
     // Ride on the map sends it, as the panel's does.
     await mapRide(page).click()
     // The panel keeps showing the sent journey while it plays.
-    await routeHeading(page, 'Saint Louis → Milwaukee, via 1 city')
+    await routeHeading(page, 'Saint Louis → Milwaukee, 3 cities')
     await expect(page.getByRole('heading', { name: 'Choose a passenger' })).toHaveCount(0)
     await settled(page)
 

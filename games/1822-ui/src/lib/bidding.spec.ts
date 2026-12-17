@@ -11,7 +11,7 @@ import {
 import { placeReference } from '@tabletop/18xx'
 import { BidBoxModule } from '../../../../libs/18xx-ui/src/lib/session/bidBoxModule.svelte.js'
 import { testSession } from '../../../../libs/18xx-ui/src/lib/session/moduleTestSession.js'
-import { bidBoxGroups, lot1822, lotName, lotStacks } from './lots.js'
+import { bidBoxGroups, lot1822, lotName, lotStacks, privateCardOrder1822 } from './lots.js'
 import { Presentation1822 } from './presentation.js'
 
 const scenario = (name: string) =>
@@ -115,5 +115,26 @@ describe('1822 bidding boxes', () => {
             'SWR concession'
         ])
         expect(removed('private')).toEqual(['P13', 'P14', 'P15', 'P16', 'P17', 'P18'])
+    })
+
+    it('orders the private cards as they come out: bought, in the boxes, then the stack', () => {
+        expect(privateCardOrder1822(scenario('concession-to-convert'))).toEqual([
+            ...['P1', 'P2', 'P4', 'P5', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14'],
+            ...['P15', 'P16', 'P18'],
+            ...['P3', 'P7', 'P17'],
+            'P6',
+            ...['C-LNWR', 'C-MR', 'C-LYR', 'C-NBR'],
+            ...['C-GWR', 'C-NER', 'C-LBSCR'],
+            ...['C-CR', 'C-SWR', 'C-SECR']
+        ])
+    })
+
+    it('deals the 1822+ private stacks one from each box in turn, without those removed (§2.1.7)', () => {
+        const order = privateCardOrder1822(scenario('first-stock-round-of-1822-plus'))
+        expect(order.filter((id) => id.startsWith('P'))).toEqual([
+            ...['P1', 'P8', 'P18'],
+            ...['P3', 'P10', 'P6', 'P14', 'P5', 'P15', 'P13', 'P11', 'P16'],
+            ...['P4', 'P2', 'P20', 'P19', 'P12', 'P9']
+        ])
     })
 })

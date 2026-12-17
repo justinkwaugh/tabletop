@@ -129,7 +129,8 @@ describe('stepSegments', () => {
                 { piece: smallRed ?? 0, ownerId: 'a' },
                 { piece: otherMediumRed ?? 0, ownerId: 'b' }
             ],
-            emptied: true
+            emptied: true,
+            removed: true
         }
         expect(read(stepSegments(catastrophe))).toBe(
             ` blew up red at ${blueStar}, destroying <b's> [Medium red ship][Medium red ship]` +
@@ -141,7 +142,8 @@ describe('stepSegments', () => {
             at: { kind: 'homeworld', playerId: 'b' },
             stars: [smallRed ?? 0],
             ships: [{ piece: mediumRed ?? 0, ownerId: 'b' }],
-            emptied: false
+            emptied: false,
+            removed: false
         }
         expect(read(stepSegments(homeworld))).toBe(
             " blew up red at <home of b>, destroying [Small red star] and <b's> [Medium red ship]"
