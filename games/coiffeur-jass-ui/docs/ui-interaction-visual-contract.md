@@ -11,7 +11,7 @@
 ### Cards
 
 - **Faces** are drawn, not scanned: a cream card with the index over a small suit sign in the top-left corner, the same turned in the bottom-right, and a large suit sign in the middle.
-- **Card style** is each player's own option (Options → Cards: Swiss or French), Swiss by default. Swiss: acorns, shields, roses and bells as flat inline drawings, indices A K O U 10 9 8 7 6. French: clubs, spades, hearts and diamonds (acorns, shields, roses and bells in turn), indices A K Q J 10 9 8 7 6, with hearts and diamonds printed red. The style changes every place a card or suit is shown or named (faces, contract chip, contract buttons, score sheet, history, hand summary, rules reminder) and nothing in the game itself. A card's tooltip and accessible name are its full name ("Ober of roses", or "Queen of hearts").
+- **Card style** is each player's own option (Settings → Card style: Swiss or French), Swiss by default. Swiss: acorns, shields, roses and bells as flat inline drawings after the signs of a printed Jass pack, the nut pointing up out of its cup, each led by its own colour so the suits tell apart at corner size (acorns green, shields blue, roses red, bells gold), with black indices A K O U 10 9 8 7 6. French: clubs, spades, hearts and diamonds (acorns, shields, roses and bells in turn), indices A K Q J 10 9 8 7 6, with hearts and diamonds printed red. The style changes every place a card or suit is shown or named (faces, contract chip, contract buttons, score sheet, slate, history, hand summary, rules reminder) and nothing in the game itself. A card's tooltip and accessible name are its full name ("Ober of roses", or "Queen of hearts").
 - **Backs** are a flat red stripe pattern inside a cream border.
 - **Depth** is a flat offset shape behind each card; there are no blurred shadows or filters (docs/phone-rendering.md).
 
@@ -30,7 +30,8 @@
 ### Playing a card
 
 - **Trigger:** it is my turn. The cards I may play are ringed in gold; the rest are dimmed.
-- **Pick then play:** the first click raises a playable card (green ring); a second click on it plays it. Dragging a playable card above my seat's name plate plays it at once.
+- **Pick then play:** under **Click and confirm** (the default) the first click raises a playable card (green ring); a second click on it plays it. Under **One click** (`playOnClick`) a click or tap plays it at once. Dragging a playable card above my seat's name plate plays it either way.
+- **Lift card under pointer** (`liftOnHover`, off at first): the card under the mouse rises 6% and opens as a picked one does. Only the card rises; its slot stays put, so the pointer never loses it, and a gap between cards keeps the last card lifted until the mouse leaves the hand. A touch never lifts a card.
 - **Looking:** keyboard focus opens any card in the hand, playable or not; a card that cannot be played is `aria-disabled` and activating it does nothing.
 - **Undo** takes back a raised card before it undoes a played one.
 
@@ -39,24 +40,37 @@
 - A played card flies from its hand (or a seat's backs) to its place. The trick's winning card is ringed in blue and "… won the trick" shows under it; after a moment the trick slides to the winner's pile. With "Don't clear tricks" it stays until the next card is led.
 - Each seat shows its won cards as a face-down pile and a count.
 
+### Settings
+
+- A round gold gear between the slate and the "?" in the header opens a menu hanging under it, after Königrufen's: **Card style** (Swiss, French), **Hand** (Low → High, High → Low, and a Lift card under pointer box), **To play cards** (One click, Click and confirm) and **Tricks** (a Don't clear tricks box). On a short window it scrolls within the room below. A click outside or Escape closes it. Every choice is the viewer's own, saved per account, and never changes the game.
+- On phones the hand number and contract take a line of their own under the turn and the buttons, so a long contract never pushes a button off the table.
+
 ### Rules reminder
 
 - A "?" button at the right of the header. Its card (choosing a contract, this game's contracts with their values, card order, card points, playing, scoring and how a tied row is settled) opens while the pointer is over the button or the card, and on keyboard focus. A click or tap pins it open until a second click, Escape, or a click elsewhere, since a phone has no hover. Card and rank names follow the card style.
 
-### Roles
+### Player status
 
-- While a hand is played, the declarer's seat shows a red "Declarer" badge under the name plate and each other seat a blue "Defender" badge; the player panels carry the same marks beside "Turn". None show while a contract is chosen or once the game is over.
+- **Seats** carry a red "Declarer" badge while a hand is played, and a plain "Passed" badge for a player who has passed while the contract is chosen. Defenders carry none.
+- **Player panels** name where the player stands in bold, at the left of the line with their cards: "Passed" or "In the barrel" while the contract is chosen, then "Declarer · Joker I as Roses trumps" or "Defender" while the hand is played. The line's left is empty before a player has passed and once the game is over. The panel's header holds "Turn" and "Dealer" only.
+- **Source:** `standing.ts`, tested in `standing.spec.ts`.
 
 ### Player panels
 
-- The Score shows the player's sticks and potatoes as on the score sheet; hovering it gives the score in numbers ("Score +2: 3 sticks, 1 potato"). With Numbers chosen it shows the signed number, and the counts of sticks and potatoes under it.
+- The Score is the signed number of sticks less potatoes, beside the points written; hovering it spells it out ("Score +2: 3 sticks, 1 potato"). The last line gives the counts of sticks and potatoes and the contracts left.
 
 ### Score sheet
 
-- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names its declaration in its tooltip). A Match row holds each player's sticks and potatoes from matches and hands without a trick; Points totals the numbers written.
-- A row pays as soon as all three have played its contract: each cell shows its award to the left of the number. A complete row with equal scores is marked "tie" (tooltip: it pays after the last deal) until the tied rows are settled. A Score row gives each player's total.
-- **Sticks and potatoes** (the default; Options → Scores → Numbers shows signed numbers instead): a stick is a stroke, a potato a ring. Each stick cancels a potato, drawn as the stroke through the ring, faded; the cancelled pairs come first, then the sticks or potatoes left, in groups of five. In the sheet sticks are green and potatoes red; with none, a faded 0.
+- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names its declaration in its tooltip). Everything on it is a numeral: a Match row holds each player's net from matches and hands without a trick; Points totals the numbers written; Score gives each player's signed total.
+- A row pays as soon as all three have played its contract: each cell shows its signed award, green or red, to the left of the number. A complete row with equal scores is marked "tie" (tooltip: it pays after the last deal) until the tied rows are settled.
 - It sits under the player panels in the Players tab, and in the hand summary.
+
+### Slate
+
+- **Trigger:** a click or tap on the slate button, left of the gear. It opens over the table, dimming it; the × on its frame, Escape or a click outside closes it. It follows the displayed state, so in History View it shows the slate as it stood.
+- **Display:** a traditional Coiffeur slate: dark board, pine frame, everything chalked. The left half holds the points written, as numerals, under each player's name; the right half holds the sticks and potatoes each settled row paid, under their initials (as many letters as tell the names apart). Contracts are marked by their suit sign in the viewer's card style or their first letter, with their value; heavy lines part the ×1, ×2 and ×3 rows. Phones drop the contracts' names. A tied row says "tied" across its right half until it pays.
+- **Marks:** a stick is a stroke, the fifth of a group drawn across the other four; a potato is a ring, in groups of three. The Match row's left half shows sticks and potatoes from matches and hands without a trick, each potato a stick cancels struck through; its right half shows what each player has left once all theirs cancel, with the count in its tooltip.
+- **Chalk effect:** the board, the frame and the chalk's grain are image tiles made by `scripts/generate-textures.mjs`. The grain is the board's colour in specks laid over the writing, so the effect uses no filter or mask (docs/phone-rendering.md).
 
 ### End of a hand
 
@@ -68,6 +82,7 @@
 
 - A raised card and keyboard focus: focus opens the focused card; without focus the raised card is opened.
 - The rules reminder and the hand summary: both may be open; the reminder sits above.
+- The slate and the settings menu: opening one closes the other; both sit above everything on the table.
 - The hand summary and play: the summary sits over the seats while the next contract is chosen and its first card is awaited; playing that card closes it.
 
 ## Shared visual state

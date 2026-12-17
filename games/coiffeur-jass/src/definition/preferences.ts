@@ -11,8 +11,11 @@ export const CoiffeurJassPreferences = Type.Object(
         // Swiss suits and indices (acorns, shields, roses, bells; Ober, Under), or the French ones
         // familiar in North America (clubs, spades, hearts, diamonds; Queen, Jack).
         cardStyle: Type.Union([Type.Literal('swiss'), Type.Literal('french')]),
-        // Scores chalked as sticks and potatoes, as on a Jass slate, or written as numbers.
-        scoreStyle: Type.Union([Type.Literal('tally'), Type.Literal('numbers')])
+        // The card under the mouse in the player's hand rises, and the cards beside it part so more
+        // of it shows.
+        liftOnHover: Type.Boolean(),
+        // One click or tap on a card plays it, in place of a click to pick it and another to play.
+        playOnClick: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -26,7 +29,8 @@ export const CoiffeurJassPreferenceDefinition = {
             handHighToLow: false,
             keepTricks: false,
             cardStyle: 'swiss',
-            scoreStyle: 'tally'
+            liftOnHover: false,
+            playOnClick: false
         },
         version: 1
     }

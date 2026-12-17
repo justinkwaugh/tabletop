@@ -95,6 +95,7 @@ test('switches the cards between Swiss and French suits', async ({ page }) => {
     const first = page.locator('.hand .card').first()
     await expect(first).toHaveAttribute('aria-label', /acorns|shields|roses|bells/)
     await expect(page.locator('.action-area')).toContainText('Acorns')
+    await page.getByRole('button', { name: 'Settings' }).click()
     await page.getByLabel('French').check()
     await expect(first).toHaveAttribute('aria-label', /clubs|spades|hearts|diamonds/)
     await expect(page.locator('.action-area')).toContainText('Clubs')
@@ -116,14 +117,41 @@ test('shows the score sheet in the players tab', async ({ page }) => {
     await expect(page.locator('.score-sheet').first()).toContainText('Match')
 })
 
-test('marks the declarer and the defenders on the table and the panels', async ({ page }) => {
+test('names where each player stands on the panels, and badges the declarer’s seat', async ({
+    page
+}) => {
     await createGame(page)
     await expect(page.locator('.seat .badge')).toHaveCount(0)
+    await page.locator('.action-area .pass').click()
+    await expect(page.locator('.seat .badge')).toHaveText(['Passed'])
+    await expect(page.locator('.panel .standing', { hasText: 'Passed' })).toHaveCount(1)
     await chooseObenabe(page)
-    await expect(page.locator('.seat .badge.declarer')).toHaveCount(1)
-    await expect(page.locator('.seat .badge.defender')).toHaveCount(2)
-    await expect(page.locator('.panel .role.declarer')).toHaveCount(1)
-    await expect(page.locator('.panel .role.defender')).toHaveCount(2)
+    await expect(page.locator('.seat .badge')).toHaveText(['Declarer'])
+    await expect(page.locator('.panel .standing', { hasText: 'Declarer · Obenabe' })).toHaveCount(1)
+    await expect(page.locator('.panel .standing', { hasText: 'Defender' })).toHaveCount(2)
+})
+
+test('plays a card with one click when the settings say so', async ({ page }) => {
+    await createGame(page)
+    await chooseObenabe(page)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('One click').check()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.action-area')).toContainText('click it, or drag it')
+    await page.locator('.hand .card.selectable').first().click()
+    await expect(page.locator('.trick .card')).toHaveCount(1)
+})
+
+test('lifts the card under the mouse when the settings say so', async ({ page }) => {
+    await createGame(page)
+    const slot = page.locator('.hand .slot').nth(4)
+    await slot.hover({ position: { x: 10, y: 60 } })
+    await expect(page.locator('.hand .lifted')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await page.getByLabel('Lift card under pointer').check()
+    await page.keyboard.press('Escape')
+    await slot.hover({ position: { x: 12, y: 60 } })
+    await expect(slot.locator('.lifted')).toHaveCount(1)
 })
 
 async function openScenario(page: Page, name: string) {
@@ -132,16 +160,21 @@ async function openScenario(page: Page, name: string) {
     await page.getByText(name).click()
 }
 
-test('chalks the score as sticks and potatoes, with the number on hover', async ({ page }) => {
+test('keeps scores in numerals, and chalks sticks and potatoes on the slate', async ({ page }) => {
     await openScenario(page, 'Short game last hand')
     await expect(page.locator('.action-area')).toContainText('Joker II')
     const score = page.locator('.panel .score').first()
-    await expect(score.locator('.tally svg').first()).toBeVisible()
-    await expect(score).toHaveAttribute('title', /^Score [+−]?\d+: \d+ sticks?, \d+ potato(es)?$/)
-    await expect(page.locator('.score-sheet .tied').first()).toContainText('tie')
-    await page.locator('input[name="coiffeur-jass-score-style"]').nth(1).check()
     await expect(score.locator('.value')).toHaveText(/^[+−]?\d+$/)
-    await expect(score.locator('.tally')).toHaveCount(0)
+    await expect(score).toHaveAttribute('title', /^Score [+−]?\d+: \d+ sticks?, \d+ potato(es)?$/)
+    await expect(page.locator('.score-sheet svg')).toHaveCount(0)
+    await expect(page.locator('.score-sheet .tied').first()).toContainText('tie')
+    await page.getByRole('button', { name: 'Slate', exact: true }).click()
+    const slate = page.getByRole('dialog', { name: 'Slate' })
+    await expect(slate.locator('td.points').first()).toHaveText(/^\d+$/)
+    await expect(slate.locator('tbody .marks svg').first()).toBeVisible()
+    await expect(slate.locator('.tied')).toHaveText(['tied'])
+    await page.keyboard.press('Escape')
+    await expect(slate).toBeHidden()
 })
 
 test('settles the tied row after the last deal', async ({ page }) => {

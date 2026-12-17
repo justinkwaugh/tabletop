@@ -34,7 +34,6 @@ import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import { wonCardCount } from '$lib/utils/wonCards.js'
 import { cardNames, type CardNames, type CardStyle } from '$lib/utils/cardFaces.js'
-import type { ScoreStyle } from '$lib/utils/tally.js'
 import type { Names } from '$lib/utils/actionDescription.js'
 import {
     ContractStageOrder,
@@ -67,7 +66,10 @@ export class CoiffeurJassGameSession extends GameSession<
     // Swiss or French suits and indices, on the cards and in every text that names a card or suit.
     readonly cardStyle: CardStyle = $derived(this.preferences.values.cardStyle)
     readonly cardNames: CardNames = $derived(cardNames(this.cardStyle))
-    readonly scoreStyle: ScoreStyle = $derived(this.preferences.values.scoreStyle)
+    // "One click" plays a card at once, in place of picking it first.
+    readonly playsOnClick: boolean = $derived(this.preferences.values.playOnClick)
+    // "Lift card under pointer": the card under the mouse rises and opens, as a picked one does.
+    readonly liftsOnHover: boolean = $derived(this.preferences.values.liftOnHover)
     readonly names: Names = $derived({
         name: (playerId: string) => this.getPlayerName(playerId),
         cards: this.cardNames
@@ -225,8 +227,12 @@ export class CoiffeurJassGameSession extends GameSession<
         this.preferences.set({ cardStyle: style })
     }
 
-    setScoreStyle(style: ScoreStyle) {
-        this.preferences.set({ scoreStyle: style })
+    setPlayOnClick(oneClick: boolean) {
+        this.preferences.set({ playOnClick: oneClick })
+    }
+
+    setLiftOnHover(lift: boolean) {
+        this.preferences.set({ liftOnHover: lift })
     }
 
     override async onGameStateChange(change: {
@@ -241,12 +247,12 @@ export class CoiffeurJassGameSession extends GameSession<
         ])
     }
 
-    // The first click picks a card; a second click on the same card plays it.
+    // The first click picks a card and a second on the same card plays it, unless one click plays.
     async pickOrPlay(cardId: string) {
         if (!this.playableCards.includes(cardId)) {
             return
         }
-        if (this.pickedCard === cardId) {
+        if (this.playsOnClick || this.pickedCard === cardId) {
             await this.playCard(cardId)
             return
         }

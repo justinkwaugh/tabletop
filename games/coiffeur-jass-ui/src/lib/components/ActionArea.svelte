@@ -52,8 +52,9 @@
             {#if gameSession.pickedCard}
                 Click the raised card again, or drag it onto the table, to play it.
             {:else}
-                Play a card{leading ? ' to lead the trick' : ''}: click it twice, or drag it onto
-                the table.
+                Play a card{leading ? ' to lead the trick' : ''}: {gameSession.playsOnClick
+                    ? 'click it'
+                    : 'click it twice'}, or drag it onto the table.
             {/if}
         </p>
         {#if directionNote}

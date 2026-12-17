@@ -80,7 +80,7 @@
 <div class="help" class:pinned bind:this={root}>
     <button
         type="button"
-        class="ask"
+        class="header-button ask"
         aria-label="Rules reminder"
         aria-expanded={pinned}
         aria-controls="coiffeur-jass-rules"
@@ -166,6 +166,7 @@
                 A stick cancels a potato: on the slate it is struck through the potato. The most
                 sticks less potatoes wins. A tie for the most is a draw.
             </li>
+            <li>The slate in the header shows every row with its sticks and potatoes.</li>
         </ul>
     </section>
 </div>
@@ -173,21 +174,6 @@
 <style>
     .help {
         position: relative;
-    }
-
-    .ask {
-        width: 28px;
-        height: 28px;
-        border-radius: 50%;
-        border: 1px solid rgb(241 231 207 / 0.6);
-        color: #f1e7cf;
-        font-weight: 800;
-        line-height: 1;
-    }
-
-    .ask:hover,
-    .pinned .ask {
-        background: rgb(241 231 207 / 0.15);
     }
 
     .rules {
@@ -274,12 +260,6 @@
     }
 
     @media (max-width: 640px) {
-        .ask {
-            width: 24px;
-            height: 24px;
-            font-size: 0.8rem;
-        }
-
         /* The side columns peek in at the table's edges on a phone. */
         .rules {
             width: calc(100vw - 88px);

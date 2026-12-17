@@ -9,8 +9,8 @@ its whole history. The seed was chosen so that the Obenabe row ties: Ana and Bru
 
 Deal 21 of 21, with the last contract to choose: Ana has one contract left.
 
-- Every complete row but Obenabe has already paid: its award shows beside the cells, as sticks and
-  potatoes unless Options → Scores is set to Numbers. Obenabe is marked "tie".
+- Every complete row but Obenabe has already paid: its award shows beside the cells, and in
+  sticks and potatoes on the slate. Obenabe is marked "tie".
 - Choose the contract and play the hand out: the hand summary says the row is complete and who it
   paid, then that the tied rows were settled. Ana has more points over her other contracts than
   Bruno, so she takes Obenabe's 2 sticks; Carmen, lowest, takes 2 potatoes; Bruno takes nothing.

@@ -3,6 +3,8 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import RulesHelp from './RulesHelp.svelte'
     import ContractChip from './ContractChip.svelte'
+    import SettingsMenu from './SettingsMenu.svelte'
+    import SlateButton from './SlateButton.svelte'
 
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
@@ -29,6 +31,8 @@
         {#if gameSession.canUndo}
             <button type="button" class="undo" onclick={() => gameSession.undo()}>Undo</button>
         {/if}
+        <SlateButton />
+        <SettingsMenu />
         <RulesHelp />
     </div>
 </div>
@@ -79,21 +83,26 @@
         background: rgb(242 201 76 / 0.15);
     }
 
+    /* The hand and contract take a line of their own below, clear of the buttons. */
     @media (max-width: 640px) {
         .header {
+            grid-template-columns: 1fr auto;
             height: auto;
             min-height: 32px;
-            gap: 6px;
+            gap: 2px 6px;
             padding: 2px 6px;
         }
 
         .who {
+            overflow: hidden;
+            text-overflow: ellipsis;
             font-size: 0.85rem;
         }
 
         .middle {
-            flex-direction: column;
-            gap: 0;
+            grid-row: 2;
+            grid-column: 1 / -1;
+            gap: 8px;
             font-size: 0.72rem;
         }
 

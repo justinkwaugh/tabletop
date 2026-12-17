@@ -1,7 +1,7 @@
 <script lang="ts">
     import { MachineState } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { roleOf } from '$lib/utils/roles.js'
+    import { hasPassed, isDeclarer } from '$lib/utils/standing.js'
     import CardBack from './CardBack.svelte'
 
     let { playerId, showBacks = true }: { playerId: string; showBacks?: boolean } = $props()
@@ -13,7 +13,6 @@
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const active = $derived(state.activePlayerIds.includes(playerId))
     const won = $derived(gameSession.wonCardsOf(playerId))
-    const role = $derived(roleOf(state, playerId))
 </script>
 
 <div class="seat" class:active {@attach gameSession.cardPlaces.seat(playerId)}>
@@ -22,7 +21,8 @@
         {#if state.dealerId === playerId}<span class="chip" title="Dealer">D</span>{/if}
     </div>
     <div class="facts">
-        {#if role}<span class="badge {role.toLowerCase()}">{role}</span>{/if}
+        {#if isDeclarer(state, playerId)}<span class="badge declarer">Declarer</span>{/if}
+        {#if hasPassed(state, playerId)}<span class="badge">Passed</span>{/if}
         {#if won > 0 || state.machineState === MachineState.Playing}
             <!-- The face-down cards won and how many; an outline until the first. -->
             <span class="won" title="{won} {won === 1 ? 'card' : 'cards'} won">
@@ -95,16 +95,11 @@
     .badge {
         padding: 0 6px;
         border-radius: 4px;
-        font-weight: 700;
-        color: #fbf8ef;
+        background: rgb(0 0 0 / 0.3);
     }
 
     .badge.declarer {
         background: #9b2c2c;
-    }
-
-    .badge.defender {
-        background: #2f4f6f;
     }
 
     .won {

@@ -2,8 +2,17 @@
     import { Suit } from '@tabletop/coiffeur-jass'
     import type { CardStyle } from '$lib/utils/cardFaces.js'
 
-    // The suit signs, Swiss or French, drawn flat so many can sit on the table at little cost.
+    // The suit signs, Swiss or French, drawn flat so many can sit on the table at little cost: lines
+    // that end at an outline are cut to length here, not clipped.
     let { suit, style }: { suit: Suit; style: CardStyle } = $props()
+
+    const AcornCup =
+        'M13.5 35.5C22 37.5 42 37.5 50.5 35.5C53 47 46 59.5 32 59.5S11 47 13.5 35.5Z'
+    const AcornLattice =
+        'M13.5 43.5L29 59M15.1 36.1L37.4 58.4M25.1 37.1L43.4 55.4M34.3 37.3L47.7 50.7M42.9 36.9L50.2 44.2M21.1 36.9L13.8 44.2M29.7 37.3L16.3 50.7M38.9 37.1L20.6 55.4M48.9 36.1L26.6 58.4M50.5 43.5L35 59'
+    const ShieldCross =
+        'M-2-2L-3.5-7H3.5L2-2L7-3.5V3.5L2 2L3.5 7H-3.5L-2 2L-7 3.5V-3.5Z'
+    const SixTurns = [0, 60, 120, 180, 240, 300]
 </script>
 
 <svg class="suit" viewBox="0 0 24 24" aria-hidden="true">
@@ -29,29 +38,87 @@
         {:else}
             <path d="M12 2 L20 12 L12 22 L4 12 Z" fill="#c0392b" />
         {/if}
-    {:else if suit === Suit.Acorns}
-        <rect x="11.1" y="1.5" width="1.8" height="4" rx="0.9" fill="#5a3410" />
-        <ellipse cx="12" cy="15.5" rx="5.6" ry="7" fill="#c07a2e" stroke="#5a3410" />
-        <path d="M5 11.5 Q12 2.5 19 11.5 Z" fill="#6b4218" stroke="#3d240a" />
-        <path d="M7.5 9.5 H16.5 M9 7.5 H15" stroke="#3d240a" stroke-width="0.8" />
-    {:else if suit === Suit.Shields}
-        <path d="M4 3 H20 V12 Q20 19 12 22.5 Q4 19 4 12 Z" fill="#f2c94c" stroke="#2b2620" />
-        <path d="M4 3 H20 V9 H4 Z" fill="#2b2620" />
-        <path d="M12 9 V22" stroke="#b8322a" stroke-width="2.2" />
-    {:else if suit === Suit.Roses}
-        <circle cx="12" cy="5.8" r="4.4" fill="#c0392b" />
-        <circle cx="18" cy="10.2" r="4.4" fill="#c0392b" />
-        <circle cx="15.7" cy="17.3" r="4.4" fill="#c0392b" />
-        <circle cx="8.3" cy="17.3" r="4.4" fill="#c0392b" />
-        <circle cx="6" cy="10.2" r="4.4" fill="#c0392b" />
-        <circle cx="12" cy="12.4" r="4.2" fill="#f2c94c" stroke="#8a2a1f" />
-        <circle cx="12" cy="12.4" r="1.6" fill="#8a2a1f" />
     {:else}
-        <circle cx="12" cy="3.6" r="2" fill="none" stroke="#7a5a10" stroke-width="1.4" />
-        <circle cx="12" cy="13.5" r="8.4" fill="#e0b030" stroke="#7a5a10" />
-        <path d="M4.2 12.5 H19.8" stroke="#7a5a10" stroke-width="1.4" />
-        <circle cx="12" cy="17.6" r="1.5" fill="#7a5a10" />
-        <path d="M12 17.6 V21.5" stroke="#7a5a10" stroke-width="1.2" />
+        <g
+            transform="scale(0.375)"
+            stroke="#2a1d10"
+            stroke-width="2"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+        >
+            {#if suit === Suit.Acorns}
+                <path
+                    d="M15 36V14C15 8.5 19 7 25 6.5C28.5 6.2 30 5 32 3C34 5 35.5 6.2 39 6.5C45 7 49 8.5 49 14V36Z"
+                    fill="#5aa552"
+                />
+                <path
+                    d="M35.5 13Q38.5 15 38.5 20V36M38 11Q43.5 13 43.5 20V36"
+                    fill="none"
+                    stroke-width="1.6"
+                />
+                <path d={AcornCup} fill="#15130f" stroke="none" />
+                <path d={AcornLattice} stroke="#f0b23e" stroke-width="2.2" stroke-linecap="butt" />
+                <path d={AcornCup} fill="none" />
+            {:else if suit === Suit.Shields}
+                <path d="M9 6H55V42L32 60L9 42Z" fill="#3f93cf" />
+                <path d="M9 6H17L55 40V42L49.5 46.3L9 11Z" fill="#15130f" stroke="none" />
+                <path
+                    d="M14 6H20.5L55 37V42ZM9 9.5V16L46 49L49.8 46Z"
+                    fill="#f0b23e"
+                    stroke-width="1"
+                />
+                <path d="M9 6H55V42L32 60L9 42Z" fill="none" />
+                <g fill="#f0b23e" stroke-width="1.4">
+                    <path transform="translate(43 16.5)" d={ShieldCross} />
+                    <path transform="translate(21.5 39)" d={ShieldCross} />
+                </g>
+            {:else if suit === Suit.Roses}
+                {#each SixTurns as turn (turn)}
+                    <path
+                        transform="rotate({turn} 32 32)"
+                        d="M23 12L28 10L32 3.5L36 10L41 12L32 32Z"
+                        fill="#15130f"
+                        stroke="none"
+                    />
+                {/each}
+                {#each SixTurns as turn (turn)}
+                    <g transform="rotate({turn + 30} 32 32)">
+                        <path
+                            d="M30 28L24.5 13C22.5 6 27 2.5 32 2.5S41.5 6 39.5 13L34 28Z"
+                            fill="#d5301f"
+                            stroke-width="2.2"
+                        />
+                        <path
+                            d="M32 23V12M30 22L28.3 14.5M34 22L35.7 14.5"
+                            fill="none"
+                            stroke-width="1.1"
+                        />
+                    </g>
+                {/each}
+                <circle cx="32" cy="32" r="7" fill="#f0b23e" />
+            {:else}
+                <circle cx="12.5" cy="53" r="5.5" fill="none" stroke-width="5.5" />
+                <circle cx="12.5" cy="53" r="5.5" fill="none" stroke="#d5301f" stroke-width="3" />
+                <circle cx="33" cy="31" r="26" fill="#f0b23e" />
+                <path
+                    d="M14.1 13.2L55.9 43.3A26 26 0 0 1 47.8 52.3L8.1 23.6A26 26 0 0 1 14.1 13.2Z"
+                    fill="#d5301f"
+                    stroke-width="1"
+                />
+                <path
+                    d="M11.9 15.9L54 46.3A26 26 0 0 1 50.7 50.1L9.3 20.2A26 26 0 0 1 11.9 15.9Z"
+                    fill="#15130f"
+                    stroke="none"
+                />
+                <path
+                    d="M8 33H15M8 37H20M9 41H25M11.2 45H22M14.3 49H20M17.7 10H33M14 14H30M20 18H33"
+                    stroke-width="1.3"
+                />
+                <circle cx="33" cy="31" r="26" fill="none" />
+                <path d="M47.5 10Q53 17 46.5 22" fill="none" stroke-width="2.4" />
+                <circle cx="44" cy="20.5" r="4.8" fill="#2a1d10" stroke="none" />
+            {/if}
+        </g>
     {/if}
 </svg>
 

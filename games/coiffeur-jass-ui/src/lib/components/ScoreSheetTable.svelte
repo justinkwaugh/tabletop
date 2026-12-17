@@ -2,9 +2,8 @@
     import { isJoker, type Contract } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { contractName, declarationText } from '$lib/utils/contractText.js'
-    import { rowAward, rowTallyOf } from '$lib/utils/scoreSheet.js'
+    import { rowAward } from '$lib/utils/scoreSheet.js'
     import { netOf, signed, tallyText } from '$lib/utils/tally.js'
-    import Tally from './Tally.svelte'
 
     // The cell just written, picked out.
     let { latest }: { latest?: { playerId: string; contract: Contract } } = $props()
@@ -13,7 +12,6 @@
     const sheet = $derived(gameSession.scoreSheet)
     const columns = $derived(gameSession.seatsFromMe)
     const names = $derived(gameSession.cardNames)
-    const marks = $derived(gameSession.scoreStyle === 'tally')
     const points = $derived(
         Object.fromEntries(
             columns.map((playerId) => [
@@ -58,19 +56,10 @@
                             : undefined}
                     >
                         <span class="cell">
-                            {#if award !== 0 && row.settlement}
-                                {#if marks}
-                                    <span class="award"
-                                        ><Tally
-                                            tally={rowTallyOf(row.settlement, playerId)}
-                                            size={13}
-                                        /></span
-                                    >
-                                {:else}
-                                    <span class="award" class:gain={award > 0} class:loss={award < 0}
-                                        >{signed(award)}</span
-                                    >
-                                {/if}
+                            {#if award !== 0}
+                                <span class="award" class:gain={award > 0} class:loss={award < 0}
+                                    >{signed(award)}</span
+                                >
                             {/if}
                             <span class="written">{cell?.written ?? ''}</span>
                         </span>
@@ -83,10 +72,8 @@
             {#each columns as playerId (playerId)}
                 {@const match = sheet.match[playerId] ?? { sticks: 0, potatoes: 0 }}
                 {@const net = netOf(match)}
-                <td class="score" class:gain={!marks && net > 0} class:loss={!marks && net < 0}>
-                    {#if match.sticks + match.potatoes > 0}
-                        {#if marks}<Tally tally={match} size={13} />{:else}{signed(net)}{/if}
-                    {/if}
+                <td class="score" class:gain={net > 0} class:loss={net < 0}>
+                    {match.sticks + match.potatoes > 0 ? signed(net) : ''}
                 </td>
             {/each}
         </tr>
@@ -102,9 +89,7 @@
             <th scope="row">Score</th>
             {#each columns as playerId (playerId)}
                 {@const total = sheet.totals[playerId] ?? { sticks: 0, potatoes: 0 }}
-                <td class="score" title={tallyText(total)}>
-                    {#if marks}<Tally tally={total} size={15} />{:else}{signed(netOf(total))}{/if}
-                </td>
+                <td class="score" title={tallyText(total)}>{signed(netOf(total))}</td>
             {/each}
         </tr>
     </tfoot>
@@ -113,8 +98,6 @@
 <style>
     /* Separate borders: a collapsed table lets rows show through its sticky header. */
     .score-sheet {
-        --stick: var(--gain, #8fdcaa);
-        --potato: var(--loss, #f0a093);
         width: 100%;
         border-collapse: separate;
         border-spacing: 0;
