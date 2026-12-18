@@ -1,6 +1,17 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
-import { isDealHand, isEndHand, isPlayCard, type HandResult } from '@tabletop/coiffeur-jass'
+import {
+    isDealHand,
+    isEndHand,
+    isPlayCard,
+    isSettleSlate,
+    type Contract,
+    type HandResult,
+    type RowSettlement,
+    type SlateCell,
+    type SlateResult
+} from '@tabletop/coiffeur-jass'
 import { actionLine, type Names } from './actionDescription.js'
+import { rowTallyOf, scoreSheet, type ScoreSheet } from './scoreSheet.js'
 
 export type HistoryActionEntry = {
     kind: 'action'
@@ -59,22 +70,83 @@ export function historyEntries(actions: readonly GameAction[], names: Names): Hi
 }
 
 // A finished hand, numbered when the history on hand says which deal it was.
-export type HandEnd = { hand: number | undefined; result: HandResult }
+export type HandEnd = {
+    hand: number | undefined
+    result: HandResult
+    // The score sheet as this hand left it, when the history on hand reaches back to the start.
+    sheet?: ScoreSheet
+    // The tied rows settled after it, when it was the game's last hand.
+    settled?: SlateResult
+}
+
+type SheetPlayer = { playerId: string; slate: SlateCell[]; sticks: number; potatoes: number }
 
 // Each hand's end by the id of the action that ended it. The first hand has no deal action, so it
-// is numbered only when the history is complete.
+// is numbered, and the score sheet rebuilt, only when the history is complete.
 export function handEnds(
     actions: readonly GameAction[],
-    completeHistory: boolean
+    completeHistory: boolean,
+    contracts: readonly Contract[],
+    playerIds: readonly string[]
 ): Map<string, HandEnd> {
     let hand = completeHistory ? 1 : undefined
+    const players: SheetPlayer[] = playerIds.map((playerId) => ({
+        playerId,
+        slate: [],
+        sticks: 0,
+        potatoes: 0
+    }))
+    const settled: RowSettlement[] = []
+    const pay = (row: RowSettlement) => {
+        settled.push(row)
+        for (const player of players) {
+            const tally = rowTallyOf(row, player.playerId)
+            player.sticks += tally.sticks
+            player.potatoes += tally.potatoes
+        }
+    }
+    const sheet = () =>
+        completeHistory
+            ? scoreSheet(
+                  contracts,
+                  players.map((player) => ({ ...player, slate: [...player.slate] })),
+                  [...settled]
+              )
+            : undefined
     const ends = new Map<string, HandEnd>()
+    let last: HandEnd | undefined
     for (const action of actions) {
         if (isDealHand(action)) {
             hand = action.metadata?.deal
         } else if (isEndHand(action) && action.metadata) {
-            ends.set(action.id, { hand, result: action.metadata })
+            const result = action.metadata
+            players
+                .find((player) => player.playerId === result.declarerId)
+                ?.slate.push({
+                    contract: result.contract,
+                    declaration: result.declaration,
+                    written: result.written
+                })
+            for (const score of result.players) {
+                const player = players.find((each) => each.playerId === score.playerId)
+                if (player) {
+                    player.sticks += score.sticks
+                    player.potatoes += score.potatoes
+                }
+            }
+            if (result.row) {
+                pay(result.row)
+            }
+            last = { hand, result, ...withSheet(sheet()) }
+            ends.set(action.id, last)
+        } else if (isSettleSlate(action) && action.metadata && last) {
+            action.metadata.rows.forEach(pay)
+            Object.assign(last, { settled: action.metadata }, withSheet(sheet()))
         }
     }
     return ends
+}
+
+function withSheet(sheet: ScoreSheet | undefined): { sheet?: ScoreSheet } {
+    return sheet === undefined ? {} : { sheet }
 }

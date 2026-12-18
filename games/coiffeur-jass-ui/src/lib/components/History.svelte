@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { MachineState } from '@tabletop/coiffeur-jass'
     import { CalledGameDescription } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { handEnds as handEndsOf, historyEntries, type HandEnd } from '$lib/utils/history.js'
@@ -11,7 +12,16 @@
     const entries = $derived(historyEntries(gameSession.actions, names))
 
     // A hand's end in the history opens that hand's summary.
-    const handEnds = $derived(handEndsOf(gameSession.actions, gameSession.hasCompleteHistory))
+    const handEnds = $derived(
+        handEndsOf(
+            gameSession.actions,
+            gameSession.hasCompleteHistory,
+            gameSession.gameState.contracts,
+            gameSession.gameState.players.map((player) => player.playerId)
+        )
+    )
+    // The latest hand's sheet is the one on the table, whatever history is on hand.
+    const latest = $derived([...handEnds.values()].at(-1))
     let opened: HandEnd | undefined = $state()
     let dialog: HTMLDialogElement | undefined = $state()
 
@@ -77,7 +87,16 @@
     onclose={() => (opened = undefined)}
 >
     {#if opened}
-        <HandSummary result={opened.result} hand={opened.hand} onclose={close} />
+        {@const isLatest = opened.result === latest?.result}
+        <HandSummary
+            result={opened.result}
+            hand={opened.hand}
+            sheet={opened.sheet ?? (isLatest ? gameSession.scoreSheet : undefined)}
+            final={opened.settled !== undefined ||
+                (isLatest && gameSession.machineState === MachineState.EndOfGame)}
+            settled={opened.settled}
+            onclose={close}
+        />
     {/if}
 </dialog>
 

@@ -265,6 +265,32 @@ test('keeps scores in numerals, and chalks sticks and potatoes on the slate', as
     await expect(slate).toBeHidden()
 })
 
+test('shows an earlier hand with the score sheet as that hand left it', async ({ page }) => {
+    await openScenario(page, 'Short game over')
+    await page.locator('.summary .close').click()
+    await page.getByText('History', { exact: true }).click()
+    const ends = page.locator('.history .hand-end')
+    const dialog = page.getByRole('dialog', { name: 'Hand summary' })
+    await ends.last().click()
+    await expect(dialog.locator('h3').last()).toHaveText('Score sheet')
+    await expect(dialog.locator('.score-sheet .written:not(:empty)')).toHaveCount(1)
+    await expect(dialog).not.toContainText('Tied rows settled')
+    await page.keyboard.press('Escape')
+    await ends.first().click()
+    await expect(dialog.locator('h3').last()).toHaveText('Final score sheet')
+    await expect(dialog).toContainText('Tied rows settled: Obenabe')
+    await expect(dialog.locator('.score-sheet .written:not(:empty)')).toHaveCount(21)
+})
+
+test('tells the two Jokers apart on a phone’s slate', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openScenario(page, 'Short game over')
+    await page.locator('.summary .close').click()
+    await page.getByRole('button', { name: 'Slate', exact: true }).click()
+    const signs = page.getByRole('dialog', { name: 'Slate' }).locator('tbody .sign')
+    await expect(signs.filter({ hasText: /^J/ })).toHaveText(['JI', 'JII'])
+})
+
 test('settles the tied row after the last deal', async ({ page }) => {
     await openScenario(page, 'Short game over')
     await expect(page.locator('.summary')).toContainText(

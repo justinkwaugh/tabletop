@@ -2,14 +2,17 @@
     import { isJoker, type Contract } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { contractName, declarationText } from '$lib/utils/contractText.js'
-    import { rowAward } from '$lib/utils/scoreSheet.js'
+    import { rowAward, type ScoreSheet } from '$lib/utils/scoreSheet.js'
     import { netOf, signed, tallyText } from '$lib/utils/tally.js'
 
-    // The cell just written, picked out.
-    let { latest }: { latest?: { playerId: string; contract: Contract } } = $props()
+    // The cell just written, picked out. `sheet` defaults to the current score sheet.
+    let {
+        latest,
+        sheet: given
+    }: { latest?: { playerId: string; contract: Contract }; sheet?: ScoreSheet } = $props()
 
     const gameSession = getGameSession()
-    const sheet = $derived(gameSession.scoreSheet)
+    const sheet = $derived(given ?? gameSession.scoreSheet)
     const columns = $derived(gameSession.seatsFromMe)
     const names = $derived(gameSession.cardNames)
     const points = $derived(

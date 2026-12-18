@@ -3,10 +3,10 @@
         card,
         cardPoints,
         LastTrickPoints,
-        MachineState,
         Suits,
         trumpOfDeclaration,
         type HandResult,
+        type SlateResult,
         type PlayerHandScore
     } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -22,20 +22,32 @@
     import { capitalized } from '$lib/utils/cardFaces.js'
     import { playedText } from '$lib/utils/contractText.js'
     import ActionText from './ActionText.svelte'
+    import type { ScoreSheet } from '$lib/utils/scoreSheet.js'
     import ScoreSheetTable from './ScoreSheetTable.svelte'
     import SuitIcon from './SuitIcon.svelte'
 
-    // `hand` is the hand's number, unknown for a hand from before the history on hand.
+    // `hand` is the hand's number, unknown for a hand from before the history on hand. `sheet` is the
+    // score sheet as the hand left it, when it is known; without it the current sheet is shown, and
+    // labelled so. `final` marks the game's last hand, and `settled` the tied rows paid after it.
     let {
         result,
         hand,
+        sheet,
+        final,
+        settled,
         onclose
-    }: { result: HandResult; hand: number | undefined; onclose: () => void } = $props()
+    }: {
+        result: HandResult
+        hand: number | undefined
+        sheet: ScoreSheet | undefined
+        final: boolean
+        settled: SlateResult | undefined
+        onclose: () => void
+    } = $props()
 
     const gameSession = getGameSession()
     const columns = $derived(gameSession.seatsFromMe)
     const names = $derived(gameSession.names)
-    const lastHandScored = $derived(gameSession.machineState === MachineState.EndOfGame)
     const trump = $derived(trumpOfDeclaration(result.declaration))
     const row = $derived.by(() => {
         const text = rowText(result, names)
@@ -43,7 +55,8 @@
             ? undefined
             : { text, cardIds: cutCards(result.cut ? [result.cut] : []) }
     })
-    const tiedRows = $derived(lastHandScored ? gameSession.tiedRowsSettled : [])
+    const tiedRows = $derived(settled?.rows ?? [])
+    const cuts = $derived(settled?.cuts ?? [])
 
     function entryOf(playerId: string) {
         return result.players.find((player) => player.playerId === playerId)
@@ -182,17 +195,20 @@
             Tied rows settled: <ActionText
                 line={{
                     text: tiedRows
-                        .map((tied) => describeRow(tied, names, cutOf(gameSession.tiedRowCuts, tied)))
+                        .map((tied) => describeRow(tied, names, cutOf(cuts, tied)))
                         .join('; '),
-                    cardIds: cutCards(gameSession.tiedRowCuts)
+                    cardIds: cutCards(cuts)
                 }}
             />.
         </p>
     {/if}
 
-    <h3>{lastHandScored ? 'Final score sheet' : 'Score sheet'}</h3>
+    <h3>{final ? 'Final score sheet' : sheet ? 'Score sheet' : 'Score sheet now'}</h3>
     <div class="sheet" {@attach keepCellInView}>
-        <ScoreSheetTable latest={{ playerId: result.declarerId, contract: result.contract }} />
+        <ScoreSheetTable
+            sheet={sheet ?? gameSession.scoreSheet}
+            latest={{ playerId: result.declarerId, contract: result.contract }}
+        />
     </div>
 </section>
 

@@ -20,8 +20,7 @@ import {
     type Contract,
     type Declaration,
     type HandResult,
-    type RowSettlement,
-    type TieCut,
+    type SlateResult,
     type HydratedCoiffeurJassGameState,
     type CoiffeurJassPreferences,
     type CoiffeurJassProjectedState
@@ -172,11 +171,8 @@ export class CoiffeurJassGameSession extends GameSession<
     )
 
     // The tied rows, as they were settled after the last deal, and the cards cut for them.
-    readonly tiedRowsSettled: RowSettlement[] = $derived(
-        this.actions.findLast(isSettleSlate)?.metadata?.rows ?? []
-    )
-    readonly tiedRowCuts: TieCut[] = $derived(
-        this.actions.findLast(isSettleSlate)?.metadata?.cuts ?? []
+    readonly slateSettlement: SlateResult | undefined = $derived(
+        this.actions.findLast(isSettleSlate)?.metadata
     )
 
     // Hands finished in the state on screen: every deal so far but the one being played. A called

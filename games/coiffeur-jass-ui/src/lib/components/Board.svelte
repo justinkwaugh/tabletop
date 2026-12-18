@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { MachineState } from '@tabletop/coiffeur-jass'
     import { MediaQuery } from 'svelte/reactivity'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import CardBack from './CardBack.svelte'
@@ -58,6 +59,9 @@
             <HandSummary
                 result={gameSession.lastHandResult}
                 hand={handsPlayed}
+                sheet={gameSession.scoreSheet}
+                final={gameSession.machineState === MachineState.EndOfGame}
+                settled={gameSession.slateSettlement}
                 onclose={() => (closedAfterHand = handsPlayed)}
             />
         {/if}

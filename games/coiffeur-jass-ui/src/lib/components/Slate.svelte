@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { contractSuit, isJoker } from '@tabletop/coiffeur-jass'
+    import { Contract, contractSuit, isJoker } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { contractName, declarationText } from '$lib/utils/contractText.js'
     import { rowAward, rowTallyOf } from '$lib/utils/scoreSheet.js'
@@ -58,6 +58,12 @@
                 {#each sheet.rows as row, at (row.contract)}
                     {@const suit = contractSuit(row.contract)}
                     {@const name = contractName(row.contract, names)}
+                    {@const ordinal =
+                        row.contract === Contract.SecondJoker
+                            ? 'II'
+                            : isJoker(row.contract)
+                              ? 'I'
+                              : undefined}
                     <tr class:section={at === 0 || sheet.rows[at - 1]?.value !== row.value}>
                         <th scope="row" title="{name}, worth {row.value}">
                             <span class="contract">
@@ -65,7 +71,11 @@
                                     {#if suit}<ChalkSign
                                             {suit}
                                             style={gameSession.cardStyle}
-                                        />{:else}{name.charAt(0)}{/if}
+                                        />{:else}<span class="letter"
+                                            >{name.charAt(0)}{#if ordinal}<small class="ordinal"
+                                                    >{ordinal}</small
+                                                >{/if}</span
+                                        >{/if}
                                 </span>
                                 <span class="name">{name}</span>
                                 <span class="value">×{row.value}</span>
@@ -241,8 +251,19 @@
         display: grid;
         place-items: center;
         flex: none;
-        width: 1.35em;
+        min-width: 1.35em;
         font-size: 1.4rem;
+    }
+
+    .letter {
+        white-space: nowrap;
+    }
+
+    /* Tells the Jokers apart where the names are hidden. */
+    .ordinal {
+        display: none;
+        margin-left: 0.15em;
+        font-size: 0.6em;
     }
 
     .name {
@@ -293,6 +314,10 @@
 
         .name {
             display: none;
+        }
+
+        .ordinal {
+            display: inline;
         }
 
         .contract {
