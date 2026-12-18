@@ -3,7 +3,7 @@
     let { text, red = false, label }: { text: string; red?: boolean; label: string } = $props()
 </script>
 
-<span class="chip" class:red aria-label={label} title={label}>{text}</span>
+<span class="chip" class:red role="img" aria-label={label} title={label}>{text}</span>
 
 <style>
     .chip {
