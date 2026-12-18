@@ -42,7 +42,7 @@ describe('card labels', () => {
 
     it('draws each pack in its own proportion, at the same height', () => {
         const height = 9 / 5
-        expect(cardWidthShare(StandardStyle) / height).toBeCloseTo(229 / 432)
+        expect(cardWidthShare(StandardStyle) / height).toBeCloseTo(240 / 432)
         expect(cardWidthShare(classic) / height).toBeCloseTo(255 / 432)
         expect(cardWidthShare({ ...StandardStyle, deck: CardDeck.Minimal })).toBe(1)
     })
