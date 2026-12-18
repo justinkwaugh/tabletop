@@ -52,6 +52,7 @@ const COLOR = {
     gravelDeep: linear('#6b5a44'),
     mud: linear('#2e251c'),
     ford: linear('#3a6250'),
+    foam: linear('#eef2ea'),
     river: linear('#24433f'),
     riverBed: linear('#3a3023'),
     blood: linear('#4e0608'),
@@ -77,6 +78,10 @@ const STONES: Rgb[] = [
 const TURF = 0.014
 const FORD_LEVEL = -0.05
 const FORD_BED = -0.11
+// Where the weapons lie in the valley, a little over the forks' water.
+const WEAPONS_LIE = FORD_LEVEL + 0.002
+// The rings round a point looked over for the weapons, for the foam round them.
+const WEAPON_RIM = [0.008, 0.016, 0.026]
 const RIVER_LEVEL = -0.09
 const RIVER_BED = -0.2
 const POOL_INSET = 0.09
@@ -335,13 +340,53 @@ class Riverlands {
         }
         const stone = this.stoneAt(x, y)
         if (stone && stone.height > surface.height) {
-            return {
+            surface = {
                 ...stone,
                 water:
                     surface.water ?? mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
             }
         }
+        // The weapons lying flat on the valley's bar, out of the water, their ends over the
+        // stones round it: wet, and a little dulled with the river's silt.
+        const weapon = Math.hypot(x, y) < 0.75 ? weapons(x, y) : undefined
+        if (weapon && WEAPONS_LIE + weapon.height > surface.height) {
+            return {
+                height: WEAPONS_LIE + weapon.height,
+                color: mix(scale(weapon.color, 0.94), COLOR.gravelDeep, 0.04),
+                gloss: weapon.gloss * 0.9,
+                water: surface.water
+            }
+        }
+        // Pale foam in the shallows round them, the water thinning over it so it shows.
+        const water = surface.water
+        if (!weapon && water && surface.height < water.level && Math.hypot(x, y) < 0.78) {
+            const rim = this.weaponRim(x, y) * 0.85
+            if (rim > 0) {
+                return {
+                    ...surface,
+                    color: mix(surface.color, COLOR.foam, rim),
+                    water: { ...water, density: water.density * (1 - rim) }
+                }
+            }
+        }
         return surface
+    }
+
+    // How much of a thin ring round a point the weapons cover, for a pale rim of foam round them
+    // where the water laps at their sides: 0 well away from them, more the closer.
+    private weaponRim(x: number, y: number): number {
+        // Each ring nearer in counting for more, so the foam fades outward.
+        let rim = 0
+        WEAPON_RIM.forEach((reach, ring) => {
+            let hits = 0
+            for (let k = 0; k < 12; k++) {
+                const a = (k / 12) * 2 * Math.PI + reach * 40
+                if (weapons(x + Math.cos(a) * reach, y + Math.sin(a) * reach)) hits++
+            }
+            const weight = 1 - ring / WEAPON_RIM.length
+            rim = Math.max(rim, smoothstep(0, 0.35, hits / 12) * weight)
+        })
+        return rim
     }
 
     // Turf over the cells, ending raggedly at the track and short of the stones.
@@ -395,7 +440,9 @@ class Riverlands {
     // The forks' bed: fine gravel, shallowing to a bar in the valley where the weapons lie.
     private forkBed(x: number, y: number, wet: number): Surface & { water?: Water } {
         const r = Math.hypot(x, y)
-        const shallow = smoothstep(0.55, 0.25, r)
+        // The bar reaches out under the weapons' ends, so they lie their whole length out of
+        // the water.
+        const shallow = smoothstep(0.62, 0.42, r)
         const slope = smoothstep(0, -0.12, wet)
         // Each cell in the forks a shoal of gravel under shallow water, deeper channels between,
         // so the cells show through the water as the tracks show them on land.
@@ -412,15 +459,6 @@ class Riverlands {
             foot + (FORD_BED - foot) * slope + (RIVER_BED - FORD_BED) * this.mouth(x, y) * slope
         const floor = deep + (Math.max(deep, shoalTop) - deep) * Math.max(shoal, shallow) * slope
         const bed = this.gravel(x, y)
-        const weapon = r < 0.55 ? weapons(x, y) : undefined
-        // The weapons wet, and dulled with the river's silt.
-        if (weapon) {
-            return {
-                height: floor + 0.003 + weapon.height,
-                color: mix(scale(weapon.color, 0.78), COLOR.gravelDeep, 0.12),
-                gloss: weapon.gloss * 0.8
-            }
-        }
         const color = mix(COLOR.sandWet, bed.color, slope)
         const top = Math.max(shoal, shallow) * slope
         if (top <= 0) return { height: floor + bed.height, color }

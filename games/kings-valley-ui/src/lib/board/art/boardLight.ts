@@ -1,5 +1,5 @@
 // The board's plan for its pictures: which cell a point lies on and how far inside it, or how far
-// in on the border; the cells the throne room marks; a crown to inlay in the valley; and the
+// in on the border; the cells the throne room marks; the Seven's star to inlay in the valley; and the
 // board's shadow on the table. Only the /looks page runs this; rerun `pnpm run render-looks`
 // after changing it.
 import { CellShape, type Geometry } from '@tabletop/kings-valley'
@@ -93,21 +93,52 @@ export class Floor {
     }
 }
 
-// A crown inlaid in the valley, seen from above: a circlet with eight points standing out round
-// it, a pearl at each point and a red stone between, the same from either side of the board. Its
-// height above the stone, and how much of it is gold (1) or stone set in it (0.3).
-export function crownInlay(x: number, y: number): { height: number; gold: number } {
-    const r = Math.hypot(x, y) / 0.42
-    const angle = Math.atan2(y, x)
-    const points = 8
-    const phase = (angle / (2 * Math.PI)) * points + points
-    const across = Math.abs(((phase + 0.5) % 1) - 0.5) * 2
-    const band = r > 0.42 && r < 0.6 ? 1 : 0
-    const point = r >= 0.6 && r < 0.6 + 0.32 * Math.max(0, 1 - across * 2.2) ? 1 : 0
-    const pearl = across < 0.18 && Math.abs(r - 0.95) < 0.07 ? 1 : 0
-    const gem = Math.abs((phase % 1) - 0.5) < 0.1 && Math.abs(r - 0.51) < 0.06 ? 1 : 0
-    const gold = Math.max(band, point, pearl)
-    return { height: gold * 0.012 - gem * 0.004, gold: gem ? 0.3 : gold }
+// The Seven's star inlaid in the valley, seen from above: seven straight lines of gold, each
+// running from one point to the third along, crossing in a lattice inside the gold ring; the
+// long points filled with amber, and in the small heptagon at the middle a red rose of seven
+// petals in gold. One point is aimed straight up the board as first seen. What lies at a point,
+// or undefined for the black marble it is set in.
+export type StarInlay = 'gold' | 'amber' | 'rose' | undefined
+
+const STAR_POINTS = 7
+const STAR_SECTOR = (2 * Math.PI) / STAR_POINTS
+// The roundel's radius inside its ring, where the points touch, and the lines' half width, in
+// the roundel's own measure.
+const STAR_TIP = 0.97
+const STAR_LINE = 0.03
+// How far each line passes from the middle, joining a point to the third along.
+const STAR_REACH = STAR_TIP * Math.cos((3 * Math.PI) / STAR_POINTS)
+// Where the outline's notches between the points lie, as far out as the lines cross.
+const STAR_NOTCH = STAR_REACH / Math.cos((2 * Math.PI) / STAR_POINTS)
+
+export function starInlay(x: number, y: number): StarInlay {
+    const px = x / 0.42
+    const py = y / 0.42
+    const u = Math.hypot(px, py)
+    let outside = 0
+    for (let k = 0; k < STAR_POINTS; k++) {
+        const a = Math.PI / 2 + Math.PI / STAR_POINTS + k * STAR_SECTOR
+        const s = px * Math.cos(a) + py * Math.sin(a) - STAR_REACH
+        if (Math.abs(s) < STAR_LINE) return 'gold'
+        if (s > 0) outside++
+    }
+    // Folded into the half sector by the nearest point: out along it, and across it.
+    const t = Math.atan2(py, px) - Math.PI / 2
+    const phi = Math.abs(t - Math.round(t / STAR_SECTOR) * STAR_SECTOR)
+    if (outside === 0) {
+        const petal =
+            STAR_REACH * 1.05 * (0.55 + 0.45 * Math.sqrt(Math.cos((phi * STAR_POINTS) / 2)))
+        return u < petal ? 'rose' : 'gold'
+    }
+    // The points themselves, past the kites between them: inside the outline, and outside
+    // only the two lines either side of the point's own axis.
+    const along = u * Math.cos(phi)
+    const across = u * Math.sin(phi)
+    const vx = STAR_NOTCH * Math.cos(Math.PI / STAR_POINTS) - STAR_TIP
+    const vy = STAR_NOTCH * Math.sin(Math.PI / STAR_POINTS)
+    const edge = ((along - STAR_TIP) * vy - across * vx) / Math.hypot(vx, vy)
+    if (outside === 2 && edge < 0 && along > STAR_REACH * 1.6) return 'amber'
+    return undefined
 }
 
 // Which cells are dark slate, as Logy Games' boards mark them: on the square boards a ring of

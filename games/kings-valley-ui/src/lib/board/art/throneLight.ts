@@ -1,7 +1,7 @@
 // The throne room of the Red Keep: a floor of cut marble slabs, cream, and red where the castle
 // board's dark cells lie, light enough that a black helm stands out on it, the slabs meeting in
 // their bevels with no joint between, inside a border of black marble with a gold-filled groove round it. The valley's slab is inlaid
-// with a gold crown on black marble. The same turned half round.
+// with the Seven's gold star on black marble.
 // Only the /looks page runs this.
 import type { Geometry } from '@tabletop/kings-valley'
 import {
@@ -14,7 +14,7 @@ import {
     type Raster,
     type Rgb
 } from './noise.js'
-import { crownInlay, Floor, isDark, outlineDistance } from './boardLight.js'
+import { starInlay, Floor, isDark, outlineDistance } from './boardLight.js'
 import type { Ground } from './surface.js'
 import { paintSeenBoard } from './seenSurface.js'
 
@@ -29,7 +29,8 @@ const COLOR = {
     blackDeep: linear('#0e0d0e'),
     gold: linear('#d0a03a'),
     goldDeep: linear('#8e6620'),
-    ruby: linear('#8e1a20')
+    rose: linear('#a8242a'),
+    amber: linear('#d8823a')
 }
 
 const veinWarp = fractal2(noise2(7), 5)
@@ -71,15 +72,17 @@ function gold(x: number, y: number): Rgb {
 }
 
 // The valley's mark, inlaid flush so a soldier may slide across it: a roundel of black marble
-// ringed in gold, a gold crown set with rubies on it, the same from either end of the board.
+// ringed in gold, the Seven's star of gold lines on it, its points amber and a red rose in its
+// middle.
 function roundel(dx: number, dy: number): Ground | undefined {
     const r = Math.hypot(dx, dy)
     if (r > 0.44) return undefined
     const face = SLAB + (cloud(dx * 1.3, dy * 1.3) - 0.5) * 0.002
     if (r > 0.415) return { height: face + 0.001, color: gold(dx, dy), gloss: 0.5 }
-    const crown = crownInlay(dx, dy)
-    if (crown.gold > 0.9) return { height: face + 0.002, color: gold(dx * 2, dy * 2), gloss: 0.5 }
-    if (crown.gold > 0) return { height: face + 0.001, color: COLOR.ruby, gloss: 0.7 }
+    const star = starInlay(dx, dy)
+    if (star === 'gold') return { height: face + 0.002, color: gold(dx * 2, dy * 2), gloss: 0.5 }
+    if (star === 'rose') return { height: face + 0.001, color: COLOR.rose, gloss: 0.7 }
+    if (star === 'amber') return { height: face + 0.001, color: COLOR.amber, gloss: 0.7 }
     const base = mix(COLOR.black, COLOR.blackDeep, cloud(dx * 3, dy * 3))
     return { height: face, color: base, gloss: 0.5 }
 }

@@ -48,12 +48,59 @@ export type Painting = {
     window?: Window
 }
 
+// Painted a pixel at a time, fine work, a haft or a blade's edge, and the shadows and hollows
+// round it, shows in steps: so the board is painted `SUPERSAMPLE` times as finely and shrunk.
+const SUPERSAMPLE = 2
+
 // The board's top, `pixels` to a cell.
 export function paintSeenBoard(
     geometry: Geometry,
     pixels: number,
     plain: Painter,
-    { turn = 0, seen = false, grade = [1, 1, 1], window }: Painting = {}
+    painting: Painting = {}
+): Raster {
+    return shrink(paintAt(geometry, pixels * SUPERSAMPLE, plain, painting), SUPERSAMPLE)
+}
+
+// A picture `k` times smaller, each pixel the average of those it covered, weighed by how much
+// of each is there.
+function shrink(big: Raster, k: number): Raster {
+    const width = Math.floor(big.width / k)
+    const height = Math.floor(big.height / k)
+    const rgba = new Uint8ClampedArray(width * height * 4)
+    for (let j = 0; j < height; j++) {
+        for (let i = 0; i < width; i++) {
+            let r = 0
+            let g = 0
+            let b = 0
+            let a = 0
+            for (let y = 0; y < k; y++) {
+                for (let x = 0; x < k; x++) {
+                    const o = ((j * k + y) * big.width + i * k + x) * 4
+                    const alpha = big.rgba[o + 3]
+                    r += big.rgba[o] * alpha
+                    g += big.rgba[o + 1] * alpha
+                    b += big.rgba[o + 2] * alpha
+                    a += alpha
+                }
+            }
+            const o = (j * width + i) * 4
+            if (a > 0) {
+                rgba[o] = r / a
+                rgba[o + 1] = g / a
+                rgba[o + 2] = b / a
+            }
+            rgba[o + 3] = a / (k * k)
+        }
+    }
+    return { width, height, rgba, anchorX: big.anchorX / k, anchorY: big.anchorY / k }
+}
+
+function paintAt(
+    geometry: Geometry,
+    pixels: number,
+    plain: Painter,
+    { turn = 0, seen = false, grade = [1, 1, 1], window }: Painting
 ): Raster {
     const floor = new Floor(geometry)
     const bounds = floor.bounds(turn)
@@ -196,8 +243,18 @@ function tilted(
     const out = Math.round(height * TILT) + headroom
     const rgba = new Uint8ClampedArray(width * out * 4)
     const STEPS = 4
+    const color = [0, 0, 0, 0]
+    const partial = [0, 0, 0, 0]
+    const put = (r: number, i: number, c: number[]) => {
+        const o = (r * width + i) * 4
+        for (let n = 0; n < 4; n++) rgba[o + n] = Math.round(c[n])
+    }
     for (let i = 0; i < width; i++) {
+        // Rows from `horizon` down are covered; the row above it may be covered only in part, its
+        // lower `cover` by what has been drawn there, to be finished by what lies beyond.
         let horizon = out
+        let partialRow = -1
+        let cover = 0
         for (let k = height * STEPS - 1; k >= 0; k--) {
             const f = (k + 0.5) / STEPS - 0.5
             const j0 = Math.max(0, Math.floor(f))
@@ -205,17 +262,41 @@ function tilted(
             const t = clamp(f - j0)
             const lift =
                 (surface[j0 * width + i] * (1 - t) + surface[j1 * width + i] * t) * pixels * rise
+            // Where this strip's top edge falls, rows running from r to r + 1.
             const y = (f + 0.5) * TILT - lift + headroom
-            const top = Math.max(0, Math.ceil(y - 0.5))
-            if (top >= horizon) continue
+            if (y >= horizon) continue
             const a = (j0 * width + i) * 4
             const b = (j1 * width + i) * 4
-            for (let r = top; r < horizon; r++) {
-                const o = (r * width + i) * 4
-                for (let c = 0; c < 4; c++)
-                    rgba[o + c] = Math.round(plan[a + c] * (1 - t) + plan[b + c] * t)
+            for (let n = 0; n < 4; n++) color[n] = plan[a + n] * (1 - t) + plan[b + n] * t
+            const edge = Math.max(-1, Math.floor(y))
+            for (let r = Math.max(0, edge + 1); r < horizon; r++) {
+                if (r === partialRow) {
+                    for (let n = 0; n < 4; n++)
+                        partial[n] = partial[n] * cover + color[n] * (1 - cover)
+                    put(r, i, partial)
+                    partialRow = -1
+                } else put(r, i, color)
             }
-            horizon = top
+            if (edge >= 0) {
+                const covers = edge + 1 - y
+                if (partialRow === edge) {
+                    if (covers > cover) {
+                        for (let n = 0; n < 4; n++)
+                            partial[n] = (partial[n] * cover + color[n] * (covers - cover)) / covers
+                        cover = covers
+                    }
+                } else {
+                    partialRow = edge
+                    cover = covers
+                    for (let n = 0; n < 4; n++) partial[n] = color[n]
+                }
+            }
+            horizon = Math.max(0, edge + 1)
+        }
+        // Nothing beyond: the part-covered row fades out over the empty sky.
+        if (partialRow >= 0) {
+            partial[3] *= cover
+            put(partialRow, i, partial)
         }
     }
     return { width, height: out, rgba, anchorX: 0, anchorY: 0 }
