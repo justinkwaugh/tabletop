@@ -35,7 +35,7 @@ export function deckChoices(deck: CardDeck): { classicDeck: boolean; minimalDeck
 // to the places' own 5:9.
 const DeckAspects: Readonly<Record<CardDeck, number>> = {
     [CardDeck.TarotNouveau]: 229 / 432,
-    [CardDeck.IndustrieUndGlueck]: 239 / 432,
+    [CardDeck.IndustrieUndGlueck]: 255 / 432,
     [CardDeck.Minimal]: 5 / 9
 }
 
