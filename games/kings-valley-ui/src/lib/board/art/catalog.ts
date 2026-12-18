@@ -11,7 +11,7 @@ import { linear, type Raster } from './noise.js'
 import { renderPiece, type Material } from './pieceLight.js'
 import { COLUMN, THICKET, TOWER, weatheredHelm, type HelmName, type PieceShape } from './helms.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
-import { drawBoardShadow, drawBoardTop } from './boardLight.js'
+import { drawBoardShadow } from './boardLight.js'
 import { drawTridentTop } from './tridentLight.js'
 import { drawThroneTop } from './throneLight.js'
 import { CELL, planTurn, TILT } from '../view.js'
@@ -271,15 +271,18 @@ export function* pieceLooks(): Generator<Look> {
 
 const boardScale = BOARD_PIXELS * CELL
 
-const BOARD_TOPS: Record<BoardStyle, (geometry: Geometry, pixels: number, turn: number) => Raster> =
-    {
-        castle: drawBoardTop,
-        trident: drawTridentTop,
-        throne: drawThroneTop
-    }
+const BOARD_TOPS: Record<
+    BoardStyle,
+    (geometry: Geometry, pixels: number, turn: number, seen: boolean) => Raster
+> = {
+    trident: drawTridentTop,
+    throne: drawThroneTop
+}
 
-// The board's pictures: each board shape's top in each style it is shown on, and its shadow on the
-// table; the hex board's again stood up. Only those of one style, if one is given.
+// The board's pictures: each board shape's top in each style it is shown on, as the tilted view
+// sees it and straight down for the flat view, and its shadow on the table; the hex board's again
+// stood up. Only those of one style, if one is given; the shadows go with the throne room's,
+// which every board has.
 export function* boardLooks(only?: BoardStyle): Generator<Look> {
     for (const { key, layout, shape } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
@@ -288,12 +291,11 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
             for (const style of boardStylesOf(layout)) {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
-                yield {
-                    name: boardPictureName(key, style, upright),
-                    draw: () => draw(geometry, boardScale, turn)
-                }
+                const name = boardPictureName(key, style, upright)
+                yield { name, draw: () => draw(geometry, boardScale, turn, true) }
+                yield { name: `${name}-flat`, draw: () => draw(geometry, boardScale, turn, false) }
             }
-            if (only === undefined || only === 'castle') {
+            if (only === undefined || only === 'throne') {
                 yield {
                     name: boardPictureName(key, undefined, upright),
                     draw: () => drawBoardShadow(geometry, boardScale / 4, turn)

@@ -9,7 +9,7 @@
         type Pillar
     } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { CELL, LABEL_SIZE, round, BOARD_DEPTH } from '$lib/board/view.js'
+    import { CELL, LABEL_SIZE, round, BOARD_DEPTH, RAISED } from '$lib/board/view.js'
     import {
         boardShadowLook,
         boardTopLook,
@@ -25,16 +25,20 @@
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
-    import { BoardAnimator, pieceKey, pillarKey } from '$lib/animators/boardAnimator.svelte.js'
+    import {
+        BoardAnimator,
+        pieceKey,
+        pillarKey,
+        type Particle
+    } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
     import { facingOf, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
     const session = getGameSession()
 
-    // The plinth's sides under each style's ground: cut stone, earth, black marble.
+    // The plinth's sides under each style's ground: earth, black marble.
     const FACE_COLORS: Record<BoardStyle, [string, string]> = {
-        castle: ['#5f5a52', '#2f2c27'],
         trident: ['#4e3d2a', '#261d14'],
         throne: ['#2a2627', '#0f0d0e']
     }
@@ -43,7 +47,19 @@
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
     const geometry = $derived(view.geometry)
-    const topUrl = $derived(LOOK_URLS[boardTopLook(view, session.boardStyle)])
+    const topLook = $derived(boardTopLook(view, session.boardStyle, LOOK_URLS))
+    const topUrl = $derived(LOOK_URLS[topLook])
+    // A picture drawn as the tilted view sees it, which has a straight-down one for the flat
+    // view, reaches up past the board's top for the ground that stands above it.
+    const topBox = $derived(
+        !view.flat && `${topLook}-flat` in LOOK_URLS
+            ? {
+                  ...view.top,
+                  y: view.top.y - view.lift(RAISED),
+                  height: view.top.height + view.lift(RAISED)
+              }
+            : view.top
+    )
     const shadowUrl = $derived(LOOK_URLS[boardShadowLook(view)])
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))
@@ -102,18 +118,6 @@
     }
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
-    // On the hex board, as on Logy Games' own, each side's first row is washed in its colour: the
-    // Stag's gold, the Dragon's red. Laid over the board's picture, so it follows the cells
-    // whichever end the board is seen from. The Trident's meadows go unwashed: the wash belongs to
-    // the stone board it copies.
-    const homePaths = $derived(
-        geometry.shape === CellShape.Hex && session.boardStyle !== 'trident'
-            ? {
-                  stag: cellsPath(view, geometry.homes[Color.White], 0.03),
-                  dragon: cellsPath(view, geometry.homes[Color.Black], 0.03)
-              }
-            : undefined
-    )
 
     const recentPath = $derived(
         cellsPath(
@@ -155,6 +159,16 @@
 
     // A piece faces the way it last moved, or across at the other side before it has, turning as
     // it sets off.
+    // The dust a skid kicks up: earth off the Trident's tracks, pale stone dust off the throne
+    // room's floor.
+    const groundDust = $derived(
+        session.boardStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
+    )
+
+    // A blow's dust: pale against the Trident's grass, a darker stone grey that shows on the
+    // throne room's pale floor.
+    const poofDust = $derived(session.boardStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
+
     function facingOfPiece(piece: Piece): number {
         return (
             animator.turning.get(pieceKey(piece)) ??
@@ -232,6 +246,28 @@
     const shadowR = { piece: 0.5 * CELL, pillar: 0.34 * CELL }
 </script>
 
+<!-- A drop of spray or a puff of dust, placed by its pose as it flies. -->
+{#snippet thrown(particle: Particle)}
+    <g {@attach animator.particle(particle.key)} opacity="0" class="piece">
+        {#if particle.kind === 'drop'}
+            <ellipse class="drop" rx="1.1" ry="1.6"></ellipse>
+        {:else if particle.kind === 'grit'}
+            <ellipse class="grit" rx="0.9" ry="0.8"></ellipse>
+        {:else}
+            {@const r = (particle.kind === 'poof' ? 0.3 : 0.17) * CELL}
+            <ellipse
+                rx={r}
+                ry={r * view.tilt}
+                fill={particle.kind === 'dust'
+                    ? 'url(#kv-ground-dust)'
+                    : particle.kind === 'poof'
+                      ? 'url(#kv-poof)'
+                      : 'url(#kv-mist)'}
+            ></ellipse>
+        {/if}
+    </g>
+{/snippet}
+
 {#snippet thing(item: Standing)}
     {@const at = view.centre(item.cell)}
     {@const shadow = shadowR[item.kind]}
@@ -278,6 +314,19 @@
                 <stop offset="0" stop-color="#d8d2c4" stop-opacity="0.85"></stop>
                 <stop offset="1" stop-color="#d8d2c4" stop-opacity="0"></stop>
             </radialGradient>
+            <radialGradient id="kv-ground-dust">
+                <stop offset="0" stop-color={groundDust[0]} stop-opacity="0.9"></stop>
+                <stop offset="0.55" stop-color={groundDust[1]} stop-opacity="0.45"></stop>
+                <stop offset="1" stop-color={groundDust[1]} stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="kv-poof">
+                <stop offset="0" stop-color={poofDust} stop-opacity="0.85"></stop>
+                <stop offset="1" stop-color={poofDust} stop-opacity="0"></stop>
+            </radialGradient>
+            <radialGradient id="kv-mist">
+                <stop offset="0" stop-color="#f2f7f5" stop-opacity="0.85"></stop>
+                <stop offset="1" stop-color="#f2f7f5" stop-opacity="0"></stop>
+            </radialGradient>
             <radialGradient id="kv-flare">
                 <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9"></stop>
                 <stop offset="0.45" stop-color="#e8b84a" stop-opacity="0.45"></stop>
@@ -312,18 +361,14 @@
             {/each}
             <image
                 href={topUrl}
-                x={view.top.x}
-                y={view.top.y}
-                width={view.top.width}
-                height={view.top.height}
+                x={topBox.x}
+                y={topBox.y}
+                width={topBox.width}
+                height={topBox.height}
                 preserveAspectRatio="none"
                 class="still"
             ></image>
 
-            {#if homePaths}
-                <path d={homePaths.stag} class="home stag"></path>
-                <path d={homePaths.dragon} class="home dragon"></path>
-            {/if}
             <path d={recentPath} class="recent"></path>
 
             {#if session.showCoordinates}
@@ -361,8 +406,22 @@
             <path d={chevronsPath(view, pushSteps, 0.2)} class="mark push" {@attach animator.mark}
             ></path>
 
+            <!-- What a slide throws up that falls behind the piece. -->
+            {#each animator.particles as particle (particle.key)}
+                {#if particle.layer === 'behind'}
+                    {@render thrown(particle)}
+                {/if}
+            {/each}
+
             {#each standing as item (item.key)}
                 {@render thing(item)}
+                {#if item.key === animator.impactAfter}
+                    {#each animator.particles as particle (particle.key)}
+                        {#if particle.layer === 'impact'}
+                            {@render thrown(particle)}
+                        {/if}
+                    {/each}
+                {/if}
             {/each}
 
             {#if ghost}
@@ -372,14 +431,12 @@
                 </g>
             {/if}
 
-            <!-- Above everything: the dust of a slide and the valley's flare. -->
-            {#each animator.dust as puff (puff.key)}
-                <g transform="translate({round(puff.at.x)} {round(puff.at.y)})" class="piece">
-                    <g {@attach animator.dustPuff(puff.key)} opacity="0">
-                        <ellipse rx={0.42 * CELL} ry={0.42 * CELL * view.tilt} fill="url(#kv-dust)"
-                        ></ellipse>
-                    </g>
-                </g>
+            <!-- What a slide throws up in front of the piece, and above everything the valley's
+                 flare. -->
+            {#each animator.particles as particle (particle.key)}
+                {#if particle.layer === 'front'}
+                    {@render thrown(particle)}
+                {/if}
             {/each}
             {#if animator.crowning}
                 {@const at = view.centre(geometry.valley)}
@@ -431,20 +488,6 @@
 
     .ghost {
         opacity: 0.55;
-    }
-
-    .home {
-        pointer-events: none;
-    }
-
-    .home.stag {
-        fill: var(--kv-home-stag);
-        fill-opacity: 0.42;
-    }
-
-    .home.dragon {
-        fill: var(--kv-home-dragon);
-        fill-opacity: 0.34;
     }
 
     .recent {
@@ -512,5 +555,13 @@
     .target-area:focus-visible {
         stroke: var(--kv-mark);
         stroke-width: 2;
+    }
+
+    .grit {
+        fill: rgb(88 74 56 / 0.95);
+    }
+
+    .drop {
+        fill: rgb(226 238 238 / 0.9);
     }
 </style>

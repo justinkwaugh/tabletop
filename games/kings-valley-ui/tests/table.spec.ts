@@ -113,11 +113,22 @@ test('the hex board slides six ways', async ({ page }) => {
     ).toHaveCount(2)
 })
 
+// A choice from the view menu over the board's corner, opening it if it is shut.
+async function view(page: Page, name: string) {
+    const opener = page.getByRole('button', { name: 'View options' })
+    if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click()
+    const menu = page.getByRole('menu')
+    await menu
+        .getByRole('menuitemcheckbox', { name, exact: true })
+        .or(menu.getByRole('menuitem', { name, exact: true }))
+        .click()
+}
+
 test('the hex board stands up as a narrower diamond', async ({ page }) => {
     await openScenario(page, 'Hex valley')
     const board = page.locator('svg.kv-board')
     const across = Number((await board.getAttribute('width')) ?? 0)
-    await page.getByRole('button', { name: 'Stand board up' }).click()
+    await view(page, 'Stand board up')
     await expect
         .poll(async () => Number((await board.getAttribute('width')) ?? 0))
         .toBeLessThan(across * 0.75)
@@ -125,24 +136,40 @@ test('the hex board stands up as a narrower diamond', async ({ page }) => {
     await expect(page.locator('[data-look^="king-light-"][data-look$="-60"]')).toHaveCount(1)
 })
 
-test('the toggles turn and flatten the board', async ({ page }) => {
+test('the view menu turns and flattens the board', async ({ page }) => {
     await openScenario(page, 'Midgame')
     const board = page.locator('svg.kv-board')
     const viewBox = await board.getAttribute('viewBox')
-    await page.getByRole('button', { name: 'Flat board' }).click()
+    await view(page, 'Flat board')
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
-    await page.getByRole('button', { name: 'Turn board' }).click()
-    await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true) // The square boards have no standing up.
-    await expect(page.getByRole('button', { name: 'Stand board up' })).toHaveCount(0)
+    await view(page, 'Turn board')
+    await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true)
+    // The square boards have no standing up.
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Stand board up' })).toHaveCount(0)
+})
+
+test('each shape of board keeps its own ground, named by the one it would switch to', async ({
+    page
+}) => {
+    const top = (style: string) => page.locator(`svg.kv-board image[href*="board-top-${style}-"]`)
+    await openScenario(page, 'Midgame')
+    await expect(top('throne')).toHaveCount(1)
+    await view(page, 'Trident')
+    await expect(top('trident')).toHaveCount(1)
+    await expect(page.getByRole('menuitem', { name: 'Throne room' })).toHaveCount(1)
+    await openScenario(page, 'Hex valley')
+    await expect(top('trident')).toHaveCount(1)
+    await view(page, 'Throne room')
+    await expect(top('throne')).toHaveCount(1)
+    await openScenario(page, 'Midgame')
+    await expect(top('trident')).toHaveCount(1)
 })
 
 test('the Labyrinths are always in the throne room', async ({ page }) => {
-    await openScenario(page, 'Midgame')
-    await page.getByRole('button', { name: 'Board style' }).click()
-    await expect(page.locator('svg.kv-board image[href*="board-top-trident-"]')).toHaveCount(1)
     for (const scenario of ['Labyrinth midgame', 'Moon push']) {
         await openScenario(page, scenario)
         await expect(page.locator('svg.kv-board image[href*="board-top-throne-"]')).toHaveCount(1)
-        await expect(page.getByRole('button', { name: 'Board style' })).toHaveCount(0)
+        await page.getByRole('button', { name: 'View options' }).click()
+        await expect(page.getByRole('menuitem')).toHaveCount(0)
     }
 })

@@ -15,7 +15,8 @@ import {
     type Rgb
 } from './noise.js'
 import { crownInlay, Floor, isDark, outlineDistance } from './boardLight.js'
-import { paintBoard, type Ground } from './surface.js'
+import type { Ground } from './surface.js'
+import { paintSeenBoard } from './seenSurface.js'
 
 const COLOR = {
     marble: linear('#e4dac8'),
@@ -38,6 +39,11 @@ const wear = fractal2(noise2(43), 3)
 
 // The slabs' faces, as the castle floor's.
 const SLAB = 0.03
+// The wall round the floor: how high it stands, how far out from the cells its foot lies, and how
+// far its inner face runs out as it rises.
+const WALL = 0.12
+const WALL_FOOT = 0.035
+const WALL_FACE = 0.035
 
 // Marble cut from a different part of the block for each slab: veins wandering across it.
 function marble(x: number, y: number, seed: number): Rgb {
@@ -108,10 +114,14 @@ class ThroneRoom {
             return { height: SLAB * 0.8, color: gold(x, y), gloss: 0.5 }
         }
         if (place.kind === 'rim') {
-            const height = Math.min(
-                this.slab(x, y, place.out, 900),
-                SLAB * smoothstep(0, 0.05, place.inside)
-            )
+            // A wall of black marble round the floor for the pieces to strike: its inner face
+            // rises steeply a little out from the gold line round the cells, its top rounded
+            // over and running out to the board's edge.
+            const rise = smoothstep(WALL_FOOT, WALL_FOOT + WALL_FACE, place.out)
+            const floor = Math.min(this.slab(x, y, place.out, 900), SLAB)
+            const height =
+                (floor + (WALL - floor) * rise) * smoothstep(0, 0.03, place.inside) +
+                (cloud(x * 1.3 + 900, y * 1.3) - 0.5) * 0.004 * rise
             const groove = Math.abs(place.inside - 0.12)
             if (groove < 0.016) {
                 return {
@@ -131,7 +141,12 @@ class ThroneRoom {
     }
 }
 
-export function drawThroneTop(geometry: Geometry, pixels: number, turn: number): Raster {
+export function drawThroneTop(
+    geometry: Geometry,
+    pixels: number,
+    turn: number,
+    seen: boolean
+): Raster {
     const room = new ThroneRoom(geometry)
-    return paintBoard(geometry, pixels, { ground: (x, y) => room.ground(x, y) }, turn)
+    return paintSeenBoard(geometry, pixels, { ground: (x, y) => room.ground(x, y) }, { turn, seen })
 }

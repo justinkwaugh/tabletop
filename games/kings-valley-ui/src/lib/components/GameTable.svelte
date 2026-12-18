@@ -12,17 +12,13 @@
         ScalingWrapper
     } from '@tabletop/frontend-components'
     import { assert } from '@tabletop/common'
-    import {
-        CellShape,
-        type KingsValleyGameState,
-        type HydratedKingsValleyGameState
-    } from '@tabletop/kings-valley'
+    import type { KingsValleyGameState, HydratedKingsValleyGameState } from '@tabletop/kings-valley'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionCard from '$lib/components/ActionCard.svelte'
-    import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import ViewMenu from '$lib/components/ViewMenu.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { KingsValleyGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -90,58 +86,7 @@
 {/snippet}
 
 {#snippet toggles()}
-    <OverlayToggle
-        glyph="A1"
-        label="Coordinates"
-        pressed={session.showCoordinates}
-        onToggle={() => session.toggleCoordinates()}
-    />
-    <OverlayToggle
-        label="Turn board"
-        pressed={session.preferences.values.turned}
-        onToggle={() => session.turnBoard()}
-    >
-        <!-- A half turn round. -->
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-            <path d="M13 8 A5 5 0 1 1 8 3 L11 3" class="line"></path>
-            <path d="M9.5 1 L11.6 3 L9.5 5" class="line"></path>
-        </svg>
-    </OverlayToggle>
-    {#if session.view.shape === CellShape.Hex}
-        <OverlayToggle
-            label="Stand board up"
-            pressed={session.uprightBoard}
-            onToggle={() => session.toggleUprightBoard()}
-        >
-            <!-- The rhombus stood on its point. -->
-            <svg viewBox="0 0 14 16" width="14" height="16" aria-hidden="true">
-                <path d="M7 1 L12.5 8 L7 15 L1.5 8 Z" class="line"></path>
-            </svg>
-        </OverlayToggle>
-    {/if}
-    {#if session.boardStyles.length > 1}
-        <OverlayToggle
-            label="Board style"
-            pressed={session.boardStyle !== 'castle'}
-            onToggle={() => session.nextBoardStyle()}
-        >
-            <!-- Water running past. -->
-            <svg viewBox="0 0 18 14" width="18" height="14" aria-hidden="true">
-                <path d="M1 5 Q5 2 9 5 T17 5" class="line"></path>
-                <path d="M1 10 Q5 7 9 10 T17 10" class="line"></path>
-            </svg>
-        </OverlayToggle>
-    {/if}
-    <OverlayToggle
-        label="Flat board"
-        pressed={session.flatBoard}
-        onToggle={() => session.toggleFlatBoard()}
-    >
-        <!-- The board's outline seen from straight above. -->
-        <svg viewBox="0 0 16 14" width="16" height="14" aria-hidden="true">
-            <rect x="1.5" y="1.5" width="13" height="11" rx="1" class="line"></rect>
-        </svg>
-    </OverlayToggle>
+    <ViewMenu />
 {/snippet}
 
 {#snippet beside()}

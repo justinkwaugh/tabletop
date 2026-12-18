@@ -74,8 +74,7 @@ export function boardKind(layout: Layout): string {
     }
 }
 
-// The grounds each board is shown on, the first where the player has chosen none of them: the
-// Labyrinths only in the throne room.
+// The grounds each board is shown on: the Labyrinths only in the throne room.
 export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
     switch (layout) {
         case Layout.Labyrinth:
@@ -87,13 +86,26 @@ export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
     }
 }
 
+// Each style by the name the player picks it by.
+export const BOARD_STYLE_NAMES: Record<BoardStyle, string> = {
+    trident: 'Trident',
+    throne: 'Throne room'
+}
+
 // The hex board stood up has pictures of its own.
 function standing(upright: boolean): string {
     return upright ? '-upright' : ''
 }
 
-export function boardTopLook(view: BoardView, style: BoardStyle): string {
-    return `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}`
+// A board drawn as the tilted view sees it, its banks standing up the picture, has a picture
+// drawn straight down for the flat view.
+export function boardTopLook(
+    view: BoardView,
+    style: BoardStyle,
+    pictures: Record<string, string> = {}
+): string {
+    const name = `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}`
+    return view.flat && `${name}-flat` in pictures ? `${name}-flat` : name
 }
 
 export function boardShadowLook(view: BoardView): string {

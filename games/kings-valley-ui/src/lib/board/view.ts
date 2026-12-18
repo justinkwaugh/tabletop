@@ -1,10 +1,12 @@
 import {
     CellShape,
     geometryOf,
+    type BoardStyle,
     type Cell,
     type Geometry,
     type Layout
 } from '@tabletop/kings-valley'
+import { cellGrounds } from './grounds.js'
 import type { Point } from '@tabletop/common'
 
 // A cell's width in board units: a square's side, a hexagon's width across its flats.
@@ -20,6 +22,10 @@ export const RIM_WIDTH = 0.55
 export const BOARD_DEPTH = 0.28
 // The tallest a piece stands, which the far row needs room above it for.
 export const PIECE_TOP = 1.15
+// A board's picture drawn as the tilted view sees it shows its ground standing up, as high as
+// this above the board's top, a wall round the throne room's floor the highest; the picture
+// reaches that far up past the board's top.
+export const RAISED = 0.16
 
 // Coordinate labels are carved into the border, this tall in board units.
 export const LABEL_SIZE = 13
@@ -109,13 +115,18 @@ export class BoardView {
     readonly outline: string
     // The plinth's sides that face the viewer, in the tilted view.
     readonly faces: readonly Face[]
+    // How high each cell's ground lies against the board's top, in cells: lower where a board's
+    // look sinks it under water.
+    readonly grounds: readonly number[]
 
     constructor(
         readonly layout: Layout,
         readonly tilt: number,
         readonly turned: boolean,
-        upright = false
+        upright = false,
+        style?: BoardStyle
     ) {
+        this.grounds = cellGrounds(layout, style)
         this.rise = Math.sqrt(1 - tilt * tilt)
         this.flat = tilt === FLAT
         this.geometry = geometryOf(layout)
@@ -147,9 +158,10 @@ export class BoardView {
         return { x: p.x * CELL, y: -p.y * CELL * this.tilt - this.lift(height) }
     }
 
+    // A cell's middle on its ground, or `height` cells above it.
     centre(cell: Cell, height = 0): Point {
         const { x, y } = this.geometry.cells[cell]
-        return this.at(x, y, height)
+        return this.at(x, y, height + this.grounds[cell])
     }
 
     // A height in cells, on screen.
@@ -160,17 +172,20 @@ export class BoardView {
     // A cell's outline, inset `inset` of a cell width from its edges.
     cellCorners(cell: Cell, inset = 0): Point[] {
         const { x, y } = this.geometry.cells[cell]
+        const ground = this.grounds[cell]
         if (this.shape === CellShape.Square) {
             const h = 0.5 - inset
             return [
-                this.at(x - h, y - h),
-                this.at(x + h, y - h),
-                this.at(x + h, y + h),
-                this.at(x - h, y + h)
+                this.at(x - h, y - h, ground),
+                this.at(x + h, y - h, ground),
+                this.at(x + h, y + h, ground),
+                this.at(x - h, y + h, ground)
             ]
         }
         const r = HEX_CORNER * (1 - 2 * inset)
-        return HEX_ANGLES.map((angle) => this.at(x + r * Math.cos(angle), y + r * Math.sin(angle)))
+        return HEX_ANGLES.map((angle) =>
+            this.at(x + r * Math.cos(angle), y + r * Math.sin(angle), ground)
+        )
     }
 
     // Nearer the viewer sorts later; ties go left to right.
@@ -302,12 +317,13 @@ export function boardView(
     layout: Layout,
     flat: boolean,
     turned: boolean,
-    upright = false
+    upright = false,
+    style?: BoardStyle
 ): BoardView {
-    const key = `${layout}-${flat}-${turned}-${upright}`
+    const key = `${layout}-${flat}-${turned}-${upright}-${style}`
     let view = VIEWS.get(key)
     if (view === undefined) {
-        view = new BoardView(layout, flat ? FLAT : TILT, turned, upright)
+        view = new BoardView(layout, flat ? FLAT : TILT, turned, upright, style)
         VIEWS.set(key, view)
     }
     return view

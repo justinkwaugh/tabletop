@@ -57,9 +57,18 @@ const SLIDE = {
     settle: 0.16,
     // How far the piece it hit is knocked along, and how long it shudders.
     knock: 2.4,
-    shudder: 0.3,
-    dust: 0.45
+    shudder: 0.3
 }
+// Where a piece strikes something on dry ground: puffs of dust billowing out both ways along the
+// ground from where they meet, a few rising in the middle, and grit kicked out.
+const POOF = { puffs: 10, rising: 1, grit: 5, spread: 0.45, opacity: 0.7 }
+// With nothing to strike, at the board's edge, the piece skids to a stop: this much longer on its
+// way, skidding over the last `cells` of it (at most `share` of the way), leaning on by `lean`
+// degrees as it skids and rocking back as it halts.
+const SKID = { longer: 1.2, cells: 0.7, share: 0.45, lean: 7 }
+// What a piece throws up as it goes: spray where it runs through water, `perCell` drops a cell at
+// full speed and a burst ahead where it stops in it; dust from the ground where it skids.
+const SPRAY = { perCell: 40, mist: 10, burst: 22, flight: 0.34, lift: 12, reach: 0.4, puffs: 14 }
 // A piece turns to face its way before it sets off, the further round the longer, lifting a
 // little off the board as it turns.
 const TURN = { least: 0.06, half: 0.16, lift: 1.6 }
@@ -96,8 +105,31 @@ type Step = TransitionStep<HydratedKingsValleyGameState, AnimationContext>
 // to 1, and which way he is knocked, a unit in the board's plane as the screen shows it.
 type Passing = { key: string; along: number; away: Point }
 
-// A puff of dust where a piece struck, drawn while it settles.
-export type Dust = { key: string; at: Point; across: Point }
+// A drop of spray or a puff of dust thrown up `along` a slide's way, from 0 to 1: from where on
+// screen to where, rising how high, for how long, and whether it falls behind the piece.
+export type Particle = {
+    key: string
+    kind: 'drop' | 'mist' | 'dust' | 'poof' | 'grit'
+    along: number
+    from: Point
+    to: Point
+    rise: number
+    flight: number
+    size: number
+    // Drawn behind every piece, in front of them all, or among them where a blow lands: in front
+    // of the farther of the two pieces that meet and behind the nearer.
+    layer: 'behind' | 'front' | 'impact'
+}
+
+// How a slide goes: its time, and the share of that time and the speed, 0 to 1, at each share of
+// its way.
+type Motion = {
+    time: number
+    strikes: boolean
+    skid: number
+    timeAt: (along: number) => number
+    speedAt: (along: number) => number
+}
 
 // A piece's or pillar's key, which names its nodes and its depth while it moves.
 export function pieceKey(piece: Piece): string {
@@ -119,9 +151,15 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Map<string, number>()
     })
-    dust: readonly Dust[] = $derived.by(() => {
+    particles: readonly Particle[] = $derived.by(() => {
         void this.session.gameState
         return []
+    })
+    // The key of what the dust of a blow is drawn just in front of: the farther of the two that
+    // meet.
+    impactAfter: string | undefined = $derived.by(() => {
+        void this.session.gameState
+        return undefined
     })
     // Each piece's latest move, which is the way it faces, as of the state the pieces stand in.
     moves: ReadonlyMap<PieceId, Move> = $derived.by(() => this.movesAt(this.session.gameState))
@@ -143,7 +181,7 @@ export class BoardAnimator implements MoveInterrupter {
     })
 
     private readonly nodes = new Map<string, { piece?: SVGGElement; body?: SVGGElement }>()
-    private readonly dustNodes = new Map<string, SVGGElement>()
+    private readonly particleNodes = new Map<string, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
     private flareNode: SVGGElement | undefined
     private readonly listener = (step: Step) => this.onGameStateChange(step)
@@ -199,11 +237,11 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    dustPuff(key: string): Attachment<SVGGElement> {
+    particle(key: string): Attachment<SVGGElement> {
         return (element) => {
-            this.dustNodes.set(key, element)
+            this.particleNodes.set(key, element)
             return () => {
-                if (this.dustNodes.get(key) === element) this.dustNodes.delete(key)
+                if (this.particleNodes.get(key) === element) this.particleNodes.delete(key)
             }
         }
     }
@@ -243,7 +281,8 @@ export class BoardAnimator implements MoveInterrupter {
         this.tipping = new Map()
         this.pillars = state.board.pillars
         this.depths = new Map()
-        this.dust = []
+        this.particles = []
+        this.impactAfter = undefined
         this.crowning = false
     }
 
@@ -274,10 +313,37 @@ export class BoardAnimator implements MoveInterrupter {
         this.pillars = from.board.pillars
         this.moves = this.movesAt(from)
         this.depths = new Map(runs.map((run) => [run.key, view.depthOf(run.from)]))
-        const impact = slide ? this.impactOf(view, from, slide.from, slide.to) : undefined
-        this.dust = impact
-            ? [{ key: `dust-${slide?.key}`, at: impact.at, across: impact.across }]
-            : []
+        // The throne room's floor is walled round, so a slide to its edge strikes the wall.
+        const walled = this.session.boardStyle === 'throne'
+        const impact = slide ? this.impactOf(view, from, slide.from, slide.to, walled) : undefined
+        const motion = slide && impact ? motionOf(impact.strikes, slide.distance) : undefined
+        // A blow's dust lies among the pieces, between the two that meet; against the wall,
+        // which the board's picture draws under every piece, behind the piece if the wall is
+        // farther off than it and in front if nearer.
+        const dustLayer: Particle['layer'] =
+            impact?.blocker !== undefined
+                ? 'impact'
+                : (impact?.heading.y ?? 0) < 0
+                  ? 'behind'
+                  : 'front'
+        this.particles =
+            slide && motion && impact
+                ? this.particlesOf(
+                      view,
+                      slide.key,
+                      slide.from,
+                      slide.to,
+                      motion,
+                      impact.at,
+                      dustLayer
+                  )
+                : []
+        this.impactAfter =
+            slide && impact?.blocker !== undefined
+                ? impact.farther
+                    ? impact.blocker
+                    : slide.key
+                : undefined
         this.crowning = ending?.reason === EndReason.Valley
         const drawing = performance.now()
         await tick()
@@ -310,7 +376,7 @@ export class BoardAnimator implements MoveInterrupter {
                 landed = this.slam(
                     run.key,
                     delta,
-                    run.distance,
+                    motion ?? motionOf(impact.strikes, run.distance),
                     impact,
                     passing,
                     view,
@@ -347,7 +413,9 @@ export class BoardAnimator implements MoveInterrupter {
                 this.turning = new Map()
                 this.tipping = new Map()
                 this.depths = new Map()
-                this.dust = []
+                this.particles = []
+                this.impactAfter = undefined
+                this.impactAfter = undefined
                 this.crowning = false
                 return
             }
@@ -432,7 +500,13 @@ export class BoardAnimator implements MoveInterrupter {
 
     // Where a slide meets its stop, and what it hit: the piece or pillar on the next cell along,
     // or the board's edge, half a cell on.
-    private impactOf(view: BoardView, state: HydratedKingsValleyGameState, from: Cell, to: Cell) {
+    private impactOf(
+        view: BoardView,
+        state: HydratedKingsValleyGameState,
+        from: Cell,
+        to: Cell,
+        walled: boolean
+    ) {
         const heading = view.heading(from, to)
         const end = view.centre(to)
         const reach = 0.36 * CELL
@@ -442,7 +516,22 @@ export class BoardAnimator implements MoveInterrupter {
         const piece = stop === undefined ? undefined : state.board.pieceAt(stop)
         const pillar = stop === undefined ? undefined : state.board.pillarAt(stop)
         const struck = piece ? pieceKey(piece) : pillar ? pillarKey(pillar) : undefined
-        return { at, heading, across: { x: -heading.y, y: heading.x }, struck }
+        // Stopped by something on the next cell, a piece or a pillar, fixed or not, rather than
+        // by the board's edge.
+        const strikes = stop !== undefined || walled
+        // What stopped it as the board draws it, a fixed pillar too, and whether it stands
+        // farther off than the piece that struck it.
+        const blocker = struck ?? (stop === undefined ? undefined : `fixed-${stop}`)
+        const farther = stop !== undefined && view.depthOf(stop) < view.depthOf(to)
+        return {
+            at,
+            heading,
+            across: { x: -heading.y, y: heading.x },
+            struck,
+            strikes,
+            blocker,
+            farther
+        }
     }
 
     private fadeMarks(timeline: Timeline, touched: Set<SVGElement>) {
@@ -482,14 +571,20 @@ export class BoardAnimator implements MoveInterrupter {
         return time
     }
 
-    // The slide: rock back, gather speed along the line, carry a little into the stop and spring
-    // back as the thing struck is knocked along and shudders. Starts at `begin`; returns when it
-    // has settled.
+    // The slide: rock back, gather speed along the line, and either carry a little into the stop
+    // and spring back as the thing struck is knocked along and shudders, or skid to a stop at the
+    // board's edge. Starts at `begin`; returns when it has settled.
     private slam(
         key: string,
         delta: Point,
-        distance: number,
-        impact: { at: Point; heading: Point; across: Point; struck: string | undefined },
+        motion: Motion,
+        impact: {
+            at: Point
+            heading: Point
+            across: Point
+            struck: string | undefined
+            strikes: boolean
+        },
         passing: readonly Passing[],
         view: BoardView,
         timeline: Timeline,
@@ -498,7 +593,7 @@ export class BoardAnimator implements MoveInterrupter {
     ): number {
         const { piece, body } = this.nodesOf(key, touched)
         const h = { x: impact.heading.x, y: impact.heading.y * view.tilt }
-        const time = Math.min(SLIDE.most, SLIDE.base + SLIDE.perCell * (distance - 1))
+        const { time, timeAt } = motion
         timeline.to(
             body,
             {
@@ -515,18 +610,51 @@ export class BoardAnimator implements MoveInterrupter {
             begin + SLIDE.windup
         )
         const start = begin + SLIDE.windup
-        timeline.to(piece, { x: delta.x, y: delta.y, duration: time, ease: 'power2.in' }, start)
         const hit = start + time
-        // The slide gathers speed as the square of time, so it is `along` of the way there at
-        // the square root of `along` of its time.
+        if (motion.strikes) {
+            timeline.to(piece, { x: delta.x, y: delta.y, duration: time, ease: 'power2.in' }, start)
+        } else {
+            // Gathering speed, then skidding to rest as evenly as it sped up: the skid starts as
+            // fast as the run ends, so it takes its share of the time.
+            const run = 1 - motion.skid
+            timeline.to(
+                piece,
+                { x: delta.x * run, y: delta.y * run, duration: time * run, ease: 'power2.in' },
+                start
+            )
+            timeline.to(
+                piece,
+                { x: delta.x, y: delta.y, duration: time * motion.skid, ease: 'power2.out' },
+                start + time * run
+            )
+        }
         for (const { key: knocked, along, away } of passing) {
-            const at = Math.sqrt(along)
+            const at = timeAt(along)
             const strength = 0.8 + 0.2 * at
             const when = start + time * at
             this.knock(knocked, away, strength, when, timeline, touched)
             // The slider rocks back from the blow.
             const back = { x: -away.x * KNOCK.recoil, y: -away.y * KNOCK.recoil }
             this.knock(key, back, strength, when, timeline, touched)
+        }
+        this.throw(start, time, timeAt, timeline, touched)
+        if (!motion.strikes) {
+            // Leaning on its way as it skids, and rocking back upright as it halts; not a king
+            // rocking from a knock on the way, whose rocking turns him already.
+            if (passing.length === 0) {
+                const skidding = start + time * (1 - motion.skid)
+                timeline.to(
+                    body,
+                    {
+                        angle: h.x * SKID.lean,
+                        duration: time * motion.skid * 0.4,
+                        ease: 'power1.out'
+                    },
+                    skidding
+                )
+                timeline.to(body, { angle: 0, duration: 0.35, ease: 'elastic.out(1, 0.45)' }, hit)
+            }
+            return hit + 0.2
         }
         // Into the stop and back.
         timeline.to(
@@ -548,25 +676,290 @@ export class BoardAnimator implements MoveInterrupter {
                 hit + 0.05
             )
         }
-        const puff = this.dustNodes.get(`dust-${key}`)
-        if (puff !== undefined) {
-            touched.add(puff)
-            this.tweened.add(puff).add(poseOf(puff))
-            timeline.fromTo(
-                puff,
-                { opacity: 0 },
-                { opacity: 0.9, duration: 0.03, immediateRender: true },
-                hit
-            )
-            timeline.to(puff, { opacity: 0, duration: SLIDE.dust, ease: 'power1.in' }, hit + 0.03)
-            timeline.fromTo(
-                poseOf(puff),
-                { scale: 0.35 },
-                { scale: 1, duration: SLIDE.dust, ease: 'power2.out', immediateRender: true },
-                hit
+        return hit + SLIDE.settle
+    }
+
+    // What a slide throws up on its way: spray off both sides of the piece's base wherever it runs
+    // through water, more the faster it goes, and a burst on ahead where it stops in water; dust
+    // kicked up from the ground behind it as it skids.
+    private particlesOf(
+        view: BoardView,
+        key: string,
+        from: Cell,
+        to: Cell,
+        motion: Motion,
+        struck: Point,
+        dustLayer: Particle['layer']
+    ): Particle[] {
+        const cells = view.geometry.cells
+        const a = cells[from]
+        const b = cells[to]
+        const start = view.centre(from)
+        const end = view.centre(to)
+        const distance = this.cellsBetween(from, to)
+        const heading = view.heading(from, to)
+        const across = { x: -heading.y, y: heading.x }
+        // A step on screen, in cells, along the board's plane.
+        const step = (p: Point, u: number, v: number) => ({
+            x: p.x + (heading.x * u + across.x * v) * CELL,
+            y: p.y + (heading.y * u + across.y * v) * CELL * view.tilt
+        })
+        const baseAt = (along: number) => ({
+            x: start.x + (end.x - start.x) * along,
+            y: start.y + (end.y - start.y) * along
+        })
+        const wet = (along: number) => {
+            const p = { x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along }
+            let nearest = 0
+            let best = Infinity
+            cells.forEach((c, cell) => {
+                const d = Math.hypot(c.x - p.x, c.y - p.y)
+                if (d < best) {
+                    best = d
+                    nearest = cell
+                }
+            })
+            return view.grounds[nearest] < 0
+        }
+        const particles: Particle[] = []
+        const add = (
+            kind: Particle['kind'],
+            along: number,
+            from: Point,
+            to: Point,
+            rise: number,
+            flight: number,
+            size: number
+        ) => {
+            const centre = baseAt(along)
+            particles.push({
+                key: `${kind}-${key}-${particles.length}`,
+                kind,
+                along,
+                from,
+                to,
+                rise,
+                flight,
+                size,
+                // Behind the piece if it flies farther off than the piece stands.
+                layer:
+                    kind === 'poof' || kind === 'grit'
+                        ? dustLayer
+                        : (from.y + to.y) / 2 < centre.y
+                          ? 'behind'
+                          : 'front'
+            })
+        }
+        // Spray: drops thrown off round the front of the base wherever it runs through water,
+        // scattered in where they leave it, which way and how far.
+        const steps = Math.round(distance * SPRAY.perCell)
+        for (let i = 0; i < steps; i++) {
+            const along = Math.min(1, (i + random(i, 16)) / steps)
+            const speed = motion.speedAt(along)
+            if (!wet(along) || random(i, 1) > 0.2 + 0.8 * speed) continue
+            // Round the front half of the base, either side, a little ahead.
+            const round = (random(i, 17) - 0.5) * Math.PI * 1.1
+            const side = Math.sin(round) >= 0 ? 1 : -1
+            const origin = step(baseAt(along), Math.cos(round) * 0.24, Math.sin(round) * 0.28)
+            const out = round + side * (0.2 + 0.7 * random(i, 3))
+            const reach = SPRAY.reach * (0.3 + 0.7 * speed) * (0.25 + 0.75 * random(i, 2))
+            add(
+                'drop',
+                along,
+                origin,
+                step(origin, Math.cos(out) * reach * 0.6, Math.sin(out) * reach),
+                SPRAY.lift * (0.3 + 0.7 * speed) * (0.3 + 0.7 * random(i, 4)),
+                SPRAY.flight * (0.55 + 0.45 * random(i, 5)),
+                0.4 + 1.1 * random(i, 6) ** 2
             )
         }
-        return hit + SLIDE.settle
+        // Mist off the water round the base, thickest where it goes fastest.
+        const mists = Math.round(distance * SPRAY.mist)
+        for (let i = 0; i < mists; i++) {
+            const along = (i + 0.5) / mists
+            const speed = motion.speedAt(along)
+            if (!wet(along)) continue
+            const side = i % 2 === 0 ? 1 : -1
+            const origin = step(baseAt(along), 0.05, side * 0.2)
+            add(
+                'mist',
+                along,
+                origin,
+                step(origin, 0.1 * speed, side * 0.18 * (0.5 + speed)),
+                4 + 6 * speed,
+                0.4 + 0.2 * random(i, 15),
+                0.6 + 0.7 * speed
+            )
+        }
+        // A burst on ahead where it stops in water.
+        if (wet(1)) {
+            for (let i = 0; i < SPRAY.burst; i++) {
+                const spread = ((random(i, 7) - 0.5) * 2.6 * Math.PI) / 2
+                const reach = SPRAY.reach * (0.5 + 0.7 * random(i, 8))
+                const origin = step(end, 0.2, (random(i, 9) - 0.5) * 0.4)
+                add(
+                    'drop',
+                    1,
+                    origin,
+                    step(origin, Math.cos(spread) * reach, Math.sin(spread) * reach),
+                    SPRAY.lift * (0.7 + 0.8 * random(i, 10)),
+                    SPRAY.flight * (0.9 + 0.4 * random(i, 11)),
+                    0.8 + 0.5 * random(i, 12)
+                )
+            }
+            for (let i = 0; i < 3; i++) {
+                const origin = step(end, 0.18, (i - 1) * 0.22)
+                add('mist', 1, origin, step(origin, 0.2, (i - 1) * 0.2), 9, 0.55, 1.3)
+            }
+        }
+        // Struck on dry ground: dust bursts out both ways along the ground across its line,
+        // quick at first and slowing as it billows, the nearest the middle rising most.
+        if (motion.strikes && !wet(1)) {
+            for (let i = 0; i < POOF.puffs; i++) {
+                const side = i % 2 === 0 ? 1 : -1
+                const out = random(i, 20)
+                const origin = step(struck, -0.04 * random(i, 21), side * 0.06 * random(i, 22))
+                add(
+                    'poof',
+                    1,
+                    origin,
+                    step(origin, 0.1 * (random(i, 23) - 0.6), side * (0.12 + POOF.spread * out)),
+                    2 + 6 * (1 - out),
+                    0.45 + 0.3 * random(i, 24),
+                    0.9 + 0.6 * (1 - out * 0.6)
+                )
+            }
+            for (let i = 0; i < POOF.rising; i++) {
+                const origin = step(struck, -0.03, 0)
+                add('poof', 1, origin, step(origin, -0.04, 0), 9, 0.6, 1.3)
+            }
+            for (let i = 0; i < POOF.grit; i++) {
+                const side = i % 2 === 0 ? 1 : -1
+                const origin = step(struck, 0, side * 0.05 * random(i, 25))
+                add(
+                    'grit',
+                    1,
+                    origin,
+                    step(origin, -0.15 * random(i, 26), side * (0.18 + 0.35 * random(i, 27))),
+                    4 + 7 * random(i, 28),
+                    0.22 + 0.12 * random(i, 29),
+                    0.5 + 0.5 * random(i, 30)
+                )
+            }
+        }
+        // Dust kicked up from under the base as it skids on dry ground, drifting back and out.
+        if (!motion.strikes) {
+            for (let i = 0; i < SPRAY.puffs; i++) {
+                const along = 1 - motion.skid + (motion.skid * (i + 0.3)) / SPRAY.puffs
+                if (wet(along)) continue
+                const speed = motion.speedAt(along)
+                const side = i % 2 === 0 ? 1 : -1
+                const origin = step(baseAt(along), -0.05, side * 0.22 * random(i, 13))
+                add(
+                    'dust',
+                    along,
+                    origin,
+                    step(origin, -0.18 * speed, side * (0.12 + 0.2 * speed)),
+                    4 + 7 * speed,
+                    0.55 + 0.3 * random(i, 14),
+                    0.7 + 0.7 * speed
+                )
+            }
+        }
+        return particles
+    }
+
+    // Each drop arcs up and falls back where it lands; each puff swells and drifts as it thins.
+    private throw(
+        start: number,
+        time: number,
+        timeAt: (along: number) => number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        for (const particle of this.particles) {
+            const node = this.particleNodes.get(particle.key)
+            if (node === undefined) continue
+            const pose = poseOf(node)
+            touched.add(node)
+            this.tweened.add(node).add(pose)
+            const when = start + time * timeAt(particle.along)
+            const { from, to, rise, flight, size } = particle
+            if (particle.kind === 'drop' || particle.kind === 'grit') {
+                const half = flight / 2
+                timeline.fromTo(
+                    pose,
+                    { x: from.x, scale: size },
+                    {
+                        x: to.x,
+                        scale: size * 0.7,
+                        duration: flight,
+                        ease: 'none',
+                        immediateRender: true
+                    },
+                    when
+                )
+                timeline.fromTo(
+                    pose,
+                    { y: from.y },
+                    {
+                        y: (from.y + to.y) / 2 - rise,
+                        duration: half,
+                        ease: 'power2.out',
+                        immediateRender: true
+                    },
+                    when
+                )
+                timeline.to(pose, { y: to.y, duration: half, ease: 'power2.in' }, when + half)
+                timeline.fromTo(
+                    node,
+                    { opacity: 0 },
+                    { opacity: 0.9, duration: 0.02, immediateRender: true },
+                    when
+                )
+                // Gone into the water, or into mist, before it lands.
+                timeline.to(
+                    node,
+                    { opacity: 0, duration: flight * 0.45, ease: 'power1.in' },
+                    when + flight * 0.5
+                )
+                continue
+            }
+            timeline.fromTo(
+                pose,
+                { x: from.x, y: from.y, scale: size * 0.4 },
+                {
+                    x: to.x,
+                    y: to.y - rise,
+                    scale: size,
+                    duration: flight,
+                    // A blow's dust bursts out and slows as it billows.
+                    ease: particle.kind === 'poof' ? 'power4.out' : 'power2.out',
+                    immediateRender: true
+                },
+                when
+            )
+            timeline.fromTo(
+                node,
+                { opacity: 0 },
+                {
+                    opacity:
+                        particle.kind === 'poof'
+                            ? POOF.opacity
+                            : particle.kind === 'mist'
+                              ? 0.75
+                              : 0.85,
+                    duration: 0.05,
+                    immediateRender: true
+                },
+                when
+            )
+            timeline.to(
+                node,
+                { opacity: 0, duration: flight - 0.05, ease: 'power1.in' },
+                when + 0.05
+            )
+        }
     }
 
     // The other king, if the sliding king's crest drives into his on the way from `run.from` to
@@ -774,4 +1167,39 @@ function edgeInside(edge: Crest, at: Point, inside: Crest, centre: Point): boole
         if (pu * pu + pv * pv < 1) return true
     }
     return false
+}
+
+// How a slide goes. Into something it gathers speed all the way, as the square of time, so it is
+// `along` of the way there at the square root of `along` of its time. At the board's edge it
+// skids its last stretch, slowing as evenly as it sped up.
+function motionOf(strikes: boolean, distance: number): Motion {
+    const base = Math.min(SLIDE.most, SLIDE.base + SLIDE.perCell * (distance - 1))
+    if (strikes) {
+        return {
+            time: base,
+            strikes,
+            skid: 0,
+            timeAt: (along) => Math.sqrt(along),
+            speedAt: (along) => Math.sqrt(along)
+        }
+    }
+    const skid = Math.min(SKID.share, SKID.cells / distance)
+    const run = 1 - skid
+    return {
+        time: base * SKID.longer,
+        strikes,
+        skid,
+        timeAt: (along) =>
+            along <= run
+                ? run * Math.sqrt(along / run)
+                : run + skid * (1 - Math.sqrt(Math.max(0, 1 - (along - run) / skid))),
+        speedAt: (along) =>
+            along <= run ? Math.sqrt(along / run) : Math.sqrt(Math.max(0, 1 - (along - run) / skid))
+    }
+}
+
+// A number from 0 to 1 that looks random but is the same for the same `i` and `salt`.
+function random(i: number, salt: number): number {
+    const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
+    return x - Math.floor(x)
 }

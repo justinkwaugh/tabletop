@@ -7,6 +7,7 @@ import {
 import { Color, type GameAction } from '@tabletop/common'
 import {
     ActionType,
+    CellShape,
     isMovePiece,
     isPushPillar,
     KingsValleyPreferenceDefinition,
@@ -119,22 +120,37 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ uprightHex: !this.uprightBoard })
     }
 
-    // The board's ground, in turn through each style this board is shown on: the chosen one where
-    // it may be. Nothing moves, so a move in flight plays on.
+    // The board's ground, as chosen for this shape of board where it may be chosen; the next
+    // style it would switch to, if any. Nothing moves, so a move in flight plays on.
     boardStyles: readonly BoardStyle[] = $derived(boardStylesOf(this.gameState.board.layout))
-    boardStyle: BoardStyle = $derived(
-        this.boardStyles.includes(this.preferences.values.boardStyle)
-            ? this.preferences.values.boardStyle
-            : this.boardStyles[0]
+    private readonly styleKey = $derived(
+        this.gameState.board.geometry.shape === CellShape.Hex ? 'hexBoard' : 'squareBoard'
+    )
+    boardStyle: BoardStyle = $derived.by(() => {
+        const chosen = this.preferences.values[this.styleKey]
+        return this.boardStyles.includes(chosen) ? chosen : this.boardStyles[0]
+    })
+    otherBoardStyle: BoardStyle | undefined = $derived(
+        this.boardStyles.length > 1
+            ? this.boardStyles[
+                  (this.boardStyles.indexOf(this.boardStyle) + 1) % this.boardStyles.length
+              ]
+            : undefined
     )
 
     nextBoardStyle() {
-        const next = (this.boardStyles.indexOf(this.boardStyle) + 1) % this.boardStyles.length
-        this.preferences.set({ boardStyle: this.boardStyles[next] })
+        if (this.otherBoardStyle === undefined) return
+        this.preferences.set({ [this.styleKey]: this.otherBoardStyle })
     }
 
     view: BoardView = $derived(
-        boardView(this.gameState.board.layout, this.flatBoard, this.turned, this.uprightBoard)
+        boardView(
+            this.gameState.board.layout,
+            this.flatBoard,
+            this.turned,
+            this.uprightBoard,
+            this.boardStyle
+        )
     )
 
     canMove = $derived(this.canAct(ActionType.MovePiece))
