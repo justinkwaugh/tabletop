@@ -40,6 +40,7 @@ export interface VisibleActionHistory<ProjectedState extends GameState = GameSta
     readonly startIndex: number
     readonly currentState: ProjectedState
     readonly actions: readonly GameAction[]
+    readonly fullyProjected?: false
 }
 
 export interface ActionCascadeProjectionOptions<
@@ -181,7 +182,12 @@ export function projectActionHistory<State extends GameState, ProjectedState ext
             projectedCascades.push(
                 orderedActions.slice(0, end).map(({ action }) => redactActionRecord(action))
             )
-            break
+            return {
+                startIndex,
+                currentState,
+                actions: projectedCascades.toReversed().flat(),
+                fullyProjected: false
+            }
         }
         end = start
     }

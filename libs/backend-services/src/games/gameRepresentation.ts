@@ -106,16 +106,7 @@ export function createGameRepresentationEtag({
     return hash.digest('base64url')
 }
 
-export function createGameRepresentation({
-    game,
-    actions,
-    hostView = false,
-    includeActions = true,
-    runtime,
-    visibility: registeredVisibility,
-    user,
-    projectedPrefix = []
-}: {
+export interface GameRepresentationOptions {
     game: Game
     actions: GameAction[]
     hostView?: boolean
@@ -124,14 +115,37 @@ export function createGameRepresentation({
     visibility?: Visibility.GameVisibility<GameState>
     user: User
     projectedPrefix?: readonly GameAction[]
-}): GameRepresentation {
+}
+
+export interface ProjectedGameRepresentation {
+    readonly representation: GameRepresentation
+    readonly historyFullyProjected: boolean
+}
+
+export function createGameRepresentation(options: GameRepresentationOptions): GameRepresentation {
+    return projectGameRepresentation(options).representation
+}
+
+export function projectGameRepresentation({
+    game,
+    actions,
+    hostView = false,
+    includeActions = true,
+    runtime,
+    visibility: registeredVisibility,
+    user,
+    projectedPrefix = []
+}: GameRepresentationOptions): ProjectedGameRepresentation {
     const historyStatus = includeActions ? {} : { historyComplete: false }
     if (game.state !== undefined && runtime !== undefined) {
         new GameEngine(runtime).validateCanonicalState(game.state)
     }
     const projection = historyProjection({ game, hostView, visibility: registeredVisibility, user })
     if (projection === undefined) {
-        return { game, actions, perspective: undefined, ...historyStatus }
+        return {
+            representation: { game, actions, perspective: undefined, ...historyStatus },
+            historyFullyProjected: true
+        }
     }
 
     const { visibility, perspective } = projection
@@ -140,7 +154,15 @@ export function createGameRepresentation({
             actions.length === 0,
             `Cannot project Game ${game.id} Action History without its current state`
         )
-        return { game: structuredClone(game), actions: [], perspective, ...historyStatus }
+        return {
+            representation: {
+                game: structuredClone(game),
+                actions: [],
+                perspective,
+                ...historyStatus
+            },
+            historyFullyProjected: true
+        }
     }
 
     const prefix = includeActions ? projectedPrefix : []
@@ -157,10 +179,13 @@ export function createGameRepresentation({
     projectedGame.state = history.currentState
 
     return {
-        game: projectedGame,
-        actions: [...prefix, ...history.actions],
-        perspective,
-        ...historyStatus
+        representation: {
+            game: projectedGame,
+            actions: [...prefix, ...history.actions],
+            perspective,
+            ...historyStatus
+        },
+        historyFullyProjected: history.fullyProjected !== false
     }
 }
 

@@ -184,7 +184,7 @@ import { RedisCacheService } from '../cache/cacheService.js'
 import { EnvService } from '../env/envService.js'
 import {
     createActionResultsRepresentation,
-    createGameRepresentation,
+    projectGameRepresentation,
     createGameRepresentationEtag,
     historyProjection,
     createGameSyncRepresentation,
@@ -959,24 +959,27 @@ export class GameService {
                 : undefined
         const projectedPrefix = cached?.actions ?? []
 
-        const representation = measureSync('projection.response.game', () =>
-            createGameRepresentation({
-                game,
-                actions: includeActions ? actions : [],
-                includeActions,
-                hostView,
-                runtime: definition.runtime,
-                visibility: definition.runtime.visibility,
-                user,
-                projectedPrefix
-            })
+        const { representation, historyFullyProjected } = measureSync(
+            'projection.response.game',
+            () =>
+                projectGameRepresentation({
+                    game,
+                    actions: includeActions ? actions : [],
+                    includeActions,
+                    hostView,
+                    runtime: definition.runtime,
+                    visibility: definition.runtime.visibility,
+                    user,
+                    projectedPrefix
+                })
         )
         if (projection !== undefined) {
             countTiming('projection.history.cached', projectedPrefix.length)
             countTiming('projection.history.projected', actions.length - projectedPrefix.length)
         }
-        const projectedTail = representation.actions.slice(projectedPrefix.length)
-        if (!projectedTail.some(Visibility.isRedactedAction)) await cached?.save(projectedTail)
+        if (historyFullyProjected) {
+            await cached?.save(representation.actions.slice(projectedPrefix.length))
+        }
         if (!replay) return representation
         return {
             ...representation,

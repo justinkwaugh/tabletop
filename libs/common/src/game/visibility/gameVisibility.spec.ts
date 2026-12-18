@@ -6,10 +6,13 @@ import { calculateActionChecksum } from '../../util/checksum.js'
 import { GameState } from '../model/gameState.js'
 import * as Visibility from './index.js'
 import {
+    DrawSchema,
+    PlaySchema,
     PrivateHandHost,
     p1,
     p2,
     playPrivateHand,
+    projector,
     runtime,
     spectator
 } from './tests/privateHandGame.js'
@@ -413,6 +416,7 @@ describe('game visibility', () => {
                 index: 0
             }
         ])
+        expect(projected.fullyProjected).toBe(false)
     })
 
     it.each(['state schema', 'action schema', 'invalid patch'])(
@@ -467,6 +471,7 @@ describe('game visibility', () => {
                 Visibility.RedactedActionType,
                 ActionType
             ])
+            expect(projected.fullyProjected).toBe(false)
             expect(
                 projected.actions
                     .slice(0, 2)
@@ -665,6 +670,29 @@ describe('game visibility', () => {
             simultaneousGroupId: 'group-1',
             revealsInfo: true
         })
+    })
+
+    it('reports a history whose Actions a policy hides from the viewer as fully projected', () => {
+        const host = new PrivateHandHost()
+        playPrivateHand(host, 'actor-protected-plays')
+        const visibility = {
+            state: projector,
+            actions: Visibility.createActionProjector({
+                play: Visibility.protectAction(PlaySchema, { policy: Visibility.Policy.Actor }),
+                draw: DrawSchema
+            })
+        }
+
+        const projected = Visibility.projectActionHistory({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p2,
+            game: host.game
+        })
+
+        expect(projected.actions.some(Visibility.isRedactedAction)).toBe(true)
+        expect(projected.fullyProjected).toBeUndefined()
     })
 
     it('declares canonical Action patches as host-only engine data', () => {

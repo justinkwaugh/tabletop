@@ -68,9 +68,13 @@ small segment with `RPUSHX`, without reading, decompressing or recompressing the
 The cache holds derived data only. It is validated against the consistent read on every use, so it
 takes no write markers and is outside the cache-coherence contract: a stale, reordered, partial or
 evicted list costs projection work and never produces a wrong history. Only fully projected
-records are stored: a load whose projected tail contains a redacted record (an undo patch that
-could not be applied) stores nothing, so a later load after that Action is undone projects afresh
-instead of serving the redaction.
+records are stored: a load whose tail projection failed (an undo patch that could not be applied,
+so `projectActionHistory` redacts everything before it and reports `fullyProjected: false`) stores
+nothing, so a later load after that Action is undone projects afresh instead of serving the
+redaction. A record a visibility policy redacts, such as an Actor-protected Action seen by another
+Player, is fully projected and is stored like any other: it depends only on the Action and the
+Perspective. Napoleon's Triumph's `DeployArmy` puts one in every Player's history, which before
+this distinction left those histories uncached and projected in full on every load.
 
 Errors follow the other caches: a Redis transport failure on read is a miss and on write is
 logged; a protocol error on read propagates, since it signals a defect; writes never fail a load or
@@ -94,7 +98,7 @@ a committed Action.
     - a mismatch (Undo, reordered or lost append), an undecodable segment or more than 32 segments:
       replace the list with one segment holding all `M` records (`MULTI`: `DEL`, `RPUSH`,
       `EXPIRE`);
-    - a tail with a redacted record: store nothing.
+    - a failed tail projection: store nothing.
 
 The store is awaited before the response so a following load sees it; its compression runs on the
 request either way, and it adds one Redis round trip. Counters `projection.history.cached` and

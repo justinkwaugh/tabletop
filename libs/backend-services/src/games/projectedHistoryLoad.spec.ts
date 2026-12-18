@@ -2,13 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import type { Firestore } from '@google-cloud/firestore'
 import { createClient, type RedisClientType } from 'redis'
-import { UserStatus, type GameAction, type User } from '@tabletop/common'
+import { UserStatus, Visibility, type GameAction, type User } from '@tabletop/common'
 import {
+    DrawSchema,
+    PlaySchema,
     PrivateHandHost,
     info,
     p1,
     p2,
     playPrivateHand,
+    projector,
     runtime,
     spectator
 } from '@tabletop/common/test-fixtures/private-hand'
@@ -23,6 +26,17 @@ import { publishActionResults } from './gameNotifications.js'
 import { ProjectedHistoryCache } from './projectedHistoryCache.js'
 
 const json = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown
+
+const actorProtectedPlayRuntime = {
+    ...runtime,
+    visibility: {
+        state: projector,
+        actions: Visibility.createActionProjector({
+            play: Visibility.protectAction(PlaySchema, { policy: Visibility.Policy.Actor }),
+            draw: DrawSchema
+        })
+    }
+}
 
 describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMULATOR_HOST)(
     'protected Game loads with the projected history cache',
@@ -78,7 +92,11 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             }
         })
 
-        function createService(cache: ProjectedHistoryCache, version: string): GameService {
+        function createService(
+            cache: ProjectedHistoryCache,
+            version: string,
+            titleRuntime = runtime
+        ): GameService {
             const service: GameService = Object.create(GameService.prototype)
             Object.assign(service, {
                 gameStore: store,
@@ -89,7 +107,7 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                             id: host.game.typeId,
                             metadata: { ...info.metadata, version }
                         },
-                        runtime
+                        runtime: titleRuntime
                     }
                 },
                 projectedHistory: cache
@@ -97,15 +115,15 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
             return service
         }
 
-        async function stored(user: User) {
+        async function stored(user: User, titleRuntime = runtime) {
             const data = await store.loadGameData(host.game.id)
             if (!data) throw Error('Expected stored Game data')
             return json(
                 createGameRepresentation({
                     game: data.game,
                     actions: data.actions,
-                    runtime,
-                    visibility: runtime.visibility,
+                    runtime: titleRuntime,
+                    visibility: titleRuntime.visibility,
                     user
                 })
             )
@@ -144,6 +162,42 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
 
             const warm = await load()
             expect(warm).toEqual({ representation: expected, cached: total, projected: 0 })
+        }, 20_000)
+
+        it('serves a history with Actions a policy hides from the viewer from the cache', async () => {
+            service = createService(
+                new ProjectedHistoryCache(client),
+                info.metadata.version,
+                actorProtectedPlayRuntime
+            )
+            playPrivateHand(host, 'turn')
+            await store.writeFullGameData(host.game, host.state, host.actions)
+            const expected = await stored(users.p2, actorProtectedPlayRuntime)
+            const total = host.actions.length
+            expect(JSON.stringify(expected)).toContain(Visibility.RedactedActionType)
+
+            expect(await load(users.p2)).toEqual({
+                representation: expected,
+                cached: 0,
+                projected: total
+            })
+            expect(await load(users.p2)).toEqual({
+                representation: expected,
+                cached: total,
+                projected: 0
+            })
+        }, 20_000)
+
+        it('projects a history in full again after its projection failed', async () => {
+            playPrivateHand(host, 'turn')
+            host.actions[0].undoPatch?.push({ op: 'remove', path: '/missing/path' })
+            await store.writeFullGameData(host.game, host.state, host.actions)
+            const expected = await stored(users.p1)
+            const total = host.actions.length
+            expect(JSON.stringify(expected)).toContain(Visibility.RedactedActionType)
+
+            expect(await load()).toEqual({ representation: expected, cached: 0, projected: total })
+            expect(await load()).toEqual({ representation: expected, cached: 0, projected: total })
         }, 20_000)
 
         it('projects only the moves made since the cached load', async () => {
