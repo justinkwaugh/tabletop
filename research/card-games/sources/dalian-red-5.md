@@ -50,61 +50,26 @@ repository). Its rules, in summary:
 ## [PUB-R5] Publicly posted rules
 
 Posted on BoardGameGeek, geeklist ["Chinese climbing card games"](https://boardgamegeek.com/geeklist/295046/chinese-climbing-card-games?itemid=12032374#12032374),
-item 12032374. BGG refused automated access (HTTP 403), so this is the text as pasted
-by the user, verbatim:
+item 12032374. BGG refused automated access (HTTP 403); this summary is of the text the
+user pasted from that item. Read the original there.
 
-```text
-Terminology
-Dalian Red 5 (大连红五)
-
-Setup
-4 players
-2 decks of 54 cards (remove 3s, 4s, 6s, 7s, 8s, 9s), for a total of 60 cards / 15 cards hand
-5 of hearts, Red Joker, Black Joker, 5 (other suits), 2, A, K, Q, J, 10
-One 10 of hearts is marked for indicating the first speaker
-Declarer plays first (any card)
-
-Combinations
-Single
-Pair
-Triple
-Quad
-5-of-a-kind
-6-of-a-kind
-7-of-a-kind
-
-4+ run of singles
-3+ run of pair, triple, quad,...
-
-No 2s in run
-5 of hearts can only be played as single or played as a pair with the other 5 of hearts
-No Bomb
-
-Round Format
-Player with the marked 10 speaks first, then other players speak in turn. Can speak only once. Format ranked by priority (low to high) :
-
-No Solo/ Free-for-all (不独) : Everyone plays against each other, play until 3 players are out
-Solo (独牌): The player who calls Solo must go out first before any of the other three players
-Shutout (天独): The player who announce this must go out before any of the other three players have played any cards
-Heavenly Shutout  (天外天) : The player who announce this must go out before any of the other three players have played any cards. Declarer's final play should also remain unbeaten.
-Immediate wins if someone has a 8-of-a-kind
-
-Scoring
-Free-for-all : 1st (2pts), 2nd (1pt), 3rd, (-1pt), 4th (-2pts)
-Solo : stake 3
-Shutout : stake 5
-Godly solo : stake 10
-Immediate wins : stake 5
-
-Notes
-- eight 5s can't lead to an immediate win
-- Game is not to be mistaken with the much more common Red5 (1vs3 Tractor variant)
-
-Red5 familly
-There's a large number of games named Red 5 (climbers AND tricktakers). Red5 climbing games seems to be from an old type (like the Red10 familly), usually played with sets only, at various players and decks count. Some examples:
-- 4 players / 1 deck of 40 cards / 10 cards hand / Red Joker, Black Joker, 5 of hearts/diamonds, 3, 2, A, K, Q, J,10, 9, 8 / 8 of hearts is the first card played (in any meld type) / Single to quad (jokers pair is possible) / 1v3 or Free-for-All
-- 5 players / 1 deck of 54 cards / Red5 of hearts/diamonds are on a team vs 3
-```
+- **Setup.** Four players; two 54-card decks without 3s, 4s, 6s–9s: 60 cards, 15 each.
+  Rank ♥5 > red joker > black joker > other 5s > 2 > A > K > Q > J > 10. One ♥10 is
+  marked to pick the first speaker; the declarer leads with any play.
+- **Plays.** Single, pair, and sets of three to seven equal cards; runs of four or more
+  singles; runs of three or more equal-size groups. No 2s in runs. The ♥5 plays only as
+  a single or paired with the other ♥5. No bombs.
+- **Contracts.** From the marked-10 holder, each player speaks once, in rising order:
+  No Solo (free-for-all until three are out), Solo (declarer out before any opponent),
+  Shutout (declarer out before any opponent plays a card), Heavenly Shutout (Shutout,
+  and the declarer's final play must stay unbeaten). Eight of a kind wins at once.
+- **Scoring.** No Solo 2 / 1 / −1 / −2 by finishing order; stakes Solo 3, Shutout 5,
+  Heavenly 10, immediate win 5.
+- **Notes.** Eight 5s don't give an immediate win. The post warns against confusing the
+  game with the more common Red 5, a 1-vs-3 Tractor-style trick-taking game, and notes
+  a wider family of "Red 5" climbing games with other player and deck counts (for
+  example a 40-card, 4-player game opened by the ♥8, and a 5-player game where the red
+  5 holders team against three).
 
 ## Decided with the user (2026-12-17)
 
