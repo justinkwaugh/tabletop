@@ -36,7 +36,8 @@
     } from '$lib/board/looks.js'
     import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
     import { arrowSink, craters } from '$lib/board/craters.js'
-    import { ellipsesPath, squaresPath, targetsPath } from '$lib/board/marks.js'
+    import { edgesOf, squaresPath } from '$lib/board/marks.js'
+    import { archeryTargets, laurels, medallions, type Layer } from '$lib/board/ornaments.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
@@ -128,12 +129,13 @@
     })
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
-    const recentPath = $derived(
-        squaresPath(
-            view,
-            [recent.from, recent.to].filter((square) => square !== undefined),
-            0.04
-        )
+    // Where the amazon left is dashed; where she landed and where her arrow struck are solid.
+    const RECENT_INSET = 0.04
+    const recentLanded = $derived(
+        squaresPath(view, recent.to === undefined ? [] : [recent.to], RECENT_INSET)
+    )
+    const recentArrow = $derived(
+        squaresPath(view, recent.arrow === undefined ? [] : [recent.arrow], RECENT_INSET)
     )
 
     const movableSquares = $derived(session.movable.map((amazon) => amazon.square))
@@ -205,6 +207,22 @@
 </script>
 
 <!-- The shadow at her feet stays on the ground as her body lifts off it. -->
+<!-- A choice mark in layers, each one path over every square it marks. -->
+{#snippet ornament(layers: Layer[])}
+    <g class="mark ornament" {@attach animator.mark}>
+        {#each layers as layer, index (index)}
+            <path
+                d={layer.d}
+                class={layer.kind}
+                fill-rule={layer.rule ?? 'evenodd'}
+                transform={layer.dx === undefined
+                    ? undefined
+                    : `translate(${layer.dx} ${layer.dy})`}
+            ></path>
+        {/each}
+    </g>
+{/snippet}
+
 {#snippet amazonPiece(amazon: Amazon, ghost: boolean)}
     {@const color = amazonColor(amazon.id)}
     {@const heading = ghost ? amazonHeading(view, amazon.facing) : animator.headingOf(amazon, view)}
@@ -298,36 +316,25 @@
                 <path d={sealedPaths.white} class="territory white"></path>
                 <path d={sealedPaths.black} class="territory black"></path>
             {/if}
-            <path d={recentPath} class="recent"></path>
-
-            <!-- Choices lie on the board under the pieces. -->
-            <path
-                d={ellipsesPath(view, movableSquares, 0.42)}
-                class="mark ring under"
-                {@attach animator.mark}
-            ></path>
-            <path
-                d={ellipsesPath(view, movableSquares, 0.42)}
-                class="mark ring over"
-                {@attach animator.mark}
-            ></path>
-            {#if chosenSquare !== undefined}
-                <path
-                    d={ellipsesPath(view, [chosenSquare], 0.44)}
-                    class="mark chosen"
-                    {@attach animator.mark}
-                ></path>
+            {#if recent.from !== undefined}
+                <path d={squaresPath(view, [recent.from], RECENT_INSET)} class="recent left"></path>
+                <!-- Each side dashed on its own, five dashes from corner to corner. -->
+                {#each edgesOf(view, recent.from, RECENT_INSET) as edge, side (side)}
+                    <path d={edge} pathLength="9" class="recent edge"></path>
+                {/each}
             {/if}
-            <path
-                d={ellipsesPath(view, session.destinations, 0.1)}
-                class="mark dot"
-                {@attach animator.mark}
-            ></path>
-            <path
-                d={targetsPath(view, session.targets, 0.17)}
-                class="mark target"
-                {@attach animator.mark}
-            ></path>
+            <path d={recentLanded} class="recent"></path>
+            <path d={recentArrow} class="recent"></path>
+
+            <!-- Choices lie on the board under the pieces: a laurel circlet round each amazon that
+                 may move, a gold coin where the chosen one may go, a target where her arrow may
+                 land. -->
+            {@render ornament(laurels(view, movableSquares))}
+            {#if chosenSquare !== undefined}
+                {@render ornament(laurels(view, [chosenSquare], true))}
+            {/if}
+            {@render ornament(medallions(view, session.destinations))}
+            {@render ornament(archeryTargets(view, session.targets))}
 
             {#each pieces as piece (piece.kind === 'amazon' ? `a${piece.amazon.id}` : arrowKey(piece.arrow))}
                 {#if piece.kind === 'amazon'}
@@ -516,6 +523,16 @@
         stroke-width: 1.2;
     }
 
+    .recent.left {
+        stroke: none;
+    }
+
+    .recent.edge {
+        fill: none;
+        stroke-width: 1.6;
+        stroke-dasharray: 1 1;
+    }
+
     /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,
        as WebKit misplaces a central baseline under the board's zoom. */
     .coordinate-label {
@@ -527,41 +544,105 @@
         text-anchor: middle;
     }
 
-    /* Choices are cyan over a dark band, so they read on pale and dark stone alike. */
     .mark {
         fill: none;
     }
 
-    .mark.ring.under {
-        stroke: rgb(0 0 0 / 0.75);
-        stroke-width: 3.6;
+    /* Gold and paint in relief, lit from the far left. */
+    .ornament .brass-cast {
+        fill: rgb(20 8 0 / 0.45);
     }
 
-    .mark.ring.over {
-        stroke: var(--amazons-mark);
-        stroke-width: 1.6;
+    .ornament .brass-shade {
+        fill: #5a3608;
     }
 
-    .mark.chosen {
-        fill: var(--amazons-mark);
-        fill-opacity: 0.3;
-        stroke: var(--amazons-mark);
-        stroke-width: 2.6;
+    .ornament .brass-light {
+        fill: #fff1bd;
     }
 
-    .mark.dot {
-        fill: var(--amazons-mark);
-        stroke: rgb(0 0 0 / 0.75);
-        stroke-width: 1.6;
-        paint-order: stroke;
+    .ornament .brass-face {
+        fill: #c8962f;
     }
 
-    .mark.target {
-        fill: var(--amazons-target);
-        stroke: rgb(0 0 0 / 0.8);
-        stroke-width: 1.6;
-        paint-order: stroke;
-        stroke-linejoin: round;
+    .ornament .brass-round {
+        fill: #e8bb55;
+    }
+
+    .ornament .brass-gleam {
+        fill: #fff1bd;
+        fill-opacity: 0.85;
+    }
+
+    .ornament .chosen-glow {
+        fill: #f2c14e;
+        fill-opacity: 0.35;
+    }
+
+    .ornament .target-cast {
+        fill: rgb(20 8 0 / 0.4);
+    }
+
+    .ornament .target-side {
+        fill: #8a6630;
+    }
+
+    .ornament .target-straw {
+        fill: #d9b766;
+    }
+
+    .ornament .target-binding {
+        fill: #8a6630;
+    }
+
+    .ornament .target-line {
+        fill: #3a2414;
+    }
+
+    .ornament .target-red {
+        fill: #c9302c;
+    }
+
+    .ornament .target-cream {
+        fill: #f4ead2;
+    }
+
+    .ornament .target-gold {
+        fill: #f2c14e;
+    }
+
+    .ornament .target-sheen {
+        fill: #ffffff;
+        fill-opacity: 0.18;
+    }
+
+    .ornament .chosen-halo {
+        fill: #f2c14e;
+        fill-opacity: 0.22;
+    }
+
+    .ornament .leaf-edge {
+        fill: #5a3608;
+    }
+
+    .ornament .leaf-rim {
+        fill: #fff1bd;
+    }
+
+    .ornament .coin-edge {
+        fill: #8a5a18;
+    }
+
+    .ornament .coin-well {
+        fill: #6e4510;
+    }
+
+    .ornament .leaf-dim {
+        fill: #b07d25;
+    }
+
+    .ornament .leaf-lit {
+        fill: #f0cc68;
     }
 
     .badge {

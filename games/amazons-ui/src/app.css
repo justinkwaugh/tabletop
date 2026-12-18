@@ -59,9 +59,8 @@
     --amazons-control-off: #a39b85;
     /* Text standing straight on the table. */
     --amazons-table-ink: #e7e2cf;
-    /* Choices, drawn over a dark band so they read on pale and dark stone. */
+    /* The ring round a square focused from the keyboard. */
     --amazons-mark: #5ef0ff;
-    --amazons-target: #ffb547;
     /* The squares the latest turn touched. */
     --amazons-recent: #f2c14e;
 }
