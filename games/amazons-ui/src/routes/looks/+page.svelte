@@ -45,7 +45,7 @@
     const arrowVariants = Object.keys(ARROW_VARIANTS).filter(
         (key): key is ArrowVariant => key in ARROW_VARIANTS
     )
-    const amazon = amazonVariants.find((key) => key === params.get('amazon')) ?? 'ivory'
+    const amazon = amazonVariants.find((key) => key === params.get('amazon')) ?? 'marble'
     const arrow = arrowVariants.find((key) => key === params.get('arrow')) ?? 'jasper'
     const part = params.get('part')
     const craterKeys = Object.keys(CRATER_CHOICES).filter(
@@ -485,16 +485,18 @@
         [2, 2, Color.White, 3],
         [5, 3, Color.Black, 6]
     ]
-    async function drawOnBoard(keys: string): Promise<void> {
+    type Standing = {
+        label: string
+        amazon: (color: AmazonColor, heading: number, flat: boolean, size: number) => Raster
+    }
+    async function drawOnBoard(entries: Standing[], views = [false, true]): Promise<void> {
         const scales = [64, 32]
         const cols = 6
         const rows = 4
         const style = CRATER_CHOICES.plain.style
         const tops = new Map(scales.map((size) => [size, canvasOf(drawBoardTop(0, size))]))
-        for (const key of keys.split(',')) {
-            const design = AMAZON_DESIGNS[key]
-            if (design === undefined) continue
-            for (const flat of [false, true]) {
+        for (const entry of entries) {
+            for (const flat of views) {
                 const tilt = flat ? 1 : TILT
                 const canvas = document.createElement('canvas')
                 canvas.width = cols * 64 + 16 + cols * 32
@@ -544,14 +546,7 @@
                             column,
                             row,
                             sink: 0,
-                            raster: () =>
-                                designRaster(
-                                    facing(design, (heading * Math.PI) / 4),
-                                    color,
-                                    flat,
-                                    size,
-                                    2
-                                )
+                            raster: () => entry.amazon(color, heading, flat, size)
                         }))
                     ].toSorted((a, b) => a.row - b.row || a.column - b.column)
                     for (const { column, row, sink: down, raster } of standing) {
@@ -562,7 +557,7 @@
                 shown = [
                     ...shown,
                     {
-                        name: `${design.label} · ${flat ? 'from above' : 'on the board'}`,
+                        name: `${entry.label} · ${flat ? 'from above' : 'on the board'}`,
                         url: canvas.toDataURL()
                     }
                 ]
@@ -572,12 +567,25 @@
         status = 'ready'
     }
 
+    const designsOnBoard = (keys: string): Standing[] =>
+        keys.split(',').flatMap((key) => {
+            const design = AMAZON_DESIGNS[key]
+            if (design === undefined) return []
+            return [
+                {
+                    label: design.label,
+                    amazon: (color, heading, flat, size) =>
+                        designRaster(facing(design, (heading * Math.PI) / 4), color, flat, size, 2)
+                }
+            ]
+        })
+
     let started = false
     const start: Attachment = () => {
         if (started) return
         started = true
         void (onboard !== null
-            ? drawOnBoard(onboard)
+            ? drawOnBoard(designsOnBoard(onboard))
             : headings !== null
               ? drawHeadings(headings)
               : designs

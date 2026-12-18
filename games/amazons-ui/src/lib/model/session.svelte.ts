@@ -80,12 +80,13 @@ export class AmazonsGameSession extends GameSession<AmazonsGameState, HydratedAm
         this.preferences.set({ flatBoard: !this.flatBoard })
     }
 
-    // How far the board is turned from White's side, a quarter at a time.
+    // How far the board is turned clockwise from White's side, a quarter at a time.
     quarterTurns: QuarterTurns = $derived(quarterTurnsOf(this.preferences.values.quarterTurns))
 
-    turnBoard() {
+    // A quarter turn clockwise, or anticlockwise with `way` -1.
+    turnBoard(way: 1 | -1 = 1) {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ quarterTurns: (this.quarterTurns + 1) % 4 })
+        this.preferences.set({ quarterTurns: (this.quarterTurns + way + 4) % 4 })
     }
 
     // Each side's sealed regions tinted on the board.

@@ -4,11 +4,12 @@
 
     // The board's view options in one menu over its corner, so only its button covers the
     // board. It stays open while options are changed, closing on a tap anywhere else or Escape.
+    // Turning the board takes a row of its own, a button each way round.
     let { opens = 'up' }: { opens?: 'up' | 'down' } = $props()
 
     const session = getGameSession()
 
-    type Icon = 'coordinates' | 'territory' | 'room' | 'dust' | 'turn' | 'flat'
+    type Icon = 'coordinates' | 'territory' | 'room' | 'dust' | 'flat'
     const options: { label: string; icon: Icon; checked: () => boolean; onToggle: () => void }[] = [
         {
             label: 'Coordinates',
@@ -35,18 +36,15 @@
             onToggle: () => session.toggleRedDust()
         },
         {
-            label: 'Turn board 90°',
-            icon: 'turn',
-            checked: () => session.quarterTurns !== 0,
-            onToggle: () => session.turnBoard()
-        },
-        {
             label: 'Top-down view',
             icon: 'flat',
             checked: () => session.flatBoard,
             onToggle: () => session.toggleFlatBoard()
         }
     ]
+
+    // The turn row stands between Red dust and Top-down view.
+    const TURN_AT = 4
 
     let open = $state(false)
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {
@@ -64,6 +62,37 @@
         }
     }
 </script>
+
+{#snippet toggle(option: (typeof options)[number])}
+    <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked={option.checked()}
+        onclick={option.onToggle}
+    >
+        {@render iconOf(option.icon)}
+        <span>{option.label}</span>
+        <span class="dot"></span>
+    </button>
+{/snippet}
+
+<!-- A quarter turn round, anticlockwise or clockwise. -->
+{#snippet turnButton(way: 1 | -1)}
+    <button
+        type="button"
+        role="menuitem"
+        class="way"
+        aria-label={way === 1 ? 'Turn board 90° clockwise' : 'Turn board 90° anticlockwise'}
+        onclick={() => session.turnBoard(way)}
+    >
+        <svg viewBox="0 0 18 16" width="18" height="16" aria-hidden="true">
+            <g transform={way === 1 ? undefined : 'translate(18 0) scale(-1 1)'}>
+                <path d="M14 8 A5 5 0 1 1 9 3 L12 3" class="line"></path>
+                <path d="M10.5 1 L12.6 3 L10.5 5" class="line"></path>
+            </g>
+        </svg>
+    </button>
+{/snippet}
 
 {#snippet iconOf(icon: Icon)}
     <svg viewBox="0 0 18 16" width="18" height="16" aria-hidden="true">
@@ -84,10 +113,6 @@
             <path d="M9 2 L9 5 M14.2 5 L11.6 6.5 M14.2 11 L11.6 9.5 M3.8 11 L6.4 9.5" class="line"
             ></path>
             <circle cx="9" cy="8" r="2.6" fill="currentColor"></circle>
-        {:else if icon === 'turn'}
-            <!-- A quarter turn round. -->
-            <path d="M14 8 A5 5 0 1 1 9 3 L12 3" class="line"></path>
-            <path d="M10.5 1 L12.6 3 L10.5 5" class="line"></path>
         {:else}
             <!-- The board seen from straight above, its diagonals crossing. -->
             <path d="M3 2 H15 V14 H3 Z M3 2 L15 14 M15 2 L3 14" class="line"></path>
@@ -114,17 +139,16 @@
     </button>
     {#if open}
         <div class="list" class:down={opens === 'down'} role="menu">
-            {#each options as option (option.label)}
-                <button
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={option.checked()}
-                    onclick={option.onToggle}
-                >
-                    {@render iconOf(option.icon)}
-                    <span>{option.label}</span>
-                    <span class="dot"></span>
-                </button>
+            {#each options.slice(0, TURN_AT) as option (option.label)}
+                {@render toggle(option)}
+            {/each}
+            <div class="turn">
+                {@render turnButton(-1)}
+                <span>Turn board 90°</span>
+                {@render turnButton(1)}
+            </div>
+            {#each options.slice(TURN_AT) as option (option.label)}
+                {@render toggle(option)}
             {/each}
         </div>
     {/if}
@@ -193,6 +217,22 @@
         .list button:hover {
             background: var(--amazons-panel-hover);
         }
+    }
+
+    .turn {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 0;
+    }
+
+    .turn span {
+        flex: 1;
+        text-align: center;
+    }
+
+    .list button.way {
+        padding: 4px 6px;
     }
 
     .dot {

@@ -255,6 +255,10 @@ describe('The preferences', () => {
             session.turnBoard()
             expect(session.quarterTurns).toBe(turns)
         }
+        for (const turns of [3, 2, 1, 0]) {
+            session.turnBoard(-1)
+            expect(session.quarterTurns).toBe(turns)
+        }
         const { showTerritory, showRoom, redDust } = session
         session.toggleTerritory()
         session.toggleRoom()

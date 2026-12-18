@@ -22,17 +22,19 @@ import {
 import { SUN } from './light.js'
 import { BOARD_DEPTH, RIM_WIDTH, WALL_HEIGHT, WALL_TOP } from '../view.js'
 
+// Warm limestone and blue-grey slate: the pale stone warm against the white amazons' cool marble,
+// the slate light enough to set off the black ones' jet.
 export const STONE = {
-    pale: linear('#b4a585'),
-    paleDeep: linear('#998a6b'),
-    dark: linear('#66705a'),
-    darkDeep: linear('#4f5847'),
-    rim: linear('#8c7f66'),
-    rimDeep: linear('#6e634f'),
-    moss: linear('#4d6a2a'),
-    mossDeep: linear('#2f4519'),
-    dirt: linear('#3b3125'),
-    lichen: linear('#b9b77e')
+    pale: linear('#c9b48e'),
+    paleDeep: linear('#ab976f'),
+    dark: linear('#5c6c74'),
+    darkDeep: linear('#45535a'),
+    rim: linear('#998a70'),
+    rimDeep: linear('#776a54'),
+    moss: linear('#55862e'),
+    mossDeep: linear('#30521b'),
+    dirt: linear('#3a3126'),
+    lichen: linear('#c3c286')
 }
 const WHITE: Rgb = [1, 1, 1]
 

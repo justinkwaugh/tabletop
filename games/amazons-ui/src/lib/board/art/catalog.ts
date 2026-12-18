@@ -68,27 +68,43 @@ const like = (base: Material, hex: string, changes: Partial<Material> = {}): Mat
     ...changes,
     albedo: linear(hex)
 })
-const MARBLE = like(IVORY, '#ecebe6', { wrap: 0.45, specular: 0.3, shininess: 60 })
-const OBSIDIAN = like(EBONY, '#0d0d10', { specular: 0.8, shininess: 120, reflect: 0.14 })
-const SILVER = like(GOLD, '#b9bcc2')
+// The board's amazons: a bright, cool marble that stands apart from the warm pale stone, and a
+// polished jet that catches the light, with rich gold.
+const MARBLE = material('#f3f1ec', {
+    wrap: 0.45,
+    specular: 0.32,
+    shininess: 50,
+    reflect: 0.06,
+    metal: false,
+    mottle: 0.05
+})
+const POLISHED_JET = material('#111318', {
+    wrap: 0.05,
+    specular: 0.8,
+    shininess: 90,
+    reflect: 0.13,
+    metal: false,
+    mottle: 0.15
+})
+const RICH_GOLD = like(GOLD, '#d9a944', { reflect: 0.42, specular: 1 })
 const BONE = like(IVORY, '#d8c9a3', { specular: 0.12, shininess: 20, mottle: 0.16 })
 const JET = like(EBONY, '#24201d', { specular: 0.35, shininess: 40 })
 const BRONZE = like(GOLD, '#9a6a36')
 
-export type AmazonVariant = 'ivory' | 'marble' | 'bone'
+export type AmazonVariant = 'marble' | 'ivory' | 'bone'
 export const AMAZON_VARIANTS: Record<
     AmazonVariant,
     { label: string; body: Record<AmazonColor, Material>; trim: Material }
 > = {
+    marble: {
+        label: 'Marble and jet, gold crowns',
+        body: { [Color.White]: MARBLE, [Color.Black]: POLISHED_JET },
+        trim: RICH_GOLD
+    },
     ivory: {
         label: 'Ivory and ebony, gold crowns',
         body: { [Color.White]: IVORY, [Color.Black]: EBONY },
         trim: GOLD
-    },
-    marble: {
-        label: 'Marble and obsidian, silver crowns',
-        body: { [Color.White]: MARBLE, [Color.Black]: OBSIDIAN },
-        trim: SILVER
     },
     bone: {
         label: 'Bone and jet, bronze crowns',
@@ -166,7 +182,7 @@ export function amazonShadowRaster(
     })
 }
 
-// An amazon being tried, in the ivory set's materials.
+// An amazon being tried, in the board's materials.
 export function designRaster(
     design: AmazonDesign,
     color: AmazonColor,
@@ -174,7 +190,7 @@ export function designRaster(
     pixels = pieceScale,
     supersample = 3
 ): Raster {
-    const look = AMAZON_VARIANTS.ivory
+    const look = AMAZON_VARIANTS.marble
     return renderPiece({
         field: design.field,
         materials: [look.body[color], look.trim, ARROW_VARIANTS.jasper.stone],
