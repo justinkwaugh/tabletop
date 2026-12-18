@@ -3,7 +3,7 @@
     import { standingOf } from '$lib/utils/standing.js'
     import { marksText, netOf, signed, tallyText } from '$lib/utils/tally.js'
 
-    // A player's tally (the net score and the points written), where they stand in this hand, and
+    // A player's net score, where they stand in this hand, and
     // what they have earned and have still to play.
     let { playerId }: { playerId: string } = $props()
 
@@ -14,7 +14,6 @@
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const active = $derived(state.activePlayerIds.includes(playerId))
     const won = $derived(gameSession.wonCardsOf(playerId))
-    const written = $derived(player.slate.reduce((sum, cell) => sum + cell.written, 0))
     const left = $derived(state.remainingContracts(playerId).length)
     const standing = $derived(standingOf(state, playerId, gameSession.cardNames))
     const tally = $derived({ sticks: player.sticks, potatoes: player.potatoes })
@@ -26,6 +25,7 @@
         <span class="roles">
             {#if active}<span class="turn">Turn</span>{/if}
             {#if state.dealerId === playerId}Dealer{/if}
+            {#if state.forehandId() === playerId}Forehand{/if}
         </span>
     </div>
     <div class="body">
@@ -33,10 +33,6 @@
             <div class="score" title={tallyText(tally)}>
                 <span class="label">Score</span>
                 <span class="value">{signed(netOf(tally))}</span>
-            </div>
-            <div class="score">
-                <span class="label">Points</span>
-                <span class="points">{written}</span>
             </div>
         </div>
         <div class="hand">
@@ -140,11 +136,6 @@
         line-height: 1;
     }
 
-    .points {
-        font-size: 1.1rem;
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
-    }
 
     .hand,
     .counts {

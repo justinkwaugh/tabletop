@@ -22,7 +22,8 @@ export class EndingHandStateHandler implements MachineStateHandler<
     }
 
     enter(context: MachineContext<HydratedCoiffeurJassGameState>) {
-        context.addSystemAction(EndHand)
+        const revealsInfo = context.gameState.endHandCutsTie()
+        context.addSystemAction(EndHand, revealsInfo ? { revealsInfo } : {})
     }
 
     onAction(

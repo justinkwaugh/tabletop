@@ -20,6 +20,7 @@
     <div class="plate" style:background={fill} style:color={ink}>
         <span class="name">{gameSession.getPlayerName(playerId)}</span>
         {#if state.dealerId === playerId}<span class="chip" title="Dealer">D</span>{/if}
+        {#if state.forehandId() === playerId}<span class="chip" title="Forehand">F</span>{/if}
     </div>
     <div class="facts">
         {#if isDeclarer(state, playerId)}<span class="badge declarer">Declarer</span>{/if}

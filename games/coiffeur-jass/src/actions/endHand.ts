@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { GameAction, HydratableAction } from '@tabletop/common'
+import { GameAction, HydratableAction, type Prng } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import { HandResult, type HydratedCoiffeurJassGameState } from '../model/gameState.js'
 
@@ -30,6 +30,8 @@ export class HydratedEndHand extends HydratableAction<typeof EndHand> implements
     }
 
     apply(state: HydratedCoiffeurJassGameState) {
-        this.metadata = state.endHand()
+        // A tie cut at random reads the protected randomness; any other hand leaves it alone.
+        let prng: Prng | undefined
+        this.metadata = state.endHand(() => (prng ??= state.getProtectedPrng()).random())
     }
 }

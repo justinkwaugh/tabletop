@@ -21,9 +21,9 @@
     aria-expanded={open}
 >
     <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="4" y="2.5" width="16" height="19" rx="2"></rect>
-        <path d="M8.5 7V16.5"></path>
-        <ellipse cx="14.5" cy="11.8" rx="2.4" ry="3"></ellipse>
+        <!-- A slate with a five-bar tally. -->
+        <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+        <path d="M7.5 8.5V15.5M10.5 8.5V15.5M13.5 8.5V15.5M16.5 8.5V15.5M6 14L18 10"></path>
     </svg>
 </button>
 

@@ -1,174 +1,231 @@
 <script lang="ts">
-    import { ContractValues, contractStyle, Rank, Style, TieBreak } from '@tabletop/coiffeur-jass'
+    import {
+        cardId,
+        cardPoints,
+        ContractValues,
+        contractStyle,
+        Direction,
+        Rank,
+        strength,
+        Style,
+        Suit,
+        TieBreak,
+        type TrickRule
+    } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { contractName } from '$lib/utils/contractText.js'
 
-    // A rules reminder: open while the pointer is over the "?" button or its card, and pinned open
-    // by a click or tap (a phone has no hover) until a second click, Escape or a click elsewhere.
+    // A rules reminder, opened and closed by the "?" button; Escape or a click elsewhere closes it.
     const gameSession = getGameSession()
     const names = $derived(gameSession.cardNames)
-
-    const PlainOrder = [
-        Rank.Ace,
-        Rank.King,
-        Rank.Ober,
-        Rank.Under,
-        Rank.Banner,
-        Rank.Nine,
-        Rank.Eight,
-        Rank.Seven,
-        Rank.Six
-    ]
-    const TrumpOrder = [
-        Rank.Under,
-        Rank.Nine,
-        Rank.Ace,
-        Rank.King,
-        Rank.Ober,
-        Rank.Banner,
-        Rank.Eight,
-        Rank.Seven,
-        Rank.Six
-    ]
 
     const ContractRules: Readonly<Record<Style | 'joker', string>> = {
         [Style.Trumps]: 'That suit is trumps.',
         [Style.Obenabe]: 'No trumps; high cards win.',
         [Style.Undenufe]: 'No trumps; low cards win.',
         [Style.Slalom]:
-            'No trumps; tricks alternate Obenabe and Undenufe, the declarer choosing the first.',
+            'No trumps; tricks alternate Obenabe and Undenufe. The declarer chooses which comes first.',
         [Style.Gustav]:
-            'No trumps; six tricks Obenabe then six Undenufe, or the other way round.',
-        joker: 'Any of the others, which the declarer names: any trump suit, Obenabe, Undenufe, Slalom or Gustav.'
+            'No trumps; six tricks Obenabe and six Undenufe. The declarer chooses which comes first.',
+        joker: 'The declarer names any of the others: a trump suit, Obenabe, Undenufe, Slalom or Gustav.'
     }
 
-    const TieBreakRules: Readonly<Record<TieBreak, string>> = {
-        [TieBreak.Random]: 'Then the tie is cut for at random.',
-        [TieBreak.OtherContracts]:
-            'Then, among the tied players, more points over the other contracts takes the sticks and fewer the potatoes; a tie there too is cut at random.'
+    // How each tie is settled: who takes the sticks, who takes the potatoes and who takes nothing.
+    type TieRules = { when: string; by: string; high: string; low: string; three: string }
+    const Cutting =
+        'the higher card ranks higher (A K O U 10 9 8 7 6, whatever the suit), and players who cut the same rank cut again.'
+    const TieRules: Readonly<Record<TieBreak, TieRules>> = {
+        [TieBreak.Random]: {
+            when: `As soon as a tied row is complete, the tied players each cut a card: ${Cutting}`,
+            by: '',
+            high: 'the higher cut takes the sticks, the other tied player nothing, the third player the potatoes.',
+            low: 'the lower cut takes the potatoes, the other tied player nothing, the third player the sticks.',
+            three: 'the highest cut takes the sticks, the lowest the potatoes, the middle nothing.'
+        },
+        [TieBreak.OtherContracts]: {
+            when: 'A tied row waits until after the last hand. Then each tied player’s points in all their other contracts are summed.',
+            by: `If the sums are equal too, those players each cut a card: ${Cutting}`,
+            high: 'the higher sum takes the sticks, the other tied player nothing, the third player the potatoes.',
+            low: 'the lower sum takes the potatoes, the other tied player nothing, the third player the sticks.',
+            three: 'the highest sum takes the sticks, the lowest the potatoes, the middle nothing.'
+        }
     }
+    const ties = $derived(TieRules[gameSession.gameState.tieBreak])
 
-    let pinned = $state(false)
+    // Each column of the card table: how one kind of suit ranks and counts.
+    const Trump = Suit.Acorns
+    const Columns: { name: string; suit: Suit; rule: TrickRule; trump: Suit | undefined }[] = [
+        { name: 'Trumps', suit: Trump, rule: Trump, trump: Trump },
+        { name: 'Side suits', suit: Suit.Shields, rule: Trump, trump: Trump },
+        { name: 'Obenabe', suit: Trump, rule: Direction.Obenabe, trump: undefined },
+        { name: 'Undenufe', suit: Trump, rule: Direction.Undenufe, trump: undefined }
+    ]
+    const Ranks = Object.values(Rank)
+    const cardRows = Ranks.map((_, place) =>
+        Columns.map(({ suit, rule, trump }) => {
+            const ranked = Ranks.map((rank) => cardId(suit, rank)).toSorted(
+                (a, b) => strength(b, rule) - strength(a, rule)
+            )
+            const id = ranked[place] ?? cardId(suit, Rank.Six)
+            return { rank: Ranks.find((rank) => cardId(suit, rank) === id), points: cardPoints(id, trump) }
+        })
+    )
+
+    let open = $state(false)
     let root: HTMLElement | undefined = $state()
 
     const under = $derived(names.rank(Rank.Under))
-    const ober = $derived(names.rank(Rank.Ober))
-
-    function order(ranks: readonly Rank[]): string {
-        return ranks.map((rank) => names.index(rank)).join(' ')
-    }
 
     function onWindowClick(event: MouseEvent) {
-        if (pinned && root && event.target instanceof Node && !root.contains(event.target)) {
-            pinned = false
+        if (open && root && event.target instanceof Node && !root.contains(event.target)) {
+            open = false
         }
     }
 
-    // Escape also lets go of keyboard focus, which would otherwise keep the card open.
     function onWindowKeydown(event: KeyboardEvent) {
-        if (event.key !== 'Escape') return
-        pinned = false
-        const focused = document.activeElement
-        if (root && focused instanceof HTMLElement && root.contains(focused)) {
-            focused.blur()
+        if (event.key === 'Escape') {
+            open = false
         }
     }
 </script>
 
 <svelte:window onclick={onWindowClick} onkeydown={onWindowKeydown} />
 
-<div class="help" class:pinned bind:this={root}>
+<div class="help" bind:this={root}>
     <button
         type="button"
         class="header-button ask"
         aria-label="Rules reminder"
-        aria-expanded={pinned}
+        title="Rules reminder"
+        aria-expanded={open}
         aria-controls="coiffeur-jass-rules"
-        onclick={() => (pinned = !pinned)}>?</button
+        onclick={() => (open = !open)}>?</button
     >
-    <section id="coiffeur-jass-rules" class="rules" aria-label="Rules reminder">
-        <h2>Choosing a contract</h2>
-        <ul>
-            <li>
-                Each hand, the dealer’s left chooses one of their contracts still to play, or
-                passes the choice on clockwise. If all three pass, the first player is in the
-                barrel and must choose.
-            </li>
-            <li>
-                A player who has played all their contracts is skipped, and then the last to speak
-                may not pass.
-            </li>
-            <li>The declarer leads the first trick; each trick’s winner leads the next.</li>
-        </ul>
+    {#if open}
+        <section id="coiffeur-jass-rules" class="rules" aria-label="Rules reminder">
+            <h2>Choosing a contract</h2>
+            <ul>
+                <li>
+                    <b>Forehand</b> (the player on the dealer’s left) speaks first: they choose one
+                    of their contracts still to play, or pass. The choice then goes clockwise.
+                </li>
+                <li>If everyone passes, Forehand is in the barrel and must choose.</li>
+                <li>
+                    A player with no contracts left is skipped. Once Forehand has none left, the
+                    choice cannot come back to them, so the last player asked must choose. A
+                    player who is the only one with contracts left must choose.
+                </li>
+                <li>The declarer leads the first trick; each trick’s winner leads the next.</li>
+            </ul>
 
-        <h2>Contracts</h2>
-        <dl>
-            {#each gameSession.gameState.contracts as contract (contract)}
-                <dt>{contractName(contract, names)} <small>×{ContractValues[contract]}</small></dt>
-                <dd>{ContractRules[contractStyle(contract) ?? 'joker']}</dd>
-            {/each}
-        </dl>
+            <h2>Contracts</h2>
+            <table class="contracts">
+                <thead>
+                    <tr><th>Contract</th><th>Sticks</th><th>Notes</th></tr>
+                </thead>
+                <tbody>
+                    {#each gameSession.gameState.contracts as contract (contract)}
+                        <tr>
+                            <th scope="row">{contractName(contract, names)}</th>
+                            <td class="worth">{ContractValues[contract]}</td>
+                            <td>{ContractRules[contractStyle(contract) ?? 'joker']}</td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
 
-        <h2>Card order, high to low</h2>
-        <dl>
-            <dt>Obenabe, plain suits</dt>
-            <dd class="order">{order(PlainOrder)}</dd>
-            <dt>Undenufe</dt>
-            <dd class="order">{order(PlainOrder.toReversed())}</dd>
-            <dt>Trumps</dt>
-            <dd class="order">{order(TrumpOrder)}</dd>
-        </dl>
+            <h2>Cards, high to low</h2>
+            <table class="cards">
+                <thead>
+                    <tr class="groups">
+                        <th scope="colgroup" colspan="2">Trump contracts</th>
+                        <th scope="colgroup" colspan="2" class="split">No trumps</th>
+                    </tr>
+                    <tr>
+                        {#each Columns as { name }, column (name)}
+                            <th scope="col" class:split={column > 1}>{name}</th>
+                        {/each}
+                    </tr>
+                </thead>
+                <tbody>
+                    {#each cardRows as row, place (place)}
+                        <tr>
+                            {#each row as { rank, points }, column (column)}
+                                <td class:split={column > 1}>
+                                    {rank ? names.index(rank) : ''}{#if points > 0}<small
+                                            >({points})</small
+                                        >{/if}
+                                </td>
+                            {/each}
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+            <p class="note">
+                Card points in brackets. Slalom and Gustav tricks follow Obenabe or Undenufe,
+                depending on the trick. The last trick scores 5 more: 157 in all.
+            </p>
 
-        <h2>Card points</h2>
-        <ul>
-            <li>{under} of trumps 20, 9 of trumps 14</li>
-            <li>Aces 11, 10s 10, Kings 4, {ober}s 3, {under}s 2</li>
-            <li>Without trumps (Obenabe and Undenufe alike), 8s count 8 each</li>
-            <li>The last trick 5 more: 157 in all</li>
-        </ul>
+            <h2>Playing</h2>
+            <p>In a non-trump contract: follow suit if you can, otherwise play any card.</p>
+            <p>In a trump contract:</p>
+            <table class="plays">
+                <thead>
+                    <tr><th>Led</th><th>You hold that suit</th><th>You don’t</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th scope="row">Trumps</th>
+                        <td>Play a trump.*</td>
+                        <td>Any card.</td>
+                    </tr>
+                    <tr>
+                        <th scope="row">Another suit</th>
+                        <td>Follow suit, or trump higher than any trump in the trick.</td>
+                        <td>
+                            Any card, but no trump lower than one in the trick, unless you hold
+                            only trumps.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <p class="note">
+                * The {under} of trumps (the Puur) never has to be played: if it is your only
+                trump, play any card.
+            </p>
+            <p>
+                The highest trump wins the trick; otherwise the best card of the suit led (the
+                highest in Obenabe, the lowest in Undenufe).
+            </p>
 
-        <h2>Playing</h2>
-        <ul>
-            <li>
-                Follow suit if you can. In a trump contract you may trump instead, but only with a
-                trump higher than any already in the trick.
-            </li>
-            <li>
-                If you cannot follow suit you may play any card, but not a lower trump than one in
-                the trick unless you hold nothing but trumps.
-            </li>
-            <li>
-                When trumps are led you must play a trump if you have one, except that the
-                {under} of trumps (the Puur) never has to be played.
-            </li>
-            <li>
-                The highest trump wins the trick, otherwise the best card of the suit led: the
-                highest in Obenabe, the lowest in Undenufe.
-            </li>
-        </ul>
-
-        <h2>Scoring</h2>
-        <ul>
-            <li>The declarer writes the points they took in their row for the contract.</li>
-            <li>
-                Every trick is a match, worth 257: 2 sticks to the declarer, 1 potato each to the
-                others. No trick writes 0: 2 potatoes to the declarer, 1 stick each to the others.
-            </li>
-            <li>
-                Once all three have played a contract, its row pays its value: that many sticks to
-                the highest score, that many potatoes to the lowest.
-            </li>
-            <li>
-                A row with two or three equal scores waits until after the last hand.
-                {TieBreakRules[gameSession.gameState.tieBreak]}
-            </li>
-            <li>
-                A stick cancels a potato: on the slate it is struck through the potato. The most
-                sticks less potatoes wins. A tie for the most is a draw.
-            </li>
-            <li>The slate in the header shows every row with its sticks and potatoes.</li>
-        </ul>
-    </section>
+            <h2>Scoring</h2>
+            <ul>
+                <li>The declarer writes their points in the contract’s row.</li>
+                <li>
+                    Taking every trick (a match) writes 257: the declarer takes 2 sticks, the others
+                    a potato each. Taking no trick (a match against) writes 0: the declarer takes 2
+                    potatoes, the others a stick each.
+                </li>
+                <li>
+                    Once all three have played a contract, the highest in its row takes its value
+                    in sticks, the lowest the same in potatoes.
+                </li>
+                <li>
+                    {ties.when}
+                    <ul class="ties">
+                        <li><b>Two tie for highest:</b> {ties.high}</li>
+                        <li><b>Two tie for lowest:</b> {ties.low}</li>
+                        <li><b>All three tie:</b> {ties.three}</li>
+                    </ul>
+                    {ties.by}
+                </li>
+                <li>
+                    A stick cancels a potato. Most sticks less potatoes wins; a tie for most is a
+                    draw. The slate button shows them all.
+                </li>
+            </ul>
+        </section>
+    {/if}
 </div>
 
 <style>
@@ -177,7 +234,6 @@
     }
 
     .rules {
-        display: none;
         position: absolute;
         top: calc(100% + 6px);
         right: 0;
@@ -199,22 +255,6 @@
         text-align: left;
     }
 
-    /* Bridges the gap below the button, so the pointer can move onto the card without closing it. */
-    .rules::before {
-        content: '';
-        position: absolute;
-        top: -8px;
-        left: 0;
-        right: 0;
-        height: 8px;
-    }
-
-    .help:hover .rules,
-    .help:has(.ask:focus-visible) .rules,
-    .pinned .rules {
-        display: block;
-    }
-
     h2 {
         margin: 10px 0 4px;
         font-size: 0.72rem;
@@ -228,19 +268,85 @@
         margin-top: 0;
     }
 
-    dl {
-        display: grid;
-        grid-template-columns: auto 1fr;
-        gap: 2px 12px;
+    table {
+        width: 100%;
+        border-collapse: collapse;
     }
 
-    dt {
-        opacity: 0.8;
+    th,
+    td {
+        padding: 2px 4px;
+        text-align: left;
+        vertical-align: top;
     }
 
-    .order {
+    thead th {
+        font-size: 0.7rem;
+        font-weight: 400;
+        opacity: 0.7;
+        border-bottom: 1px solid rgb(242 201 76 / 0.35);
+    }
+
+    tbody th {
         font-weight: 700;
-        word-spacing: 0.3em;
+        white-space: nowrap;
+    }
+
+    .worth {
+        text-align: center;
+    }
+
+    .cards td {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .cards small {
+        margin-left: 2px;
+    }
+
+    /* Lines part the trump contracts' columns from Obenabe, and Obenabe from Undenufe. */
+    .cards .split {
+        border-left: 1px solid rgb(242 201 76 / 0.35);
+        padding-left: 6px;
+    }
+
+    .groups th {
+        border-bottom: none;
+        color: #f2c94c;
+        opacity: 0.9;
+    }
+
+    .ties {
+        margin: 2px 0;
+    }
+
+    .note {
+        margin-top: 3px;
+        font-size: 0.75rem;
+        opacity: 0.75;
+    }
+
+    p + p,
+    p + table,
+    table + p {
+        margin-top: 4px;
+    }
+
+    /* The grid of plays: a cell for each kind of lead and whether you hold its suit. */
+    .plays th,
+    .plays td {
+        border: 1px solid rgb(242 201 76 / 0.35);
+        padding: 4px 6px;
+    }
+
+    .plays thead th {
+        color: #f2c94c;
+        opacity: 1;
+    }
+
+    .plays tbody th {
+        white-space: normal;
     }
 
     ul {

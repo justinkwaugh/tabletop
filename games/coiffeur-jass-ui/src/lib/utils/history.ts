@@ -1,6 +1,6 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
 import { isDealHand, isEndHand, isPlayCard, type HandResult } from '@tabletop/coiffeur-jass'
-import { describeAction, type Names } from './actionDescription.js'
+import { actionLine, type Names } from './actionDescription.js'
 
 export type HistoryActionEntry = {
     kind: 'action'
@@ -8,6 +8,8 @@ export type HistoryActionEntry = {
     deal?: number
     playerId?: string
     text: string
+    // The cards the text names, drawn with their suit signs.
+    cardIds?: string[]
     // The first card of a trick, which the history sets apart from what came before.
     leadsTrick?: true
 }
@@ -37,8 +39,8 @@ export function historyEntries(actions: readonly GameAction[], names: Names): Hi
             if (isCallGameAction(action)) {
                 return [{ kind: 'call', key: action.id, action }]
             }
-            const text = describeAction(action, names)
-            if (text === undefined) {
+            const line = actionLine(action, names)
+            if (line === undefined) {
                 return []
             }
             const deal = isDealHand(action) ? action.metadata?.deal : undefined
@@ -48,7 +50,7 @@ export function historyEntries(actions: readonly GameAction[], names: Names): Hi
                     key: action.id,
                     ...(deal === undefined ? {} : { deal }),
                     ...(action.playerId === undefined ? {} : { playerId: action.playerId }),
-                    text,
+                    ...line,
                     ...(leads ? { leadsTrick: true as const } : {})
                 }
             ]

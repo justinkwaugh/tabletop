@@ -15,7 +15,7 @@ import {
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { MachineState } from '../definition/states.js'
-import { TieBreakSchema, type TieBreak } from '../definition/config.js'
+import { TieBreak, TieBreakSchema } from '../definition/config.js'
 import { cardPoints, Deck, LastTrickPoints, pointsOf, type TrickRule } from '../components/cards.js'
 import {
     ContractSchema,
@@ -31,10 +31,13 @@ import { HydratedCoiffeurJassPlayerState, CoiffeurJassPlayerState } from './play
 import {
     isRowComplete,
     RowSettlement,
-    settleClearRow,
+    isRowTied,
+    paysOnCompletion,
+    settleCompleteRow,
     settleRows,
     type SlateEntry
 } from './settlement.js'
+import { cutPack, TieCut } from './cut.js'
 import { CompletedTrick, legalPlays, Trick, trickWinner, TricksPerHand } from './tricks.js'
 
 const PacketSize = 3
@@ -47,8 +50,10 @@ export const HandResult = Type.Object({
     outcome: HandOutcomeSchema,
     written: Type.Integer({ minimum: 0 }),
     players: Type.Array(PlayerHandScore),
-    // The contract's row, when this hand completed it without a tie.
+    // The contract's row, when this hand completed it and it paid at once.
     row: Type.Optional(RowSettlement),
+    // The cards cut for the row's tie, when it was cut for at once.
+    cut: Type.Optional(TieCut),
     // This hand completed the contract's row with a tie, so it pays after the last deal.
     rowTied: Type.Optional(Type.Boolean())
 })
@@ -289,13 +294,30 @@ export class HydratedCoiffeurJassGameState
         })
     }
 
-    endHand(): HandResult {
+    // Whether ending this hand cuts at random for a tie in the row it completes.
+    endHandCutsTie(): boolean {
+        const { declarerId, contract } = this.handToScore()
+        const { written } = scoreHand(this.piles(), declarerId, TricksPerHand)
+        const entries = [...this.slateEntries(), { playerId: declarerId, contract, written }]
+        return (
+            this.tieBreak === TieBreak.Random &&
+            paysOnCompletion(contract, entries, this.players.length, this.tieBreak) &&
+            isRowTied(contract, entries)
+        )
+    }
+
+    private handToScore(): { declarerId: string; contract: Contract } {
         assert(this.isHandOver(), 'The hand is not over')
-        const declarerId = this.declarerId
-        const contract = this.contract
-        const declaration = this.currentDeclaration()
+        const { declarerId, contract } = this
         assertExists(declarerId, 'The hand has a declarer')
         assertExists(contract, 'The hand has a contract')
+        return { declarerId, contract }
+    }
+
+    // `random` is drawn from only to cut a tie.
+    endHand(random: RandomFunction): HandResult {
+        const { declarerId, contract } = this.handToScore()
+        const declaration = this.currentDeclaration()
         const { outcome, written, players } = scoreHand(this.piles(), declarerId, TricksPerHand)
         this.player(declarerId).slate.push({ contract, declaration, written })
         for (const result of players) {
@@ -304,7 +326,14 @@ export class HydratedCoiffeurJassGameState
             player.potatoes += result.potatoes
         }
         const entries = this.slateEntries()
-        const row = settleClearRow(contract, entries, this.players.length)
+        const settled = settleCompleteRow(
+            contract,
+            entries,
+            this.players.length,
+            this.tieBreak,
+            cutPack(random)
+        )
+        const row = settled?.row
         if (row !== undefined) {
             this.pay(row)
         }
@@ -318,6 +347,7 @@ export class HydratedCoiffeurJassGameState
             written,
             players,
             ...(row === undefined ? {} : { row }),
+            ...(settled?.cut === undefined ? {} : { cut: settled.cut }),
             ...(rowTied ? { rowTied } : {})
         }
     }
@@ -337,13 +367,20 @@ export class HydratedCoiffeurJassGameState
     }
 
     // After the last deal, the tied rows pay.
-    settleSlate(random: RandomFunction): RowSettlement[] {
+    settleSlate(random: RandomFunction): { rows: RowSettlement[]; cuts?: TieCut[] } {
         assert(this.isLastDeal(), 'The score sheet is not full')
-        const rows = settleRows(this.tiedRows(), this.slateEntries(), this.tieBreak, random)
+        const settled = settleRows(
+            this.tiedRows(),
+            this.slateEntries(),
+            this.tieBreak,
+            cutPack(random)
+        )
+        const rows = settled.map(({ row }) => row)
         for (const row of rows) {
             this.pay(row)
         }
-        return rows
+        const cuts = settled.flatMap(({ cut }) => (cut === undefined ? [] : [cut]))
+        return { rows, ...(cuts.length > 0 ? { cuts } : {}) }
     }
 
     private slateEntries(): SlateEntry[] {

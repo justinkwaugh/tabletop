@@ -70,13 +70,14 @@ export const CoiffeurJassGameConfigOptions: GameConfigOptions = [
             {
                 name: 'Cut for it (Pagat)',
                 value: TieBreak.Random,
-                description: 'The tie is broken at random'
+                description:
+                    'The tied players cut cards as soon as the row is complete (Ace high, 6 low; the same rank cuts again). The higher cut wins a tie for highest, the lower cut loses a tie for lowest; the other tied player takes nothing'
             },
             {
                 name: 'Points from other contracts',
                 value: TieBreak.OtherContracts,
                 description:
-                    'More points over the other contracts takes the sticks, fewer takes the potatoes'
+                    'Settled after the last deal. In a tie for highest, the higher sum of the other contracts takes the sticks; in a tie for lowest, the lower sum takes the potatoes; the other tied player takes nothing. Equal sums cut cards'
             }
         ],
         alwaysShow: true

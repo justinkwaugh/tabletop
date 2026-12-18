@@ -15,7 +15,8 @@ import {
     isSettleSlate,
     TieBreak,
     type HandResult,
-    type RowSettlement
+    type RowSettlement,
+    type TieCut
 } from '@tabletop/coiffeur-jass'
 import type { CardNames } from './cardFaces.js'
 import { contractName, playedText } from './contractText.js'
@@ -53,7 +54,7 @@ export function outcomeText(result: HandResult, names: Names): string {
 // What the hand did to its contract's row: paid it, or left it tied until the last deal.
 export function rowText(result: HandResult, names: Names): string | undefined {
     if (result.row) {
-        return `${contractName(result.contract, names.cards)} row complete: ${describeAward(result.row, names)}`
+        return `${contractName(result.contract, names.cards)} row complete: ${describeAward(result.row, names)}${tieText(result.row, names, result.cut)}`
     }
     return result.rowTied
         ? `${contractName(result.contract, names.cards)} row tied: it pays after the last deal`
@@ -76,9 +77,32 @@ function describeAward(row: RowSettlement, names: Names): string {
     return `${names.name(row.highId)} takes ${sticksText(value)}, ${names.name(row.lowId)} ${potatoesText(value)}`
 }
 
-export function describeRow(row: RowSettlement, names: Names): string {
-    const tie = row.tieBrokenBy === undefined ? '' : ` (${TieBreakNames[row.tieBrokenBy]})`
-    return `${contractName(row.contract, names.cards)}: ${describeAward(row, names)}${tie}`
+// Each round of cut cards: "cut: Ana K acorns, Bruno K bells; re-cut: Ana 9 roses, Bruno A shields".
+function cutText(cut: TieCut, names: Names): string {
+    return cut.rounds
+        .map(
+            (round, index) =>
+                `${index === 0 ? 'cut' : 're-cut'}: ${round
+                    .map((card) => `${names.name(card.playerId)} ${names.cards.short(card.cardId)}`)
+                    .join(', ')}`
+        )
+        .join('; ')
+}
+
+function tieText(row: RowSettlement, names: Names, cut: TieCut | undefined): string {
+    if (row.tieBrokenBy === undefined) {
+        return ''
+    }
+    return cut ? ` (tie ${cutText(cut, names)})` : ` (${TieBreakNames[row.tieBrokenBy]})`
+}
+
+export function describeRow(row: RowSettlement, names: Names, cut?: TieCut): string {
+    return `${contractName(row.contract, names.cards)}: ${describeAward(row, names)}${tieText(row, names, cut)}`
+}
+
+// The cards a hand's end or the settling of the slate cut, in the order its text names them.
+export function cutCards(cuts: readonly TieCut[]): string[] {
+    return cuts.flatMap((cut) => cut.rounds.flatMap((round) => round.map((card) => card.cardId)))
 }
 
 // Describes an Action from its input and metadata alone.
@@ -104,7 +128,7 @@ export function describeAction(action: GameAction, names: Names): string | undef
             return action.metadata ? describeHandResult(action.metadata, names) : undefined
         case isSettleSlate(action):
             return action.metadata && action.metadata.rows.length > 0
-                ? `Tied rows settled. ${action.metadata.rows.map((row) => describeRow(row, names)).join('; ')}`
+                ? `Tied rows settled. ${action.metadata.rows.map((row) => describeRow(row, names, cutOf(action.metadata?.cuts, row))).join('; ')}`
                 : undefined
         case isCallGameAction(action):
             return gameCallDescription(action.call, names.name)
@@ -115,13 +139,35 @@ export function describeAction(action: GameAction, names: Names): string | undef
 
 // The History Step that led to these actions' end: the latest User Action and the System Actions it
 // set off, or a called game's ending, each described in order.
-export function describeStep(actions: readonly GameAction[], names: Names): string[] {
+export function cutOf(cuts: readonly TieCut[] | undefined, row: RowSettlement): TieCut | undefined {
+    return cuts?.find((cut) => cut.contract === row.contract)
+}
+
+// A line of history text, and the cards it names in order, which are drawn with their suit signs.
+export type ActionLine = { text: string; cardIds?: string[] }
+
+export function actionLine(action: GameAction, names: Names): ActionLine | undefined {
+    const text = describeAction(action, names)
+    if (text === undefined) {
+        return undefined
+    }
+    const cardIds = isPlayCard(action)
+        ? [action.cardId]
+        : isEndHand(action)
+          ? cutCards(action.metadata?.cut ? [action.metadata.cut] : [])
+          : isSettleSlate(action)
+            ? cutCards(action.metadata?.cuts ?? [])
+            : []
+    return cardIds.length > 0 ? { text, cardIds } : { text }
+}
+
+export function describeStep(actions: readonly GameAction[], names: Names): ActionLine[] {
     const start = Math.max(
         0,
         actions.findLastIndex((action) => !isCascadedSystemAction(action))
     )
     return actions.slice(start).flatMap((action) => {
-        const description = describeAction(action, names)
-        return description === undefined ? [] : [description]
+        const line = actionLine(action, names)
+        return line === undefined ? [] : [line]
     })
 }

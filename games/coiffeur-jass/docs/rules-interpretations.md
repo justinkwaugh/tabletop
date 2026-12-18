@@ -5,7 +5,7 @@ Coiffeur Jass follows the three-player Coiffeur-Schieber on Pagat (https://www.p
 ## Table and deal
 
 - **Three players, each for themselves.**
-- **Clockwise.** Pagat plays anticlockwise. Here the deal, the choice of contract and the play go clockwise, the direction most North American card players expect. The last seat deals the first hand, so the first seat receives the first packet and is first to choose. The deal passes to the dealer's left after each hand.
+- **Clockwise.** Pagat plays anticlockwise. Here the deal, the choice of contract and the play go clockwise, the direction most North American card players expect. The last seat deals the first hand, so the first seat, Forehand, receives the first packet and is first to choose. The deal passes to Forehand after each hand.
 - The whole 36-card pack is dealt in packets of three, one packet to each player in turn, until everyone holds twelve.
 
 ## Length
@@ -17,9 +17,9 @@ A set-up option:
 
 ## Choosing a contract
 
-- The dealer's left chooses one of their contracts still to play, or passes, and the choice goes round clockwise.
-- If everyone passes, the first player is "in the barrel" and must choose.
-- A player with no contracts left is skipped. When the dealer's left has finished, the choice does not come back to them, so the last player to speak may not pass. A player who is the only one with contracts left may not pass. Pagat's wording here is terse; this is the reading taken.
+- **Forehand** (the player on the dealer's left) chooses one of their contracts still to play, or passes, and the choice goes round clockwise.
+- If everyone passes, Forehand is "in the barrel" and must choose.
+- A player with no contracts left is skipped. When Forehand has finished, the choice does not come back to them, so the last player to speak may not pass. A player who is the only one with contracts left may not pass. Pagat's wording here is terse; this is the reading taken.
 - The chooser names how the contract is played: a Joker as any trump suit, Obenabe, Undenufe, Slalom or Gustav; Slalom and Gustav with their first direction. A suit, Obenabe or Undenufe is played only as itself.
 - The declarer leads the first trick; each trick's winner leads the next.
 
@@ -57,16 +57,21 @@ A set-up option:
 
 Each row is settled: the highest number in the row takes the contract's value in sticks, and the lowest the same number of potatoes. Sticks and potatoes cancel, so a player's score is their sticks less their potatoes, and the scores always sum to zero.
 
-- **When a row pays** (user ruling): as soon as all three players have played the contract, unless two or three of its numbers are equal. A tied row waits until after the last deal, under either tie-break.
+- **When a row pays:** as soon as all three players have played the contract. Under "Points from other contracts", a row with two or three equal numbers waits until after the last deal, when every other contract's points are known (user ruling).
 
-How a tie for highest or lowest is decided is a set-up option (user ruling), so that every row still pays exactly one player in sticks and one in potatoes:
+How a tie for highest or lowest is decided is a set-up option (user ruling). Either way every row pays exactly one player in sticks and one in potatoes, and a tied player who loses the tie takes nothing:
 
-- **Cut for it** (Pagat): the tie is broken at random, from the game's seeded randomness.
-- **Points from other contracts:** each player's points are summed over all their other contracts.
-    - **Two tie for highest:** the tied player with more of those points takes the sticks, the other tied player takes nothing, and the third player, lowest in the row, takes the potatoes.
-    - **Two tie for lowest:** the tied player with fewer of those points takes the potatoes, the other tied player takes nothing, and the highest in the row takes the sticks.
-    - **All three tie:** the one with the most of those points takes the sticks and the one with the fewest takes the potatoes.
-    - If the tied players' other points are equal too, the tie is cut at random.
+- **Cut for it** (Pagat): as soon as the row is complete, the tied players cut cards (below).
+    - **Two tie for highest:** the higher cut takes the sticks, the other tied player nothing, and the third player, lowest in the row, the potatoes.
+    - **Two tie for lowest:** the lower cut takes the potatoes, the other tied player nothing, and the third player, highest in the row, the sticks.
+    - **All three tie:** the highest cut takes the sticks, the lowest the potatoes, and the middle nothing.
+- **Points from other contracts:** each tied player's points are summed over all their other contracts.
+    - **Two tie for highest:** the tied player with the higher sum takes the sticks, the other tied player nothing, and the third player the potatoes.
+    - **Two tie for lowest:** the tied player with the lower sum takes the potatoes, the other tied player nothing, and the third player the sticks.
+    - **All three tie:** the highest sum takes the sticks, the lowest the potatoes, and the middle nothing.
+    - If the sums are equal too, those players cut cards (below).
+
+**Cutting cards** (user ruling): each tied player, in turn order, cuts a card from a pack shuffled with the game's protected randomness. The cards rank A K O U 10 9 8 7 6, whatever the suit. Players who cut the same rank cut again from the rest of the pack, shuffled afresh should it run short, until their ranks differ. Every cut is recorded and shown in the history and the hand summary.
 
 ## End of the game
 

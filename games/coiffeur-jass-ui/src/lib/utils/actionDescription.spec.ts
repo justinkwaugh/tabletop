@@ -12,7 +12,7 @@ import {
     type HandResult,
     type PlayCard
 } from '@tabletop/coiffeur-jass'
-import { describeAction, describeRow, outcomeText, rowText } from './actionDescription.js'
+import { cutCards, describeAction, describeRow, outcomeText, rowText } from './actionDescription.js'
 import { cardNames } from './cardFaces.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase(), cards: cardNames('swiss') }
@@ -120,11 +120,43 @@ describe('describing a hand’s outcome', () => {
         ).toBe('Gustav: P0 takes 3 sticks, P2 3 potatoes (tie cut at random)')
     })
 
+    it('names every card cut for a tie, re-cuts included', () => {
+        const row = {
+            contract: Contract.Slalom,
+            highId: 'p1',
+            lowId: 'p2',
+            tieBrokenBy: TieBreak.Random
+        }
+        const cut = {
+            contract: Contract.Slalom,
+            rounds: [
+                [
+                    { playerId: 'p0', cardId: 'roses-K' },
+                    { playerId: 'p1', cardId: 'acorns-K' }
+                ],
+                [
+                    { playerId: 'p0', cardId: 'bells-7' },
+                    { playerId: 'p1', cardId: 'shields-A' }
+                ]
+            ]
+        }
+        expect(describeRow(row, names, cut)).toBe(
+            'Slalom: P1 takes 2 sticks, P2 2 potatoes (tie cut: P0 K roses, P1 K acorns; re-cut: P0 7 bells, P1 A shields)'
+        )
+        expect(cutCards([cut])).toEqual(['roses-K', 'acorns-K', 'bells-7', 'shields-A'])
+    })
+
     it('says when a hand completes its row, paying it or leaving it tied', () => {
         const row = { contract: Contract.Joker, highId: 'p1', lowId: 'p0' }
         expect(rowText({ ...result(HandOutcome.Made, 91), row }, names)).toBe(
             'Joker I row complete: P1 takes 3 sticks, P0 3 potatoes'
         )
+        expect(
+            rowText(
+                { ...result(HandOutcome.Made, 91), row: { ...row, tieBrokenBy: TieBreak.Random } },
+                names
+            )
+        ).toBe('Joker I row complete: P1 takes 3 sticks, P0 3 potatoes (tie cut at random)')
         expect(rowText({ ...result(HandOutcome.Made, 91), rowTied: true }, names)).toBe(
             'Joker I row tied: it pays after the last deal'
         )

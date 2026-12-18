@@ -11,6 +11,8 @@
     } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
+        cutCards,
+        cutOf,
         describeRow,
         outcomeText,
         potatoesText,
@@ -19,6 +21,7 @@
     } from '$lib/utils/actionDescription.js'
     import { capitalized } from '$lib/utils/cardFaces.js'
     import { playedText } from '$lib/utils/contractText.js'
+    import ActionText from './ActionText.svelte'
     import ScoreSheetTable from './ScoreSheetTable.svelte'
     import SuitIcon from './SuitIcon.svelte'
 
@@ -34,7 +37,12 @@
     const names = $derived(gameSession.names)
     const lastHandScored = $derived(gameSession.machineState === MachineState.EndOfGame)
     const trump = $derived(trumpOfDeclaration(result.declaration))
-    const row = $derived(rowText(result, names))
+    const row = $derived.by(() => {
+        const text = rowText(result, names)
+        return text === undefined
+            ? undefined
+            : { text, cardIds: cutCards(result.cut ? [result.cut] : []) }
+    })
     const tiedRows = $derived(lastHandScored ? gameSession.tiedRowsSettled : [])
 
     function entryOf(playerId: string) {
@@ -168,10 +176,17 @@
         {/each}
     </div>
     <p class="rule">{outcomeText(result, names)}.</p>
-    {#if row}<p class="rule row">{row}.</p>{/if}
+    {#if row}<p class="rule row"><ActionText line={row} />.</p>{/if}
     {#if tiedRows.length > 0}
         <p class="rule row">
-            Tied rows settled: {tiedRows.map((tied) => describeRow(tied, names)).join('; ')}.
+            Tied rows settled: <ActionText
+                line={{
+                    text: tiedRows
+                        .map((tied) => describeRow(tied, names, cutOf(gameSession.tiedRowCuts, tied)))
+                        .join('; '),
+                    cardIds: cutCards(gameSession.tiedRowCuts)
+                }}
+            />.
         </p>
     {/if}
 

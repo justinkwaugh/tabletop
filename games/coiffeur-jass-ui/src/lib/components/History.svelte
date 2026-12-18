@@ -2,6 +2,7 @@
     import { CalledGameDescription } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { handEnds as handEndsOf, historyEntries, type HandEnd } from '$lib/utils/history.js'
+    import ActionText from './ActionText.svelte'
     import HandSummary from './HandSummary.svelte'
 
     const gameSession = getGameSession()
@@ -50,10 +51,10 @@
                         type="button"
                         class="hand-end"
                         aria-haspopup="dialog"
-                        onclick={() => open(handEnd)}>{entry.text}.</button
+                        onclick={() => open(handEnd)}><ActionText line={entry} />.</button
                     >
                 {:else}
-                    {entry.text}.
+                    <ActionText line={entry} />.
                 {/if}
             </li>
             {#if entry.leadsTrick}

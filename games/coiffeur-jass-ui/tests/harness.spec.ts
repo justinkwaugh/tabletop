@@ -101,14 +101,62 @@ test('switches the cards between Swiss and French suits', async ({ page }) => {
     await expect(page.locator('.action-area')).toContainText('Clubs')
 })
 
-test('shows the rules reminder from the header', async ({ page }) => {
+test('writes a card played in the history as a small card with its suit sign', async ({ page }) => {
     await createGame(page)
-    await page.getByRole('button', { name: 'Rules reminder' }).click()
-    await expect(page.locator('#coiffeur-jass-rules')).toBeVisible()
-    await expect(page.locator('#coiffeur-jass-rules')).toContainText('Choosing a contract')
+    await chooseObenabe(page)
+    const card = page.locator('.hand .card.selectable').first()
+    const name = await card.getAttribute('aria-label')
+    await card.click()
+    await card.click()
+    await expect(page.locator('.trick .card')).toHaveCount(1)
+    await page.getByText('History', { exact: true }).click()
+    const played = page.locator('.history .card[role="img"]').first()
+    await expect(played).toHaveAttribute('aria-label', name ?? '')
+    await expect(played.locator('svg.suit')).toHaveCount(1)
+})
+
+test('cuts cards for a tie as soon as the row is complete, and shows the cuts', async ({
+    page
+}) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Scenarios' }).click()
+    await page.getByText('Tie cut for').click()
+    await page.locator('.hand .card.selectable').click()
+    await page.locator('.hand .card.chosen').click()
+    const summary = page.locator('.hand-summary')
+    await expect(summary).toContainText('tie cut: Bruno', { timeout: 20_000 })
+    await expect(summary.locator('.card[role="img"]')).toHaveCount(2)
+    await page.getByText('History', { exact: true }).click()
+    const cuts = page
+        .locator('.history .entry', { hasText: 'tie cut' })
+        .locator('.card[role="img"]')
+    await expect(cuts).toHaveCount(2)
+    await expect(cuts.first()).toHaveAttribute('aria-label', '8 of roses')
+    await expect(cuts.last()).toHaveAttribute('aria-label', 'King of roses')
+})
+
+test('toggles the rules reminder from the header, and not on hover', async ({ page }) => {
+    await createGame(page)
+    const button = page.getByRole('button', { name: 'Rules reminder' })
+    const rules = page.locator('#coiffeur-jass-rules')
+    await button.hover()
+    await expect(rules).toBeHidden()
+    await button.click()
+    await expect(rules).toContainText('Forehand (the player on the dealer’s left)')
+    await expect(rules.locator('table.cards tbody tr')).toHaveCount(9)
+    await expect(rules.locator('table.cards tbody tr').first()).toContainText('U(20)')
+    await button.click()
+    await expect(rules).toBeHidden()
+    await button.click()
     await page.keyboard.press('Escape')
-    await page.mouse.move(5, 500)
-    await expect(page.locator('#coiffeur-jass-rules')).toBeHidden()
+    await expect(rules).toBeHidden()
+})
+
+test('marks the dealer and Forehand, and leaves the points off the panels', async ({ page }) => {
+    await createGame(page)
+    await expect(page.locator('.panel .roles', { hasText: 'Forehand' })).toHaveCount(1)
+    await expect(page.locator('.panel .roles', { hasText: 'Dealer' })).toHaveCount(1)
+    await expect(page.locator('.panel', { hasText: 'Points' })).toHaveCount(0)
 })
 
 test('shows the score sheet in the players tab', async ({ page }) => {

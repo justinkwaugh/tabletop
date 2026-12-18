@@ -1,7 +1,8 @@
 import * as Type from 'typebox'
-import { assertExists, type RandomFunction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import { ContractSchema, type Contract } from '../components/contracts.js'
 import { TieBreak, TieBreakSchema } from '../definition/config.js'
+import { cutFor, type CutCard, type DrawCards, type TieCut } from './cut.js'
 
 export type SlateEntry = {
     readonly playerId: string
@@ -24,7 +25,6 @@ type Ranked = {
     readonly playerId: string
     readonly written: number
     readonly otherPoints: number
-    readonly cut: number
 }
 
 function rowOf(contract: Contract, entries: readonly SlateEntry[]): SlateEntry[] {
@@ -45,53 +45,89 @@ export function isRowTied(contract: Contract, entries: readonly SlateEntry[]): b
     return new Set(written).size < written.length
 }
 
-// A row pays as soon as every player has played it, unless it is tied: a tied row waits for the
-// last deal, when every other contract's points are known (user ruling).
-export function settleClearRow(
+// Whether a complete row pays now. A tie cut at random is cut at once (Pagat); a tie broken by the
+// other contracts waits for the last deal, when all their points are known (user ruling).
+export function paysOnCompletion(
     contract: Contract,
     entries: readonly SlateEntry[],
-    playerCount: number
-): RowSettlement | undefined {
-    if (!isRowComplete(contract, entries, playerCount) || isRowTied(contract, entries)) {
+    playerCount: number,
+    tieBreak: TieBreak
+): boolean {
+    return (
+        isRowComplete(contract, entries, playerCount) &&
+        (tieBreak === TieBreak.Random || !isRowTied(contract, entries))
+    )
+}
+
+// The row's settlement, and the cards cut for its tie when there were any.
+export type SettledRow = { row: RowSettlement; cut?: TieCut }
+
+// Cuts cards only for a tie.
+export function settleCompleteRow(
+    contract: Contract,
+    entries: readonly SlateEntry[],
+    playerCount: number,
+    tieBreak: TieBreak,
+    draw: DrawCards
+): SettledRow | undefined {
+    if (!paysOnCompletion(contract, entries, playerCount, tieBreak)) {
         return undefined
     }
-    return settleRow(contract, entries, TieBreak.Random, () => 0)
+    return settleRow(contract, entries, tieBreak, draw)
 }
 
 export function settleRows(
     contracts: readonly Contract[],
     entries: readonly SlateEntry[],
     tieBreak: TieBreak,
-    random: RandomFunction
-): RowSettlement[] {
-    return contracts.map((contract) => settleRow(contract, entries, tieBreak, random))
+    draw: DrawCards
+): SettledRow[] {
+    return contracts.map((contract) => settleRow(contract, entries, tieBreak, draw))
 }
 
+// Ranks the row by score, then, under the variant, by points over the other contracts; players
+// still level cut cards.
 function settleRow(
     contract: Contract,
     entries: readonly SlateEntry[],
     tieBreak: TieBreak,
-    random: RandomFunction
-): RowSettlement {
-    const ranked: Ranked[] = rowOf(contract, entries).map((entry) => ({
-        playerId: entry.playerId,
-        written: entry.written,
-        otherPoints: tieBreak === TieBreak.OtherContracts ? otherPoints(entries, entry) : 0,
-        cut: random()
-    }))
-    const ordered = ranked.toSorted(
-        (a, b) => b.written - a.written || b.otherPoints - a.otherPoints || b.cut - a.cut
-    )
-    const high = ordered.at(0)
-    const low = ordered.at(-1)
+    draw: DrawCards
+): SettledRow {
+    const ranked: Ranked[] = rowOf(contract, entries)
+        .map((entry) => ({
+            playerId: entry.playerId,
+            written: entry.written,
+            otherPoints: tieBreak === TieBreak.OtherContracts ? otherPoints(entries, entry) : 0
+        }))
+        .toSorted((a, b) => b.written - a.written || b.otherPoints - a.otherPoints)
+    const levels = Map.groupBy(ranked, (entry) => `${entry.written}:${entry.otherPoints}`)
+    const rounds: CutCard[][] = []
+    const order = [...levels.values()].flatMap((level) => {
+        const cut = cutFor(
+            level.map((entry) => entry.playerId),
+            draw
+        )
+        rounds.push(...cut.rounds)
+        return cut.order
+    })
+    const high = order.at(0)
+    const low = order.at(-1)
     assertExists(high, 'Every row has scores')
     assertExists(low, 'Every row has scores')
-    const tieBrokenBy = decidedBy(ordered, tieBreak)
+    const tied = ranked.some((entry, index) => ranked[index + 1]?.written === entry.written)
+    const tieBrokenBy = !tied
+        ? undefined
+        : rounds.length > 0
+          ? TieBreak.Random
+          : TieBreak.OtherContracts
     return {
-        contract,
-        highId: high.playerId,
-        lowId: low.playerId,
-        ...(tieBrokenBy === undefined ? {} : { tieBrokenBy })
+        row: {
+            contract,
+            highId: high,
+            lowId: low,
+            ...(tieBrokenBy === undefined ? {} : { tieBrokenBy })
+        },
+        ...(rounds.length > 0 ? { cut: { contract, rounds } } : {})
     }
 }
 
@@ -99,19 +135,4 @@ function otherPoints(entries: readonly SlateEntry[], entry: SlateEntry): number 
     return entries
         .filter((other) => other.playerId === entry.playerId && other.contract !== entry.contract)
         .reduce((sum, other) => sum + other.written, 0)
-}
-
-// The variant decides a tie only when the tied players' other contracts differ.
-function decidedBy(ordered: readonly Ranked[], tieBreak: TieBreak): TieBreak | undefined {
-    const ties = ordered.flatMap((entry, index) => {
-        const below = ordered[index + 1]
-        return below !== undefined && below.written === entry.written ? [[entry, below]] : []
-    })
-    if (ties.length === 0) {
-        return undefined
-    }
-    const byOtherContracts =
-        tieBreak === TieBreak.OtherContracts &&
-        ties.every(([above, below]) => above?.otherPoints !== below?.otherPoints)
-    return byOtherContracts ? TieBreak.OtherContracts : TieBreak.Random
 }

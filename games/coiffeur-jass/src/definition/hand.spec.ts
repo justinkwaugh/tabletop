@@ -283,19 +283,30 @@ describe('a whole game', () => {
         expect(state.winningPlayerIds).toEqual(leaders.map((player) => player.playerId))
         expect(state.result).toBe(leaders.length === 1 ? GameResult.Win : GameResult.Draw)
     })
-    it('cuts for the tied rows from the protected randomness, so nobody can foresee it', () => {
+    it('cuts for a tied row as soon as it is complete, from the protected randomness', () => {
         // A seed whose game leaves a row tied.
         const session = startTestGame('0000000000000000000000000000000c', {
             length: GameLength.ShortRoses
         })
         let before = session.state.protectedPrng
-        while (session.state.machineState !== MachineState.EndOfGame) {
+        while (
+            !session.actions.some(
+                (action) => isEndHand(action) && action.metadata?.row?.tieBrokenBy
+            )
+        ) {
             before = session.state.protectedPrng
             step(session)
         }
-        const settled = session.actions.find(isSettleSlate)
-        expect(settled?.metadata?.rows.length).toBeGreaterThan(0)
-        expect(settled?.revealsInfo).toBe(true)
+        const cut = session.actions.findLast(isEndHand)
+        expect(cut?.metadata?.row?.tieBrokenBy).toBe(TieBreak.Random)
+        expect(cut?.metadata?.cut?.rounds[0]?.length).toBeGreaterThanOrEqual(2)
+        expect(cut?.revealsInfo).toBe(true)
         expect(session.state.protectedPrng).not.toEqual(before)
+        playOutGame(session)
+        expect(session.actions.find(isSettleSlate)?.metadata?.rows).toEqual([])
+        const ordinary = session.actions.filter(
+            (action) => isEndHand(action) && !action.metadata?.row?.tieBrokenBy
+        )
+        expect(ordinary.every((action) => action.revealsInfo === undefined)).toBe(true)
     })
 })

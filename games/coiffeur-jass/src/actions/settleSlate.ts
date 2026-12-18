@@ -3,11 +3,14 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedCoiffeurJassGameState } from '../model/gameState.js'
+import { TieCut } from '../model/cut.js'
 import { RowSettlement } from '../model/settlement.js'
 
 export type SlateResult = Type.Static<typeof SlateResult>
 export const SlateResult = Type.Object({
-    rows: Type.Array(RowSettlement)
+    rows: Type.Array(RowSettlement),
+    // The cards cut for the rows' ties, when any came down to a cut.
+    cuts: Type.Optional(Type.Array(TieCut))
 })
 
 // After the last deal, each tied row of the score sheet pays its sticks and potatoes. A cut is drawn
@@ -41,6 +44,6 @@ export class HydratedSettleSlate
     }
 
     apply(state: HydratedCoiffeurJassGameState) {
-        this.metadata = { rows: state.settleSlate(state.getProtectedPrng().random) }
+        this.metadata = state.settleSlate(state.getProtectedPrng().random)
     }
 }

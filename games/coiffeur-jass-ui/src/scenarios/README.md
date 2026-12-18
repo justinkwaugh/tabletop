@@ -11,6 +11,15 @@ A full game's first hand, with one card left to play: Bruno's King of acorns.
 
 - Play it. The next deal gives it straight back to Bruno, and it shows in the new hand.
 
+## Tie cut for
+
+A short game with roses trumps and ties cut for (Pagat), deal 6, Ana declarer in Obenabe. Bruno has
+one card left, the Under of roses. Carmen wrote 8 in Obenabe and Bruno 57.
+
+- Play it. Ana writes 57 and ties Bruno for highest, so the two cut cards at once: Bruno cuts the
+  8 of roses and Ana the King. Ana takes Obenabe's 2 sticks, Carmen 2 potatoes, Bruno nothing.
+- The hand summary and the history name both cuts, each drawn as a small card.
+
 ## Short game last hand
 
 Deal 21 of 21, with the last contract to choose: Ana has one contract left.

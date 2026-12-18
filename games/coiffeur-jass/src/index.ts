@@ -10,6 +10,7 @@ export * from './definition/runtime.js'
 export * from './definition/states.js'
 
 export * from './model/gameState.js'
+export * from './model/cut.js'
 export * from './model/handScoring.js'
 export * from './model/playerState.js'
 export * from './model/settlement.js'

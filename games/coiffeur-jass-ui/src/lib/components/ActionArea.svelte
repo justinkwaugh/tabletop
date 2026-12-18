@@ -2,6 +2,7 @@
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { ActionType, isDirection, MachineState, netScore } from '@tabletop/coiffeur-jass'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import ActionText from './ActionText.svelte'
     import { describeStep } from '$lib/utils/actionDescription.js'
     import { DirectionHints, ruleText } from '$lib/utils/contractText.js'
     import ContractChoice from './ContractChoice.svelte'
@@ -29,7 +30,10 @@
 
 <div class="action-area">
     {#if gameSession.isViewingHistory}
-        <p>{stepDescription.length > 0 ? stepDescription.join('. ') : 'The deal'}</p>
+        <p>
+            {#each stepDescription as line, index (index)}{#if index > 0}.
+                {/if}<ActionText {line} />{:else}The deal{/each}
+        </p>
     {:else if gameSession.gameCall}
         <CalledGameEnding class="called" />
     {:else if state.result}
@@ -67,7 +71,9 @@
                     ? 'choose a contract'
                     : 'play a card'}.
             {/if}
-            {#if stepDescription.length > 0}<span class="last">{stepDescription.join('. ')}.</span
+            {#if stepDescription.length > 0}<span class="last"
+                    >{#each stepDescription as line, index (index)}{#if index > 0}.
+                        {/if}<ActionText {line} />{/each}.</span
                 >{/if}
         </p>
     {/if}

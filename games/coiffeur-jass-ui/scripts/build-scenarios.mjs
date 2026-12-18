@@ -32,7 +32,7 @@ function nextAction(state, gameId, index) {
     return { ...base, type: ActionType.PlayCard, cardId }
 }
 
-/** Plays a game from `masterSeed` until `stop` holds or the game ends. */
+/** Plays a game from `masterSeed` until `stop(state, game)` holds or the game ends. */
 function play(slug, masterSeed, config, stop) {
     const game = CoiffeurJassRuntime.initializer.initializeGame(
         {
@@ -52,7 +52,7 @@ function play(slug, masterSeed, config, stop) {
     const { startedGame, initialState } = engine.startGame(game, { masterSeed })
     let state = initialState
     const actions = []
-    while (state.machineState !== MachineState.EndOfGame && !stop(state)) {
+    while (state.machineState !== MachineState.EndOfGame && !stop(state, startedGame)) {
         const result = engine.executeCanonicalAction({
             game: startedGame,
             state,
@@ -82,8 +82,26 @@ const lastCard = (state) =>
     state.machineState === MachineState.Playing &&
     state.players.reduce((cards, player) => cards + player.handCount, 0) === 1
 
+// The last card of a hand whose end cuts cards for a tied row, under Pagat's cut.
+const CutSeed = '0000000000000000000000000000000c'
+const cutGame = { length: GameLength.ShortRoses, tieBreak: TieBreak.Random }
+function cutsNext(state, game) {
+    if (!lastCard(state)) {
+        return false
+    }
+    const { processedActions } = engine.executeCanonicalAction({
+        game,
+        state: structuredClone(state),
+        action: nextAction(state, game.id, 0)
+    })
+    return processedActions.some(
+        (action) => action.type === ActionType.EndHand && action.metadata?.cut !== undefined
+    )
+}
+
 mkdirSync(OUT, { recursive: true })
 write('last-card-dealt-again', play('last-card-dealt-again', DealtAgainSeed, fullGame, lastCard))
+write('tie-cut-for', play('tie-cut-for', CutSeed, cutGame, cutsNext))
 write('short-game-last-hand', play('short-game-last-hand', TiedSeed, shortGame, lastDeal))
 write(
     'short-game-over',
