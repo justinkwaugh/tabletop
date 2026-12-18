@@ -10,6 +10,50 @@ export function cellsPath(view: BoardView, cells: Iterable<Cell>, inset = 0): st
     return [...cells].map((cell) => pathOf(view.cellCorners(cell, inset))).join(' ')
 }
 
+// The cells' outlines in dashes, `dash` long with `gap` between, a dash bent round each corner
+// and each side's dashes spread evenly between them, so no corner falls in a gap whatever the
+// side's length.
+export function dashedCellsPath(
+    view: BoardView,
+    cells: Iterable<Cell>,
+    inset: number,
+    dash: number,
+    gap: number
+): string {
+    const share = dash / (dash + gap)
+    const along = (a: Point, b: Point, t: number) => ({
+        x: a.x + (b.x - a.x) * t,
+        y: a.y + (b.y - a.y) * t
+    })
+    const line = (points: Point[]) =>
+        `M${points.map((p) => `${round(p.x)} ${round(p.y)}`).join(' L')}`
+    return [...cells]
+        .flatMap((cell) => {
+            const corners = view.cellCorners(cell, inset)
+            const sides = corners.map((a, i) => {
+                const b = corners[(i + 1) % corners.length]
+                const count = Math.max(
+                    1,
+                    Math.round(Math.hypot(b.x - a.x, b.y - a.y) / (dash + gap))
+                )
+                return { a, b, count, half: share / count / 2 }
+            })
+            return sides.flatMap((side, i) => {
+                const { a, b, count, half } = side
+                const next = sides[(i + 1) % sides.length]
+                const between = Array.from({ length: count - 1 }, (_, k) => {
+                    const t = (k + 1) / count
+                    return line([along(a, b, t - half), along(a, b, t + half)])
+                })
+                return [
+                    ...between,
+                    line([along(a, b, 1 - half), b, along(next.a, next.b, next.half)])
+                ]
+            })
+        })
+        .join(' ')
+}
+
 // An ellipse lying on the board round each cell's centre, `radius` cells across the board.
 export function ellipsesPath(view: BoardView, cells: Iterable<Cell>, radius: number): string {
     const rx = round(radius * CELL)

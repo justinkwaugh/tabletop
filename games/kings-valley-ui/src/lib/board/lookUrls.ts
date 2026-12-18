@@ -17,6 +17,8 @@ import boardTopTridentHex5Upright from '../images/looks/board-top-trident-hex-5-
 import boardTopTridentHex5UprightFlat from '../images/looks/board-top-trident-hex-5-upright-flat.webp'
 import boardTopTridentSquare5 from '../images/looks/board-top-trident-square-5.webp'
 import boardTopTridentSquare5Flat from '../images/looks/board-top-trident-square-5-flat.webp'
+import weaponHammer from '../images/looks/weapon-hammer.webp'
+import weaponSword from '../images/looks/weapon-sword.webp'
 
 export const LOOK_URLS: Record<string, string> = {
     'board-shadow-hex-5': boardShadowHex5,
@@ -36,5 +38,7 @@ export const LOOK_URLS: Record<string, string> = {
     'board-top-trident-hex-5-upright': boardTopTridentHex5Upright,
     'board-top-trident-hex-5-upright-flat': boardTopTridentHex5UprightFlat,
     'board-top-trident-square-5': boardTopTridentSquare5,
-    'board-top-trident-square-5-flat': boardTopTridentSquare5Flat
+    'board-top-trident-square-5-flat': boardTopTridentSquare5Flat,
+    'weapon-hammer': weaponHammer,
+    'weapon-sword': weaponSword
 }

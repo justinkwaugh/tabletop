@@ -15,9 +15,11 @@ import { drawBoardShadow } from './boardLight.js'
 import { drawTridentTop } from './tridentLight.js'
 import { drawThroneTop } from './throneLight.js'
 import { CELL, planTurn, TILT } from '../view.js'
+import { drawWeaponCard } from './weaponCards.js'
 import {
     BOARD_KINDS,
     boardPictureName,
+    weaponPictureName,
     boardStylesOf,
     FACING_VIEWER,
     headingsOf,
@@ -270,6 +272,8 @@ export function* pieceLooks(): Generator<Look> {
 }
 
 const boardScale = BOARD_PIXELS * CELL
+// The banner weapons' pixels to a cell's width: sharp at a phone's three pixels to a point.
+const WEAPON_PIXELS = 300
 
 const BOARD_TOPS: Record<
     BoardStyle,
@@ -301,6 +305,13 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
                     draw: () => drawBoardShadow(geometry, boardScale / 4, turn)
                 }
             }
+        }
+    }
+    // Each king's weapon, for the player's banner on their turn: drawn once, with the throne
+    // room's pictures.
+    if (only === undefined || only === 'throne') {
+        for (const kind of ['hammer', 'sword'] as const) {
+            yield { name: weaponPictureName(kind), draw: () => drawWeaponCard(kind, WEAPON_PIXELS) }
         }
     }
 }

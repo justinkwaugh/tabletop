@@ -24,7 +24,7 @@
 
 {#snippet line(entry: HistoryEntry)}
     <span
-        class="mt-[5px] size-[12px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_#5b5446] side-dot"
+        class="mt-[5px] size-[12px] shrink-0 rounded-full side-dot"
         class:stag={entry.kind !== 'call' && entry.side === Color.White}
         class:none={entry.kind === 'call'}
     ></span>
@@ -70,13 +70,15 @@
             var(--kv-panel-shadow);
     }
 
-    /* The side that moved. */
+    /* The side that moved, in its banner's colours: the Dragon's black ringed in its red. */
     .side-dot {
         background: var(--kv-dragon-field);
+        box-shadow: inset 0 0 0 1.5px var(--kv-dragon-edge);
     }
 
     .side-dot.stag {
         background: var(--kv-stag-field);
+        box-shadow: inset 0 0 0 1px #5b5446;
     }
 
     .side-dot.none {

@@ -21,7 +21,7 @@
         pillarKind,
         pillarLook
     } from '$lib/board/looks.js'
-    import { cellsPath, chevronsPath, ellipsesPath } from '$lib/board/marks.js'
+    import { cellsPath, chevronsPath, dashedCellsPath, ellipsesPath } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
@@ -123,6 +123,9 @@
     const recentTo = $derived(recent.to === undefined ? '' : cellsPath(view, [recent.to], 0.04))
     const recentFrom = $derived(
         recent.from === undefined ? '' : cellsPath(view, [recent.from], 0.04)
+    )
+    const recentFromDashes = $derived(
+        recent.from === undefined ? '' : dashedCellsPath(view, [recent.from], 0.04, 3.2, 2.4)
     )
 
     const movableCells = $derived(session.movable.map((piece) => piece.cell))
@@ -368,8 +371,9 @@
             ></image>
 
             <!-- The last turn: a band of shadow under each line, as under the choices' rings. -->
-            <path d={recentFrom} class="recent from under"></path>
-            <path d={recentFrom} class="recent from over"></path>
+            <path d={recentFrom} class="recent from fill"></path>
+            <path d={recentFromDashes} class="recent from under"></path>
+            <path d={recentFromDashes} class="recent from over"></path>
             <path d={recentTo} class="recent to under"></path>
             <path d={recentTo} class="recent to over"></path>
 
@@ -514,12 +518,13 @@
         fill-opacity: 0.24;
     }
 
-    .recent.from.over {
+    .recent.from.fill {
+        fill: var(--kv-recent);
         fill-opacity: 0.1;
     }
 
-    .recent.from {
-        stroke-dasharray: 3.2 2.4;
+    .recent.from.over {
+        fill: none;
     }
 
     /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,

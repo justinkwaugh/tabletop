@@ -5,6 +5,7 @@
 // rings at its foot. The sword is long and slender, its blade ridged down the middle and bright at
 // the edges, the guard gilt, the pommel a gold wheel set with a ruby.
 import { fractal2, linear, mix, smoothstep, noise2, type Rgb } from './noise.js'
+import type { WeaponKind } from '../looks.js'
 
 const COLOR = {
     steel: linear('#e2ded0'),
@@ -84,9 +85,9 @@ const HAMMER_WAY = unit(1, 0.92)
 const SWORD_WAY = unit(1, -1.02)
 const HEAD = 0.78
 const HEAD_SIZE = 1.4
-const HAMMER = HEAD + 0.12 * HEAD_SIZE
+export const HAMMER = HEAD + 0.12 * HEAD_SIZE
 const HAFT = 0.0145
-const SWORD = 0.88
+export const SWORD = 0.88
 const CROSSING = 0.42
 const HAMMER_FOOT: [number, number] = [(-HAMMER / 2) * HAMMER_WAY[0], (-HAMMER / 2) * HAMMER_WAY[1]]
 const SWORD_END: [number, number] = [
@@ -94,170 +95,209 @@ const SWORD_END: [number, number] = [
     HAMMER_FOOT[1] + CROSSING * HAMMER_WAY[1] - (SWORD / 2) * SWORD_WAY[1]
 ]
 const GUARD = 0.17
+// How high the sword lies over the hammer.
+const OVER = 0.03
 
-// How much larger than the measures above both are drawn, thickness and all.
+// How much larger than the measures above both are drawn on the board, thickness and all.
 const SCALE = 1.2
 
-// Robert's warhammer and Rhaegar's longsword where they fell, crosswise, by height above the bed.
-export function weapons(px: number, py: number): Weapon | undefined {
-    const x = px / SCALE
-    const y = py / SCALE
-    let best: Weapon | undefined
-    // How bloodied what is laid next is, 0 to 1.
-    let blood = 0
-    const lay = (height: number, color: Rgb, gloss: number) => {
-        if (height > 0 && (best === undefined || height * SCALE > best.height)) {
-            const wet = mix(COLOR.bloodDeep, COLOR.blood, clot(x * 90, y * 90))
-            best = {
-                height: height * SCALE,
-                color: mix(color, wet, blood * 0.92),
-                gloss: gloss + (0.85 - gloss) * blood
-            }
+// What lies uppermost at a point, as each part is laid over it: its height, colour and gloss, and
+// how much of Rhaegar's blood is on it, 0 to 1. The blood's clots are placed by `x` and `y`.
+class Pile {
+    best: Weapon | undefined
+
+    constructor(
+        private readonly x: number,
+        private readonly y: number,
+        private readonly scale: number
+    ) {}
+
+    lay(height: number, color: Rgb, gloss: number, blood = 0) {
+        if (height <= 0) return
+        if (this.best !== undefined && height * this.scale <= this.best.height) return
+        const wet = mix(COLOR.bloodDeep, COLOR.blood, clot(this.x * 90, this.y * 90))
+        this.best = {
+            height: height * this.scale,
+            color: mix(color, wet, blood * 0.92),
+            gloss: gloss + (0.85 - gloss) * blood
         }
     }
-    const iron = (worn: number) =>
-        mix(COLOR.iron, COLOR.ironWorn, Math.min(1, worn + grain(x * 90, y * 90) * 0.12))
+}
 
-    // The hammer.
-    const h = frame(x, y, HAMMER_FOOT, HAMMER_WAY)
+// Blackened iron, worn bright by `worn`, its grain placed by `x` and `y`.
+function iron(worn: number, x: number, y: number): Rgb {
+    return mix(COLOR.iron, COLOR.ironWorn, Math.min(1, worn + grain(x * 90, y * 90) * 0.12))
+}
+
+// Robert's warhammer, `u` up the haft from its foot and `v` across it, bloodied or clean; noise
+// is placed by `x` and `y`.
+function hammer(pile: Pile, u: number, v: number, x: number, y: number, bloodied: boolean) {
+    const blooded = (amount: number) => (bloodied ? amount : 0)
     // A knob at the haft's foot, then the grip in raised rings, then the bare haft up into the
     // head.
     {
-        const r = bar(Math.hypot(h.u - 0.016, h.v), 0.026)
-        if (r >= 0) lay(r, iron(0.15 + r * 12), 0.6)
+        const r = bar(Math.hypot(u - 0.016, v), 0.026)
+        if (r >= 0) pile.lay(r, iron(0.15 + r * 12, x, y), 0.6)
     }
-    if (h.u > 0.02 && h.u < HEAD) {
-        const gripped = h.u < 0.17
-        const rings = gripped ? 0.5 + 0.5 * Math.cos(h.u * 260) : 0
-        const r = bar(Math.abs(h.v), HAFT + (gripped ? 0.0025 + rings * 0.0015 : 0))
+    if (u > 0.02 && u < HEAD) {
+        const gripped = u < 0.17
+        const rings = gripped ? 0.5 + 0.5 * Math.cos(u * 260) : 0
+        const r = bar(Math.abs(v), HAFT + (gripped ? 0.0025 + rings * 0.0015 : 0))
         if (r >= 0) {
-            if (gripped) lay(r, mix(COLOR.leatherDeep, COLOR.leather, rings), 0.3)
+            if (gripped) pile.lay(r, mix(COLOR.leatherDeep, COLOR.leather, rings), 0.3)
             else {
                 // Blood run a little way down the haft from the head.
-                const below = HEAD - h.u
-                blood = smoothstep(0.5, 0.56, streak(h.u * 9, h.v * 80) + 0.12 - below * 1.4)
-                lay(r, iron(0.05 + grain(h.u * 6, h.v * 40) * 0.1), 0.55)
-                blood = 0
+                const below = HEAD - u
+                const blood = smoothstep(0.5, 0.56, streak(u * 9, v * 80) + 0.12 - below * 1.4)
+                pile.lay(r, iron(0.05 + grain(u * 6, v * 40) * 0.1, x, y), 0.55, blooded(blood))
             }
         }
     }
-    {
-        // The hammer to the left of the haft as it runs up to the head, the beak to the right.
-        // Drawn at its own size, `HEAD_SIZE` times the haft's measure.
-        const along = (h.u - HEAD) / HEAD_SIZE
-        const v = -h.v / HEAD_SIZE
-        // The head bloodied all over in blotches, most of all on the hammer's face.
-        const face = smoothstep(-0.04, -0.1, v)
-        blood = smoothstep(0.5, 0.56, clot(x * 26, y * 26) + 0.04 + face * 0.18)
-        // Chamfered iron: a flat top `top` high, sloping off over `bevel` to its outline, `inset`
-        // inside it, and worn bright along the edges.
-        const plate = (inset: number, top: number, bevel = 0.014) => {
-            if (inset <= 0) return
-            const rise = smoothstep(0, bevel, inset)
-            lay(top * (0.55 + 0.45 * rise), iron((1 - rise) * 0.75), 0.65)
-        }
-        // The socket the haft runs through, a collar either side of it, and langets down the haft.
-        plate(Math.min(0.042 - Math.abs(along), 0.034 - Math.abs(v)), 0.044)
-        if (Math.abs(Math.abs(along) - 0.048) < 0.007 && Math.abs(v) < 0.026) {
-            lay(0.036 + bar(Math.abs(Math.abs(along) - 0.048), 0.007) * 0.5, iron(0.4), 0.65)
-        }
-        if (along < -0.042 && along > -0.13 && Math.abs(v) < HAFT * 0.5) {
-            lay(HAFT + 0.004, iron(0.45), 0.65)
-        }
-        // The hammer: a short thick neck out from the socket, flaring to a broad, heavy square
-        // face.
-        if (v < -0.03 && v > -0.105) {
-            const out = (-v - 0.03) / 0.075
-            const half = 0.036 + 0.018 * smoothstep(0.3, 1, out)
-            plate(Math.min(half - Math.abs(along), v + 0.105), 0.048, 0.012)
-        }
-        // The beak: out the other way from the socket, curving back towards the haft's foot to
-        // its point.
-        if (v > 0.02 && v < 0.15 && along > -0.09 && along < 0.05) {
-            const c = nearestOnCurve(along, v, [0.0, 0.03], [0.008, 0.1], [-0.05, 0.135])
-            const half = 0.034 * (1 - c.t) ** 0.8 + 0.001
-            if (c.d < half) {
-                const ridge = 1 - c.d / half
-                lay(
-                    0.042 * (1 - c.t * 0.5) * (0.5 + 0.5 * ridge),
-                    iron(0.15 + (1 - ridge) * 0.6),
-                    0.7
-                )
-            }
-        }
-        // The spike out past the haft's end, square and ridged, to a short stout point.
-        if (along > 0.04 && along < 0.12) {
-            const reach = (along - 0.04) / 0.08
-            const half = 0.024 * (1 - reach) ** 0.9 + 0.001
-            if (Math.abs(v) < half) {
-                const ridge = 1 - Math.abs(v) / half
-                lay(
-                    0.04 * (1 - reach * 0.55) * (0.5 + 0.5 * ridge),
-                    iron(0.1 + (1 - ridge) * 0.65),
-                    0.7
-                )
-            }
+    // The hammer to the left of the haft as it runs up to the head, the beak to the right. Drawn
+    // at its own size, `HEAD_SIZE` times the haft's measure.
+    const along = (u - HEAD) / HEAD_SIZE
+    const w = -v / HEAD_SIZE
+    // The head bloodied all over in blotches, most of all on the hammer's face.
+    const face = smoothstep(-0.04, -0.1, w)
+    const blood = blooded(smoothstep(0.5, 0.56, clot(x * 26, y * 26) + 0.04 + face * 0.18))
+    // Chamfered iron: a flat top `top` high, sloping off over `bevel` to its outline, `inset`
+    // inside it, and worn bright along the edges.
+    const plate = (inset: number, top: number, bevel = 0.014) => {
+        if (inset <= 0) return
+        const rise = smoothstep(0, bevel, inset)
+        pile.lay(top * (0.55 + 0.45 * rise), iron((1 - rise) * 0.75, x, y), 0.65, blood)
+    }
+    // The socket the haft runs through, a collar either side of it, and langets down the haft.
+    plate(Math.min(0.042 - Math.abs(along), 0.034 - Math.abs(w)), 0.044)
+    if (Math.abs(Math.abs(along) - 0.048) < 0.007 && Math.abs(w) < 0.026) {
+        pile.lay(
+            0.036 + bar(Math.abs(Math.abs(along) - 0.048), 0.007) * 0.5,
+            iron(0.4, x, y),
+            0.65,
+            blood
+        )
+    }
+    if (along < -0.042 && along > -0.13 && Math.abs(w) < HAFT * 0.5) {
+        pile.lay(HAFT + 0.004, iron(0.45, x, y), 0.65, blood)
+    }
+    // The hammer: a short thick neck out from the socket, flaring to a broad, heavy square face.
+    if (w < -0.03 && w > -0.105) {
+        const out = (-w - 0.03) / 0.075
+        const half = 0.036 + 0.018 * smoothstep(0.3, 1, out)
+        plate(Math.min(half - Math.abs(along), w + 0.105), 0.048, 0.012)
+    }
+    // The beak: out the other way from the socket, curving back towards the haft's foot to its
+    // point.
+    if (w > 0.02 && w < 0.15 && along > -0.09 && along < 0.05) {
+        const c = nearestOnCurve(along, w, [0.0, 0.03], [0.008, 0.1], [-0.05, 0.135])
+        const half = 0.034 * (1 - c.t) ** 0.8 + 0.001
+        if (c.d < half) {
+            const ridge = 1 - c.d / half
+            pile.lay(
+                0.042 * (1 - c.t * 0.5) * (0.5 + 0.5 * ridge),
+                iron(0.15 + (1 - ridge) * 0.6, x, y),
+                0.7,
+                blood
+            )
         }
     }
+    // The spike out past the haft's end, square and ridged, to a short stout point.
+    if (along > 0.04 && along < 0.12) {
+        const reach = (along - 0.04) / 0.08
+        const half = 0.024 * (1 - reach) ** 0.9 + 0.001
+        if (Math.abs(w) < half) {
+            const ridge = 1 - Math.abs(w) / half
+            pile.lay(
+                0.04 * (1 - reach * 0.55) * (0.5 + 0.5 * ridge),
+                iron(0.1 + (1 - ridge) * 0.65, x, y),
+                0.7,
+                blood
+            )
+        }
+    }
+}
 
-    blood = 0
-
-    // The sword, lying over the hammer.
-    const s = frame(x, y, SWORD_END, SWORD_WAY)
-    const a = Math.abs(s.v)
-    const over = 0.03
+// Rhaegar's longsword, `u` along it from its pommel's end and `v` across it, bloodied or clean.
+function sword(pile: Pile, u: number, v: number, bloodied: boolean) {
+    const a = Math.abs(v)
     // The pommel: a gold wheel with a ruby in its middle.
     {
-        const d = Math.hypot(s.u - 0.026, s.v)
+        const d = Math.hypot(u - 0.026, v)
         const r = bar(d, 0.026)
         if (r >= 0) {
             if (d < 0.011) {
-                const shine = smoothstep(0.011, 0, Math.hypot(s.u - 0.023, s.v + 0.004))
-                lay(
-                    over + 0.022 + bar(d, 0.011) * 0.4,
+                const shine = smoothstep(0.011, 0, Math.hypot(u - 0.023, v + 0.004))
+                pile.lay(
+                    OVER + 0.022 + bar(d, 0.011) * 0.4,
                     mix(COLOR.ruby, COLOR.rubyLight, shine * 0.6),
                     0.9
                 )
             } else {
                 const rim = smoothstep(0.014, 0.026, d)
-                lay(over + r * 0.7, mix(COLOR.gold, COLOR.goldDeep, rim * 0.6), 0.75)
+                pile.lay(OVER + r * 0.7, mix(COLOR.gold, COLOR.goldDeep, rim * 0.6), 0.75)
             }
         }
     }
     // The grip, bound in black leather.
-    if (s.u > 0.05 && s.u < GUARD - 0.008) {
-        const r = bar(a, 0.0125 - 0.002 * Math.abs((s.u - 0.105) / 0.06))
+    if (u > 0.05 && u < GUARD - 0.008) {
+        const r = bar(a, 0.0125 - 0.002 * Math.abs((u - 0.105) / 0.06))
         if (r >= 0) {
-            const wrap = 0.5 + 0.5 * Math.sin(s.u * 420 + s.v * 160)
-            lay(over + r + wrap * 0.001, mix(COLOR.leatherDeep, COLOR.leather, wrap), 0.3)
+            const wrap = 0.5 + 0.5 * Math.sin(u * 420 + v * 160)
+            pile.lay(OVER + r + wrap * 0.001, mix(COLOR.leatherDeep, COLOR.leather, wrap), 0.3)
         }
     }
     // The guard: a gilt bar across, its ends curving a little up the blade to knobbed tips.
     {
-        const bend = 2.2 * s.v * s.v
-        const r = bar(Math.abs(s.u - GUARD - bend), 0.009)
+        const bend = 2.2 * v * v
+        const r = bar(Math.abs(u - GUARD - bend), 0.009)
         if (r >= 0 && a < 0.1) {
-            const knob = a > 0.088 ? bar(Math.hypot(s.u - GUARD - bend, a - 0.093), 0.012) : -1
+            const knob = a > 0.088 ? bar(Math.hypot(u - GUARD - bend, a - 0.093), 0.012) : -1
             const height = Math.max(r, knob)
-            lay(over + height * 1.2, mix(COLOR.goldDeep, COLOR.gold, 0.45 + height * 40), 0.8)
+            pile.lay(OVER + height * 1.2, mix(COLOR.goldDeep, COLOR.gold, 0.45 + height * 40), 0.8)
         }
     }
     // The blade: long and slender, tapering a little all its length and then to its point, a
     // ridge down its middle and its edges ground bright.
-    if (s.u > GUARD + 0.006 && s.u < SWORD) {
-        const along = (s.u - GUARD) / (SWORD - GUARD)
-        const half = (0.034 - 0.009 * along) * Math.min(1, (SWORD - s.u) / 0.16) ** 0.8
+    if (u > GUARD + 0.006 && u < SWORD) {
+        const along = (u - GUARD) / (SWORD - GUARD)
+        const half = (0.034 - 0.009 * along) * Math.min(1, (SWORD - u) / 0.16) ** 0.8
         if (a < half) {
             const across = a / half
-            const height = over * 0.55 + 0.009 * (1 - across)
+            const height = OVER * 0.55 + 0.009 * (1 - across)
             const edge = smoothstep(0.72, 0.95, across)
             const ridge = 1 - smoothstep(0, 0.12, across)
             const shine = 0.5 + 0.3 * ridge + 0.45 * edge - 0.15 * smoothstep(0.1, 0.4, across)
             // Blood streaked along the blade, more of it towards the point.
             const reach = smoothstep(0.3, 1, along)
-            blood = smoothstep(0.52, 0.58, streak(s.u * 7, s.v * 110) - 0.12 + reach * 0.22)
-            lay(height, mix(COLOR.steelDeep, COLOR.steel, Math.min(1, shine)), 0.9)
+            const blood = smoothstep(0.52, 0.58, streak(u * 7, v * 110) - 0.12 + reach * 0.22)
+            pile.lay(
+                height,
+                mix(COLOR.steelDeep, COLOR.steel, Math.min(1, shine)),
+                0.9,
+                bloodied ? blood : 0
+            )
         }
     }
-    return best
+}
+
+// Robert's warhammer and Rhaegar's longsword where they fell, crosswise, by height above the bed.
+export function weapons(px: number, py: number): Weapon | undefined {
+    const x = px / SCALE
+    const y = py / SCALE
+    const pile = new Pile(x, y, SCALE)
+    const h = frame(x, y, HAMMER_FOOT, HAMMER_WAY)
+    hammer(pile, h.u, h.v, x, y, true)
+    // The sword, lying over the hammer.
+    const s = frame(x, y, SWORD_END, SWORD_WAY)
+    sword(pile, s.u, s.v, true)
+    return pile.best
+}
+
+// One weapon on its own and clean, `u` along it from the foot of the hammer's haft or the
+// sword's pommel and `v` across it.
+export function weaponAlone(kind: WeaponKind, u: number, v: number): Weapon | undefined {
+    const pile = new Pile(u, v, 1)
+    if (kind === 'hammer') hammer(pile, u, v, u, v, false)
+    else sword(pile, u, v, false)
+    return pile.best
 }

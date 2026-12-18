@@ -124,6 +124,18 @@ export function boardPictureName(
         : `board-top-${style}-${kind}${standing(upright)}`
 }
 
+// Each king's weapon: Robert's warhammer for the Stag, Rhaegar's longsword for the Dragon, shown on
+// the player's banner on their turn.
+export type WeaponKind = 'hammer' | 'sword'
+
+export function weaponOf(side: Side): WeaponKind {
+    return side === Color.White ? 'hammer' : 'sword'
+}
+
+export function weaponPictureName(kind: WeaponKind): string {
+    return `weapon-${kind}`
+}
+
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [
     { key: 'square-5', layout: Layout.Classic, shape: CellShape.Square },
     { key: 'square-7', layout: Layout.Labyrinth, shape: CellShape.Square },

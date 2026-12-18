@@ -2,6 +2,8 @@
     import { Color } from '@tabletop/common'
     import type { HydratedKingsValleyPlayerState } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { weaponOf, weaponPictureName } from '$lib/board/looks.js'
     import PieceIcon from './PieceIcon.svelte'
 
     let { playerState }: { playerState: HydratedKingsValleyPlayerState } = $props()
@@ -16,6 +18,9 @@
     const side = $derived(session.sideOf(playerState.playerId))
     const moons = $derived(session.moonsOf(playerState.playerId))
     const hasMoons = $derived(playerState.moons !== undefined)
+    // The king's weapon, laid across the banner's end on the player's turn.
+    const weaponKind = $derived(weaponOf(side))
+    const weapon = $derived(LOOK_URLS[weaponPictureName(weaponKind)])
     const spoken = $derived(
         `${session.sideName(side)}${isWinner ? ', winner' : isActive ? ', playing' : ''}${hasMoons ? `, ${moons} moons` : ''}`
     )
@@ -23,6 +28,15 @@
 
 <!-- A banner in the side's colours, lifted for the player to move and for the winner. -->
 <div class="banner" class:dragon={side === Color.Black} class:raised={isActive || isWinner}>
+    {#if weapon}
+        <img
+            class="weapon {weaponKind}"
+            class:shown={isActive}
+            src={weapon}
+            alt=""
+            aria-hidden="true"
+        />
+    {/if}
     <span class="piece"><PieceIcon {side} /></span>
     <span class="who">
         <span class="name truncate">{session.getPlayerName(playerState.playerId)}</span>
@@ -38,6 +52,7 @@
 
 <style>
     .banner {
+        position: relative;
         --rise: 1px;
         --field: var(--kv-stag-field);
         --edge: var(--kv-stag-edge);
@@ -109,6 +124,35 @@
     .caption {
         font-size: 12px;
         opacity: 0.8;
+    }
+
+    /* Laid across the banner's end, clear of its edges, sliding into place as the turn comes
+       round. Both drawn to one measure, so each height is its picture's at the same scale: the
+       sword as long beside the hammer as it is on the board. */
+    .weapon {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        width: auto;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate(10px, -50%) rotate(8deg);
+        transition:
+            opacity 0.25s,
+            transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+    }
+
+    .weapon.hammer {
+        height: 46px;
+    }
+
+    .weapon.sword {
+        height: 33px;
+    }
+
+    .weapon.shown {
+        opacity: 1;
+        transform: translate(0, -50%);
     }
 
     .raised {
