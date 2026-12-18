@@ -60,7 +60,7 @@ with a shedding objective. Neither is a matching game like Crazy Eights.
 - **Dalian Red 5 (大连红五)** is climbing with a stripped 60-card double deck, a
   fixed special ranking (♥5 > jokers > other 5s > 2 > A …), large same-rank sets
   instead of bombs, and a **solo declaration** (不独 / 独牌 / 天独 / 天外天) that turns
-  the hand into one against three with a declared goal ([U-R5], [PUB-R5], [BK-R5],
+  the hand into one against three with a declared goal ([PUB-R5], [BK-R5],
   [PK-R5]). Without a declaration it is every player for themselves, scored by
   finishing order. No source has **a kitty, trick collection or card points**.
 - **Name collision.** Many games are called Red 5, climbers and trick-takers alike
@@ -388,40 +388,29 @@ not be inspected ([GD-R 第八条 二.3]); players with ≤ 10 cards show a coun
 [P-GD].
 
 **Dalian Red 5 (大连红五)** — **Pl** 4 · **Deck** 60: from two 54-card decks,
-the 5s, 10s, J, Q, K, A, 2 and the jokers, 8 of each rank plus 4 jokers ([U-R5],
-[PUB-R5], [BK-R5]; [PK-R5] and [QQ-R5] say "10 and above" while ranking 5s) ·
-**Deal** 15 each; one ♥10 is marked as the special 10: turned face up before the
-shuffle and shuffled back in ([U-R5]; "marked", [PUB-R5]; ♥10 also [BK-R5], [BF-R5]) ·
+the 5s, 10s, J, Q, K, A, 2 and the jokers, 8 of each rank plus 4 jokers ([PUB-R5], [BK-R5]; [PK-R5] and [QQ-R5] say "10 and above" while ranking 5s) ·
+**Deal** 15 each; one ♥10 is the special 10, marked ([PUB-R5]; ♥10 also [BK-R5], [BF-R5]) ·
 **Ranking** ♥5 > big (red) joker > small (black) joker > other 5s > 2 > A > K > Q >
-J > 10; the ♥5 plays only as a single or paired with the other ♥5 ([U-R5],
-[PUB-R5]) · **Contract** once around from the special-10 holder: 不独 No Solo, 独牌
+J > 10; the ♥5 plays only as a single or paired with the other ♥5 ([PUB-R5]) · **Contract** once around from the special-10 holder: 不独 No Solo, 独牌
 Solo (go out before any opponent), 天独 Shutout (go out before any opponent plays a
 card), 天外天 Heavenly; a later speaker may only claim a higher contract; Heavenly
-ends the auction; the highest claimer is declarer and leads ([U-R5], [PUB-R5],
-[BK-R5]) · **Heavenly** every declarer play, the final one included, must be passed by all
-three opponents in succession; any opponent who beats one on their turn defeats the
-contract. This is the project's reading of "unbeaten" ([PUB-R5]), "unbeatable …
-can show a higher play" ([U-R5]) and "the biggest, last included" ([BK-R5]): the
-opponents share one goal, so whoever can beat a play will, and no out-of-turn reveal
-is needed · **Sides** declarer against three; otherwise individual ·
+ends the auction; the highest claimer is declarer and leads ([PUB-R5],
+[BK-R5]) · **Heavenly** Shutout, and the declarer's final play must stay unbeaten ([PUB-R5]); "the biggest, last included" ([BK-R5]); exactly when it fails is open (§6) · **Sides** declarer against three; otherwise individual ·
 **Unit** single, pair, 3–7 of a kind ("同张"), run of 4–5 singles, 3+ consecutive
-equal groups (pairs, triples, …); runs use only 10–A, no 2s ([U-R5], [PUB-R5]) ·
+equal groups (pairs, triples, …); runs use only 10–A, no 2s ([PUB-R5]) ·
 **Beat** same type, size and structure only; no bombs, no cross-type beating ·
 **Round** beat-or-pass, passing doesn't lock out; when the others pass, the last
-player to play leads; players out are skipped ([U-R5], [QQ-R5]); if that player went
-out with the play, the lead passes to the next player in turn order (project
-decision; no source says) · **Lead** declarer; the special-10 holder if nobody
+player to play leads; players out are skipped ([QQ-R5]); if that player went
+out with the play, no source says who leads (§6) · **Lead** declarer; the special-10 holder if nobody
 declares · **End** declarer's condition decided, or
 three players out · **Score** No Solo +2 / +1 / −1 / −2 by finishing order; contracts
 staked against each opponent: Solo 3, Shutout 5, Heavenly 10 (declarer ±9 / ±15 /
-±30) ([U-R5], [PUB-R5], [BK-R5]) · **Special** 8 of an ordinary rank (10–2) isn't
+±30) ([PUB-R5], [BK-R5]) · **Special** 8 of an ordinary rank (10–2) isn't
 playable; dealt to a player, it ends the round as an immediate win at the Shutout
-stake of 5 ([U-R5], [PUB-R5], [BK-R5], [PK-R5]); eight 5s don't count because the ♥5
-stays separate ([PUB-R5], [U-R5]); several holders all win and pay each other
-([U-R5]); one platform redeals ([BF-R5]) · **House** in repeated rounds the player
-after the previous declarer speaks first ([U-R5]) · **Hidden** hands · **OOT** —.
-Sources: [U-R5], [PUB-R5], [BK-R5], [PK-R5], [QQ-R5], [BF-R5], [TCY-R5]. None is a
-federation rule; [U-R5] and [PUB-R5] were supplied by the user.
+stake of 5 ([PUB-R5], [BK-R5], [PK-R5]); eight 5s don't count because the ♥5
+stays separate ([PUB-R5]); one platform redeals ([BF-R5]) · **Hidden** hands · **OOT** —.
+Sources: [PUB-R5], [BK-R5], [PK-R5], [QQ-R5], [BF-R5], [TCY-R5]. None is a
+federation rule.
 
 **Crazy Eights** — **Pl** 2+ · **Deck** 52 (two packs for many players) · **Deal**
 5 (7 at two players), stock, turn up a starter · **Unit** single card matching rank
@@ -521,7 +510,7 @@ sometimes with cards set aside.
   Königrufen 6, Tarot 6 or 3, Dou Dizhu 3, Tractor 8); unused cards (Euchre 3).
 - **Redeal conditions:** Doppelkopf five nines (house) and "Neu geben"; Tarot petit
   sec ([FFT]); Dou Dizhu all pass ([DDZ-R 第六条]); Hearts none; Dalian Red 5 eight
-  of a kind (an immediate win in [U-R5], [PUB-R5], [BK-R5]; a redeal on one platform); Schafkopf dealt all Obers+Unters wins.
+  of a kind (an immediate win in [PUB-R5], [BK-R5]; a redeal on one platform); Schafkopf dealt all Obers+Unters wins.
 - **Dealer rules:** Skat's four-player dealer sits out; Tarot five-player "mort"
   ([FFT]); Belote never shuffles; the same dealer deals again after a non-counting
   hand (DK `passDeal`).
@@ -607,7 +596,7 @@ closing rule fires. The winner becomes declarer.
 | Everyone bids a number, no competition  | Spades (team totals), Oh Hell (exact, hook rule, simultaneous variant)                                                                                                              |
 | Pick in turn                            | Sheepshead (first to pick takes the blind)                                                                                                                                          |
 | Precedence of private declarations      | Doppelkopf reservations: everyone answers, then reservations resolve by precedence ([TSR 4]; DK house rule makes answers simultaneous)                                              |
-| Escalating solo declarations            | Dalian Red 5: 不独 → 独牌 → 天独 → 天外天, once around, each speaker only higher, highest claimer declares ([U-R5], [PUB-R5], [BK-R5])                                              |
+| Escalating solo declarations            | Dalian Red 5: 不独 → 独牌 → 天独 → 天外天, once around, each speaker only higher, highest claimer declares ([PUB-R5], [BK-R5])                                                      |
 | Exposure race during the deal           | Tractor: expose a level card to set trump; a pair overrides ([P-Tr])                                                                                                                |
 | No bidding                              | Whist, Hearts, Big Two, President, Zheng Shangyou, Tichu (bets instead), Guan Dan, Crazy Eights                                                                                     |
 
@@ -824,7 +813,7 @@ players pass; the last player to play leads.
   triples, five-card poker hands; Dou Dizhu 13 types incl. attachments ([DDZ-R
   第八条]); Guan Dan seven ordinary types limited to ≤ 6 cards ([GD-R 第三条]);
   Tichu straights of any length ≥ 5 and consecutive pairs of any length; Dalian Red 5
-  sets up to seven, runs of 4–5 singles and 3+ consecutive groups, all within 10–A ([U-R5], [PUB-R5], [BK-R5]); Zheng Shangyou
+  sets up to seven, runs of 4–5 singles and 3+ consecutive groups, all within 10–A ([PUB-R5], [BK-R5]); Zheng Shangyou
   sequences ≥ 3 with suited beating mixed.
 - **Comparison:** same type and length (Dou Dizhu, Tichu, Guan Dan); five-card
   types ranked against each other (Big Two); suit breaks ties (Big Two); attachments
@@ -879,9 +868,7 @@ the title or a small climbing/shedding module, not to the core trick engine.
 **Variations.** Early end: K negative game failed ([K] `isHandOver`), Skat Null
 lost, K Valat/Tout failed (variable, [OÖT] says Valat doesn't end the game),
 Bridge and Skat claims; Dalian Red 5 declarations decided at the first opponent's
-out or play, and in Heavenly by any opponent beating a declarer play, even the
-last one, so the hand ends only once all three opponents have passed declarer's
-final play ([U-R5], [PUB-R5]); Guan Dan both partners out; Tichu/Zheng Shangyou when one player is
+out or play, Heavenly also by a declarer play being beaten ([PUB-R5]); Guan Dan both partners out; Tichu/Zheng Shangyou when one player is
 left; Dou Dizhu at the first out; Uno and Crazy Eights at the first out. Post-hand
 transfers: Tichu last player's hand and tricks; Zheng Fen; Tractor kitty to last
 trick. Ending is a System Action with a result record (K `actions/endHand.ts`,
@@ -1127,31 +1114,21 @@ irregularity rules; tournament conversion tables.
 **Dalian Red 5.**
 
 - **Sources.** The posted rules ([PUB-R5]) are a BoardGameGeek geeklist entry; BGG
-  refused automated access, so the text used is the copy pasted by the user. The rules
-  sheet ([U-R5]) is a player's summary received via Discord. Neither names a governing
-  body. The rest are
+  refused automated access, so the text used is a copy pasted by the user. The rest are
   online-platform help pages (娱网/pkgame, QQ游戏, 边锋, 同城游) and Baidu Baike. No
-  association or local-club text was found. The baike.com (快懂百科) entry supplied
-  (wikiid 809721230155731036) refused automated access (HTTP 403) and wasn't read.
-  The qcds.com page supplied is a Q&A page on a car-repair site: it opens with the
-  Dalian description but then lists the 打红五 rules almost word for word from
-  [BK-DR5] (10 cards each, ♥8 opens, 天宣 / 揪 / 揣). It is evidence that online texts
-  merge the two games, not a rule source.
-- **Settled by [U-R5] and [PUB-R5]**, which agree with each other and with [BK-R5]:
-  the special 10 is one marked ♥10 ([U-R5] turns it face up before the shuffle);
-  天外天 is a fourth contract; the auction goes once around and the highest claimer
-  declares; 8 of a kind is an immediate win at the Shutout stake; the two ♥5s may
-  pair; stakes 3 / 5 / 10.
-- **Decided with the user (2026-12-17).** Heavenly (天外天): every declarer play,
-  the final one included, must be passed by all three opponents in succession; an
-  opponent beating it on their turn defeats the contract, and there is no out-of-turn
-  reveal. "Unbeatable" ([U-R5]) and "unbeaten" ([PUB-R5]) differ only if an opponent
-  holding a beater passes, and the opponents share one goal. No Solo: when the last
-  player to play went out with that play, the lead passes to the next player in turn
-  order. Neither rule is stated in a source.
-- **Not covered by any source:** whether a Solo or Shutout declarer's opponents keep playing
-  once one is out (the contract is decided, so presumably not); payments between
-  several 8-of-a-kind holders, beyond "they pay each other" ([U-R5]).
+  association or local-club text was found. A baike.com (快懂百科) entry refused
+  automated access and wasn't read. A qcds.com Q&A page opens with the Dalian
+  description but then lists the 打红五 rules almost word for word from [BK-DR5]: online
+  texts merge the two games.
+- **Agreed by [PUB-R5] and [BK-R5]:** the special 10 is one marked ♥10; 天外天 is a
+  fourth contract; the auction goes once around and the highest claimer declares; 8 of
+  a kind is an immediate win at the Shutout stake; the two ♥5s may pair; stakes
+  3 / 5 / 10.
+- **Open, to settle when the game is built:** when exactly Heavenly (天外天) fails
+  (only the final play must stay unbeaten, or every declarer play; whether an opponent
+  "shows" a beating play out of turn); who leads when the last player to play went out
+  with that play in No Solo; whether a Solo or Shutout declarer's opponents keep playing
+  once one is out; payments between several 8-of-a-kind holders.
 - **No hidden partnership** in Dalian: red-5 teams belong to 打红五 and the
   5-player 54-card form ([BK-DR5], [PUB-R5]). **No kitty** either: kitties belong to
   the trick-taking Red 5s (Taihu 红5 [W-H5]; the "1vs3 Tractor variant" [PUB-R5]).
@@ -1249,7 +1226,7 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
 **Shedding and hybrids**
 
 - **[GD-R]** 国家体育总局棋牌运动管理中心 审定, 《竞技掼蛋竞赛规则（试行）》, 2022-09-08, [reproduced by Gansu Qiyuan](http://www.gansuqiyuan.com/show/id/1320.html). **[P-GD]** [Pagat: Guan Dan](https://www.pagat.com/climbing/guan_dan.html).
-- **[PUB-R5]** [BoardGameGeek geeklist "Chinese climbing card games", Dalian Red 5 entry](https://boardgamegeek.com/geeklist/295046/chinese-climbing-card-games?itemid=12032374#12032374) (text as pasted by the user; BGG refused automated access) and **[U-R5]** a player's rules summary `Dalian_Red_5.pdf` received via Discord (1 page, 2026-06-16), both recorded in [sources/dalian-red-5.md](sources/dalian-red-5.md).
+- **[PUB-R5]** [BoardGameGeek geeklist "Chinese climbing card games", Dalian Red 5 entry](https://boardgamegeek.com/geeklist/295046/chinese-climbing-card-games?itemid=12032374#12032374) (BGG refused automated access; read from a copy pasted by the user).
 - **[BK-R5]** [Baidu Baike: 红五（辽宁省大连地区特有的牌类玩法）](https://baike.baidu.com/item/%E7%B4%85%E4%BA%94/569821). **[PK-R5]** [娱网棋牌 (pkgame): 大连红五 游戏介绍](http://www.pkgame.com/help/Mygame/DLHWD.htm), same text as its [game page](http://www.pkgame.com/news.php?ac=ShowGameInfo&nid=83). **[QQ-R5]** [QQ游戏: 大连红五](https://qqgame.qq.com/app/gamedetail_179.shtml). **[BF-R5]** [边锋: 红五游戏中特殊十有什么作用](https://wap.gameabc.com/project/201911/568.html). **[TCY-R5]** [同城游: 红五游戏规则介绍重点](https://m.tcy365.com/news/d20840.html). **[BK-DR5]** [Baidu Baike: 打红五](https://baike.baidu.com/item/%E6%89%93%E7%BA%A2%E4%BA%94).
 - **[P-C8]** [Pagat: Crazy Eights](https://www.pagat.com/eights/crazy8s.html). **[UNO]** Mattel, [UNO instruction sheet (30th anniversary edition)](https://service.mattel.com/instruction_sheets/42885-0920_Uno_30th_Instr.pdf).
 - **[P-CN]** [Pagat: Card games in China](https://www.pagat.com/national/china.html).

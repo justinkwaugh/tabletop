@@ -393,8 +393,8 @@ mechanisms takes its place as the tier-5 consumer.
 **Shared work:** a combination classifier (cards to candidate interpretations), a
 comparator under title rules, round state (leader, last play, consecutive passes,
 players out), finishing order, and "next seat with cards" leads. The first consumer
-is a tier-1 title. Dalian Red 5 is fully specified ([F §2.3];
-[sources](sources/dalian-red-5.md)), with no wilds and no bombs. The UI adds a play
+is a tier-1 title. Dalian Red 5 ([F §2.3]) is the simplest
+candidate, with no wilds and no bombs; its open rule questions are in [F §6]. The UI adds a play
 stack with pass markers.
 
 ### L2. Wilds, bombs, tribute and levels
