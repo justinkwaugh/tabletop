@@ -1,10 +1,20 @@
 import { ActionSource, CALL_GAME_ACTION_TYPE, GameCallKind } from '@tabletop/common'
 import { ActionType, Bonus, Contract, FourthKing, Side, Suit } from '@tabletop/koenigrufen'
 import { describe, expect, it } from 'vitest'
-import { biddingSince, describeAction, describeStep } from './actionDescription.js'
+import {
+    biddingSince,
+    describeAction,
+    describeActionParts,
+    describeStep,
+    descriptionText
+} from './actionDescription.js'
 import { CardDeck, StandardStyle } from './cardStyle.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase() }
+
+function stepText(actions: Parameters<typeof describeStep>[0]): string[] {
+    return describeStep(actions, names).map((step) => descriptionText(step, StandardStyle))
+}
 const base = { id: 'a', gameId: 'g', source: ActionSource.User, playerId: 'p1' }
 const uniform = { uniformPips: true, deck: CardDeck.TarotNouveau }
 
@@ -31,6 +41,24 @@ describe('history descriptions', () => {
         const red = { ...play, cardId: 'hearts-1' }
         expect(describeAction(red, names, StandardStyle)).toBe('P1 played 1♥; P2 won the trick')
         expect(describeAction(red, names, uniform)).toBe('P1 played 10♥; P2 won the trick')
+    })
+
+    it('keeps cards and Kings apart from the words, to be drawn as chips', () => {
+        const play = { ...base, type: ActionType.PlayCard, cardId: 'trump-21' }
+        expect(describeActionParts(play, names)).toEqual(['P1 played ', { card: 'trump-21' }])
+        const call = { ...base, type: ActionType.CallKing, king: Suit.Spades }
+        expect(describeActionParts(call, names)).toEqual(['P1 called ', { king: Suit.Spades }])
+        const took = {
+            ...base,
+            type: ActionType.ChooseTalonHalf,
+            cardIds: ['trump-1', 'hearts-K']
+        }
+        expect(describeActionParts(took, names)).toEqual([
+            'P1 took ',
+            { card: 'trump-1' },
+            ' ',
+            { card: 'hearts-K' }
+        ])
     })
 
     it('names the talon card given for a trick and who took it', () => {
@@ -160,7 +188,7 @@ describe('the history step description', () => {
                 }
             }
         ]
-        expect(describeStep(actions, names, StandardStyle)).toEqual([
+        expect(stepText(actions)).toEqual([
             'P2 named Rufer',
             'The talon was turned up: 1 2 3 | 4 5 6'
         ])
@@ -179,9 +207,7 @@ describe('the history step description', () => {
             }
         }
         const actions = [{ ...base, type: ActionType.Pass }, call]
-        expect(describeStep(actions, names, StandardStyle)).toEqual([
-            'The game was called; P2 wins'
-        ])
+        expect(stepText(actions)).toEqual(['The game was called; P2 wins'])
     })
 
     it('describes a stalled ending', () => {
@@ -190,9 +216,7 @@ describe('the history step description', () => {
             type: CALL_GAME_ACTION_TYPE,
             call: { kind: GameCallKind.Stalled }
         }
-        expect(describeStep([stalled], names, StandardStyle)).toEqual([
-            'The game ended with no move in 30 days'
-        ])
+        expect(stepText([stalled])).toEqual(['The game ended with no move in 30 days'])
     })
 
     it('describes the setup before anyone has acted', () => {
@@ -201,8 +225,8 @@ describe('the history step description', () => {
             type: ActionType.DealHand,
             metadata: { dealerId: 'p4', deal: 1 }
         }
-        expect(describeStep([deal], names, StandardStyle)).toEqual(['P4 dealt hand 1'])
-        expect(describeStep([], names, StandardStyle)).toEqual([])
+        expect(stepText([deal])).toEqual(['P4 dealt hand 1'])
+        expect(stepText([])).toEqual([])
     })
 })
 
