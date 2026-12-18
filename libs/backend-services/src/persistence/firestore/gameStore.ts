@@ -1787,7 +1787,7 @@ export class FirestoreGameStore implements GameStore, SiteStatsGameSource {
 
             const chunkIndex = action.index % chunkSize
             const chunkAction = chunk.actions[chunkIndex]
-            if (chunkAction.id === action.id) {
+            if (chunkAction?.id === action.id) {
                 chunk.actions.splice(chunkIndex, 1)
                 result.push(chunkAction as StoredAction)
                 chunk.endIndex -= 1
