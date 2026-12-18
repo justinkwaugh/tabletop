@@ -5,19 +5,21 @@ import type { ActionPayment } from './actionPayment.js'
 import { isAtLeastOathRevision, OathRevision } from './revision.js'
 import { HydratedOathGameState } from '../model/gameState.js'
 import {
+    addCosts,
     BattlePlanSide,
     isFree,
+    NO_COST,
     PowerTiming,
     type CardPower,
     type PowerCost,
     powerKey
 } from '../data/cardPowers.js'
+import { cardDefinition } from '../data/cardRegistry.js'
 import { banditRuledCardIds, denizensOnMap } from './access.js'
 import { powerInPlay, powersInPlay, reasonSideFaceDown } from './powersInPlay.js'
 import { isFacedownAdviserOf, rulesCard } from './access.js'
 import type { ImperialScope } from './rule.js'
 import {
-    addCosts,
     favorNeeded,
     payCostOnCard,
     payPowerCost,
@@ -36,6 +38,7 @@ import {
     type PlayerPlanContext
 } from '../powers/registry.js'
 import {
+    addedBattlePlanCosts,
     extraBattlePlanCost,
     reasonPersistentForbidsBattlePlan,
     reasonPersistentForbidsSecretCost
@@ -285,6 +288,26 @@ export function banditBattlePlans(
     return exclusive ? [exclusive] : found
 }
 
+function cardNameOf(cardId: string): string {
+    const card = cardDefinition(cardId)
+    assertExists(card, `${cardId} is a card`)
+    return card.name
+}
+
+/** R-7.1.2, R-10.4 — "burned 2 favor", "paid 1 secret". */
+function paidWords(cost: PowerCost): string {
+    const parts = [
+        [cost.burnFavor, 'burned', 'favor', 'favor'],
+        [cost.placeFavor, 'paid', 'favor', 'favor'],
+        [cost.burnSecret, 'burned', 'secret', 'secrets'],
+        [cost.placeSecret, 'paid', 'secret', 'secrets']
+    ] as const
+    return parts
+        .filter(([count]) => count > 0)
+        .map(([count, verb, one, many]) => `${verb} ${count} ${count === 1 ? one : many}`)
+        .join(' and ')
+}
+
 /**
  * R-9.2 — a "cannot" beats R-5.5.3's compelled use (True Names, Beast Tamer); and R-5.5.3's "no cost"
  * reads the cost an enemy's card adds (Gleaming Armor, Insect Swarm), which the bandits could not
@@ -365,16 +388,21 @@ export function applyBattlePlans(
             })
         ]
     }
+    const addedPaid = new Map<string, PowerCost>()
     for (const plan of active) {
         const ctx = contextOf(plan)
         if (!plan.compelled && playerId !== undefined) {
             payPowerCost(state, playerId, plan.power)
+            const added = addedBattlePlanCosts(state, playerId, campaign.parties, campaign.side)
             payCostOnCard(
                 state,
                 playerId,
                 plan.power.cardId,
-                extraBattlePlanCost(state, playerId, campaign.parties, campaign.side)
+                added.reduce<PowerCost>((total, { cost }) => addCosts(total, cost), NO_COST)
             )
+            for (const { cardId, cost } of added) {
+                addedPaid.set(cardId, addCosts(addedPaid.get(cardId) ?? NO_COST, cost))
+            }
         }
         const delta = plan.hooks.dice?.(ctx)
         if (delta) out.pools = applyDiceDelta(out.pools, delta)
@@ -403,6 +431,9 @@ export function applyBattlePlans(
             out.ignoreDefeatKills = true
         }
         out.used.push(plan.power.cardId)
+    }
+    for (const [cardId, cost] of addedPaid) {
+        out.notes.push(`${cardNameOf(cardId)}: ${playerId} ${paidWords(cost)}`)
     }
     return out
 }

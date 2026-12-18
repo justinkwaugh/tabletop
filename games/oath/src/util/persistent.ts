@@ -1,6 +1,12 @@
 import { HydratedOathGameState } from '../model/gameState.js'
 import { Banner, Suit } from '../model/oathEnums.js'
-import { BattlePlanSide, type CardPower, type PowerCost } from '../data/cardPowers.js'
+import {
+    addCosts,
+    BattlePlanSide,
+    NO_COST,
+    type CardPower,
+    type PowerCost
+} from '../data/cardPowers.js'
 import type { CampaignParties } from './campaign.js'
 import type { CampaignTarget } from '../model/campaign.js'
 import { areEnemies, rulersOfSite, rulesSite, type ImperialScope } from './rule.js'
@@ -355,6 +361,25 @@ export function reasonPersistentForbidsCampaignTarget(
     )
 }
 
+/** Gleaming Armor, Insect Swarm — a cost an enemy's card adds to each battle plan. */
+export interface AddedPlanCost {
+    cardId: string
+    cost: PowerCost
+}
+
+/** Gleaming Armor, Insect Swarm */
+export function addedBattlePlanCosts(
+    state: HydratedOathGameState,
+    userId: string,
+    parties: CampaignParties,
+    side: BattlePlanSide
+): AddedPlanCost[] {
+    return persistentsInPlay(state, parties).flatMap(({ ctx, hooks }) => {
+        const extra = hooks.battlePlanExtraCost?.(ctx, userId, parties, side)
+        return extra ? [{ cardId: ctx.cardId, cost: { ...NO_COST, ...extra } }] : []
+    })
+}
+
 /** Gleaming Armor, Insect Swarm */
 export function extraBattlePlanCost(
     state: HydratedOathGameState,
@@ -362,16 +387,10 @@ export function extraBattlePlanCost(
     parties: CampaignParties,
     side: BattlePlanSide
 ): PowerCost {
-    const total: PowerCost = { placeFavor: 0, burnFavor: 0, placeSecret: 0, burnSecret: 0 }
-    for (const { ctx, hooks } of persistentsInPlay(state, parties)) {
-        const extra = hooks.battlePlanExtraCost?.(ctx, userId, parties, side)
-        if (!extra) continue
-        total.placeFavor += extra.placeFavor ?? 0
-        total.burnFavor += extra.burnFavor ?? 0
-        total.placeSecret += extra.placeSecret ?? 0
-        total.burnSecret += extra.burnSecret ?? 0
-    }
-    return total
+    return addedBattlePlanCosts(state, userId, parties, side).reduce<PowerCost>(
+        (total, { cost }) => addCosts(total, cost),
+        NO_COST
+    )
 }
 
 /** Sealing Ward and Circlet of Command are an adviser and a relic: the scope is passed for one rule. */

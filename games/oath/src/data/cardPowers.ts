@@ -63,6 +63,16 @@ export const NO_COST: PowerCost = Object.freeze({
     burnSecret: 0
 })
 
+/** Gleaming Armor, Insect Swarm — a printed cost with the extra an enemy's card adds; the extras summed. */
+export function addCosts(a: PowerCost, b: PowerCost): PowerCost {
+    return {
+        placeFavor: a.placeFavor + b.placeFavor,
+        burnFavor: a.burnFavor + b.burnFavor,
+        placeSecret: a.placeSecret + b.placeSecret,
+        burnSecret: a.burnSecret + b.burnSecret
+    }
+}
+
 export function isFree(cost: PowerCost): boolean {
     return (
         cost.placeFavor === 0 &&
