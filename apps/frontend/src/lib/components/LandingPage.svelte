@@ -79,7 +79,7 @@
                     />
                 </p>
                 <div class="actions">
-                    <button class="primary-action" onclick={openLoginModal}>
+                    <button class="primary-action" onclick={() => openLoginModal()}>
                         {m.content_landing_take_a_seat()}
                         <ArrowRightOutline class="h-5 w-5" />
                     </button>

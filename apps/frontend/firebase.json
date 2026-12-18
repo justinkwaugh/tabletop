@@ -26,6 +26,20 @@
                 }
             },
             {
+                "regex": "^/library/[^/]+$",
+                "run": {
+                    "serviceId": "backend",
+                    "region": "us-central1"
+                }
+            },
+            {
+                "source": "/sitemap.xml",
+                "run": {
+                    "serviceId": "backend",
+                    "region": "us-central1"
+                }
+            },
+            {
                 "source": "**",
                 "destination": "/index.html"
             }
@@ -41,6 +55,15 @@
                 ]
             },
             {
+                "regex": "^/library/[^/]+$",
+                "headers": [
+                    {
+                        "key": "Cache-Control",
+                        "value": "no-cache"
+                    }
+                ]
+            },
+            {
                 "regex": "^/(?:_app/immutable|fonts|splash)/.*$",
                 "headers": [
                     {
@@ -50,7 +73,7 @@
                 ]
             },
             {
-                "regex": "^/[^/]+\\.(?:png|ico|svg|txt|xml)$",
+                "regex": "^/[^/]+\\.(?:png|ico|svg)$",
                 "headers": [
                     {
                         "key": "Cache-Control",

@@ -175,8 +175,8 @@
 
     const PREFERENCES_LINK_PARAMETER = 'preferences'
 
-    const openLoginModal = setLoginModal(() => {
-        loginView = 'signin'
+    const openLoginModal = setLoginModal((view: LoginView = 'signin') => {
+        loginView = view
         showLoginModal = true
     })
 
@@ -790,7 +790,7 @@
                             </button>
                         {/if}
                         <LanguageMenu />
-                        <Button onclick={openLoginModal} size="sm" color="blue"
+                        <Button onclick={() => openLoginModal()} size="sm" color="blue"
                             >{m.nav_sign_in()}</Button
                         >
                     {/if}

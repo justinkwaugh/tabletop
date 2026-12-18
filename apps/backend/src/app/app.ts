@@ -2,6 +2,7 @@ import { installTitleScope } from '../runtime/titleScope.js'
 import { installManifestRefresh } from '../runtime/manifestRefresh.js'
 import RequestTimingsPlugin from './plugins/requestTimings.js'
 import {
+    FrontendShell,
     SESSION_LIFETIME_SECONDS,
     STATIC_ROOT,
     type LibraryServiceOptions
@@ -27,6 +28,7 @@ import GameAssetRedirectPlugin from './plugins/gameAssetRedirect.js'
 import RateLimitPlugin from './plugins/rateLimit.js'
 import ResponseBodyPlugin from './plugins/responseBody.js'
 import { routeAutoloadOptions } from './lib/routeAutoload.js'
+import SitePages, { SITE_PAGE_PREFIXES } from './routes/site/pages.js'
 
 const __dirname = import.meta.dirname
 
@@ -131,7 +133,9 @@ export async function app(fastify: FastifyInstance, opts: AppOptions) {
     await fastify.register(RateLimitPlugin, { service, counter: fastify.rateLimitCounter })
     installTitleScope(fastify)
 
-    if (service !== 'local') installManifestRefresh(fastify, [API_PREFIX, TASKS_PREFIX])
+    if (service !== 'local') {
+        installManifestRefresh(fastify, [API_PREFIX, TASKS_PREFIX, ...SITE_PAGE_PREFIXES])
+    }
 
     await fastify.register(GamesPlugin, { prefix: API_PREFIX })
 
@@ -196,6 +200,17 @@ export async function app(fastify: FastifyInstance, opts: AppOptions) {
                 await reply.sendFile('service-worker.js', { cacheControl: false })
             })
         }
+
+        await fastify.register(SitePages, {
+            frontendShell: new FrontendShell((version) =>
+                service === 'local'
+                    ? path.join(__dirname, 'static', 'index.html')
+                    : path.join(STATIC_ROOT, 'frontend', version, 'index.html')
+            ),
+            frontendHost: FRONTEND_HOST,
+            frontendVersion: () => frontendVersion(fastify),
+            backendRevision: process.env['K_REVISION'] ?? 'local'
+        })
 
         await fastify.register(GameAssetRedirectPlugin)
 

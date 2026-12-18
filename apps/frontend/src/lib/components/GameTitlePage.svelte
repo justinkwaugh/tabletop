@@ -1,37 +1,40 @@
 <script lang="ts">
-    import type { GameUiDefinition } from '@tabletop/frontend-components'
-    import type { GameState, HydratedGameState } from '@tabletop/common'
+    import type { Snippet } from 'svelte'
+    import { descriptionParagraphs, type GameCatalogEntry } from '@tabletop/common'
     import {
         ArrowRightOutline,
         ArrowUpRightFromSquareOutline,
         UsersOutline
     } from 'flowbite-svelte-icons'
-    import TitleGames from '$lib/components/TitleGames.svelte'
-    import TitleCompetitions from '$lib/components/TitleCompetitions.svelte'
     import BackLink from '$lib/components/BackLink.svelte'
-    import CreateGameModal from '$lib/components/CreateGameModal.svelte'
     import RichMessage from '$lib/components/RichMessage.svelte'
+    import { getAppContext } from '$lib/stores/appContext.svelte'
     import { m } from '$lib/paraglide/messages'
     import {
+        libraryUrl,
         playerCountText,
         seriesUrl,
         titleMaturityLabel,
         titleSeries
     } from '$lib/utils/libraryTitles'
 
-    let { title }: { title: GameUiDefinition<GameState, HydratedGameState> } = $props()
-    let creating = $state(false)
-    let created = $state(false)
-    let gamesSection: ReturnType<typeof TitleGames> | undefined = $state()
-    const metadata = $derived(title.info.metadata)
+    let {
+        title,
+        actionLabel,
+        onaction,
+        children
+    }: {
+        title: GameCatalogEntry
+        actionLabel: string
+        onaction: () => void
+        children?: Snippet
+    } = $props()
+    const { authorizationService } = getAppContext()
+    const metadata = $derived(title.metadata)
     const maturityLabel = $derived(titleMaturityLabel(metadata))
     const series = $derived(titleSeries(metadata))
-    const paragraphs = $derived(metadata.description.split('\n').filter((line) => line.trim()))
-
-    async function onGameCreated() {
-        created = true
-        await gamesSection?.refresh()
-    }
+    const paragraphs = $derived(descriptionParagraphs(metadata))
+    const libraryHref = $derived(libraryUrl(authorizationService.getSessionUser()))
 </script>
 
 <svelte:head><title>{m.library_title_page_title({ name: metadata.name })}</title></svelte:head>
@@ -42,16 +45,16 @@
 
 <main class="title-page collection-page">
     <BackLink
-        href={series ? seriesUrl(series) : '/library'}
+        href={series ? seriesUrl(series) : libraryHref}
         label={series ? series.name : m.library_all_games()}
     />
-    <section class="title-intro" aria-labelledby="title-heading">
+    <section class="title-intro" class:divided={children} aria-labelledby="title-heading">
         <div class="title-cover">
             <img
-                src={title.info.thumbnailUrl}
+                src={title.thumbnailUrl}
                 alt={m.library_title_cover_alt({ name: metadata.name })}
                 fetchpriority="high"
-                data-game-cover={title.info.id}
+                data-game-cover={title.id}
             />
         </div>
         <div class="title-copy">
@@ -102,30 +105,13 @@
             <div class="description">
                 {#each paragraphs as paragraph, index (index)}<p>{paragraph}</p>{/each}
             </div>
-            <button class="start-game" onclick={() => (creating = true)}
-                >{m.library_start_game()} <ArrowRightOutline class="h-4 w-4" /></button
+            <button class="start-game" onclick={onaction}
+                >{actionLabel} <ArrowRightOutline class="h-4 w-4" /></button
             >
         </div>
     </section>
-    {#if created}<p class="created" role="status">
-            {m.library_title_game_created()}
-        </p>{/if}
-    <div class="activity">
-        <TitleGames
-            bind:this={gamesSection}
-            titleId={title.info.id}
-            oncreate={() => (creating = true)}
-        />
-        <TitleCompetitions titleId={title.info.id} />
-    </div>
+    {@render children?.()}
 </main>
-
-<CreateGameModal
-    bind:open={creating}
-    titles={[title]}
-    initialTitleId={title.info.id}
-    oncreated={onGameCreated}
-/>
 
 <style>
     .title-page {
@@ -138,6 +124,8 @@
         align-items: center;
         gap: 56px;
         padding: 16px 0 44px;
+    }
+    .title-intro.divided {
         border-bottom: 1px solid var(--color-gray-800);
     }
     .title-cover {
@@ -238,16 +226,6 @@
     button:focus-visible {
         outline: 2px solid var(--color-blue-300);
         outline-offset: 4px;
-    }
-    .activity {
-        display: grid;
-        gap: 44px;
-        padding-top: 36px;
-    }
-    .created {
-        margin-top: 24px;
-        color: var(--color-blue-300);
-        font-size: 14px;
     }
     @media (max-width: 1000px) {
         .title-intro {
