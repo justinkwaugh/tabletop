@@ -87,7 +87,7 @@ describe('site pages', () => {
 
         expect(response.statusCode).toBe(200)
         expect(response.headers['content-type']).toBe('text/html; charset=utf-8')
-        expect(response.headers['cache-control']).toBe('no-cache')
+        expect(response.headers['cache-control']).toBe('private, no-cache')
         expect(response.body).toContain('<title>Estates: Play Online Free | Board Together</title>')
         expect(response.body).toContain('<h1>Estates</h1>')
         expect(response.body).toContain('<div>app</div>')

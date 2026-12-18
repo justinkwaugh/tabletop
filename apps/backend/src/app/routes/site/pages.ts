@@ -47,7 +47,7 @@ export default async function (
                 ...(publication ? [publication.gameId, publication.uiVersion] : [])
             ].join(':')}"`
             void reply.header('ETag', etag)
-            void reply.header('Cache-Control', 'no-cache')
+            void reply.header('Cache-Control', 'private, no-cache')
             if (request.headers['if-none-match'] === etag) return reply.code(304).send()
 
             const shell = await frontendShell.html(version)

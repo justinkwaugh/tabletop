@@ -59,7 +59,7 @@
                 "headers": [
                     {
                         "key": "Cache-Control",
-                        "value": "no-cache"
+                        "value": "private, no-cache"
                     }
                 ]
             },
