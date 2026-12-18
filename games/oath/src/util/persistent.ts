@@ -1,9 +1,9 @@
 import { HydratedOathGameState } from '../model/gameState.js'
 import { Banner, Suit } from '../model/oathEnums.js'
 import {
-    addCosts,
     BattlePlanSide,
     NO_COST,
+    sumCosts,
     type CardPower,
     type PowerCost
 } from '../data/cardPowers.js'
@@ -361,36 +361,32 @@ export function reasonPersistentForbidsCampaignTarget(
     )
 }
 
-/** Gleaming Armor, Insect Swarm — a cost an enemy's card adds to each battle plan. */
-export interface AddedPlanCost {
+export interface ExtraPlanCost {
     cardId: string
     cost: PowerCost
 }
 
-/** Gleaming Armor, Insect Swarm */
-export function addedBattlePlanCosts(
+/** Gleaming Armor, Insect Swarm — by the card that adds each. */
+export function extraBattlePlanCosts(
     state: HydratedOathGameState,
     userId: string,
     parties: CampaignParties,
     side: BattlePlanSide
-): AddedPlanCost[] {
+): ExtraPlanCost[] {
     return persistentsInPlay(state, parties).flatMap(({ ctx, hooks }) => {
         const extra = hooks.battlePlanExtraCost?.(ctx, userId, parties, side)
         return extra ? [{ cardId: ctx.cardId, cost: { ...NO_COST, ...extra } }] : []
     })
 }
 
-/** Gleaming Armor, Insect Swarm */
+/** Gleaming Armor, Insect Swarm — summed. */
 export function extraBattlePlanCost(
     state: HydratedOathGameState,
     userId: string,
     parties: CampaignParties,
     side: BattlePlanSide
 ): PowerCost {
-    return addedBattlePlanCosts(state, userId, parties, side).reduce<PowerCost>(
-        (total, { cost }) => addCosts(total, cost),
-        NO_COST
-    )
+    return sumCosts(extraBattlePlanCosts(state, userId, parties, side).map(({ cost }) => cost))
 }
 
 /** Sealing Ward and Circlet of Command are an adviser and a relic: the scope is passed for one rule. */

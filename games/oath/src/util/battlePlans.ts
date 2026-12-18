@@ -10,6 +10,7 @@ import {
     isFree,
     NO_COST,
     PowerTiming,
+    sumCosts,
     type CardPower,
     type PowerCost,
     powerKey
@@ -38,8 +39,9 @@ import {
     type PlayerPlanContext
 } from '../powers/registry.js'
 import {
-    addedBattlePlanCosts,
     extraBattlePlanCost,
+    extraBattlePlanCosts,
+    type ExtraPlanCost,
     reasonPersistentForbidsBattlePlan,
     reasonPersistentForbidsSecretCost
 } from './persistent.js'
@@ -294,7 +296,18 @@ function cardNameOf(cardId: string): string {
     return card.name
 }
 
-/** R-7.1.2, R-10.4 — "burned 2 favor", "paid 1 secret". */
+/** Gleaming Armor, Insect Swarm — one note per card, for all the plans it added to. */
+function extraCostNotes(playerId: string, paid: readonly ExtraPlanCost[]): string[] {
+    const byCard = new Map<string, PowerCost>()
+    for (const { cardId, cost } of paid) {
+        byCard.set(cardId, addCosts(byCard.get(cardId) ?? NO_COST, cost))
+    }
+    return [...byCard].map(
+        ([cardId, cost]) => `${cardNameOf(cardId)}: ${playerId} ${paidWords(cost)}`
+    )
+}
+
+/** R-7.1.2, R-10.4 */
 function paidWords(cost: PowerCost): string {
     const parts = [
         [cost.burnFavor, 'burned', 'favor', 'favor'],
@@ -388,21 +401,19 @@ export function applyBattlePlans(
             })
         ]
     }
-    const addedPaid = new Map<string, PowerCost>()
+    const extrasPaid: ExtraPlanCost[] = []
     for (const plan of active) {
         const ctx = contextOf(plan)
         if (!plan.compelled && playerId !== undefined) {
             payPowerCost(state, playerId, plan.power)
-            const added = addedBattlePlanCosts(state, playerId, campaign.parties, campaign.side)
+            const extras = extraBattlePlanCosts(state, playerId, campaign.parties, campaign.side)
             payCostOnCard(
                 state,
                 playerId,
                 plan.power.cardId,
-                added.reduce<PowerCost>((total, { cost }) => addCosts(total, cost), NO_COST)
+                sumCosts(extras.map(({ cost }) => cost))
             )
-            for (const { cardId, cost } of added) {
-                addedPaid.set(cardId, addCosts(addedPaid.get(cardId) ?? NO_COST, cost))
-            }
+            extrasPaid.push(...extras)
         }
         const delta = plan.hooks.dice?.(ctx)
         if (delta) out.pools = applyDiceDelta(out.pools, delta)
@@ -432,9 +443,7 @@ export function applyBattlePlans(
         }
         out.used.push(plan.power.cardId)
     }
-    for (const [cardId, cost] of addedPaid) {
-        out.notes.push(`${cardNameOf(cardId)}: ${playerId} ${paidWords(cost)}`)
-    }
+    if (playerId !== undefined) out.notes.push(...extraCostNotes(playerId, extrasPaid))
     return out
 }
 
