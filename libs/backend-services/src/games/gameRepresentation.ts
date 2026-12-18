@@ -98,9 +98,7 @@ export function createGameRepresentationEtag({
     const hash = createHash('sha256').update(canonicalEtag)
     if (projection !== undefined) {
         const { perspective } = projection
-        hash.update('\0').update(
-            perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
-        )
+        hash.update('\0').update(Visibility.perspectiveKey(perspective))
     }
     if (replaySeatId !== undefined) hash.update('\0replay:').update(replaySeatId)
     return hash.digest('base64url')

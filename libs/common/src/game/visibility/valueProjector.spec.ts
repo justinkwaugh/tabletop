@@ -1,6 +1,13 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { AuctionType } from '../components/auctions/auction.js'
+import {
+    SimultaneousAuction,
+    SimultaneousAuctionParticipant,
+    SimultaneousAuctionVisibility,
+    TieResolutionStrategy
+} from '../components/auctions/simultaneous.js'
 import { DrawBag } from '../components/drawBag.js'
 import * as Visibility from './index.js'
 
@@ -414,5 +421,225 @@ describe('visibility value projection', () => {
         expect(() => Visibility.createProjector(UnknownAdapter)).toThrow(
             'No visibility redaction Adapter registered for "example.unknown"'
         )
+    })
+
+    it('matches uncached canonical validation when reusing a projection cache', () => {
+        const Strict = Type.Object(
+            {
+                count: Type.Integer(),
+                ratio: Type.Number(),
+                tag: Type.Refine(Type.String(), (value) => value.startsWith('ok:')),
+                items: Type.Array(Type.String(), { minItems: 1, maxItems: 2 }),
+                optional: Type.Optional(Type.Boolean()),
+                secret: Visibility.protect(Type.String(), { policy: Visibility.Policy.HostOnly })
+            },
+            { additionalProperties: false }
+        )
+        const projector = Visibility.createProjector(Strict)
+        const cache = Visibility.createProjectionCache()
+        const valid = {
+            count: 2,
+            ratio: 0.5,
+            tag: 'ok:good',
+            items: ['a'],
+            optional: undefined,
+            secret: 'hidden'
+        }
+
+        expect(projector.project(valid, spectatorPerspective, undefined, { cache })).toEqual(
+            projector.project(valid, spectatorPerspective)
+        )
+        expect(projector.project(valid, spectatorPerspective, undefined, { cache })).toEqual({
+            count: 2,
+            ratio: 0.5,
+            tag: 'ok:good',
+            items: ['a']
+        })
+
+        const invalidCases: Record<string, unknown>[] = [
+            { ...valid, count: 1.5 },
+            { ...valid, ratio: Number.NaN },
+            { ...valid, tag: 'bad' },
+            { ...valid, items: [] },
+            { ...valid, items: ['a', 'b', 'c'] },
+            { ...valid, extra: true },
+            { ratio: 0.5, tag: 'ok:good', items: ['a'], secret: 'hidden' }
+        ]
+        const wrappedProjector = Visibility.createProjector(Type.Object({ inner: Strict }))
+        expect(
+            wrappedProjector.project({ inner: valid }, spectatorPerspective, undefined, { cache })
+        ).toEqual({ inner: { count: 2, ratio: 0.5, tag: 'ok:good', items: ['a'] } })
+        for (const invalid of invalidCases) {
+            const candidate = { inner: valid }
+            Reflect.set(candidate, 'inner', invalid)
+            expect(() => wrappedProjector.project(candidate, spectatorPerspective)).toThrow()
+            expect(() =>
+                wrappedProjector.project(candidate, spectatorPerspective, undefined, { cache })
+            ).toThrow()
+        }
+    })
+    it('does not cache an inner scope whose descendant depends on an outer scope', () => {
+        const InnerScoped = Visibility.scope(
+            Type.Object({ participant: SimultaneousAuctionParticipant }),
+            'example.inner'
+        )
+        const NestedAuction = Visibility.scope(
+            Type.Evaluate(
+                Type.Intersect([SimultaneousAuction, Type.Object({ wrapped: InnerScoped })])
+            ),
+            SimultaneousAuctionVisibility.Scope
+        )
+        const projector = Visibility.createProjector(NestedAuction)
+        const cache = Visibility.createProjectionCache()
+        const sharedWrapped = {
+            participant: { playerId: 'player-2', bid: 9, passed: false }
+        }
+        const resolved = {
+            id: 'a1',
+            type: AuctionType.Simultaneous as const,
+            participants: [sharedWrapped.participant],
+            tie: false,
+            tieResolution: TieResolutionStrategy.FirstInOrder,
+            winnerId: 'player-2',
+            wrapped: sharedWrapped
+        }
+        const unresolved = {
+            id: 'a1',
+            type: AuctionType.Simultaneous as const,
+            participants: [sharedWrapped.participant],
+            tie: false,
+            tieResolution: TieResolutionStrategy.FirstInOrder,
+            wrapped: sharedWrapped
+        }
+
+        const projectedResolved = projector.project(resolved, playerPerspective, undefined, {
+            cache
+        })
+        expect(projectedResolved.wrapped.participant.bid).toBe(9)
+
+        const projectedUnresolved = projector.project(unresolved, playerPerspective, undefined, {
+            cache
+        })
+        expect(projectedUnresolved.wrapped.participant.bid).toBeUndefined()
+    })
+
+    it('does not cache cyclic subtrees whose descendants depend on root state', () => {
+        const Tree = Type.Cyclic(
+            {
+                Node: Type.Object({
+                    secret: Visibility.protect(Type.String(), {
+                        policy: { kind: 'stateEquals', field: 'phase', value: 'done' }
+                    }),
+                    children: Type.Array(Type.Ref('Node'))
+                })
+            },
+            'Node'
+        )
+        const Root = Type.Object({
+            phase: Type.String(),
+            tree: Tree
+        })
+        const projector = Visibility.createProjector(Root)
+        const cache = Visibility.createProjectionCache()
+        const sharedTree = {
+            secret: 'top',
+            children: [{ secret: 'leaf', children: [] }]
+        }
+
+        const done = projector.project(
+            { phase: 'done', tree: sharedTree },
+            spectatorPerspective,
+            undefined,
+            {
+                cache
+            }
+        )
+        expect(done.tree.secret).toBe('top')
+        expect(done.tree.children[0].secret).toBe('leaf')
+
+        const active = projector.project(
+            { phase: 'active', tree: sharedTree },
+            spectatorPerspective,
+            undefined,
+            { cache }
+        )
+        expect(active.tree.secret).toBeUndefined()
+        expect(active.tree.children[0].secret).toBeUndefined()
+    })
+
+    it('refuses reusing a ProjectionCache across perspectives or game configurations', () => {
+        const Schema = Type.Object({
+            secret: Visibility.protect(Type.String(), { policy: Visibility.Policy.HostOnly })
+        })
+        const projector = Visibility.createProjector(Schema)
+        const cache = Visibility.createProjectionCache()
+
+        projector.project({ secret: 'x' }, playerPerspective, { config: { mode: 1 } }, { cache })
+        expect(() =>
+            projector.project(
+                { secret: 'x' },
+                spectatorPerspective,
+                { config: { mode: 1 } },
+                {
+                    cache
+                }
+            )
+        ).toThrow('ProjectionCache cannot be reused across different perspectives')
+        expect(() =>
+            projector.project(
+                { secret: 'x' },
+                playerPerspective,
+                { config: { mode: 2 } },
+                { cache }
+            )
+        ).toThrow('ProjectionCache cannot be reused across different game configurations')
+    })
+
+    it('matches TypeBox for non-enumerable declared keys and newline record keys', () => {
+        const Strict = Type.Object({ keep: Type.String() }, { additionalProperties: false })
+        const strictProjector = Visibility.createProjector(Strict)
+        const cache = Visibility.createProjectionCache()
+        const withHiddenDeclared = { extra: 1 }
+        Object.defineProperty(withHiddenDeclared, 'keep', { value: 'ok', enumerable: false })
+        const wrapper = Visibility.createProjector(Type.Object({ inner: Strict }))
+        const candidate = { inner: { keep: 'ok' } }
+        Reflect.set(candidate, 'inner', withHiddenDeclared)
+        expect(() =>
+            strictProjector.project({ keep: 'ok' }, spectatorPerspective, undefined, { cache })
+        ).not.toThrow()
+        expect(() => wrapper.project(candidate, spectatorPerspective)).toThrow()
+        expect(() =>
+            wrapper.project(candidate, spectatorPerspective, undefined, { cache })
+        ).toThrow()
+
+        const Rec = Type.Record(Type.String(), Type.Number())
+        const recProjector = Visibility.createProjector(Rec)
+        const withNewline = { ok: 1 }
+        Reflect.set(withNewline, 'a\nb', 'not-a-number')
+        expect(
+            recProjector.project(withNewline, spectatorPerspective, undefined, { cache })
+        ).toEqual(recProjector.project(withNewline, spectatorPerspective))
+    })
+    it('preserves an own __proto__ key in a projected record without changing its prototype', () => {
+        const Rec = Type.Record(Type.String(), Type.Number())
+        const projector = Visibility.createProjector(Rec)
+        const parsed: Record<string, number> = JSON.parse('{"__proto__":7,"ok":1}')
+        const projected = projector.project(parsed, spectatorPerspective)
+        expect(Object.getPrototypeOf(projected)).toBe(Object.prototype)
+        expect(Object.hasOwn(projected, '__proto__')).toBe(true)
+        expect(Object.getOwnPropertyDescriptor(projected, '__proto__')?.value).toBe(7)
+        expect(projected.ok).toBe(1)
+    })
+
+    it('rejects undeclared non-enumerable keys under additionalProperties: false', () => {
+        const Strict = Type.Object({ keep: Type.String() }, { additionalProperties: false })
+        const wrapper = Visibility.createProjector(Type.Object({ inner: Strict }))
+        const cache = Visibility.createProjectionCache()
+        const withHiddenExtra = { keep: 'ok' }
+        Object.defineProperty(withHiddenExtra, 'hiddenExtra', { value: 1, enumerable: false })
+        expect(() => wrapper.project({ inner: withHiddenExtra }, spectatorPerspective)).toThrow()
+        expect(() =>
+            wrapper.project({ inner: withHiddenExtra }, spectatorPerspective, undefined, { cache })
+        ).toThrow()
     })
 })

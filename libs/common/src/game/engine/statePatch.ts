@@ -3,12 +3,17 @@ import { CommonSubsequence, type SharedPair } from '../../util/commonSubsequence
 import { escapePointerSegment, unescapePointerSegment } from '../../util/jsonPointer.js'
 import type { Patch, PatchOperation } from './gameAction.js'
 
-export function createPatch(from: unknown, to: unknown): Patch {
-    return new PatchWriter().patchBetween(from, to)
+export function createPatch(
+    from: unknown,
+    to: unknown,
+    jsonCache?: WeakMap<object, string>
+): Patch {
+    return new PatchWriter(jsonCache).patchBetween(from, to)
 }
 
 export function applyPatchImmutable<T extends object>(document: T, patch: Patch): T {
     let current = document
+    const copied = patch.length > 1 ? new WeakSet<object>() : undefined
     for (const operation of patch) {
         if (
             !Array.isArray(current) &&
@@ -16,7 +21,7 @@ export function applyPatchImmutable<T extends object>(document: T, patch: Patch)
             operation.path.length > 0 &&
             operation.path.startsWith('/')
         ) {
-            current = applyPointerOperation(current, operation)
+            current = applyPointerOperation(current, operation, copied)
         } else {
             current = jsonpatch.applyPatch(structuredClone(current), [operation]).newDocument
         }
@@ -28,21 +33,42 @@ function isPrototypeKey(segment: string): boolean {
     return segment === '__proto__' || segment === 'constructor' || segment === 'prototype'
 }
 
-function parseArrayIndex(segment: string): number {
-    if (segment === '0') return 0
-    if (segment.length === 0 || segment.startsWith('0')) {
+function parseBoundedArrayIndex(segment: string, maxExclusive: number, path: string): number {
+    let index: number
+    if (segment === '0') {
+        index = 0
+    } else if (segment.length === 0 || segment.startsWith('0')) {
         throw Error(`Invalid JSON pointer array index "${segment}"`)
+    } else {
+        index = Number(segment)
+        if (!Number.isSafeInteger(index) || index < 0 || String(index) !== segment) {
+            throw Error(`Invalid JSON pointer array index "${segment}"`)
+        }
     }
-    const index = Number(segment)
-    if (!Number.isSafeInteger(index) || index < 0 || String(index) !== segment) {
-        throw Error(`Invalid JSON pointer array index "${segment}"`)
+    if (index >= maxExclusive) {
+        throw Error(`JSON pointer array index out of bounds in "${path}"`)
     }
     return index
 }
 
+function ensureWritableArray(array: unknown[], copied: WeakSet<object> | undefined): unknown[] {
+    if (copied?.has(array)) return array
+    const copy = array.slice()
+    copied?.add(copy)
+    return copy
+}
+
+function ensureWritableObject<T extends object>(value: T, copied: WeakSet<object> | undefined): T {
+    if (copied?.has(value)) return value
+    const copy: T = { ...value }
+    copied?.add(copy)
+    return copy
+}
+
 function applyPointerOperation<T extends object>(
     document: T,
-    operation: Extract<PatchOperation, { op: 'add' | 'remove' | 'replace' }>
+    operation: Extract<PatchOperation, { op: 'add' | 'remove' | 'replace' }>,
+    copied: WeakSet<object> | undefined
 ): T {
     const rawSegments = operation.path.slice(1).split('/')
     const lastIndex = rawSegments.length - 1
@@ -52,15 +78,16 @@ function applyPointerOperation<T extends object>(
     }
 
     if (lastIndex === 0) {
-        if (operation.op === 'remove') {
-            if (!Object.hasOwn(document, leafSegment)) return document
-            const rootCopy: T = { ...document }
-            Reflect.deleteProperty(rootCopy, leafSegment)
-            return rootCopy
+        if (operation.op === 'remove' && !Object.hasOwn(document, leafSegment)) {
+            return document
         }
-        const rootCopy: T = { ...document }
-        Reflect.set(rootCopy, leafSegment, operation.value)
-        return rootCopy
+        const root = ensureWritableObject(document, copied)
+        if (operation.op === 'remove') {
+            Reflect.deleteProperty(root, leafSegment)
+        } else {
+            Reflect.set(root, leafSegment, operation.value)
+        }
+        return root
     }
 
     const ancestors: object[] = new Array(lastIndex)
@@ -79,10 +106,7 @@ function applyPointerOperation<T extends object>(
         }
         ancestors[i] = cursor
         if (Array.isArray(cursor)) {
-            const index = parseArrayIndex(segment)
-            if (index >= cursor.length) {
-                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
-            }
+            const index = parseBoundedArrayIndex(segment, cursor.length, operation.path)
             keys[i] = index
             cursor = cursor[index]
         } else {
@@ -100,61 +124,56 @@ function applyPointerOperation<T extends object>(
 
     let updated: object
     if (Array.isArray(cursor)) {
-        const copy = cursor.slice()
+        const target = ensureWritableArray(cursor, copied)
         if (operation.op === 'add') {
             if (leafSegment === '-') {
-                copy.push(operation.value)
+                target.push(operation.value)
             } else {
-                const index = parseArrayIndex(leafSegment)
-                if (index > copy.length) {
-                    throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
-                }
-                copy.splice(index, 0, operation.value)
+                const index = parseBoundedArrayIndex(leafSegment, target.length + 1, operation.path)
+                target.splice(index, 0, operation.value)
             }
         } else if (operation.op === 'remove') {
-            const index = parseArrayIndex(leafSegment)
-            if (index >= copy.length) {
-                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
-            }
-            copy.splice(index, 1)
+            const index = parseBoundedArrayIndex(leafSegment, target.length, operation.path)
+            target.splice(index, 1)
         } else {
-            const index = parseArrayIndex(leafSegment)
-            if (index >= copy.length) {
-                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
-            }
-            copy[index] = operation.value
+            const index = parseBoundedArrayIndex(leafSegment, target.length, operation.path)
+            target[index] = operation.value
         }
-        updated = copy
+        updated = target
     } else {
-        if (operation.op === 'remove') {
-            if (!Object.hasOwn(cursor, leafSegment)) return document
-            const copy = { ...cursor }
-            Reflect.deleteProperty(copy, leafSegment)
-            updated = copy
-        } else {
-            const copy = { ...cursor }
-            Reflect.set(copy, leafSegment, operation.value)
-            updated = copy
+        if (operation.op === 'remove' && !Object.hasOwn(cursor, leafSegment)) {
+            return document
         }
+        const target = ensureWritableObject(cursor, copied)
+        if (operation.op === 'remove') {
+            Reflect.deleteProperty(target, leafSegment)
+        } else {
+            Reflect.set(target, leafSegment, operation.value)
+        }
+        updated = target
     }
+
+    if (updated === cursor) return document
 
     for (let i = lastIndex - 1; i >= 1; i--) {
         const parent = ancestors[i]
         const key = keys[i]
         if (Array.isArray(parent) && typeof key === 'number') {
-            const copy = parent.slice()
-            copy[key] = updated
-            updated = copy
+            const target = ensureWritableArray(parent, copied)
+            target[key] = updated
+            if (target === parent) return document
+            updated = target
         } else {
-            const copy = { ...parent }
-            Reflect.set(copy, key, updated)
-            updated = copy
+            const target = ensureWritableObject(parent, copied)
+            Reflect.set(target, key, updated)
+            if (target === parent) return document
+            updated = target
         }
     }
 
-    const rootCopy: T = { ...document }
-    Reflect.set(rootCopy, keys[0], updated)
-    return rootCopy
+    const root = ensureWritableObject(document, copied)
+    Reflect.set(root, keys[0], updated)
+    return root
 }
 
 type WrittenOperation = { readonly operation: PatchOperation; readonly storedSize: number }
@@ -167,6 +186,8 @@ class PatchWriter {
     private static readonly searchStepsPerElement = 16
 
     private readonly written: WrittenOperation[] = []
+
+    constructor(private readonly jsonCache?: WeakMap<object, string>) {}
 
     patchBetween(from: unknown, to: unknown): Patch {
         this.writeDifferences(from, to, '')
@@ -258,12 +279,29 @@ class PatchWriter {
         const elements = leaving.length + joining.length
         if (leaving.length === 0 || joining.length === 0 || elements < 4) return []
         const ids = new Map<string | undefined, number>()
+        const objectIds = new Map<object, number>()
+        const jsonCache = this.jsonCache
         const idOf = (element: unknown) => {
-            const json = JSON.stringify(element)
+            const isObj = typeof element === 'object' && element !== null
+            if (isObj) {
+                const byRef = objectIds.get(element)
+                if (byRef !== undefined) return byRef
+            }
+            let json: string | undefined
+            if (isObj && jsonCache !== undefined) {
+                json = jsonCache.get(element)
+                if (json === undefined) {
+                    json = JSON.stringify(element)
+                    if (json !== undefined) jsonCache.set(element, json)
+                }
+            } else {
+                json = JSON.stringify(element)
+            }
             const known = ids.get(json)
-            if (known !== undefined) return known
-            ids.set(json, ids.size)
-            return ids.size - 1
+            const id = known !== undefined ? known : ids.size
+            if (known === undefined) ids.set(json, id)
+            if (isObj) objectIds.set(element, id)
+            return id
         }
         const leavingIds = Int32Array.from(leaving, idOf)
         const leavingIdCount = ids.size

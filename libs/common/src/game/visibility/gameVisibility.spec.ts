@@ -3,12 +3,14 @@ import * as Type from 'typebox'
 import { describe, expect, it } from 'vitest'
 import { ActionSource, GameAction } from '../engine/gameAction.js'
 import { calculateActionChecksum } from '../../util/checksum.js'
+import { defineGame } from '../definition/defineGame.js'
 import { GameState } from '../model/gameState.js'
 import * as Visibility from './index.js'
 import {
     DrawSchema,
     PlaySchema,
     PrivateHandHost,
+    info,
     p1,
     p2,
     playPrivateHand,
@@ -750,16 +752,9 @@ describe('game visibility', () => {
             game: host.game
         })
         let interleaved = false
-        const immediate = Reflect.get(globalThis, 'setImmediate')
-        if (typeof immediate === 'function') {
-            immediate(() => {
-                interleaved = true
-            })
-        } else {
-            setTimeout(() => {
-                interleaved = true
-            }, 0)
-        }
+        setImmediate(() => {
+            interleaved = true
+        })
         const asyncResult = await Visibility.projectActionHistoryAsync({
             currentState: host.state,
             actions: host.actions,
@@ -770,5 +765,33 @@ describe('game visibility', () => {
         })
         expect(asyncResult).toEqual(sync)
         expect(interleaved).toBe(true)
+    })
+    it('forwards ProjectionCache options through defineGame visibility wrapper', () => {
+        const host = new PrivateHandHost()
+        const definition = defineGame({
+            info: {
+                ...info,
+                configurator: {
+                    schema: Type.Object({}),
+                    options: [],
+                    validateConfig() {},
+                    updateConfig() {},
+                    normalizeConfig: (config) => ({ ...config })
+                }
+            },
+            runtime
+        })
+        const cache = Visibility.createProjectionCache()
+        const projected = definition.runtime.visibility?.state.project(
+            host.state,
+            p1,
+            { config: host.game.config },
+            { cache }
+        )
+        expect(projected).toEqual(
+            runtime.visibility?.state.project(host.state, p1, { config: host.game.config })
+        )
+        expect(cache.binding).toBeDefined()
+        expect(cache.entries.size).toBeGreaterThan(0)
     })
 })

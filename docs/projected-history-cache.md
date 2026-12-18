@@ -54,7 +54,7 @@ only tracks the title. Decoding runs async `gunzip`, revives dates with `jsonDat
 compiled `GameAction` array schema; a segment that does not decode ends the usable
 prefix.
 
-Every list carries a 7-day TTL, refreshed by every load and append. Production Redis is Redis
+Every list carries a 24-hour TTL, refreshed by every load and append. Production Redis is Redis
 Cloud, 250 MB, `volatile-lru`, so these keys are eviction candidates and, being large and idle,
 are the ones LRU drops first; an evicted list only costs one full projection. Measured size per
 Perspective for long games: Reef Encounter 324 KB JSON (28 KB gzipped), Sol 762 KB (68 KB), Fresh
@@ -100,10 +100,16 @@ a committed Action.
       `EXPIRE`);
     - a failed tail projection: store nothing.
 
-The store is awaited before the response so a following load sees it; its compression runs on the
-request either way, and it adds one Redis round trip. Counters `projection.history.cached` and
-`projection.history.projected` record how many records each load took from the cache and
-projected.
+History projection yields to the event loop roughly every 8 ms between user-action cascades so
+long uncached loads do not starve concurrent requests (so `projection.response.game` spans those
+yields, excluding the Redis store). Concurrent loads for the same Game, Perspective, logic version,
+`actionCount`, `actionChecksum`, cached prefix length, and non-state Game metadata share one
+in-flight projection and its awaited store; followers receive a `structuredClone` of the
+representation. Canonical states and actions must remain unmutated while a `ProjectionCache` or
+async projection is in progress. The store is awaited before the response so a following load sees
+it; its compression runs on the request asynchronously, and it adds one Redis round trip. Counters
+`projection.history.cached` and `projection.history.projected` record how many records each load
+took from the cache and projected (followers skip `projection.history.projected`).
 
 One accepted difference from an uncached load: when the tail projection fails and redacts, an
 uncached load would also redact everything before the failing cascade, whereas the cached prefix

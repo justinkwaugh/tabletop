@@ -27,18 +27,20 @@ import {
     createActionResultsRepresentationForPerspective,
     projectUndoReplayForPerspective
 } from './gameRepresentation.js'
+import { gameTopic, userTopic } from '../notifications/topics.js'
+import type { ProjectedHistoryCache } from './projectedHistoryCache.js'
+
+export interface PrecomputedProjectedActions {
+    readonly perspective: Visibility.Perspective
+    readonly actions: GameAction[]
+}
 
 const addProjectedActionsValidator = Compile(GameNotificationAddProjectedActionsData)
 const replaceProjectedActionsValidator = Compile(GameNotificationReplaceProjectedActionsData)
 
 function samePerspective(left: Visibility.Perspective, right: Visibility.Perspective): boolean {
-    if (left.kind !== right.kind) return false
-    return (
-        left.kind === 'spectator' || (right.kind === 'player' && left.playerId === right.playerId)
-    )
+    return Visibility.perspectiveKey(left) === Visibility.perspectiveKey(right)
 }
-import { gameTopic, userTopic } from '../notifications/topics.js'
-import type { ProjectedHistoryCache } from './projectedHistoryCache.js'
 
 type NotificationSender = Pick<NotificationService, 'sendNotification'>
 
@@ -73,7 +75,7 @@ export async function publishActionResults({
     visibility?: Visibility.GameVisibility<GameState>
     notificationService: NotificationSender
     projectedHistory?: { cache: ProjectedHistoryCache; logicVersion: string }
-    precomputed?: { readonly perspective: Visibility.Perspective; readonly actions: GameAction[] }
+    precomputed?: PrecomputedProjectedActions
 }): Promise<void> {
     const visibility = Visibility.getGameVisibility(game, { visibility: registeredVisibility })
     if (game.hotseat || visibility === undefined) {
@@ -226,11 +228,13 @@ async function publish({
         !addProjectedActionsValidator.Check(data)
     ) {
         Value.Assert(GameNotificationAddProjectedActionsData, data)
+        throw Error('Projected action notification failed validation')
     } else if (
         action === GameNotificationAction.ReplaceProjectedActions &&
         !replaceProjectedActionsValidator.Check(data)
     ) {
         Value.Assert(GameNotificationReplaceProjectedActionsData, data)
+        throw Error('Projected replacement notification failed validation')
     }
     await notificationService.sendNotification({
         notification: createGameNotification(action, data),
@@ -246,16 +250,14 @@ async function publishForGamePerspectives({
     game: Game
     publishForPerspective: (perspective: Visibility.Perspective, topic: string) => Promise<void>
 }): Promise<void> {
-    const tasks: Promise<void>[] = [
-        publishForPerspective({ kind: 'spectator' }, gameTopic(game.id))
-    ]
+    await publishForPerspective({ kind: 'spectator' }, gameTopic(game.id))
     for (const player of game.players) {
         if (player.userId === undefined) {
             continue
         }
-        tasks.push(
-            publishForPerspective({ kind: 'player', playerId: player.id }, userTopic(player.userId))
+        await publishForPerspective(
+            { kind: 'player', playerId: player.id },
+            userTopic(player.userId)
         )
     }
-    await Promise.all(tasks)
 }

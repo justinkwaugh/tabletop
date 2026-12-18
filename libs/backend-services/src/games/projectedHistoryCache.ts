@@ -3,7 +3,7 @@ import { gunzip, gzip } from 'node:zlib'
 import { RESP_TYPES, type RedisClientType } from 'redis'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { GameAction, jsonDateReviver, type Visibility } from '@tabletop/common'
+import { GameAction, jsonDateReviver, Visibility } from '@tabletop/common'
 import { GameCacheKeys } from '../persistence/firestore/gameCacheKeys.js'
 import { isCacheUnavailable } from '../cache/cacheService.js'
 
@@ -20,7 +20,7 @@ export interface CachedProjectedHistory {
 
 const gzipAsync = promisify(gzip)
 const gunzipAsync = promisify(gunzip)
-const ttlSeconds = 7 * 24 * 60 * 60
+const ttlSeconds = 24 * 60 * 60
 const maxSegments = 32
 // The key tracks the title logic; bump this when the backend changes the shape of a projected record.
 const recordFormat = 1
@@ -36,9 +36,12 @@ export class ProjectedHistoryCache {
     }
 
     static keyFor({ gameId, perspective, logicVersion }: ProjectedHistoryKey): string {
-        const perspectiveKey =
-            perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
-        return GameCacheKeys.projectedHistory(gameId, perspectiveKey, logicVersion, recordFormat)
+        return GameCacheKeys.projectedHistory(
+            gameId,
+            Visibility.perspectiveKey(perspective),
+            logicVersion,
+            recordFormat
+        )
     }
 
     async read(
@@ -47,32 +50,28 @@ export class ProjectedHistoryCache {
     ): Promise<CachedProjectedHistory> {
         const redisKey = ProjectedHistoryCache.keyFor(key)
         const segments = await this.whileAvailable(() => this.client.lRange(redisKey, 0, -1), [])
-        const decoded = await Promise.all(segments.map((segment) => this.decode(segment)))
         const actions: GameAction[] = []
-        const accepted = decoded.every((records) => this.accept(records, actionIds, actions))
+        let accepted = true
+        for (const segment of segments) {
+            const records = await this.decode(segment)
+            if (!this.accept(records, actionIds, actions)) {
+                accepted = false
+                break
+            }
+        }
         const intact = accepted && segments.length > 0 && segments.length <= maxSegments
         return {
             actions,
             save: (tail) =>
                 this.bestEffort(async () => {
-                    if (intact && tail.length > 0) {
-                        const encoded = await this.encode(tail)
-                        await this.client
-                            .multi()
-                            .rPush(redisKey, encoded)
-                            .expire(redisKey, ttlSeconds)
-                            .exec()
-                    } else if (!intact) {
-                        const encoded = await this.encode([...actions, ...tail])
-                        await this.client
-                            .multi()
-                            .del(redisKey)
-                            .rPush(redisKey, encoded)
-                            .expire(redisKey, ttlSeconds)
-                            .exec()
-                    } else {
+                    if (intact && tail.length === 0) {
                         await this.client.expire(redisKey, ttlSeconds)
+                        return
                     }
+                    const encoded = await this.encode(intact ? tail : [...actions, ...tail])
+                    const multi = this.client.multi()
+                    if (!intact) multi.del(redisKey)
+                    await multi.rPush(redisKey, encoded).expire(redisKey, ttlSeconds).exec()
                 })
         }
     }

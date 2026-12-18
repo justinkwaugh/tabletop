@@ -12,6 +12,7 @@ export {
     createProjector,
     isUnavailableProjectedValueError,
     Perspective,
+    perspectiveKey,
     UnavailableProjectedValueError
 } from './valueProjector.js'
 export {

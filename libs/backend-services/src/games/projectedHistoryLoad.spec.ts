@@ -307,5 +307,107 @@ describe.skipIf(!process.env.CACHE_TEST_REDIS_HOST || !process.env.FIRESTORE_EMU
                 projected: host.actions.length
             })
         }, 20_000)
+        it('coalesces concurrent identical loads into one projection, awaits save, and clones for followers', async () => {
+            for (let turn = 0; turn < 3; turn++) playPrivateHand(host, `sf-${turn}`)
+            await store.writeFullGameData(host.game, host.state, host.actions)
+
+            const cache = new ProjectedHistoryCache(client)
+            let releaseSave!: () => void
+            let saveStarted!: () => void
+            const saveStartedPromise = new Promise<void>((resolve) => {
+                saveStarted = resolve
+            })
+            const saveGate = new Promise<void>((resolve) => {
+                releaseSave = resolve
+            })
+            let secondReadDone!: () => void
+            const secondReadDonePromise = new Promise<void>((resolve) => {
+                secondReadDone = resolve
+            })
+            const origRead = cache.read.bind(cache)
+            let readCalls = 0
+            vi.spyOn(cache, 'read').mockImplementation(async (key, actionIds) => {
+                const entry = await origRead(key, actionIds)
+                readCalls++
+                if (readCalls === 1) {
+                    const origSave = entry.save
+                    return {
+                        actions: entry.actions,
+                        save: async (tail) => {
+                            saveStarted()
+                            await saveGate
+                            await origSave(tail)
+                        }
+                    }
+                }
+                if (readCalls === 2) secondReadDone()
+                return entry
+            })
+
+            const projectSpy = vi.spyOn(runtime.visibility!.state, 'project')
+            service = createService(cache, info.metadata.version)
+
+            const loadRaw = async () => {
+                const timings = new RequestTimings()
+                const representation = await timings.run(() =>
+                    service.getGameForUser({ gameId: host.game.id, user: users.p1 })
+                )
+                const { counters } = timings.finish()
+                return { representation, projected: counters['projection.history.projected'] ?? 0 }
+            }
+
+            const firstPromise = loadRaw()
+            await saveStartedPromise
+            const firstProjectCalls = projectSpy.mock.calls.length
+            const secondPromise = loadRaw()
+            await secondReadDonePromise
+            let followerResolvedEarly = false
+            void secondPromise.then(() => {
+                followerResolvedEarly = true
+            })
+            await new Promise((resolve) => setImmediate(resolve))
+            expect(followerResolvedEarly).toBe(false)
+
+            releaseSave()
+            const [first, second] = await Promise.all([firstPromise, secondPromise])
+            expect(projectSpy.mock.calls.length).toBe(firstProjectCalls)
+            expect(first.projected).toBe(host.actions.length)
+            expect(second.projected).toBe(0)
+            expect(second.representation).not.toBe(first.representation)
+            expect(json(second.representation)).toEqual(json(first.representation))
+
+            const cachedAfter = await origRead(
+                {
+                    gameId: host.game.id,
+                    perspective: p1,
+                    logicVersion: info.metadata.version
+                },
+                host.actions.map((action) => action.id)
+            )
+            expect(cachedAfter.actions.length).toBe(host.actions.length)
+        }, 20_000)
+
+        it('propagates leader failure to followers and allows subsequent retry', async () => {
+            playPrivateHand(host, 'sf-fail')
+            await store.writeFullGameData(host.game, host.state, host.actions)
+
+            let failOnce = true
+            vi.spyOn(Visibility, 'projectActionHistoryAsync').mockImplementationOnce(async () => {
+                await new Promise((resolve) => setTimeout(resolve, 20))
+                if (failOnce) {
+                    failOnce = false
+                    throw Error('boom')
+                }
+                throw Error('unreachable')
+            })
+
+            const first = service.getGameForUser({ gameId: host.game.id, user: users.p1 })
+            await new Promise((resolve) => setTimeout(resolve, 5))
+            const second = service.getGameForUser({ gameId: host.game.id, user: users.p1 })
+            await expect(Promise.all([first, second])).rejects.toThrow('boom')
+
+            const retry = await load()
+            expect(retry.projected).toBe(host.actions.length)
+        }, 20_000)
     }
 )
