@@ -53,6 +53,36 @@ function ellipsoid(p: Vec, c: Vec, r: Vec): number {
 }
 
 // The point turned about the upright axis, so a figure faces a little aside.
+// --- Bounds: what spares the renderer working out the parts of a figure far from a point -----
+// A costly part lies inside a capsule round it, and beyond the capsule its distance is at least
+// half the distance to the capsule: its blades, curls and folds take their distances short, but
+// never by half. A part whose bound lies beyond the nearest part already found cannot be the
+// nearest, so the field leaves it out and returns the very same distance and material.
+type Bound = { a: Vec; b: Vec; radius: number }
+// Room for the blends that swell a part a little past its pieces.
+const BOUND_ROOM = 0.005
+// Room for rounding, where an exact bound stands against a distance to leave a part out.
+const EXACT = 1e-9
+// The capsule from `a` to `b` round every ball, given by its centre and radius.
+function boundOf(a: Vec, b: Vec, balls: readonly (readonly [Vec, number])[]): Bound {
+    const radius = Math.max(...balls.map(([centre, reach]) => toSegment(centre, a, b) + reach))
+    return { a, b, radius: radius + BOUND_ROOM }
+}
+// The distance from `p` to the segment from `a` to `b`, which may be a point, worked out
+// without making vectors: bounds ask it often, of points mostly far from their parts.
+function toSegment(p: Vec, a: Vec, b: Vec): number {
+    const px = p.x - a.x
+    const py = p.y - a.y
+    const pz = p.z - a.z
+    const bx = b.x - a.x
+    const by = b.y - a.y
+    const bz = b.z - a.z
+    const span = bx * bx + by * by + bz * bz
+    const h = span === 0 ? 0 : clamp((px * bx + py * by + pz * bz) / span)
+    return Math.hypot(px - bx * h, py - by * h, pz - bz * h)
+}
+const beyond = (p: Vec, { a, b, radius }: Bound) => (toSegment(p, a, b) - radius) * 0.5
+
 function turned(p: Vec, angle: number): Vec {
     const c = Math.cos(angle)
     const s = Math.sin(angle)
@@ -210,6 +240,8 @@ function skirt(p: Vec): number {
 
 // Her chiton's upper layer folded down over the belt and bloused to her hips.
 const chitonFold = overfold(0.5, 0.6, 0.122, 0.072)
+// The top of her skirt and of its overfold: both are turned, and so end there.
+const SKIRT_TOP = Math.max(CHITON[CHITON.length - 1][1], 0.6)
 
 function figure(p: Vec, torsoAt: number) {
     const torso = ellipsoid(p, { x: 0, y: 0, z: torsoAt }, { x: 0.094, y: 0.07, z: 0.1 })
@@ -289,7 +321,14 @@ const BOW_BOX = {
     }
 }
 
-function drawnBow(p: Vec): { bow: number; arrow: number } {
+const BOW_LIMBS_BOUND = boundOf(
+    bowPoints[0],
+    bowPoints[bowPoints.length - 1],
+    bowPoints.map((point) => [point, BOW_THICK])
+)
+
+// The bow and its arrow, leaving out its limbs or the arrow where they lie beyond `nearest`.
+function drawnBow(p: Vec, nearest = Infinity): { bow: number; arrow: number } {
     const outside = Math.max(
         BOW_BOX.low.x - p.x,
         p.x - BOW_BOX.high.x,
@@ -298,15 +337,18 @@ function drawnBow(p: Vec): { bow: number; arrow: number } {
         Math.abs(p.y - NOCK.y) - 0.045
     )
     if (outside > 0.02) return { bow: outside, arrow: outside }
-    let bow = Infinity
-    for (let i = 0; i < bowPoints.length - 1; i++) {
-        const middle = Math.abs(i / (bowPoints.length - 2) - 0.5) * 2
-        bow = Math.min(bow, capsule(p, bowPoints[i], bowPoints[i + 1], BOW_THICK - 0.0055 * middle))
-    }
     // The string drawn back to a point at the nock.
     const first = bowPoints[0]
     const last = bowPoints[bowPoints.length - 1]
-    bow = Math.min(bow, capsule(p, first, NOCK, 0.0035), capsule(p, last, NOCK, 0.0035))
+    let bow = Math.min(capsule(p, first, NOCK, 0.0035), capsule(p, last, NOCK, 0.0035))
+    if (beyond(p, BOW_LIMBS_BOUND) <= nearest) {
+        for (let i = 0; i < bowPoints.length - 1; i++) {
+            const middle = Math.abs(i / (bowPoints.length - 2) - 0.5) * 2
+            const thick = BOW_THICK - 0.0055 * middle
+            bow = Math.min(bow, capsule(p, bowPoints[i], bowPoints[i + 1], thick))
+        }
+    }
+    if (beyond(p, ARROW_BOUND) > nearest) return { bow, arrow: Infinity }
     // The arrow's butt on the string, its fletching ahead of her fingers and its head past her fist.
     let arrow = capsule(p, add(NOCK, ARROW, 0.004), ARROW_HEAD, 0.005)
     arrow = Math.min(arrow, arrowHead(p))
@@ -330,6 +372,14 @@ const FLETCHING: Outline = [
     [0.048, 0]
 ]
 const FLETCH_AT = add(NOCK, ARROW, 0.026)
+// Its shaft, its head and its fletching.
+const ARROW_BOUND = boundOf(NOCK, ARROW_TIP, [
+    [NOCK, 0.005],
+    [ARROW_TIP, 0.005],
+    [add(ARROW_HEAD, ARROW, -0.008), 0.0117],
+    [FLETCH_AT, 0.011],
+    [add(FLETCH_AT, ARROW, 0.048), 0.011]
+])
 
 // Three blades round an arrow at `base`, pointing along `along`, one of them towards `up`.
 function vanes(
@@ -406,12 +456,16 @@ const QUIVER_ARROWS = [
     const up = normalize(cross(along, { x: 1, y: 0, z: 0 }))
     return { from, to, along, up, across: cross(along, up) }
 })
+// Its outside, an open tube with a rounded foot.
+function quiverOuter(p: Vec): number {
+    const t = dotv(sub(p, QUIVER.low), QUIVER_AXIS)
+    return Math.max(capsule(p, QUIVER.low, QUIVER.high, QUIVER_RADIUS), t - QUIVER_LENGTH)
+}
 function quiver(p: Vec): { case: number; outer: number; mouth: number; arrows: number } {
     const d = sub(p, QUIVER.low)
     const t = dotv(d, QUIVER_AXIS)
     const radial = length(add(d, QUIVER_AXIS, -t))
-    // An open tube with a rounded foot.
-    const outer = Math.max(capsule(p, QUIVER.low, QUIVER.high, QUIVER_RADIUS), t - QUIVER_LENGTH)
+    const outer = quiverOuter(p)
     const hollow = Math.max(radial - QUIVER_RADIUS + QUIVER_WALL, 0.03 - t)
     const caseDistance = Math.max(outer, -hollow)
     const mouth = Math.max(
@@ -440,6 +494,9 @@ const neckline = (x: number) => 0.63 + 0.21 * smoothstep(0.05, -0.045, x)
 const NECK_FALL = 1.2
 // How bunched the cloth is round the pin.
 const GATHER = 0.009
+// The deepest her top's folds go, a bound drape() never exceeds: its fan, and the cloth puffed
+// and creased round the pin.
+const DRAPE_FOLDS = 0.0032 + 1.7 * GATHER + EXACT
 
 // How far outside the cloth's edge, along the neckline before it is pinned.
 function belowNeckline(upper: Vec): number {
@@ -527,32 +584,29 @@ function jointed(p: Vec, points: Vec[], r: number, tip: number): number {
 // the grip from the target's side and end just round its front, and her thumb lies along the
 // front above them, pointing at the target, the arrow resting on it.
 const BOW_WRIST = at(BOW_LINE, -0.032, -0.03, -0.016)
+const BOW_PALM = {
+    centre: at(BOW_LINE, -0.01, -0.032, -0.017),
+    half: { x: 0.022, y: 0.016, z: 0.0085 }
+}
+const BOW_BEND = BOW_THICK + FINGER - 0.0008
+// Each finger's height up the grip, and how far round it reaches.
+const BOW_FINGERS = [
+    [-0.017, 0.6],
+    [-0.0275, 0.75],
+    [-0.038, 0.75],
+    [-0.048, 0.65]
+]
+const BOW_THUMB = [
+    at(BOW_LINE, -0.022, -0.026, 0.004),
+    at(BOW_LINE, -0.008, -0.012, 0.0195),
+    at(BOW_LINE, 0.012, -0.009, 0.0185)
+]
 function bowHand(q: Vec): number {
-    let hand = block(
-        q,
-        at(BOW_LINE, -0.01, -0.032, -0.017),
-        { x: 0.022, y: 0.016, z: 0.0085 },
-        0.0055
-    )
-    const bend = BOW_THICK + FINGER - 0.0008
-    for (const [up, to] of [
-        [-0.017, 0.6],
-        [-0.0275, 0.75],
-        [-0.038, 0.75],
-        [-0.048, 0.65]
-    ]) {
-        hand = smin(hand, curled(q, BOW_LINE, up, bend, -1.8, to), 0.003)
+    let hand = block(q, BOW_PALM.centre, BOW_PALM.half, 0.0055)
+    for (const [up, to] of BOW_FINGERS) {
+        hand = smin(hand, curled(q, BOW_LINE, up, BOW_BEND, -1.8, to), 0.003)
     }
-    const thumb = jointed(
-        q,
-        [
-            at(BOW_LINE, -0.022, -0.026, 0.004),
-            at(BOW_LINE, -0.008, -0.012, 0.0195),
-            at(BOW_LINE, 0.012, -0.009, 0.0185)
-        ],
-        0.0066,
-        0.0052
-    )
+    const thumb = jointed(q, BOW_THUMB, 0.0066, 0.0052)
     return smin(hand, thumb, 0.003)
 }
 
@@ -588,33 +642,26 @@ const DRAW_FINGERS = [
         joints: points.map((point) => at(NOCK, point.aim, limbs, point.side))
     }
 })
+const DRAW_PALM = {
+    centre: at(NOCK, -0.024, -0.0225, 0.0045),
+    half: { x: 0.0175, y: 0.016, z: 0.0065 }
+}
+// Her thumb from the heel of her hand, its pad on the arrow's butt.
+const DRAW_THUMB = [
+    at(NOCK, -0.032, -0.002, -0.001),
+    at(NOCK, -0.018, 0.0065, -0.002),
+    at(NOCK, -0.007, 0.0095, -0.001),
+    at(NOCK, 0.003, 0.0095, 0.0)
+]
 function drawHand(q: Vec): number {
-    let hand = block(
-        q,
-        at(NOCK, -0.024, -0.0225, 0.0045),
-        { x: 0.0175, y: 0.016, z: 0.0065 },
-        0.0055
-    )
+    let hand = block(q, DRAW_PALM.centre, DRAW_PALM.half, 0.0055)
     for (const { r, knuckle, joints } of DRAW_FINGERS) {
         hand = smin(hand, sphere(q, knuckle, r + 0.0009), 0.004)
         hand = smin(hand, jointed(q, joints, r, r * 0.82), 0.0025)
     }
-    // Her thumb from the heel of her hand, its pad on the arrow's butt.
-    const thumb = jointed(
-        q,
-        [
-            at(NOCK, -0.032, -0.002, -0.001),
-            at(NOCK, -0.018, 0.0065, -0.002),
-            at(NOCK, -0.007, 0.0095, -0.001),
-            at(NOCK, 0.003, 0.0095, 0.0)
-        ],
-        0.0066,
-        0.0044
-    )
+    const thumb = jointed(q, DRAW_THUMB, 0.0066, 0.0044)
     return smin(hand, thumb, 0.004)
 }
-
-const hands = (q: Vec) => Math.min(bowHand(q), drawHand(q))
 
 // The bow arm all but straight out to the grip, its elbow turned down and a little out as an
 // archer's is and bent just short of locking, and the drawing arm folded hard. Each narrows from
@@ -643,6 +690,8 @@ function arms(q: Vec): number {
 
 const HEAD = { x: 0.012, y: 0.004, z: 0.89 }
 const HAIR = { x: 0.069, y: 0.063, z: 0.077 }
+// Where her hair is gathered at her nape, from the middle of her head.
+const KNOT = { x: -0.06, y: 0, z: -0.038 }
 
 // Her curls, close over her head from the hairline, gathered in a low knot at her nape.
 function hair(q: Vec): number {
@@ -655,7 +704,7 @@ function hair(q: Vec): number {
     // Clear of her face below the hairline, and of her neck.
     cover = Math.max(cover, -Math.max(0.012 - d.x, d.z - 0.024))
     cover = Math.max(cover, -0.018 - 0.026 * smoothstep(0, -0.045, d.x) - d.z)
-    const knot = ellipsoid(d, { x: -0.06, y: 0, z: -0.038 }, { x: 0.026, y: 0.03, z: 0.022 })
+    const knot = ellipsoid(d, KNOT, { x: 0.026, y: 0.03, z: 0.022 })
     return (smin(cover, knot, 0.012) - 0.0035 * (0.5 + 0.5 * curls)) * 0.7
 }
 
@@ -690,8 +739,6 @@ function stephane(q: Vec): number {
 function dressed(p: Vec, pinned = true): { q: Vec; t: Vec; dress: number } {
     const q = leaned(p)
     const t = turned(q, OPEN)
-    let dress = skirt(p)
-    dress = Math.min(dress, chitonFold(p))
     const { body: figured } = figure(t, 0.68)
     // A soft bust, set apart and standing out, so her front reads from her back.
     const bust = Math.min(
@@ -702,8 +749,16 @@ function dressed(p: Vec, pinned = true): { q: Vec; t: Vec; dress: number } {
     // Her waist, narrowing from the hips to the ribs, so the dress meets her without a ledge.
     const waist = ellipsoid(t, { x: 0, y: 0, z: 0.615 }, { x: 0.07, y: 0.055, z: 0.06 })
     const torso = smin(upper, waist, 0.04)
-    dress = smin(dress, torso, 0.03)
-    return { q, t, dress: Math.min(dress, drape(t, torso, pinned)) }
+    // Her skirt and its overfold end at the belt, so above it they lie no nearer than their
+    // height below her; blended into her body by 0.03, they leave it as it is when farther
+    // than that from it, and are not worked out.
+    const dress =
+        p.z - SKIRT_TOP > torso + 0.03 + EXACT
+            ? torso
+            : smin(Math.min(skirt(p), chitonFold(p)), torso, 0.03)
+    // Her top lies over her torso, out by its cloth less its deepest folds.
+    const topBound = Math.min((torso - 0.008 - DRAPE_FOLDS) * 0.55, torso - 0.0135)
+    return { q, t, dress: topBound > dress ? dress : Math.min(dress, drape(t, torso, pinned)) }
 }
 
 // Her clothes and quiver together, as a belt drawn round both sees them.
@@ -908,22 +963,100 @@ function brooch(t: Vec): number {
     return Math.min(disc, sphere(d, add({ x: 0, y: 0, z: 0 }, PIN_NORMAL, 0.001), 0.0045))
 }
 
+// --- Her bounds: each costly part of her in a capsule (Bounds, above) --------------------------
+
+// The corners of a block() about `centre`.
+const cornersOf = (centre: Vec, half: Vec): [Vec, number][] =>
+    [-1, 1].flatMap((i) =>
+        [-1, 1].flatMap((j) =>
+            [-1, 1].map((k): [Vec, number] => [
+                add(add(add(centre, LIMBS, i * half.x), AIM, j * half.y), SIDE, k * half.z),
+                0
+            ])
+        )
+    )
+// In her leaning frame: her head, hair and stephane; each hand.
+const HEAD_BOUND = boundOf(HEAD, add(HEAD, KNOT, 1), [
+    [HEAD, 0.1],
+    [add(HEAD, KNOT, 1), 0.035]
+])
+const BOW_HAND_BOUND = boundOf(add(BOW_LINE, LIMBS, BOW_FINGERS[0][0]), BOW_WRIST, [
+    ...cornersOf(BOW_PALM.centre, BOW_PALM.half),
+    ...BOW_FINGERS.map(([up]): [Vec, number] => [add(BOW_LINE, LIMBS, up), BOW_BEND + FINGER]),
+    ...BOW_THUMB.map((point): [Vec, number] => [point, 0.0066])
+])
+const DRAW_HAND_BOUND = boundOf(DRAW_THUMB[0], DRAW_THUMB[DRAW_THUMB.length - 1], [
+    ...cornersOf(DRAW_PALM.centre, DRAW_PALM.half),
+    ...DRAW_FINGERS.flatMap(({ r, knuckle, joints }) => [
+        [knuckle, r + 0.0009] as const,
+        ...joints.map((point) => [point, r] as const)
+    ]),
+    ...DRAW_THUMB.map((point): [Vec, number] => [point, 0.0066])
+])
+// In her open frame: her quiver with its arrows, and the cord it hangs from.
+const QUIVER_TOP = QUIVER_ARROWS.reduce((sum, { to }) => add(sum, to, 1 / 3), {
+    x: 0,
+    y: 0,
+    z: 0
+})
+const QUIVER_BOUND = boundOf(QUIVER.low, QUIVER_TOP, [
+    [QUIVER.low, QUIVER_RADIUS + 0.004],
+    [add(QUIVER.low, QUIVER_AXIS, QUIVER_LENGTH + 0.001), QUIVER_RADIUS + 0.004],
+    ...QUIVER_ARROWS.flatMap(({ from, to, along }): [Vec, number][] => [
+        [from, 0.0045],
+        [to, 0.0045],
+        [add(to, along, 0.006), 0.011],
+        [add(to, along, 0.054), 0.011]
+    ])
+])
+const LOOP_BOUND = boundOf(LOOP_ON_QUIVER, pinAt(), [
+    [LOOP_ON_QUIVER, QUIVER_RADIUS + 2 * LOOP_CORD + 0.003],
+    ...[...LOOP_STRANDS, PIN_LOOP].flat().map((point): [Vec, number] => [point, LOOP_CORD * 1.2])
+])
+const BROOCH_BOUND = boundOf(pinAt(), pinAt(), [[pinAt(), 0.0095 + 0.002 + GATHER]])
+// The belt, about her as she stands: within its medallions' reach of BELT_Z.
+const beyondBelt = (p: Vec) => (Math.abs(p.z - BELT_Z) - 0.03) * 0.5
+
 // The archer standing with her hem at FOOT_TOP.
 function archer(p: Vec): { body: number; trim: number; stone: number } {
     const { q, t, dress } = dressed(p)
-    let body = dress
     // Her head turned to look along the arrow.
-    body = Math.min(body, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }))
-    body = Math.min(body, hair(q))
+    const headBound = beyond(q, HEAD_BOUND)
+    const head =
+        headBound > dress
+            ? dress
+            : Math.min(dress, ellipsoid(q, HEAD, { x: 0.062, y: 0.056, z: 0.07 }), hair(q))
     // Her hands grow from her wrists, but are kept from melting into her body.
     const limbs = arms(q)
-    body = Math.min(smin(body, limbs, 0.015), smin(limbs, hands(q), 0.012))
-    const { case: quiverCase, outer, mouth, arrows } = quiver(t)
-    const { bow, arrow } = drawnBow(q)
-    body = Math.min(body, quiverCase)
-    let trim = belt(p, girthOf(dress, outer))
-    trim = Math.min(trim, stephane(q), bow, mouth, quiverLoop(t), brooch(t))
-    return { body, trim, stone: Math.min(arrows, arrow) }
+    let body = smin(head, limbs, 0.015)
+    const { bow, arrow } = drawnBow(q, body)
+    let trim = bow
+    let stone = arrow
+    const nearest = () => Math.min(body, trim, stone)
+    if (beyond(t, BROOCH_BOUND) <= nearest()) trim = Math.min(trim, brooch(t))
+    // Blended with her arms, a hand reaches no nearer than a quarter of the blend short of them.
+    const bowBound = beyond(q, BOW_HAND_BOUND)
+    const drawBound = beyond(q, DRAW_HAND_BOUND)
+    if (Math.min(limbs, bowBound, drawBound) - 0.003 <= nearest()) {
+        const [near, far] = bowBound <= drawBound ? [bowHand, drawHand] : [drawHand, bowHand]
+        let hand = near(q)
+        if (Math.max(bowBound, drawBound) <= hand) hand = Math.min(hand, far(q))
+        body = Math.min(body, smin(limbs, hand, 0.012))
+    }
+    if (headBound <= nearest()) trim = Math.min(trim, stephane(q))
+    if (beyond(t, LOOP_BOUND) <= nearest()) trim = Math.min(trim, quiverLoop(t))
+    let outer: number | undefined
+    if (beyond(t, QUIVER_BOUND) <= nearest()) {
+        const held = quiver(t)
+        outer = held.outer
+        body = Math.min(body, held.case)
+        trim = Math.min(trim, held.mouth)
+        stone = Math.min(stone, held.arrows)
+    }
+    if (beyondBelt(p) <= nearest()) {
+        trim = Math.min(trim, belt(p, girthOf(dress, outer ?? quiverOuter(t))))
+    }
+    return { body, trim, stone }
 }
 
 // She stands with her hem on the board, with nothing under her.
