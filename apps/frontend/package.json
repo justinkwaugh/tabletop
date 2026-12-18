@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/frontend",
-    "version": "25.34.0",
+    "version": "25.35.0",
     "private": true,
     "type": "module",
     "prettier": "@tabletop/prettier-config",
