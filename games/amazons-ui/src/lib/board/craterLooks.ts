@@ -16,144 +16,25 @@ export const CRATER_LOOKS: Record<string, CraterLooks> = {
     plain: {
         label: 'Bold web',
         depth: 0.3,
-        sheet: { url: cratersplain, width: 307200, height: 71040, perSquare: 160 },
+        sheet: { url: cratersplain, width: 1920, height: 444, perSquare: 160 },
         looks: {
-            'crater-pale-0': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 1766,
-                sheetY: 166
-            },
-            'crater-pale-1': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 646,
-                sheetY: 166
-            },
-            'crater-pale-2': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 806,
-                sheetY: 166
-            },
-            'crater-pale-3': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 6,
-                sheetY: 326
-            },
-            'crater-pale-4': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 966,
-                sheetY: 166
-            },
-            'crater-pale-5': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 166,
-                sheetY: 326
-            },
-            'crater-pale-6': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1126,
-                sheetY: 166
-            },
-            'crater-pale-7': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 326,
-                sheetY: 326
-            },
-            'crater-dark-0': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 486,
-                sheetY: 326
-            },
-            'crater-dark-1': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1286,
-                sheetY: 166
-            },
-            'crater-dark-2': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 646,
-                sheetY: 326
-            },
-            'crater-dark-3': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 806,
-                sheetY: 326
-            },
-            'crater-dark-4': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1446,
-                sheetY: 166
-            },
-            'crater-dark-5': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 966,
-                sheetY: 326
-            },
-            'crater-dark-6': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1606,
-                sheetY: 166
-            },
-            'crater-dark-7': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 1126,
-                sheetY: 326
-            },
-            'crater-pale-0-flat': {
-                x: -74,
-                y: -74,
-                width: 148,
-                height: 148,
-                sheetX: 6,
-                sheetY: 6
-            },
+            'crater-pale-0': { x: -74, y: -56, width: 148, height: 112, sheetX: 1766, sheetY: 166 },
+            'crater-pale-1': { x: -74, y: -57, width: 148, height: 113, sheetX: 646, sheetY: 166 },
+            'crater-pale-2': { x: -74, y: -57, width: 148, height: 113, sheetX: 806, sheetY: 166 },
+            'crater-pale-3': { x: -74, y: -56, width: 148, height: 112, sheetX: 6, sheetY: 326 },
+            'crater-pale-4': { x: -74, y: -57, width: 148, height: 113, sheetX: 966, sheetY: 166 },
+            'crater-pale-5': { x: -74, y: -56, width: 148, height: 112, sheetX: 166, sheetY: 326 },
+            'crater-pale-6': { x: -74, y: -57, width: 148, height: 113, sheetX: 1126, sheetY: 166 },
+            'crater-pale-7': { x: -74, y: -56, width: 148, height: 112, sheetX: 326, sheetY: 326 },
+            'crater-dark-0': { x: -74, y: -56, width: 148, height: 112, sheetX: 486, sheetY: 326 },
+            'crater-dark-1': { x: -74, y: -57, width: 148, height: 113, sheetX: 1286, sheetY: 166 },
+            'crater-dark-2': { x: -74, y: -56, width: 148, height: 112, sheetX: 646, sheetY: 326 },
+            'crater-dark-3': { x: -74, y: -56, width: 148, height: 112, sheetX: 806, sheetY: 326 },
+            'crater-dark-4': { x: -74, y: -57, width: 148, height: 113, sheetX: 1446, sheetY: 166 },
+            'crater-dark-5': { x: -74, y: -56, width: 148, height: 112, sheetX: 966, sheetY: 326 },
+            'crater-dark-6': { x: -74, y: -57, width: 148, height: 113, sheetX: 1606, sheetY: 166 },
+            'crater-dark-7': { x: -74, y: -56, width: 148, height: 112, sheetX: 1126, sheetY: 326 },
+            'crater-pale-0-flat': { x: -74, y: -74, width: 148, height: 148, sheetX: 6, sheetY: 6 },
             'crater-pale-1-flat': {
                 x: -74,
                 y: -74,
@@ -279,144 +160,25 @@ export const CRATER_LOOKS: Record<string, CraterLooks> = {
     red: {
         label: 'Bold web, red dust',
         depth: 0.3,
-        sheet: { url: cratersred, width: 307200, height: 71040, perSquare: 160 },
+        sheet: { url: cratersred, width: 1920, height: 444, perSquare: 160 },
         looks: {
-            'crater-pale-0': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 1766,
-                sheetY: 166
-            },
-            'crater-pale-1': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 646,
-                sheetY: 166
-            },
-            'crater-pale-2': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 806,
-                sheetY: 166
-            },
-            'crater-pale-3': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 6,
-                sheetY: 326
-            },
-            'crater-pale-4': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 966,
-                sheetY: 166
-            },
-            'crater-pale-5': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 166,
-                sheetY: 326
-            },
-            'crater-pale-6': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1126,
-                sheetY: 166
-            },
-            'crater-pale-7': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 326,
-                sheetY: 326
-            },
-            'crater-dark-0': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 486,
-                sheetY: 326
-            },
-            'crater-dark-1': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1286,
-                sheetY: 166
-            },
-            'crater-dark-2': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 646,
-                sheetY: 326
-            },
-            'crater-dark-3': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 806,
-                sheetY: 326
-            },
-            'crater-dark-4': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1446,
-                sheetY: 166
-            },
-            'crater-dark-5': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 966,
-                sheetY: 326
-            },
-            'crater-dark-6': {
-                x: -74,
-                y: -57,
-                width: 148,
-                height: 113,
-                sheetX: 1606,
-                sheetY: 166
-            },
-            'crater-dark-7': {
-                x: -74,
-                y: -56,
-                width: 148,
-                height: 112,
-                sheetX: 1126,
-                sheetY: 326
-            },
-            'crater-pale-0-flat': {
-                x: -74,
-                y: -74,
-                width: 148,
-                height: 148,
-                sheetX: 6,
-                sheetY: 6
-            },
+            'crater-pale-0': { x: -74, y: -56, width: 148, height: 112, sheetX: 1766, sheetY: 166 },
+            'crater-pale-1': { x: -74, y: -57, width: 148, height: 113, sheetX: 646, sheetY: 166 },
+            'crater-pale-2': { x: -74, y: -57, width: 148, height: 113, sheetX: 806, sheetY: 166 },
+            'crater-pale-3': { x: -74, y: -56, width: 148, height: 112, sheetX: 6, sheetY: 326 },
+            'crater-pale-4': { x: -74, y: -57, width: 148, height: 113, sheetX: 966, sheetY: 166 },
+            'crater-pale-5': { x: -74, y: -56, width: 148, height: 112, sheetX: 166, sheetY: 326 },
+            'crater-pale-6': { x: -74, y: -57, width: 148, height: 113, sheetX: 1126, sheetY: 166 },
+            'crater-pale-7': { x: -74, y: -56, width: 148, height: 112, sheetX: 326, sheetY: 326 },
+            'crater-dark-0': { x: -74, y: -56, width: 148, height: 112, sheetX: 486, sheetY: 326 },
+            'crater-dark-1': { x: -74, y: -57, width: 148, height: 113, sheetX: 1286, sheetY: 166 },
+            'crater-dark-2': { x: -74, y: -56, width: 148, height: 112, sheetX: 646, sheetY: 326 },
+            'crater-dark-3': { x: -74, y: -56, width: 148, height: 112, sheetX: 806, sheetY: 326 },
+            'crater-dark-4': { x: -74, y: -57, width: 148, height: 113, sheetX: 1446, sheetY: 166 },
+            'crater-dark-5': { x: -74, y: -56, width: 148, height: 112, sheetX: 966, sheetY: 326 },
+            'crater-dark-6': { x: -74, y: -57, width: 148, height: 113, sheetX: 1606, sheetY: 166 },
+            'crater-dark-7': { x: -74, y: -56, width: 148, height: 112, sheetX: 1126, sheetY: 326 },
+            'crater-pale-0-flat': { x: -74, y: -74, width: 148, height: 148, sheetX: 6, sheetY: 6 },
             'crater-pale-1-flat': {
                 x: -74,
                 y: -74,

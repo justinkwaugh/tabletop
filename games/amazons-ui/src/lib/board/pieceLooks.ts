@@ -18,390 +18,54 @@ export type PieceLook = {
 }
 
 export const PIECE_LOOKS: Record<string, PieceLook> = {
-    'amazon-white-0': {
-        x: -60,
-        y: -128,
-        width: 120,
-        height: 159,
-        sheetX: 261,
-        sheetY: 218
-    },
-    'amazon-white-1': {
-        x: -56,
-        y: -140,
-        width: 97,
-        height: 172,
-        sheetX: 1348,
-        sheetY: 6
-    },
-    'amazon-white-2': {
-        x: -42,
-        y: -142,
-        width: 83,
-        height: 173,
-        sheetX: 1158,
-        sheetY: 6
-    },
-    'amazon-white-3': {
-        x: -57,
-        y: -147,
-        width: 108,
-        height: 179,
-        sheetX: 678,
-        sheetY: 6
-    },
-    'amazon-white-4': {
-        x: -61,
-        y: -156,
-        width: 120,
-        height: 188,
-        sheetX: 414,
-        sheetY: 6
-    },
-    'amazon-white-5': {
-        x: -42,
-        y: -169,
-        width: 97,
-        height: 200,
-        sheetX: 6,
-        sheetY: 6
-    },
-    'amazon-white-6': {
-        x: -42,
-        y: -168,
-        width: 83,
-        height: 200,
-        sheetX: 115,
-        sheetY: 6
-    },
-    'amazon-white-7': {
-        x: -52,
-        y: -147,
-        width: 108,
-        height: 178,
-        sheetX: 918,
-        sheetY: 6
-    },
-    'amazon-white-0-flat': {
-        x: -75,
-        y: -53,
-        width: 150,
-        height: 104,
-        sheetX: 685,
-        sheetY: 553
-    },
-    'amazon-white-1-flat': {
-        x: -70,
-        y: -65,
-        width: 122,
-        height: 135,
-        sheetX: 775,
-        sheetY: 400
-    },
-    'amazon-white-2-flat': {
-        x: -52,
-        y: -75,
-        width: 104,
-        height: 150,
-        sheetX: 666,
-        sheetY: 218
-    },
-    'amazon-white-3-flat': {
-        x: -71,
-        y: -70,
-        width: 135,
-        height: 122,
-        sheetX: 1723,
-        sheetY: 400
-    },
-    'amazon-white-4-flat': {
-        x: -76,
-        y: -52,
-        width: 150,
-        height: 104,
-        sheetX: 847,
-        sheetY: 553
-    },
-    'amazon-white-5-flat': {
-        x: -53,
-        y: -71,
-        width: 122,
-        height: 135,
-        sheetX: 909,
-        sheetY: 400
-    },
-    'amazon-white-6-flat': {
-        x: -53,
-        y: -76,
-        width: 104,
-        height: 150,
-        sheetX: 782,
-        sheetY: 218
-    },
-    'amazon-white-7-flat': {
-        x: -65,
-        y: -53,
-        width: 135,
-        height: 122,
-        sheetX: 1870,
-        sheetY: 400
-    },
-    'amazon-black-0': {
-        x: -60,
-        y: -128,
-        width: 120,
-        height: 159,
-        sheetX: 393,
-        sheetY: 218
-    },
-    'amazon-black-1': {
-        x: -56,
-        y: -140,
-        width: 97,
-        height: 172,
-        sheetX: 1457,
-        sheetY: 6
-    },
-    'amazon-black-2': {
-        x: -42,
-        y: -142,
-        width: 83,
-        height: 173,
-        sheetX: 1253,
-        sheetY: 6
-    },
-    'amazon-black-3': {
-        x: -57,
-        y: -147,
-        width: 108,
-        height: 179,
-        sheetX: 798,
-        sheetY: 6
-    },
-    'amazon-black-4': {
-        x: -61,
-        y: -156,
-        width: 120,
-        height: 188,
-        sheetX: 546,
-        sheetY: 6
-    },
-    'amazon-black-5': {
-        x: -42,
-        y: -169,
-        width: 97,
-        height: 200,
-        sheetX: 210,
-        sheetY: 6
-    },
-    'amazon-black-6': {
-        x: -42,
-        y: -168,
-        width: 83,
-        height: 200,
-        sheetX: 319,
-        sheetY: 6
-    },
-    'amazon-black-7': {
-        x: -52,
-        y: -147,
-        width: 108,
-        height: 178,
-        sheetX: 1038,
-        sheetY: 6
-    },
-    'amazon-black-0-flat': {
-        x: -75,
-        y: -53,
-        width: 150,
-        height: 104,
-        sheetX: 1009,
-        sheetY: 553
-    },
-    'amazon-black-1-flat': {
-        x: -70,
-        y: -65,
-        width: 122,
-        height: 135,
-        sheetX: 1043,
-        sheetY: 400
-    },
-    'amazon-black-2-flat': {
-        x: -52,
-        y: -75,
-        width: 104,
-        height: 150,
-        sheetX: 898,
-        sheetY: 218
-    },
-    'amazon-black-3-flat': {
-        x: -71,
-        y: -70,
-        width: 135,
-        height: 122,
-        sheetX: 6,
-        sheetY: 553
-    },
-    'amazon-black-4-flat': {
-        x: -76,
-        y: -52,
-        width: 150,
-        height: 104,
-        sheetX: 1171,
-        sheetY: 553
-    },
-    'amazon-black-5-flat': {
-        x: -53,
-        y: -71,
-        width: 122,
-        height: 135,
-        sheetX: 1177,
-        sheetY: 400
-    },
-    'amazon-black-6-flat': {
-        x: -53,
-        y: -76,
-        width: 104,
-        height: 150,
-        sheetX: 1014,
-        sheetY: 218
-    },
-    'amazon-black-7-flat': {
-        x: -65,
-        y: -53,
-        width: 135,
-        height: 122,
-        sheetX: 153,
-        sheetY: 553
-    },
-    'amazon-shadow-0': {
-        x: -41,
-        y: -31,
-        width: 113,
-        height: 86,
-        sheetX: 1454,
-        sheetY: 553
-    },
-    'amazon-shadow-1': {
-        x: -41,
-        y: -30,
-        width: 113,
-        height: 84,
-        sheetX: 1829,
-        sheetY: 553
-    },
-    'amazon-shadow-2': {
-        x: -41,
-        y: -31,
-        width: 113,
-        height: 85,
-        sheetX: 1579,
-        sheetY: 553
-    },
-    'amazon-shadow-3': {
-        x: -41,
-        y: -30,
-        width: 113,
-        height: 84,
-        sheetX: 6,
-        sheetY: 687
-    },
-    'amazon-shadow-4': {
-        x: -41,
-        y: -30,
-        width: 113,
-        height: 84,
-        sheetX: 131,
-        sheetY: 687
-    },
-    'amazon-shadow-5': {
-        x: -41,
-        y: -31,
-        width: 114,
-        height: 84,
-        sheetX: 256,
-        sheetY: 687
-    },
-    'amazon-shadow-6': {
-        x: -41,
-        y: -30,
-        width: 113,
-        height: 84,
-        sheetX: 382,
-        sheetY: 687
-    },
-    'amazon-shadow-7': {
-        x: -41,
-        y: -31,
-        width: 113,
-        height: 85,
-        sheetX: 1704,
-        sheetY: 553
-    },
-    'amazon-shadow-0-flat': {
-        x: -52,
-        y: -52,
-        width: 142,
-        height: 143,
-        sheetX: 1368,
-        sheetY: 218
-    },
-    'amazon-shadow-1-flat': {
-        x: -51,
-        y: -51,
-        width: 141,
-        height: 140,
-        sheetX: 314,
-        sheetY: 400
-    },
-    'amazon-shadow-2-flat': {
-        x: -51,
-        y: -52,
-        width: 141,
-        height: 141,
-        sheetX: 1522,
-        sheetY: 218
-    },
-    'amazon-shadow-3-flat': {
-        x: -52,
-        y: -51,
-        width: 142,
-        height: 141,
-        sheetX: 1675,
-        sheetY: 218
-    },
-    'amazon-shadow-4-flat': {
-        x: -51,
-        y: -51,
-        width: 141,
-        height: 141,
-        sheetX: 1829,
-        sheetY: 218
-    },
-    'amazon-shadow-5-flat': {
-        x: -52,
-        y: -52,
-        width: 143,
-        height: 141,
-        sheetX: 6,
-        sheetY: 400
-    },
-    'amazon-shadow-6-flat': {
-        x: -52,
-        y: -51,
-        width: 142,
-        height: 140,
-        sheetX: 467,
-        sheetY: 400
-    },
-    'amazon-shadow-7-flat': {
-        x: -51,
-        y: -52,
-        width: 141,
-        height: 141,
-        sheetX: 161,
-        sheetY: 400
-    },
+    'amazon-white-0': { x: -60, y: -128, width: 120, height: 159, sheetX: 261, sheetY: 218 },
+    'amazon-white-1': { x: -56, y: -140, width: 97, height: 172, sheetX: 1348, sheetY: 6 },
+    'amazon-white-2': { x: -42, y: -142, width: 83, height: 173, sheetX: 1158, sheetY: 6 },
+    'amazon-white-3': { x: -57, y: -147, width: 108, height: 179, sheetX: 678, sheetY: 6 },
+    'amazon-white-4': { x: -61, y: -156, width: 120, height: 188, sheetX: 414, sheetY: 6 },
+    'amazon-white-5': { x: -42, y: -169, width: 97, height: 200, sheetX: 6, sheetY: 6 },
+    'amazon-white-6': { x: -42, y: -168, width: 83, height: 200, sheetX: 115, sheetY: 6 },
+    'amazon-white-7': { x: -52, y: -147, width: 108, height: 178, sheetX: 918, sheetY: 6 },
+    'amazon-white-0-flat': { x: -75, y: -53, width: 150, height: 104, sheetX: 685, sheetY: 553 },
+    'amazon-white-1-flat': { x: -70, y: -65, width: 122, height: 135, sheetX: 775, sheetY: 400 },
+    'amazon-white-2-flat': { x: -52, y: -75, width: 104, height: 150, sheetX: 666, sheetY: 218 },
+    'amazon-white-3-flat': { x: -71, y: -70, width: 135, height: 122, sheetX: 1723, sheetY: 400 },
+    'amazon-white-4-flat': { x: -76, y: -52, width: 150, height: 104, sheetX: 847, sheetY: 553 },
+    'amazon-white-5-flat': { x: -53, y: -71, width: 122, height: 135, sheetX: 909, sheetY: 400 },
+    'amazon-white-6-flat': { x: -53, y: -76, width: 104, height: 150, sheetX: 782, sheetY: 218 },
+    'amazon-white-7-flat': { x: -65, y: -53, width: 135, height: 122, sheetX: 1870, sheetY: 400 },
+    'amazon-black-0': { x: -60, y: -128, width: 120, height: 159, sheetX: 393, sheetY: 218 },
+    'amazon-black-1': { x: -56, y: -140, width: 97, height: 172, sheetX: 1457, sheetY: 6 },
+    'amazon-black-2': { x: -42, y: -142, width: 83, height: 173, sheetX: 1253, sheetY: 6 },
+    'amazon-black-3': { x: -57, y: -147, width: 108, height: 179, sheetX: 798, sheetY: 6 },
+    'amazon-black-4': { x: -61, y: -156, width: 120, height: 188, sheetX: 546, sheetY: 6 },
+    'amazon-black-5': { x: -42, y: -169, width: 97, height: 200, sheetX: 210, sheetY: 6 },
+    'amazon-black-6': { x: -42, y: -168, width: 83, height: 200, sheetX: 319, sheetY: 6 },
+    'amazon-black-7': { x: -52, y: -147, width: 108, height: 178, sheetX: 1038, sheetY: 6 },
+    'amazon-black-0-flat': { x: -75, y: -53, width: 150, height: 104, sheetX: 1009, sheetY: 553 },
+    'amazon-black-1-flat': { x: -70, y: -65, width: 122, height: 135, sheetX: 1043, sheetY: 400 },
+    'amazon-black-2-flat': { x: -52, y: -75, width: 104, height: 150, sheetX: 898, sheetY: 218 },
+    'amazon-black-3-flat': { x: -71, y: -70, width: 135, height: 122, sheetX: 6, sheetY: 553 },
+    'amazon-black-4-flat': { x: -76, y: -52, width: 150, height: 104, sheetX: 1171, sheetY: 553 },
+    'amazon-black-5-flat': { x: -53, y: -71, width: 122, height: 135, sheetX: 1177, sheetY: 400 },
+    'amazon-black-6-flat': { x: -53, y: -76, width: 104, height: 150, sheetX: 1014, sheetY: 218 },
+    'amazon-black-7-flat': { x: -65, y: -53, width: 135, height: 122, sheetX: 153, sheetY: 553 },
+    'amazon-shadow-0': { x: -41, y: -31, width: 113, height: 86, sheetX: 1454, sheetY: 553 },
+    'amazon-shadow-1': { x: -41, y: -30, width: 113, height: 84, sheetX: 1829, sheetY: 553 },
+    'amazon-shadow-2': { x: -41, y: -31, width: 113, height: 85, sheetX: 1579, sheetY: 553 },
+    'amazon-shadow-3': { x: -41, y: -30, width: 113, height: 84, sheetX: 6, sheetY: 687 },
+    'amazon-shadow-4': { x: -41, y: -30, width: 113, height: 84, sheetX: 131, sheetY: 687 },
+    'amazon-shadow-5': { x: -41, y: -31, width: 114, height: 84, sheetX: 256, sheetY: 687 },
+    'amazon-shadow-6': { x: -41, y: -30, width: 113, height: 84, sheetX: 382, sheetY: 687 },
+    'amazon-shadow-7': { x: -41, y: -31, width: 113, height: 85, sheetX: 1704, sheetY: 553 },
+    'amazon-shadow-0-flat': { x: -52, y: -52, width: 142, height: 143, sheetX: 1368, sheetY: 218 },
+    'amazon-shadow-1-flat': { x: -51, y: -51, width: 141, height: 140, sheetX: 314, sheetY: 400 },
+    'amazon-shadow-2-flat': { x: -51, y: -52, width: 141, height: 141, sheetX: 1522, sheetY: 218 },
+    'amazon-shadow-3-flat': { x: -52, y: -51, width: 142, height: 141, sheetX: 1675, sheetY: 218 },
+    'amazon-shadow-4-flat': { x: -51, y: -51, width: 141, height: 141, sheetX: 1829, sheetY: 218 },
+    'amazon-shadow-5-flat': { x: -52, y: -52, width: 143, height: 141, sheetX: 6, sheetY: 400 },
+    'amazon-shadow-6-flat': { x: -52, y: -51, width: 142, height: 140, sheetX: 467, sheetY: 400 },
+    'amazon-shadow-7-flat': { x: -51, y: -52, width: 141, height: 141, sheetX: 161, sheetY: 400 },
     'arrow-0': { x: -18, y: -105, width: 115, height: 161, sheetX: 134, sheetY: 218 },
     'arrow-1': { x: -18, y: -85, width: 109, height: 149, sheetX: 1130, sheetY: 218 },
     'arrow-2': { x: -21, y: -75, width: 105, height: 146, sheetX: 1251, sheetY: 218 },
@@ -410,69 +74,13 @@ export const PIECE_LOOKS: Record<string, PieceLook> = {
     'arrow-5': { x: -51, y: -115, width: 142, height: 171, sheetX: 1566, sheetY: 6 },
     'arrow-6': { x: -21, y: -125, width: 119, height: 171, sheetX: 1720, sheetY: 6 },
     'arrow-7': { x: -18, y: -122, width: 116, height: 170, sheetX: 6, sheetY: 218 },
-    'arrow-0-flat': {
-        x: -18,
-        y: -33,
-        width: 115,
-        height: 107,
-        sheetX: 558,
-        sheetY: 553
-    },
-    'arrow-1-flat': {
-        x: -18,
-        y: -18,
-        width: 109,
-        height: 103,
-        sheetX: 1333,
-        sheetY: 553
-    },
-    'arrow-2-flat': {
-        x: -21,
-        y: -18,
-        width: 105,
-        height: 113,
-        sheetX: 441,
-        sheetY: 553
-    },
-    'arrow-3-flat': {
-        x: -51,
-        y: -18,
-        width: 129,
-        height: 116,
-        sheetX: 300,
-        sheetY: 553
-    },
-    'arrow-4-flat': {
-        x: -63,
-        y: -33,
-        width: 141,
-        height: 129,
-        sheetX: 1442,
-        sheetY: 400
-    },
-    'arrow-5-flat': {
-        x: -51,
-        y: -62,
-        width: 142,
-        height: 137,
-        sheetX: 621,
-        sheetY: 400
-    },
-    'arrow-6-flat': {
-        x: -21,
-        y: -74,
-        width: 119,
-        height: 135,
-        sheetX: 1311,
-        sheetY: 400
-    },
+    'arrow-0-flat': { x: -18, y: -33, width: 115, height: 107, sheetX: 558, sheetY: 553 },
+    'arrow-1-flat': { x: -18, y: -18, width: 109, height: 103, sheetX: 1333, sheetY: 553 },
+    'arrow-2-flat': { x: -21, y: -18, width: 105, height: 113, sheetX: 441, sheetY: 553 },
+    'arrow-3-flat': { x: -51, y: -18, width: 129, height: 116, sheetX: 300, sheetY: 553 },
+    'arrow-4-flat': { x: -63, y: -33, width: 141, height: 129, sheetX: 1442, sheetY: 400 },
+    'arrow-5-flat': { x: -51, y: -62, width: 142, height: 137, sheetX: 621, sheetY: 400 },
+    'arrow-6-flat': { x: -21, y: -74, width: 119, height: 135, sheetX: 1311, sheetY: 400 },
     'arrow-7-flat': { x: -18, y: -64, width: 116, height: 129, sheetX: 1595, sheetY: 400 },
-    'arrow-flying': {
-        x: -90,
-        y: -34,
-        width: 180,
-        height: 67,
-        sheetX: 507,
-        sheetY: 687
-    }
+    'arrow-flying': { x: -90, y: -34, width: 180, height: 67, sheetX: 507, sheetY: 687 }
 }
