@@ -126,7 +126,18 @@ export function createGameRepresentation(options: GameRepresentationOptions): Ga
     return projectGameRepresentation(options).representation
 }
 
-export function projectGameRepresentation({
+type PreparedGameProjection =
+    | { readonly kind: 'ready'; readonly result: ProjectedGameRepresentation }
+    | {
+          readonly kind: 'project'
+          readonly game: Game
+          readonly prefix: readonly GameAction[]
+          readonly perspective: Visibility.Perspective
+          readonly historyStatus: { readonly historyComplete?: false }
+          readonly historyOptions: Visibility.ActionHistoryProjectionOptions<GameState, GameState>
+      }
+
+function prepareGameProjection({
     game,
     actions,
     hostView = false,
@@ -135,16 +146,19 @@ export function projectGameRepresentation({
     visibility: registeredVisibility,
     user,
     projectedPrefix = []
-}: GameRepresentationOptions): ProjectedGameRepresentation {
-    const historyStatus = includeActions ? {} : { historyComplete: false }
+}: GameRepresentationOptions): PreparedGameProjection {
+    const historyStatus = includeActions ? {} : { historyComplete: false as const }
     if (game.state !== undefined && runtime !== undefined) {
         new GameEngine(runtime).validateCanonicalState(game.state)
     }
     const projection = historyProjection({ game, hostView, visibility: registeredVisibility, user })
     if (projection === undefined) {
         return {
-            representation: { game, actions, perspective: undefined, ...historyStatus },
-            historyFullyProjected: true
+            kind: 'ready',
+            result: {
+                representation: { game, actions, perspective: undefined, ...historyStatus },
+                historyFullyProjected: true
+            }
         }
     }
 
@@ -155,38 +169,75 @@ export function projectGameRepresentation({
             `Cannot project Game ${game.id} Action History without its current state`
         )
         return {
-            representation: {
-                game: structuredClone(game),
-                actions: [],
-                perspective,
-                ...historyStatus
-            },
-            historyFullyProjected: true
+            kind: 'ready',
+            result: {
+                representation: {
+                    game: structuredClone(game),
+                    actions: [],
+                    perspective,
+                    ...historyStatus
+                },
+                historyFullyProjected: true
+            }
         }
     }
 
     const prefix = includeActions ? projectedPrefix : []
-    const history = Visibility.projectActionHistory({
-        game: game,
-        currentState: game.state,
-        startIndex: includeActions ? prefix.length : game.state.actionCount,
-        actions: actions.slice(prefix.length),
-        visibility,
+    return {
+        kind: 'project',
+        game,
+        prefix,
         perspective,
-        replay: createActionReplayContext(game, runtime)
-    })
-    const projectedGame = structuredClone(game)
-    projectedGame.state = history.currentState
+        historyStatus,
+        historyOptions: {
+            game,
+            currentState: game.state,
+            startIndex: includeActions ? prefix.length : game.state.actionCount,
+            actions: actions.slice(prefix.length),
+            visibility,
+            perspective,
+            replay: createActionReplayContext(game, runtime)
+        }
+    }
+}
 
+function finalizeGameProjection(
+    prepared: Extract<PreparedGameProjection, { readonly kind: 'project' }>,
+    history: Visibility.VisibleActionHistory<GameState>
+): ProjectedGameRepresentation {
+    const projectedGame: Game = {
+        ...structuredClone(omitGameState(prepared.game)),
+        state: history.currentState
+    }
     return {
         representation: {
             game: projectedGame,
-            actions: [...prefix, ...history.actions],
-            perspective,
-            ...historyStatus
+            actions: [...prepared.prefix, ...history.actions],
+            perspective: prepared.perspective,
+            ...prepared.historyStatus
         },
         historyFullyProjected: history.fullyProjected !== false
     }
+}
+
+export function projectGameRepresentation(
+    options: GameRepresentationOptions
+): ProjectedGameRepresentation {
+    const prepared = prepareGameProjection(options)
+    if (prepared.kind === 'ready') return prepared.result
+    return finalizeGameProjection(
+        prepared,
+        Visibility.projectActionHistory(prepared.historyOptions)
+    )
+}
+
+export async function projectGameRepresentationAsync(
+    options: GameRepresentationOptions
+): Promise<ProjectedGameRepresentation> {
+    const prepared = prepareGameProjection(options)
+    if (prepared.kind === 'ready') return prepared.result
+    const history = await Visibility.projectActionHistoryAsync(prepared.historyOptions)
+    return finalizeGameProjection(prepared, history)
 }
 
 export function createGameSyncRepresentation({
@@ -269,6 +320,38 @@ export function createUndoResultsRepresentation({
     })
 }
 
+export function projectUndoReplayForPerspective({
+    game,
+    actionReplay,
+    runtime,
+    visibility,
+    perspective
+}: {
+    game: Game
+    actionReplay: ProcessedActionReplay
+    runtime?: GameRuntime
+    visibility: Visibility.GameVisibility<GameState>
+    perspective: Visibility.Perspective
+}): { readonly actionReplay: ProcessedActionReplay; readonly checksum: number } {
+    const currentState = requireGameState(game)
+    const projectedHistory = Visibility.projectActionHistory({
+        game,
+        currentState,
+        actions: actionReplay.actions,
+        startIndex: actionReplay.startIndex,
+        visibility,
+        perspective,
+        replay: createActionReplayContext(game, runtime)
+    })
+    return {
+        actionReplay: {
+            startIndex: projectedHistory.startIndex,
+            actions: [...projectedHistory.actions]
+        },
+        checksum: currentState.actionChecksum
+    }
+}
+
 export function createUndoResultsRepresentationForPerspective({
     game,
     actionReplay,
@@ -284,20 +367,13 @@ export function createUndoResultsRepresentationForPerspective({
     visibility: Visibility.GameVisibility<GameState>
     perspective: Visibility.Perspective
 }): UndoResultsRepresentation {
-    const currentState = requireGameState(game)
-    const projectedHistory = Visibility.projectActionHistory({
-        game: game,
-        currentState,
-        actions: actionReplay.actions,
-        startIndex: actionReplay.startIndex,
+    const { actionReplay: projectedReplay, checksum } = projectUndoReplayForPerspective({
+        game,
+        actionReplay,
+        runtime,
         visibility,
-        perspective,
-        replay: createActionReplayContext(game, runtime)
+        perspective
     })
-    const projectedReplay: ProcessedActionReplay = {
-        startIndex: projectedHistory.startIndex,
-        actions: [...projectedHistory.actions]
-    }
     const projectedActionsById = new Map(
         projectedReplay.actions.map((action) => [action.id, action])
     )
@@ -311,7 +387,7 @@ export function createUndoResultsRepresentationForPerspective({
         game: omitGameState(game),
         actionReplay: projectedReplay,
         canonicalReplay: createLegacyCompatibleReplay(projectedReplay),
-        checksum: currentState.actionChecksum,
+        checksum,
         redoneActions: projectedRedoneActions,
         perspective
     }

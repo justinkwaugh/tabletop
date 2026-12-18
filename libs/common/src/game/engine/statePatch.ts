@@ -1,9 +1,160 @@
+import jsonpatch from 'fast-json-patch'
 import { CommonSubsequence, type SharedPair } from '../../util/commonSubsequence.js'
-import { escapePointerSegment } from '../../util/jsonPointer.js'
+import { escapePointerSegment, unescapePointerSegment } from '../../util/jsonPointer.js'
 import type { Patch, PatchOperation } from './gameAction.js'
 
 export function createPatch(from: unknown, to: unknown): Patch {
     return new PatchWriter().patchBetween(from, to)
+}
+
+export function applyPatchImmutable<T extends object>(document: T, patch: Patch): T {
+    let current = document
+    for (const operation of patch) {
+        if (
+            !Array.isArray(current) &&
+            (operation.op === 'add' || operation.op === 'remove' || operation.op === 'replace') &&
+            operation.path.length > 0 &&
+            operation.path.startsWith('/')
+        ) {
+            current = applyPointerOperation(current, operation)
+        } else {
+            current = jsonpatch.applyPatch(structuredClone(current), [operation]).newDocument
+        }
+    }
+    return current
+}
+
+function isPrototypeKey(segment: string): boolean {
+    return segment === '__proto__' || segment === 'constructor' || segment === 'prototype'
+}
+
+function parseArrayIndex(segment: string): number {
+    if (segment === '0') return 0
+    if (segment.length === 0 || segment.startsWith('0')) {
+        throw Error(`Invalid JSON pointer array index "${segment}"`)
+    }
+    const index = Number(segment)
+    if (!Number.isSafeInteger(index) || index < 0 || String(index) !== segment) {
+        throw Error(`Invalid JSON pointer array index "${segment}"`)
+    }
+    return index
+}
+
+function applyPointerOperation<T extends object>(
+    document: T,
+    operation: Extract<PatchOperation, { op: 'add' | 'remove' | 'replace' }>
+): T {
+    const rawSegments = operation.path.slice(1).split('/')
+    const lastIndex = rawSegments.length - 1
+    const leafSegment = unescapePointerSegment(rawSegments[lastIndex])
+    if (isPrototypeKey(leafSegment)) {
+        throw Error(`Attempt to modify prototype property "${leafSegment}" in "${operation.path}"`)
+    }
+
+    if (lastIndex === 0) {
+        if (operation.op === 'remove') {
+            if (!Object.hasOwn(document, leafSegment)) return document
+            const rootCopy: T = { ...document }
+            Reflect.deleteProperty(rootCopy, leafSegment)
+            return rootCopy
+        }
+        const rootCopy: T = { ...document }
+        Reflect.set(rootCopy, leafSegment, operation.value)
+        return rootCopy
+    }
+
+    const ancestors: object[] = new Array(lastIndex)
+    const keys: (string | number)[] = new Array(lastIndex)
+
+    let cursor: unknown = document
+    for (let i = 0; i < lastIndex; i++) {
+        if (typeof cursor !== 'object' || cursor === null) {
+            throw Error(`Cannot traverse missing JSON pointer parent in "${operation.path}"`)
+        }
+        const segment = unescapePointerSegment(rawSegments[i])
+        if (isPrototypeKey(segment)) {
+            throw Error(
+                `Attempt to traverse prototype property "${segment}" in "${operation.path}"`
+            )
+        }
+        ancestors[i] = cursor
+        if (Array.isArray(cursor)) {
+            const index = parseArrayIndex(segment)
+            if (index >= cursor.length) {
+                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
+            }
+            keys[i] = index
+            cursor = cursor[index]
+        } else {
+            if (!Object.hasOwn(cursor, segment)) {
+                throw Error(`Cannot traverse missing JSON pointer parent in "${operation.path}"`)
+            }
+            keys[i] = segment
+            cursor = Reflect.get(cursor, segment)
+        }
+    }
+
+    if (typeof cursor !== 'object' || cursor === null) {
+        throw Error(`Cannot apply patch operation to non-object target in "${operation.path}"`)
+    }
+
+    let updated: object
+    if (Array.isArray(cursor)) {
+        const copy = cursor.slice()
+        if (operation.op === 'add') {
+            if (leafSegment === '-') {
+                copy.push(operation.value)
+            } else {
+                const index = parseArrayIndex(leafSegment)
+                if (index > copy.length) {
+                    throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
+                }
+                copy.splice(index, 0, operation.value)
+            }
+        } else if (operation.op === 'remove') {
+            const index = parseArrayIndex(leafSegment)
+            if (index >= copy.length) {
+                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
+            }
+            copy.splice(index, 1)
+        } else {
+            const index = parseArrayIndex(leafSegment)
+            if (index >= copy.length) {
+                throw Error(`JSON pointer array index out of bounds in "${operation.path}"`)
+            }
+            copy[index] = operation.value
+        }
+        updated = copy
+    } else {
+        if (operation.op === 'remove') {
+            if (!Object.hasOwn(cursor, leafSegment)) return document
+            const copy = { ...cursor }
+            Reflect.deleteProperty(copy, leafSegment)
+            updated = copy
+        } else {
+            const copy = { ...cursor }
+            Reflect.set(copy, leafSegment, operation.value)
+            updated = copy
+        }
+    }
+
+    for (let i = lastIndex - 1; i >= 1; i--) {
+        const parent = ancestors[i]
+        const key = keys[i]
+        if (Array.isArray(parent) && typeof key === 'number') {
+            const copy = parent.slice()
+            copy[key] = updated
+            updated = copy
+        } else {
+            const copy = { ...parent }
+            Reflect.set(copy, key, updated)
+            updated = copy
+        }
+    }
+
+    const rootCopy: T = { ...document }
+    Reflect.set(rootCopy, keys[0], updated)
+    return rootCopy
 }
 
 type WrittenOperation = { readonly operation: PatchOperation; readonly storedSize: number }
@@ -153,6 +304,19 @@ class PatchWriter {
     }
 
     private writeValue(op: 'add' | 'replace', path: string, value: unknown): void {
+        if (
+            value === null ||
+            typeof value === 'boolean' ||
+            (typeof value === 'number' && Number.isFinite(value)) ||
+            typeof value === 'string'
+        ) {
+            const json = JSON.stringify(value)
+            this.written.push({
+                operation: { op, path, value },
+                storedSize: PatchWriter.storedSize(op, path, json)
+            })
+            return
+        }
         const json = JSON.stringify(value) ?? 'null'
         this.written.push({
             operation: { op, path, value: JSON.parse(json) },

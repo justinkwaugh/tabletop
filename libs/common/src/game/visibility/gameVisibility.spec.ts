@@ -734,4 +734,41 @@ describe('game visibility', () => {
             })
         })
     })
+
+    it('projects identical history asynchronously and yields between slices when configured', async () => {
+        const host = new PrivateHandHost()
+        for (let turn = 0; turn < 5; turn++) {
+            if (playPrivateHand(host, `async-turn-${turn}`, 1).length === 0) break
+        }
+        const visibility = runtime.visibility
+        if (visibility === undefined) throw Error('Expected private hand visibility')
+        const sync = Visibility.projectActionHistory({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p1,
+            game: host.game
+        })
+        let interleaved = false
+        const immediate = Reflect.get(globalThis, 'setImmediate')
+        if (typeof immediate === 'function') {
+            immediate(() => {
+                interleaved = true
+            })
+        } else {
+            setTimeout(() => {
+                interleaved = true
+            }, 0)
+        }
+        const asyncResult = await Visibility.projectActionHistoryAsync({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p1,
+            game: host.game,
+            yieldAfterMs: 0
+        })
+        expect(asyncResult).toEqual(sync)
+        expect(interleaved).toBe(true)
+    })
 })

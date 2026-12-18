@@ -50,11 +50,11 @@ perspectiveKey = player:<playerId> | spectator
 Each list element is a gzipped JSON array of projected `GameAction` records. A record carries its
 canonical `index` and `id`, which is what the read validates; `recordFormat` is a constant in the
 store, bumped when the backend changes the shape of a projected record, since the logic version
-only tracks the title. Decoding goes through `Value.Convert` and `Value.Assert` against the
-`GameAction` schema, which revives the dates; a segment that does not decode ends the usable
+only tracks the title. Decoding runs async `gunzip`, revives dates with `jsonDateReviver`, and validates against a
+compiled `GameAction` array schema; a segment that does not decode ends the usable
 prefix.
 
-Every list carries a 24-hour TTL, refreshed by every load and append. Production Redis is Redis
+Every list carries a 7-day TTL, refreshed by every load and append. Production Redis is Redis
 Cloud, 250 MB, `volatile-lru`, so these keys are eviction candidates and, being large and idle,
 are the ones LRU drops first; an evicted list only costs one full projection. Measured size per
 Perspective for long games: Reef Encounter 324 KB JSON (28 KB gzipped), Sol 762 KB (68 KB), Fresh

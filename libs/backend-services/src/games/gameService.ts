@@ -184,7 +184,7 @@ import { RedisCacheService } from '../cache/cacheService.js'
 import { EnvService } from '../env/envService.js'
 import {
     createActionResultsRepresentation,
-    projectGameRepresentation,
+    projectGameRepresentationAsync,
     createGameRepresentationEtag,
     historyProjection,
     createGameSyncRepresentation,
@@ -192,6 +192,7 @@ import {
     type ActionResultsRepresentation,
     type GameRepresentation,
     type GameSyncRepresentation,
+    type ProjectedGameRepresentation,
     type UndoResultsRepresentation
 } from './gameRepresentation.js'
 import {
@@ -250,6 +251,8 @@ const NOTHING_CAPTURED: UndoneReplayCapture = { mode: 'redo', entriesByPlayer: n
 type GameEmailRecipient = User & { email: string }
 
 export class GameService {
+    private inFlightProjections?: Map<string, Promise<ProjectedGameRepresentation>>
+
     constructor(
         private readonly gameStore: GameStore,
         private readonly userService: UserService,
@@ -959,25 +962,52 @@ export class GameService {
                 : undefined
         const projectedPrefix = cached?.actions ?? []
 
-        const { representation, historyFullyProjected } = measureSync(
-            'projection.response.game',
-            () =>
-                projectGameRepresentation({
-                    game,
-                    actions: includeActions ? actions : [],
-                    includeActions,
-                    hostView,
-                    runtime: definition.runtime,
-                    visibility: definition.runtime.visibility,
-                    user,
-                    projectedPrefix
-                })
-        )
+        const runProjection = () =>
+            projectGameRepresentationAsync({
+                game,
+                actions: includeActions ? actions : [],
+                includeActions,
+                hostView,
+                runtime: definition.runtime,
+                visibility: definition.runtime.visibility,
+                user,
+                projectedPrefix
+            })
+        const {
+            result: { representation, historyFullyProjected },
+            isLeader
+        } = await measure('projection.response.game', async () => {
+            if (
+                projection === undefined ||
+                !includeActions ||
+                game.state === undefined ||
+                actions.length <= projectedPrefix.length
+            ) {
+                return { result: await runProjection(), isLeader: true }
+            }
+            const perspectiveKey =
+                projection.perspective.kind === 'player'
+                    ? `player:${projection.perspective.playerId}`
+                    : 'spectator'
+            const flightKey = `${gameId}:${perspectiveKey}:${definition.info.metadata.version}:${game.state.actionCount}:${game.state.actionChecksum}:${projectedPrefix.length}`
+            const inFlight = (this.inFlightProjections ??= new Map())
+            const existing = inFlight.get(flightKey)
+            if (existing !== undefined) {
+                return { result: await existing, isLeader: false }
+            }
+            const pending = runProjection()
+            inFlight.set(flightKey, pending)
+            try {
+                return { result: await pending, isLeader: true }
+            } finally {
+                inFlight.delete(flightKey)
+            }
+        })
         if (projection !== undefined) {
             countTiming('projection.history.cached', projectedPrefix.length)
             countTiming('projection.history.projected', actions.length - projectedPrefix.length)
         }
-        if (historyFullyProjected) {
+        if (isLeader && historyFullyProjected) {
             await cached?.save(representation.actions.slice(projectedPrefix.length))
         }
         if (!replay) return representation
@@ -1195,14 +1225,16 @@ export class GameService {
         if (!data) throw new GameNotFoundError({ id: gameId })
         const { game, actions, syncStatus, replay } = data
         const definition = this.getRequiredTitle(game)
-        const representation = createGameSyncRepresentation({
-            game,
-            status: syncStatus,
-            actions,
-            runtime: definition.runtime,
-            visibility: definition.runtime.visibility,
-            user
-        })
+        const representation = measureSync('projection.response.sync', () =>
+            createGameSyncRepresentation({
+                game,
+                status: syncStatus,
+                actions,
+                runtime: definition.runtime,
+                visibility: definition.runtime.visibility,
+                user
+            })
+        )
         if (!replay || replayRevision === undefined || replay.read.revision <= replayRevision) {
             return representation
         }
@@ -1934,7 +1966,10 @@ export class GameService {
             updatedGame,
             actionResult,
             storedActions,
-            priorState
+            priorState,
+            precomputed: representation.perspective
+                ? { perspective: representation.perspective, actions: representation.actions }
+                : undefined
         })
         return representation
     }
@@ -1944,13 +1979,18 @@ export class GameService {
         updatedGame,
         actionResult,
         storedActions,
-        priorState
+        priorState,
+        precomputed
     }: {
         definition: GameDefinition
         updatedGame: Game
         actionResult: ActionCascadeResult
         storedActions: GameAction[]
         priorState: GameState
+        precomputed?: {
+            readonly perspective: Visibility.Perspective
+            readonly actions: GameAction[]
+        }
     }): Promise<void> {
         await measure('projection.publish.action', () =>
             publishActionResults({
@@ -1964,7 +2004,8 @@ export class GameService {
                 projectedHistory: this.projectedHistory && {
                     cache: this.projectedHistory,
                     logicVersion: definition.info.metadata.version
-                }
+                },
+                precomputed
             })
         )
         await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
@@ -3045,7 +3086,7 @@ export class GameService {
         const replayActions = [...retainedActions, ...processedRedoneActions]
         const actionReplay = {
             startIndex,
-            actions: replayActions.map((action) => structuredClone(action))
+            actions: replayActions
         }
         const undoResults = measureSync('projection.response.undo', () =>
             createUndoResultsRepresentation({
@@ -3067,7 +3108,13 @@ export class GameService {
                 redoneActions: processedRedoneActions,
                 runtime: definition.runtime,
                 visibility: definition.runtime.visibility,
-                notificationService: this.notificationService
+                notificationService: this.notificationService,
+                precomputed: undoResults.perspective
+                    ? {
+                          perspective: undoResults.perspective,
+                          actionReplay: undoResults.actionReplay
+                      }
+                    : undefined
             })
         )
         await this.notifyGamePlayers(GameNotificationAction.Update, {
