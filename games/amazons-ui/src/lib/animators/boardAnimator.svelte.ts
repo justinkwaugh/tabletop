@@ -22,6 +22,7 @@ import { assertExists, type Point } from '@tabletop/common'
 import type { AmazonsGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 import { boardView, CELL, type BoardView } from '$lib/board/view.js'
 import { amazonHeading } from '$lib/board/looks.js'
+import { nockedArrowAt } from '$lib/board/nockedArrow.js'
 import { poseOf, REST, setPose } from './svgPose.js'
 import { arrowSink } from '$lib/board/craters.js'
 
@@ -34,24 +35,48 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
     'exploration'
 ])
 
-// An amazon rises a little off her square, glides along her line, and settles with a dip.
-const GLIDE = { base: 0.26, perSquare: 0.035, most: 0.56, hop: 0.16, settle: 0.12, dip: 1.6 }
-// Seen from straight above she cannot rise up the screen: she grows a little instead.
-const FLAT_GLIDE = { swell: 1.07 }
-// An arrow leaves her crown, flies in an arc as high as the shot is long, turning to follow it,
+// An amazon leaps: she crouches, springs up in an arc as high as the leap is long, stretching as
+// she rises, and lands in a squash that springs back. Her shadow stays on the stone, shrinking
+// and fading as she rises. Times in seconds, heights in squares.
+const LEAP = {
+    crouch: 0.07,
+    crouched: { sx: 1.08, sy: 0.88 },
+    flight: { base: 0.22, perSquare: 0.028, most: 0.45 },
+    height: { base: 0.35, perSquare: 0.07, most: 1 },
+    stretched: { sx: 0.91, sy: 1.13 },
+    falling: { sx: 0.95, sy: 1.06 },
+    land: 0.06,
+    landed: { sx: 1.12, sy: 0.85 },
+    recover: 0.18,
+    shadow: { scale: 0.62, opacity: 0.45 }
+}
+// Dust kicked up round her feet as she springs off and as she lands: small puffs thrown out
+// round the square and up a little, growing as they fade. Reaches in squares.
+const KICK = {
+    off: { puffs: 6, reach: 0.36, rise: 0.1, size: 0.6 },
+    on: { puffs: 7, reach: 0.46, rise: 0.14, size: 0.7 },
+    time: 0.42
+}
+// Seen from straight above she cannot rise up the screen: she crouches, grows as she rises and
+// lands small, by an even scale.
+const FLAT_LEAP = { crouched: 0.94, peak: 1.14, landed: 0.93 }
+// An arrow leaves her string, flies in an arc as high as the shot is long, turning to follow it,
 // and buries its point in the square, throwing up dust.
 const SHOT = {
     base: 0.3,
     perSquare: 0.03,
     most: 0.55,
-    from: 0.92,
     // Its middle's height as it strikes, the point already in the stone.
     to: 0.3,
     arc: 0.32,
     lowest: 0.45,
     recoil: 2.4,
     shake: 0.06,
-    dust: 0.42
+    dust: 0.42,
+    // It leaves her string small and grows to its full size by this share of its flight, easing
+    // out, so it strikes as large as it stands.
+    small: 0.35,
+    grownBy: 0.7
 }
 const FLAT_SHOT = { swell: 0.45 }
 // An amazon turns to face the way she moves or shoots an eighth of a turn at a time, the shorter
@@ -67,7 +92,7 @@ const DRAW_WAIT = 0.01
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedAmazonsGameState, AnimationContext>
 
-// A puff of dust where an arrow struck, drawn while it settles.
+// A puff of dust where an arrow struck or an amazon sprang off or landed, drawn while it settles.
 export type Dust = { key: string; at: Point }
 
 // An arrow in the air: its look turned to follow its path, and its shadow on the board.
@@ -104,7 +129,10 @@ export class BoardAnimator implements MoveInterrupter {
         return new Map()
     })
 
-    private readonly amazonNodes = new Map<AmazonId, { piece?: SVGGElement; body?: SVGGElement }>()
+    private readonly amazonNodes = new Map<
+        AmazonId,
+        { piece?: SVGGElement; body?: SVGGElement; shadow?: SVGGElement }
+    >()
     private readonly arrowNodes = new Map<string, SVGGElement>()
     private readonly scarNodes = new Map<string, SVGGElement>()
     private readonly flierNodes = new Map<number, { body?: SVGGElement; shadow?: SVGGElement }>()
@@ -146,8 +174,9 @@ export class BoardAnimator implements MoveInterrupter {
         return true
     }
 
-    // An amazon's whole piece, moved along the board, and her body within it, which rises.
-    amazon(id: AmazonId, part: 'piece' | 'body'): Attachment<SVGGElement> {
+    // An amazon's whole piece, moved along the board, and within it her body, which rises, and
+    // her shadow, which stays on the stone.
+    amazon(id: AmazonId, part: 'piece' | 'body' | 'shadow'): Attachment<SVGGElement> {
         return (node) => {
             const own = this.amazonNodes.get(id) ?? {}
             own[part] = node
@@ -156,7 +185,11 @@ export class BoardAnimator implements MoveInterrupter {
                 const current = this.amazonNodes.get(id)
                 if (current?.[part] !== node) return
                 delete current[part]
-                if (current.piece === undefined && current.body === undefined) {
+                if (
+                    current.piece === undefined &&
+                    current.body === undefined &&
+                    current.shadow === undefined
+                ) {
                     this.amazonNodes.delete(id)
                 }
             }
@@ -257,7 +290,22 @@ export class BoardAnimator implements MoveInterrupter {
         this.flights = shooting ? struck.map((arrow) => ({ id: arrow.id })) : []
         this.dust = shooting
             ? struck.map((arrow) => ({ key: `dust-${arrow.id}`, at: view.centre(arrow.square) }))
-            : []
+            : gliding
+              ? moved.flatMap((amazon) => {
+                    const start = before.get(amazon.id)
+                    if (start === undefined) return []
+                    return [
+                        ...this.kickKeys(amazon.id, 'off').map((key) => ({
+                            key,
+                            at: view.centre(start)
+                        })),
+                        ...this.kickKeys(amazon.id, 'on').map((key) => ({
+                            key,
+                            at: view.centre(amazon.square)
+                        }))
+                    ]
+                })
+              : []
         const drawing = performance.now()
         await tick()
         // The context's timelines run from the moment it is made, just before this listener.
@@ -376,22 +424,114 @@ export class BoardAnimator implements MoveInterrupter {
         touched: Set<SVGElement>
     ) {
         const { piece, body } = this.nodesOf(id, touched)
-        const time = Math.min(GLIDE.most, GLIDE.base + GLIDE.perSquare * distance)
-        timeline.to(piece, { x: delta.x, y: delta.y, duration: time, ease: 'power2.inOut' }, 0)
+        const { flight: f, height: h } = LEAP
+        const flight = Math.min(f.most, f.base + f.perSquare * distance)
+        const off = LEAP.crouch
+        const down = off + flight
+        const back = down + LEAP.land
+        // Across the board at an even pace, so the arc she rises and falls on is a parabola.
+        timeline.to(piece, { x: delta.x, y: delta.y, duration: flight, ease: 'none' }, off)
         if (view.flat) {
-            timeline.to(body, { scale: FLAT_GLIDE.swell, duration: time / 2, ease: 'sine.out' }, 0)
-            timeline.to(body, { scale: 1, duration: time / 2, ease: 'sine.in' }, time / 2)
-        } else {
-            const hop = -view.lift(GLIDE.hop)
-            timeline.to(body, { y: hop, duration: time * 0.35, ease: 'power2.out' }, 0)
-            timeline.to(body, { y: 0, duration: time * 0.45, ease: 'power2.in' }, time * 0.55)
+            const { crouched, peak, landed } = FLAT_LEAP
+            timeline.to(body, { scale: crouched, duration: off, ease: 'power2.out' }, 0)
+            timeline.to(body, { scale: peak, duration: flight / 2, ease: 'power1.out' }, off)
+            timeline.to(
+                body,
+                { scale: landed, duration: flight / 2, ease: 'power1.in' },
+                off + flight / 2
+            )
+            timeline.to(body, { scale: 1, duration: LEAP.recover, ease: 'back.out(3)' }, down)
+            return
         }
-        timeline.to(body, { y: GLIDE.dip, duration: GLIDE.settle / 2, ease: 'sine.out' }, time)
+        const rise = -view.lift(Math.min(h.most, h.base + h.perSquare * distance))
+        timeline.to(body, { ...LEAP.crouched, duration: off, ease: 'power2.out' }, 0)
+        timeline.to(body, { y: rise, duration: flight / 2, ease: 'power1.out' }, off)
+        timeline.to(body, { y: 0, duration: flight / 2, ease: 'power1.in' }, off + flight / 2)
+        timeline.to(body, { ...LEAP.stretched, duration: flight * 0.25, ease: 'power2.out' }, off)
         timeline.to(
             body,
-            { y: 0, duration: GLIDE.settle / 2, ease: 'sine.inOut' },
-            time + GLIDE.settle / 2
+            { sx: 1, sy: 1, duration: flight * 0.3, ease: 'sine.inOut' },
+            off + flight * 0.25
         )
+        timeline.to(
+            body,
+            { ...LEAP.falling, duration: flight * 0.35, ease: 'sine.in' },
+            off + flight * 0.65
+        )
+        timeline.to(body, { ...LEAP.landed, duration: LEAP.land, ease: 'power2.out' }, down)
+        timeline.to(body, { sx: 1, sy: 1, duration: LEAP.recover, ease: 'back.out(3)' }, back)
+        this.kick(id, 'off', off, view, timeline, touched)
+        this.kick(id, 'on', down, view, timeline, touched)
+        const shadow = this.shadowOf(id, touched)
+        if (shadow === undefined) return
+        const { scale, opacity } = LEAP.shadow
+        timeline.to(poseOf(shadow), { scale, duration: flight / 2, ease: 'power1.out' }, off)
+        timeline.to(shadow, { opacity, duration: flight / 2, ease: 'power1.out' }, off)
+        timeline.to(
+            poseOf(shadow),
+            { scale: 1, duration: flight / 2, ease: 'power1.in' },
+            off + flight / 2
+        )
+        timeline.to(
+            shadow,
+            { opacity: 1, duration: flight / 2, ease: 'power1.in' },
+            off + flight / 2
+        )
+    }
+
+    private kickKeys(id: AmazonId, when: 'off' | 'on'): string[] {
+        return Array.from({ length: KICK[when].puffs }, (_, k) => `kick-${id}-${when}-${k}`)
+    }
+
+    // Her dust's puffs thrown out round her square at `at`, each its own way round, a little off
+    // even so the ring does not look drawn.
+    private kick(
+        id: AmazonId,
+        when: 'off' | 'on',
+        at: number,
+        view: BoardView,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        const { puffs, reach, rise, size } = KICK[when]
+        this.kickKeys(id, when).forEach((key, k) => {
+            const node = this.dustNodes.get(key)
+            if (node === undefined) return
+            touched.add(node)
+            this.tweened.add(node).add(poseOf(node))
+            const angle =
+                ((k + (when === 'on' ? 0.5 : 0) + 0.3 * Math.sin(k * 2.3)) / puffs) * 2 * Math.PI
+            const out = reach * CELL * (0.85 + 0.3 * Math.abs(Math.sin(k * 1.7)))
+            const x = Math.cos(angle) * out
+            const y = Math.sin(angle) * out * view.tilt - (view.flat ? 0 : view.lift(rise))
+            timeline.fromTo(
+                poseOf(node),
+                { x: 0, y: 0, scale: size * 0.3 },
+                {
+                    x,
+                    y,
+                    scale: size,
+                    duration: KICK.time,
+                    ease: 'power2.out',
+                    immediateRender: false
+                },
+                at
+            )
+            timeline.fromTo(
+                node,
+                { opacity: 0.95 },
+                { opacity: 0, duration: KICK.time, ease: 'power1.in', immediateRender: false },
+                at
+            )
+        })
+    }
+
+    private shadowOf(id: AmazonId, touched: Set<SVGElement>): SVGGElement | undefined {
+        const shadow = this.amazonNodes.get(id)?.shadow
+        if (shadow === undefined) return undefined
+        touched.add(shadow)
+        this.tweened.add(shadow).add(poseOf(shadow))
+        return shadow
     }
 
     private slide(id: AmazonId, delta: Point, timeline: Timeline, touched: Set<SVGElement>) {
@@ -426,16 +566,21 @@ export class BoardAnimator implements MoveInterrupter {
             touched.add(node)
             this.tweened.add(node).add(poseOf(node))
         }
+        assertExists(shooter, 'An arrow is shot by the amazon standing where it came from')
         const distance = this.squaresBetween(arrow.from, arrow.square)
         const time = Math.min(SHOT.most, SHOT.base + SHOT.perSquare * distance)
-        const start = view.centre(arrow.from)
+        // It leaves from the arrow on her string, facing the shot as she now does.
+        const nocked = nockedArrowAt(view, amazonHeading(view, shooter.facing))
+        const feet = view.centre(arrow.from)
+        const start = { x: feet.x + nocked.ground.x, y: feet.y + nocked.ground.y }
+        const from = nocked.height
         const centre = view.centre(arrow.square)
         // Its point goes into the crater's floor.
         const end = { x: centre.x, y: centre.y + arrowSink(view) }
         const span = Math.hypot(end.x - start.x, (end.y - start.y) / view.tilt) / CELL
-        const peak = Math.max(SHOT.lowest, SHOT.arc * span + SHOT.from)
+        const peak = Math.max(SHOT.lowest, SHOT.arc * span + from)
         const height = (t: number) =>
-            SHOT.from * (1 - t) * (1 - t) + 2 * peak * t * (1 - t) + SHOT.to * t * t
+            from * (1 - t) * (1 - t) + 2 * peak * t * (1 - t) + SHOT.to * t * t
         const place = (t: number): Point => {
             const ground = {
                 x: start.x + (end.x - start.x) * t,
@@ -458,11 +603,13 @@ export class BoardAnimator implements MoveInterrupter {
                 const behind = place(Math.max(0, u - 0.02))
                 const angle = (Math.atan2(ahead.y - behind.y, ahead.x - behind.x) * 180) / Math.PI
                 const up = height(u)
+                const g = 1 - Math.min(1, u / SHOT.grownBy)
+                const grown = SHOT.small + (1 - SHOT.small) * (1 - g * g)
                 Object.assign(flierPose, {
                     x: p.x,
                     y: p.y,
                     angle,
-                    scale: flat ? 1 + FLAT_SHOT.swell * Math.sin(Math.PI * u) : 1
+                    scale: grown * (flat ? 1 + FLAT_SHOT.swell * Math.sin(Math.PI * u) : 1)
                 })
                 const ground = {
                     x: start.x + (end.x - start.x) * u,
@@ -472,7 +619,7 @@ export class BoardAnimator implements MoveInterrupter {
                 Object.assign(shadowPose, {
                     x: ground.x + off,
                     y: ground.y + off,
-                    scale: 1 / (1 + up * 0.5)
+                    scale: grown / (1 + up * 0.5)
                 })
             }
         }
@@ -483,7 +630,6 @@ export class BoardAnimator implements MoveInterrupter {
         fly.u = 0
         timeline.to(fly, { u: 1, duration: time, ease: 'none' }, 0)
         // The shooter rocks back as she throws.
-        assertExists(shooter, 'An arrow is shot by the amazon standing where it came from')
         const { body: thrower } = this.nodesOf(shooter.id, touched)
         timeline.to(thrower, { y: SHOT.recoil, duration: 0.06, ease: 'power1.out' }, 0)
         timeline.to(thrower, { y: 0, duration: 0.16, ease: 'sine.inOut' }, 0.06)
@@ -505,13 +651,13 @@ export class BoardAnimator implements MoveInterrupter {
         timeline.fromTo(
             dust,
             { opacity: 0.85 },
-            { opacity: 0, duration: SHOT.dust, ease: 'power1.in' },
+            { opacity: 0, duration: SHOT.dust, ease: 'power1.in', immediateRender: false },
             time
         )
         timeline.fromTo(
             puff,
             { scale: 0.3 },
-            { scale: 1, duration: SHOT.dust, ease: 'power2.out' },
+            { scale: 1, duration: SHOT.dust, ease: 'power2.out', immediateRender: false },
             time
         )
     }

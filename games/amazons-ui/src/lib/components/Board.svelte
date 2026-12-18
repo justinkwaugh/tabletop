@@ -227,7 +227,9 @@
     {@const color = amazonColor(amazon.id)}
     {@const heading = ghost ? amazonHeading(view, amazon.facing) : animator.headingOf(amazon, view)}
     <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'piece')}>
-        <LookImage look={amazonShadowLook(heading, view.flat)} />
+        <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'shadow')}>
+            <LookImage look={amazonShadowLook(heading, view.flat)} />
+        </g>
         <g {@attach ghost ? undefined : animator.amazon(amazon.id, 'body')}>
             <LookImage look={amazonLook(color, heading, view.flat)} />
         </g>
@@ -253,8 +255,14 @@
                 <stop offset="1" stop-color="#140d05" stop-opacity="0"></stop>
             </radialGradient>
             <radialGradient id="amazons-dust">
-                <stop offset="0" stop-color="#d9ccb0" stop-opacity="0.8"></stop>
-                <stop offset="1" stop-color="#d9ccb0" stop-opacity="0"></stop>
+                <stop offset="0" stop-color="#f4ecd8" stop-opacity="0.95"></stop>
+                <stop offset="0.55" stop-color="#e3d5b5" stop-opacity="0.6"></stop>
+                <stop offset="1" stop-color="#e3d5b5" stop-opacity="0"></stop>
+            </radialGradient>
+            <!-- A dust puff's shaded underside, so it shows on the pale stone as on the dark. -->
+            <radialGradient id="amazons-dust-shade">
+                <stop offset="0" stop-color="#3d2f1c" stop-opacity="0.4"></stop>
+                <stop offset="1" stop-color="#3d2f1c" stop-opacity="0"></stop>
             </radialGradient>
         </defs>
 
@@ -396,22 +404,29 @@
                 {/each}
             {/if}
 
-            <!-- Above the pieces at rest: amazons on the move, arrows in flight and their dust. -->
-            {#each moving as amazon (amazon.id)}
-                {@const at = view.centre(amazon.square)}
-                <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
-                    {@render amazonPiece(amazon, false)}
-                </g>
-            {/each}
+            <!-- Above the pieces at rest: dust from a strike or a leap, under the amazon landing
+                 in it; amazons on the move; arrows in flight. -->
             {#each animator.dust as puff (puff.key)}
                 <g transform="translate({round(puff.at.x)} {round(puff.at.y)})" class="piece">
                     <g {@attach animator.dustPuff(puff.key)} opacity="0">
+                        <ellipse
+                            cy={0.14 * CELL * view.tilt}
+                            rx={0.5 * CELL}
+                            ry={0.4 * CELL * view.tilt}
+                            fill="url(#amazons-dust-shade)"
+                        ></ellipse>
                         <ellipse
                             rx={0.5 * CELL}
                             ry={0.5 * CELL * view.tilt}
                             fill="url(#amazons-dust)"
                         ></ellipse>
                     </g>
+                </g>
+            {/each}
+            {#each moving as amazon (amazon.id)}
+                {@const at = view.centre(amazon.square)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+                    {@render amazonPiece(amazon, false)}
                 </g>
             {/each}
             {#each animator.flights as flight (flight.id)}

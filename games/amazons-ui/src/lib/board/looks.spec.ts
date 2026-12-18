@@ -40,3 +40,15 @@ describe('An amazon on screen', () => {
         }
     })
 })
+
+describe('The arrow on her string', () => {
+    it('is where her drawing puts it', async () => {
+        const { NOCKED_ARROW: drawn } = await import('./art/amazonDesigns.js')
+        const { FLAT_AMAZON } = await import('./art/catalog.js')
+        const { NOCKED_ARROW: copy, FLAT_GROWTH } = await import('./nockedArrow.js')
+        expect(copy.middle.x).toBeCloseTo(drawn.middle.x, 3)
+        expect(copy.middle.y).toBeCloseTo(drawn.middle.y, 3)
+        expect(copy.middle.z).toBeCloseTo(drawn.middle.z, 3)
+        expect(FLAT_GROWTH).toBe(FLAT_AMAZON)
+    })
+})

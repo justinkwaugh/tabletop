@@ -1272,6 +1272,16 @@ export const ARCHER = grown({
     top: 1.04
 })
 
+// The middle of the arrow on her string as she stands grown, for the board's flight to start
+// from. board/nockedArrow.ts keeps a copy, so the game reads it without this module.
+export const NOCKED_ARROW = {
+    middle: add(
+        { x: 0, y: 0, z: 0 },
+        add(NOCK, ARROW, length(sub(ARROW_TIP, NOCK)) / 2),
+        ARCHER_SIZE
+    )
+}
+
 export const AMAZON_DESIGNS: Record<string, AmazonDesign> = {
     A: { label: 'A · Staunton queen in a chiton', field: stauntonQueen, radius: 0.31, top: 1.15 },
     B: ARCHER,
