@@ -57,6 +57,18 @@ describe('a starting position', () => {
         expect(start.rounds).toEqual({ series: [{ type: 'round', start: 0, number: 2 }] })
     })
 
+    it('has no group in progress when the last one had ended', () => {
+        const { game, state } = played(step('s1', 'note-game', 'p1'))
+        const rounds = { series: [{ type: 'round', start: 0, end: 1, number: 1 }] }
+        const { state: start } = startingPosition({
+            slug: 'between-rounds',
+            name: 'Between rounds',
+            game,
+            state: { ...state, rounds }
+        })
+        expect(start.rounds).toEqual({ series: [] })
+    })
+
     it('is played on from its first action', () => {
         const { engine, game, state } = played(step('s1', 'note-game', 'p1'))
         const scenario = startingPosition({ slug: 'second-step', name: 'Second step', game, state })

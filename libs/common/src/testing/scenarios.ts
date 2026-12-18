@@ -7,7 +7,7 @@ import { scenarioJson, type ScenarioData } from '../game/model/scenario.js'
 
 const ActionGroups = Type.Object({ series: Type.Array(ActionGroup) })
 
-// The turn, round and phase managers record where each group of actions began; with no actions behind the position, the group in progress begins at the first.
+// The turn, round and phase managers record where each group of actions began; with no actions behind the position, the group in progress begins at the first. A position between groups, its last one ended, has none in progress.
 function restarted(value: unknown): unknown {
     if (!Value.Check(ActionGroups, value)) {
         return value
@@ -16,8 +16,7 @@ function restarted(value: unknown): unknown {
     if (!current) {
         return value
     }
-    const { end: _end, ...open } = current
-    return { ...value, series: [{ ...open, start: 0 }] }
+    return { ...value, series: current.end === undefined ? [{ ...current, start: 0 }] : [] }
 }
 
 export interface ScenarioFile {

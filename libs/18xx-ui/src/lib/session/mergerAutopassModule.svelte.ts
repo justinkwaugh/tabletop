@@ -109,14 +109,17 @@ export class MergerAutopassModule {
             (!this.session.ordinaryHotseatPlay || this.session.viewingAsNonActivePlayer)
     )
     readonly canDeclare = $derived.by(() => this.available && this.session.interactive)
-    readonly shown = $derived.by(
-        () => this.session.state.result === undefined && (this.available || !!this.declared)
-    )
-    /** Whether it lasts through the acquisition round in progress rather than the next. */
-    readonly endsThisRound = $derived.by(
+    /** Whether a merger or acquisition round is in progress, the only time its rows show. */
+    private readonly inMergersAndAcquisitions = $derived.by(
         () =>
             !!activeConversionRound(this.session.state) ||
             !!activeAcquisitionRound(this.session.state)
+    )
+    readonly shown = $derived.by(
+        () =>
+            this.session.state.result === undefined &&
+            this.inMergersAndAcquisitions &&
+            (this.available || !!this.declared)
     )
     readonly canResume = $derived.by(() => {
         const { stopReason, stoppedDecision } = this
