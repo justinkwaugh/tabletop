@@ -1,9 +1,15 @@
 # Harness scenarios
 
 Written by `scripts/build-scenarios.mjs` (build the logic package first, then
-`node scripts/build-scenarios.mjs`). Each is a short game with roses trumps and ties broken by the
-other contracts, played by choosing the first contract left and the first legal card, and saved with
-its whole history. The seed was chosen so that the Obenabe row ties: Ana and Bruno both write 57.
+`node scripts/build-scenarios.mjs`). Each is played by choosing the first contract left and the first
+legal card, and saved with its whole history. The short games have roses trumps and ties broken by
+the other contracts, from a seed chosen so that the Obenabe row ties: Ana and Bruno both write 57.
+
+## Last card dealt again
+
+A full game's first hand, with one card left to play: Bruno's King of acorns.
+
+- Play it. The next deal gives it straight back to Bruno, and it shows in the new hand.
 
 ## Short game last hand
 

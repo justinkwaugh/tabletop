@@ -22,7 +22,8 @@ export class SettlingSlateStateHandler implements MachineStateHandler<
     }
 
     enter(context: MachineContext<HydratedCoiffeurJassGameState>) {
-        context.addSystemAction(SettleSlate)
+        const revealsInfo = context.gameState.tiedRows().length > 0
+        context.addSystemAction(SettleSlate, revealsInfo ? { revealsInfo } : {})
     }
 
     onAction(): MachineState {

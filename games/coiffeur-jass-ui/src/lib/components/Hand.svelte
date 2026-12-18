@@ -11,6 +11,7 @@
     let { cardWidth = 112, width = 1000 }: { cardWidth?: number; width?: number } = $props()
 
     const gameSession = getGameSession()
+    const deal = $derived(gameSession.gameState.dealNumber())
 
     const choosing = $derived(gameSession.playableCards.length > 0)
 
@@ -65,7 +66,8 @@
         onpointerover={onPointerOver}
         onpointerleave={() => (hovered = undefined)}
     >
-        {#each gameSession.myHand as cardId, index (cardId)}
+        <!-- Keyed by deal too: the last card of a hand, hidden as it was played, may be dealt again. -->
+        {#each gameSession.myHand as cardId, index (`${deal}:${cardId}`)}
             {@const playable = gameSession.playableCards.includes(cardId)}
             <div
                 class="slot"

@@ -19,7 +19,6 @@ describe('paying a row as soon as it is complete', () => {
         const slate = entries([Contract.Roses, [80, 120, 60]])
         expect(settleClearRow(Contract.Roses, slate, 3)).toEqual({
             contract: Contract.Roses,
-            value: 1,
             highId: 'p1',
             lowId: 'p2'
         })
@@ -43,7 +42,7 @@ describe('paying a row as soon as it is complete', () => {
 })
 
 describe('settling tied rows after the last deal', () => {
-    it('pays each row’s value in sticks to the highest and potatoes to the lowest', () => {
+    it('pays sticks to each row’s highest and potatoes to its lowest', () => {
         const rows = settleRows(
             [Contract.Acorns, Contract.Gustav],
             entries([Contract.Acorns, [80, 120, 60]], [Contract.Gustav, [90, 0, 257]]),
@@ -51,8 +50,8 @@ describe('settling tied rows after the last deal', () => {
             sequence(0.5)
         )
         expect(rows).toEqual([
-            { contract: Contract.Acorns, value: 1, highId: 'p1', lowId: 'p2' },
-            { contract: Contract.Gustav, value: 3, highId: 'p2', lowId: 'p1' }
+            { contract: Contract.Acorns, highId: 'p1', lowId: 'p2' },
+            { contract: Contract.Gustav, highId: 'p2', lowId: 'p1' }
         ])
     })
 

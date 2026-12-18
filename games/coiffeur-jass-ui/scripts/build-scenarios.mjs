@@ -1,5 +1,5 @@
 // Writes the games the dev harness offers under Scenarios, one file each in ../src/scenarios.
-// Each is a short game played with the first contract and the first legal card each time, saved
+// Each is a game played with the first contract and the first legal card each time, saved
 // with its whole Action History so the history and hand summaries work.
 // Build the logic package first: node scripts/build-scenarios.mjs
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -32,7 +32,7 @@ function nextAction(state, gameId, index) {
     return { ...base, type: ActionType.PlayCard, cardId }
 }
 
-/** Plays a short game from `masterSeed` until `stop` holds or the game ends. */
+/** Plays a game from `masterSeed` until `stop` holds or the game ends. */
 function play(slug, masterSeed, config, stop) {
     const game = CoiffeurJassRuntime.initializer.initializeGame(
         {
@@ -75,7 +75,15 @@ const lastDeal = (state) =>
     state.machineState === MachineState.ChoosingContract &&
     state.roundManager.series.length === state.totalDeals
 
+// A seed whose first hand ends with a card that is dealt straight back to the player who played it.
+const DealtAgainSeed = '00000000000000000000000000000001'
+const fullGame = { length: GameLength.Full, tieBreak: TieBreak.Random }
+const lastCard = (state) =>
+    state.machineState === MachineState.Playing &&
+    state.players.reduce((cards, player) => cards + player.handCount, 0) === 1
+
 mkdirSync(OUT, { recursive: true })
+write('last-card-dealt-again', play('last-card-dealt-again', DealtAgainSeed, fullGame, lastCard))
 write('short-game-last-hand', play('short-game-last-hand', TiedSeed, shortGame, lastDeal))
 write(
     'short-game-over',

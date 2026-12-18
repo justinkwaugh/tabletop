@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { assertExists, type RandomFunction } from '@tabletop/common'
-import { ContractSchema, ContractValues, type Contract } from '../components/contracts.js'
+import { ContractSchema, type Contract } from '../components/contracts.js'
 import { TieBreak, TieBreakSchema } from '../definition/config.js'
 
 export type SlateEntry = {
@@ -14,7 +14,6 @@ export type SlateEntry = {
 export type RowSettlement = Type.Static<typeof RowSettlement>
 export const RowSettlement = Type.Object({
     contract: ContractSchema,
-    value: Type.Integer({ minimum: 1 }),
     highId: Type.String(),
     lowId: Type.String(),
     // How a tie for the highest or lowest score was decided, when there was one.
@@ -90,7 +89,6 @@ function settleRow(
     const tieBrokenBy = decidedBy(ordered, tieBreak)
     return {
         contract,
-        value: ContractValues[contract],
         highId: high.playerId,
         lowId: low.playerId,
         ...(tieBrokenBy === undefined ? {} : { tieBrokenBy })

@@ -142,6 +142,46 @@ test('plays a card with one click when the settings say so', async ({ page }) =>
     await expect(page.locator('.trick .card')).toHaveCount(1)
 })
 
+test('shows a card dealt again to the player who just played it last', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Scenarios' }).click()
+    await page.getByText('Last card dealt again').click()
+    await expect(page.locator('.hand .slot')).toHaveCount(1)
+    await page.locator('.hand .card.selectable').click()
+    await page.locator('.hand .card.chosen').click()
+    await expect(page.locator('.hand .slot')).toHaveCount(12, { timeout: 20_000 })
+    await expect(page.locator('.hand .slot[data-card="acorns-K"]')).toHaveCSS('opacity', '1')
+})
+
+test('draws a new deal’s card backs afresh, not the one hidden as the last card was played', async ({
+    page
+}) => {
+    await page.goto('/')
+    await page.getByRole('button', { name: 'Scenarios' }).click()
+    await page.getByText('Last card dealt again').click()
+    await page.locator('.hand .card.selectable').click()
+    await page.locator('.hand .card.chosen').click()
+    await expect(page.locator('.hand .slot')).toHaveCount(12, { timeout: 20_000 })
+    await page.getByRole('button', { name: 'Options' }).click()
+    await page.getByText('Protected mode').click()
+    await page.keyboard.press('Escape')
+    await page.getByLabel('Protected view').selectOption({ label: 'Ana' })
+    const backs = page.locator('.backs > .back')
+    await expect(backs).toHaveCount(24)
+    const back = page.getByRole('button', { name: 'step backwards' }).first()
+    await expect(async () => {
+        await back.click()
+        await expect(backs).toHaveCount(1, { timeout: 1_000 })
+    }).toPass()
+    // As the animation of the last card leaves it.
+    await backs.evaluate((element) => (element.style.opacity = '0'))
+    await page.getByRole('button', { name: 'go to current' }).first().click()
+    await expect(backs).toHaveCount(24)
+    for (const element of await backs.all()) {
+        await expect(element).toHaveCSS('opacity', '1')
+    }
+})
+
 test('lifts the card under the mouse when the settings say so', async ({ page }) => {
     await createGame(page)
     const slot = page.locator('.hand .slot').nth(4)

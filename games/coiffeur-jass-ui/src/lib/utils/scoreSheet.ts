@@ -92,10 +92,11 @@ function rowTally(settled: readonly RowSettlement[], playerId: string): Tally {
 
 // What a settled row paid a player: its value in sticks to the highest, in potatoes to the lowest.
 export function rowAward(row: RowSettlement, playerId: string): number {
+    const value = ContractValues[row.contract]
     if (row.highId === playerId) {
-        return row.value
+        return value
     }
-    return row.lowId === playerId ? -row.value : 0
+    return row.lowId === playerId ? -value : 0
 }
 
 export function rowTallyOf(row: RowSettlement, playerId: string): Tally {

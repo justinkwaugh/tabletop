@@ -111,7 +111,6 @@ describe('describing a hand’s outcome', () => {
             describeRow(
                 {
                     contract: Contract.Gustav,
-                    value: 3,
                     highId: 'p0',
                     lowId: 'p2',
                     tieBrokenBy: TieBreak.Random
@@ -122,7 +121,7 @@ describe('describing a hand’s outcome', () => {
     })
 
     it('says when a hand completes its row, paying it or leaving it tied', () => {
-        const row = { contract: Contract.Joker, value: 3, highId: 'p1', lowId: 'p0' }
+        const row = { contract: Contract.Joker, highId: 'p1', lowId: 'p0' }
         expect(rowText({ ...result(HandOutcome.Made, 91), row }, names)).toBe(
             'Joker I row complete: P1 takes 3 sticks, P0 3 potatoes'
         )

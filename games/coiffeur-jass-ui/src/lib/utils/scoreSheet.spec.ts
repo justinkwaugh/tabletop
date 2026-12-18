@@ -26,7 +26,7 @@ describe('the score sheet', () => {
     })
 
     it('takes the paid rows out of the Match row', () => {
-        const settled = { contract: Contract.Obenabe, value: 2, highId: 'p0', lowId: 'p1' }
+        const settled = { contract: Contract.Obenabe, highId: 'p0', lowId: 'p1' }
         const sheet = scoreSheet([Contract.Obenabe], players, [settled])
         expect(sheet.rows[0]?.settlement).toEqual(settled)
         expect(sheet.match).toEqual({

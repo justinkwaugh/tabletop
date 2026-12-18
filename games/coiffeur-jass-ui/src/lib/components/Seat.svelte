@@ -9,6 +9,7 @@
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
     const player = $derived(state.getPlayerState(playerId))
+    const deal = $derived(state.dealNumber())
     const fill = $derived(gameSession.colors.getPlayerBgColorValue(playerId))
     const ink = $derived(gameSession.colors.getPlayerTextColorValue(playerId))
     const active = $derived(state.activePlayerIds.includes(playerId))
@@ -38,11 +39,14 @@
         {/if}
     </div>
     {#if showBacks && player.handCount > 0}
-        <div class="backs">
-            {#each { length: player.handCount }, index (index)}
-                <div class="back"><CardBack /></div>
-            {/each}
-        </div>
+        <!-- Drawn afresh each deal, as a hand's last card leaves its back hidden. -->
+        {#key deal}
+            <div class="backs">
+                {#each { length: player.handCount }, index (index)}
+                    <div class="back"><CardBack /></div>
+                {/each}
+            </div>
+        {/key}
     {/if}
 </div>
 

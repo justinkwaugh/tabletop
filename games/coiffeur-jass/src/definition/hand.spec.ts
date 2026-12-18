@@ -12,7 +12,7 @@ import {
     pointsOf,
     Suit
 } from '../components/cards.js'
-import { Contract, Style, trumpOfDeclaration } from '../components/contracts.js'
+import { Contract, ContractValues, Style, trumpOfDeclaration } from '../components/contracts.js'
 import { CoiffeurJassGameStateValidator } from '../model/gameState.js'
 import { netScore } from '../model/playerState.js'
 import {
@@ -22,7 +22,8 @@ import {
     playOutGame,
     playOutHand,
     setHands,
-    startTestGame
+    startTestGame,
+    step
 } from '../util/testHelper.js'
 import { ActionType } from './actions.js'
 import { GameLength, TieBreak } from './config.js'
@@ -269,10 +270,32 @@ describe('a whole game', () => {
         const sticks = state.players.reduce((sum, player) => sum + player.sticks, 0)
         const potatoes = state.players.reduce((sum, player) => sum + player.potatoes, 0)
         expect(sticks).toBe(potatoes)
+        const fromHands = session.actions.flatMap((action) =>
+            isEndHand(action) ? (action.metadata?.players ?? []) : []
+        )
+        expect(sticks).toBe(
+            fromHands.reduce((sum, player) => sum + player.sticks, 0) +
+                state.settled.reduce((sum, row) => sum + ContractValues[row.contract], 0)
+        )
         const scores = state.players.map(netScore)
         const best = Math.max(...scores)
         const leaders = state.players.filter((player) => netScore(player) === best)
         expect(state.winningPlayerIds).toEqual(leaders.map((player) => player.playerId))
         expect(state.result).toBe(leaders.length === 1 ? GameResult.Win : GameResult.Draw)
+    })
+    it('cuts for the tied rows from the protected randomness, so nobody can foresee it', () => {
+        // A seed whose game leaves a row tied.
+        const session = startTestGame('0000000000000000000000000000000c', {
+            length: GameLength.ShortRoses
+        })
+        let before = session.state.protectedPrng
+        while (session.state.machineState !== MachineState.EndOfGame) {
+            before = session.state.protectedPrng
+            step(session)
+        }
+        const settled = session.actions.find(isSettleSlate)
+        expect(settled?.metadata?.rows.length).toBeGreaterThan(0)
+        expect(settled?.revealsInfo).toBe(true)
+        expect(session.state.protectedPrng).not.toEqual(before)
     })
 })

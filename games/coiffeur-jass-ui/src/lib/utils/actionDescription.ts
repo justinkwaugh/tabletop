@@ -5,6 +5,7 @@ import {
     type GameAction
 } from '@tabletop/common'
 import {
+    ContractValues,
     HandOutcome,
     isChooseContract,
     isDealHand,
@@ -71,7 +72,8 @@ const TieBreakNames: Readonly<Record<TieBreak, string>> = {
 }
 
 function describeAward(row: RowSettlement, names: Names): string {
-    return `${names.name(row.highId)} takes ${sticksText(row.value)}, ${names.name(row.lowId)} ${potatoesText(row.value)}`
+    const value = ContractValues[row.contract]
+    return `${names.name(row.highId)} takes ${sticksText(value)}, ${names.name(row.lowId)} ${potatoesText(value)}`
 }
 
 export function describeRow(row: RowSettlement, names: Names): string {

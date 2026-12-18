@@ -19,6 +19,7 @@ import { TieBreakSchema, type TieBreak } from '../definition/config.js'
 import { cardPoints, Deck, LastTrickPoints, pointsOf, type TrickRule } from '../components/cards.js'
 import {
     ContractSchema,
+    ContractValues,
     Declaration,
     declarationFits,
     trickRule,
@@ -356,8 +357,9 @@ export class HydratedCoiffeurJassGameState
     }
 
     private pay(row: RowSettlement) {
-        this.player(row.highId).sticks += row.value
-        this.player(row.lowId).potatoes += row.value
+        const value = ContractValues[row.contract]
+        this.player(row.highId).sticks += value
+        this.player(row.lowId).potatoes += value
         this.settled.push(row)
     }
 

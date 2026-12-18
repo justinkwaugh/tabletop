@@ -10,7 +10,8 @@ export const SlateResult = Type.Object({
     rows: Type.Array(RowSettlement)
 })
 
-// After the last deal, each row of the score sheet pays its sticks and potatoes.
+// After the last deal, each tied row of the score sheet pays its sticks and potatoes. A cut is drawn
+// from the protected randomness, so nobody can work it out before the last cards are played.
 export type SettleSlate = Type.Static<typeof SettleSlate>
 export const SettleSlate = Type.Evaluate(
     Type.Intersect([
@@ -40,6 +41,6 @@ export class HydratedSettleSlate
     }
 
     apply(state: HydratedCoiffeurJassGameState) {
-        this.metadata = { rows: state.settleSlate(state.getPublicPrng().random) }
+        this.metadata = { rows: state.settleSlate(state.getProtectedPrng().random) }
     }
 }

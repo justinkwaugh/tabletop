@@ -5,7 +5,7 @@ Coiffeur Jass follows the three-player Coiffeur-Schieber on Pagat (https://www.p
 ## Table and deal
 
 - **Three players, each for themselves.**
-- **Clockwise.** Pagat plays anticlockwise. Here the deal, the choice of contract and the play go clockwise, as in Mittlere Jass. The last seat deals the first hand, so the first seat receives the first packet and is first to choose. The deal passes to the dealer's left after each hand.
+- **Clockwise.** Pagat plays anticlockwise. Here the deal, the choice of contract and the play go clockwise, the direction most North American card players expect. The last seat deals the first hand, so the first seat receives the first packet and is first to choose. The deal passes to the dealer's left after each hand.
 - The whole 36-card pack is dealt in packets of three, one packet to each player in turn, until everyone holds twelve.
 
 ## Length
@@ -35,7 +35,7 @@ A set-up option:
 
 - A player must follow the suit led if they can.
 - In a trump contract, a player who can follow suit may trump instead, but only higher than every trump already in the trick.
-- A player who cannot follow suit may play any card except a trump lower than one already in the trick, unless they hold nothing but trumps (Pagat). This differs from Mittlere Jass, where a player void in the suit led may undertrump.
+- A player who cannot follow suit may play any card except a trump lower than one already in the trick, unless they hold nothing but trumps (Pagat). So a player void in the suit led may discard or overtrump, but never chooses to undertrump.
 - **The Puur** (the Under of trumps) is never forced: when trumps are led and a player's only trump is the Puur, they may play any card.
 - The highest trump wins the trick. Without one, the best card of the suit led wins: the highest in Obenabe, the lowest in Undenufe.
 
@@ -71,3 +71,8 @@ How a tie for highest or lowest is decided is a set-up option (user ruling), so 
 ## End of the game
 
 - After the last deal the highest score wins (Pagat implies this by its settlement example). A tie for highest is a draw between those players.
+
+## Credits
+
+- **Rules:** the three-player Coiffeur-Schieber as described by Pagat (https://www.pagat.com/jass/coiffeur.html), in our own words, with the choices above.
+- **Implementation:** adapted from this repository's Königrufen (`games/koenigrufen` and `games/koenigrufen-ui`, by yeknom02 and Justin Waugh). The deal and play actions, the card, trick and deal animation, the hand and seats, the history panel and the settings menu began there, and the contract choice is modelled on its bidding. Coiffeur Jass has its own copy and imports nothing from it.

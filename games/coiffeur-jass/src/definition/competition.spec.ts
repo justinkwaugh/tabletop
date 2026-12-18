@@ -8,7 +8,12 @@ import {
     playOutGame,
     TestMasterSeed
 } from '../util/testHelper.js'
+import { contractsFor, GameLength, TieBreak, type CoiffeurJassGameConfig } from './config.js'
 import { CoiffeurJassRuntime } from './runtime.js'
+
+const Setups: CoiffeurJassGameConfig[] = Object.values(GameLength).flatMap((length) =>
+    Object.values(TieBreak).map((tieBreak) => ({ length, tieBreak }))
+)
 
 const engine = new GameEngine(CoiffeurJassRuntime)
 
@@ -16,19 +21,21 @@ function rotations(playerIds: string[]): string[][] {
     return playerIds.map((_, offset) => [...playerIds.slice(offset), ...playerIds.slice(0, offset)])
 }
 
-function startAssigned(order: string[]) {
-    const { initialState, startedGame } = engine.startGame(createGame(), {
+function startAssigned(order: string[], config: CoiffeurJassGameConfig) {
+    const { initialState, startedGame } = engine.startGame(createGame(config), {
         masterSeed: TestMasterSeed,
         startingPositions: { playerIds: order }
     })
     return { startedGame, session: createTestSession(startedGame, initialState) }
 }
 
-describe('Coiffeur Jass tournaments', () => {
+describe.each(Setups)('Coiffeur Jass tournaments: $length, $tieBreak', (config) => {
     it('makes seat one the first to choose, and the later seats play in order', () => {
         const players = createGame().players.map((player) => player.id)
         for (const order of [...rotations(players), ...rotations(players.toReversed())]) {
-            const { startedGame, session } = startAssigned(order)
+            const { startedGame, session } = startAssigned(order, config)
+            expect(session.state.contracts).toEqual(contractsFor(config.length))
+            expect(session.state.tieBreak).toBe(config.tieBreak)
             expect(startedGame.protectedInformation).toBe(true)
             expect(session.state.turnManager.turnOrder).toEqual(order)
             expect(session.state.dealerId).toBe(order[2])
@@ -43,7 +50,7 @@ describe('Coiffeur Jass tournaments', () => {
     })
 
     it('keeps the ordinary seeded setup, seat by seat, and projects it for every Perspective', () => {
-        const game = createGame()
+        const game = createGame(config)
         const uninitialized = engine.generateUninitializedState(game, TestMasterSeed)
         const initialize = (playerIds?: string[]) =>
             CoiffeurJassRuntime.initializer
@@ -97,12 +104,12 @@ describe('Coiffeur Jass tournaments', () => {
     })
 })
 
-describe('a finished tournament game', () => {
+describe.each(Setups)('a finished tournament game: $length, $tieBreak', (config) => {
     it('records a result the host accepts and scores every player', () => {
         const order = createGame()
             .players.map((player) => player.id)
             .reverse()
-        const { startedGame, session } = startAssigned(order)
+        const { startedGame, session } = startAssigned(order, config)
         playOutGame(session)
         const finished = session.state
         assert(CoiffeurJassGameStateValidator.Check(finished), 'Finished state must be canonical')
