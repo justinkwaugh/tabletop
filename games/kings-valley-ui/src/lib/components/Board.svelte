@@ -119,12 +119,10 @@
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
 
-    const recentPath = $derived(
-        cellsPath(
-            view,
-            [recent.from, recent.to].filter((cell) => cell !== undefined),
-            0.04
-        )
+    // The last turn: where the piece or pillar now stands, and in dashes where it stood.
+    const recentTo = $derived(recent.to === undefined ? '' : cellsPath(view, [recent.to], 0.04))
+    const recentFrom = $derived(
+        recent.from === undefined ? '' : cellsPath(view, [recent.from], 0.04)
     )
 
     const movableCells = $derived(session.movable.map((piece) => piece.cell))
@@ -369,7 +367,11 @@
                 class="still"
             ></image>
 
-            <path d={recentPath} class="recent"></path>
+            <!-- The last turn: a band of shadow under each line, as under the choices' rings. -->
+            <path d={recentFrom} class="recent from under"></path>
+            <path d={recentFrom} class="recent from over"></path>
+            <path d={recentTo} class="recent to under"></path>
+            <path d={recentTo} class="recent to over"></path>
 
             {#if session.showCoordinates}
                 {#each view.labels as label (label.key)}
@@ -490,12 +492,34 @@
         opacity: 0.55;
     }
 
+    /* The last turn, as heavy as the choices' rings: where the piece now stands tinted and
+       ringed, where it stood ringed in dashes and tinted more lightly. */
     .recent {
+        stroke-linejoin: round;
+    }
+
+    .recent.under {
+        fill: none;
+        stroke: rgb(0 0 0 / 0.6);
+        stroke-width: 3.6;
+    }
+
+    .recent.over {
         fill: var(--kv-recent);
-        fill-opacity: 0.24;
         stroke: var(--kv-recent);
-        stroke-opacity: 0.7;
-        stroke-width: 1.2;
+        stroke-width: 1.6;
+    }
+
+    .recent.to.over {
+        fill-opacity: 0.24;
+    }
+
+    .recent.from.over {
+        fill-opacity: 0.1;
+    }
+
+    .recent.from {
+        stroke-dasharray: 3.2 2.4;
     }
 
     /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,
