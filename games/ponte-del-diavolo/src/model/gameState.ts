@@ -66,12 +66,6 @@ export class HydratedPonteGameState
         return player.color === Color.White ? LIGHT : DARK
     }
 
-    playerOf(color: TileColor): string {
-        const player = this.players.find((candidate) => this.colorOf(candidate.playerId) === color)
-        assertExists(player, `No player plays ${color}`)
-        return player.playerId
-    }
-
     otherPlayer(playerId: string): string {
         const other = this.players.find((player) => player.playerId !== playerId)
         assertExists(other, 'Ponte del Diavolo needs two players')

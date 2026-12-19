@@ -218,8 +218,9 @@ if (!parallelBoard.canBridge('E3', 'F5') || parallelBoard.canBridge('E3', 'D5'))
 }
 write('parallel-bridges', 'Parallel bridges', parallel)
 
-// Played by a greedy bot that grows islands (tmp/ponte/scenariosearch.mjs): Alice (white) can no
-// longer place two tiles, on the small board at 7-7 and on the large one crowded with 90 tiles.
+// Played by a greedy bot that grows islands, a one-off search kept outside the repo: Alice
+// (white) can no longer place two tiles, on the small board at 7-7 and on the large one crowded
+// with 90 tiles.
 const END_EIGHT = [
     ['A1', 'A2'],
     ['E4', 'E5'],

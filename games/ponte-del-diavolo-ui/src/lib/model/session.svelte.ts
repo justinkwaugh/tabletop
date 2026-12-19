@@ -162,8 +162,9 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
     }
 
     // The publish of a switch of view is silent, so the animators hearing it stop what they play.
+    // Any later publish has left that presentation behind for good.
     override beforeNewState(transition: PresentedTransition): void {
-        if (transition.kind === 'view-switch') this.abandonedState = this.presentingState
+        this.abandonedState = transition.kind === 'view-switch' ? this.presentingState : undefined
         for (const listener of this.publishListeners) listener(transition)
     }
 
