@@ -274,8 +274,9 @@ export function* pieceLooks(): Generator<Look> {
 }
 
 const boardScale = BOARD_PIXELS * CELL
-// The banner weapons' pixels to a cell's width: sharp at a phone's three pixels to a point.
-const WEAPON_PIXELS = 300
+// The banner weapons' pixels to a cell's width: about two and a half to a point at the size the
+// banner shows them, near enough sharp on a phone without the weight of three.
+const WEAPON_PIXELS = 250
 // The table's tile, laid at half its size so that it stays sharp at two pixels to a point; the
 // stone's soft enough not to need more at three.
 const TABLE_PIXELS = 1024

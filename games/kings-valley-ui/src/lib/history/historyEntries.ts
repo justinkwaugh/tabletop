@@ -1,7 +1,9 @@
-import { assertExists, Color, isCallGameAction, type GameAction } from '@tabletop/common'
+import { assertExists, isCallGameAction, type GameAction } from '@tabletop/common'
 import {
+    isKingPiece,
     isMovePiece,
     isPushPillar,
+    pieceSide,
     type Cell,
     type GameEnding,
     type Side
@@ -38,8 +40,8 @@ export function historyEntries(
                 ...span,
                 kind: 'move',
                 playerId: action.playerId,
-                side: action.pieceId < piecesPerSide ? Color.White : Color.Black,
-                king: action.pieceId % piecesPerSide === 0,
+                side: pieceSide(action.pieceId, piecesPerSide),
+                king: isKingPiece(action.pieceId, piecesPerSide),
                 from: action.metadata.from,
                 to: action.to,
                 ending: action.metadata.ending

@@ -14,7 +14,6 @@ import { MachineState } from '../definition/states.js'
 import {
     HydratedKingsValleyBoard,
     KingsValleyBoard,
-    otherSide,
     type PieceId,
     type PillarId,
     type Slide
@@ -60,17 +59,13 @@ export class HydratedKingsValleyGameState
     }
 
     sideOf(playerId: string): Side {
-        return this.player(playerId).color
-    }
-
-    playerWith(side: Side): string {
-        const player = this.players.find((candidate) => candidate.color === side)
-        assertExists(player, `No player plays ${side}`)
-        return player.playerId
+        return this.getPlayerState(playerId).color
     }
 
     opponentOf(playerId: string): string {
-        return this.playerWith(otherSide(this.sideOf(playerId)))
+        const opponent = this.players.find((candidate) => candidate.playerId !== playerId)
+        assertExists(opponent, `${playerId} has no opponent`)
+        return opponent.playerId
     }
 
     owns(playerId: string, id: PieceId): boolean {
@@ -109,7 +104,7 @@ export class HydratedKingsValleyGameState
 
     // Moon tokens left to a player: none outside the Moon Labyrinth.
     moonsOf(playerId: string): number {
-        return this.player(playerId).moons ?? 0
+        return this.getPlayerState(playerId).moons ?? 0
     }
 
     // In the Moon Labyrinth, a player may spend a moon token to push a pillar stone instead of
@@ -125,17 +120,11 @@ export class HydratedKingsValleyGameState
     }
 
     push(playerId: string, id: PillarId, to: Cell): Cell {
-        const player = this.player(playerId)
+        const player = this.getPlayerState(playerId)
         assertExists(player.moons, 'Only the Moon Labyrinth has pillars to push')
         assert(player.moons > 0, `${playerId} has no moon token to spend`)
         player.moons -= 1
         return this.board.push(id, to)
-    }
-
-    private player(playerId: string) {
-        const player = this.players.find((candidate) => candidate.playerId === playerId)
-        assertExists(player, `No player ${playerId}`)
-        return player
     }
 
     // How the game ended, read from the final position.

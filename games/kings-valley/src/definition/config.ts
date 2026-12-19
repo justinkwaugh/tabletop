@@ -6,8 +6,7 @@ import {
     type GameConfig,
     type GameConfigOptions
 } from '@tabletop/common'
-import { Layout } from '../model/layouts.js'
-import { Setup } from '../model/setups.js'
+import { Layout, Setup } from '../model/variants.js'
 
 export enum FirstPlayer {
     Random = 'Random',

@@ -7,7 +7,7 @@ import {
     type Layout
 } from '@tabletop/kings-valley'
 import { cellGrounds } from './grounds.js'
-import type { Point } from '@tabletop/common'
+import type { BoundingBox, Point } from '@tabletop/common'
 
 // A cell's width in board units: a square's side, a hexagon's width across its flats.
 export const CELL = 40
@@ -43,7 +43,6 @@ const SHADOW_REACH = 0.45
 // How much deeper a unit nearer lies, against a unit to the right.
 export const ROW_DEPTH = 1000
 
-export type Box = { x: number; y: number; width: number; height: number }
 export type Label = { key: string; text: string; at: Point }
 // A side face of the plinth, as the tilted view shows it: its outline on screen and how directly
 // it faces the viewer, 1 square on.
@@ -117,11 +116,11 @@ export class BoardView {
     // How far the plan is turned round on screen, in degrees anticlockwise.
     readonly turn: number
     readonly geometry: Geometry
-    readonly frame: Box
+    readonly frame: BoundingBox
     readonly viewBox: string
     readonly labels: readonly Label[]
     // The board's top, border included, on screen, and its outline.
-    readonly top: Box
+    readonly top: BoundingBox
     readonly outline: string
     // The plinth's sides that face the viewer, in the tilted view.
     readonly faces: readonly Face[]
@@ -297,7 +296,7 @@ export class BoardView {
     // Above the board, room for the far row's pieces: a piece's height over the line their border
     // runs along. The hex board stood up rises to a point well above its farthest cell, which
     // needs no more room than the point itself.
-    private makeFrame(): Box {
+    private makeFrame(): BoundingBox {
         const top = this.top
         const reach = {
             left: (SHADOW_REACH - SHADOW_SHIFT.x) * CELL,

@@ -1,12 +1,6 @@
-import { geometryOf, Layout, MOON_PILLAR_STARTS, SIDES, type Side } from './layouts.js'
-import { otherSide, type Piece, type Pillar } from './board.js'
-
-export enum Setup {
-    // Each king in the middle of its own first row.
-    Standard = 'Standard',
-    // Retrieve the King: the kings trade places, each in the middle of the other side's first row.
-    RetrieveTheKing = 'RetrieveTheKing'
-}
+import { geometryOf, MOON_PILLAR_STARTS, otherSide, SIDES, type Side } from './layouts.js'
+import { Layout, Setup } from './variants.js'
+import type { Piece, Pillar } from './board.js'
 
 function kingCell(layout: Layout, side: Side) {
     const home = geometryOf(layout).homes[side]

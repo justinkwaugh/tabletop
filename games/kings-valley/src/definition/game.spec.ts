@@ -9,9 +9,10 @@ import {
     type KingsValleyGameState
 } from '../model/gameState.js'
 import { HydratedKingsValleyBoard } from '../model/board.js'
-import { CellShape, geometryOf, Layout, type Cell } from '../model/layouts.js'
+import { CellShape, geometryOf, type Cell } from '../model/layouts.js'
 import { EndReason } from '../model/ending.js'
-import { Setup, startingPieces } from '../model/setups.js'
+import { startingPieces } from '../model/setups.js'
+import { Layout, Setup } from '../model/variants.js'
 import { isMovePiece, type MovePiece } from '../actions/movePiece.js'
 import { isPushPillar, type PushPillar } from '../actions/pushPillar.js'
 import {

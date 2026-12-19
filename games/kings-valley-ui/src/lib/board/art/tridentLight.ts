@@ -7,6 +7,7 @@
 // sword lie crosswise in water clouded with blood, carried off downstream. Lit by the pieces'
 // sun, in warm late-summer light. Only the /looks page runs this; rerun `pnpm run render-looks`
 // after changing it.
+import type { Point } from '@tabletop/common'
 import { CellShape, type Geometry } from '@tabletop/kings-valley'
 import {
     cellular,
@@ -102,13 +103,6 @@ const flowers = cellular(87)
 const pebbles = cellular(97)
 const grit = cellular(101)
 
-function segmentDistance(x: number, y: number, a: Vec, b: Vec): number {
-    const ex = b.x - a.x
-    const ey = b.y - a.y
-    const t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey))
-    return Math.hypot(x - a.x - ex * t, y - a.y - ey * t)
-}
-
 type Surface = { height: number; color: Rgb; gloss?: number }
 
 // A stone in one of the layers: where, how big, which way its long axis lies, what it is.
@@ -132,7 +126,7 @@ const LAYERS = [
 class Riverlands {
     readonly floor: Floor
     private readonly fords: number[]
-    private readonly ways: { x: number; y: number }[]
+    private readonly ways: Point[]
     private readonly meadows: number[]
     private readonly streams: [Vec, Vec][] = []
     private readonly stoneCache = new Map<string, Stone | null>()
@@ -180,7 +174,8 @@ class Riverlands {
         let d = POOL_INSET + 0.02 - this.floor.insideOf(this.geometry.valley, x, y)
         for (const cell of this.fords)
             d = smin(d, POOL_INSET - this.floor.insideOf(cell, x, y), 0.08)
-        for (const [a, b] of this.streams) d = smin(d, segmentDistance(x, y, a, b) - STREAM, 0.1)
+        for (const [a, b] of this.streams)
+            d = smin(d, Riverlands.segmentDistance(x, y, a, b) - STREAM, 0.1)
         // Past its last cell each fork opens into the river: all water there but the meadows'
         // banks, so the islands' stones end where the islands do.
         for (const way of this.ways) {
@@ -296,7 +291,7 @@ class Riverlands {
                         color: mix(surface.color, river.color, toRiver)
                     }
                 }
-                surface.water = mixWater(water, RIVER_WATER, 1 - wet.forkness)
+                surface.water = Riverlands.mixWater(water, RIVER_WATER, 1 - wet.forkness)
             }
         } else {
             // The bank: dirt sloping down to the water's edge under the stones.
@@ -343,7 +338,8 @@ class Riverlands {
             surface = {
                 ...stone,
                 water:
-                    surface.water ?? mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
+                    surface.water ??
+                    Riverlands.mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
             }
         }
         // The weapons lying flat on the valley's bar, out of the water, their ends over the
@@ -667,14 +663,21 @@ class Riverlands {
             density: 50 + 450 * blood
         }
     }
-}
 
-function mixWater(a: Water, b: Water, t: number): Water {
-    if (t <= 0) return a
-    return {
-        level: a.level + (b.level - a.level) * t,
-        tint: mix(a.tint, b.tint, t),
-        density: a.density + (b.density - a.density) * t
+    private static segmentDistance(x: number, y: number, a: Vec, b: Vec): number {
+        const ex = b.x - a.x
+        const ey = b.y - a.y
+        const t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey))
+        return Math.hypot(x - a.x - ex * t, y - a.y - ey * t)
+    }
+
+    private static mixWater(a: Water, b: Water, t: number): Water {
+        if (t <= 0) return a
+        return {
+            level: a.level + (b.level - a.level) * t,
+            tint: mix(a.tint, b.tint, t),
+            density: a.density + (b.density - a.density) * t
+        }
     }
 }
 

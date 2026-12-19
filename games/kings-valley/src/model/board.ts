@@ -1,7 +1,8 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { assert, assertExists, Color, Hydratable } from '@tabletop/common'
-import { Cell, geometryOf, Layout, Side, SIDES, type Geometry } from './layouts.js'
+import { Cell, geometryOf, Side, SIDES, type Geometry } from './layouts.js'
+import { Layout } from './variants.js'
 
 // Each side's king is its first piece; its soldiers follow. A side has a piece for each cell of
 // its first row, so pieces 0 to n − 1 are the light side's and n to 2n − 1 the dark side's.
@@ -36,8 +37,15 @@ export type Slide = { direction: number; to: Cell; stop: Cell | undefined }
 
 const KingsValleyBoardValidator = Compile(KingsValleyBoard)
 
-export function otherSide(side: Side): Side {
-    return side === Color.White ? Color.Black : Color.White
+// The pieces are numbered side by side, the light side's first, each side's king first among its
+// own: a piece's number alone says whose it is and whether it is the king, as the history reads
+// it from a move.
+export function pieceSide(id: PieceId, piecesPerSide: number): Side {
+    return id < piecesPerSide ? Color.White : Color.Black
+}
+
+export function isKingPiece(id: PieceId, piecesPerSide: number): boolean {
+    return id % piecesPerSide === 0
 }
 
 export class HydratedKingsValleyBoard
@@ -62,11 +70,11 @@ export class HydratedKingsValleyBoard
     }
 
     sideOf(id: PieceId): Side {
-        return id < this.piecesPerSide ? Color.White : Color.Black
+        return pieceSide(id, this.piecesPerSide)
     }
 
     isKing(id: PieceId): boolean {
-        return id % this.piecesPerSide === 0
+        return isKingPiece(id, this.piecesPerSide)
     }
 
     kingOf(side: Side): Piece {

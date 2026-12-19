@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assert, Color, validateGameResult } from '@tabletop/common'
 import { FirstPlayer } from './config.js'
-import { Layout } from '../model/layouts.js'
-import { Setup } from '../model/setups.js'
+import { Layout, Setup } from '../model/variants.js'
 import { KingsValleyRuntime } from './runtime.js'
 import { KingsValleyGameStateValidator, type KingsValleyGameState } from '../model/gameState.js'
 import {
@@ -64,17 +63,24 @@ describe.each(configs)(
         it('leaves the seeded setup unchanged apart from who sits where', () => {
             const game = createGame(config, [P1, P2], owner)
             const uninitialized = engine.generateUninitializedState(game, masterSeed)
-            const initialize = (playerIds: string[]) =>
+            const initialize = (playerIds?: string[]) =>
                 KingsValleyRuntime.initializer
-                    .initializeGameState(game, structuredClone(uninitialized), { playerIds })
+                    .initializeGameState(
+                        game,
+                        structuredClone(uninitialized),
+                        playerIds ? { playerIds } : undefined
+                    )
                     .dehydrate()
-            const reference = initialize(orders[0])
+            // The game as it starts outside a tournament, from the same seed.
+            const normal = initialize()
+            expect(initialize(normal.turnManager.turnOrder)).toEqual(normal)
             for (const order of orders) {
                 const assigned = initialize(order)
                 assert(KingsValleyGameStateValidator.Check(assigned), 'Setup must be canonical')
                 expect(assigned.board.layout).toBe(board)
                 expect(assigned.turnManager.turnOrder).toEqual(order)
-                expect(assigned).toEqual(order[0] === P1 ? reference : swapPlayers(reference))
+                const sameSeats = order[0] === normal.turnManager.turnOrder[0]
+                expect(assigned).toEqual(sameSeats ? normal : swapPlayers(normal))
             }
         })
 

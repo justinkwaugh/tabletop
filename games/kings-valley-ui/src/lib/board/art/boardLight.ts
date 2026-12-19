@@ -12,22 +12,6 @@ const HEX_NORMALS: readonly Point[] = [0, 1, 2].map((k) => ({
     y: Math.sin((k * Math.PI) / 3)
 }))
 
-// The distance from a point to a polygon's edge, negative inside.
-function polygonDistance(x: number, y: number, points: readonly Point[]): number {
-    let d = Infinity
-    let inside = false
-    for (let i = 0, j = points.length - 1; i < points.length; j = i, i++) {
-        const a = points[j]
-        const b = points[i]
-        const ex = b.x - a.x
-        const ey = b.y - a.y
-        const t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey))
-        d = Math.min(d, Math.hypot(x - a.x - ex * t, y - a.y - ey * t))
-        if (a.y > y !== b.y > y && x < a.x + ((y - a.y) * ex) / ey) inside = !inside
-    }
-    return inside ? -d : d
-}
-
 // Where a point of the plan lies: on a cell, how far inside it, or on the border, how far in from
 // the board's edge and how far out from the nearest cell.
 export type Place =
@@ -57,7 +41,7 @@ export class Floor {
     }
 
     edge(x: number, y: number): number {
-        return polygonDistance(x, y, this.outline)
+        return Floor.polygonDistance(x, y, this.outline)
     }
 
     place(x: number, y: number): Place {
@@ -90,6 +74,22 @@ export class Floor {
         return this.geometry.shape === CellShape.Square
             ? 0.5 - Math.max(Math.abs(dx), Math.abs(dy))
             : 0.5 - Math.max(...HEX_NORMALS.map((n) => Math.abs(dx * n.x + dy * n.y)))
+    }
+
+    // The distance from a point to a polygon's edge, negative inside.
+    private static polygonDistance(x: number, y: number, points: readonly Point[]): number {
+        let d = Infinity
+        let inside = false
+        for (let i = 0, j = points.length - 1; i < points.length; j = i, i++) {
+            const a = points[j]
+            const b = points[i]
+            const ex = b.x - a.x
+            const ey = b.y - a.y
+            const t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey))
+            d = Math.min(d, Math.hypot(x - a.x - ex * t, y - a.y - ey * t))
+            if (a.y > y !== b.y > y && x < a.x + ((y - a.y) * ex) / ey) inside = !inside
+        }
+        return inside ? -d : d
     }
 }
 

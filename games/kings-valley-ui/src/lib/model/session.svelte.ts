@@ -121,7 +121,7 @@ export class KingsValleyGameSession extends GameSession<
     }
 
     // The board's ground, as chosen for this shape of board where it may be chosen; the next
-    // style it would switch to, if any. Nothing moves, so a move in flight plays on.
+    // style it would switch to, if any.
     boardStyles: readonly BoardStyle[] = $derived(boardStylesOf(this.gameState.board.layout))
     private readonly styleKey = $derived(
         this.gameState.board.geometry.shape === CellShape.Hex ? 'hexBoard' : 'squareBoard'
@@ -138,8 +138,11 @@ export class KingsValleyGameSession extends GameSession<
             : undefined
     )
 
+    // The new ground may still be decoding, and the board holds its pieces back until it is, so a
+    // move in flight lands at once rather than playing on pieces about to be drawn again.
     nextBoardStyle() {
         if (this.otherBoardStyle === undefined) return
+        this.moveInterrupter?.interrupt()
         this.preferences.set({ [this.styleKey]: this.otherBoardStyle })
     }
 
@@ -209,10 +212,6 @@ export class KingsValleyGameSession extends GameSession<
 
     sideOf(playerId: string): Side {
         return this.gameState.sideOf(playerId)
-    }
-
-    playerOf(side: Side): string {
-        return this.gameState.playerWith(side)
     }
 
     sideName(side: Side): string {

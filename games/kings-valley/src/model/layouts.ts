@@ -1,12 +1,6 @@
-import { Color } from '@tabletop/common'
+import { Color, type Point } from '@tabletop/common'
 import * as Type from 'typebox'
-
-export enum Layout {
-    Classic = 'Classic',
-    Labyrinth = 'Labyrinth',
-    MoonLabyrinth = 'MoonLabyrinth',
-    Hex = 'Hex'
-}
+import { Layout } from './variants.js'
 
 export enum CellShape {
     Square = 'Square',
@@ -23,9 +17,9 @@ export const Side = Type.Union([Type.Literal(Color.White), Type.Literal(Color.Bl
 
 export const SIDES = [Color.White, Color.Black] as const
 
-// A cell's place on the board's plan, in cell widths from the valley: x to the right and y away
-// from the light side.
-export type Point = { x: number; y: number }
+export function otherSide(side: Side): Side {
+    return side === Color.White ? Color.Black : Color.White
+}
 
 type Step = readonly [number, number]
 
@@ -63,6 +57,8 @@ const ORTHOGONAL_STEPS: readonly Step[] = [
 const LETTERS = 'ABCDEFG'
 
 export class Geometry {
+    // Each cell's place on the board's plan, in cell widths from the valley: x to the right and y
+    // away from the light side.
     readonly cells: readonly Point[]
     readonly valley: Cell
     // Pillar stones fixed to the board, which no piece may enter.

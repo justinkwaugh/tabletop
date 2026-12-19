@@ -6,10 +6,14 @@
     import { CELL } from '$lib/board/view.js'
 
     // A pre-rendered look, its own part of a looks' sheet, placed from the piece's anchor. The
-    // sheet shows through a window the look's size, which clips it to the look. Sizes on the
-    // sheet are in squares; the board draws in units of CELL to a square.
+    // sheet shows through a window the look's size. Sizes on the sheet are in squares; the board
+    // draws in units of CELL to a square.
     let { look, sheet }: { look: string; sheet: LookSheet } = $props()
 
+    // The window alone leaves the image the whole sheet's size, and WebKit sizes a piece's repaint,
+    // and any fade over it, to that; clipped to its frame, the image is no larger than the look.
+    const uid = $props.id()
+    const clipId = `kv-look-${uid}`
     const part = $derived(sheet.looks[look])
 </script>
 
@@ -22,7 +26,11 @@
         viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
         data-look={look}
     >
-        <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
+        <clipPath id={clipId}>
+            <rect x={part.sheetX} y={part.sheetY} width={part.width} height={part.height}></rect>
+        </clipPath>
+        <image href={sheet.url} width={sheet.width} height={sheet.height} clip-path="url(#{clipId})"
+        ></image>
     </svg>
 {/if}
 

@@ -34,7 +34,7 @@ export class MovingStateHandler implements MachineStateHandler<
     }
 
     enter(context: MachineContext<HydratedKingsValleyGameState>) {
-        context.gameState.activePlayerIds = [turnHolder(context.gameState)]
+        context.gameState.activePlayerIds = [MovingStateHandler.turnHolder(context.gameState)]
     }
 
     onAction(
@@ -54,10 +54,10 @@ export class MovingStateHandler implements MachineStateHandler<
         state.turnManager.startNextTurn(state.actionCount)
         return MachineState.Moving
     }
-}
 
-export function turnHolder(state: HydratedKingsValleyGameState): string {
-    const turn = state.turnManager.currentTurn()
-    assertExists(turn, 'A piece moves only during a turn')
-    return turn.playerId
+    private static turnHolder(state: HydratedKingsValleyGameState): string {
+        const turn = state.turnManager.currentTurn()
+        assertExists(turn, 'A piece moves only during a turn')
+        return turn.playerId
+    }
 }

@@ -12,7 +12,7 @@
 //                         from the cache of looks drawn before
 //   --draft               one sample to a pixel, several times quicker, to see how a look moves
 //                         before drawing it well; draw it again without before committing it
-// Every look drawn is kept, unpacked, in the repository's tmp/kings-valley-looks (or LOOK_CACHE).
+// Every look drawn is kept, unpacked, in the package's .look-cache, which git ignores.
 // A sheet needs only those looks drawn again that have changed since they were kept.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -27,7 +27,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const LIB = join(HERE, '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
 const SHEETS = join(LIB, 'board', 'sheets')
-const CACHE = process.env.LOOK_CACHE ?? join(HERE, '..', '..', '..', 'tmp', 'kings-valley-looks')
+const CACHE = join(HERE, '..', '.look-cache')
 const GENERATOR = 'scripts/render-looks.mjs'
 // Pixels to a cell on the sheet: board/art/light.ts's PIECE_PIXELS times CELL.
 const PIECE_SCALE = 200
@@ -205,4 +205,6 @@ if (boards.length > 0) {
     written.push(urls)
 }
 // The generated modules in the repository's style.
-if (written.length > 0) spawnSync('npx', ['prettier', '--write', ...written], { stdio: 'inherit' })
+if (written.length > 0) {
+    spawnSync('pnpm', ['exec', 'prettier', '--write', ...written], { stdio: 'inherit' })
+}

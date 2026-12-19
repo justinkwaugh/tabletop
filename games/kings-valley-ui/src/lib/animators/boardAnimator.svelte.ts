@@ -11,6 +11,7 @@ import {
     EndReason,
     isMovePiece,
     isPushPillar,
+    otherSide,
     type Cell,
     type HydratedKingsValleyGameState,
     type Piece,
@@ -29,17 +30,21 @@ import {
     type Move,
     type Turn
 } from '$lib/board/facing.js'
-import { lookSheetOf, pieceLook } from '$lib/board/looks.js'
+import { KNOCK_TIPS, lookSheetOf, pieceLook } from '$lib/board/looks.js'
 import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
 import { poseOf, REST, setPose, type Pose } from './svgPose.js'
 
-// A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
+// A page load or a switch of view shows the board as it is, unmoved. A sync with the server moves
+// the pieces as any other change does, so a move missed while away, or one the server turned back,
+// can be followed; one the framework restores silently never reaches the animator.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
     'own-action',
     'other-action',
+    'reconciliation',
     'undo',
     'history',
-    'exploration'
+    'exploration',
+    'edit'
 ])
 
 // A piece is a heavy thing set going: it rocks back as it is pushed off, gathers speed all the way
@@ -183,6 +188,7 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly nodes = new Map<string, { piece?: SVGGElement; body?: SVGGElement }>()
     private readonly particleNodes = new Map<string, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
+    private readonly markSetNodes = new Set<SVGElement>()
     private flareNode: SVGGElement | undefined
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
@@ -190,6 +196,8 @@ export class BoardAnimator implements MoveInterrupter {
     private timeline: Timeline | undefined
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedKingsValleyGameState | undefined
+    // The moves as of the state the step being shown arrives at.
+    private carried: { count: number; moves: ReadonlyMap<PieceId, Move> } | undefined
 
     constructor(private readonly session: KingsValleyGameSession) {}
 
@@ -253,11 +261,20 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // A choice mark, which fades as the move it led to plays.
+    // A choice mark under one piece, which fades as the move it led to plays.
     mark: Attachment<SVGElement> = (element) => {
         this.markNodes.add(element)
         return () => {
             this.markNodes.delete(element)
+        }
+    }
+
+    // The choice marks spread over many cells, which go as the move starts: a fade of the whole
+    // set would be drawn offscreen at the board's size on a phone.
+    markSet: Attachment<SVGElement> = (element) => {
+        this.markSetNodes.add(element)
+        return () => {
+            this.markSetNodes.delete(element)
         }
     }
 
@@ -270,8 +287,15 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // The moves as of `state`. The session publishes its actions only with the state on show, so
+    // a state that a replay of several actions reaches ahead of it takes the moves the replay has
+    // carried there, step by step.
     private movesAt(state: HydratedKingsValleyGameState): ReadonlyMap<PieceId, Move> {
-        return lastMoves(this.session.actions.slice(0, state.actionCount))
+        const published = this.session.actions
+        if (state.actionCount <= published.length) {
+            return lastMoves(published.slice(0, state.actionCount))
+        }
+        return this.carried?.count === state.actionCount ? this.carried.moves : lastMoves(published)
     }
 
     private rest(state: HydratedKingsValleyGameState) {
@@ -299,6 +323,9 @@ export class BoardAnimator implements MoveInterrupter {
             ...this.runsOf(from.board.pieces, to.board.pieces, pieceKey),
             ...this.runsOf(from.board.pillars, to.board.pillars, pillarKey)
         ]
+        // Pieces join the board only once its pictures are decoded; a change that comes before
+        // then is shown at rest, as the board first appears.
+        if (runs.some((run) => !this.nodes.has(run.key))) return
         const slide = isMovePiece(action)
             ? runs.find((run) => run.key === `piece-${action.pieceId}`)
             : undefined
@@ -312,11 +339,16 @@ export class BoardAnimator implements MoveInterrupter {
         this.pieces = from.board.pieces
         this.pillars = from.board.pillars
         this.moves = this.movesAt(from)
+        this.carried =
+            action && to.actionCount === from.actionCount + 1
+                ? { count: to.actionCount, moves: new Map([...this.moves, ...lastMoves([action])]) }
+                : undefined
         this.depths = new Map(runs.map((run) => [run.key, view.depthOf(run.from)]))
         // The throne room's floor is walled round, so a slide to its edge strikes the wall.
         const walled = this.session.boardStyle === 'throne'
         const impact = slide ? this.impactOf(view, from, slide.from, slide.to, walled) : undefined
-        const motion = slide && impact ? motionOf(impact.strikes, slide.distance) : undefined
+        const motion =
+            slide && impact ? BoardAnimator.motionOf(impact.strikes, slide.distance) : undefined
         // A blow's dust lies among the pieces, between the two that meet; against the wall,
         // which the board's picture draws under every piece, behind the piece if the wall is
         // farther off than it and in front if nearer.
@@ -376,7 +408,7 @@ export class BoardAnimator implements MoveInterrupter {
                 landed = this.slam(
                     run.key,
                     delta,
-                    motion ?? motionOf(impact.strikes, run.distance),
+                    motion ?? BoardAnimator.motionOf(impact.strikes, run.distance),
                     impact,
                     passing,
                     view,
@@ -393,7 +425,7 @@ export class BoardAnimator implements MoveInterrupter {
         if (ending && action) {
             const loser =
                 ending.reason === EndReason.Trapped
-                    ? to.board.kingOf(to.sideOf(to.opponentOf(ending.winnerId)))
+                    ? to.board.kingOf(otherSide(to.sideOf(ending.winnerId)))
                     : undefined
             if (ending.reason === EndReason.Valley) this.crown(landed, timeline, touched)
             if (loser) this.struggle(pieceKey(loser), landed, timeline, touched)
@@ -405,7 +437,7 @@ export class BoardAnimator implements MoveInterrupter {
             this.tweened.clear()
             for (const node of touched) {
                 setPose(node, REST)
-                gsap.set(node, { clearProps: 'opacity' })
+                gsap.set(node, { clearProps: 'opacity,visibility' })
             }
             // A switch of view while the move played has already shown another state, which
             // this move's board must not cover.
@@ -539,6 +571,10 @@ export class BoardAnimator implements MoveInterrupter {
             touched.add(node)
             this.tweened.add(node)
             timeline.to(node, { opacity: 0, duration: 0.12, ease: 'power1.out' }, 0)
+        }
+        for (const node of this.markSetNodes) {
+            touched.add(node)
+            timeline.set(node, { visibility: 'hidden' }, 0)
         }
     }
 
@@ -988,8 +1024,8 @@ export class BoardAnimator implements MoveInterrupter {
         const start = plane(view.centre(run.from))
         const end = plane(view.centre(run.to))
         const there = plane(view.centre(other.cell))
-        const sliding = crestOf(view, side, headingOf(view, run.from, run.to))
-        const standing = crestOf(
+        const sliding = BoardAnimator.crestOf(view, side, headingOf(view, run.from, run.to))
+        const standing = BoardAnimator.crestOf(
             view,
             board.sideOf(other.id),
             facingOf(view, board.sideOf(other.id), this.moves.get(other.id))
@@ -1005,7 +1041,7 @@ export class BoardAnimator implements MoveInterrupter {
             const nearer = drawn(there) > drawn(here) ? KNOCK.drawn : -KNOCK.drawn
             const along = off.x * u.x + off.y * u.y
             if (along + nearer * u.y <= 0) break
-            if (!crestsOverlap(sliding, here, standing, there)) continue
+            if (!BoardAnimator.crestsOverlap(sliding, here, standing, there)) continue
             // Carried along the slider's way and pushed off his line, or straight on along it if
             // he stands on it.
             const beside = { x: off.x - along * u.x, y: off.y - along * u.y }
@@ -1033,11 +1069,17 @@ export class BoardAnimator implements MoveInterrupter {
         if (!this.nodes.has(key)) return
         const { body } = this.nodesOf(key, touched)
         const tip = KNOCK.angle * strength
-        rock(body, 'angle', away.x * tip, at, timeline)
+        BoardAnimator.rock(body, 'angle', away.x * tip, at, timeline)
+        // The board shows the look drawn tipped nearest to the tween's angle, so the angle reaches it
+        // only when that nearest look changes, not on every frame.
         const show = (degrees: number) => {
+            const nearest = [0, ...KNOCK_TIPS].reduce((best, drawn) =>
+                Math.abs(drawn - degrees) < Math.abs(best - degrees) ? drawn : best
+            )
+            if (nearest === (this.tipping.get(key) ?? 0)) return
             const tipping = new Map(this.tipping)
-            if (Math.abs(degrees) < 0.05) tipping.delete(key)
-            else tipping.set(key, degrees)
+            if (nearest === 0) tipping.delete(key)
+            else tipping.set(key, nearest)
             this.tipping = tipping
         }
         const tipping = {
@@ -1051,7 +1093,7 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         this.tweened.add(tipping)
-        rock(tipping, 'degrees', away.y * tip, at, timeline)
+        BoardAnimator.rock(tipping, 'degrees', away.y * tip, at, timeline)
     }
 
     // A pillar dragged a cell along, grinding: slow to start and stop, shaking across its way.
@@ -1114,89 +1156,97 @@ export class BoardAnimator implements MoveInterrupter {
             timeline.to(body, { x, duration: step, ease: 'sine.inOut' }, at + k * step)
         }
     }
-}
 
-// A knocked king's tilt, or tip towards the eye, out to `peak` and springing back to and fro.
-function rock<Key extends string>(
-    target: Record<Key, number>,
-    key: Key,
-    peak: number,
-    at: number,
-    timeline: Timeline
-) {
-    timeline.to(target, { [key]: peak, duration: KNOCK.out, ease: 'power2.out' }, at)
-    timeline.to(
-        target,
-        { [key]: 0, duration: KNOCK.settle, ease: 'elastic.out(1, 0.35)' },
-        at + KNOCK.out
-    )
+    // A knocked king's tilt, or tip towards the eye, out to `peak` and springing back to and fro.
+    private static rock<Key extends string>(
+        target: Record<Key, number>,
+        key: Key,
+        peak: number,
+        at: number,
+        timeline: Timeline
+    ) {
+        timeline.to(target, { [key]: peak, duration: KNOCK.out, ease: 'power2.out' }, at)
+        timeline.to(
+            target,
+            { [key]: 0, duration: KNOCK.settle, ease: 'elastic.out(1, 0.35)' },
+            at + KNOCK.out
+        )
+    }
+
+    private static crestOf(view: BoardView, side: Side, heading: number): Crest {
+        const looks = LOOK_SHEETS[lookSheetOf(view.shape, false)].looks
+        const away = looks[pieceLook(side, 0, false, 90)]
+        const sideOn = looks[pieceLook(side, 0, false, 0)]
+        const radians = (heading * Math.PI) / 180
+        return {
+            across: (away.width / 2) * KNOCK.crest,
+            along: (sideOn.width / 2) * KNOCK.crest,
+            facing: { x: Math.cos(radians), y: -Math.sin(radians) }
+        }
+    }
+
+    // Whether two crests' ellipses, centred on `a` and `b`, overlap: some point round either's edge
+    // lies inside the other.
+    private static crestsOverlap(first: Crest, a: Point, second: Crest, b: Point): boolean {
+        return (
+            BoardAnimator.edgeInside(first, a, second, b) ||
+            BoardAnimator.edgeInside(second, b, first, a)
+        )
+    }
+
+    private static edgeInside(edge: Crest, at: Point, inside: Crest, centre: Point): boolean {
+        const f = edge.facing
+        const g = inside.facing
+        for (let k = 0; k < 32; k++) {
+            const theta = (k * Math.PI) / 16
+            const u = edge.along * Math.cos(theta)
+            const v = edge.across * Math.sin(theta)
+            const p = {
+                x: at.x + f.x * u - f.y * v - centre.x,
+                y: at.y + f.y * u + f.x * v - centre.y
+            }
+            const pu = (p.x * g.x + p.y * g.y) / inside.along
+            const pv = (-p.x * g.y + p.y * g.x) / inside.across
+            if (pu * pu + pv * pv < 1) return true
+        }
+        return false
+    }
+
+    // How a slide goes. Into something it gathers speed all the way, as the square of time, so it is
+    // `along` of the way there at the square root of `along` of its time. At the board's edge it
+    // skids its last stretch, slowing as evenly as it sped up.
+    private static motionOf(strikes: boolean, distance: number): Motion {
+        const base = Math.min(SLIDE.most, SLIDE.base + SLIDE.perCell * (distance - 1))
+        if (strikes) {
+            return {
+                time: base,
+                strikes,
+                skid: 0,
+                timeAt: (along) => Math.sqrt(along),
+                speedAt: (along) => Math.sqrt(along)
+            }
+        }
+        const skid = Math.min(SKID.share, SKID.cells / distance)
+        const run = 1 - skid
+        return {
+            time: base * SKID.longer,
+            strikes,
+            skid,
+            timeAt: (along) =>
+                along <= run
+                    ? run * Math.sqrt(along / run)
+                    : run + skid * (1 - Math.sqrt(Math.max(0, 1 - (along - run) / skid))),
+            speedAt: (along) =>
+                along <= run
+                    ? Math.sqrt(along / run)
+                    : Math.sqrt(Math.max(0, 1 - (along - run) / skid))
+        }
+    }
 }
 
 // A king's crest in the board's plane: its half breadth across the way he faces and half length
 // along it, and that way, a unit.
 type Crest = { across: number; along: number; facing: Point }
-
-function crestOf(view: BoardView, side: Side, heading: number): Crest {
-    const looks = LOOK_SHEETS[lookSheetOf(view.shape, false)].looks
-    const away = looks[pieceLook(side, 0, false, 90)]
-    const sideOn = looks[pieceLook(side, 0, false, 0)]
-    const radians = (heading * Math.PI) / 180
-    return {
-        across: (away.width / 2) * KNOCK.crest,
-        along: (sideOn.width / 2) * KNOCK.crest,
-        facing: { x: Math.cos(radians), y: -Math.sin(radians) }
-    }
-}
-
-// Whether two crests' ellipses, centred on `a` and `b`, overlap: some point round either's edge
-// lies inside the other.
-function crestsOverlap(first: Crest, a: Point, second: Crest, b: Point): boolean {
-    return edgeInside(first, a, second, b) || edgeInside(second, b, first, a)
-}
-
-function edgeInside(edge: Crest, at: Point, inside: Crest, centre: Point): boolean {
-    const f = edge.facing
-    const g = inside.facing
-    for (let k = 0; k < 32; k++) {
-        const theta = (k * Math.PI) / 16
-        const u = edge.along * Math.cos(theta)
-        const v = edge.across * Math.sin(theta)
-        const p = { x: at.x + f.x * u - f.y * v - centre.x, y: at.y + f.y * u + f.x * v - centre.y }
-        const pu = (p.x * g.x + p.y * g.y) / inside.along
-        const pv = (-p.x * g.y + p.y * g.x) / inside.across
-        if (pu * pu + pv * pv < 1) return true
-    }
-    return false
-}
-
-// How a slide goes. Into something it gathers speed all the way, as the square of time, so it is
-// `along` of the way there at the square root of `along` of its time. At the board's edge it
-// skids its last stretch, slowing as evenly as it sped up.
-function motionOf(strikes: boolean, distance: number): Motion {
-    const base = Math.min(SLIDE.most, SLIDE.base + SLIDE.perCell * (distance - 1))
-    if (strikes) {
-        return {
-            time: base,
-            strikes,
-            skid: 0,
-            timeAt: (along) => Math.sqrt(along),
-            speedAt: (along) => Math.sqrt(along)
-        }
-    }
-    const skid = Math.min(SKID.share, SKID.cells / distance)
-    const run = 1 - skid
-    return {
-        time: base * SKID.longer,
-        strikes,
-        skid,
-        timeAt: (along) =>
-            along <= run
-                ? run * Math.sqrt(along / run)
-                : run + skid * (1 - Math.sqrt(Math.max(0, 1 - (along - run) / skid))),
-        speedAt: (along) =>
-            along <= run ? Math.sqrt(along / run) : Math.sqrt(Math.max(0, 1 - (along - run) / skid))
-    }
-}
 
 // A number from 0 to 1 that looks random but is the same for the same `i` and `salt`.
 function random(i: number, salt: number): number {

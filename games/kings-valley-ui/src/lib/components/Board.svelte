@@ -504,7 +504,7 @@
                  Where a chosen piece may stop, a pennant stands among the pieces. -->
             <g class="marks" class:dragon={moverIsDragon}>
                 <!-- Once a piece is chosen, the rings round the others fall back. -->
-                <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.mark}>
+                <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.markSet}>
                     {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
                     {@render relief(
                         studsPath(view, choiceCells, 0.42, 0.075, armies, studs),
@@ -522,7 +522,7 @@
                         1.8
                     )}
                 </g>
-                <g class="mark" {@attach animator.mark}>
+                <g class="mark" {@attach animator.markSet}>
                     {@render relief(chevronsPath(view, pushSteps, 0.2), 'solid')}
                 </g>
             </g>
