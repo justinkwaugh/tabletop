@@ -15,6 +15,7 @@ import {
     isSettleSlate,
     TieBreak,
     type HandResult,
+    type RowOutcome,
     type RowSettlement,
     type TieCut
 } from '@tabletop/coiffeur-jass'
@@ -89,14 +90,14 @@ function cutText(cut: TieCut, names: Names): string {
         .join('; ')
 }
 
-function tieText(row: RowSettlement, names: Names, cut: TieCut | undefined): string {
+function tieText(row: RowOutcome, names: Names, cut: TieCut | undefined): string {
     if (row.tieBrokenBy === undefined) {
         return ''
     }
     return cut ? ` (tie ${cutText(cut, names)})` : ` (${TieBreakNames[row.tieBrokenBy]})`
 }
 
-export function describeRow(row: RowSettlement, names: Names, cut?: TieCut): string {
+export function describeRow(row: RowOutcome, names: Names, cut?: TieCut): string {
     return `${contractName(row.contract, names.cards)}: ${describeAward(row, names)}${tieText(row, names, cut)}`
 }
 

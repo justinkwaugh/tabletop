@@ -142,9 +142,7 @@ describe('a whole hand', () => {
         expect(declarerId).toBe(first)
         expect(contract).toBe(Contract.Roses)
         const declarer = session.state.players.find((player) => player.playerId === first)
-        expect(declarer?.slate).toEqual([
-            { contract: Contract.Roses, declaration: ended.metadata.declaration, written }
-        ])
+        expect(declarer?.slate).toEqual([{ contract: Contract.Roses, written }])
         expect(session.state.roundManager.series).toHaveLength(2)
     })
 
@@ -266,7 +264,14 @@ describe('a whole game', () => {
         expect(
             [...paidEarly, ...settled.metadata.rows].map((row) => row.contract).toSorted()
         ).toEqual([...state.contracts].toSorted())
-        expect(state.settled).toEqual([...paidEarly, ...settled.metadata.rows])
+        // The state keeps who each row paid; how a tie was broken stays with the actions.
+        expect(state.settled).toEqual(
+            [...paidEarly, ...settled.metadata.rows].map(({ contract, highId, lowId }) => ({
+                contract,
+                highId,
+                lowId
+            }))
+        )
         const sticks = state.players.reduce((sum, player) => sum + player.sticks, 0)
         const potatoes = state.players.reduce((sum, player) => sum + player.potatoes, 0)
         expect(sticks).toBe(potatoes)

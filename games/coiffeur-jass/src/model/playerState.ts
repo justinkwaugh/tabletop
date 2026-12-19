@@ -2,13 +2,12 @@ import { assert, assertExists, Color, Hydratable, PlayerState, Visibility } from
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { CardIdSchema } from '../components/cards.js'
-import { ContractSchema, Declaration, type Contract } from '../components/contracts.js'
+import { ContractSchema, type Contract } from '../components/contracts.js'
 
 // A filled cell of the player's column on the score sheet.
 export type SlateCell = Type.Static<typeof SlateCell>
 export const SlateCell = Type.Object({
     contract: ContractSchema,
-    declaration: Declaration,
     written: Type.Integer({ minimum: 0 })
 })
 

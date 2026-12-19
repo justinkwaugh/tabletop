@@ -1,10 +1,12 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
 import {
     isDealHand,
+    isJoker,
     isEndHand,
     isPlayCard,
     isSettleSlate,
     type Contract,
+    type Declaration,
     type HandResult,
     type RowSettlement,
     type SlateCell,
@@ -122,11 +124,7 @@ export function handEnds(
             const result = action.metadata
             players
                 .find((player) => player.playerId === result.declarerId)
-                ?.slate.push({
-                    contract: result.contract,
-                    declaration: result.declaration,
-                    written: result.written
-                })
+                ?.slate.push({ contract: result.contract, written: result.written })
             for (const score of result.players) {
                 const player = players.find((each) => each.playerId === score.playerId)
                 if (player) {
@@ -145,6 +143,22 @@ export function handEnds(
         }
     }
     return ends
+}
+
+// How each Joker on the score sheet was played, by player and contract, from the hands' ends.
+export function jokerPlays(actions: readonly GameAction[]): Map<string, Declaration> {
+    const plays = new Map<string, Declaration>()
+    for (const action of actions) {
+        if (isEndHand(action) && action.metadata && isJoker(action.metadata.contract)) {
+            const { declarerId, contract, declaration } = action.metadata
+            plays.set(jokerKey(declarerId, contract), declaration)
+        }
+    }
+    return plays
+}
+
+export function jokerKey(playerId: string, contract: Contract): string {
+    return `${playerId}:${contract}`
 }
 
 function withSheet(sheet: ScoreSheet | undefined): { sheet?: ScoreSheet } {

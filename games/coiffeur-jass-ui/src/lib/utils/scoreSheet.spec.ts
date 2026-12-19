@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { Contract, Style, type SlateCell } from '@tabletop/coiffeur-jass'
+import { Contract, type SlateCell } from '@tabletop/coiffeur-jass'
 import { rowAward, scoreSheet } from './scoreSheet.js'
 
 function cell(contract: Contract, written: number): SlateCell {
-    return { contract, declaration: { style: Style.Obenabe }, written }
+    return { contract, written }
 }
 
 const players = [

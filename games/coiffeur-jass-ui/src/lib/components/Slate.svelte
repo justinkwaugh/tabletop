@@ -26,6 +26,12 @@
         return players.map((player, at) => ({ ...player, initial: letters[at] ?? player.name }))
     })
     const None = { sticks: 0, potatoes: 0 }
+
+    // A Joker's cell names how it was played, once that hand's history is loaded.
+    function jokerTitle(written: boolean, playerId: string, contract: Contract) {
+        const play = written && isJoker(contract) ? gameSession.jokerPlay(playerId, contract) : undefined
+        return play ? declarationText(play, names) : undefined
+    }
 </script>
 
 <div
@@ -85,9 +91,7 @@
                             {@const cell = row.cells[playerId]}
                             <td
                                 class="points"
-                                title={cell && isJoker(row.contract)
-                                    ? declarationText(cell.declaration, names)
-                                    : undefined}>{cell?.written ?? ''}</td
+                                title={jokerTitle(cell !== undefined, playerId, row.contract)}>{cell?.written ?? ''}</td
                             >
                         {/each}
                         {#if row.tied}

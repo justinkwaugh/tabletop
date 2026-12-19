@@ -4,11 +4,11 @@ import { GameAction, HydratableAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedCoiffeurJassGameState } from '../model/gameState.js'
 import { TieCut } from '../model/cut.js'
-import { RowSettlement } from '../model/settlement.js'
+import { RowOutcome } from '../model/settlement.js'
 
 export type SlateResult = Type.Static<typeof SlateResult>
 export const SlateResult = Type.Object({
-    rows: Type.Array(RowSettlement),
+    rows: Type.Array(RowOutcome),
     // The cards cut for the rows' ties, when any came down to a cut.
     cuts: Type.Optional(Type.Array(TieCut))
 })

@@ -62,7 +62,7 @@
 
 ### Score sheet
 
-- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names its declaration in its tooltip). Everything on it is a numeral: a Match row holds each player's net from matches and hands without a trick; Points totals the numbers written; Score gives each player's signed total.
+- One row per contract of this game, with its value, and one column per player from mine; a filled cell holds the number written (a Joker's cell names in its tooltip how it was played, taken from the history once that hand's history has loaded). Everything on it is a numeral: a Match row holds each player's net from matches and hands without a trick; Points totals the numbers written; Score gives each player's signed total.
 - A row pays as soon as all three have played its contract: each cell shows its signed award, green or red, to the left of the number. When the other contracts break ties, a complete row with equal scores is marked "tie" (tooltip: it pays after the last deal) until the tied rows are settled; when ties are cut for, the row pays at once.
 - It sits under the player panels in the Players tab, and in the hand summary.
 

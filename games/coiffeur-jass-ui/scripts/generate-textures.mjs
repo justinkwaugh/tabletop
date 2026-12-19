@@ -73,9 +73,11 @@ const tiles = [
 ]
 
 mkdirSync(images, { recursive: true })
-const work = mkdtempSync(join(tmpdir(), 'coiffeur-jass-textures-'))
-const browser = await chromium.launch()
+let work
+let browser
 try {
+    work = mkdtempSync(join(tmpdir(), 'coiffeur-jass-textures-'))
+    browser = await chromium.launch()
     const page = await browser.newPage({
         deviceScaleFactor: 2,
         viewport: { width: 500, height: 500 }
@@ -94,6 +96,8 @@ try {
         console.log(`wrote ${file}`)
     }
 } finally {
-    await browser.close()
-    rmSync(work, { recursive: true })
+    await browser?.close()
+    if (work) {
+        rmSync(work, { recursive: true })
+    }
 }

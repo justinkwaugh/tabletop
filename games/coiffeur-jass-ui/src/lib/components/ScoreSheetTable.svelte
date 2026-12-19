@@ -23,6 +23,12 @@
             ])
         )
     )
+
+    // A Joker's cell names how it was played, once that hand's history is loaded.
+    function jokerTitle(written: boolean, playerId: string, contract: Contract) {
+        const play = written && isJoker(contract) ? gameSession.jokerPlay(playerId, contract) : undefined
+        return play ? declarationText(play, names) : undefined
+    }
 </script>
 
 <table class="score-sheet">
@@ -54,9 +60,7 @@
                         class="score"
                         class:latest={latest?.playerId === playerId &&
                             latest.contract === row.contract}
-                        title={cell && isJoker(row.contract)
-                            ? declarationText(cell.declaration, names)
-                            : undefined}
+                        title={jokerTitle(cell !== undefined, playerId, row.contract)}
                     >
                         <span class="cell">
                             {#if award !== 0}

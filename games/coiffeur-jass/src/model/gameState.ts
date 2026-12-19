@@ -30,6 +30,7 @@ import { HandOutcomeSchema, PlayerHandScore, scoreHand, type Pile } from './hand
 import { HydratedCoiffeurJassPlayerState, CoiffeurJassPlayerState } from './playerState.js'
 import {
     isRowComplete,
+    RowOutcome,
     RowSettlement,
     isRowTied,
     paysOnCompletion,
@@ -51,7 +52,7 @@ export const HandResult = Type.Object({
     written: Type.Integer({ minimum: 0 }),
     players: Type.Array(PlayerHandScore),
     // The contract's row, when this hand completed it and it paid at once.
-    row: Type.Optional(RowSettlement),
+    row: Type.Optional(RowOutcome),
     // The cards cut for the row's tie, when it was cut for at once.
     cut: Type.Optional(TieCut),
     // This hand completed the contract's row with a tie, so it pays after the last deal.
@@ -319,7 +320,7 @@ export class HydratedCoiffeurJassGameState
         const { declarerId, contract } = this.handToScore()
         const declaration = this.currentDeclaration()
         const { outcome, written, players } = scoreHand(this.piles(), declarerId, TricksPerHand)
-        this.player(declarerId).slate.push({ contract, declaration, written })
+        this.player(declarerId).slate.push({ contract, written })
         for (const result of players) {
             const player = this.player(result.playerId)
             player.sticks += result.sticks
@@ -367,7 +368,7 @@ export class HydratedCoiffeurJassGameState
     }
 
     // After the last deal, the tied rows pay.
-    settleSlate(random: RandomFunction): { rows: RowSettlement[]; cuts?: TieCut[] } {
+    settleSlate(random: RandomFunction): { rows: RowOutcome[]; cuts?: TieCut[] } {
         assert(this.isLastDeal(), 'The score sheet is not full')
         const settled = settleRows(
             this.tiedRows(),
@@ -397,7 +398,7 @@ export class HydratedCoiffeurJassGameState
         const value = ContractValues[row.contract]
         this.player(row.highId).sticks += value
         this.player(row.lowId).potatoes += value
-        this.settled.push(row)
+        this.settled.push({ contract: row.contract, highId: row.highId, lowId: row.lowId })
     }
 
     leadingPlayerIds(): string[] {

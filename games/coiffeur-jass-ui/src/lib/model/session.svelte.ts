@@ -31,6 +31,7 @@ import { CardFlights, type FlyingCard } from '$lib/animators/flights.js'
 import { TrickAnimator } from '$lib/animators/trickAnimator.js'
 import { shownTrickOf, type ShownTrick } from '$lib/utils/trickMotion.js'
 import { scoreSheet, type ScoreSheet } from '$lib/utils/scoreSheet.js'
+import { jokerKey, jokerPlays } from '$lib/utils/history.js'
 import { sortHand } from '$lib/utils/handOrder.js'
 import { wonCardCount } from '$lib/utils/wonCards.js'
 import { cardNames, type CardNames, type CardStyle } from '$lib/utils/cardFaces.js'
@@ -169,6 +170,13 @@ export class CoiffeurJassGameSession extends GameSession<
     readonly lastHandResult: HandResult | undefined = $derived(
         this.actions.findLast(isEndHand)?.metadata
     )
+
+    // How each Joker on the score sheet was played, known once the history of its hand is loaded.
+    readonly jokerPlays: Map<string, Declaration> = $derived(jokerPlays(this.actions))
+
+    jokerPlay(playerId: string, contract: Contract): Declaration | undefined {
+        return this.jokerPlays.get(jokerKey(playerId, contract))
+    }
 
     // The tied rows, as they were settled after the last deal, and the cards cut for them.
     readonly slateSettlement: SlateResult | undefined = $derived(

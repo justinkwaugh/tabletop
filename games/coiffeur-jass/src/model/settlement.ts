@@ -16,7 +16,13 @@ export type RowSettlement = Type.Static<typeof RowSettlement>
 export const RowSettlement = Type.Object({
     contract: ContractSchema,
     highId: Type.String(),
-    lowId: Type.String(),
+    lowId: Type.String()
+})
+
+// A row's settlement as the action that paid it records it, with how a tie was decided.
+export type RowOutcome = Type.Static<typeof RowOutcome>
+export const RowOutcome = Type.Object({
+    ...RowSettlement.properties,
     // How a tie for the highest or lowest score was decided, when there was one.
     tieBrokenBy: Type.Optional(TieBreakSchema)
 })
@@ -60,7 +66,7 @@ export function paysOnCompletion(
 }
 
 // The row's settlement, and the cards cut for its tie when there were any.
-export type SettledRow = { row: RowSettlement; cut?: TieCut }
+export type SettledRow = { row: RowOutcome; cut?: TieCut }
 
 // Cuts cards only for a tie.
 export function settleCompleteRow(

@@ -282,6 +282,14 @@ test('shows an earlier hand with the score sheet as that hand left it', async ({
     await expect(dialog.locator('.score-sheet .written:not(:empty)')).toHaveCount(21)
 })
 
+test('names how each Joker was played from the history', async ({ page }) => {
+    await openScenario(page, 'Short game over')
+    await page.locator('.summary .close').click()
+    await page.getByText('Players', { exact: true }).click()
+    const joker = page.locator('.score-sheet tbody tr', { hasText: 'Joker I' }).first()
+    await expect(joker.locator('td.score').first()).toHaveAttribute('title', /^.+$/)
+})
+
 test('tells the two Jokers apart on a phone’s slate', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openScenario(page, 'Short game over')
