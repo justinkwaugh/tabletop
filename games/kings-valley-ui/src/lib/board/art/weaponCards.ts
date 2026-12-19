@@ -2,8 +2,8 @@
 // warhammer for the Stag, Rhaegar's longsword for the Dragon, clean, lying at a slant from lower
 // left to upper right and lit as the board is, with a soft shadow under it on a clear ground.
 // Only the /looks page runs this.
-import { clamp, mix, normalize, scale, srgb, type Raster, type Rgb } from './noise.js'
-import { SUN } from './light.js'
+import { clamp, mix, normalize, scale, srgb, type Raster, type Rgb, type Vec } from './noise.js'
+import { SUN, WHITE } from './light.js'
 import { HAMMER, SWORD, weaponAlone } from './weapons.js'
 import type { WeaponKind } from '../looks.js'
 
@@ -18,7 +18,6 @@ const SLANT = (15 * Math.PI) / 180
 const SHADOW = { drop: 0.014, blur: 0.01, depth: 0.55 }
 const MARGIN = 0.04
 const HALF = normalize({ x: SUN.x, y: SUN.y, z: SUN.z + 1 })
-const WHITE: Rgb = [1, 1, 1]
 
 // The weapon `kind`, `pixels` to its measure's unit, each pixel `supersample` samples a side.
 export function drawWeaponCard(kind: WeaponKind, pixels: number, supersample = 3): Raster {
@@ -130,7 +129,7 @@ function trimmed(raster: Raster): Raster {
 }
 
 // Lit from the board's sun: a dark side, the sky's light, and a glint on what is polished.
-function lit(color: Rgb, gloss: number, n: { x: number; y: number; z: number }): Rgb {
+function lit(color: Rgb, gloss: number, n: Vec): Rgb {
     const facing = Math.max(0, n.x * SUN.x + n.y * SUN.y + n.z * SUN.z)
     let c = scale(color, 0.4 + 0.75 * (facing / SUN.z))
     const glint = Math.max(0, n.x * HALF.x + n.y * HALF.y + n.z * HALF.z) ** 60

@@ -790,23 +790,24 @@ export class BoardAnimator implements MoveInterrupter {
         // scattered in where they leave it, which way and how far.
         const steps = Math.round(distance * SPRAY.perCell)
         for (let i = 0; i < steps; i++) {
-            const along = Math.min(1, (i + random(i, 16)) / steps)
+            const along = Math.min(1, (i + BoardAnimator.random(i, 16)) / steps)
             const speed = motion.speedAt(along)
-            if (!wet(along) || random(i, 1) > 0.2 + 0.8 * speed) continue
+            if (!wet(along) || BoardAnimator.random(i, 1) > 0.2 + 0.8 * speed) continue
             // Round the front half of the base, either side, a little ahead.
-            const round = (random(i, 17) - 0.5) * Math.PI * 1.1
+            const round = (BoardAnimator.random(i, 17) - 0.5) * Math.PI * 1.1
             const side = Math.sin(round) >= 0 ? 1 : -1
             const origin = step(baseAt(along), Math.cos(round) * 0.24, Math.sin(round) * 0.28)
-            const out = round + side * (0.2 + 0.7 * random(i, 3))
-            const reach = SPRAY.reach * (0.3 + 0.7 * speed) * (0.25 + 0.75 * random(i, 2))
+            const out = round + side * (0.2 + 0.7 * BoardAnimator.random(i, 3))
+            const reach =
+                SPRAY.reach * (0.3 + 0.7 * speed) * (0.25 + 0.75 * BoardAnimator.random(i, 2))
             add(
                 'drop',
                 along,
                 origin,
                 step(origin, Math.cos(out) * reach * 0.6, Math.sin(out) * reach),
-                SPRAY.lift * (0.3 + 0.7 * speed) * (0.3 + 0.7 * random(i, 4)),
-                SPRAY.flight * (0.55 + 0.45 * random(i, 5)),
-                0.4 + 1.1 * random(i, 6) ** 2
+                SPRAY.lift * (0.3 + 0.7 * speed) * (0.3 + 0.7 * BoardAnimator.random(i, 4)),
+                SPRAY.flight * (0.55 + 0.45 * BoardAnimator.random(i, 5)),
+                0.4 + 1.1 * BoardAnimator.random(i, 6) ** 2
             )
         }
         // Mist off the water round the base, thickest where it goes fastest.
@@ -823,24 +824,24 @@ export class BoardAnimator implements MoveInterrupter {
                 origin,
                 step(origin, 0.1 * speed, side * 0.18 * (0.5 + speed)),
                 4 + 6 * speed,
-                0.4 + 0.2 * random(i, 15),
+                0.4 + 0.2 * BoardAnimator.random(i, 15),
                 0.6 + 0.7 * speed
             )
         }
         // A burst on ahead where it stops in water.
         if (wet(1)) {
             for (let i = 0; i < SPRAY.burst; i++) {
-                const spread = ((random(i, 7) - 0.5) * 2.6 * Math.PI) / 2
-                const reach = SPRAY.reach * (0.5 + 0.7 * random(i, 8))
-                const origin = step(end, 0.2, (random(i, 9) - 0.5) * 0.4)
+                const spread = ((BoardAnimator.random(i, 7) - 0.5) * 2.6 * Math.PI) / 2
+                const reach = SPRAY.reach * (0.5 + 0.7 * BoardAnimator.random(i, 8))
+                const origin = step(end, 0.2, (BoardAnimator.random(i, 9) - 0.5) * 0.4)
                 add(
                     'drop',
                     1,
                     origin,
                     step(origin, Math.cos(spread) * reach, Math.sin(spread) * reach),
-                    SPRAY.lift * (0.7 + 0.8 * random(i, 10)),
-                    SPRAY.flight * (0.9 + 0.4 * random(i, 11)),
-                    0.8 + 0.5 * random(i, 12)
+                    SPRAY.lift * (0.7 + 0.8 * BoardAnimator.random(i, 10)),
+                    SPRAY.flight * (0.9 + 0.4 * BoardAnimator.random(i, 11)),
+                    0.8 + 0.5 * BoardAnimator.random(i, 12)
                 )
             }
             for (let i = 0; i < 3; i++) {
@@ -853,15 +854,23 @@ export class BoardAnimator implements MoveInterrupter {
         if (motion.strikes && !wet(1)) {
             for (let i = 0; i < POOF.puffs; i++) {
                 const side = i % 2 === 0 ? 1 : -1
-                const out = random(i, 20)
-                const origin = step(struck, -0.04 * random(i, 21), side * 0.06 * random(i, 22))
+                const out = BoardAnimator.random(i, 20)
+                const origin = step(
+                    struck,
+                    -0.04 * BoardAnimator.random(i, 21),
+                    side * 0.06 * BoardAnimator.random(i, 22)
+                )
                 add(
                     'poof',
                     1,
                     origin,
-                    step(origin, 0.1 * (random(i, 23) - 0.6), side * (0.12 + POOF.spread * out)),
+                    step(
+                        origin,
+                        0.1 * (BoardAnimator.random(i, 23) - 0.6),
+                        side * (0.12 + POOF.spread * out)
+                    ),
                     2 + 6 * (1 - out),
-                    0.45 + 0.3 * random(i, 24),
+                    0.45 + 0.3 * BoardAnimator.random(i, 24),
                     0.9 + 0.6 * (1 - out * 0.6)
                 )
             }
@@ -871,15 +880,19 @@ export class BoardAnimator implements MoveInterrupter {
             }
             for (let i = 0; i < POOF.grit; i++) {
                 const side = i % 2 === 0 ? 1 : -1
-                const origin = step(struck, 0, side * 0.05 * random(i, 25))
+                const origin = step(struck, 0, side * 0.05 * BoardAnimator.random(i, 25))
                 add(
                     'grit',
                     1,
                     origin,
-                    step(origin, -0.15 * random(i, 26), side * (0.18 + 0.35 * random(i, 27))),
-                    4 + 7 * random(i, 28),
-                    0.22 + 0.12 * random(i, 29),
-                    0.5 + 0.5 * random(i, 30)
+                    step(
+                        origin,
+                        -0.15 * BoardAnimator.random(i, 26),
+                        side * (0.18 + 0.35 * BoardAnimator.random(i, 27))
+                    ),
+                    4 + 7 * BoardAnimator.random(i, 28),
+                    0.22 + 0.12 * BoardAnimator.random(i, 29),
+                    0.5 + 0.5 * BoardAnimator.random(i, 30)
                 )
             }
         }
@@ -890,14 +903,14 @@ export class BoardAnimator implements MoveInterrupter {
                 if (wet(along)) continue
                 const speed = motion.speedAt(along)
                 const side = i % 2 === 0 ? 1 : -1
-                const origin = step(baseAt(along), -0.05, side * 0.22 * random(i, 13))
+                const origin = step(baseAt(along), -0.05, side * 0.22 * BoardAnimator.random(i, 13))
                 add(
                     'dust',
                     along,
                     origin,
                     step(origin, -0.18 * speed, side * (0.12 + 0.2 * speed)),
                     4 + 7 * speed,
-                    0.55 + 0.3 * random(i, 14),
+                    0.55 + 0.3 * BoardAnimator.random(i, 14),
                     0.7 + 0.7 * speed
                 )
             }
@@ -1157,6 +1170,12 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // A number from 0 to 1 that looks random but is the same for the same `i` and `salt`.
+    private static random(i: number, salt: number): number {
+        const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
+        return x - Math.floor(x)
+    }
+
     // A knocked king's tilt, or tip towards the eye, out to `peak` and springing back to and fro.
     private static rock<Key extends string>(
         target: Record<Key, number>,
@@ -1247,9 +1266,3 @@ export class BoardAnimator implements MoveInterrupter {
 // A king's crest in the board's plane: its half breadth across the way he faces and half length
 // along it, and that way, a unit.
 type Crest = { across: number; along: number; facing: Point }
-
-// A number from 0 to 1 that looks random but is the same for the same `i` and `salt`.
-function random(i: number, salt: number): number {
-    const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453
-    return x - Math.floor(x)
-}

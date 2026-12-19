@@ -13,9 +13,9 @@ import {
     type Rgb,
     type Vec
 } from './noise.js'
-import { SUN } from './light.js'
+import { BOARD_SKY, SUN, sunOn, WHITE } from './light.js'
 import { Floor } from './boardLight.js'
-import { TILT, turnPoint } from '../view.js'
+import { turnPoint } from '../view.js'
 
 export type Water = {
     // The water's face, in cell widths.
@@ -39,12 +39,6 @@ export type Painter = {
     ripple?(x: number, y: number): number
 }
 
-const WHITE: Rgb = [1, 1, 1]
-const SKY: Rgb = [0.6, 0.68, 0.78]
-// The light's frame: x right, y towards the viewer, z up; the plan's y runs away.
-const VIEW = normalize({ x: 0, y: Math.sqrt(1 - TILT * TILT), z: TILT })
-const HALF = normalize({ x: SUN.x + VIEW.x, y: SUN.y + VIEW.y, z: SUN.z + VIEW.z })
-
 export function shade(color: Rgb, n: Vec): Rgb {
     const facing = n.x * SUN.x + n.y * SUN.y + n.z * SUN.z
     const s = facing / SUN.z - 1
@@ -64,12 +58,10 @@ export function normalOf(
     return normalize({ x: -dx, y: dy, z: 1 })
 }
 
-const sunOn = (n: Vec) => Math.max(0, n.x * HALF.x + n.y * HALF.y + n.z * HALF.z)
-
 // A polished face: the sky's light at a slant and the sun's glint.
 function polish(color: Rgb, n: Vec, gloss: number): Rgb {
     const tipped = clamp(n.y * 6 + 0.35)
-    let lit = mix(color, SKY, gloss * (0.015 + 0.2 * tipped * tipped))
+    let lit = mix(color, BOARD_SKY, gloss * (0.015 + 0.2 * tipped * tipped))
     lit = mix(lit, WHITE, clamp(sunOn(n) ** 90 * gloss * 1.6))
     return lit
 }
@@ -112,7 +104,7 @@ export function paintBoard(geometry: Geometry, pixels: number, painter: Painter,
             color = mix(scale(color, 0.8), water.tint, murk)
             const face = normalOf(rippleAt, x, y, 0.004)
             const tipped = clamp(face.y * 8 + 0.5)
-            color = mix(color, SKY, (0.03 + 0.15 * tipped * tipped) * (0.3 + 0.7 * murk))
+            color = mix(color, BOARD_SKY, (0.03 + 0.15 * tipped * tipped) * (0.3 + 0.7 * murk))
             color = mix(color, WHITE, clamp(sunOn(face) ** 600 * 0.9))
             // A wet edge where the water meets the shore.
             color = mix(color, scale(color, 0.7), smoothstep(0.003, 0, depth) * 0.5)

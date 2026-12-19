@@ -4,7 +4,7 @@
 // catching the light from the upper left and set in dark grout. The picture repeats edge to edge
 // across the page, so every noise in it repeats over the tile.
 // Only the /looks page runs this.
-import { clamp, linear, mix, random, rasterOf, type Raster, type Rgb } from './noise.js'
+import { clamp, fade, linear, mix, random, rasterOf, type Raster, type Rgb } from './noise.js'
 
 const COLOR = {
     stone: linear('#5c3229'),
@@ -19,7 +19,6 @@ const COURSES = [0, 0.3, 0.52, 0.8, 1]
 const GROUT = 2.5 / 1024
 const CHAMFER = 10 / 1024
 
-const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 const wrap = (a: number, n: number) => ((a % n) + n) % n
 
 // Value noise over a lattice of `across` by `down` cells that repeats across the tile.

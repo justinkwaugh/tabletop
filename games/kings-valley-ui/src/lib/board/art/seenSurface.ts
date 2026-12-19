@@ -9,25 +9,20 @@ import {
     normalize,
     scale,
     smoothstep,
+    srgb,
     type Raster,
     type Rgb,
     type Vec
 } from './noise.js'
-import { SUN } from './light.js'
+import { BOARD_SKY, SUN, sunOn, WHITE } from './light.js'
 import { Floor } from './boardLight.js'
 import { RAISED, TILT, turnPoint } from '../view.js'
 import type { Painter } from './surface.js'
 
-const WHITE: Rgb = [1, 1, 1]
-const SKY: Rgb = [0.6, 0.68, 0.78]
-const VIEW = normalize({ x: 0, y: Math.sqrt(1 - TILT * TILT), z: TILT })
-const HALF = normalize({ x: SUN.x + VIEW.x, y: SUN.y + VIEW.y, z: SUN.z + VIEW.z })
 // The sun across the plan (x right, y away) and how steeply it falls.
 const SUN_PLAN = { x: SUN.x, y: -SUN.y }
 const SUN_FLAT = Math.hypot(SUN_PLAN.x, SUN_PLAN.y)
 const SUN_RISE = SUN.z / SUN_FLAT
-
-const sunOn = (n: Vec) => Math.max(0, n.x * HALF.x + n.y * HALF.y + n.z * HALF.z)
 
 function lambert(n: Vec): number {
     return Math.max(0, n.x * SUN.x + n.y * SUN.y + n.z * SUN.z)
@@ -200,7 +195,7 @@ function paintAt(
                 const tipped = clamp(n.y * 6 + 0.35)
                 color = mix(
                     color,
-                    SKY,
+                    BOARD_SKY,
                     ground.gloss * (0.015 + 0.2 * tipped * tipped) * (1 - occlusion)
                 )
                 color = mix(color, WHITE, clamp(sunOn(n) ** 90 * ground.gloss * 1.6 * (1 - shade)))
@@ -216,7 +211,11 @@ function paintAt(
                 const ry = (ripple(p.x, p.y + e) - ripple(p.x, p.y - e)) / (2 * e)
                 const face = normalize({ x: -rx, y: ry, z: 1 })
                 const tipped = clamp(face.y * 8 + 0.5)
-                color = mix(color, SKY, (0.04 + 0.16 * tipped * tipped) * (0.35 + 0.65 * murk))
+                color = mix(
+                    color,
+                    BOARD_SKY,
+                    (0.04 + 0.16 * tipped * tipped) * (0.35 + 0.65 * murk)
+                )
                 color = mix(color, WHITE, clamp(sunOn(face) ** 600 * 0.8))
                 color = mix(color, scale(color, 0.75), smoothstep(0.003, 0, depth) * 0.5)
             }
@@ -300,9 +299,4 @@ function tilted(
         }
     }
     return { width, height: out, rgba, anchorX: 0, anchorY: 0 }
-}
-
-function srgb(c: number): number {
-    const v = clamp(c)
-    return v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055
 }

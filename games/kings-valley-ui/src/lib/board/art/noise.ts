@@ -65,7 +65,8 @@ export function random(seed: number, ...values: number[]): number {
     return hash(seed, ...values)
 }
 
-const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+// Perlin's quintic easing, 0 to 1 with a flat start and end.
+export const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 // Value noise in [0, 1).
 export function noise2(seed: number): (x: number, y: number) => number {
