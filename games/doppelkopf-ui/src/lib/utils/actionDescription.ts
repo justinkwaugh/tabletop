@@ -33,6 +33,29 @@ import { announcedText } from './sideText.js'
 
 export type Names = { name: (playerId: string) => string }
 
+// A description in pieces, so the cards in it can be drawn as chips.
+export type DescriptionPart = string | { card: string }
+export type Description = readonly DescriptionPart[]
+
+// A description as plain text, its cards written as their labels.
+export function descriptionText(description: Description): string {
+    return description
+        .map((part) => (typeof part === 'string' ? part : cardLabel(part.card)))
+        .join('')
+}
+
+// The stop a description takes at the end of its sentence: none after one that ends in "!".
+export function stopAfter(description: Description): string {
+    const last = description.at(-1)
+    return typeof last === 'string' && /[.!?]$/.test(last) ? '' : '.'
+}
+
+function cards(cardIds: readonly string[]): DescriptionPart[] {
+    return cardIds.flatMap((card, index): DescriptionPart[] =>
+        index === 0 ? [{ card }] : [' ', { card }]
+    )
+}
+
 export function describeHandResult(result: HandResult, names: Names): string {
     const re = result.rePlayerIds.map(names.name).join(' and ')
     return `${resultTitle(result)}, ${result.points[Side.Re]} to ${result.points[Side.Kontra]}; ${re} ${result.solo ? 'was' : 'were'} Re`
@@ -55,34 +78,34 @@ const PigNames: Readonly<Record<Pig, string>> = {
     [Pig.Hyperschweine]: 'Hyperschweine'
 }
 
-function describePlay({ cardId, metadata }: PlayCard, who: string, names: Names): string {
+function describePlay({ cardId, metadata }: PlayCard, who: string, names: Names): Description {
     const winner = metadata?.trickWinnerId
-    return [
-        `${who} played ${cardLabel(cardId)}`,
+    const after = [
         ...(metadata?.pig === undefined ? [] : [`${PigNames[metadata.pig]}!`]),
         ...(winner === undefined ? [] : [`${names.name(winner)} won the trick`]),
         ...(metadata?.hochzeit === undefined ? [] : [hochzeitOutcome(metadata.hochzeit, names)])
-    ].join('; ')
+    ]
+    return [`${who} played `, { card: cardId }, ...after.map((text) => `; ${text}`)]
 }
 
 // "Anna dealt hand 3", or the same hand again, after five nines were shown.
-function describeDeal({ dealerId, deal, again, fiveNines }: DealResult, names: Names): string {
+function describeDeal({ dealerId, deal, again, fiveNines }: DealResult, names: Names): Description {
     const dealt = `${names.name(dealerId)} dealt hand ${deal}${again ? ' again' : ''}`
     if (fiveNines === undefined) {
-        return dealt
+        return [dealt]
     }
-    const nines = fiveNines.cardIds.map(cardLabel).join(' ')
-    return `${dealt}; ${names.name(fiveNines.playerId)} has five nines (${nines}): dealt again`
+    return [
+        `${dealt}; ${names.name(fiveNines.playerId)} has five nines (`,
+        ...cards(fiveNines.cardIds),
+        '): dealt again'
+    ]
 }
 
-function describeForced(
-    { playerId, side, announced }: ForceAnnouncementResult,
-    names: Names
-): string {
-    const sideName = announcedText(side, Call.Side)
-    return announced
-        ? `${names.name(playerId)}’s trick of 30 or more forced ${sideName}`
-        : `${names.name(playerId)}’s trick of 30 or more: ${sideName} was already announced`
+function describeForced(result: ForceAnnouncementResult, names: Names): string {
+    const trick = `${names.name(result.playerId)}’s trick of 30 or more`
+    return result.announced
+        ? `${trick} forced ${announcedText(result.side, Call.Side)}`
+        : `${trick}: their side had already announced`
 }
 
 // "Anna and Bob": names joined for a sentence.
@@ -109,38 +132,48 @@ function describeReservations({ answers, named }: ResolveReservationsResult, nam
     ].join('; ')
 }
 
-// Describes an Action from its input and metadata alone.
+// Describes an Action from its input and metadata alone, as plain text.
 export function describeAction(action: GameAction, names: Names): string | undefined {
+    const description = describeActionParts(action, names)
+    return description === undefined ? undefined : descriptionText(description)
+}
+
+// Describes an Action from its input and metadata alone, in pieces.
+export function describeActionParts(action: GameAction, names: Names): Description | undefined {
+    const text = (described?: string): Description | undefined =>
+        described === undefined ? undefined : [described]
     const who = action.playerId ? names.name(action.playerId) : ''
     switch (true) {
         case isDealHand(action):
             return action.metadata ? describeDeal(action.metadata, names) : undefined
         case isPassArmut(action):
-            return `${who} passed 3 cards`
+            return [`${who} passed 3 cards`]
         case isTakeArmut(action):
-            return `${who} took the Armut`
+            return [`${who} took the Armut`]
         case isDeclineArmut(action):
-            return `${who} declined the Armut`
+            return [`${who} declined the Armut`]
         case isReturnArmut(action):
-            return `${who} gave back 3 cards`
+            return [`${who} gave back 3 cards`]
         case isForceAnnouncement(action):
-            return action.metadata ? describeForced(action.metadata, names) : undefined
+            return text(action.metadata && describeForced(action.metadata, names))
         case isAnnounce(action):
-            return action.metadata
-                ? `${who} announced ${announcedText(action.metadata.side, action.call)}`
-                : undefined
+            return text(
+                action.metadata &&
+                    `${who} announced ${announcedText(action.metadata.side, action.call)}`
+            )
         case isReserve(action):
-            return `${who} answered`
+            return [`${who} answered`]
         case isResolveReservations(action):
-            return action.metadata ? describeReservations(action.metadata, names) : undefined
+            return text(action.metadata && describeReservations(action.metadata, names))
         case isPlayCard(action):
             return describePlay(action, who, names)
         case isEndHand(action):
-            return action.metadata
-                ? `${describeHandResult(action.metadata, names)} (${describeScoreChanges(action.metadata, names)})`
-                : undefined
+            return text(
+                action.metadata &&
+                    `${describeHandResult(action.metadata, names)} (${describeScoreChanges(action.metadata, names)})`
+            )
         case isCallGameAction(action):
-            return gameCallDescription(action.call, names.name)
+            return [gameCallDescription(action.call, names.name)]
         default:
             return undefined
     }
@@ -149,13 +182,13 @@ export function describeAction(action: GameAction, names: Names): string | undef
 // The History Step that led to these actions' end: the latest User Action and the System Actions it
 // set off, or a called game's ending, each described in order. Before any User Action, the System
 // Actions that set up the game.
-export function describeStep(actions: readonly GameAction[], names: Names): string[] {
+export function describeStep(actions: readonly GameAction[], names: Names): Description[] {
     const start = Math.max(
         0,
         actions.findLastIndex((action) => !isCascadedSystemAction(action))
     )
     return actions.slice(start).flatMap((action) => {
-        const description = describeAction(action, names)
+        const description = describeActionParts(action, names)
         return description === undefined ? [] : [description]
     })
 }

@@ -48,10 +48,10 @@
         "winningPlayerIds": [],
         "seed": 3367980177,
         "activePlayerIds": ["p0"],
-        "createdAt": "2026-12-12T05:00:46.933Z",
+        "createdAt": "2026-12-18T21:35:29.478Z",
         "storage": "remote",
         "category": "standard",
-        "startedAt": "2026-12-12T05:00:46.933Z",
+        "startedAt": "2026-12-18T21:35:29.478Z",
         "protectedInformation": true,
         "progress": {
             "fraction": 0,
@@ -60,7 +60,7 @@
     },
     "state": {
         "systemVersion": 3,
-        "id": "QMrspPeR1SDJTM0u4Zmen",
+        "id": "iWhk4SqwywGBrHI9BmniR",
         "gameId": "scenario-last-trick-dullen",
         "seed": 3367980177,
         "prng": {
@@ -155,6 +155,7 @@
         "dealerId": "p1",
         "owedSolos": ["p0", "p2", "p3", "p1"],
         "armutDeclined": [],
+        "dealCount": 1,
         "announcements": [],
         "tricks": [
             {

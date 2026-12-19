@@ -48,10 +48,10 @@
         "winningPlayerIds": [],
         "seed": 3367980177,
         "activePlayerIds": ["p0", "p2", "p3", "p1"],
-        "createdAt": "2026-12-12T05:00:46.923Z",
+        "createdAt": "2026-12-18T21:35:29.467Z",
         "storage": "remote",
         "category": "standard",
-        "startedAt": "2026-12-12T05:00:46.923Z",
+        "startedAt": "2026-12-18T21:35:29.467Z",
         "protectedInformation": true,
         "progress": {
             "fraction": 0,
@@ -60,7 +60,7 @@
     },
     "state": {
         "systemVersion": 3,
-        "id": "ON0FHpen7UZrGBHlbgsVL",
+        "id": "R-m2u9BD_QRswTY-0aAmA",
         "gameId": "scenario-armut",
         "seed": 3367980177,
         "prng": {
@@ -193,6 +193,7 @@
         "dealerId": "p1",
         "owedSolos": ["p0", "p2", "p3", "p1"],
         "armutDeclined": [],
+        "dealCount": 1,
         "announcements": [],
         "tricks": []
     },

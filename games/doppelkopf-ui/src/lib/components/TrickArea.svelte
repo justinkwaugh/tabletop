@@ -29,7 +29,7 @@
     }
 
     const plays = $derived(placed(gameSession.shownTrick))
-    const winnerId = $derived(gameSession.shownTrick.won?.winnerId)
+    const won = $derived(gameSession.shownTrick.won)
 </script>
 
 <div class="trick">
@@ -48,10 +48,17 @@
             </div>
         </div>
     {/each}
-    {#if winnerId}
-        <div class="caption" class:inside={captionInside} {@attach animator.winnerMark('caption')}>
-            {gameSession.getPlayerName(winnerId)} won the trick
-        </div>
+    {#if won}
+        <!-- Each won trick has a caption of its own, so the last one's fade never carries over. -->
+        {#key won.plays[0]?.cardId}
+            <div
+                class="caption"
+                class:inside={captionInside}
+                {@attach animator.winnerMark('caption')}
+            >
+                {gameSession.getPlayerName(won.winnerId)} won the trick
+            </div>
+        {/key}
     {/if}
 </div>
 

@@ -1,13 +1,13 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
 import { isAnnounce, isDealHand, isPlayCard } from '@tabletop/doppelkopf'
-import { describeAction, type Names } from './actionDescription.js'
+import { describeActionParts, type Description, type Names } from './actionDescription.js'
 
 export type HistoryActionEntry = {
     kind: 'action'
     key: string
     deal?: number
     playerId?: string
-    text: string
+    description: Description
     // The first card of a trick, which the history sets apart from what came before.
     leadsTrick?: true
 }
@@ -39,8 +39,8 @@ export function historyEntries(actions: readonly GameAction[], names: Names): Hi
             if (isCallGameAction(action)) {
                 return [{ kind: 'call', key: action.id, action }]
             }
-            const text = describeAction(action, names)
-            if (text === undefined) {
+            const description = describeActionParts(action, names)
+            if (description === undefined) {
                 return []
             }
             const deal = isDealHand(action) ? action.metadata?.deal : undefined
@@ -50,7 +50,7 @@ export function historyEntries(actions: readonly GameAction[], names: Names): Hi
                     key: action.id,
                     ...(deal === undefined ? {} : { deal }),
                     ...(action.playerId === undefined ? {} : { playerId: action.playerId }),
-                    text,
+                    description,
                     ...(leads ? { leadsTrick: true as const } : {})
                 }
             ]

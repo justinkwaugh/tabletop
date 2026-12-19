@@ -11,7 +11,6 @@ import {
     type Pig,
     DoppelkopfPreferenceDefinition,
     isAnnounce,
-    isDealHand,
     isEndHand,
     GameKind,
     isSolo,
@@ -228,9 +227,7 @@ export class DoppelkopfGameSession extends GameSession<
     }
 
     // Each deal shown, a hand dealt again after five nines or a declined Armut among them.
-    readonly dealKey: string = $derived(
-        `${this.gameState.dealNumber()}:${this.actions.findLast(isDealHand)?.id ?? ''}`
-    )
+    readonly dealKey: number = $derived(this.gameState.dealCount)
 
     // ----- Schweine -----
 
@@ -279,9 +276,15 @@ export class DoppelkopfGameSession extends GameSession<
         return picked !== undefined && this.playableCards.includes(picked) ? picked : undefined
     })
 
-    // The trick on the table. Each animated transition sets it to the trick it shows (a won trick
-    // while it is shown and taken), so arriving cards are drawn before the state swap.
-    shownTrick: ShownTrick = $derived(shownTrickOf(this.gameState, this.keepTricks))
+    // The trick an animated transition shows (a won trick while it is shown and taken), so arriving
+    // cards are drawn before the state swap. Held apart from the setting, which may change while
+    // the transition plays; the swap ends it.
+    private transitionTrick: ShownTrick | undefined = $state()
+
+    // The trick on the table.
+    readonly shownTrick: ShownTrick = $derived(
+        this.transitionTrick ?? shownTrickOf(this.gameState, this.keepTricks)
+    )
 
     readonly cardPlaces = new CardPlaces()
 
@@ -300,7 +303,7 @@ export class DoppelkopfGameSession extends GameSession<
 
     readonly trickAnimator = new TrickAnimator(this.cardPlaces, this.cardFlights, {
         present: (trick) => {
-            this.shownTrick = trick
+            this.transitionTrick = trick
         },
         keepsTricks: () => this.keepTricks
     })
@@ -441,6 +444,8 @@ export class DoppelkopfGameSession extends GameSession<
     override beforeNewState(transition: PresentedTransition) {
         super.beforeNewState(transition)
         this.handMayShift = false
+        this.transitionTrick = undefined
+        this.trickAnimator.settle()
     }
 
     async playCard(cardId: string) {

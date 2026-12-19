@@ -8,6 +8,7 @@ import { isDealHand, type HydratedDoppelkopfGameState } from '@tabletop/doppelko
 import {
     directTrickStep,
     trickMotion,
+    type PiledCard,
     type ShownTrick,
     type TrickMove,
     type WonTrick
@@ -72,6 +73,18 @@ export class TrickAnimator {
         return register(this.marks, key)
     }
 
+    // At the state swap, the cards and marks still drawn lose what a transition wrote on them: a
+    // trick swept to its pile can stay on the table when "Don't clear tricks" was turned on while
+    // it went.
+    settle() {
+        const drawn = [...this.trickCards.values(), ...this.marks.values()]
+        if (drawn.length === 0) {
+            return
+        }
+        gsap.killTweensOf(drawn)
+        gsap.set(drawn, { clearProps: 'transform,opacity' })
+    }
+
     async onGameStateChange({
         from,
         to,
@@ -116,13 +129,13 @@ export class TrickAnimator {
             }
             if (cleared) {
                 const clearAt = landed + ACTION.markIn + ACTION.clearHold
-                this.sweep(cleared, timeline, clearAt, ACTION.sweep, ACTION.sweepStagger)
+                this.sweep(cleared, shown, timeline, clearAt)
             }
         }
         // A new deal takes the last hand's trick, once it has been seen.
         const takenAt = isDealHand(action) ? ACTION.lastHold : 0
         if (taken) {
-            this.sweep(taken, timeline, takenAt, ACTION.sweep, ACTION.sweepStagger)
+            this.sweep(taken, shown, timeline, takenAt)
         }
         const flyAt = taken ? takenAt + ACTION.leadAfter : 0
         for (const play of arriving) {
@@ -132,29 +145,32 @@ export class TrickAnimator {
 
     // Without an action's story, every card goes straight to its new place at once: onto the
     // table from a hand, or from the pile of a won trick taken back; back to a hand from the table
-    // or that pile; and a won trick the step takes, to its winner's pile. A step to another hand
-    // simply shows it.
+    // or that pile; and to its winner's pile, from the table or a hand, when the step gives a won
+    // trick. A step to another deal simply shows it.
     private async step(
         from: HydratedDoppelkopfGameState,
         to: HydratedDoppelkopfGameState,
         animationContext: AnimationContext
     ) {
-        if (from.dealNumber() !== to.dealNumber()) {
+        if (from.dealCount !== to.dealCount) {
             return
         }
         const {
             arriving,
             leaving,
-            taken,
+            piled,
             shown: onTable
         } = directTrickStep(from, to, this.presenter.keepsTricks())
-        if (arriving.length === 0 && leaving.length === 0 && taken === undefined) {
+        if (arriving.length === 0 && leaving.length === 0 && piled.length === 0) {
             return
         }
-        // Cards going back to a hand are measured where they are, then drawn over the table, before
-        // the trick shows the state the step ends on.
+        // Cards leaving the table are measured where they are, then drawn over it, before the
+        // trick shows the state the step ends on.
         const shown = this.flights.show(
-            leaving.flatMap((move) => this.homeward(move)),
+            [
+                ...leaving.flatMap((move) => this.homeward(move)),
+                ...piled.flatMap((card) => this.pileward(card))
+            ],
             animationContext
         )
         this.presenter.present(onTable)
@@ -164,12 +180,40 @@ export class TrickAnimator {
         if (shown) {
             this.flights.start(shown, timeline)
         }
-        if (taken) {
-            this.sweep(taken, timeline, 0, FAST_FLIGHT, 0)
+        for (const { play, fromTable } of piled) {
+            const held = fromTable ? undefined : this.places.heldElement(play.cardId)
+            if (held) {
+                // It leaves the hand as it sets off; the state swap then removes it for good.
+                timeline.set(held, { opacity: 0 }, 0)
+            }
         }
         for (const move of arriving) {
             this.fly(move, timeline, 0, FAST_FLIGHT)
         }
+    }
+
+    // A card's flight to its trick's winner's pile, from the table or from its player's hand.
+    private pileward({ play, winnerId, fromTable }: PiledCard): Flight[] {
+        const pile = this.pileOf(winnerId)
+        const trickCard = fromTable ? this.trickCards.get(play.cardId) : undefined
+        const card =
+            trickCard?.querySelector('.card') ??
+            this.places.heldElement(play.cardId) ??
+            this.places.lastBackOf(play.playerId)
+        const element = trickCard ?? card ?? this.places.seatOf(play.playerId)
+        if (!pile || !element) {
+            return []
+        }
+        return [
+            {
+                key: `pile-${play.cardId}`,
+                cardId: play.cardId,
+                from: card ? { element, cardWidth: layoutWidthOf(card) } : { element },
+                to: { element: pile, cardWidth: this.pileCardWidth(winnerId, scaleOf(pile)) },
+                at: 0,
+                duration: FAST_FLIGHT
+            }
+        ]
     }
 
     // A card's flight from the trick, or from a pile, back to its player's hand.
@@ -263,21 +307,18 @@ export class TrickAnimator {
         )
     }
 
-    private sweep(
-        trick: WonTrick,
-        timeline: gsap.core.Timeline,
-        at: number,
-        duration: number,
-        stagger: number
-    ) {
+    // A won trick's slide to its winner's pile, with the caption naming the winner while it is
+    // this trick's.
+    private sweep(trick: WonTrick, shown: ShownTrick, timeline: gsap.core.Timeline, at: number) {
+        const { sweep: duration, sweepStagger: stagger } = ACTION
         const pile = this.places.trickPileOf(trick.winnerId) ?? this.places.seatOf(trick.winnerId)
         if (!pile) {
             return
         }
         const to = centerOf(pile)
-        const caption = this.marks.get('caption')
+        const caption = shown.won === trick ? this.marks.get('caption') : undefined
         if (caption) {
-            timeline.to(caption, { opacity: 0, duration: Math.min(ACTION.markIn, duration) }, at)
+            timeline.to(caption, { opacity: 0, duration: ACTION.markIn }, at)
         }
         trick.plays.forEach((play, index) => {
             const card = this.trickCards.get(play.cardId)

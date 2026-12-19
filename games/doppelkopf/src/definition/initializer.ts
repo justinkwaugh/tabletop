@@ -60,6 +60,8 @@ export class DoppelkopfGameInitializer
             dealerId,
             owedSolos: variants.compulsorySolo ? [...turnManager.turnOrder] : [],
             armutDeclined: [],
+            // A first hand dealt again out of sight is one deal to the table.
+            dealCount: 1,
             announcements: [],
             tricks: []
         })

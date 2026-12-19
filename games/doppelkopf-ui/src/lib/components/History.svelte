@@ -1,8 +1,10 @@
 <script lang="ts">
     import { CalledGameDescription } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { stopAfter } from '$lib/utils/actionDescription.js'
     import { historyEntries } from '$lib/utils/history.js'
     import type { ScoreSheetRow } from '$lib/utils/scoreSheet.js'
+    import DescriptionText from './DescriptionText.svelte'
     import HandSummary from './HandSummary.svelte'
 
     const gameSession = getGameSession()
@@ -51,10 +53,15 @@
                         type="button"
                         class="hand-end"
                         aria-haspopup="dialog"
-                        onclick={() => open(handEnd)}>{entry.text}.</button
+                        onclick={() => open(handEnd)}
+                        ><DescriptionText description={entry.description} />{stopAfter(
+                            entry.description
+                        )}</button
                     >
                 {:else}
-                    {entry.text}.
+                    <DescriptionText description={entry.description} />{stopAfter(
+                        entry.description
+                    )}
                 {/if}
             </li>
             {#if entry.leadsTrick}
@@ -85,7 +92,7 @@
     .history {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 5px;
         padding: 4px 8px;
         font-size: 0.85rem;
     }

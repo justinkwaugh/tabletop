@@ -14,6 +14,7 @@ import {
 } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
+import type { ForceAnnouncementResult } from '../actions/forceAnnouncement.js'
 import { card, deckOf, isCard, isClubQueen, Rank, Suit } from '../components/cards.js'
 import { Contract, GameKind, isSolo, Solos, type Reservation } from '../components/gameKinds.js'
 import {
@@ -96,6 +97,8 @@ export const DoppelkopfGameState = Type.Object({
     hyperschweine: Type.Optional(Type.String()),
     // The hand in play is dealt again by the same dealer, and doesn't count.
     dealAgain: Type.Optional(Type.Literal(true)),
+    // The deals the table has seen, a hand dealt again included: it tells one deal from the next.
+    dealCount: Type.Integer({ minimum: 1 }),
     announcements: Type.Array(Announcement),
     trick: Type.Optional(Trick),
     tricks: Type.Array(CompletedTrick)
@@ -131,6 +134,7 @@ export class HydratedDoppelkopfGameState
     declare schweine?: string
     declare hyperschweine?: string
     declare dealAgain?: true
+    declare dealCount: number
     declare announcements: Announcement[]
     declare trick?: Trick
     declare tricks: CompletedTrick[]
@@ -668,22 +672,22 @@ export class HydratedDoppelkopfGameState
     }
 
     // Announces Re or Kontra for the winner of that trick, unless their side already has.
-    forceAnnouncement(): { playerId: string; side: Side; announced: boolean } {
+    forceAnnouncement(): ForceAnnouncementResult {
         const playerId = this.tricks.at(-1)?.winnerId
         assertExists(playerId, 'No trick forces an announcement')
         const side = this.sideOf(playerId)
         assertExists(side, `${playerId} is on neither side`)
-        const announced = !this.announcements.some((entry) => entry.side === side)
-        if (announced) {
-            this.announcements.push({
-                playerId,
-                side,
-                call: Call.Side,
-                cardsInHand: this.player(playerId).handCount,
-                forced: true
-            })
+        if (this.announcements.some((entry) => entry.side === side)) {
+            return { playerId, announced: false }
         }
-        return { playerId, side, announced }
+        this.announcements.push({
+            playerId,
+            side,
+            call: Call.Side,
+            cardsInHand: this.player(playerId).handCount,
+            forced: true
+        })
+        return { playerId, announced: true, side }
     }
 
     isHandOver(): boolean {

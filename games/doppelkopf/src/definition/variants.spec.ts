@@ -175,6 +175,8 @@ describe('an Armut', () => {
         session.declineArmut()
         expect(session.state.dealerId).toBe(dealerId)
         expect(session.hydrated().dealNumber()).toBe(1)
+        // The deal is new to the table all the same.
+        expect(session.state.dealCount).toBe(2)
         expect(session.actions.findLast(isDealHand)?.metadata).toMatchObject({ again: true })
         expect(session.state.machineState).toBe(MachineState.Reserving)
         expect(session.hydrated().seats()).toEqual(seats)
@@ -350,7 +352,7 @@ describe('the forced announcement', () => {
         playRichTrick(session)
         const forced = session.actions.findLast(isForceAnnouncement)
         expect(forced?.revealsInfo).toBe(true)
-        expect(forced?.metadata).toEqual({ playerId: seats[0], side: Side.Re, announced: true })
+        expect(forced?.metadata).toEqual({ playerId: seats[0], announced: true, side: Side.Re })
         expect(session.state.announcements).toEqual([
             { playerId: seats[0], side: Side.Re, call: Call.Side, cardsInHand: 11, forced: true }
         ])
@@ -362,7 +364,10 @@ describe('the forced announcement', () => {
         sayGesund(session)
         session.announce(seats[0], Call.Side)
         playRichTrick(session)
-        expect(session.actions.findLast(isForceAnnouncement)?.metadata?.announced).toBe(false)
+        expect(session.actions.findLast(isForceAnnouncement)?.metadata).toEqual({
+            playerId: seats[0],
+            announced: false
+        })
         expect(session.state.announcements).toHaveLength(1)
         const off = start({}, rich)
         sayGesund(off.session)

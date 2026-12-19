@@ -49,6 +49,7 @@ export class HydratedDealHand extends HydratableAction<typeof DealHand> implemen
         state.passDeal()
         const again = state.dealAgain
         state.dealHand(state.getProtectedPrng().random)
+        state.dealCount += 1
         const holderId = state.redealsAtOnce()
         if (holderId !== undefined) {
             state.dealAgain = true

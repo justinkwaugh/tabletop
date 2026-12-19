@@ -6,12 +6,12 @@ import { SideSchema } from '../model/announcements.js'
 import type { HydratedDoppelkopfGameState } from '../model/gameState.js'
 
 export type ForceAnnouncementResult = Type.Static<typeof ForceAnnouncementResult>
-export const ForceAnnouncementResult = Type.Object({
-    playerId: Type.String(),
-    side: SideSchema,
-    // False when the side had already announced.
-    announced: Type.Boolean()
-})
+export const ForceAnnouncementResult = Type.Union([
+    Type.Object({ playerId: Type.String(), announced: Type.Literal(true), side: SideSchema }),
+    // The side had already announced. Which side it is stays unsaid: with both sides announced,
+    // nobody could tell.
+    Type.Object({ playerId: Type.String(), announced: Type.Literal(false) })
+])
 
 // House rule: a first trick worth 30 or more makes its winner's side announce.
 export type ForceAnnouncement = Type.Static<typeof ForceAnnouncement>

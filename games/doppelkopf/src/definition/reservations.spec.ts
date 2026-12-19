@@ -122,15 +122,15 @@ describe('the reservation round', () => {
 
     it('tells the others only who has answered until everyone has', () => {
         const session = startReserving()
-        const [p0, p1] = session.hydrated().seats()
+        const seats = session.hydrated().seats()
+        const [p0] = seats
         session.reserve(GameKind.Queens)
         const action = session.actions.findLast(isReserve)
         const state = session.state
         assert(action && DoppelkopfGameStateValidator.Check(state), 'The test game is canonical')
         const context = { config: session.game.config }
         const viewers: Visibility.Perspective[] = [
-            { kind: 'player', playerId: p0 },
-            { kind: 'player', playerId: p1 },
+            ...seats.map((playerId) => ({ kind: 'player', playerId }) as const),
             { kind: 'spectator' }
         ]
         for (const viewer of viewers) {
@@ -143,6 +143,7 @@ describe('the reservation round', () => {
             expect(speaker?.spoken).toBe(true)
             expect(speaker?.said).toBe(own ? Said.Vorbehalt : undefined)
             expect(speaker?.reservation).toBe(own ? GameKind.Queens : undefined)
+            expect(() => DoppelkopfRuntime.hydrator.hydrateState(view)).not.toThrow()
         }
     })
 

@@ -15,6 +15,7 @@
 - **Pack:** the Berlin pattern of Joh. Müller, Schaffhausen, with German corner letters (A 10 K D B 9). Cards are 389 wide to 540 tall everywhere (`CardAspect`).
 - **Playable:** a gold outline. **Picked:** raised, with a green outline. **Not playable on my turn:** covered by a flat dark fill.
 - **Trumps:** with “Highlight trumps” in Settings, a faint blue fill over every face-up trump of the game being played, in the hand, the trick and in flight. The dark fill goes over it.
+- **Card chips in text:** every card named in running text (the history and the action area's last-step line, the five nines shown on a deal) is a card-coloured chip, as in Königrufen: suit then letter (♣D), cream with a thin border and a flat shadow, bold and a little larger than the text around it, red for ♥ ♦. Its tooltip and accessible name are the card's own (“Queen of Clubs”). History lines sit 5px apart to leave room for them. Descriptions are built as parts by `describeActionParts` and drawn by `DescriptionText.svelte`.
 
 ### The table on phones
 
@@ -50,6 +51,7 @@
 
 - **Playing a card:** the first click picks it and the second plays it, or it is dragged to the center. With "One click" in Settings, one click plays it. The card leaves the hand as it sets off. A hand's slots belong to their deal, so a hand's last card dealt again in the next hand is a new, visible slot.
 - **Undo:** takes back a picked card first, then the last action.
+- **Steps without an action** (Undo, history, catching up, reduced motion): every card goes straight to its new place in 0.2 s, a trick the step completes or takes to its winner's pile included. A step to another deal, a hand dealt again included, simply shows it. Each won trick has a caption of its own.
 
 ## Precedence
 
@@ -57,13 +59,13 @@
 
 ## Shared transient state
 
-| State              | Owner                   | Lifetime                                                                  |
-| ------------------ | ----------------------- | ------------------------------------------------------------------------- |
-| Picked card        | session `playSelection` | every new state clears it, except one whose actions are all announcements |
-| Armut cards picked | session `armutPicks`    | every new state clears it; Undo takes back the last pick                  |
-| Declare pigs box   | session `declaresPigs`  | ticked again for each deal, a hand dealt again included                   |
-| Solos shown        | `ReservationButtons`    | a new hand closes them; another player's answer leaves them open          |
-| Higher calls shown | `AnnounceButtons`       | every change to what I may announce closes it                             |
-| Trick on the table | session `shownTrick`    | set by the trick animator, replaced by each new state                     |
-| Flying cards       | session `flyingCards`   | cleared after the animation                                               |
-| Hand may shift     | session `handMayShift`  | every new state ends it                                                   |
+| State              | Owner                   | Lifetime                                                                              |
+| ------------------ | ----------------------- | ------------------------------------------------------------------------------------- |
+| Picked card        | session `playSelection` | every new state clears it, except one whose actions are all announcements             |
+| Armut cards picked | session `armutPicks`    | every new state clears it; Undo takes back the last pick                              |
+| Declare pigs box   | session `declaresPigs`  | ticked again for each deal, a hand dealt again included                               |
+| Solos shown        | `ReservationButtons`    | a new hand closes them; another player's answer leaves them open                      |
+| Higher calls shown | `AnnounceButtons`       | every change to what I may announce closes it                                         |
+| Trick on the table | session `shownTrick`    | set by the trick animator, held through a settings change, replaced by each new state |
+| Flying cards       | session `flyingCards`   | cleared after the animation                                                           |
+| Hand may shift     | session `handMayShift`  | every new state ends it                                                               |

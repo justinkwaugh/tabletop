@@ -1,10 +1,11 @@
 <script lang="ts">
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { describeStep, listed } from '$lib/utils/actionDescription.js'
+    import { describeStep, listed, stopAfter } from '$lib/utils/actionDescription.js'
     import { MachineState } from '@tabletop/doppelkopf'
     import AnnounceButtons from './AnnounceButtons.svelte'
     import ArmutButtons from './ArmutButtons.svelte'
+    import DescriptionText from './DescriptionText.svelte'
     import PigToggle from './PigToggle.svelte'
     import ReservationButtons from './ReservationButtons.svelte'
 
@@ -40,10 +41,16 @@
     const stepDescription = $derived(describeStep(gameSession.actions, names))
 </script>
 
+{#snippet steps()}{#each stepDescription as step, index (index)}{index > 0
+            ? `${stopAfter(stepDescription[index - 1])} `
+            : ''}<DescriptionText description={step} />{/each}{/snippet}
+
 <div class="action-area">
     <div class="message">
     {#if gameSession.isViewingHistory}
-        <p>{stepDescription.length > 0 ? stepDescription.join('. ') : 'The deal'}</p>
+        <p>
+            {#if stepDescription.length > 0}{@render steps()}{:else}The deal{/if}
+        </p>
     {:else if gameSession.gameCall}
         <CalledGameEnding class="called" />
     {:else if state.result}
@@ -83,7 +90,8 @@
             {#if turnPlayerId}
                 Waiting for {listed(waitingFor)} to {waitingTo}.
             {/if}
-            {#if stepDescription.length > 0}<span class="last">{stepDescription.join('. ')}.</span
+            {#if stepDescription.length > 0}<span class="last"
+                    >{@render steps()}{stopAfter(stepDescription.at(-1) ?? [])}</span
                 >{/if}
         </p>
     {/if}

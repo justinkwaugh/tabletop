@@ -12,7 +12,7 @@ import {
     type ResolveReservationsResult
 } from '@tabletop/doppelkopf'
 import { describe, expect, it } from 'vitest'
-import { describeAction, listed } from './actionDescription.js'
+import { describeAction, describeActionParts, listed, stopAfter } from './actionDescription.js'
 
 const names = { name: (playerId: string) => playerId.toUpperCase() }
 
@@ -77,17 +77,21 @@ describe('describeAction for the house rules', () => {
     })
 
     it('tells a forced announcement, or that it was already made', () => {
-        const forced = (announced: boolean) => {
+        const forced = (metadata: ForceAnnouncement['metadata']) => {
             const action: ForceAnnouncement = {
                 ...base,
                 type: ActionType.ForceAnnouncement,
                 revealsInfo: true,
-                metadata: { playerId: 'c', side: Side.Kontra, announced }
+                metadata
             }
             return describeAction(action, names)
         }
-        expect(forced(true)).toBe('C’s trick of 30 or more forced Kontra')
-        expect(forced(false)).toBe('C’s trick of 30 or more: Kontra was already announced')
+        expect(forced({ playerId: 'c', announced: true, side: Side.Kontra })).toBe(
+            'C’s trick of 30 or more forced Kontra'
+        )
+        expect(forced({ playerId: 'c', announced: false })).toBe(
+            'C’s trick of 30 or more: their side had already announced'
+        )
     })
 
     it('tells Schweine as they are played', () => {
@@ -101,6 +105,39 @@ describe('describeAction for the house rules', () => {
         }
         expect(describeAction(play, names)).toBe('D played ♦A; Schweine!')
     })
+
+    it('names the cards it tells as parts, to be drawn as chips', () => {
+        const play: PlayCard = {
+            ...base,
+            source: ActionSource.User,
+            playerId: 'd',
+            type: ActionType.PlayCard,
+            cardId: 'clubs-Q-1',
+            metadata: { trickWinnerId: 'a' }
+        }
+        expect(describeActionParts(play, names)).toEqual([
+            'D played ',
+            { card: 'clubs-Q-1' },
+            '; A won the trick'
+        ])
+        const deal: DealHand = {
+            ...base,
+            type: ActionType.DealHand,
+            revealsInfo: true,
+            metadata: {
+                dealerId: 'a',
+                deal: 3,
+                fiveNines: { playerId: 'b', cardIds: ['clubs-9-1', 'hearts-9-1'] }
+            }
+        }
+        expect(describeActionParts(deal, names)).toEqual([
+            'A dealt hand 3; B has five nines (',
+            { card: 'clubs-9-1' },
+            ' ',
+            { card: 'hearts-9-1' },
+            '): dealt again'
+        ])
+    })
 })
 
 describe('listed', () => {
@@ -111,5 +148,13 @@ describe('listed', () => {
         [['A', 'B', 'C'], 'A, B and C']
     ])('joins %j as “%s”', (items, text) => {
         expect(listed(items)).toBe(text)
+    })
+})
+
+describe('stopAfter', () => {
+    it('ends a sentence with a stop, unless it ends in its own', () => {
+        expect(stopAfter(['A played ', { card: 'diamonds-A-1' }])).toBe('.')
+        expect(stopAfter(['A won the trick'])).toBe('.')
+        expect(stopAfter(['A played ', { card: 'diamonds-A-1' }, '; Schweine!'])).toBe('')
     })
 })
