@@ -365,6 +365,10 @@ export function money(amount: number): string {
 
 export type Span = { low: number; high: number }
 
+export function exactly(value: number): Span {
+    return { low: value, high: value }
+}
+
 export function spanText(span: Span): string {
     return span.low === span.high ? String(span.low) : `${span.low}–${span.high}`
 }

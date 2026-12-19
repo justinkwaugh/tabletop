@@ -46,7 +46,7 @@
                 return me.reserve !== undefined ? 'Your reserve card is in.' : undefined
             case MachineState.Restructuring:
                 return me.structure !== undefined
-                    ? 'You have chosen who works today. It stays hidden until everyone has.'
+                    ? 'You have chosen who works today. The others see it once everyone has chosen.'
                     : undefined
             default:
                 return undefined

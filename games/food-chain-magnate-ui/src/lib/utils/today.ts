@@ -2,7 +2,6 @@ import {
     EmployeeType,
     LOWER_PRICES_DISCOUNT,
     MachineState,
-    MilestoneId,
     capacityOf,
     employeeDefinition,
     shiftsAmong,
@@ -38,9 +37,8 @@ const PRICE_LABELS: Partial<Record<EmployeeType, string>> = {
 
 // What moves a chain's price off the base price, adding up to its unit price: a pricing manager
 // on the night shift cuts twice.
-export function priceNotes(player: HydratedFoodChainPlayerState): PriceNote[] {
+export function priceNotes(workers: readonly Employee[], lowersPrices: boolean): PriceNote[] {
     const notes: PriceNote[] = []
-    const workers = player.workers()
     for (const employee of workers) {
         const each = employeeDefinition(employee.type).priceChange
         if (each === undefined) continue
@@ -50,9 +48,7 @@ export function priceNotes(player: HydratedFoodChainPlayerState): PriceNote[] {
         if (note) note.amount += change
         else notes.push({ label, amount: change })
     }
-    if (player.has(MilestoneId.FirstToLowerPrices)) {
-        notes.push({ label: 'milestone', amount: -LOWER_PRICES_DISCOUNT })
-    }
+    if (lowersPrices) notes.push({ label: 'milestone', amount: -LOWER_PRICES_DISCOUNT })
     return notes
 }
 
