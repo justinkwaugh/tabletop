@@ -12,16 +12,22 @@
         return first
     })
 
-    const REASONS: Record<EndReason, (loser: string) => string> = {
-        [EndReason.Valley]: () => 'the king rests in the valley',
-        [EndReason.Trapped]: (loser) => `${loser} king is trapped`
+    // The reason stands as a line of its own under the winner, so it opens with a capital. The
+    // valley names the side whose king came to rest there, as the trays name the sides; a trapped
+    // king is the loser's, named as the player.
+    const REASONS: Record<EndReason, (names: { winnerSide: string; loser: string }) => string> = {
+        [EndReason.Valley]: ({ winnerSide }) => `The ${winnerSide} rests in the valley`,
+        [EndReason.Trapped]: ({ loser }) => `${loser} king is trapped`
     }
 
     const reason = $derived.by(() => {
         if (session.gameCall) return undefined
         const loser = session.gameState.opponentOf(winner)
-        const name = loser === session.myPlayer?.id ? 'your' : `${session.getPlayerName(loser)}'s`
-        return REASONS[session.gameState.endReason()](name)
+        const name = loser === session.myPlayer?.id ? 'Your' : `${session.getPlayerName(loser)}'s`
+        return REASONS[session.gameState.endReason()]({
+            winnerSide: session.sideName(session.sideOf(winner)),
+            loser: name
+        })
     })
 </script>
 
@@ -37,11 +43,16 @@
 </div>
 
 <style>
+    /* On a narrow card the reason drops under the winner, so that the winner's name is never what
+       gives way. */
     .ending {
         display: flex;
+        flex-wrap: wrap;
         align-items: baseline;
         justify-content: center;
-        gap: 10px;
+        column-gap: 10px;
+        row-gap: 2px;
+        text-align: center;
         min-width: 0;
         max-width: 100%;
     }
@@ -53,12 +64,12 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+        max-width: 100%;
         color: var(--kv-ink);
     }
 
     .reason {
         font-size: 15px;
-        white-space: nowrap;
         color: var(--kv-ink-quiet);
     }
 </style>

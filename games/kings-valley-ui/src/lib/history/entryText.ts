@@ -11,7 +11,13 @@ export type Namer = { cell: (cell: number) => string; side: (side: Side) => stri
 function endingSegments(ending: GameEnding, mover: Side, names: Namer, brief: boolean): Segment[] {
     switch (ending.reason) {
         case EndReason.Valley:
-            return [text(brief ? ', into the valley' : ', bringing the king to rest in the valley')]
+            return [
+                text(
+                    brief
+                        ? ', into the valley'
+                        : `, and the ${names.side(mover)} rests in the valley`
+                )
+            ]
         case EndReason.Trapped:
             return [
                 text(

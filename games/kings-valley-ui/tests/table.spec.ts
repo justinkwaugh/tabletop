@@ -76,7 +76,7 @@ test('a king come to rest in the valley wins', async ({ page }) => {
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
-    await expect(page.getByText('the king rests in the valley')).toBeVisible()
+    await expect(page.getByText('The Stag rests in the valley')).toBeVisible()
 })
 
 test('shutting in the other king wins', async ({ page }) => {

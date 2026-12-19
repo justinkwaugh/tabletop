@@ -43,6 +43,9 @@ describe('entrySegments', () => {
         expect(read(entrySegments(valley, names, true))).toBe(
             ' slid the king A1–A4, into the valley'
         )
+        expect(read(entrySegments(valley, names))).toBe(
+            ' slid the king A1–A4, and the Stag rests in the valley'
+        )
         const trapped = { ...soldier, ending: { reason: EndReason.Trapped, winnerId: 'p' } }
         expect(read(entrySegments(trapped, names, true))).toBe(
             " slid a soldier A1–A4; Dragon's king is trapped"
