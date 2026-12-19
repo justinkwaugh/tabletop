@@ -102,12 +102,12 @@
 <div class="kv-table">
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
-            <!-- Faded controls in a colour that still shows on the panels. -->
+            <!-- A strip of the stone, ruled off in gold beneath. -->
             <HistoryControls
                 enabledColor="text-(--kv-ink)"
                 disabledColor="text-(--kv-control-off)"
-                borderClass="border-b border-(--kv-panel-edge)"
-                bgClass="bg-(--kv-panel) shadow-(--kv-panel-shadow)"
+                borderClass="border-b border-(--kv-panel-rule)"
+                bgClass="bg-(--kv-panel) bg-(image:--kv-stone)"
             />
         {/snippet}
         {#snippet foldedSideContent()}
@@ -118,14 +118,14 @@
                 <HistoryControls
                     enabledColor="text-(--kv-ink)"
                     disabledColor="text-(--kv-control-off)"
-                    borderClass="rounded-lg border border-(--kv-panel-edge)"
-                    bgClass="rounded-lg bg-(--kv-panel) shadow-(--kv-panel-shadow)"
+                    borderClass="rounded-lg"
+                    bgClass="bg-(--kv-panel) bg-(image:--kv-stone) shadow-(--kv-control-shadow)"
                 />
             </div>
             <DefaultTabs
                 bind:selectedTab={sideTab}
-                activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--kv-panel) shadow-(--kv-panel-shadow) border-2 border-transparent rounded-lg text-(--kv-ink)"
-                inactiveTabClass="text-(--kv-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(230_225_200/0.3)]"
+                activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--kv-panel) bg-(image:--kv-stone) shadow-(--kv-control-shadow) border-2 border-transparent rounded-lg text-(--kv-accent) font-(family-name:--kv-serif)"
+                inactiveTabClass="text-(--kv-table-ink) font-(family-name:--kv-serif) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(230_225_200/0.3)]"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -134,16 +134,18 @@
                     <History />
                 {/snippet}
                 {#snippet chat()}
-                    <GameChat
-                        timeColor="text-(--kv-ink-quiet)"
-                        messageTextColor="text-(--kv-ink)"
-                        composerTextColor="text-(--kv-ink)"
-                        messageHoverColor="hover:bg-(--kv-panel-hover)"
-                        bgColor="bg-(--kv-panel) shadow-(--kv-panel-shadow)"
-                        inputBgColor="bg-(--kv-panel-inset)"
-                        inputBorderColor="border-(--kv-panel-rule)"
-                        borderColor="border-(--kv-panel-edge)"
-                    />
+                    <div class="kv-chat contents">
+                        <GameChat
+                            timeColor="text-(--kv-ink-quiet)"
+                            messageTextColor="text-(--kv-ink)"
+                            composerTextColor="text-(--kv-ink)"
+                            messageHoverColor="hover:bg-(--kv-panel-hover)"
+                            bgColor="bg-(--kv-panel) bg-(image:--kv-stone) shadow-(--kv-panel-shadow)"
+                            inputBgColor="bg-(--kv-panel-inset)"
+                            inputBorderColor="border-(--kv-panel-rule)"
+                            borderColor="border-(--kv-panel-edge)"
+                        />
+                    </div>
                 {/snippet}
             </DefaultTabs>
         {/snippet}
@@ -267,6 +269,26 @@
         .kv-table :global(.scaling-surface) {
             padding-right: calc(min(250px, 36vw) + 16px) !important;
         }
+    }
+
+    /* The chat colours each speaker's dot by their side alone, so the rims are matched to the
+       fills runtime.ts gives the Stag and the Dragon. */
+    .kv-chat :global(.author-dot[style*='rgb(214, 166, 44)']) {
+        box-shadow: 0 0 0 1.5px var(--kv-stag-rim);
+    }
+
+    .kv-chat :global(.author-dot[style*='rgb(29, 37, 36)']) {
+        box-shadow: 0 0 0 1.5px var(--kv-dragon-rim);
+    }
+
+    /* The wrapper draws its zoom buttons on a dark glass bar of its own; here they sit on the
+       stone, as the view menu's opener beside them. */
+    .kv-table :global(div:has(> button[aria-label='Zoom in'])) {
+        border: 0;
+        border-radius: 999px;
+        padding-inline: 12px;
+        background: var(--kv-stone);
+        box-shadow: var(--kv-control-shadow);
     }
 
     .fullscreen-backdrop {

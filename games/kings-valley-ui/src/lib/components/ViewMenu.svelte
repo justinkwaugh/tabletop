@@ -159,15 +159,7 @@
 </div>
 
 <style>
-    /* Dark stone inlaid with gold, as the prompt's plaque, rather than the pale panels': the
-       menu stands over the board's corner on the table. */
     .view-menu {
-        --stone: linear-gradient(175deg, #2e2a25 0%, #1d1a17 60%, #151311 100%);
-        --inlay: #c49a3c;
-        --accent: #e2b43c;
-        --ink: #eadfcd;
-        --ink-quiet: #b3a891;
-        --stone-shadow: 0 2px 0 #0b0a09, 0 4px 10px rgb(0 0 0 / 0.5);
         position: relative;
         display: flex;
         pointer-events: auto;
@@ -180,16 +172,16 @@
         width: 36px;
         height: 30px;
         border-radius: 999px;
-        background: var(--stone);
+        background: var(--kv-stone);
         box-shadow:
             inset 0 0 0 1px #0b0a09,
-            inset 0 0 0 2px var(--inlay),
-            var(--stone-shadow);
-        color: var(--ink-quiet);
+            inset 0 0 0 2px var(--kv-inlay),
+            var(--kv-stone-lift);
+        color: var(--kv-ink-quiet);
     }
 
     .opener[aria-expanded='true'] {
-        color: var(--accent);
+        color: var(--kv-accent);
     }
 
     .list {
@@ -201,16 +193,14 @@
         flex-direction: column;
         padding: 6px;
         border-radius: 4px;
-        background: var(--stone);
+        background: var(--kv-stone);
         box-shadow:
             inset 0 0 0 1px #0b0a09,
             inset 0 0 0 3px #24201c,
-            inset 0 0 0 4px var(--inlay),
-            var(--stone-shadow);
-        color: var(--ink-quiet);
-        font-family:
-            'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif',
-            serif;
+            inset 0 0 0 4px var(--kv-inlay),
+            var(--kv-stone-lift);
+        color: var(--kv-ink-quiet);
+        font-family: var(--kv-serif);
         font-size: 14px;
         letter-spacing: 0.02em;
         white-space: nowrap;
@@ -228,7 +218,7 @@
     @media (hover: hover) {
         .list button:hover {
             background: rgb(255 240 210 / 0.07);
-            color: var(--ink);
+            color: var(--kv-ink);
         }
     }
 
@@ -238,16 +228,16 @@
         height: 8px;
         margin-left: auto;
         transform: rotate(45deg);
-        box-shadow: inset 0 0 0 1.5px var(--ink-quiet);
+        box-shadow: inset 0 0 0 1.5px var(--kv-ink-quiet);
         opacity: 0.6;
     }
 
     .list button[aria-checked='true'] {
-        color: var(--ink);
+        color: var(--kv-ink);
     }
 
     .list button[aria-checked='true'] .dot {
-        background: var(--accent);
+        background: var(--kv-accent);
         box-shadow: 0 0 0 2px #151311;
         opacity: 1;
     }
@@ -256,6 +246,6 @@
     .board {
         margin-top: 3px;
         border-top: 1px solid rgb(196 154 60 / 0.35);
-        color: var(--ink);
+        color: var(--kv-ink);
     }
 </style>

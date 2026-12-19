@@ -47,10 +47,14 @@ describe('historyEntries', () => {
 })
 
 describe('lastTurn', () => {
-    it("names the latest move's cells", () => {
+    it("names the latest move's cells and who made it", () => {
         const actions = [move('a', 1, 'A1', 'A4'), push('b', 'B2', 'B3')]
-        expect(lastTurn(actions)).toEqual({ from: cell('B2'), to: cell('B3') })
-        expect(lastTurn(actions.slice(0, 1))).toEqual({ from: cell('A1'), to: cell('A4') })
+        expect(lastTurn(actions)).toEqual({ playerId: 'b', from: cell('B2'), to: cell('B3') })
+        expect(lastTurn(actions.slice(0, 1))).toEqual({
+            playerId: 'a',
+            from: cell('A1'),
+            to: cell('A4')
+        })
         expect(lastTurn([])).toEqual({})
     })
 })

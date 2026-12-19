@@ -144,7 +144,11 @@
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
 
-    // The last turn: where the piece or pillar now stands, and in dashes where it stood.
+    // The last turn: where the piece or pillar now stands, and in dashes where it stood, in the
+    // colour of the side that moved, as the choices are in the colour of the side to move.
+    const recentIsDragon = $derived(
+        recent.playerId !== undefined && session.sideOf(recent.playerId) === Color.Black
+    )
     const recentTo = $derived(recent.to === undefined ? '' : cellsPath(view, [recent.to], 0.04))
     const recentFrom = $derived(
         recent.from === undefined ? '' : cellsPath(view, [recent.from], 0.04)
@@ -472,11 +476,15 @@
             ></image>
 
             <!-- The last turn: a band of shadow under each line, as under the choices' rings. -->
-            <path d={recentFrom} class="recent from fill"></path>
-            <path d={recentFromDashes} class="recent from under"></path>
-            <path d={recentFromDashes} class="recent from over"></path>
-            <path d={recentTo} class="recent to under"></path>
-            <path d={recentTo} class="recent to over"></path>
+            <g class="last-turn" class:dragon={recentIsDragon}>
+                <path d={recentFrom} class="recent from fill"></path>
+                <path d={recentFromDashes} class="recent from under"></path>
+                <path d={recentFromDashes} class="recent from over"></path>
+                <path d={recentFromDashes} class="recent from lit"></path>
+                <path d={recentTo} class="recent to under"></path>
+                <path d={recentTo} class="recent to over"></path>
+                <path d={recentTo} class="recent to lit"></path>
+            </g>
 
             {#if session.showCoordinates}
                 {#each view.labels as label (label.key)}
@@ -617,6 +625,23 @@
        ringed, where it stood ringed in dashes and tinted more lightly. */
     .recent {
         stroke-linejoin: round;
+    }
+
+    /* The Dragon's red would sink into the throne room's red tiles, so a pale line runs down
+       the middle of it, as the light catches the edge of its rings. */
+    .last-turn.dragon {
+        --kv-recent: #e2402f;
+    }
+
+    .recent.lit {
+        display: none;
+    }
+
+    .last-turn.dragon .recent.lit {
+        display: inline;
+        fill: none;
+        stroke: #ff8a78;
+        stroke-width: 0.4;
     }
 
     .recent.under {

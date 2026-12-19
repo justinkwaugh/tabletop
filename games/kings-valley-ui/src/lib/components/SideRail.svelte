@@ -33,8 +33,8 @@
         orientation="vertical"
         enabledColor="text-(--kv-ink)"
         disabledColor="text-(--kv-control-off)"
-        borderClass="rounded-lg border border-(--kv-panel-edge)"
-        bgClass="rounded-lg bg-(--kv-panel) shadow-(--kv-panel-shadow)"
+        borderClass="rounded-lg"
+        bgClass="bg-(--kv-panel) bg-(image:--kv-stone) shadow-(--kv-control-shadow)"
     />
 </div>
 

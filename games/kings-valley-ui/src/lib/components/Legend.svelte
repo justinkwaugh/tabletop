@@ -124,11 +124,11 @@
         max-height: min(70dvh, 640px);
         overflow-y: auto;
         padding: 12px 14px;
-        border: 1px solid var(--kv-panel-edge);
-        border-radius: 0.5rem;
-        background: var(--kv-panel);
+        border-radius: 4px;
+        background: var(--kv-stone);
         box-shadow: var(--kv-panel-shadow);
         color: var(--kv-ink);
+        font-family: var(--kv-serif);
         font-size: 14px;
         line-height: 1.35;
         letter-spacing: normal;
@@ -148,7 +148,7 @@
 
     h3 {
         margin-bottom: 4px;
-        color: var(--kv-ink-quiet);
+        color: var(--kv-accent);
         font-size: 12px;
         font-weight: 700;
         letter-spacing: 0.08em;

@@ -25,25 +25,21 @@
 
 <style>
     .action-card {
-        --inlay: #c49a3c;
-        --accent: #e2b43c;
-        --kv-ink: #eadfcd;
-        --kv-ink-quiet: #b3a891;
+        --inlay: var(--kv-inlay);
+        --accent: var(--kv-accent);
         position: relative;
         width: calc(100% - 16px);
         max-width: 640px;
         margin: 0 auto 4px;
         border-radius: 3px;
-        background: linear-gradient(175deg, #2e2a25 0%, #1d1a17 60%, #151311 100%);
+        background: var(--kv-stone);
         box-shadow:
             inset 0 0 0 1px #0b0a09,
             inset 0 0 0 4px #24201c,
             inset 0 0 0 5px var(--inlay),
             0 3px 0 #0b0a09,
             0 6px 14px rgb(0 0 0 / 0.55);
-        font-family:
-            'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif',
-            serif;
+        font-family: var(--kv-serif);
     }
 
     /* Crimson is dark on dark stone: the Dragon's is a brighter red, the names in it lifted on a

@@ -61,24 +61,22 @@
 </div>
 
 <style>
-    /* Light like the player panels, so either side's dot shows. */
     .history {
-        background: var(--kv-panel);
+        background: var(--kv-stone);
+        box-shadow: var(--kv-panel-shadow);
         color: var(--kv-ink);
-        box-shadow:
-            inset 0 0 0 1px var(--kv-panel-edge),
-            var(--kv-panel-shadow);
+        font-family: var(--kv-serif);
     }
 
     /* The side that moved, in its banner's colours: the Dragon's black ringed in its red. */
     .side-dot {
         background: var(--kv-dragon-field);
-        box-shadow: inset 0 0 0 1.5px var(--kv-dragon-edge);
+        box-shadow: 0 0 0 1.5px var(--kv-dragon-rim);
     }
 
     .side-dot.stag {
         background: var(--kv-stag-field);
-        box-shadow: inset 0 0 0 1px #5b5446;
+        box-shadow: 0 0 0 1.5px var(--kv-stag-rim);
     }
 
     .side-dot.none {
