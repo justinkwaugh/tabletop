@@ -1,0 +1,162 @@
+{
+ "game": {
+  "id": "scenario-tower-at-the-back",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "tak",
+  "deleted": false,
+  "name": "Tower at the back",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "size": "6",
+   "komi": "2",
+   "whitePlayer": "Random",
+   "takWarning": false
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3812011408,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-03T02:22:20.753Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-03T02:22:20.753Z"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "WG-cHipNG0HY18DisBBqO",
+  "gameId": "scenario-tower-at-the-back",
+  "seed": 3812011408,
+  "prng": {
+   "seed": 3812011408,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "67bda0a66a51e036d50755942d5ee1c0a8e0e3ddcec558f52ce88909eb6d7e2b",
+   "invocations": 0
+  },
+  "masterSeed": "4778daac78156982c33d93287b4387c8",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "white"
+   },
+   {
+    "playerId": "player-2",
+    "color": "black"
+   }
+  ],
+  "machineState": "TakingTurn",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "board": {
+   "size": 6,
+   "stacks": [
+    {
+     "coords": {
+      "col": 3,
+      "row": 4
+     },
+     "pieces": [
+      31,
+      0,
+      32,
+      1,
+      33,
+      2,
+      34,
+      3,
+      35,
+      4,
+      5
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 5
+     },
+     "pieces": [
+      36
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 2
+     },
+     "pieces": [
+      6
+     ]
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 1
+     },
+     "pieces": [
+      37
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 0
+     },
+     "pieces": [
+      7
+     ]
+    },
+    {
+     "coords": {
+      "col": 5,
+      "row": 3
+     },
+     "pieces": [
+      38
+     ]
+    }
+   ]
+  }
+ },
+ "actions": []
+}
