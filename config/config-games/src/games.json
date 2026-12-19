@@ -282,5 +282,9 @@
     {
         "gameId": "food-chain-magnate",
         "packageId": "food-chain-magnate"
+    },
+    {
+        "gameId": "ponte-del-diavolo",
+        "packageId": "ponte-del-diavolo"
     }
 ]
