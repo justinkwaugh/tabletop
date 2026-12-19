@@ -1,11 +1,7 @@
 import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
-import type {
-    AnimationContext,
-    TransitionKind,
-    TransitionStep
-} from '@tabletop/frontend-components'
+import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import {
     ActionType,
     MachineState,
@@ -20,6 +16,8 @@ import { TILE_HEIGHT, WATER_LEVEL, type BoardView } from '$lib/board/view.js'
 import { tileSlab } from '$lib/board/tileSprite.js'
 import { footFoam, sideLip, sideWater, waterRing } from '$lib/board/waterShapes.js'
 import { poseOf, setPose } from './svgPose.js'
+import { ANIMATED_KINDS, QUICK, isQuick } from './motion.js'
+import { bridgeKey, tileKey } from '$lib/board/pieceKeys.js'
 import { lightOf } from '$lib/board/pieces.js'
 import { CROWN_HEIGHT } from '$lib/board/bridgeShape.js'
 
@@ -35,30 +33,25 @@ export function landingOf(type: string): number {
     return 0
 }
 
+// A live move's water has settled by SETTLED seconds: its foam has thinned away, and its ripples
+// stop there, the faint far edge of each cut off over its last `RIPPLE.taper`, so the next move
+// waits no longer for them.
+const SETTLED = 0.6
+
 // The points a move gains rise as "+N" from where it scored, an island's middle or just above a
 // bridge's crown, `rise` board units over `duration`: from `tile` into a tile's rise, as it stands clear
-// of the water, or `bridge` into a bridge's drop, just before it lands. A turn's first tile's
-// points rise on a timeline of their own, like its foam and ripple, so the second tile can follow
-// at once; the turn's end plays its points with the move.
-export const GAIN = { duration: 0.45, rise: 12, tile: 0.25, bridge: 0.2 }
-// The glow of the turn a move ends fades in over `duration` once its last tile stands clear of
-// its water, at `tileAt`, or its bridge has landed, on a timeline of its own so the next move
-// need not wait for it. It may come while the move's points still rise.
-const GLOW = { duration: 0.18, tileAt: 0.5 }
+// of the water, or `bridge` into a bridge's drop, just before it lands. The player's count on
+// their card runs with it.
+export const GAIN = { duration: 0.4, rise: 12, tile: 0.2, bridge: 0.2 }
+// The glow of the turn a move ends fades in over `duration` as its last tile stands clear of its
+// water, from `tileAt`, or once its bridge has landed. It may come while the move's points still
+// rise.
+const GLOW = { duration: 0.18, tileAt: 0.42 }
 // A bridge's points rise from this far above its crown, in board units, clear of its stones.
 const ABOVE_CROWN = 14
 // At the end each scoring network's points fade in over `duration`: as the last "+N" fades out
 // (its last `overlap`), as the last tile stands or bridge lands, or at once after a pass.
 const NETWORKS = { duration: 0.18, overlap: 0.15 }
-
-// A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
-const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
-    'own-action',
-    'other-action',
-    'undo',
-    'history',
-    'exploration'
-])
 
 // A placed tile rises out of the lagoon: seen dimly under the water, it breaks the surface and
 // stands up to its height, the water on its top running off over its sides, ripples spreading
@@ -73,17 +66,16 @@ const FILM = { start: 0, dry: 0.26, soft: 0.35, thin: 0.6, opacity: 0.85 }
 // its top breaks the surface until it stands.
 const FALL = { by: 0.03, opacity: 0.85, lip: 0.95, lipWidth: 1.4 }
 // Foam thrown out round its foot where the sheet lands, its inner edge leaving the tile as it
-// spreads and thins, out to `reach` squares. Like the ripple, it runs on after the tile stands.
+// spreads and thins, out to `reach` squares.
 const FOAM = { start: 0, duration: 0.45, reach: 0.22, opacity: 0.9 }
 // Seen through the water, the stone shows this strongly.
 const UNDER = { opacity: 0.45, appear: 0.1 }
-// A ripple spreading from its foot `reach` squares out, a light crest with a darker trough just
-// inside it, rounding out as it goes.
-const RIPPLE = { start: 0.08, duration: 0.4, reach: 0.6, crest: 0.6, trough: 0.25 }
+// A ripple spreading from its foot `reach` squares out over `duration`, a light crest with a
+// darker trough just inside it, rounding out as it goes; cut short, it fades out over the last
+// `taper` of its time.
+const RIPPLE = { start: 0.08, duration: 0.4, reach: 0.6, crest: 0.6, trough: 0.25, taper: 0.15 }
 // The shine round its foot comes as it stands still.
 const MENISCUS = { start: 0.3, fade: 0.2 }
-// A step without an action ends within QUICK: Undo sinks the tile back the way it came.
-const QUICK = 0.18
 // A phone can take a few hundred milliseconds to draw the frame a new tile first shows in, and
 // GSAP's clock jumps over any stall shorter than half a second, skipping the rise. While a move
 // raises a tile, a stall longer than STALL counts as one ordinary frame instead, so the rise runs
@@ -91,8 +83,6 @@ const QUICK = 0.18
 // steps without an action keep the default and their time limit.
 const STALL = { threshold: 100, frame: 33 }
 const GSAP_STALL = { threshold: 500, frame: 33 }
-// The motion waits for the board to draw what it moves, but never longer than this.
-const DRAW_WAIT = 0.01
 // A step that raises or sinks more tiles than this, such as a history jump, shows them at once.
 const JUMP_LIMIT = 4
 
@@ -101,6 +91,8 @@ type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 export type TileMotion = 'rise' | 'sink'
 // Points a move gained, shown rising at `x`, `y` on the board.
 export type Gain = { key: number; points: number; x: number; y: number }
+// The turn a move ends: its tiles' squares, or its bridge's key.
+export type Turn = { tiles: readonly string[]; bridge: string | undefined }
 // The parts of a moving tile the animator moves.
 export type TilePart =
     | 'body'
@@ -125,8 +117,42 @@ type WaterNodes = {
     dryStop: SVGElement
     wetStop: SVGElement
     foam: SVGElement
-    crest: SVGElement
-    trough: SVGElement
+}
+
+// The share of a ripple's run, from 0 to 1, where it is cut short.
+function cutOf(start: number): number {
+    return Math.min(1, (SETTLED - start) / RIPPLE.duration)
+}
+
+// A ripple round a tile, written to its nodes as its time is set: `at` is the share of its run
+// played, 0 to 1, and `cut` where it ends, short of 1 if its faint far edge is cut off.
+class Ripple {
+    private played = 1
+    cut = 1
+
+    constructor(
+        private readonly view: BoardView,
+        private readonly square: Square,
+        private readonly crest: SVGElement,
+        private readonly trough: SVGElement
+    ) {}
+
+    get at() {
+        return this.played
+    }
+
+    set at(at: number) {
+        this.played = at
+        const p = 1 - (1 - at) ** 2
+        const by = 0.03 + RIPPLE.reach * p
+        const fade = at >= 1 ? 0 : 1 - p
+        const taper = this.cut < 1 ? Math.min(Math.max((this.cut - at) / RIPPLE.taper, 0), 1) : 1
+        const { view, square, crest, trough } = this
+        crest.setAttribute('d', waterRing(view, square, by))
+        crest.setAttribute('opacity', `${RIPPLE.crest * fade ** 1.5 * taper}`)
+        trough.setAttribute('d', waterRing(view, square, Math.max(0.005, by - 0.04)))
+        trough.setAttribute('opacity', `${RIPPLE.trough * fade * taper}`)
+    }
 }
 
 // A moving tile and the water round it, written to their nodes as each value is set, so a seek
@@ -137,12 +163,12 @@ class TileWater {
     private dried = 1
     private fallen = 1
     private foamed = 1
-    private rippled = 1
 
     constructor(
         private readonly view: BoardView,
         private readonly square: Square,
-        private readonly nodes: WaterNodes
+        private readonly nodes: WaterNodes,
+        readonly ripple: Ripple
     ) {}
 
     get h() {
@@ -202,22 +228,6 @@ class TileWater {
         node.setAttribute('opacity', `${FOAM.opacity * (1 - foam * foam)}`)
     }
 
-    // How far the ripple has spread.
-    get ripple() {
-        return this.rippled
-    }
-
-    set ripple(p: number) {
-        this.rippled = p
-        const { crest, trough } = this.nodes
-        const by = 0.03 + RIPPLE.reach * p
-        const fade = p >= 1 ? 0 : 1 - p
-        crest.setAttribute('d', waterRing(this.view, this.square, by))
-        crest.setAttribute('opacity', `${RIPPLE.crest * fade ** 1.5}`)
-        trough.setAttribute('d', waterRing(this.view, this.square, Math.max(0.005, by - 0.04)))
-        trough.setAttribute('opacity', `${RIPPLE.trough * fade}`)
-    }
-
     // The water pouring down the sides: from the top's edge to the lagoon, its top falling to
     // the water as it runs out.
     private writeFall() {
@@ -236,28 +246,29 @@ class TileWater {
     }
 }
 
+// The board's part in each step: tiles rise out of the lagoon or sink back, bridges drop in or
+// lift off, the move's points rise from where it scored and its turn's glow fades in, all on the
+// step's timelines. Tiles and bridges are known by their keys (board/pieceKeys.ts).
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws. A replay plays several actions before the visible state catches
     // up, so each animated action leaves the board as it ended until that state lands.
     tiles: Tile[] = $derived.by(() => this.session.gameState.board.tiles)
     bridges: Bridge[] = $derived.by(() => this.session.gameState.board.bridges)
     // The tiles rising or sinking, each drawn in parts while it moves.
-    moving: ReadonlyMap<number, TileMotion> = $state.raw(new Map())
+    moving: ReadonlyMap<string, TileMotion> = $state.raw(new Map())
     // The bridges dropping in or lifting off.
-    building: ReadonlyMap<number, 'build' | 'unbuild'> = $state.raw(new Map())
-    // The tiles whose foam and ripple still spread after their move has landed.
-    settling: ReadonlySet<number> = $state.raw(new Set())
-    // The points moves have just gained, rising over the board.
+    building: ReadonlyMap<string, 'build' | 'unbuild'> = $state.raw(new Map())
+    // The tiles a bridge dropping in sends ripples out from.
+    rippling: ReadonlySet<string> = $state.raw(new Set())
+    // The points the move playing gains, rising over the board.
     gains: readonly Gain[] = $state.raw([])
-    // The turn a tile or bridge ends: its tiles, or its bridge, whose glow fades in as the move
-    // plays. Shown as the game opens, or by Undo or history, the glow is simply there.
-    leadGlow: { tiles: readonly string[]; bridge: number | undefined } | undefined =
-        $state.raw(undefined)
+    // The turn a tile or bridge ends, whose glow fades in as the move plays. Shown as the game
+    // opens, or by Undo or history, the glow is simply there.
+    leadGlow: Turn | undefined = $state.raw(undefined)
     // The last finished turn as the last step left it, which the board glows until a state is
     // published: in a replay of several actions the published state stays as it was until the
     // last has played.
-    reachedTurn: { tiles: readonly string[]; bridge: number | undefined } | undefined =
-        $state.raw(undefined)
+    reachedTurn: Turn | undefined = $state.raw(undefined)
     // The board the game ended on, whose networks show their points while the ending move
     // plays, ahead of the state.
     endingBoard: HydratedPonteBoard | undefined = $state.raw(undefined)
@@ -268,19 +279,10 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly tweened = new Set<object>()
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
-    // The foam and ripple round each settling tile, on timelines of their own so the next move
-    // need not wait for them.
-    private readonly tails = new Map<number, Timeline>()
-    // The view the settling water is laid out in, and the tiles the move playing raises.
-    private tailView: string | undefined
-    private moveTails: readonly number[] = []
-    // Each rising gain's node, and the timelines of those rising on after their move.
+    // Each rising gain's node.
     private readonly gainNodes = new Map<number, SVGElement>()
-    private readonly gainTails = new Map<number, Timeline>()
     private readonly glowNodes = new Set<SVGElement>()
     private readonly networkNodes = new Set<SVGElement>()
-    // The fade of a turn's glow, which runs on after its move has landed.
-    private glowFade: Timeline | undefined
     private gainCount = 0
 
     constructor(private readonly session: PonteGameSession) {}
@@ -290,8 +292,8 @@ export class BoardAnimator implements MoveInterrupter {
         this.session.moveInterrupter = this
         const stopHearing = this.session.onPublish(({ intent }) => {
             // The published state shows the networks the ending move showed ahead of it. A
-            // silent history swap reaches no step, so whatever runs on after a move, its "+N",
-            // water and glow, goes with the position it played on.
+            // silent history swap reaches no step, so the move playing goes with the position it
+            // played on.
             if (intent === 'silent') this.interrupt()
             else this.settleNetworks()
             // After the interrupt, whose landing marks the turn its move reached.
@@ -306,31 +308,18 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     interrupt() {
-        this.settle([...this.tails.keys()])
-        this.finishGlow()
         this.settleNetworks()
-        this.dropGains([...this.gainTails.keys()])
-        this.stop()
-    }
-
-    private stop() {
         const land = this.landMove
         if (land === undefined) return
-        this.settle(this.moveTails)
         this.timeline?.kill()
         gsap.killTweensOf([...this.tweened])
         land()
     }
 
-    // What the board's view is made from, besides the board's size.
-    private viewKey(): string {
-        const { flat, turns } = this.session
-        return `${flat} ${turns}`
-    }
-
-    // Whether the water round a tile is drawn: while it moves, and while its water settles.
-    wet(id: number): boolean {
-        return this.moving.has(id) || this.settling.has(id)
+    // Whether the water round a tile is drawn: while it moves, and while a bridge dropping on it
+    // sends out ripples.
+    wet(key: string): boolean {
+        return this.moving.has(key) || this.rippling.has(key)
     }
 
     // A gain's "+N", which rises while its move plays.
@@ -361,29 +350,13 @@ export class BoardAnimator implements MoveInterrupter {
 
     // Ends the networks' points fading in: they are then simply there, as the state shows them.
     private settleNetworks() {
+        if (this.endingBoard === undefined) return
         const nodes = [...this.networkNodes]
-        gsap.killTweensOf(nodes)
-        gsap.set(nodes, { clearProps: 'opacity' })
-        this.endingBoard = undefined
-    }
-
-    // Ends a turn's glow fading in: the glow is then simply there.
-    private finishGlow() {
-        if (this.glowFade === undefined) return
-        this.glowFade.kill()
-        gsap.set([...this.glowNodes], { clearProps: 'opacity' })
-        this.glowFade = undefined
-        this.leadGlow = undefined
-    }
-
-    // Stops these gains rising and takes them off the board.
-    private dropGains(keys: readonly number[]) {
-        if (keys.length === 0) return
-        for (const key of keys) {
-            this.gainTails.get(key)?.kill()
-            this.gainTails.delete(key)
+        if (nodes.length > 0) {
+            gsap.killTweensOf(nodes)
+            gsap.set(nodes, { clearProps: 'opacity' })
         }
-        this.gains = this.gains.filter((gain) => !keys.includes(gain.key))
+        this.endingBoard = undefined
     }
 
     // The tiles, or the bridge, of the turn a tile or bridge ends.
@@ -391,9 +364,9 @@ export class BoardAnimator implements MoveInterrupter {
         to: HydratedPonteGameState,
         risen: readonly Tile[],
         built: readonly Bridge[]
-    ): { tiles: readonly string[]; bridge: number | undefined } {
+    ): Turn {
         const [bridge] = built
-        if (bridge !== undefined) return { tiles: [], bridge: bridge.id }
+        if (bridge !== undefined) return { tiles: [], bridge: bridgeKey(bridge) }
         const color = risen[0]?.color
         const tiles = to.board.tiles.slice(-2).filter((tile) => tile.color === color)
         return { tiles: tiles.map((tile) => tile.square), bridge: undefined }
@@ -457,56 +430,37 @@ export class BoardAnimator implements MoveInterrupter {
         return [node]
     }
 
-    // Stops the water settling round these tiles.
-    private settle(ids: readonly number[]) {
-        if (ids.length === 0) return
-        for (const id of ids) {
-            this.tails.get(id)?.kill()
-            this.tails.delete(id)
-        }
-        this.settling = new Set([...this.settling].filter((id) => !ids.includes(id)))
-    }
-
-    // The timeline for the water settling round a rising tile, started with the rise.
-    private tailOf(id: number, timeline: Timeline): Timeline {
-        const tail = gsap.timeline({ paused: true, onComplete: () => this.settle([id]) })
-        timeline.call(() => void tail.play(), undefined, 0)
-        this.tails.set(id, tail)
-        this.settling = new Set([...this.settling, id])
-        return tail
-    }
-
     // A part of a moving tile.
-    part(id: number, part: TilePart): Attachment<SVGElement> {
-        const key = `${id}-${part}`
+    part(key: string, part: TilePart): Attachment<SVGElement> {
+        const name = `${key}-${part}`
         return (node) => {
-            this.nodes.set(key, node)
+            this.nodes.set(name, node)
             return () => {
-                if (this.nodes.get(key) === node) this.nodes.delete(key)
+                if (this.nodes.get(name) === node) this.nodes.delete(name)
             }
         }
     }
 
     // A part of a moving bridge.
-    bridgePart(id: number, part: string): Attachment<SVGElement> {
-        const key = `${id}-${part}`
+    bridgePart(key: string, part: string): Attachment<SVGElement> {
+        const name = `${key}-${part}`
         return (node) => {
-            this.bridgeNodes.set(key, node)
+            this.bridgeNodes.set(name, node)
             return () => {
-                if (this.bridgeNodes.get(key) === node) this.bridgeNodes.delete(key)
+                if (this.bridgeNodes.get(name) === node) this.bridgeNodes.delete(name)
             }
         }
     }
 
-    private bridgeNodesOf(id: number, prefix: string): SVGElement[] {
+    private bridgeNodesOf(key: string, prefix: string): SVGElement[] {
         return [...this.bridgeNodes]
-            .filter(([key]) => key.startsWith(`${id}-${prefix}`))
+            .filter(([name]) => name.startsWith(`${key}-${prefix}`))
             .map(([, node]) => node)
     }
 
-    private nodeOf(id: number, part: TilePart): SVGElement {
-        const node = this.nodes.get(`${id}-${part}`)
-        if (node === undefined) throw Error(`The ${part} of tile ${id} is drawn before it moves`)
+    private nodeOf(key: string, part: TilePart): SVGElement {
+        const node = this.nodes.get(`${key}-${part}`)
+        if (node === undefined) throw Error(`The ${part} of ${key} is drawn before it moves`)
         return node
     }
 
@@ -514,88 +468,83 @@ export class BoardAnimator implements MoveInterrupter {
         try {
             await this.present(step)
         } catch (error) {
+            // Whatever the step had started goes, and the board shows the state as it is.
+            this.timeline?.kill()
+            this.timeline = undefined
+            gsap.killTweensOf([...this.tweened])
+            this.tweened.clear()
+            this.landMove = undefined
             gsap.ticker.lagSmoothing(GSAP_STALL.threshold, GSAP_STALL.frame)
-            this.settle([...this.tails.keys()])
             this.tiles = this.session.gameState.board.tiles
             this.bridges = this.session.gameState.board.bridges
             this.moving = new Map()
             this.building = new Map()
-            this.dropGains(this.gains.map((gain) => gain.key))
-            this.finishGlow()
+            this.rippling = new Set()
+            this.gains = []
             this.leadGlow = undefined
+            this.settleNetworks()
             throw error
         }
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
         this.settleNetworks()
-        // The water still settling round a tile goes with the tile, or with the view it is laid
-        // out in; another player's view of the same board keeps it.
-        const after = new Set(to.board.tiles.map((tile) => tile.id))
-        const changed = this.viewKey() !== this.tailView
-        this.settle([...this.tails.keys()].filter((id) => changed || !after.has(id)))
-        // Points still rising after their move go with Undo, history and a change of view, and
-        // a glow still fading in is simply there.
-        if (changed || (kind !== 'view-switch' && action === undefined)) {
-            this.dropGains([...this.gainTails.keys()])
-            this.finishGlow()
-        }
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         if (this.session.presentationAbandoned) return
         const shown = this.session.gameState
-        const quick = action === undefined
+        const live = action !== undefined && !isQuick(kind, action) ? action : undefined
+        const quick = live === undefined
 
-        const before = new Set(from.board.tiles.map((tile) => tile.id))
-        const risen = to.board.tiles.filter((tile) => !before.has(tile.id))
-        const sunk = from.board.tiles.filter((tile) => !after.has(tile.id))
-        const bridgeKey = (bridge: Bridge) => `${bridge.id} ${bridge.ends.join(' ')}`
+        const before = new Set(from.board.tiles.map(tileKey))
+        const after = new Set(to.board.tiles.map(tileKey))
+        const risen = to.board.tiles.filter((tile) => !before.has(tileKey(tile)))
+        const sunk = from.board.tiles.filter((tile) => !after.has(tileKey(tile)))
         const hadBridges = new Set(from.board.bridges.map(bridgeKey))
         const hasBridges = new Set(to.board.bridges.map(bridgeKey))
         const built = to.board.bridges.filter((bridge) => !hadBridges.has(bridgeKey(bridge)))
         const unbuilt = from.board.bridges.filter((bridge) => !hasBridges.has(bridgeKey(bridge)))
         const moves = risen.length + sunk.length + built.length + unbuilt.length <= JUMP_LIMIT
-        if (!moves) this.settle([...this.tails.keys()])
 
         // Every tile either board holds, so new ones can rise and old ones sink.
         this.tiles = moves ? [...to.board.tiles, ...sunk] : to.board.tiles
         this.bridges = moves ? [...to.board.bridges, ...unbuilt] : to.board.bridges
         this.building = moves
             ? new Map([
-                  ...built.map((bridge) => [bridge.id, 'build'] as const),
-                  ...unbuilt.map((bridge) => [bridge.id, 'unbuild'] as const)
+                  ...built.map((bridge) => [bridgeKey(bridge), 'build'] as const),
+                  ...unbuilt.map((bridge) => [bridgeKey(bridge), 'unbuild'] as const)
               ])
             : new Map()
         this.moving = moves
             ? new Map([
-                  ...risen.map((tile) => [tile.id, 'rise'] as const),
-                  ...sunk.map((tile) => [tile.id, 'sink'] as const)
+                  ...risen.map((tile) => [tileKey(tile), 'rise'] as const),
+                  ...sunk.map((tile) => [tileKey(tile), 'sink'] as const)
               ])
             : new Map()
         const rising = !quick && moves && risen.length + built.length > 0
+        // A bridge dropping in live sends ripples out from its tiles.
+        const thudded = rising
+            ? built.flatMap((bridge) =>
+                  bridge.ends.flatMap((end) => to.board.tiles.filter((tile) => tile.square === end))
+              )
+            : []
+        this.rippling = new Set(thudded.map(tileKey))
         const gain =
-            rising && action?.playerId !== undefined
-                ? this.gainOf(this.session.view, from, to, action.playerId, risen, built)
+            rising && live?.playerId !== undefined
+                ? this.gainOf(this.session.view, from, to, live.playerId, risen, built)
                 : undefined
         const ends = to.machineState !== MachineState.PlacingSecondTile
-        this.gains = [
-            ...this.gains.filter((other) => this.gainTails.has(other.key)),
-            ...(gain === undefined ? [] : [gain])
-        ]
-        // The glow of the turn the move ends has faded in by the time it lands.
-        this.finishGlow()
+        this.gains = gain === undefined ? [] : [gain]
         this.leadGlow = rising && ends ? this.turnOf(to, risen, built) : undefined
+        // The networks' points show as the ending move finishes, faded in on its timeline.
+        const ending = live !== undefined && from.result === undefined && to.result !== undefined
+        if (ending) this.endingBoard = to.board
         if (rising) gsap.ticker.lagSmoothing(STALL.threshold, STALL.frame)
-        const drawing = performance.now()
         await tick()
-        // The context's timelines run from the moment it is made, just before this listener.
         const timeline = gsap.timeline()
-        const wait = Math.min(DRAW_WAIT, (performance.now() - drawing) / 1000)
-        animationContext.actionTimeline.add(timeline, wait)
+        animationContext.actionTimeline.add(timeline, 0)
         this.timeline = timeline
 
         const view = this.session.view
-        this.moveTails = rising ? risen.map((tile) => tile.id) : []
-        if (rising) this.tailView = this.viewKey()
         const touched: SVGElement[] = []
         const { grid } = to.board
         if (moves) {
@@ -606,82 +555,49 @@ export class BoardAnimator implements MoveInterrupter {
                 touched.push(...this.sink(view, tile, grid.squareOf(tile.square), timeline))
             }
             for (const bridge of built) {
-                touched.push(...this.dropBridge(view, bridge, to, timeline, quick ? 1 : 0))
+                touched.push(...this.dropBridge(view, bridge, timeline, quick ? 1 : 0))
             }
             for (const bridge of unbuilt) {
-                touched.push(...this.dropBridge(view, bridge, from, timeline, -1))
+                touched.push(...this.dropBridge(view, bridge, timeline, -1))
+            }
+            for (const tile of thudded) {
+                this.thud(view, tile, grid.squareOf(tile.square), timeline)
             }
         }
         const gainAt = built.length > 0 ? GAIN.bridge : GAIN.tile
-        if (gain !== undefined && ends) {
-            touched.push(...this.raise(gain.key, timeline, gainAt))
-        } else if (gain !== undefined) {
-            // The turn's first tile: its points rise on after it stands.
-            const key = gain.key
-            const tail = gsap.timeline({ paused: true, onComplete: () => this.dropGains([key]) })
-            this.raise(key, tail, 0)
-            this.gainTails.set(key, tail)
-            timeline.call(() => void tail.play(), undefined, gainAt)
-        }
-        if (this.leadGlow !== undefined) {
-            const fade = gsap.timeline({
-                paused: true,
-                // The glow stays the move's until it lands, when the board shows it as the
-                // last turn's.
-                onComplete: () => {
-                    if (this.glowFade !== fade) return
-                    this.glowFade = undefined
-                    if (this.timeline !== timeline) this.leadGlow = undefined
-                }
-            })
-            for (const node of this.glowNodes) {
-                fade.fromTo(
-                    node,
-                    { opacity: 0 },
-                    { opacity: 1, duration: GLOW.duration, ease: 'power1.out' },
-                    0
-                )
-            }
-            this.glowFade = fade
+        if (gain !== undefined) touched.push(...this.raise(gain.key, timeline, gainAt))
+        const glowing = [...this.glowNodes]
+        if (this.leadGlow !== undefined && glowing.length > 0) {
             const glowAt = built.length > 0 ? DROP.fall : GLOW.tileAt
-            timeline.call(() => void fade.play(), undefined, glowAt)
+            timeline.fromTo(
+                glowing,
+                { opacity: 0 },
+                { opacity: 1, duration: GLOW.duration, ease: 'power1.out', immediateRender: true },
+                glowAt
+            )
         }
-
-        if (!quick && from.result === undefined && to.result !== undefined) {
-            // The networks' points fade in as the ending move finishes.
+        const networks = [...this.networkNodes]
+        if (ending && live !== undefined && networks.length > 0) {
             const at =
                 gain !== undefined && ends
                     ? gainAt + GAIN.duration - NETWORKS.overlap
-                    : Math.max(0, landingOf(action.type) - NETWORKS.duration)
-            if (at === 0) timeline.to({}, { duration: NETWORKS.duration }, 0)
-            timeline.call(
-                () => {
-                    if (this.timeline !== timeline) return
-                    this.endingBoard = to.board
-                    void tick().then(() => {
-                        timeline.fromTo(
-                            [...this.networkNodes],
-                            { opacity: 0 },
-                            {
-                                opacity: 1,
-                                duration: NETWORKS.duration,
-                                ease: 'power1.out',
-                                clearProps: 'opacity'
-                            },
-                            Math.max(0, timeline.time())
-                        )
-                    })
+                    : Math.max(0, landingOf(live.type) - NETWORKS.duration)
+            timeline.fromTo(
+                networks,
+                { opacity: 0 },
+                {
+                    opacity: 1,
+                    duration: NETWORKS.duration,
+                    ease: 'power1.out',
+                    immediateRender: true,
+                    clearProps: 'opacity'
                 },
-                undefined,
                 at
             )
         }
 
         const land = () => {
-            if (this.landMove === land) {
-                this.landMove = undefined
-                this.moveTails = []
-            }
+            if (this.landMove === land) this.landMove = undefined
             if (this.timeline === timeline) this.timeline = undefined
             if (rising) gsap.ticker.lagSmoothing(GSAP_STALL.threshold, GSAP_STALL.frame)
             this.tweened.clear()
@@ -691,6 +607,9 @@ export class BoardAnimator implements MoveInterrupter {
             }
             this.moving = new Map()
             this.building = new Map()
+            this.rippling = new Set()
+            this.gains = []
+            this.leadGlow = undefined
             // A move that ends a turn makes it the last turn; a turn's first tile leaves the one
             // before as it was.
             if (!quick && ends && !this.session.presentationAbandoned) {
@@ -698,17 +617,6 @@ export class BoardAnimator implements MoveInterrupter {
                     ? this.turnOf(to, risen, built)
                     : { tiles: [], bridge: undefined }
             }
-            // A turn's glow fades in on after the move lands, unless it was cut short before it
-            // started.
-            if (this.glowFade === undefined) this.leadGlow = undefined
-            else if (this.glowFade.paused()) this.finishGlow()
-            // Points cut short before they started rising go with their move.
-            const played = this.gains.filter(
-                (other) => this.gainTails.get(other.key)?.isActive() ?? false
-            )
-            this.dropGains(
-                this.gains.filter((other) => !played.includes(other)).map((other) => other.key)
-            )
             // A switch of view while the move played has already shown another state, which
             // this move's board must not cover.
             if (this.session.gameState !== shown) return
@@ -721,7 +629,8 @@ export class BoardAnimator implements MoveInterrupter {
 
     // The tile and its water, moved together.
     private waterOf(tile: Tile, square: Square, view: BoardView): TileWater {
-        const part = (name: TilePart) => this.nodeOf(tile.id, name)
+        const key = tileKey(tile)
+        const part = (name: TilePart) => this.nodeOf(key, name)
         const nodes: WaterNodes = {
             body: part('body'),
             under: part('under'),
@@ -730,12 +639,12 @@ export class BoardAnimator implements MoveInterrupter {
             lip: part('lip'),
             dryStop: part('dry-stop'),
             wetStop: part('wet-stop'),
-            foam: part('foam'),
-            crest: part('crest'),
-            trough: part('trough')
+            foam: part('foam')
         }
-        const water = new TileWater(view, square, nodes)
+        const ripple = new Ripple(view, square, part('crest'), part('trough'))
+        const water = new TileWater(view, square, nodes, ripple)
         this.tweened.add(water)
+        this.tweened.add(ripple)
         this.tweened.add(nodes.under)
         return water
     }
@@ -748,10 +657,11 @@ export class BoardAnimator implements MoveInterrupter {
         timeline: Timeline,
         quick: boolean
     ): SVGElement[] {
+        const key = tileKey(tile)
         const water = this.waterOf(tile, square, view)
-        const under = this.nodeOf(tile.id, 'under')
-        const shadow = this.nodeOf(tile.id, 'shadow')
-        const meniscus = this.nodeOf(tile.id, 'meniscus')
+        const under = this.nodeOf(key, 'under')
+        const shadow = this.nodeOf(key, 'shadow')
+        const meniscus = this.nodeOf(key, 'meniscus')
         this.tweened.add(shadow)
         this.tweened.add(meniscus)
         const duration = quick ? QUICK : RISE.duration
@@ -759,9 +669,8 @@ export class BoardAnimator implements MoveInterrupter {
         const scale = quick ? QUICK / RISE.duration : 1
         const surface = SURFACE * duration
         const after = (at: number) => surface + at * scale
-        // A live rise's foam and ripple run on after the move lands.
-        const tail = quick ? timeline : this.tailOf(tile.id, timeline)
-        Object.assign(water, { dry: 0, fall: 0, foam: 1, ripple: 1 })
+        Object.assign(water, { dry: 0, fall: 0, foam: 1 })
+        water.ripple.at = 1
         timeline.fromTo(
             water,
             { h: WATER_LEVEL - RISE.depth },
@@ -781,21 +690,24 @@ export class BoardAnimator implements MoveInterrupter {
             surface
         )
         if (!quick) {
-            tail.fromTo(
+            timeline.fromTo(
                 water,
                 { foam: 0 },
                 { foam: 1, duration: FOAM.duration, ease: 'power1.out', immediateRender: false },
                 after(FOAM.start)
             )
         }
+        // A quick ripple runs out as the tile stands; a live one runs until the water settles.
         const rippleAt = quick ? surface : after(RIPPLE.start)
-        tail.fromTo(
-            water,
-            { ripple: 0 },
+        const cut = quick ? 1 : cutOf(rippleAt)
+        water.ripple.cut = cut
+        timeline.fromTo(
+            water.ripple,
+            { at: 0 },
             {
-                ripple: 1,
-                duration: quick ? QUICK - rippleAt : RIPPLE.duration,
-                ease: 'power1.out',
+                at: cut,
+                duration: quick ? QUICK - rippleAt : RIPPLE.duration * cut,
+                ease: 'none',
                 immediateRender: false
             },
             rippleAt
@@ -819,18 +731,20 @@ export class BoardAnimator implements MoveInterrupter {
             { opacity: 1, duration: MENISCUS.fade * scale, immediateRender: true },
             MENISCUS.start * scale
         )
-        return [under, shadow, meniscus, this.nodeOf(tile.id, 'body')]
+        return [under, shadow, meniscus, this.nodeOf(key, 'body')]
     }
 
     // Sinks a tile back the way it rose, the water closing over its top.
     private sink(view: BoardView, tile: Tile, square: Square, timeline: Timeline): SVGElement[] {
+        const key = tileKey(tile)
         const water = this.waterOf(tile, square, view)
-        const under = this.nodeOf(tile.id, 'under')
-        const shadow = this.nodeOf(tile.id, 'shadow')
-        const meniscus = this.nodeOf(tile.id, 'meniscus')
+        const under = this.nodeOf(key, 'under')
+        const shadow = this.nodeOf(key, 'shadow')
+        const meniscus = this.nodeOf(key, 'meniscus')
         this.tweened.add(shadow)
         this.tweened.add(meniscus)
-        Object.assign(water, { dry: 1, fall: 1, foam: 1, ripple: 1 })
+        Object.assign(water, { dry: 1, fall: 1, foam: 1 })
+        water.ripple.at = 1
         timeline.fromTo(
             water,
             { h: TILE_HEIGHT },
@@ -849,9 +763,9 @@ export class BoardAnimator implements MoveInterrupter {
             QUICK * 0.3
         )
         timeline.fromTo(
-            water,
-            { ripple: 0 },
-            { ripple: 1, duration: QUICK, ease: 'power1.out', immediateRender: false },
+            water.ripple,
+            { at: 0 },
+            { at: 1, duration: QUICK, ease: 'none', immediateRender: false },
             0
         )
         timeline.fromTo(
@@ -862,7 +776,7 @@ export class BoardAnimator implements MoveInterrupter {
         )
         timeline.fromTo(shadow, { opacity: 1 }, { opacity: 0, duration: QUICK }, 0)
         timeline.fromTo(meniscus, { opacity: 1 }, { opacity: 0, duration: QUICK / 2 }, 0)
-        return [under, shadow, meniscus, this.nodeOf(tile.id, 'body')]
+        return [under, shadow, meniscus, this.nodeOf(key, 'body')]
     }
 
     // Drops a bridge into place, live (0) or quickly (1), or lifts it off quickly (-1): it
@@ -870,14 +784,13 @@ export class BoardAnimator implements MoveInterrupter {
     private dropBridge(
         view: BoardView,
         bridge: Bridge,
-        state: HydratedPonteGameState,
         timeline: Timeline,
         way: 0 | 1 | -1
     ): SVGElement[] {
-        const id = bridge.id
-        const body = this.bridgeNodesOf(id, 'body')
-        const shadow = this.bridgeNodesOf(id, 'shadow')
-        const tops = this.bridgeNodesOf(id, 'tops-')
+        const key = bridgeKey(bridge)
+        const body = this.bridgeNodesOf(key, 'body')
+        const shadow = this.bridgeNodesOf(key, 'shadow')
+        const tops = this.bridgeNodesOf(key, 'tops-')
         const motion = gsap.timeline({ paused: way !== 0 })
         // Where the light carries the shadow of something DROP.height higher.
         const sun = lightOf(view)
@@ -930,7 +843,6 @@ export class BoardAnimator implements MoveInterrupter {
         }
         if (way === 0) {
             timeline.add(motion, 0)
-            this.thud(view, bridge, state, timeline)
         } else {
             // Quick, the same motion run through in QUICK, backwards to lift it off.
             this.tweened.add(motion)
@@ -945,49 +857,29 @@ export class BoardAnimator implements MoveInterrupter {
         return [...body, ...shadow, ...tops]
     }
 
-    // A dropped bridge's weight lands on its tiles, and a ripple runs out round each, on after
-    // the move lands.
-    private thud(
-        view: BoardView,
-        bridge: Bridge,
-        state: HydratedPonteGameState,
-        timeline: Timeline
-    ) {
-        const grid = state.board.grid
-        for (const end of bridge.ends) {
-            const tile = state.board.tiles.find((t) => t.square === end)
-            if (tile === undefined) continue
-            const square = grid.squareOf(end)
-            this.settle([tile.id])
-            const tail = this.tailOf(tile.id, timeline)
-            this.moveTails = [...this.moveTails, tile.id]
-            const ripple = { p: 0 }
-            tail.fromTo(
-                ripple,
-                { p: 0 },
-                {
-                    p: 1,
-                    duration: RIPPLE.duration,
-                    ease: 'power1.out',
-                    immediateRender: false,
-                    onUpdate: () => {
-                        const crest = this.nodes.get(`${tile.id}-crest`)
-                        const trough = this.nodes.get(`${tile.id}-trough`)
-                        if (crest === undefined || trough === undefined) return
-                        const p = ripple.p
-                        const by = 0.03 + RIPPLE.reach * p
-                        const fade = p >= 1 ? 0 : 1 - p
-                        crest.setAttribute('d', waterRing(view, square, by))
-                        crest.setAttribute('opacity', `${RIPPLE.crest * fade ** 1.5}`)
-                        trough.setAttribute(
-                            'd',
-                            waterRing(view, square, Math.max(0.005, by - 0.04))
-                        )
-                        trough.setAttribute('opacity', `${RIPPLE.trough * fade}`)
-                    }
-                },
-                DROP.fall
-            )
-        }
+    // A dropped bridge's weight lands on one of its tiles, and a ripple runs out round it until
+    // the water settles.
+    private thud(view: BoardView, tile: Tile, square: Square, timeline: Timeline) {
+        const key = tileKey(tile)
+        const ripple = new Ripple(
+            view,
+            square,
+            this.nodeOf(key, 'crest'),
+            this.nodeOf(key, 'trough')
+        )
+        this.tweened.add(ripple)
+        ripple.cut = cutOf(DROP.fall)
+        ripple.at = 1
+        timeline.fromTo(
+            ripple,
+            { at: 0 },
+            {
+                at: ripple.cut,
+                duration: RIPPLE.duration * ripple.cut,
+                ease: 'none',
+                immediateRender: false
+            },
+            DROP.fall
+        )
     }
 }

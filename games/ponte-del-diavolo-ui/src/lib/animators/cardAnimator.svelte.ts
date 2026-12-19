@@ -1,29 +1,17 @@
 import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
-import type {
-    AnimationContext,
-    TransitionKind,
-    TransitionStep
-} from '@tabletop/frontend-components'
+import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import type { HydratedPonteGameState, TileColor } from '@tabletop/ponte-del-diavolo'
 import type { PonteGameSession } from '$lib/model/session.svelte.js'
 import { landingOf } from './boardAnimator.svelte.js'
+import { ANIMATED_KINDS, QUICK, isQuick } from './motion.js'
 
-// How long the colours take to trade after a swap, and when Undo or history takes it back.
+// How long the colours take to trade after a swap; Undo and history take it back in QUICK.
 const TRADE = 0.45
-const QUICK = 0.18
 // White's pass shows on the cards (PASSED and LAST TURN), fading in over this as the move that
 // passes lands. Undo and history show the labels at once.
 const PASS_FADE = 0.18
-
-const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
-    'own-action',
-    'other-action',
-    'undo',
-    'history',
-    'exploration'
-])
 
 type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 // A side's colour and whether it plays, before and after the swap.
@@ -76,6 +64,9 @@ export class CardAnimator {
     // The trade playing, which a card built afresh while it plays (the Players tab opened, the
     // side column unfolded) joins where it is.
     private trade: RunningTrade | undefined
+    // The fade of the pass's labels, laid out with its step, and the labels it fades in.
+    private passFade: gsap.core.Timeline | undefined
+    private readonly fading = new Set<HTMLElement>()
 
     constructor(private readonly session: PonteGameSession) {}
 
@@ -109,6 +100,9 @@ export class CardAnimator {
             const trade = this.trade
             if (trade !== undefined && this.trading.has(playerId)) {
                 this.move(playerId, part, node, trade)
+            }
+            if (part === 'label' && this.passShown !== undefined && this.passFade !== undefined) {
+                this.fadeIn(node, this.passFade)
             }
             return () => {
                 if (this.nodes.get(key) === node) this.nodes.delete(key)
@@ -151,10 +145,11 @@ export class CardAnimator {
             if (!this.session.presentationAbandoned) this.reached = to
         })
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
-        if (action !== undefined && !showsPass(from) && showsPass(to)) {
+        const quick = isQuick(kind, action)
+        if (!quick && action !== undefined && !showsPass(from) && showsPass(to)) {
             this.showPass(step, to.activePlayerIds, landingOf(action.type))
         }
-        if (from.swapped !== to.swapped) await this.startTrade(step)
+        if (from.swapped !== to.swapped) await this.startTrade(step, quick)
     }
 
     // Ends the trade playing, if any, and clears what it wrote on the cards it moved: stopped part
@@ -171,44 +166,52 @@ export class CardAnimator {
 
     // Ends any labels fading in, the cards then showing the state as it is.
     private settleLabels() {
-        const labels = this.labels()
-        gsap.killTweensOf(labels)
-        gsap.set(labels, { clearProps: 'opacity' })
+        this.passFade?.kill()
+        this.passFade = undefined
+        const labels = [...this.fading]
+        if (labels.length > 0) {
+            gsap.killTweensOf(labels)
+            gsap.set(labels, { clearProps: 'opacity' })
+            this.fading.clear()
+        }
         this.passShown = undefined
     }
 
-    private labels(): HTMLElement[] {
-        return this.session.gameState.players.flatMap(
-            ({ playerId }) => this.node(playerId, 'label') ?? []
-        )
-    }
-
     // The pass's labels fade in so they stand as the move lands: at once for a pass, over the
-    // end of the tile's rise or the bridge's drop for a move after which white must pass.
+    // end of the tile's rise or the bridge's drop for a move after which white must pass. The
+    // fade's place and length are fixed as the step is laid out; the labels the pass shows join
+    // it as they are drawn.
     private showPass({ animationContext }: Step, active: readonly string[], landing: number) {
+        const at = Math.max(0, landing - PASS_FADE)
+        const fade = gsap.timeline()
+        fade.to({}, { duration: PASS_FADE }, 0)
+        this.passFade = fade
         const timeline = animationContext.actionTimeline
-        const fadeIn = () => {
-            if (this.session.presentationAbandoned) return
-            this.passShown = { active }
-            void tick().then(() => {
-                timeline.fromTo(
-                    this.labels(),
-                    { opacity: 0 },
-                    { opacity: 1, duration: PASS_FADE, ease: 'power1.out', clearProps: 'opacity' },
-                    Math.max(0, timeline.time())
-                )
-            })
-        }
-        if (landing === 0) {
-            fadeIn()
-            // The context lasts while the labels fade, as the pass has no other motion.
-            timeline.to({}, { duration: PASS_FADE }, 0)
-        } else {
-            timeline.call(fadeIn, undefined, Math.max(0, landing - PASS_FADE))
-        }
+        timeline.call(
+            () => {
+                if (this.passFade === fade && !this.session.presentationAbandoned) {
+                    this.passShown = { active }
+                }
+            },
+            undefined,
+            at
+        )
+        timeline.add(fade, at)
     }
 
-    private async startTrade({ from, to, action, animationContext }: Step) {
+    // A label the pass shows fades in where the pass's fade stands.
+    private fadeIn(node: HTMLElement, fade: gsap.core.Timeline) {
+        const tween = gsap.fromTo(
+            node,
+            { opacity: 0 },
+            { opacity: 1, duration: PASS_FADE, ease: 'power1.out', clearProps: 'opacity' }
+        )
+        this.fading.add(node)
+        fade.add(tween, 0)
+        tween.totalTime(Math.min(fade.time(), PASS_FADE), true)
+    }
+
+    private async startTrade({ from, to, animationContext }: Step, quick: boolean) {
         if (from === undefined) return
         this.trading = new Map(
             to.players.map((player) => [
@@ -224,7 +227,7 @@ export class CardAnimator {
         await tick()
         const trade = {
             timeline: gsap.timeline(),
-            duration: action === undefined ? QUICK : TRADE,
+            duration: quick ? QUICK : TRADE,
             first: to.players[0]?.playerId ?? '',
             parts: new Set<HTMLElement>()
         }

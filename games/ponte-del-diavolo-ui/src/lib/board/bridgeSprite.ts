@@ -1,6 +1,6 @@
 import type { Square } from '@tabletop/ponte-del-diavolo'
-import type { BoardView } from './view.js'
-import { bridgeShadow, bridgeShadowOnTops } from './bridgeShape.js'
+import { pathOf, type BoardView } from './view.js'
+import { bridgeLook, bridgeShadow, bridgeShadowOnTops } from './bridgeShape.js'
 import { BRIDGE_BOXES } from './bridgeBoxes.js'
 import { viewKey } from './tileSprite.js'
 
@@ -98,4 +98,21 @@ export function bridgeAt(view: BoardView, a: Square, b: Square) {
         onTops: bridgeShadowOnTops(view, near, far),
         beside: besideEnds(near, far)
     }
+}
+
+// The outline of the bridge between two squares as the board shows it: the faces it is built
+// of, each wound the same way on screen, so filled together under the nonzero rule they cover
+// its picture once, the water under its arch left open.
+export function bridgeSilhouette(view: BoardView, a: Square, b: Square): string {
+    const [near, far] = ordered(a, b)
+    return bridgeLook(view, near, far)
+        .faces.map((face) => {
+            const points = face.corners.map((corner) => view.at(corner.x, corner.y, corner.z))
+            const area = points.reduce((sum, p, i) => {
+                const q = points[(i + 1) % points.length]
+                return sum + p.x * q.y - q.x * p.y
+            }, 0)
+            return pathOf(area < 0 ? points.toReversed() : points)
+        })
+        .join('')
 }

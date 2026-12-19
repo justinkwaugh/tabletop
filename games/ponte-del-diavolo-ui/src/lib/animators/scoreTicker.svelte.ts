@@ -1,30 +1,19 @@
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
-import type {
-    AnimationContext,
-    TransitionKind,
-    TransitionStep
-} from '@tabletop/frontend-components'
+import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import { ActionType, type HydratedPonteGameState } from '@tabletop/ponte-del-diavolo'
 import type { PonteGameSession } from '$lib/model/session.svelte.js'
 import { GAIN } from './boardAnimator.svelte.js'
+import { ANIMATED_KINDS, QUICK, isQuick } from './motion.js'
 
 // A player's points on their card count up to their new total as the move's "+N" rises on the
-// board, swelling and turning green as they go; the island and bridge counts change as the
-// points start. Undo and history count them back at once.
+// board, over its time, swelling and turning green as they go; the island and bridge counts
+// change as the points start. Undo and history count them back at once.
 
-const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
-    'own-action',
-    'other-action',
-    'undo',
-    'history',
-    'exploration'
-])
-
-// Seconds: the count, the swell's peak and its settling.
-const COUNT = { duration: 0.45, ease: 'power1.out' }
-const SWELL = { scale: 1.3, color: '#2f7d32', grow: 0.15, settle: 0.25 }
-const QUICK = 0.18
+const COUNT = { ease: 'power1.out' }
+// Seconds: the swell grows to its peak over `grow`, and settles over `settle` from `settleAt`,
+// as the count slows towards its total.
+const SWELL = { scale: 1.3, color: '#2f7d32', grow: 0.15, settleAt: 0.25, settle: 0.2 }
 
 type Step = TransitionStep<HydratedPonteGameState, AnimationContext>
 // The counts on a card.
@@ -51,7 +40,7 @@ export class ScoreTicker {
     // published state stays as it was until the last has played.
     private reached: HydratedPonteGameState | undefined
     private readonly listener = (step: Step) => this.present(step)
-    // The counts playing, on a timeline of their own so the next move need not wait for them.
+    // The counts playing, on the step's timeline.
     private timeline: gsap.core.Timeline | undefined
     // Counts a swell has scaled and coloured, to put back as the count ends. Only these are
     // cleared: GSAP clearing a transform reads the node's computed style, a style pass of the
@@ -62,8 +51,7 @@ export class ScoreTicker {
 
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
-        // A count runs on after its step's state is published, but not past a silent swap to
-        // another position or view, which reaches no step.
+        // A silent swap to another position or view reaches no step, so it ends any count.
         const stopHearing = this.session.onPublish(({ intent }) => {
             this.reached = undefined
             if (intent === 'silent') this.land()
@@ -120,11 +108,9 @@ export class ScoreTicker {
             })
         )
         if (changes.length === 0) return
-        const quick = action === undefined
-        // A count ends on the step's own totals, which the state shows once it lands: the step
-        // ends before the state it brings does, and a live move's count runs on after both.
+        const quick = isQuick(kind, action)
+        // A count ends on the step's own totals, which the state shows once it lands.
         const timeline = gsap.timeline({
-            paused: !quick,
             onComplete: () => {
                 this.settle()
                 for (const { playerId, tally, now } of changes) this.show(playerId, tally, now)
@@ -133,21 +119,10 @@ export class ScoreTicker {
         })
         this.timeline = timeline
         // A step without an action counts back within its time. A live move counts with its
-        // "+N", started by the move's timeline where the "+N" starts, and runs on after the move
-        // lands so the next move need not wait for it.
-        if (quick) {
-            animationContext.actionTimeline.add(timeline, 0)
-        } else {
-            const at = action.type === ActionType.BuildBridge ? GAIN.bridge : GAIN.tile
-            animationContext.actionTimeline.call(
-                () => {
-                    if (this.timeline === timeline) timeline.play()
-                },
-                undefined,
-                at
-            )
-        }
-        const duration = quick ? QUICK : COUNT.duration
+        // "+N", from where the "+N" starts.
+        const at = quick ? 0 : action?.type === ActionType.BuildBridge ? GAIN.bridge : GAIN.tile
+        animationContext.actionTimeline.add(timeline, at)
+        const duration = quick ? QUICK : GAIN.duration
         for (const { playerId, tally, node, was, now } of changes) {
             this.show(playerId, tally, was)
             if (tally !== 'points') {
@@ -180,7 +155,7 @@ export class ScoreTicker {
             timeline.to(
                 node,
                 { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
-                duration
+                SWELL.settleAt
             )
         }
     }

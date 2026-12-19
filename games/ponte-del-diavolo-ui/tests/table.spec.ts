@@ -116,9 +116,9 @@ test("the end names the winner and stands each scoring network's points on the b
     // A number lights its network and fades the rest; a second tap lets go.
     const label = page.locator('svg.ponte-board .network-label').first()
     await label.dispatchEvent('click')
-    expect(await page.locator('svg.ponte-board .unlit').count()).toBeGreaterThan(0)
+    expect(await page.locator('svg.ponte-board .veil').count()).toBeGreaterThan(0)
     await label.dispatchEvent('click')
-    await expect(page.locator('svg.ponte-board .unlit')).toHaveCount(0)
+    await expect(page.locator('svg.ponte-board .veil')).toHaveCount(0)
 })
 
 // The harness's own turn bar leaves when the game ends, moving the whole table, so the board is
