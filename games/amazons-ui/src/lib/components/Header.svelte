@@ -16,7 +16,7 @@
     id={headerId}
     class="relative flex h-[44px] items-center justify-between px-4 tracking-[0.08em] text-(--amazons-table-ink) max-sm:h-[30px] max-sm:px-1"
 >
-    <div class="header-grid grid text-[18px] max-sm:text-[14px]">
+    <div class="header-grid inscribed grid text-[19px] max-sm:text-[15px]">
         {#if session.isViewingHistory}
             <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>HISTORY</div>
         {:else if session.gameState.result}
@@ -41,7 +41,7 @@
     </div>
 
     <div class="flex items-center gap-x-2">
-        <div class="header-grid grid text-[18px] max-sm:text-[14px]">
+        <div class="header-grid inscribed grid text-[18px] max-sm:text-[14px]">
             {#if session.hasLocalSelection || session.undoableAction}
                 <button type="button" onclick={() => session.undo()} class="header-button"
                     >UNDO</button
@@ -53,6 +53,11 @@
 </div>
 
 <style>
+    .inscribed {
+        font-family: var(--amazons-inscription);
+        letter-spacing: 0.12em;
+    }
+
     .header-grid > * {
         grid-area: 1 / 1;
     }

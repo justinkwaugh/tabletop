@@ -35,6 +35,7 @@
         headingOf
     } from '$lib/board/looks.js'
     import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
+    import { layTable } from './tableView.js'
     import { arrowSink, craters } from '$lib/board/craters.js'
     import { edgesOf, squaresPath } from '$lib/board/marks.js'
     import { archeryTargets, laurels, medallions, type Layer } from '$lib/board/ornaments.js'
@@ -246,6 +247,7 @@
         aria-label="Amazons board"
         {@attach animator.attach}
         {@attach loadLooks}
+        {@attach layTable(() => view)}
     >
         <defs>
             <!-- Soft shadows as gradients rather than a blur filter: WebKit leaves the pixels of a
@@ -561,103 +563,6 @@
 
     .mark {
         fill: none;
-    }
-
-    /* Gold and paint in relief, lit from the far left. */
-    .ornament .brass-cast {
-        fill: rgb(20 8 0 / 0.45);
-    }
-
-    .ornament .brass-shade {
-        fill: #5a3608;
-    }
-
-    .ornament .brass-light {
-        fill: #fff1bd;
-    }
-
-    .ornament .brass-face {
-        fill: #c8962f;
-    }
-
-    .ornament .brass-round {
-        fill: #e8bb55;
-    }
-
-    .ornament .brass-gleam {
-        fill: #fff1bd;
-        fill-opacity: 0.85;
-    }
-
-    .ornament .chosen-glow {
-        fill: #f2c14e;
-        fill-opacity: 0.35;
-    }
-
-    .ornament .target-cast {
-        fill: rgb(20 8 0 / 0.4);
-    }
-
-    .ornament .target-side {
-        fill: #8a6630;
-    }
-
-    .ornament .target-straw {
-        fill: #d9b766;
-    }
-
-    .ornament .target-binding {
-        fill: #8a6630;
-    }
-
-    .ornament .target-line {
-        fill: #3a2414;
-    }
-
-    .ornament .target-red {
-        fill: #c9302c;
-    }
-
-    .ornament .target-cream {
-        fill: #f4ead2;
-    }
-
-    .ornament .target-gold {
-        fill: #f2c14e;
-    }
-
-    .ornament .target-sheen {
-        fill: #ffffff;
-        fill-opacity: 0.18;
-    }
-
-    .ornament .chosen-halo {
-        fill: #f2c14e;
-        fill-opacity: 0.22;
-    }
-
-    .ornament .leaf-edge {
-        fill: #5a3608;
-    }
-
-    .ornament .leaf-rim {
-        fill: #fff1bd;
-    }
-
-    .ornament .coin-edge {
-        fill: #8a5a18;
-    }
-
-    .ornament .coin-well {
-        fill: #6e4510;
-    }
-
-    .ornament .leaf-dim {
-        fill: #b07d25;
-    }
-
-    .ornament .leaf-lit {
-        fill: #f0cc68;
     }
 
     .badge {

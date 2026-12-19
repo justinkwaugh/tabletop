@@ -137,11 +137,23 @@ function wreath(tilt: number): Wreath {
     return { stems, leaves, berries }
 }
 
+// Draws a shape at every place a mark goes, as one path.
+type Place = (draw: (p: Local) => string) => string
+
 export function laurels(view: BoardView, squares: Iterable<Square>, chosen = false): Layer[] {
-    const t = view.tilt
+    return laurelLayers(view.tilt, (draw) => each(view, squares, draw), chosen)
+}
+
+// One circlet off the board, seen from straight above, round the origin in board units: about
+// 25 units out from its centre.
+export function laurelBadge(): Layer[] {
+    return laurelLayers(1, (draw) => draw((x, y) => `${round(x)} ${round(y)}`), false)
+}
+
+function laurelLayers(t: number, place: Place, chosen: boolean): Layer[] {
     const { stems, leaves, berries } = wreath(t)
     const all = (shapes: readonly (readonly Point[])[]) =>
-        each(view, squares, (p) => shapes.map((shape) => polygon(p, shape)).join(' '))
+        place((p) => shapes.map((shape) => polygon(p, shape)).join(' '))
     const berryDiscs = berries.map((centre) => disc(centre, 1.1))
     const whole = all([...stems, ...leaves.map((l) => l.outline), ...berryDiscs])
     const layer = (kind: string, d: string, dx?: number, dy?: number): Layer => ({
@@ -154,14 +166,8 @@ export function laurels(view: BoardView, squares: Iterable<Square>, chosen = fal
     return [
         ...(chosen
             ? [
-                  layer(
-                      'chosen-halo',
-                      each(view, squares, (p) => polygon(p, disc([0, 0], LAUREL_RADIUS + 4.5, 40)))
-                  ),
-                  layer(
-                      'chosen-glow',
-                      each(view, squares, (p) => polygon(p, disc([0, 0], LAUREL_RADIUS, 40)))
-                  )
+                  layer('chosen-halo', all([disc([0, 0], LAUREL_RADIUS + 4.5, 40)])),
+                  layer('chosen-glow', all([disc([0, 0], LAUREL_RADIUS, 40)]))
               ]
             : []),
         layer('brass-cast', whole, 1.3, 2),

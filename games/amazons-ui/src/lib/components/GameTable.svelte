@@ -23,6 +23,8 @@
     import { AmazonsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
     import { zoomLimits } from '$lib/board/zoom.js'
+    import { CustomFont } from '@tabletop/frontend-components'
+    import MarcellusFont from '$lib/fonts/Marcellus.woff2'
 
     let { gameSession }: { gameSession: GameSession<AmazonsGameState, HydratedAmazonsGameState> } =
         $props()
@@ -90,6 +92,8 @@
         <ViewMenu />
     </div>
 {/snippet}
+
+<CustomFont fontFamily="Amazons Marcellus" url={MarcellusFont} format="woff2" />
 
 <div class="amazons-table">
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>

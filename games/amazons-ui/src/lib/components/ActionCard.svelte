@@ -2,13 +2,13 @@
     import ActionPanel from './ActionPanel.svelte'
 </script>
 
-<!-- A slab of the board's own pale stone. -->
+<!-- A lintel of the board's pale stone. -->
 <div class="action-card"><ActionPanel /></div>
 
 <style>
     .action-card {
         margin: 0 8px 3px;
-        border-radius: 8px;
+        border-radius: 4px;
         background: var(--amazons-slab);
         box-shadow:
             inset 0 0 0 1px rgb(60 50 30 / 0.35),

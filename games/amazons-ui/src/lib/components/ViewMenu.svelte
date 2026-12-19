@@ -182,6 +182,8 @@
     }
 
     .list {
+        font-family: var(--amazons-inscription);
+        letter-spacing: 0.03em;
         position: absolute;
         right: 0;
         bottom: calc(100% + 4px);
@@ -247,9 +249,13 @@
         color: var(--amazons-ink);
     }
 
+    /* On, a gold coin. */
     .list button[aria-checked='true'] .dot {
-        background: var(--amazons-toggle-on);
-        box-shadow: none;
+        width: 10px;
+        height: 10px;
+        margin-right: -1px;
+        background: radial-gradient(circle at 35% 35%, #fff1bd 0 18%, var(--amazons-gold) 45%);
+        box-shadow: 0 0 0 1px var(--amazons-gold-shade);
     }
 
     svg :global(.line) {

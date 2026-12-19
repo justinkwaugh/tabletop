@@ -40,9 +40,13 @@
 }
 
 :root {
-    /* A forest floor in deep shade, so the pale temple stones and both amazons stand out on it. */
-    --amazons-table: radial-gradient(ellipse at 50% 35%, #33452c 0%, #22301e 55%, #172015 100%);
-    --amazons-table-deep: #172015;
+    /* A terracotta floor, laid under the board at the board's scale (tableView.ts): the colour
+       past it, and the shade it falls into away from the board. */
+    --amazons-table: #2c1810;
+    --amazons-table-deep: #2c1810;
+    --amazons-light-0: rgb(20 8 2 / 0);
+    --amazons-light-1: rgb(20 8 2 / 0.3);
+    --amazons-light-2: rgb(20 8 2 / 0.75);
     /* Cards and controls on pale stone panels, lifted by a soft shadow. */
     --amazons-panel: #ece6d6;
     --amazons-panel-edge: rgb(30 25 10 / 0.2);
@@ -53,7 +57,7 @@
     /* The prompt's and players' slabs: the board's pale stone, worn smooth. */
     --amazons-slab: linear-gradient(170deg, #d9cfb6 0%, #cbbf9f 55%, #bfb293 100%);
     /* The ring round a toggle that is on. */
-    --amazons-toggle-on: #0a8fb0;
+    --amazons-toggle-on: #b8862a;
     --amazons-ink: #1d1a12;
     --amazons-ink-quiet: #5d5644;
     --amazons-control-off: #a39b85;
@@ -63,4 +67,113 @@
     --amazons-mark: #5ef0ff;
     /* The squares the latest turn touched. */
     --amazons-recent: #f2c14e;
+
+    /* Carved capitals, as on a temple's lintel, for names, the turn and the prompt. */
+    --amazons-inscription: 'Amazons Marcellus', Georgia, 'Times New Roman', serif;
+    /* The gold of the laurels and coins, and its shade. */
+    --amazons-gold: #c8962f;
+    --amazons-gold-lit: #f0cc68;
+    --amazons-gold-shade: #6b430f;
+    /* Each side's stone, as their amazons are cut from it. */
+    --amazons-marble: linear-gradient(160deg, #f6f2e8 0%, #e6dfcd 55%, #d6cdb6 100%);
+    --amazons-jet: linear-gradient(160deg, #3a3a40 0%, #232328 50%, #141417 100%);
+    --amazons-marble-ink: #2a2418;
+    --amazons-jet-ink: #efe7d2;
+}
+
+/* Gold and paint in relief, lit from the far left. */
+.ornament .brass-cast {
+    fill: rgb(20 8 0 / 0.45);
+}
+
+.ornament .brass-shade {
+    fill: #5a3608;
+}
+
+.ornament .brass-light {
+    fill: #fff1bd;
+}
+
+.ornament .brass-face {
+    fill: #c8962f;
+}
+
+.ornament .brass-round {
+    fill: #e8bb55;
+}
+
+.ornament .brass-gleam {
+    fill: #fff1bd;
+    fill-opacity: 0.85;
+}
+
+.ornament .chosen-glow {
+    fill: #f2c14e;
+    fill-opacity: 0.35;
+}
+
+.ornament .target-cast {
+    fill: rgb(20 8 0 / 0.4);
+}
+
+.ornament .target-side {
+    fill: #8a6630;
+}
+
+.ornament .target-straw {
+    fill: #d9b766;
+}
+
+.ornament .target-binding {
+    fill: #8a6630;
+}
+
+.ornament .target-line {
+    fill: #3a2414;
+}
+
+.ornament .target-red {
+    fill: #c9302c;
+}
+
+.ornament .target-cream {
+    fill: #f4ead2;
+}
+
+.ornament .target-gold {
+    fill: #f2c14e;
+}
+
+.ornament .target-sheen {
+    fill: #ffffff;
+    fill-opacity: 0.18;
+}
+
+.ornament .chosen-halo {
+    fill: #f2c14e;
+    fill-opacity: 0.22;
+}
+
+.ornament .leaf-edge {
+    fill: #5a3608;
+}
+
+.ornament .leaf-rim {
+    fill: #fff1bd;
+}
+
+.ornament .coin-edge {
+    fill: #8a5a18;
+}
+
+.ornament .coin-well {
+    fill: #6e4510;
+}
+
+.ornament .leaf-dim {
+    fill: #b07d25;
+}
+
+.ornament .leaf-lit {
+    fill: #f0cc68;
 }
