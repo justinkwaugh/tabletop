@@ -16,11 +16,13 @@ import { drawTridentTop } from './tridentLight.js'
 import { drawThroneTop } from './throneLight.js'
 import { CELL, planTurn, TILT } from '../view.js'
 import { drawWeaponCard } from './weaponCards.js'
+import { drawTable } from './tableLight.js'
 import {
     BOARD_KINDS,
     boardPictureName,
     weaponPictureName,
     boardStylesOf,
+    TABLE_PICTURE,
     FACING_VIEWER,
     headingsOf,
     KNOCK_TIPS,
@@ -274,6 +276,9 @@ export function* pieceLooks(): Generator<Look> {
 const boardScale = BOARD_PIXELS * CELL
 // The banner weapons' pixels to a cell's width: sharp at a phone's three pixels to a point.
 const WEAPON_PIXELS = 300
+// The table's tile, laid at half its size so that it stays sharp at two pixels to a point; the
+// stone's soft enough not to need more at three.
+const TABLE_PIXELS = 1024
 
 const BOARD_TOPS: Record<
     BoardStyle,
@@ -307,11 +312,12 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
             }
         }
     }
-    // Each king's weapon, for the player's banner on their turn: drawn once, with the throne
-    // room's pictures.
+    // Each king's weapon, for the player's banner on their turn, and the table: drawn once, with
+    // the throne room's pictures.
     if (only === undefined || only === 'throne') {
         for (const kind of ['hammer', 'sword'] as const) {
             yield { name: weaponPictureName(kind), draw: () => drawWeaponCard(kind, WEAPON_PIXELS) }
         }
+        yield { name: TABLE_PICTURE, draw: () => drawTable(TABLE_PIXELS) }
     }
 }

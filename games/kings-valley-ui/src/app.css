@@ -40,10 +40,11 @@
 }
 
 :root {
-    /* A great hall's dark oak floor by torchlight, so the grey stone board and both sides'
-       helms stand out on it. */
-    --kv-table: radial-gradient(ellipse at 50% 35%, #3b2a1f 0%, #271b13 55%, #170f0a 100%);
-    --kv-table-deep: #170f0a;
+    /* The Red Keep's pale red stone, dimmed as by torchlight and darker still towards the edges,
+       so that either board is the brightest thing on the table. */
+    --kv-table:
+        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.55) 100%),
+        url('./lib/images/looks/table-red-stone.webp') 0 0 / 512px 512px, #3a1f19;
     /* Cards and controls on parchment panels, lifted by a soft shadow. */
     --kv-panel: #ebe2cc;
     --kv-panel-edge: rgb(40 25 10 / 0.22);
@@ -68,9 +69,6 @@
     --kv-control-off: #a39b85;
     /* Text standing straight on the table. */
     --kv-table-ink: #eadfcd;
-    /* Choices, drawn over a dark band so they read on pale and dark stone. */
-    --kv-mark: #5ef0ff;
-    --kv-target: #ffb547;
     /* The cells the latest move touched. */
     --kv-recent: #f2c14e;
 }

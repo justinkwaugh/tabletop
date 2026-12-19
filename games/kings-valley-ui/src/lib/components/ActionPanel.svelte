@@ -37,7 +37,7 @@
         >
     {:else if session.chosenPiece && chosenName}
         <span
-            >Slide the {board.isKing(session.chosenPiece.id) ? 'king' : 'soldier'} on
+            >Slide your {board.isKing(session.chosenPiece.id) ? 'king' : 'soldier'} on
             <b>{chosenName}</b> as far as it goes</span
         >
     {:else if firstMove}

@@ -85,3 +85,47 @@ export function chevronsPath(
         })
         .join(' ')
 }
+
+// Four small lozenges round each cell's ring of `radius`, at its left and right and its far and
+// near points, each pointing out from the centre: the studs set in a choice's ring.
+export function studsPath(
+    view: BoardView,
+    cells: Iterable<Cell>,
+    radius: number,
+    size: number
+): string {
+    const points = [
+        { x: 1, y: 0 },
+        { x: 0, y: 1 },
+        { x: -1, y: 0 },
+        { x: 0, y: -1 }
+    ]
+    return [...cells]
+        .flatMap((cell) => {
+            const c = view.centre(cell)
+            return points.map((way) =>
+                lozenge(
+                    view,
+                    {
+                        x: c.x + way.x * radius * CELL,
+                        y: c.y + way.y * radius * CELL * view.tilt
+                    },
+                    size * CELL,
+                    way.x === 0 ? 0 : Math.PI / 2
+                )
+            )
+        })
+        .join(' ')
+}
+
+// A lozenge lying on the board round `at`, `half` from its centre to its two long points, which
+// lie along the board's depth turned by `turn`; its short points are half as far.
+function lozenge(view: BoardView, at: Point, half: number, turn: number): string {
+    const cos = Math.cos(turn)
+    const sin = Math.sin(turn)
+    const point = (along: number, across: number) => ({
+        x: at.x + (across * cos - along * sin) * half,
+        y: at.y + (across * sin + along * cos) * half * view.tilt
+    })
+    return pathOf([point(1, 0), point(0, 0.55), point(-1, 0), point(0, -0.55)])
+}

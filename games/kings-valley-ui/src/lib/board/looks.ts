@@ -136,6 +136,9 @@ export function weaponPictureName(kind: WeaponKind): string {
     return `weapon-${kind}`
 }
 
+// The table's tile, which app.css lays under everything by its file's name.
+export const TABLE_PICTURE = 'table-red-stone'
+
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [
     { key: 'square-5', layout: Layout.Classic, shape: CellShape.Square },
     { key: 'square-7', layout: Layout.Labyrinth, shape: CellShape.Square },

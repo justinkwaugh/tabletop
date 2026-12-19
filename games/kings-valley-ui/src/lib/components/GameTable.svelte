@@ -247,6 +247,7 @@
     }
 
     .beside :global(.action-card) {
+        width: 100%;
         margin: 0 0 3px;
     }
 
@@ -269,7 +270,7 @@
     }
 
     .fullscreen-backdrop {
-        background: var(--kv-table-deep);
+        background: var(--kv-table);
         position: fixed;
         inset: 0;
         z-index: -2;

@@ -21,7 +21,13 @@
         pillarKind,
         pillarLook
     } from '$lib/board/looks.js'
-    import { cellsPath, chevronsPath, dashedCellsPath, ellipsesPath } from '$lib/board/marks.js'
+    import {
+        cellsPath,
+        chevronsPath,
+        dashedCellsPath,
+        ellipsesPath,
+        studsPath
+    } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
@@ -89,9 +95,10 @@
 
     // Everything standing on the board, far ones first so nearer ones stand in front; whatever is
     // on the move at the depth it has reached.
-    type Standing =
+    type Thing =
         | { kind: 'piece'; key: string; piece: Piece; cell: Cell }
         | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell }
+    type Standing = Thing | { kind: 'pennant'; key: string; cell: Cell }
     const standing: Standing[] = $derived(
         [
             ...animator.pieces.map((piece): Standing => ({
@@ -109,6 +116,11 @@
             ...[...geometry.fixedPillars].map((cell): Standing => ({
                 kind: 'pillar',
                 key: `fixed-${cell}`,
+                cell
+            })),
+            ...[...session.slides.keys()].map((cell): Standing => ({
+                kind: 'pennant',
+                key: `pennant-${cell}`,
                 cell
             }))
         ].toSorted((a, b) => depthOf(a) - depthOf(b))
@@ -131,6 +143,13 @@
     const movableCells = $derived(session.movable.map((piece) => piece.cell))
     const pushableCells = $derived(session.pushable.map((pillar) => pillar.cell))
     const chosenCell = $derived(session.chosenPiece?.cell ?? session.chosenPillar?.cell)
+    const choiceCells = $derived([...movableCells, ...pushableCells])
+    // The fittings and pennants are in the colours of the side to move.
+    const moverPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
+    const moverIsDragon = $derived(
+        moverPlayerId !== undefined && session.sideOf(moverPlayerId) === Color.Black
+    )
+    const chosenCells = $derived(chosenCell === undefined ? [] : [chosenCell])
     const stops = $derived([...session.slides.keys()])
     const pushSteps = $derived(
         session.chosenPillar
@@ -157,6 +176,25 @@
     const clickable = $derived(
         new Set<Cell>([...movableCells, ...pushableCells, ...stops, ...session.pushTargets])
     )
+
+    // The cell the keyboard is on, outlined on the board under what stands there: the target
+    // areas lie over everything, and their own outline would cross the pieces. A target taken
+    // away as its choice goes may leave without a blur, so only one still there is outlined.
+    let keyed: Cell | undefined = $state()
+    const keyedPath = $derived(
+        keyed !== undefined && clickable.has(keyed) ? cellsPath(view, [keyed], 0.06) : ''
+    )
+
+    function onFocus(event: FocusEvent, cell: Cell) {
+        keyed =
+            event.currentTarget instanceof Element && event.currentTarget.matches(':focus-visible')
+                ? cell
+                : undefined
+    }
+
+    function onBlur(cell: Cell) {
+        if (keyed === cell) keyed = undefined
+    }
 
     // A piece faces the way it last moved, or across at the other side before it has, turning as
     // it sets off.
@@ -269,7 +307,53 @@
     </g>
 {/snippet}
 
-{#snippet thing(item: Standing)}
+<!-- A fitting in relief, lit as the board is from its upper left: its shadow cast down and to the
+     right, its edges lit on the far and left sides and shaded on the near and right, its face
+     flat. `lift` raises it further off the floor. -->
+{#snippet relief(d: string, kind: 'line' | 'solid', lift = 1)}
+    <path {d} class="cast {kind}" transform="translate({1.2 * lift} {1.8 * lift})"></path>
+    <path {d} class="shade {kind}" transform="translate(0.6 0.9)"></path>
+    <path {d} class="light {kind}" transform="translate(-0.6 -0.9)"></path>
+    <path {d} class="face {kind}"></path>
+{/snippet}
+
+<!-- A pennant on a pin, stuck in a cell where the chosen piece may stop, in its side's colours:
+     the pin's shadow falls away from the sun, and the cloth folds once as it hangs. -->
+{#snippet pennant(cell: Cell)}
+    {@const at = view.centre(cell)}
+    {@const top = -view.lift(0.62)}
+    {@const w = 0.36 * CELL}
+    {@const h = 0.22 * CELL}
+    <g
+        transform="translate({round(at.x)} {round(at.y)})"
+        class="pennant"
+        class:dragon={moverIsDragon}
+        {@attach animator.mark}
+    >
+        <ellipse rx={0.09 * CELL} ry={0.09 * CELL * view.tilt} class="pennant-foot"></ellipse>
+        <path d="M0 0 L{round(0.34 * CELL)} {round(0.14 * CELL * view.tilt)}" class="pennant-cast"
+        ></path>
+        <path d="M0 0 V{round(top)}" class="pennant-pin"></path>
+        <path d="M-0.4 0 V{round(top)}" class="pennant-pin-light"></path>
+        <path
+            d="M0.6 {round(top + 1)} L{round(w)} {round(top + 0.25 * h)} L{round(0.72 * w)} {round(
+                top + 0.55 * h
+            )} L{round(w)} {round(top + 0.95 * h)} L0.6 {round(top + h)} Z"
+            class="pennant-cloth"
+        ></path>
+        <path
+            d="M{round(0.42 * w)} {round(top + 0.12 * h)} L{round(0.72 * w)} {round(
+                top + 0.2 * h
+            )} L{round(0.6 * w)} {round(top + 0.55 * h)} L{round(0.72 * w)} {round(
+                top + 0.92 * h
+            )} L{round(0.42 * w)} {round(top + 0.96 * h)} Z"
+            class="pennant-fold"
+        ></path>
+        <circle cy={round(top - 0.6)} r="1.5" class="pennant-finial"></circle>
+    </g>
+{/snippet}
+
+{#snippet thing(item: Thing)}
     {@const at = view.centre(item.cell)}
     {@const shadow = shadowR[item.kind]}
     <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
@@ -389,28 +473,30 @@
                 {/each}
             {/if}
 
-            <!-- Choices lie on the board under the pieces. -->
-            <path
-                d={ellipsesPath(view, [...movableCells, ...pushableCells], 0.42)}
-                class="mark ring under"
-                {@attach animator.mark}
-            ></path>
-            <path
-                d={ellipsesPath(view, [...movableCells, ...pushableCells], 0.42)}
-                class="mark ring over"
-                {@attach animator.mark}
-            ></path>
-            {#if chosenCell !== undefined}
-                <path
-                    d={ellipsesPath(view, [chosenCell], 0.44)}
-                    class="mark chosen"
-                    {@attach animator.mark}
-                ></path>
-            {/if}
-            <path d={ellipsesPath(view, stops, 0.12)} class="mark dot" {@attach animator.mark}
-            ></path>
-            <path d={chevronsPath(view, pushSteps, 0.2)} class="mark push" {@attach animator.mark}
-            ></path>
+            <!-- Choices lie on the board under the pieces, as fittings set into it in the colours of
+                 the side to move: a ring studded at its four points round each piece or pillar
+                 that may move, a plate under the one chosen, and a chevron where a pillar may go.
+                 Where a chosen piece may stop, a pennant stands among the pieces. -->
+            <g class="marks" class:dragon={moverIsDragon}>
+                <!-- Once a piece is chosen, the rings round the others fall back. -->
+                <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.mark}>
+                    {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
+                    {@render relief(studsPath(view, choiceCells, 0.42, 0.075), 'solid')}
+                </g>
+                <!-- The chosen piece stands raised on a plate of the same metal. -->
+                <g class="mark chosen" {@attach animator.mark}>
+                    {@render relief(ellipsesPath(view, chosenCells, 0.44), 'solid', 1.8)}
+                    <path d={ellipsesPath(view, chosenCells, 0.36)} class="sunk"></path>
+                    {@render relief(ellipsesPath(view, chosenCells, 0.44), 'line', 1.8)}
+                    {@render relief(studsPath(view, chosenCells, 0.44, 0.1), 'solid', 1.8)}
+                </g>
+                <g class="mark" {@attach animator.mark}>
+                    {@render relief(chevronsPath(view, pushSteps, 0.2), 'solid')}
+                </g>
+            </g>
+
+            <path d={keyedPath} class="keyed under"></path>
+            <path d={keyedPath} class="keyed over"></path>
 
             <!-- What a slide throws up that falls behind the piece. -->
             {#each animator.particles as particle (particle.key)}
@@ -420,7 +506,11 @@
             {/each}
 
             {#each standing as item (item.key)}
-                {@render thing(item)}
+                {#if item.kind === 'pennant'}
+                    {@render pennant(item.cell)}
+                {:else}
+                    {@render thing(item)}
+                {/if}
                 {#if item.key === animator.impactAfter}
                     {#each animator.particles as particle (particle.key)}
                         {#if particle.layer === 'impact'}
@@ -464,6 +554,8 @@
                         aria-label={labelOf(cell)}
                         onclick={() => choose(cell)}
                         onkeydown={(event) => onKey(event, cell)}
+                        onfocus={(event) => onFocus(event, cell)}
+                        onblur={() => onBlur(cell)}
                         onpointerenter={(event) => onPointerEnter(event, cell)}
                         onpointerleave={() => (hovered = undefined)}
                     ></path>
@@ -485,6 +577,7 @@
 
     .still,
     .piece,
+    .marks,
     .ghost,
     .recent,
     .mark,
@@ -538,41 +631,137 @@
         text-anchor: middle;
     }
 
-    /* Choices are cyan over a dark band, so they read on pale and dark stone alike. */
-    .mark {
-        fill: none;
+    /* The fittings are gilt for the Stag and crimson enamel for the Dragon, as the pieces' trim.
+       Each is its face, the light on its far and left edges, the shade on its near and right
+       ones, and its shadow on the floor. */
+    .marks {
+        --face: #d0a33e;
+        --lit: #fbe6a6;
+        --shaded: #523809;
     }
 
-    .mark.ring.under {
-        stroke: rgb(0 0 0 / 0.75);
-        stroke-width: 3.6;
+    .marks.dragon {
+        --face: #b5262b;
+        --lit: #ff8a78;
+        --shaded: #3d0709;
     }
 
-    .mark.ring.over {
-        stroke: var(--kv-mark);
-        stroke-width: 1.6;
-    }
-
-    .mark.chosen {
-        fill: var(--kv-mark);
-        fill-opacity: 0.3;
-        stroke: var(--kv-mark);
-        stroke-width: 2.6;
-    }
-
-    .mark.dot {
-        fill: var(--kv-mark);
-        stroke: rgb(0 0 0 / 0.75);
-        stroke-width: 1.6;
-        paint-order: stroke;
-    }
-
-    .mark.push {
-        fill: var(--kv-target);
-        stroke: rgb(0 0 0 / 0.8);
-        stroke-width: 1.6;
-        paint-order: stroke;
+    .marks path {
         stroke-linejoin: round;
+    }
+
+    .marks .line {
+        fill: none;
+        stroke-width: 2.2;
+    }
+
+    .marks .solid {
+        stroke: none;
+    }
+
+    .marks .cast.line {
+        stroke: rgb(10 5 0 / 0.5);
+    }
+
+    .marks .cast.solid {
+        fill: rgb(10 5 0 / 0.5);
+    }
+
+    .marks .shade.line {
+        stroke: var(--shaded);
+    }
+
+    .marks .shade.solid {
+        fill: var(--shaded);
+    }
+
+    .marks .light.line {
+        stroke: var(--lit);
+    }
+
+    .marks .light.solid {
+        fill: var(--lit);
+    }
+
+    .marks .face.line {
+        stroke: var(--face);
+    }
+
+    .marks .face.solid {
+        fill: var(--face);
+    }
+
+    .marks .chosen .line {
+        stroke-width: 3;
+    }
+
+    /* Faded shape by shape rather than as a group, which a phone would draw offscreen at the
+       board's size. Its shadow goes, as its edges would show through it. */
+    .marks .dim .cast {
+        display: none;
+    }
+
+    .marks .dim .shade,
+    .marks .dim .light,
+    .marks .dim .face {
+        stroke-opacity: 0.35;
+        fill-opacity: 0.35;
+    }
+
+    /* The chosen piece's plate is dished under it. */
+    .marks .sunk {
+        fill: var(--shaded);
+        fill-opacity: 0.6;
+    }
+
+    .pennant {
+        pointer-events: none;
+        --field: #d9a93a;
+        --edge: #1c1a17;
+    }
+
+    .pennant.dragon {
+        --field: #262b2a;
+        --edge: #b3262a;
+    }
+
+    .pennant-foot {
+        fill: rgb(10 5 0 / 0.45);
+    }
+
+    .pennant-cast {
+        stroke: rgb(10 5 0 / 0.35);
+        stroke-width: 1.4;
+        stroke-linecap: round;
+    }
+
+    .pennant-pin {
+        stroke: #3a3e45;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+    }
+
+    .pennant-pin-light {
+        stroke: #e8ebef;
+        stroke-width: 0.6;
+    }
+
+    .pennant-cloth {
+        fill: var(--field);
+        stroke: var(--edge);
+        stroke-width: 1.2;
+        stroke-linejoin: round;
+    }
+
+    .pennant-fold {
+        fill: #000;
+        fill-opacity: 0.22;
+    }
+
+    .pennant-finial {
+        fill: #e2b43c;
+        stroke: #5a3a08;
+        stroke-width: 0.6;
     }
 
     .target-area {
@@ -581,8 +770,20 @@
         outline: none;
     }
 
-    .target-area:focus-visible {
-        stroke: var(--kv-mark);
+    /* The keyboard's cell: white over black, as the other titles mark it. */
+    .keyed {
+        fill: none;
+        stroke-linejoin: round;
+        pointer-events: none;
+    }
+
+    .keyed.under {
+        stroke: #000;
+        stroke-width: 4.4;
+    }
+
+    .keyed.over {
+        stroke: #fff;
         stroke-width: 2;
     }
 
