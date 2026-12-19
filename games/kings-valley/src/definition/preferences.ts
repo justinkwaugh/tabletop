@@ -12,7 +12,7 @@ export const KingsValleyPreferences = Type.Object(
         flatBoard: Type.Boolean(),
         turned: Type.Boolean(),
         uprightHex: Type.Boolean(),
-        // The ground chosen for each shape of board: the Labyrinths are always the throne room.
+        // The ground chosen for each shape of board, the Labyrinths' with the classic square board's.
         squareBoard: BoardStyle,
         hexBoard: BoardStyle
     },

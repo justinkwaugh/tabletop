@@ -45,6 +45,9 @@
     --kv-table:
         radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.55) 100%),
         url('./lib/images/looks/table-red-stone.webp') 0 0 / 512px 512px, #3a1f19;
+    --kv-table-trident:
+        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.55) 100%),
+        url('./lib/images/looks/table-tully-canvas.webp') 0 0 / 512px 512px, #232b35;
     /* Dark stone inlaid with gold, as the prompt's plaque, for every card and control on the
        table. The panels take the stone's middle tone where a component allows only a colour, and
        their shadow carries the inlay, so that a panel needs no more than these to match. */

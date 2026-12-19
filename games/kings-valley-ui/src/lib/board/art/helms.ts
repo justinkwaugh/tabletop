@@ -4,9 +4,9 @@
 // are bright steel, angular, the plate drawn to a jutting prow and rimmed in gold, a broad comb
 // over the skull; its king's helm carries antlers. The dragon side's are gunmetal and streamlined,
 // fluted over the crown and ribbed down the sides, the plate edged in crimson; its king's helm
-// bears a flame and spreads dragon wings. Every helm is weathered. The Labyrinths' pillars are
-// small stone towers, or, in the throne room, columns of black marble and gold or swords fused by
-// a dragon's fire.
+// bears a flame and spreads dragon wings. Every helm is weathered. The Labyrinths' pillars in the
+// throne room are columns of black marble and gold or swords fused by a dragon's fire; at the
+// Trident they are boulders (boulders.ts).
 //
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
@@ -909,32 +909,6 @@ const HELM_DESIGNS = {
 
 export type HelmName = keyof typeof HELM_DESIGNS
 
-const tower: Field = (p) => {
-    const reach = Math.hypot(p.x, p.y) - 0.34
-    if (reach > 0.05) return hit(reach, PLATE)
-    let stone = drum(p, 0.28, 0, 0.66, 0.02)
-    stone = Math.min(stone, drum(p, 0.31, 0.6, 0.08, 0.015))
-    stone = Math.min(stone, drum(p, 0.31, 0, 0.06, 0.015))
-    const angle = Math.atan2(p.y, p.x)
-    const merlon = Math.abs((((angle / (2 * Math.PI)) * 8 + 8.25) % 1) - 0.5) < 0.22
-    const parapet = Math.max(
-        drum(p, 0.31, 0.6, merlon ? 0.2 : 0.12, 0.012),
-        0.24 - Math.hypot(p.x, p.y)
-    )
-    stone = Math.min(
-        Math.max(stone, -(0.24 - Math.hypot(p.x, p.y)) - (p.z > 0.62 ? 0 : 1)),
-        parapet
-    )
-    if (stone < 0.01) {
-        const course = (p.z * 14) % 1
-        const block = ((angle / (2 * Math.PI)) * 12 + (Math.floor(p.z * 14) % 2) * 0.5 + 12) % 1
-        stone +=
-            0.004 * Math.max(clamp(1 - course / 0.08), clamp(1 - Math.min(block, 1 - block) / 0.04))
-        stone = weathered(stone, p, 0.003)
-    }
-    return hit(stone, PLATE)
-}
-
 function block(p: Vec, half: Vec, bottom: number, round: number): number {
     const qx = Math.abs(p.x) - half.x + round
     const qy = Math.abs(p.y) - half.y + round
@@ -1342,8 +1316,7 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
     })
 }
 
-export const TOWER: PieceShape = { field: tower, radius: 0.34, top: 0.84 }
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
 // The thicket is grown to fill its square, its melted foot reaching nearly to the square's edges,
-// where the slimmer stone tower and marble column stand clear of theirs: 0.95 of the square across.
+// where the slimmer marble column stands clear of its: 0.95 of the square across.
 export const THICKET: PieceShape = { field: grown(swordPillar, 1.52), radius: 0.7, top: 1.83 }

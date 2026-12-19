@@ -89,7 +89,7 @@
 
     type Thing =
         | { kind: 'piece'; key: string; piece: Piece; cell: Cell }
-        | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell }
+        | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell; place: number }
     type Standing = Thing | { kind: 'pennant'; key: string; cell: Cell }
     const standing: Standing[] = $derived(
         [
@@ -103,13 +103,17 @@
                 kind: 'pillar',
                 key: pillarKey(pillar),
                 pillar,
-                cell: pillar.cell
+                cell: pillar.cell,
+                place: pillar.id
             })),
-            ...[...geometry.fixedPillars].map((cell): Standing => ({
-                kind: 'pillar',
-                key: `fixed-${cell}`,
-                cell
-            })),
+            ...[...geometry.fixedPillars]
+                .toSorted((a, b) => a - b)
+                .map((cell, place): Standing => ({
+                    kind: 'pillar',
+                    key: `fixed-${cell}`,
+                    cell,
+                    place
+                })),
             ...[...session.slides.keys()].map((cell): Standing => ({
                 kind: 'pennant',
                 key: `pennant-${cell}`,
@@ -176,7 +180,10 @@
             return { cell: hovered, look: lookOfPiece(piece, headingOf(view, piece.cell, hovered)) }
         }
         if (session.chosenPillar && session.pushTargets.has(hovered)) {
-            return { cell: hovered, look: pillarLook(view.flat, pillar) }
+            return {
+                cell: hovered,
+                look: pillarLook(view.flat, pillar, session.chosenPillar.id)
+            }
         }
         return undefined
     })
@@ -360,7 +367,7 @@
                     {@const shown = shownLook(item.piece)}
                     <LookImage look={shown.look} sheet={shown.sheet} />
                 {:else}
-                    <LookImage look={pillarLook(view.flat, pillar)} {sheet} />
+                    <LookImage look={pillarLook(view.flat, pillar, item.place)} {sheet} />
                 {/if}
             </g>
         </g>

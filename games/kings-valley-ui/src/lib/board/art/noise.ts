@@ -27,12 +27,14 @@ export function times(a: Rgb, b: Rgb): Rgb {
     return [a[0] * b[0], a[1] * b[1], a[2] * b[2]]
 }
 
+export function linearChannel(c: number): number {
+    const v = clamp(c)
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+}
+
 export function linear(hex: string): Rgb {
     const value = Number.parseInt(hex.slice(1), 16)
-    const channel = (shift: number) => {
-        const c = ((value >> shift) & 255) / 255
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-    }
+    const channel = (shift: number) => linearChannel(((value >> shift) & 255) / 255)
     return [channel(16), channel(8), channel(0)]
 }
 
@@ -65,6 +67,44 @@ export function random(seed: number, ...values: number[]): number {
 }
 
 export const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
+
+export const wrap = (a: number, n: number) => ((a % n) + n) % n
+
+// Value noise over a lattice of `across` by `down` cells that repeats across a tile from 0 to 1.
+export function tiledNoise(seed: number, across: number, down: number) {
+    return (x: number, y: number) => {
+        const u = x * across
+        const v = y * down
+        const i = Math.floor(u)
+        const j = Math.floor(v)
+        const s = fade(u - i)
+        const t = fade(v - j)
+        const at = (di: number, dj: number) =>
+            random(seed, wrap(i + di, across), wrap(j + dj, down))
+        const a = at(0, 0)
+        const b = at(1, 0)
+        const c = at(0, 1)
+        const d = at(1, 1)
+        return a + (b - a) * s + (c - a) * t + (a - b - c + d) * s * t
+    }
+}
+
+export function tiledFractal(seed: number, across: number, down: number, octaves: number) {
+    const layers = Array.from({ length: octaves }, (_, octave) =>
+        tiledNoise(seed + octave * 31, across << octave, down << octave)
+    )
+    return (x: number, y: number) => {
+        let sum = 0
+        let weight = 0.5
+        let total = 0
+        for (const layer of layers) {
+            sum += layer(x, y) * weight
+            total += weight
+            weight *= 0.5
+        }
+        return sum / total
+    }
+}
 
 // Value noise in [0, 1).
 export function noise2(seed: number): (x: number, y: number) => number {
@@ -196,4 +236,25 @@ export function rasterOf(
         }
     }
     return { width, height, rgba, anchorX, anchorY }
+}
+
+// A square tile `pixels` a side of `colorAt` over 0 to 1, each pixel `supersample` samples a side.
+export function drawTile(
+    pixels: number,
+    supersample: number,
+    colorAt: (x: number, y: number) => Rgb
+): Raster {
+    return rasterOf(pixels, pixels, 0, 0, (i, j) => {
+        let color: Rgb = [0, 0, 0]
+        for (let sj = 0; sj < supersample; sj++) {
+            for (let si = 0; si < supersample; si++) {
+                const sample = colorAt(
+                    (i + (si + 0.5) / supersample) / pixels,
+                    (j + (sj + 0.5) / supersample) / pixels
+                )
+                color = mix(color, sample, 1 / (sj * supersample + si + 1))
+            }
+        }
+        return [color, 1]
+    })
 }

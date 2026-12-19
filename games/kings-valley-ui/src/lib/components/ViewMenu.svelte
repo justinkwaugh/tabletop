@@ -141,18 +141,15 @@
                     </button>
                 {/if}
             {/each}
-            {#if session.otherBoardStyle}
-                {@const other = session.otherBoardStyle}
-                <button
-                    type="button"
-                    role="menuitem"
-                    class="board"
-                    onclick={() => session.nextBoardStyle()}
-                >
-                    {@render icon(other)}
-                    <span>{BOARD_STYLE_NAMES[other]}</span>
-                </button>
-            {/if}
+            <button
+                type="button"
+                role="menuitem"
+                class="board"
+                onclick={() => session.nextBoardStyle()}
+            >
+                {@render icon(session.otherBoardStyle)}
+                <span>{BOARD_STYLE_NAMES[session.otherBoardStyle]}</span>
+            </button>
         </div>
     {/if}
 </div>

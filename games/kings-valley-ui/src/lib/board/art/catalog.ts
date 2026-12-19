@@ -1,6 +1,7 @@
 // Every look the game shows, drawn by the /looks page for scripts/render-looks.mjs to save.
 import { Color } from '@tabletop/common'
 import {
+    BOARD_STYLES,
     CellShape,
     geometryOf,
     type BoardStyle,
@@ -9,7 +10,7 @@ import {
 } from '@tabletop/kings-valley'
 import { linear, type Raster } from './noise.js'
 import { renderPiece, type Material } from './pieceLight.js'
-import { COLUMN, THICKET, TOWER, weatheredHelm, type HelmName, type PieceShape } from './helms.js'
+import { COLUMN, THICKET, weatheredHelm, type HelmName, type PieceShape } from './helms.js'
 import { BOARD_PIXELS, PIECE_PIXELS } from './light.js'
 import { drawBoardShadow } from './boardLight.js'
 import { drawTridentTop } from './tridentLight.js'
@@ -17,12 +18,13 @@ import { drawThroneTop } from './throneLight.js'
 import { CELL, planTurn, TILT } from '../view.js'
 import { drawWeaponCard } from './weaponCards.js'
 import { drawTable } from './tableLight.js'
+import { drawCanvas } from './canvasLight.js'
+import { BOULDERS } from './boulders.js'
 import {
     BOARD_KINDS,
     boardPictureName,
     weaponPictureName,
-    boardStylesOf,
-    TABLE_PICTURE,
+    TABLE_PICTURES,
     FACING_VIEWER,
     headingsOf,
     KNOCK_TIPS,
@@ -30,6 +32,7 @@ import {
     pieceLook,
     tipSheetOf,
     pillarLook,
+    BOULDER_COUNT,
     tippedLook,
     type PillarKind,
     type PieceKind
@@ -82,7 +85,6 @@ export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
     ]
 }
 
-const STONE = material('#8f8a80', { mottle: 0.5 })
 const BLACK_MARBLE = material('#141213', {
     specular: 0.55,
     shininess: 70,
@@ -92,6 +94,16 @@ const BLACK_MARBLE = material('#141213', {
 const GOLD = metal('#d6a62c', { specular: 0.9, shininess: 45, mottle: 0.1 })
 const SCORCHED = metal('#565a62', { specular: 1, shininess: 60, reflect: 0.3, mottle: 0.35 })
 const BLADE = metal('#c8ccd2', { specular: 1, shininess: 80, reflect: 0.45, mottle: 0.1 })
+const GRANITE = material('#8a8780', { mottle: 0.6 })
+// Each boulder's stone: grey granite, dark slate, granite again and a warm sandstone.
+const BOULDER_STONES = [
+    GRANITE,
+    material('#717170', { mottle: 0.55 }),
+    GRANITE,
+    material('#8c8170', { mottle: 0.6 })
+]
+const MOSS = material('#55602f', { specular: 0.02, mottle: 0.8 })
+const LICHEN = material('#a8a68e', { specular: 0.02, mottle: 0.4 })
 const FULLER = metal('#9a9fa6', { specular: 0.9, shininess: 70, reflect: 0.35, mottle: 0.15 })
 
 // Each look drawn only when asked for: a page drawing one look skips the rest. A piece's look is
@@ -170,17 +182,24 @@ export function pieceRaster(
 
 export function pillarRaster(
     flat: boolean,
-    kind: PillarKind = 'pillar',
+    kind: PillarKind,
+    place = 0,
     pixels = pieceScale,
     supersample = 3
 ): Raster {
     switch (kind) {
+        case 'boulder':
+            return shaped(
+                BOULDERS[place],
+                [BOULDER_STONES[place], MOSS, LICHEN, INSIDE],
+                flat,
+                pixels,
+                supersample
+            )
         case 'column':
             return shaped(COLUMN, [BLACK_MARBLE, GOLD, GOLD, INSIDE], flat, pixels, supersample)
         case 'thicket':
             return shaped(THICKET, [SCORCHED, BLADE, FULLER, INSIDE], flat, pixels, supersample)
-        case 'pillar':
-            return shaped(TOWER, [STONE, STONE, STONE, INSIDE], flat, pixels, supersample)
     }
 }
 
@@ -212,10 +231,16 @@ function* sheetLooks(shape: CellShape, flat: boolean): Generator<Look> {
         }
     }
     if (shape === CellShape.Square) {
-        for (const kind of ['pillar', 'column', 'thicket'] as const) {
+        for (const kind of ['column', 'thicket'] as const) {
             yield {
                 name: pillarLook(flat, kind),
-                draw: (supersample) => pillarRaster(flat, kind, pieceScale, supersample)
+                draw: (supersample) => pillarRaster(flat, kind, 0, pieceScale, supersample)
+            }
+        }
+        for (let place = 0; place < BOULDER_COUNT; place++) {
+            yield {
+                name: pillarLook(flat, 'boulder', place),
+                draw: (supersample) => pillarRaster(flat, 'boulder', place, pieceScale, supersample)
             }
         }
     }
@@ -262,6 +287,11 @@ const WEAPON_PIXELS = 250
 // stone's soft enough not to need more at three.
 const TABLE_PIXELS = 1024
 
+const TABLES: Record<BoardStyle, (pixels: number) => Raster> = {
+    throne: drawTable,
+    trident: drawCanvas
+}
+
 const BOARD_TOPS: Record<
     BoardStyle,
     (geometry: Geometry, pixels: number, turn: number, seen: boolean) => Raster
@@ -275,7 +305,8 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
         const geometry = geometryOf(layout)
         for (const upright of shape === CellShape.Hex ? [false, true] : [false]) {
             const turn = planTurn(upright, false)
-            for (const style of boardStylesOf(layout)) {
+            // Preview: a style asked for by name is drawn on every board, the Labyrinths' too.
+            for (const style of BOARD_STYLES) {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
                 const name = boardPictureName(key, style, upright)
@@ -294,6 +325,9 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
         for (const kind of ['hammer', 'sword'] as const) {
             yield { name: weaponPictureName(kind), draw: () => drawWeaponCard(kind, WEAPON_PIXELS) }
         }
-        yield { name: TABLE_PICTURE, draw: () => drawTable(TABLE_PIXELS) }
+    }
+    for (const style of BOARD_STYLES) {
+        if (only !== undefined && style !== only) continue
+        yield { name: TABLE_PICTURES[style], draw: () => TABLES[style](TABLE_PIXELS) }
     }
 }

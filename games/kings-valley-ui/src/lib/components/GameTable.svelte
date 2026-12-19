@@ -99,7 +99,7 @@
     </div>
 {/snippet}
 
-<div class="kv-table">
+<div class="kv-table" class:trident={session.boardStyle === 'trident'}>
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
             <HistoryControls
@@ -200,6 +200,10 @@
         background: var(--kv-table);
         touch-action: manipulation;
         color: var(--kv-table-ink);
+    }
+
+    .kv-table.trident {
+        --kv-table: var(--kv-table-trident);
     }
 
     /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge.

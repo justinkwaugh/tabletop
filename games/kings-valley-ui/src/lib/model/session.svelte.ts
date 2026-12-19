@@ -7,6 +7,7 @@ import {
 import { Color, type GameAction } from '@tabletop/common'
 import {
     ActionType,
+    BOARD_STYLES,
     CellShape,
     isMovePiece,
     isPushPillar,
@@ -29,7 +30,6 @@ import {
     type KingsValleySelection
 } from './stagedSelection.js'
 import { boardView, type BoardView } from '$lib/board/view.js'
-import { boardStylesOf } from '$lib/board/looks.js'
 import type { Seating } from '$lib/history/historyEntries.js'
 
 export type MoveInterrupter = {
@@ -115,26 +115,17 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ uprightHex: !this.uprightBoard })
     }
 
-    boardStyles: readonly BoardStyle[] = $derived(boardStylesOf(this.gameState.board.layout))
     private readonly styleKey = $derived(
         this.gameState.board.geometry.shape === CellShape.Hex ? 'hexBoard' : 'squareBoard'
     )
-    boardStyle: BoardStyle = $derived.by(() => {
-        const chosen = this.preferences.values[this.styleKey]
-        return this.boardStyles.includes(chosen) ? chosen : this.boardStyles[0]
-    })
-    otherBoardStyle: BoardStyle | undefined = $derived(
-        this.boardStyles.length > 1
-            ? this.boardStyles[
-                  (this.boardStyles.indexOf(this.boardStyle) + 1) % this.boardStyles.length
-              ]
-            : undefined
+    boardStyle: BoardStyle = $derived(this.preferences.values[this.styleKey])
+    otherBoardStyle: BoardStyle = $derived(
+        BOARD_STYLES[(BOARD_STYLES.indexOf(this.boardStyle) + 1) % BOARD_STYLES.length]
     )
 
     // The new ground may still be decoding, and the board holds its pieces back until it is, so a
     // move in flight lands at once rather than playing on pieces about to be drawn again.
     nextBoardStyle() {
-        if (this.otherBoardStyle === undefined) return
         this.moveInterrupter?.interrupt()
         this.preferences.set({ [this.styleKey]: this.otherBoardStyle })
     }

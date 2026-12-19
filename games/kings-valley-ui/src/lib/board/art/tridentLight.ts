@@ -2,7 +2,8 @@
 // meadow; narrow dirt tracks run between them, and river stones line every bank. The river runs
 // round the board, under a grassy bank rolling down from its edge. On the hex board its three forks
 // meet in the valley; on the square board the castle board's dark cells lie as a ring of fords
-// round it, corner to corner, with a stream out from each side. Each cell in the water is a shoal
+// round it, corner to corner, with a stream out from each side, on the Labyrinth's larger board a
+// row of fords a cell wide all the way to the river. Each cell in the water is a shoal
 // of gravel, and each fork opens out into the river. In the valley Robert's hammer and Rhaegar's
 // sword lie crosswise in water clouded with blood, carried off downstream. Lit by the pieces'
 // sun, in warm late-summer light. Only the /looks page runs this; rerun `pnpm run render-looks`
@@ -121,11 +122,14 @@ class Riverlands {
     private readonly ways: Point[]
     private readonly meadows: number[]
     private readonly streams: [Vec, Vec][] = []
+    // How far out along each way the last cell lies, where the forks open into the river.
+    private readonly edge: number
     private readonly stoneCache = new Map<string, Stone | null>()
 
     constructor(readonly geometry: Geometry) {
         this.floor = new Floor(geometry)
         const square = geometry.shape === CellShape.Square
+        this.edge = square ? (geometry.size - 1) / 2 : 2
         this.ways = (square ? [0, 90, 180, 270] : [0, 120, 240]).map((degrees) => {
             const r = (degrees * Math.PI) / 180
             return { x: Math.cos(r), y: Math.sin(r) }
@@ -145,8 +149,9 @@ class Riverlands {
                         this.streams.push([point(a), point(b)])
                 }
                 const c = geometry.cells[a]
-                const w = this.ways.find((way) => c.x * way.x + c.y * way.y > 1.5)
-                if (w) this.streams.push([point(a), { x: w.x * 3.4, y: w.y * 3.4, z: 0 }])
+                const w = this.ways.find((way) => c.x * way.x + c.y * way.y > this.edge - 0.5)
+                const out = this.edge + 1.4
+                if (w) this.streams.push([point(a), { x: w.x * out, y: w.y * out, z: 0 }])
             }
         } else {
             for (const w of this.ways)
@@ -165,10 +170,10 @@ class Riverlands {
             d = smin(d, Riverlands.segmentDistance(x, y, a, b) - STREAM, 0.1)
         for (const way of this.ways) {
             const along = x * way.x + y * way.y
-            if (along < 1.6) continue
+            if (along < this.edge - 0.4) continue
             const across = Math.abs(x * way.y - y * way.x)
             if (across > 1.6) continue
-            const mouth = Math.max(2.2 - along, this.meadowInside(x, y) + RIVER_EDGE)
+            const mouth = Math.max(this.edge + 0.2 - along, this.meadowInside(x, y) + RIVER_EDGE)
             d = smin(d, mouth, 0.12)
         }
         return d + (wobble(x * 4, y * 4) - 0.5) * 0.04
@@ -209,18 +214,19 @@ class Riverlands {
         for (const way of this.ways) {
             const along = x * way.x + y * way.y
             const side = x * way.y - y * way.x
-            if (along < 1.8 || Math.abs(side) > 1.8) continue
-            const out = Math.max(0, along - 2.2)
+            if (along < this.edge - 0.2 || Math.abs(side) > 1.8) continue
+            const out = Math.max(0, along - this.edge - 0.2)
             const width = 0.34 + out * 0.6
             const torn = (clouds(along * 1.6 + 13, side * 5) - 0.5) * (0.12 + out * 0.5)
-            const strength = 1 - 0.45 * smoothstep(2.4, 3.6, along)
+            const strength = 1 - 0.45 * smoothstep(this.edge + 0.4, this.edge + 1.6, along)
             share = Math.max(
                 share,
                 smoothstep(width, width * 0.25, Math.abs(side) + torn) * strength
             )
             reach = Math.max(
                 reach,
-                smoothstep(2.05, 2.45, along) * smoothstep(1.8, 1.4, Math.abs(side))
+                smoothstep(this.edge + 0.05, this.edge + 0.45, along) *
+                    smoothstep(1.8, 1.4, Math.abs(side))
             )
         }
         return { share, reach }
@@ -228,7 +234,8 @@ class Riverlands {
 
     mouth(x: number, y: number): number {
         let m = 0
-        for (const way of this.ways) m = Math.max(m, smoothstep(2.45, 3.3, x * way.x + y * way.y))
+        for (const way of this.ways)
+            m = Math.max(m, smoothstep(this.edge + 0.45, this.edge + 1.3, x * way.x + y * way.y))
         return m
     }
 
@@ -237,7 +244,10 @@ class Riverlands {
         for (const way of this.ways) {
             const along = x * way.x + y * way.y
             const across = Math.abs(x * way.y - y * way.x)
-            s = Math.max(s, smoothstep(2.1, 2.55, along) * smoothstep(0.65, 0.3, across))
+            s = Math.max(
+                s,
+                smoothstep(this.edge + 0.1, this.edge + 0.55, along) * smoothstep(0.65, 0.3, across)
+            )
         }
         return s
     }

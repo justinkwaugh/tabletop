@@ -1,5 +1,5 @@
 import { Color } from '@tabletop/common'
-import { BOARD_STYLES, CellShape, Layout, type BoardStyle, type Side } from '@tabletop/kings-valley'
+import { CellShape, Layout, type BoardStyle, type Side } from '@tabletop/kings-valley'
 import type { BoardView } from './view.js'
 
 export type PieceKind = 'king' | 'soldier'
@@ -46,14 +46,19 @@ export function lookSheetOf(shape: CellShape, flat: boolean): string {
     return `${shape === CellShape.Hex ? 'hex' : 'square'}${flat ? '-flat' : ''}`
 }
 
-export type PillarKind = 'pillar' | 'column' | 'thicket'
+export type PillarKind = 'boulder' | 'column' | 'thicket'
+
+// The Trident's pillars are boulders, no two alike on a board: the `place`th pillar, by its ID or,
+// for the Labyrinth's fixed stones, its order on the board, shows the `place`th boulder.
+export const BOULDER_COUNT = 4
 
 export function pillarKind(style: BoardStyle): PillarKind {
-    return style === 'throne' ? 'thicket' : 'pillar'
+    return style === 'throne' ? 'thicket' : 'boulder'
 }
 
-export function pillarLook(flat: boolean, kind: PillarKind): string {
-    return `${kind}${flat ? '-flat' : ''}`
+export function pillarLook(flat: boolean, kind: PillarKind, place = 0): string {
+    const name = kind === 'boulder' ? `boulder-${(place % BOULDER_COUNT) + 1}` : kind
+    return `${name}${flat ? '-flat' : ''}`
 }
 
 export function boardKind(layout: Layout): string {
@@ -65,17 +70,6 @@ export function boardKind(layout: Layout): string {
             return 'square-7'
         case Layout.Hex:
             return 'hex-5'
-    }
-}
-
-export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
-    switch (layout) {
-        case Layout.Labyrinth:
-        case Layout.MoonLabyrinth:
-            return ['throne']
-        case Layout.Classic:
-        case Layout.Hex:
-            return BOARD_STYLES
     }
 }
 
@@ -121,8 +115,11 @@ export function weaponPictureName(kind: WeaponKind): string {
     return `weapon-${kind}`
 }
 
-// The table's tile, which app.css lays under everything by its file's name.
-export const TABLE_PICTURE = 'table-red-stone'
+// Each ground's table tile, which app.css lays under everything by its file's name.
+export const TABLE_PICTURES: Record<BoardStyle, string> = {
+    throne: 'table-red-stone',
+    trident: 'table-tully-canvas'
+}
 
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [
     { key: 'square-5', layout: Layout.Classic, shape: CellShape.Square },

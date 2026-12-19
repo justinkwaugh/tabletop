@@ -4,7 +4,17 @@
 // catching the light from the upper left and set in dark grout. The picture repeats edge to edge
 // across the page, so every noise in it repeats over the tile.
 // Only the /looks page runs this.
-import { clamp, fade, linear, mix, random, rasterOf, type Raster, type Rgb } from './noise.js'
+import {
+    clamp,
+    drawTile,
+    linear,
+    mix,
+    random,
+    tiledFractal,
+    wrap,
+    type Raster,
+    type Rgb
+} from './noise.js'
 
 const COLOR = {
     stone: linear('#5c3229'),
@@ -17,44 +27,6 @@ const COURSES = [0, 0.3, 0.52, 0.8, 1]
 // The grout's width and the chamfer's beyond it, as parts of the tile.
 const GROUT = 2.5 / 1024
 const CHAMFER = 10 / 1024
-
-const wrap = (a: number, n: number) => ((a % n) + n) % n
-
-// Value noise over a lattice of `across` by `down` cells that repeats across the tile.
-function tiledNoise(seed: number, across: number, down: number) {
-    return (x: number, y: number) => {
-        const u = x * across
-        const v = y * down
-        const i = Math.floor(u)
-        const j = Math.floor(v)
-        const s = fade(u - i)
-        const t = fade(v - j)
-        const at = (di: number, dj: number) =>
-            random(seed, wrap(i + di, across), wrap(j + dj, down))
-        const a = at(0, 0)
-        const b = at(1, 0)
-        const c = at(0, 1)
-        const d = at(1, 1)
-        return a + (b - a) * s + (c - a) * t + (a - b - c + d) * s * t
-    }
-}
-
-function tiledFractal(seed: number, across: number, down: number, octaves: number) {
-    const layers = Array.from({ length: octaves }, (_, octave) =>
-        tiledNoise(seed + octave * 31, across << octave, down << octave)
-    )
-    return (x: number, y: number) => {
-        let sum = 0
-        let weight = 0.5
-        let total = 0
-        for (const layer of layers) {
-            sum += layer(x, y) * weight
-            total += weight
-            weight *= 0.5
-        }
-        return sum / total
-    }
-}
 
 const mottle = tiledFractal(41, 4, 4, 5)
 const pits = tiledFractal(42, 96, 96, 2)
@@ -108,17 +80,5 @@ function stoneAt(x: number, y: number): Rgb {
 }
 
 export function drawTable(pixels: number, supersample = 2): Raster {
-    return rasterOf(pixels, pixels, 0, 0, (i, j) => {
-        let color: Rgb = [0, 0, 0]
-        for (let sj = 0; sj < supersample; sj++) {
-            for (let si = 0; si < supersample; si++) {
-                const sample = stoneAt(
-                    (i + (si + 0.5) / supersample) / pixels,
-                    (j + (sj + 0.5) / supersample) / pixels
-                )
-                color = mix(color, sample, 1 / (sj * supersample + si + 1))
-            }
-        }
-        return [color, 1]
-    })
+    return drawTile(pixels, supersample, stoneAt)
 }

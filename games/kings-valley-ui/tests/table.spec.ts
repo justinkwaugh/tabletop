@@ -140,14 +140,19 @@ test('the view menu turns and flattens the board', async ({ page }) => {
     await expect(page.getByRole('menuitemcheckbox', { name: 'Stand board up' })).toHaveCount(0)
 })
 
-test('each shape of board keeps its own ground, named by the one it would switch to', async ({
+test('each shape of board keeps its own ground and table, named by the one it would switch to', async ({
     page
 }) => {
     const top = (style: string) => page.locator(`svg.kv-board image[href*="board-top-${style}-"]`)
+    const table = page.locator('.kv-table')
+    const tableTile = () =>
+        table.evaluate((node) => getComputedStyle(node).backgroundImage.match(/table-[\w-]+/)?.[0])
     await openScenario(page, 'Midgame')
     await expect(top('throne')).toHaveCount(1)
+    await expect.poll(tableTile).toBe('table-red-stone')
     await view(page, 'Trident')
     await expect(top('trident')).toHaveCount(1)
+    await expect.poll(tableTile).toBe('table-tully-canvas')
     await expect(page.getByRole('menuitem', { name: 'Throne room' })).toHaveCount(1)
     await openScenario(page, 'Hex valley')
     await expect(top('trident')).toHaveCount(1)
@@ -157,11 +162,20 @@ test('each shape of board keeps its own ground, named by the one it would switch
     await expect(top('trident')).toHaveCount(1)
 })
 
-test('the Labyrinths are always in the throne room', async ({ page }) => {
-    for (const scenario of ['Labyrinth midgame', 'Moon push']) {
-        await openScenario(page, scenario)
-        await expect(page.locator('svg.kv-board image[href*="board-top-throne-"]')).toHaveCount(1)
-        await page.getByRole('button', { name: 'View options' }).click()
-        await expect(page.getByRole('menuitem')).toHaveCount(0)
+test("the Labyrinths keep the square boards' ground, with boulders for pillars at the Trident", async ({
+    page
+}) => {
+    const top = (style: string) =>
+        page.locator(`svg.kv-board image[href*="board-top-${style}-square-7"]`)
+    await openScenario(page, 'Labyrinth midgame')
+    await expect(top('throne')).toHaveCount(1)
+    await expect(page.locator('[data-look="thicket"]')).toHaveCount(4)
+    await view(page, 'Trident')
+    await expect(top('trident')).toHaveCount(1)
+    for (const place of [1, 2, 3, 4]) {
+        await expect(page.locator(`[data-look="boulder-${place}"]`)).toHaveCount(1)
     }
+    await openScenario(page, 'Moon push')
+    await expect(top('trident')).toHaveCount(1)
+    await expect(page.locator('[data-look^="boulder-"]')).toHaveCount(4)
 })
