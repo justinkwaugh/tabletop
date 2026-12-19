@@ -86,46 +86,48 @@ export function chevronsPath(
         .join(' ')
 }
 
-// Four small lozenges round each cell's ring of `radius`, at its left and right and its far and
-// near points, each pointing out from the centre: the studs set in a choice's ring.
+// Small lozenges round each cell's ring of `radius`, each pointing out from the centre: the studs
+// set in a choice's ring. They lie evenly round it, `count` of them, one along `line`, a way in
+// the board's plane.
 export function studsPath(
     view: BoardView,
     cells: Iterable<Cell>,
     radius: number,
-    size: number
+    size: number,
+    line: Point,
+    count: number
 ): string {
-    const points = [
-        { x: 1, y: 0 },
-        { x: 0, y: 1 },
-        { x: -1, y: 0 },
-        { x: 0, y: -1 }
-    ]
+    const ways = Array.from({ length: count }, (_, k) => {
+        const turn = (2 * Math.PI * k) / count
+        const cos = Math.cos(turn)
+        const sin = Math.sin(turn)
+        return { x: line.x * cos - line.y * sin, y: line.x * sin + line.y * cos }
+    })
     return [...cells]
         .flatMap((cell) => {
             const c = view.centre(cell)
-            return points.map((way) =>
-                lozenge(
-                    view,
-                    {
-                        x: c.x + way.x * radius * CELL,
-                        y: c.y + way.y * radius * CELL * view.tilt
-                    },
+            return ways.map((way) => {
+                const out = { x: way.x, y: way.y * view.tilt }
+                return lozenge(
+                    { x: c.x + out.x * radius * CELL, y: c.y + out.y * radius * CELL },
                     size * CELL,
-                    way.x === 0 ? 0 : Math.PI / 2
+                    Math.atan2(-out.x, out.y)
                 )
-            )
+            })
         })
         .join(' ')
 }
 
-// A lozenge lying on the board round `at`, `half` from its centre to its two long points, which
-// lie along the board's depth turned by `turn`; its short points are half as far.
-function lozenge(view: BoardView, at: Point, half: number, turn: number): string {
+// A lozenge round `at`, `half` from its centre to its two long points, which lie straight down
+// the screen turned by `turn`; its short points are about half as far. The studs stand proud of
+// the ring, so they keep their shape on the tilted board, where lying flat would shorten those
+// pointing to the front and back, and the ring's line would cover what was left of them.
+function lozenge(at: Point, half: number, turn: number): string {
     const cos = Math.cos(turn)
     const sin = Math.sin(turn)
     const point = (along: number, across: number) => ({
         x: at.x + (across * cos - along * sin) * half,
-        y: at.y + (across * sin + along * cos) * half * view.tilt
+        y: at.y + (across * sin + along * cos) * half
     })
     return pathOf([point(1, 0), point(0, 0.55), point(-1, 0), point(0, -0.55)])
 }

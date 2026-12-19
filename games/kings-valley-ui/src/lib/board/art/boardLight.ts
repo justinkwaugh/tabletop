@@ -5,7 +5,7 @@
 import { CellShape, type Geometry } from '@tabletop/kings-valley'
 import type { Point } from '@tabletop/common'
 import { clamp, linear, rasterOf, smoothstep, type Raster } from './noise.js'
-import { boardOutline, turnPoint } from '../view.js'
+import { boardOutline, SHADOW_SHIFT, SHADOW_SPREAD, turnPoint } from '../view.js'
 
 const HEX_NORMALS: readonly Point[] = [0, 1, 2].map((k) => ({
     x: Math.cos((k * Math.PI) / 3),
@@ -174,12 +174,11 @@ export function drawBoardShadow(geometry: Geometry, pixels: number, turn = 0): R
     const { left, right, bottom, top } = floor.bounds(turn)
     const width = Math.round((right - left + 2 * SHADOW_ROOM) * pixels)
     const height = Math.round((top - bottom + 2 * SHADOW_ROOM) * pixels)
-    const shift = { x: 0.2, y: -0.26 }
     return rasterOf(width, height, 0, 0, (i, j) => {
-        const x = left - SHADOW_ROOM + (i + 0.5) / pixels - shift.x
-        const y = top + SHADOW_ROOM - (j + 0.5) / pixels - shift.y
+        const x = left - SHADOW_ROOM + (i + 0.5) / pixels - SHADOW_SHIFT.x
+        const y = top + SHADOW_ROOM - (j + 0.5) / pixels + SHADOW_SHIFT.y
         const p = turnPoint({ x, y }, -turn)
         const outside = Math.max(0, floor.edge(p.x, p.y))
-        return [linear('#0a0806'), 0.6 * (1 - smoothstep(0, 0.8, outside))]
+        return [linear('#0a0806'), 0.6 * (1 - smoothstep(0, SHADOW_SPREAD, outside))]
     })
 }

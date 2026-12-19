@@ -159,7 +159,15 @@
 </div>
 
 <style>
+    /* Dark stone inlaid with gold, as the prompt's plaque, rather than the pale panels': the
+       menu stands over the board's corner on the table. */
     .view-menu {
+        --stone: linear-gradient(175deg, #2e2a25 0%, #1d1a17 60%, #151311 100%);
+        --inlay: #c49a3c;
+        --accent: #e2b43c;
+        --ink: #eadfcd;
+        --ink-quiet: #b3a891;
+        --stone-shadow: 0 2px 0 #0b0a09, 0 4px 10px rgb(0 0 0 / 0.5);
         position: relative;
         display: flex;
         pointer-events: auto;
@@ -172,35 +180,39 @@
         width: 36px;
         height: 30px;
         border-radius: 999px;
-        background: var(--kv-panel);
+        background: var(--stone);
         box-shadow:
-            inset 0 0 0 1px var(--kv-panel-edge),
-            var(--kv-panel-shadow);
-        color: var(--kv-ink-quiet);
+            inset 0 0 0 1px #0b0a09,
+            inset 0 0 0 2px var(--inlay),
+            var(--stone-shadow);
+        color: var(--ink-quiet);
     }
 
     .opener[aria-expanded='true'] {
-        color: var(--kv-ink);
-        box-shadow:
-            inset 0 0 0 2px var(--kv-toggle-on),
-            var(--kv-panel-shadow);
+        color: var(--accent);
     }
 
     .list {
         position: absolute;
         right: 0;
-        bottom: calc(100% + 4px);
+        bottom: calc(100% + 6px);
         z-index: 20;
         display: flex;
         flex-direction: column;
-        padding: 4px;
-        border-radius: 10px;
-        background: var(--kv-panel);
+        padding: 6px;
+        border-radius: 4px;
+        background: var(--stone);
         box-shadow:
-            inset 0 0 0 1px var(--kv-panel-edge),
-            var(--kv-panel-shadow);
-        color: var(--kv-ink-quiet);
-        font-size: 13px;
+            inset 0 0 0 1px #0b0a09,
+            inset 0 0 0 3px #24201c,
+            inset 0 0 0 4px var(--inlay),
+            var(--stone-shadow);
+        color: var(--ink-quiet);
+        font-family:
+            'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif',
+            serif;
+        font-size: 14px;
+        letter-spacing: 0.02em;
         white-space: nowrap;
     }
 
@@ -209,38 +221,41 @@
         align-items: center;
         gap: 8px;
         padding: 6px 8px;
-        border-radius: 6px;
+        border-radius: 2px;
         text-align: left;
     }
 
     @media (hover: hover) {
         .list button:hover {
-            background: var(--kv-panel-hover);
+            background: rgb(255 240 210 / 0.07);
+            color: var(--ink);
         }
     }
 
+    /* A small diamond, as the plaque's: hollow when off, gold when on. */
     .dot {
         width: 8px;
         height: 8px;
         margin-left: auto;
-        border-radius: 999px;
-        box-shadow: inset 0 0 0 1.5px var(--kv-control-off);
+        transform: rotate(45deg);
+        box-shadow: inset 0 0 0 1.5px var(--ink-quiet);
+        opacity: 0.6;
     }
 
     .list button[aria-checked='true'] {
-        color: var(--kv-ink);
+        color: var(--ink);
     }
 
     .list button[aria-checked='true'] .dot {
-        background: var(--kv-toggle-on);
-        box-shadow: none;
+        background: var(--accent);
+        box-shadow: 0 0 0 2px #151311;
+        opacity: 1;
     }
 
     /* The ground to switch to, set off from the switches above it. */
     .board {
         margin-top: 3px;
-        border-top: 1px solid var(--kv-panel-rule);
-        border-radius: 0 0 6px 6px;
-        color: var(--kv-ink);
+        border-top: 1px solid rgb(196 154 60 / 0.35);
+        color: var(--ink);
     }
 </style>

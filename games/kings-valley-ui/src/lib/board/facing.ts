@@ -1,4 +1,4 @@
-import { Color, type GameAction } from '@tabletop/common'
+import { Color, type GameAction, type Point } from '@tabletop/common'
 import {
     isMovePiece,
     type Cell,
@@ -29,13 +29,19 @@ export function headingOf(view: BoardView, from: Cell, to: Cell): number {
     return nearestHeading((Math.atan2(-way.y, way.x) * 180) / Math.PI, view.shape)
 }
 
+// The line the two sides first face each other along, up the board from the Stag's home row to
+// the Dragon's, in the board's plane. On the hex board it leans, so the sides face aslant.
+export function armiesLine(view: BoardView): Point {
+    const { valley, size } = view.geometry
+    return view.heading(valley, valley + size)
+}
+
 // Where a piece faces on screen: the way it last moved, or, before it has moved, at the other side
-// up the board's line from its home row, as the two sides first stand. On the hex board that line
-// leans, so the sides face each other aslant.
+// along the armies' line, as the two sides first stand.
 export function facingOf(view: BoardView, side: Side, move: Move | undefined): number {
     if (move !== undefined) return headingOf(view, move.from, move.to)
-    const { valley, size } = view.geometry
-    const up = headingOf(view, valley, valley + size)
+    const way = armiesLine(view)
+    const up = nearestHeading((Math.atan2(-way.y, way.x) * 180) / Math.PI, view.shape)
     return side === Color.White ? up : (up + 180) % 360
 }
 

@@ -9,7 +9,7 @@
         type Pillar
     } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { CELL, LABEL_SIZE, round, BOARD_DEPTH, RAISED } from '$lib/board/view.js'
+    import { CELL, LABEL_SIZE, round, BOARD_DEPTH, RAISED, ROW_DEPTH } from '$lib/board/view.js'
     import {
         boardShadowLook,
         boardTopLook,
@@ -38,7 +38,7 @@
         type Particle
     } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
-    import { facingOf, headingOf } from '$lib/board/facing.js'
+    import { armiesLine, facingOf, headingOf } from '$lib/board/facing.js'
     import LookImage from './LookImage.svelte'
 
     const session = getGameSession()
@@ -123,10 +123,23 @@
                 key: `pennant-${cell}`,
                 cell
             }))
-        ].toSorted((a, b) => depthOf(a) - depthOf(b))
+        ].toSorted(drawnBefore)
     )
     function depthOf(thing: Standing): number {
         return animator.depths.get(thing.key) ?? view.depthOf(thing.cell)
+    }
+    function isKing(thing: Standing): boolean {
+        return thing.kind === 'piece' && board.isKing(thing.piece.id)
+    }
+    // Far ones first. A king's antlers or crest reach out over its neighbours, so it goes after
+    // those beside it in its row, which would otherwise cover them from the right; seen from
+    // straight above, where nothing stands in front of anything else, it goes after all of them.
+    function drawnBefore(a: Standing, b: Standing): number {
+        const kingFirst = Number(isKing(a)) - Number(isKing(b))
+        if (view.flat && kingFirst !== 0) return kingFirst
+        const nearer = depthOf(a) - depthOf(b)
+        const sameRow = Math.abs(nearer) < ROW_DEPTH / 2
+        return sameRow && kingFirst !== 0 ? kingFirst : nearer
     }
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
@@ -150,6 +163,10 @@
         moverPlayerId !== undefined && session.sideOf(moverPlayerId) === Color.Black
     )
     const chosenCells = $derived(chosenCell === undefined ? [] : [chosenCell])
+    // The rings' studs point to each neighbouring cell, one of them along the line the armies
+    // first face each other on.
+    const armies = $derived(armiesLine(view))
+    const studs = $derived(view.shape === CellShape.Hex ? 6 : 4)
     const stops = $derived([...session.slides.keys()])
     const pushSteps = $derived(
         session.chosenPillar
@@ -481,14 +498,21 @@
                 <!-- Once a piece is chosen, the rings round the others fall back. -->
                 <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.mark}>
                     {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
-                    {@render relief(studsPath(view, choiceCells, 0.42, 0.075), 'solid')}
+                    {@render relief(
+                        studsPath(view, choiceCells, 0.42, 0.075, armies, studs),
+                        'solid'
+                    )}
                 </g>
                 <!-- The chosen piece stands raised on a plate of the same metal. -->
                 <g class="mark chosen" {@attach animator.mark}>
                     {@render relief(ellipsesPath(view, chosenCells, 0.44), 'solid', 1.8)}
                     <path d={ellipsesPath(view, chosenCells, 0.36)} class="sunk"></path>
                     {@render relief(ellipsesPath(view, chosenCells, 0.44), 'line', 1.8)}
-                    {@render relief(studsPath(view, chosenCells, 0.44, 0.1), 'solid', 1.8)}
+                    {@render relief(
+                        studsPath(view, chosenCells, 0.44, 0.1, armies, studs),
+                        'solid',
+                        1.8
+                    )}
                 </g>
                 <g class="mark" {@attach animator.mark}>
                     {@render relief(chevronsPath(view, pushSteps, 0.2), 'solid')}

@@ -32,6 +32,16 @@ export const LABEL_SIZE = 13
 // Room round everything, and below for the zoom controls and toggles in the bottom corners.
 const MARGIN = 8
 const CONTROLS_ROOM = 30
+// The board's shadow on the table falls away from the sun, down and to the right on screen by
+// this much of a cell, and fades out over this much beyond the board's edge.
+export const SHADOW_SHIFT = { x: 0.2, y: 0.26 }
+export const SHADOW_SPREAD = 0.5
+// Where the fading shadow is too faint to see, short of the spread's end. The frame holds it all:
+// anything beyond the frame is clipped once the board fills its space, a hard edge on the table.
+const SHADOW_REACH = 0.45
+
+// How much deeper a unit nearer lies, against a unit to the right.
+export const ROW_DEPTH = 1000
 
 export type Box = { x: number; y: number; width: number; height: number }
 export type Label = { key: string; text: string; at: Point }
@@ -193,8 +203,10 @@ export class BoardView {
         return this.depthAt(this.centre(cell))
     }
 
+    // Nearer rows deeper, and along a row to the right: a whole unit nearer outweighs anything
+    // across the board.
     depthAt(p: Point): number {
-        return p.y * 1000 + p.x
+        return p.y * ROW_DEPTH + p.x
     }
 
     // The way from one cell to another on screen, in the board's plane: dx to the right, dy
@@ -287,12 +299,25 @@ export class BoardView {
     // needs no more room than the point itself.
     private makeFrame(): Box {
         const top = this.top
-        const left = top.x - MARGIN
+        const reach = {
+            left: (SHADOW_REACH - SHADOW_SHIFT.x) * CELL,
+            right: (SHADOW_REACH + SHADOW_SHIFT.x) * CELL,
+            up: (SHADOW_REACH - SHADOW_SHIFT.y) * CELL * this.tilt,
+            down: (SHADOW_REACH + SHADOW_SHIFT.y) * CELL * this.tilt
+        }
+        const left = top.x - Math.max(MARGIN, reach.left)
         const farthest = Math.min(...this.geometry.cells.map((cell) => this.at(cell.x, cell.y).y))
         const farEdge = farthest - (0.5 + RIM_WIDTH) * CELL * this.tilt
-        const upper = Math.min(top.y, farEdge - this.lift(PIECE_TOP)) - MARGIN
-        const right = top.x + top.width + MARGIN
-        const bottom = top.y + top.height + this.lift(BOARD_DEPTH) + MARGIN + CONTROLS_ROOM
+        const upper = Math.min(
+            top.y - Math.max(MARGIN, reach.up),
+            farEdge - this.lift(PIECE_TOP) - MARGIN
+        )
+        const right = top.x + top.width + Math.max(MARGIN, reach.right)
+        const bottom =
+            top.y +
+            top.height +
+            this.lift(BOARD_DEPTH) +
+            Math.max(MARGIN + CONTROLS_ROOM, reach.down)
         return { x: left, y: upper, width: right - left, height: bottom - upper }
     }
 }
