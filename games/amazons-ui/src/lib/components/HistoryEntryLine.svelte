@@ -16,16 +16,21 @@
 {#if entry.kind === 'call'}
     <CalledGameDescription action={entry.action} />
 {:else}<span
-        ><span class="font-semibold">{nameOf(entry.playerId)}</span
+        ><span class="name">{nameOf(entry.playerId)}</span
         >{#each entrySegments(entry, brief) as segment, index (index)}{#if segment.kind === 'text'}{segment.text}{:else}<span
                     class="square">{segment.square}</span
                 >{/if}{/each}</span
     >{/if}
 
 <style>
-    .square {
+    /* Squares in the archery targets' red, edged dark, as in the prompt. */
+    .name {
         font-weight: 600;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 0.02em;
+    }
+
+    .square {
+        letter-spacing: 0.04em;
+        color: #b3261e;
+        text-shadow: 0 0 1px rgb(40 10 5 / 0.6);
     }
 </style>

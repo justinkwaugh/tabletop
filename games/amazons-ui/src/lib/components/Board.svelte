@@ -339,7 +339,15 @@
             <!-- Choices lie on the board under the pieces: a laurel circlet round each amazon that
                  may move, a gold coin where the chosen one may go, a target where her arrow may
                  land. -->
-            {@render ornament(laurels(view, movableSquares))}
+            <!-- Once one is chosen, the others' laurels fade back. -->
+            <g class:unchosen={chosenSquare !== undefined}>
+                {@render ornament(
+                    laurels(
+                        view,
+                        movableSquares.filter((square) => square !== chosenSquare)
+                    )
+                )}
+            </g>
             {#if chosenSquare !== undefined}
                 {@render ornament(laurels(view, [chosenSquare], true))}
             {/if}
@@ -510,6 +518,11 @@
 
     .ghost {
         opacity: 0.55;
+    }
+
+    .unchosen {
+        opacity: 0.4;
+        transition: opacity 0.15s;
     }
 
     .territory {

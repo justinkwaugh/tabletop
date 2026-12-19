@@ -102,8 +102,8 @@
             <HistoryControls
                 enabledColor="text-(--amazons-ink)"
                 disabledColor="text-(--amazons-control-off)"
-                borderClass="border-b border-(--amazons-panel-edge)"
-                bgClass="bg-(--amazons-panel) shadow-(--amazons-panel-shadow)"
+                borderClass=""
+                bgClass="amazons-stone"
             />
         {/snippet}
         {#snippet foldedSideContent()}
@@ -114,14 +114,14 @@
                 <HistoryControls
                     enabledColor="text-(--amazons-ink)"
                     disabledColor="text-(--amazons-control-off)"
-                    borderClass="rounded-lg border border-(--amazons-panel-edge)"
-                    bgClass="rounded-lg bg-(--amazons-panel) shadow-(--amazons-panel-shadow)"
+                    borderClass="rounded"
+                    bgClass="amazons-stone"
                 />
             </div>
             <DefaultTabs
                 bind:selectedTab={sideTab}
-                activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--amazons-panel) shadow-(--amazons-panel-shadow) border-2 border-transparent rounded-lg text-(--amazons-ink)"
-                inactiveTabClass="text-(--amazons-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(230_225_200/0.3)]"
+                activeTabClass="amazons-tab amazons-stone py-[6px] px-[10px] max-sm:[&_svg]:hidden rounded"
+                inactiveTabClass="amazons-tab text-(--amazons-table-ink) py-1 px-2 max-sm:[&_svg]:hidden rounded border-2 border-transparent hover:border-[rgb(230_225_200/0.3)]"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -135,10 +135,10 @@
                         messageTextColor="text-(--amazons-ink)"
                         composerTextColor="text-(--amazons-ink)"
                         messageHoverColor="hover:bg-(--amazons-panel-hover)"
-                        bgColor="bg-(--amazons-panel) shadow-(--amazons-panel-shadow)"
+                        bgColor="amazons-stone"
                         inputBgColor="bg-(--amazons-panel-inset)"
                         inputBorderColor="border-(--amazons-panel-rule)"
-                        borderColor="border-(--amazons-panel-edge)"
+                        borderColor="border-transparent rounded"
                     />
                 {/snippet}
             </DefaultTabs>

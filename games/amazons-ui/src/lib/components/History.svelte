@@ -24,17 +24,17 @@
 
 {#snippet line(entry: HistoryEntry)}
     <span
-        class="mt-[5px] size-[12px] shrink-0 rounded-full shadow-[inset_0_0_0_1px_#5b5446] side-dot"
+        class="mt-[5px] size-[12px] shrink-0 rounded-full side-dot"
         class:white={(entry.kind === 'turn' || entry.kind === 'shot') &&
             entry.color === Color.White}
         class:none={entry.kind === 'call' || entry.kind === 'swap'}
     ></span>
-    <span class="text-left text-[15px] leading-snug">
+    <span class="line text-left text-[16px] leading-snug">
         <HistoryEntryLine {entry} />
     </span>
 {/snippet}
 
-<div class="history h-full min-h-[300px] w-full overflow-auto rounded-lg p-2">
+<div class="history amazons-stone h-full min-h-[300px] w-full overflow-auto rounded p-2">
     {#if session.gameState.result && !session.isViewingHistory}
         <div class="divider">Game over</div>
     {/if}
@@ -58,27 +58,19 @@
             </div>
         {/if}
     {:else}
-        <div class="p-3 text-center italic text-(--amazons-ink-quiet)">No moves yet</div>
+        <div class="none-yet p-3 text-center text-(--amazons-ink-quiet)">No moves yet</div>
     {/each}
 </div>
 
 <style>
-    /* Light like the player panels, so a black side's dot shows as well as a white one's. */
-    .history {
-        background: var(--amazons-panel);
-        color: var(--amazons-ink);
-        box-shadow:
-            inset 0 0 0 1px var(--amazons-panel-edge),
-            var(--amazons-panel-shadow);
-    }
-
-    /* The side that moved. */
+    /* The side that moved: a bead of its stone, ringed in gold. */
     .side-dot {
-        background: #18181a;
+        background: radial-gradient(circle at 35% 30%, #55555c, #0c0c0e 70%);
+        box-shadow: 0 0 0 1.5px var(--amazons-gold);
     }
 
     .side-dot.white {
-        background: #ece9e2;
+        background: radial-gradient(circle at 35% 30%, #ffffff, #d8d2c2 75%);
     }
 
     .side-dot.none {
@@ -94,11 +86,17 @@
     }
 
     .entry.replayable:hover {
-        background: var(--amazons-panel-hover);
+        background: rgb(60 45 20 / 0.08);
     }
 
     .entry.replaying {
         background: rgb(242 193 78 / 0.18);
+    }
+
+    .line,
+    .none-yet {
+        font-family: var(--amazons-inscription);
+        letter-spacing: 0.03em;
     }
 
     .divider {
@@ -106,7 +104,8 @@
         align-items: center;
         gap: 8px;
         margin: 6px 4px 10px;
-        font-size: 11px;
+        font-family: var(--amazons-inscription);
+        font-size: 13px;
         letter-spacing: 0.18em;
         text-transform: uppercase;
         color: var(--amazons-ink-quiet);
@@ -117,6 +116,6 @@
         content: '';
         flex: 1;
         height: 1px;
-        background: var(--amazons-panel-rule);
+        background: rgb(60 45 20 / 0.3);
     }
 </style>

@@ -43,8 +43,8 @@
         orientation="vertical"
         enabledColor="text-(--amazons-ink)"
         disabledColor="text-(--amazons-control-off)"
-        borderClass="rounded-lg border border-(--amazons-panel-edge)"
-        bgClass="rounded-lg bg-(--amazons-panel) shadow-(--amazons-panel-shadow)"
+        borderClass="rounded"
+        bgClass="amazons-stone"
     />
 </div>
 
