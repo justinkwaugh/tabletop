@@ -388,8 +388,7 @@
   number, what it wanted (a count before a good wanted more than once), and the chain that
   served it with its income, or No sale in a dashed pill. With none chosen the line below gives
   each chain's earnings. The strip stays at the top of the table while the map is scrolled, so
-  the list and the map are read together, on a phone as well. Folded, it holds no list and
-  scrolls away with the table. On a wide table (1100px and
+  the list and the map are read together, on a phone as well. On a wide table (1100px and
   up) the list stands instead as a column on the right of the map, under the seat pills: one
   delivery to a line, the list scrolling by itself when it is long, then the line about the
   delivery on show, and last what every chain took, always in view: its total, and under the

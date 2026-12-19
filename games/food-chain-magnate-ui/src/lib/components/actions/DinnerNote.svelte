@@ -284,10 +284,7 @@
     .chevron.up {
         transform: rotate(180deg);
     }
-    /* A folded note sticking over the table left taps on the seat pills and the menu dead in the
-       installed iPhone app until something re-laid the table out. */
     .note.folded {
-        position: relative;
         padding-bottom: 6px;
     }
     .taking.own {
