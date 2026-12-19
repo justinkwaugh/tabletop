@@ -38,11 +38,11 @@ directly. Section numbers (`§`, `Law`, `第…条`) refer to those documents.
 **Family boundaries used here.** The families are distinguished by what one _play_
 is and how a play sequence ends, not by the hand's goal:
 
-| Family         | Play unit                                                | A "trick" or round ends when                              | Typical goal                     |
-| -------------- | -------------------------------------------------------- | --------------------------------------------------------- | -------------------------------- |
-| Trick-taking   | One card per player per trick (multi-card in Sheng Ji)   | Every player has contributed once                         | Win tricks, card points or avoid |
-| Climbing       | A card or a typed combination that beats the last play   | All other active players pass in succession               | Go out first (or win points)     |
-| Shedding/match | A card that matches the top of a pile (rank/suit/colour) | Never: one continuous pile; draw when unable or unwilling | Go out first                     |
+| Family         | Play unit                                                     | A "trick" or round ends when                              | Typical goal                     |
+| -------------- | ------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------- |
+| Trick-taking   | One card per player per trick (several cards: Sheng Ji, §3.9) | Every player has contributed once (exceptions in §3.10)   | Win tricks, card points or avoid |
+| Climbing       | A card or a typed combination that beats the last play        | All other active players pass in succession               | Go out first (or win points)     |
+| Shedding/match | A card that matches the top of a pile (rank/suit/colour)      | Never: one continuous pile; draw when unable or unwilling | Go out first                     |
 
 Pagat files climbing games under "Shedding and Accumulation Games" because their
 goal is to go out ([P-GD], [P-DDZ]). This catalog keeps climbing separate because
@@ -85,7 +85,18 @@ with a shedding objective. Neither is a matching game like Crazy Eights.
 
 Pinochle-style melding during a trick game (melds scored after the auction, before
 play) is the one deferred mechanism that touches trick-taking; Belote and Jass
-declarations (§3.5) are the closest researched case.
+declarations (§3.5) are the closest researched case. Bezique's melds, which stay on
+the table and can still be played to tricks (§2.1), are the nearest traced case.
+
+**Designer games (evidence only).** §2.4 profiles modern commercial card games:
+the evidence games the maintainer named in the review of PR #373 (The Crew, Wizard,
+Skull King, Scout, Hanabi, a drafting game) and designer games the user asked for.
+They stretch the shared interfaces in ways the traditional games don't: a play of
+several cards, suit strength that changes during the hand, "must not follow", hands
+everyone sees except their owner, and hands whose order is fixed. They are
+**evidence for requirements only**. As with Tichu, no code, names, card names or art
+from them may enter the repository, and nothing here copies their rules text beyond
+short phrases.
 
 ## 2. Title catalog
 
@@ -134,8 +145,12 @@ tricks · **Score** penalty points (♥ 1, ♠Q 13), shooting the moon; Omnibus 
 known to the giver · **OOT** —. Sources: [P-He], [HIS].
 
 **Spades** — **Pl** 4 · **Deck** 52 · **Deal** all · **Sides** fixed pairs ·
-**Contract** each player bids tricks, partners' bids add up; Nil (bonus/penalty);
-Blind Nil before looking, with a two-card exchange with partner · **Trump** spades,
+**Contract** each player bids tricks once, partners' bids add up to the side's
+target; Nil (bonus/penalty) is an individual bid, and the Nil player's tricks
+usually don't count toward the partner's bid, though they count as overtricks
+("bags") for the side (variants count them for the bid); Blind Nil is bid before
+looking at one's cards, often only by a side 100 behind, then two cards are exchanged
+face down with partner · **Trump** spades,
 always · **Unit** single card · **Follow** suit; spade leads restricted until broken
 in many groups, not all · **End** 13 tricks · **Score** 10 × bid, overtricks
 ("bags"), 10 bags cost 100 · **Match** to a target · **Hidden** hands; Blind Nil
@@ -297,6 +312,46 @@ jokers · **Sides** trump maker calls _the n-th copy_ of named cards; whoever pl
 that copy joins the maker; team size varies and nobody (not even the holder) is sure
 of sides at the start · otherwise as Sheng Ji. Sources: [P-ZP].
 
+**Two-player trick-and-draw games.** The next three deal short hands and refill
+them from a stock after every trick, so cards keep entering hands during play.
+
+**Schnapsen** (Sixty-six family) — **Pl** 2 · **Deck** 20 (A, 10, K, Q, J), card
+points A 11, 10 10, K 4, Q 3, J 2 · **Deal** 3, turn a card for trump, 2; the rest is
+a talon laid crosswise on the trump card, which stays visible · **Draw** after each
+trick, winner draws first, loser second; the last face-down card goes to the winner
+and the turned trump to the loser · **Trump** turned card; the trump Jack may be
+exchanged for the turned card by the player about to lead, while the talon is open ·
+**Follow** none while the talon lasts; once it is exhausted or **closed**, follow
+suit and beat if possible, else trump · **Closing** the player to lead may turn the
+trump card face down: no more drawing, strict rules apply, and the closer must reach
+66 · **Marriages** K + Q of a suit (40 in trumps, 20 otherwise) declared by the
+leader, who leads one and shows the other; the points count only once the declarer
+has won a trick · **End** a player claims 66 just after winning a trick or declaring a
+marriage; a false claim scores for the opponent · **Score** 1/2/3 game points by the
+opponent's points and tricks (Schneider, Schwarz), counting down from 7 · **Hidden**
+hands, talon; the turned trump and shown marriage partners are public; players must
+count points in their heads. Sources: [P-Schn].
+
+**Bezique** — **Pl** 2 · **Deck** 64: two 32-card packs (Pagat's worked rules use
+one 32-card pack and 6-card hands; the 64-card hand size wasn't verified, §6) ·
+**Deal** short hands, turn a card for trump · **Draw** after each trick, winner first
+· **Follow** none until the stock is exhausted, then follow and win if possible, else
+trump · **Melds** after
+winning a trick, the winner may declare melds (four of a kind, marriages, the
+Bezique of ♠Q + ♦J, trump sequence); melded cards stay face up on the table, still
+belong to the player's hand and can be played to tricks from there; when the stock
+runs out they return to the hand · **Score** melds plus Aces and Tens won ("brisques"),
+last trick · **Hidden** hands, stock; melds public. Sources: [P-Bz] (rules of the
+32-card relative and the Bezique meld table on the same page).
+
+**German Whist** — **Pl** 2 · **Deck** 52 · **Deal** 13 each; the stock's top card is
+face up and the first one sets trump · **Draw** the trick winner takes the face-up
+top card, the loser the next card face down, unseen by the winner; the next top card
+is turned up · **Follow** suit, else any (Pagat notes the follow rule can't be
+enforced face to face during the drawing stage; online it can) · **End** 13 tricks
+with drawing, then 13 without; only the second 13 count · **Score** majority of the
+last 13 tricks. Sources: [P-GW].
+
 ### 2.2 Climbing
 
 **Tichu** — **Pl** 4 · **Deck** 56 = 52 + Mah Jong (1), Dog, Phoenix, Dragon ·
@@ -429,6 +484,270 @@ challenged player shows their hand **to the challenger only**; loser draws 4 or 
 **End** someone out · **Score** points of opponents' cards, 500 suggested · **OOT**
 calling "UNO" at one card and catching a player who didn't ([UNO]).
 
+### 2.4 Designer games (evidence only)
+
+Commercial designs, read as evidence for requirements only (§1): no code, names,
+card names or art from them may enter the repository. Most were read in RulesPal's
+transcriptions of the publisher rulebooks ([RP]); three only in reviews or a player's
+summary, as noted. Profiles keep to what matters for the libraries: **Pl** ·
+**Deck** · **Unit** · **Follow** · **Win** · **Score** · **Unusual** · **Hidden**.
+
+#### Trick-taking
+
+**Potato Man** — **Pl** 2–5 · **Deck** 52 in four colours with different number
+ranges (5–18, 4–16, 3–14, 1–13) · **Follow** _must not follow_: each colour may
+appear only once in a trick (at five players one colour may appear twice, but never
+two of the lowest specials); a player holding only colours already in the trick ends
+the hand at once, shows their hand, and the unfinished trick is discarded · **Win**
+highest number; a later equal card beats an earlier one; the three lowest cards of
+one colour beat the three highest of another whenever both are in the trick ·
+**Score** the winner takes a token card of the winning colour from a finite public
+supply (a fallback token when that colour runs out); most tokens over one hand per
+player · **Unusual** at two players a trick is four cards with the players
+alternating, so each plays twice per trick, refilling after each card from their
+own face-down draw pile · **Hidden** hands, personal draw piles, unused cards.
+Sources: [RP-PM].
+
+**Dog Tag Trick** — **Pl** 3–5 · **Deck** 36, values 1–10 with icons that break ties;
+one card reads 5 or 10 by orientation · **Unit** one or two cards, announced as an
+"event": three two-card events (equal pair, low consecutive pair, pair summing to a
+multiple of five) and one one-card event · **Follow** none; the leader's card count
+and event decide who competes; after a one-card lead, a later two-card play opens a
+two-card event · **Win** no single winner: first and second place in the two-card
+event and first in the one-card event score (low wins in some events, high in
+others) · **Score** 3/1/1 (last trick 5/–/1) · **End** when a hand is empty ·
+**Hidden** hands. Sources: [RP-DTT].
+
+**Boast or Nothing** — **Pl** 3–5 · **Deck** three colours 1–7 plus "pass" cards ·
+**Follow** suit, else any; a pass card is always lowest and never wins (a review says
+it lets a player sit out a trick without showing whether they could follow) · **Win**
+one colour: highest; mixed: highest of the colour on top of a three-token "rank
+tower", else of the middle colour · **Variable hierarchy** after each trick the
+winning colour's token moves to the bottom, so suit strength changes every trick ·
+**Score** over 7 tricks, the exact target (3/2/1 tricks at 3/4/5 players) scores 1,
+no tricks scores 2. Sources: publisher description ([BON-D]) and a review ([OG-BON]);
+the rulebook wasn't read (§6).
+
+**The Green Fivura** (reissued as _Fives_) — **Pl** 3–4 · **Deck** four suits, one
+of them trump; every card's back shows the same special 5 · **Unit** one card, face up
+or **face down as that 5** · **Follow** suit; a face-down 5 belongs to its own suit,
+so it is allowed only when the player has no other card of the led suit (the played
+card may be the last one); a review says this is checked at the end of the trick; at
+most one face-down 5 per trick · **Win** trump, else led suit; the winner stacks the
+trick with their winning card on top · **Score** the sum of one's winning cards; the
+player closest to 25 scores most, over 25 busts (the penalty differs between sources)
+· **Hidden** a face-down card's real identity. Sources: two reviews ([WEM-GF],
+[OG-F]); the rulebook wasn't read (§6).
+
+**Shut the Books** — **Pl** 3–4 · **Deck** 60 numbered cards in several colours ·
+**Contract** in turn, each player lays 0–5 hand cards face up as "prediction cards";
+each predicts one trick won with a card matching its colour _or_ number · **Follow**
+suit; one colour is trump (red in the rules read; a review of the English edition
+describes a different trump colour and an exception, §6) · **Win** trump, else led
+suit · **Unusual** the winner files each won trick under a matching prediction card
+of their choice (winning off-suit with a trump may count as the led colour);
+predictions shorten hands, so hands are unequal and the hand ends when any player
+runs out · **Score** exact 4, one off 2, else −1 per trick off · **Hidden** hands;
+predictions public. Sources: [RP-STB].
+
+**Trick to the Future** — **Pl** 2–5 · **Deck** 36: four suits 0–8, one of them
+trump (removed at two players) · **Unit** one card, optionally re-valued by rotating
+it and/or placing fuel tokens on it, so it reads one of the values printed on its
+edge · **Follow** suit · **Win** trump, else led suit; the later of equal cards wins;
+the winner also collects the spent tokens · **Score** target = tokens left unspent at
+the round's end: more tricks than that scores 0, exactly that doubles, no tricks
+scores per empty token space · **Unusual** the holder of a named card leads first ·
+**Hidden** hands; tokens public. Sources: [RP-TTF].
+
+**Schadenfreude** — **Pl** 3–5 · **Deck** four suits −3…9 plus two jesters (0 and 10) belonging to every suit · **Follow** suit; jesters count as the led suit and may
+always be played; after a jester lead the next suited card sets the suit · **Win**
+the **second-highest** card of the led suit (a lone card of the led suit wins) ·
+**Disposal** the winner keeps only their own card and the cards that didn't follow;
+the rest are discarded; won duplicate values cancel out · **Score** sum of kept
+values; whoever passes 40 ends the game and can't win. Sources: [RP-SF].
+
+**Trick of the Rails** — **Pl** 3–5 · **Deck** 50 cards, five companies 1–10 with
+station values · **Follow** suit · **Win** highest of the led company · **Unusual** a
+public "trick lane" row decides each trick's effect: either the winner takes the lane
+card as a share and every other played card becomes its player's own share, face up
+in front of them, or the winner places a lane card and every played card extends its
+company's public railway row · **Score** shares × company value · **Variant** fixed
+teams at four · **Hidden** hands only. Sources: [RP-TotR].
+
+**American Bookshop** — **Pl** 3–5 · **Deck** four colours: two 0s and 1–11 ·
+**Follow** colour · **Trick** players announce the running sum; the player whose card
+brings it to a limit (14/16/17 at 3/4/5 players) wins at once and **later players
+don't play**; otherwise the highest card of the led colour wins (first of equal 0s) ·
+**End** when someone plays their last card; the others then each secretly choose any
+number of hand cards, all reveal together and add them to their winnings · **Score**
+per colour: the sole majority holder +1 per card, everyone else −1 per card · **Note**
+the rulebook's example uses 13 where its text says 14. Sources: [RP-AB].
+
+**Texas Showdown** (originally _Strife_) — **Pl** 3–6 · **Deck** 60 in eight colours
+of different sizes and number ranges · **Follow** play a colour **already in the
+trick** if able, else any · **Win** highest card of the colour with the most cards in
+the trick (tie: highest among the tied colours); a winner who won with a colour's top
+card chooses the next leader · **Score** 1 penalty per trick, to a threshold ·
+**Hidden** hands. Sources: a player's rules transcription ([HAM-TS]); no publisher
+text read (§6).
+
+**Yokai Septet** — **Pl** 3–4 (four in fixed partnerships) · **Deck** 49: seven
+suits of seven with different rank ranges; one card beats everything · **Deal** 12
+each, the last card turned for trump; each player passes 3 to partner (three players:
+16 each, individual, pass 3 left) · **Follow** suit · **Win** the top card, else trump,
+else led suit · **End** _mid-hand_ when a team holds 4 of the seven 7s, or has taken 7
+tricks with 3 or fewer of them (the opponents win); otherwise the team holding the
+lead marker after the last trick wins · **Score** only the round winners score, from
+captured 7s, the trump suit's excluded · **Variant** two copies of the 7s, trump set
+by the first lead, one card passed to each other player. Sources: [RP-YS].
+
+**3 Tricky Pigs** — **Pl** 3–5 · **Deck** 62: three pig suits and a wolf suit,
+numbered to 31, plus modifier cards · **Contract** each secretly chooses one of four
+bid cards (no tricks / exactly 2 / 3 or more / most), face down until scoring ·
+**Unit** one card plus up to two modifiers (one of each kind) that raise its rank;
+modifiers can't be played alone · **Follow** suit; the first lead must be a pig;
+wolves can't be led until one has been played as a discard (or the leader has
+nothing else) · **Win** the **lowest** card, unless any wolf is in the trick, then the
+highest; ties go to the later card · **End** when the leader holds no pig or wolf
+(modifiers only) · **Score** 1 per trick, −1 per unplayed modifier, bid bonuses.
+Sources: [RP-3TP].
+
+**12 Chip Trick** — **Pl** 2–4 · **Deck** 12 (16 at four) numbered chips in two
+colours; the colour shows on both sides · **Hand** 2 of each colour; values hidden,
+colours public · **Follow** none · **Win** highest (earlier of equals) ·
+**Redistribution** the winner gathers the trick; starting with them, each player
+takes one chip back (red first while any remain); the winner's goes face up in front
+of them, out of play; the others go back into hands, so **played chips return to
+hands with publicly known values** · **End** when the next leader has nothing left;
+the four chips in front of each player are summed, 21 or less, closest wins ·
+**Two players** a dummy seat with a fixed procedure. Sources: [RP-12CT].
+
+**Luz** — **Pl** 3–5 · **Deck** five colours 1–12 (scaled to player count); a card's
+colour shows on both sides, its value only on the front; one colour is trump · **Deal**
+10 each; each player sorts their hand by colour and value, marks which end is high,
+and passes it face down to the left; the receiver holds it **facing outward**, seeing
+only colours, never their own values · **Contract** each bets a trick count, with an
+optional "safety" allowing one more · **Follow** colour · **Unit** a card chosen by
+position, its value unknown to its holder until played · **Hidden** every player sees
+every hand's values except their own; the passer has seen the hand they passed; won
+tricks and unused cards may not be examined · **Score** bet made: 10/20/30/40 by deal
+(half with the safety); missed: −5 per trick off. Sources: [RP-LUZ].
+
+**The Crew (The Quest for Planet Nine)** — **Pl** 2–5, cooperative · **Deck** 36 in
+four colours 1–9 plus four trump "rockets" · **Follow** suit · **Tasks** task cards are
+taken by players; the mission succeeds only if each task's card is won by its
+player, some in a set order; it fails as soon as one can't be met · **Communication**
+once per mission, before a trick, a player puts one hand card face up in front of
+them (still part of their hand) with a marker saying it is their highest, only or
+lowest card of that colour, which must be true · **Distress** a mission may be played
+with each player passing one card to a neighbour · **Two players** a dummy of seven
+face-down cards each covered by a face-up card, played by the commander · **Hidden**
+hands; communicated cards public; no talk about cards. Sources: [RP-CREW].
+
+**Wizard** — **Pl** 3–6 · **Deck** 60: four suits 1–13, four Wizards, four Jesters ·
+**Deal** rising hand sizes; the next card sets trump (a Jester: none; a Wizard: the
+dealer chooses after looking); the last deal uses all cards, no trump · **Contract**
+everyone bids an exact trick count in turn; an optional rule stops the last bidder
+making the total even in some situations · **Follow** suit, but Wizards and Jesters may
+always be played; a Wizard lead frees the trick; after a Jester lead the next suited
+card sets the suit · **Win** first Wizard, else highest trump, else led suit; Jesters
+lose (the first wins an all-Jester trick) · **Score** exact bid bonus, else a loss per
+trick off. Sources: [RP-WIZ].
+
+**Skull King** — **Pl** up to 8 · **Deck** four suits 1–14, one of them trump, plus
+special cards (pirates, a king, mermaids, escapes, a card whose holder chooses on
+playing it to use it as a pirate or an escape; optional extras) · **Contract** bids
+revealed **simultaneously** with fingers · **Follow** suit; special cards may always
+be played; a special lead frees the trick · **Win** a cycle among specials (pirate
+beats mermaid, king beats pirate, mermaid beats king), else trump, else led suit;
+first of equal specials wins; with an optional card **nobody wins** the trick and the
+would-be winner leads; another optional card strips special powers from the trick ·
+**Score** exact bid bonus with capture bonuses for particular cards, else a loss ·
+**Hidden** hands; bids until the reveal. Sources: [RP-SK].
+
+#### Climbing and shedding
+
+**Of What's Left** — **Pl** 3–4 · **Deck** 2–13 in 3 or 4 suits, plus one wild and
+one optional special card dealt to each player · **Unit** single, set of any length,
+suited run of any length; a wild's suit and rank are announced when played · **Beat**
+same type and size, higher; passing doesn't lock out · **Unusual** at 5 cards or fewer
+a player may not pass while able to play; special cards (beat-all single, pass the
+lead, a wish) are modelled on Tichu's · **End** at once when someone is out · **Score**
+−1 per card held; players at 5 or fewer gain their lowest rank. Sources: [RP-OWL].
+
+**Five Three Five** — **Pl** 2–6 · **Deck** 1–5, 7–9, 11–15 in 4–5 copies, with
+penalty points · **Unit** a meld of 1–3 cards: single, set or run · **Actions**
+_overwrite_ (same type and size, stronger, covering the previous cards; runs rank
+reversed) or **_add_** (extend the shared central meld so that it stays one set or
+one run, up to five cards); passing doesn't lock out · **Round** ends when all others
+pass, when all copies of a number are in the meld, a five-card run is made, or any 8
+is overwritten or added · **Two players** two hands each, the second set aside unseen
+for the second half · **Score** points of cards left when someone is out. Sources:
+[RP-535].
+
+**LOOP** — **Pl** 4–6 · **Deck** 78: 1–13 × 6 (scaled) · **Unit** single, 2–4 of a
+kind, 2–4 in sequence · **Beat** same type and size with at least one card higher —
+or **lower** while the direction token is flipped; each player plays into their own
+area · **Unusual** each player sets 2 cards aside face down; revealing a set-aside 8
+flips the direction mid-round; playing an 8 makes every opponent skip a turn and
+clears the table; each hand is bound to a scoreboard and the pair passes left every
+round, so every player plays every hand · **Score** by finishing order per board.
+Sources: [RP-LOOP].
+
+**Panda Spin** — **Pl** 2–5 · **Deck** five suits of 13 two-ended cards plus one
+special card per suit; only the upper half counts, the reverse is stronger or carries
+a symbol · **Unit** single, set, run, sets of runs, bombs (4+ of a kind) · **Pass**
+locks the player out of the trick; a passer who played only plain-side cards turns
+them round and **takes them back into hand**, otherwise discards them · **Special**
+symbols take a point from the previous player, turn a hand card round, discard,
+or act as wild; a special card wins the trick outright · **Score** going out scores
+the largest remaining hand (capped). Sources: [RP-PS].
+
+**Hachi Train** — **Pl** 3–5 · **Deck** 40 (1–8 × 5, scaled) plus two-rank special
+cards drawn during play · **Hand order** may never be changed; several equal cards
+can be played together only if adjacent in hand · **Beat** more copies beats fewer;
+equal counts compare rank · **Exchange** a player who beats the field **takes the
+beaten cards into their hand** at positions of their choice (unless going out) ·
+**Pass** draw a special card, may play again later · **End** the last player still
+holding cards loses assets. Sources: [RP-HT].
+
+**Maskmen** — **Pl** 2–6 · **Deck** six colours × 10 · **Unit** 1–3 cards of one
+colour · **Beat** a colour already known to be stronger with the same count, or a
+colour of **not yet known strength with one more card**, which records that it beats
+the previous colour; the strength order is **established during play** as a partial
+order (markers in one or more chains) kept for the whole season · **Pass** locks out
+for the round · **Score** finishing order, +2/+1/−1. Sources: [RP-MM].
+
+**Henhouse** — **Pl** 3–5 · **Deck** 64 (1–9 in four suits defined by two traits) plus
+two wilds per player held **face up in front of them** · **Unit** single, set, run of
+2–4; a "henhouse" of two consecutive pairs beats any other type · **Beat** same type
+and size, higher, or the same value with all cards matching both traits · **Powers**
+a shared face-up row of power cards: on their turn a player may take one, which lets
+them play lower, or remove one card of the current combination and beat the smaller
+size; each taken power costs a point · **Pass** doesn't lock out · **Score** finishing
+order. Sources: [RP-HH].
+
+**Scout** — **Pl** 2–5 · **Deck** 45 cards with a different number at each end ·
+**Hand order** may never be changed; the whole hand may be turned round once, at the
+start · **Unit** one card or adjacent cards forming a set or a run · **Beat** more cards
+beats fewer, sets beat runs, then the lowest number · **Scout** instead of beating,
+take an end card of the current set into one's hand at any position, either way up;
+its owner scores a chip · **End** when a hand is empty or play returns to the current
+set's owner. Sources: [RP-SC].
+
+#### Other
+
+**Hanabi** — **Pl** 2–5, cooperative · **Deck** 50 in five colours · **Hidden** each
+player holds their hand **facing outward**: they see every hand except their own ·
+**Turn** give a clue (all of one player's cards of a colour or a number), play a card,
+or discard one; play and discard draw a replacement · **Score** fireworks built.
+Sources: [RP-HAN].
+
+**Sushi Go** (a drafting game) — **Pl** 2–5 · **Turn** everyone **simultaneously**
+picks one card face down, all reveal, and each **passes the rest of their hand** to the
+neighbour; a card in one's tableau lets a player take two picks later · **Score**
+tableau sets per round. Sources: [RP-SG].
+
 ## 3. Mechanism catalog
 
 Each mechanism lists what is common, the variations, titles lacking it, and the
@@ -463,6 +782,9 @@ title-specific order. Most point games give each card a fixed point value.
 | Non-additive counting             | Königrufen and Tarot count cards in groups of three with a deduction ([K] `cards.ts` `cardPoints`, [FFT])                                                                                                                       |
 | Named specials with unique powers | Tichu (Mah Jong, Dog, Phoenix, Dragon), Tarot Excuse, Uno action cards                                                                                                                                                          |
 | Rank depends on hand state        | Guan Dan level rank, Tractor trump rank, Doppelkopf Schweinchen once declared                                                                                                                                                   |
+| Suits of different sizes          | Potato Man, Yokai Septet, Texas Showdown: each suit has its own number range ([RP-PM], [RP-YS], [HAM-TS])                                                                                                                       |
+| Cards outside or across suits     | Wizard Wizards and Jesters, Skull King specials; Schadenfreude jesters in every suit; modifier cards that are never played alone (3 Tricky Pigs)                                                                                |
+| Two-sided cards                   | Scout and Panda Spin (value by which end is up), Luz and 12 Chip Trick (colour on both sides), The Green Fivura (every back is a playable card) ([RP-SC], [RP-PS], [RP-LUZ], [RP-12CT], [OG-F])                                 |
 
 **Lacking.** No researched title is deckless. Uno-style needs a non-standard deck
 (colours instead of suits).
@@ -504,8 +826,13 @@ sometimes with cards set aside.
 - **Turned card:** Whist/Oh Hell (trump), Euchre and Belote (bidding basis), Crazy
   Eights (starter); turned card can trigger special handling (Euchre Benny; Uno
   first-card effects).
-- **Varying hand size:** Oh Hell changes it every deal; Zheng Shangyou and
-  President allow unequal hands.
+- **Varying hand size:** Oh Hell and Wizard change it every deal; Zheng Shangyou and
+  President allow unequal hands; Shut the Books makes hands unequal by the cards
+  each player lays out as predictions.
+- **Hands not seen on the deal:** Spades Blind Nil is bid before looking; Luz
+  hands are sorted and passed on, then held facing outward; Hachi Train and Scout
+  hands are picked up in dealt order and may not be rearranged; Five Three Five's
+  two-player game deals each player a second hand set aside unseen (§3.20).
 - **Set-aside cards:** talon/skat/kitty/blind/chien (Skat 2, Sheepshead 2–4,
   Königrufen 6, Tarot 6 or 3, Dou Dizhu 3, Tractor 8); unused cards (Euchre 3).
 - **Redeal conditions:** Doppelkopf five nines (house) and "Neu geben"; Tarot petit
@@ -517,8 +844,12 @@ sometimes with cards set aside.
 - **Duplicate:** Bridge boards and Dou Dizhu tournaments replay identical deals
   at several tables ([WBF Law 6], [DDZ-R]).
 
-**Lacking.** Nothing lacks a deal; drawing from a stock _during_ play is specific
-to shedding games (and Rummy, deferred).
+**Lacking.** Nothing lacks a deal. Drawing _during_ play is **not** specific to
+shedding games: the two-player trick-and-draw games (Schnapsen, Bezique, German
+Whist) refill hands from a stock after every trick, Potato Man's two-player game
+draws from personal piles after every card, Hanabi draws after each play or discard,
+and Hachi Train draws on a pass. §3.19 covers drawing and cycling decks; Rummy draws
+too (deferred).
 
 **Implications.** Shuffling uses the protected PRNG; drawing from a shuffled
 deck consumes neither stream ([HI] Randomness). Physical packet order doesn't change
@@ -550,6 +881,10 @@ after the deal and before play.
 | Kitty to declarer                        | Dou Dizhu: 3 cards, revealed to all in the official rules ([DDZ-R]); Tractor: 8 taken unseen and 8 buried ([P-Tr]); Taihu 红5 ([W-H5])                                                                              |
 | Dealer takes the turned card             | Euchre (dealer discards one), Belote (taker gets it)                                                                                                                                                                |
 | Excuse compensation                      | Tarot: Excuse returns to its owner's side, who give a low card instead ([FFT]) — an exchange _during_ play                                                                                                          |
+| Pass to partner                          | Yokai Septet: 3 cards to partner, simultaneously ([RP-YS]); The Crew distress signal: one card to a neighbour ([RP-CREW])                                                                                           |
+| Whole hand changes owner                 | Sushi Go: after each pick the rest of the hand passes on ([RP-SG]); Luz: sorted hand passed left, then held facing outward ([RP-LUZ]); LOOP: hand and its board pass left each round ([RP-LOOP])                    |
+| Played cards back into hands             | 12 Chip Trick: each player takes one played chip back, red first ([RP-12CT]); Hachi Train: the beater takes the beaten cards ([RP-HT]); Panda Spin: a passer takes back plain-side cards ([RP-PS])                  |
+| Take from a public combination           | Scout: take an end card of the current set into one's hand ([RP-SC]); Schnapsen: trump Jack swapped for the turned trump ([P-Schn])                                                                                 |
 
 **Variations.** Selection constraints (Kings and Trull never laid away; Tarot no
 Kings or bouts; Guan Dan tribute must be the highest card; return ≤ 10); who sees
@@ -561,6 +896,12 @@ talon goes to opponents or follows the called King; Tractor kitty multiplied).
 
 **Lacking.** Bridge, Whist, Oh Hell, Schafkopf, Jass, Big Two, Crazy Eights, Dalian
 Red 5 (rule texts found).
+
+**Exchanges during play.** The table's last four rows happen during play, not
+between the deal and the first lead: exchanges can't be assumed to be a pre-play
+phase. Whole-hand passing (drafting, Luz, LOOP) moves a zone's entire contents to
+another owner; the giver has seen what they passed, which they simply remember (no
+projection change is needed).
 
 **Implications.** A transfer primitive (cards from zone A to zone B, with
 per-recipient visibility) underlies all of these. On top of it, two shapes are
@@ -593,7 +934,7 @@ closing rule fires. The winner becomes declarer.
 | One round, everyone speaks once         | French Tarot ([FFT]); Dou Dizhu official (each player once, 3 closes, [DDZ-R 第六条])                                                                                               |
 | Accept / pass on a proposal, two rounds | Euchre, Belote (turned card, then any other suit)                                                                                                                                   |
 | Choose or delegate                      | Jass Schieber: Forehand chooses or shoves to partner, no competition ([P-Jass])                                                                                                     |
-| Everyone bids a number, no competition  | Spades (team totals), Oh Hell (exact, hook rule, simultaneous variant)                                                                                                              |
+| Bidding for tricks (below)              | Oh Hell, Spades, Wizard, Skull King, Luz, Shut the Books, 3 Tricky Pigs; not a competition, everyone bids once                                                                      |
 | Pick in turn                            | Sheepshead (first to pick takes the blind)                                                                                                                                          |
 | Precedence of private declarations      | Doppelkopf reservations: everyone answers, then reservations resolve by precedence ([TSR 4]; DK house rule makes answers simultaneous)                                              |
 | Escalating solo declarations            | Dalian Red 5: 不独 → 独牌 → 天独 → 天外天, once around, each speaker only higher, highest claimer declares ([PUB-R5], [BK-R5])                                                      |
@@ -618,6 +959,32 @@ Doubling inside the auction (Bridge) versus after it (Dou Dizhu, K announcements
 also differs. Bids are public except where the rules make them simultaneous (Oh
 Hell variant, DK reservations): those need Actor-protected payloads (DK
 `actions/reserve.ts` uses `Visibility.Policy.Actor`).
+
+**Bidding for tricks** is a separate shape from competitive auctions. Nobody
+outbids anybody and there is no declarer: every player bids once, and the bid
+becomes **that player's own target** for the hand.
+
+| Variation                         | Titles                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| In turn, exact count              | Oh Hell ([P-OH]), Wizard ([RP-WIZ])                                                                                                                                |
+| Legal bids depend on earlier bids | Oh Hell's "hook": the last bidder may not make the total equal the tricks available; Wizard's optional "even" rule ([RP-WIZ])                                      |
+| Simultaneous reveal               | Skull King fingers ([RP-SK]), Oh Hell variant ([P-OH]); actor-only until all have bid                                                                              |
+| Side target from individual bids  | Spades: partners' bids add up; Nil is individual, and the Nil player's tricks usually don't count toward the partner's bid ([P-Sp])                                |
+| Bid before seeing one's cards     | Spades Blind Nil: the hand is dealt but unseen until the bid; then a two-card exchange with partner ([P-Sp])                                                       |
+| Range or category                 | Luz: a count plus an optional "one more" ([RP-LUZ]); 3 Tricky Pigs: none / exactly 2 / 3 or more / most tricks, secret until scoring ([RP-3TP])                    |
+| Bid with cards                    | Shut the Books: up to five hand cards laid out, each a target that a matching winning card fulfils ([RP-STB]); 3 Tricky Pigs variant: a face-down hand card's suit |
+| Same target for all               | Boast or Nothing: an exact count set by player count, or none ([BON-D])                                                                                            |
+| Target fixed late                 | Trick to the Future: the target is the fuel left unspent at the end, which the player spends during play ([RP-TTF])                                                |
+
+**Implications.** A bid-for-tricks driver needs: bid order (in turn or
+simultaneous), a legal-bid hook that sees earlier bids (the hook rule), a bid domain
+(count, Nil, range, category, card-based), and per-player targets that scoring and
+seat badges read. Blind Nil needs the hand dealt into a zone **nobody** sees
+(HostOnly) until an Action moves it into the owner's hand: a reveal to the owner and
+an Undo barrier. A Nil player's tricks need to be kept apart from the partner's for
+the side's bid. Scoring compares bid with tricks (made, set, exact, overtricks) but
+the comparison is a title predicate: ranges, categories, card-matched predictions and
+late targets don't fit one formula (§3.14).
 
 **Existing implementation.** K `model/auction.ts` (`Auction`, `HeldBid`,
 `biddableChoices`, `bidRank`), `actions/bid.ts`, `pass.ts`, `sayMeinSpiel.ts`,
@@ -682,12 +1049,21 @@ entry.
 | Rank-based trumps across suits        | Skat (jacks), Schafkopf (Obers, Unters), Doppelkopf (Dullen, queens, jacks), Euchre (bowers)             |
 | Level rank plus suit, set by exposure | Tractor / Zhao Pengyou; Taihu 红5 also makes 3s trumps by trump colour ([W-H5])                          |
 | Trump that doesn't win plain leads    | K colour games ([K] `tricks.ts` `PlayRules.trumpsWin`); Taihu 红5 "公主" cards beat only trumps ([W-H5]) |
+| Turned card, else a chooser           | Wizard: a turned Wizard lets the dealer choose; a turned Jester means no trump ([RP-WIZ])                |
+| Set by the first lead                 | Yokai Septet variant ([RP-YS])                                                                           |
+| Suit strength that changes each trick | Boast or Nothing: the winning colour drops to the bottom of the order after every trick ([BON-D])        |
+| Cards above every suit                | Wizard Wizards, Skull King specials, Yokai Septet's top card, The Crew rockets as a trump suit           |
+| Order learned during play (climbing)  | Maskmen: colour strength recorded as plays show it ([RP-MM]); LOOP's direction flip ([RP-LOOP])          |
 
 **Implications.** Trump membership and the _effective suit_ of a card (Euchre left
 bower, Doppelkopf ♦A in a ♣ solo, Tractor level cards) are functions of the
 contract. Legal play and winner both depend on the effective suit, so it must be
 one hook used by both. DK's `ledSuit(cardId, ranking)` returning `Suit | 'trump'`
-is the right shape; K hard-codes trump as a card kind.
+is the right shape; K hard-codes trump as a card kind. Boast or Nothing and Maskmen
+show that the ranking context can change **during** a hand, after every trick or
+play, so it is hand state updated by the procedure, not a value fixed at the start.
+Cards outside every suit (Wizard, Skull King, Schadenfreude's jesters, the Excuse)
+need an effective suit of "none" or "whatever was led".
 
 ### 3.7 Partnerships and sides
 
@@ -702,6 +1078,8 @@ is the right shape; K hard-codes trump as a card kind.
 | Partner may be declarer himself / missing | Called card in the talon (K: play alone or give up; Tarot five: alone); both ♣Q in one hand (DK silent solo); Zhao Pengyou smaller team |
 | Temporary team without seating            | Dou Dizhu peasants; Uno partner variant                                                                                                 |
 | Changing over a match                     | Uno variant: each player partners each other in turn ([UNO])                                                                            |
+| Cooperative                               | The Crew, Hanabi: everyone on one side against the game ([RP-CREW], [RP-HAN])                                                           |
+| Dummy seat played by another              | Bridge dummy; The Crew's two-player dummy; 12 Chip Trick's automated dummy                                                              |
 
 **Knowledge.** Who knows a side, and when, is part of the rules: K and Schafkopf
 reveal on the called card's play; DK reveals on ♣Q play or announcement and
@@ -736,8 +1114,10 @@ Skipped seats: players out of cards (all climbing), partner sitting out (Euchre
 alone, Bridge dummy plays through declarer), dealer sitting out (Skat, Tarot five).
 Lead transfer: Tichu Dog to partner; Guan Dan "借风" to partner of the player who
 went out; President/Zheng Fen to the next player with cards. Reverse direction (Uno
-Reverse) and skip (Uno, Crazy Eights) change rotation mid-hand. President reseats
-players by finishing order.
+Reverse) and skip (Uno, Crazy Eights; LOOP's 8 skips every opponent) change
+rotation mid-hand. President reseats players by finishing order. The next leader can
+be a choice (Texas Showdown) or the holder of a marker (Yokai Septet), and Dog Tag
+Trick's leader is the first place in the two-card event.
 
 **Implications.** Use Common's `HydratedTurnManager` for order, reversal and new
 first player ([D] Turns). Library helpers: `seatsFrom(player)`, `forehand(dealer)`,
@@ -765,7 +1145,17 @@ is a hook: K and DK both pass a leader into `Trick.leaderId`.
 | Lead restrictions                      | Hearts (hearts broken; ♣2 first), Spades (spades broken, variable), K colour games (no trump lead with suit cards), Tarot five-player (no lead of called suit unless the King) |
 | Card-specific obligations              | Schafkopf called Ace on first lead of its suit; K announced bird kept for its trick; Pagat last trump in negative games                                                        |
 | Follow by shape                        | Tractor: same count, pairs for pairs, tractors, throws ([P-Tr])                                                                                                                |
-| Special cards exempt                   | Tarot Excuse can be played to any trick                                                                                                                                        |
+| Special cards exempt                   | Tarot Excuse can be played to any trick; Wizard Wizards and Jesters, Skull King specials, Schadenfreude jesters; Boast or Nothing pass cards                                   |
+| Free when partner is winning           | Belote: no obligation to trump or overtrump when partner holds the trick ([P-Bel]); needs the current winner and the partnership                                               |
+| **Must not follow**                    | Potato Man: a colour already in the trick may not be played; with no legal card the hand ends at once ([RP-PM])                                                                |
+| Match any colour already in the trick  | Texas Showdown: legality reads every card played so far, not only the lead ([HAM-TS])                                                                                          |
+| No follow rule                         | 12 Chip Trick; Dog Tag Trick; Schnapsen, Bezique while the stock lasts ([RP-12CT], [RP-DTT], [P-Schn], [P-Bz])                                                                 |
+| Rules change when the stock is gone    | Schnapsen (also when closed), Bezique: follow and beat if possible, else trump ([P-Schn], [P-Bz])                                                                              |
+| Face-down stand-in                     | The Green Fivura: any card played face down as the special 5 when it can't be shown to revoke; one per trick ([OG-F])                                                          |
+| Several cards per contribution         | Dog Tag Trick: one or two cards as a typed "event"; 3 Tricky Pigs: a card plus modifiers; Sheng Ji shapes ([RP-DTT], [RP-3TP], [P-Tr])                                         |
+| Declared value or role                 | Trick to the Future: rotate or fuel a card to a printed alternative value; Skull King: one card played as either of two roles ([RP-TTF], [RP-SK])                              |
+| Play by position, value unknown        | Luz: the holder can't see their own values and picks a card by its place in the hand ([RP-LUZ])                                                                                |
+| Adjacency in a fixed-order hand        | (climbing) Hachi Train, Scout: several cards only if adjacent in hand ([RP-HT], [RP-SC])                                                                                       |
 
 **Implications.** Legal play is the most-shared logic in trick games and also the
 most varied. A composable policy (follow → trump → overtrump → beat) over an
@@ -775,6 +1165,18 @@ already layers `followingOptions`, `withoutEarlyPagat`, must-beat and
 title hooks. Tractor's multi-card follow needs a different algorithm entirely (§5
 risks). Legal-play discovery runs on the acting player's own hand, which the Owner
 policy allows ([HI] Local execution).
+
+The designer games widen what a legality rule must be able to see: the whole trick
+so far (Potato Man, Texas Showdown), **who is currently winning and who partners
+whom** (Belote), the stock's state (Schnapsen), and earlier face-down stand-ins (one
+per trick in The Green Fivura). A rule must also be able to say "no legal play", which
+in Potato Man ends the hand rather than freeing the player. A **contribution** may be
+more than one card (an event pair, a card with modifiers) and may carry a declared
+value or role. Luz shows that the acting player may not know the identity of the
+card they play: the Action must name a hand position, and the host resolves it. The
+Green Fivura shows that legality may only be checkable by the host: the stand-in's real
+card is hidden from the other players, so only the host can confirm it didn't break
+the follow rule.
 
 **Existing implementation.** K `model/tricks.ts` `legalPlays`, `PlayRules`
 (`trumpsWin`, `mustBeat`), `gameState.ts` `legalPlays` + `reservedBirds`; DK
@@ -792,9 +1194,33 @@ Oh Hell, DK tracks winner per trick), per side (Bridge, Belote), points face up 
 opponents (Tractor). Collected cards can move after the trick: Excuse exchange,
 Tichu last player's tricks to the first out, Zheng Fen last player's cards.
 
+**Designer-game variations** (all [RP] unless noted):
+
+| Variation                    | Titles                                                                                                                                             |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Variable hierarchy**       | Boast or Nothing: suit order changes after every trick ([BON-D])                                                                                   |
+| Not the highest card         | Schadenfreude: second-highest of the led suit; 3 Tricky Pigs: lowest unless a wolf is present; Texas Showdown: highest of the most numerous colour |
+| Later of equal cards wins    | Potato Man, Trick to the Future, 3 Tricky Pigs (first of equals: Doppelkopf, 12 Chip Trick, American Bookshop)                                     |
+| Special beats                | Potato Man's lowest beat the highest of one colour; Yokai Septet's top card; first Wizard; Skull King's cycle of specials                          |
+| Nobody wins                  | Skull King optional card: the trick is set aside and the would-be winner leads                                                                     |
+| Ranked placements            | Dog Tag Trick: first and second in the two-card event and first in the one-card event all score                                                    |
+| Trick closes early           | American Bookshop: the card reaching the sum limit wins and later players don't play; Potato Man: a stuck player ends the hand, trick discarded    |
+| A seat plays more than once  | Potato Man at two players: four-card tricks, players alternating                                                                                   |
+| Cards don't all go to winner | Schadenfreude: winner keeps own card and off-suit cards; Trick of the Rails: other players' cards become their own shares or extend public rows    |
+| Cards return to hands        | 12 Chip Trick: one played chip back to each player, the winner's set aside face up                                                                 |
+| Winning card kept apart      | The Green Fivura: the winning card on top, the only one that scores ([OG-F])                                                                       |
+| Next leader chosen           | Texas Showdown: the winner with a colour's top card picks the leader ([HAM-TS]); Dog Tag Trick: the first place in the two-card event leads        |
+| Post-trick decision          | Shut the Books: the winner files the trick under a matching prediction; Trick of the Rails: the lane card's effect                                 |
+| Tokens travel with the trick | Trick to the Future: spent fuel goes to the winner                                                                                                 |
+
 **Implications.** Share the trick record (`leaderId`, ordered `plays` with
 `playerId` and `cardId`, `winnerId`) and a winner function parameterised by
-ranking, effective suit and tie policy. K and DK have identical `TrickPlay`,
+ranking, effective suit and tie policy. The designer games show the procedure's
+steps must each be replaceable: who contributes next and when the trick closes;
+the resolution, which may name one winner, ranked places, or nobody; where each
+played card goes; who leads next; and a point after each trick where the title can
+run its own decision (filing a trick, a lane effect, redistributing chips) and update
+the ranking context (Boast or Nothing). K and DK have identical `TrickPlay`,
 `Trick` and `CompletedTrick` schemas ([K] and [DK] `model/tricks.ts`): the clearest
 extraction candidate. Trick-winning metadata belongs on the completing play's
 Action metadata (K `PlayCard.metadata.trickWinnerId`).
@@ -833,6 +1259,36 @@ players pass; the last player to play leads.
 - **Hidden history:** Guan Dan turns completed rounds face down and forbids
   inspection ([GD-R 第八条]); Dou Dizhu turns played cards face down ([P-DDZ]).
 
+- **Designer-game variations** ([RP] unless noted):
+    - _Order learned during play:_ Maskmen records which colour beats which as plays
+      show it, a partial order kept across rounds; an unranked colour may beat the
+      previous play only with one more card.
+    - _Direction flips:_ LOOP reverses "higher" to "lower" when a set-aside 8 is
+      revealed; Henhouse's taken power lets one player play lower.
+    - _Growing the current play:_ Five Three Five lets a player **add** cards so that
+      the central meld stays one set or run, or **overwrite** it with a stronger one;
+      Henhouse's power removes a card from the current combination so a smaller one
+      can beat it.
+    - _Round closure by content:_ Five Three Five closes when all copies of a number are
+      in the meld, a five-card run is made, or an 8 is overwritten or added; LOOP's 8
+      clears the table and skips every opponent.
+    - _Beaten cards go somewhere other than a discard:_ Hachi Train's beater takes them
+      into hand; Panda Spin's passer takes back their own plain-side cards turned round;
+      Scout takes one end card into hand.
+    - _Per-player contributions:_ Panda Spin needs each player's cards in the current
+      trick (to return or discard on passing); LOOP lays each player's plays in their
+      own area.
+    - _Pass rules:_ locks out for the round (Maskmen, Panda Spin) or not (Five Three
+      Five, Henhouse, LOOP, Hachi Train, Of What's Left); forbidden while able to play
+      with five cards or fewer (Of What's Left); a pass draws a card (Hachi Train).
+    - _Comparison rules:_ more cards beat fewer (Hachi Train, Scout); sets beat runs
+      (Scout); same value but suited beats unsuited (Henhouse); a cross-type combination
+      (Henhouse's two pairs, Panda Spin bombs) or a special card (Panda Spin) beats
+      everything.
+    - _Wilds:_ declared suit and rank (Of What's Left), symbols used as any value
+      (Panda Spin), two-rank cards (Hachi Train), public wilds held in front of the
+      player (Henhouse).
+
 **Lacking.** All trick-taking and matching titles.
 
 **Implications.** Needs a **combination classifier** (cards → candidate
@@ -841,7 +1297,12 @@ state** (leader, last play and its player, consecutive passes, players out). A p
 of several cards can have several interpretations (Guan Dan wilds: 4-4-8-8-9-9 is a
 tube or a plate; the player must say which, [P-GD], [GD-R 第五条]): the Action must
 carry the declared interpretation, not only the card IDs. Typed combinations are
-rule data per title. Climbing rounds are public; only hands are hidden.
+rule data per title. Climbing rounds are public; only hands are hidden. The
+designer games add: a comparator whose context is updated by plays (Maskmen,
+LOOP), a play that combines with the current combination rather than replacing it
+(Five Three Five), a round-closure hook that inspects the current combination, a
+disposal hook for beaten cards (discard, to the beater's hand, back to the player's
+hand), per-player contributions within a round, and a pass rule hook.
 
 ### 3.12 Wild and special cards
 
@@ -853,9 +1314,15 @@ rule data per title. Climbing rounds are public; only hands are hidden.
 | Cards with special rank           | Dalian ♥5 above jokers and barred from sets; Taihu ♥5 top trump that may not be led ([W-H5]); Euchre bowers; DK Dullen                                                                                  |
 | Cards that never win              | Tarot Excuse; Tichu Dog                                                                                                                                                                                 |
 | Cards that trigger reveals        | Uno Draw 4 challenge (hand shown to challenger only); DK Schweinchen declaration (shows both ♦A)                                                                                                        |
+| Cards outside every suit          | Wizard Wizards and Jesters; Skull King specials (one chooses its role when played); Schadenfreude jesters belong to every suit                                                                          |
+| Two-sided or re-valued cards      | Scout and Panda Spin (which end is up sets the value; Panda Spin cards turn round during play); Dog Tag Trick's 5-or-10 card; Trick to the Future rotation and fuel tokens                              |
+| Modifier cards                    | 3 Tricky Pigs: played with a card to raise it, never alone, penalised if unplayed                                                                                                                       |
+| Face-down stand-ins               | The Green Fivura: any card can be played face down as the special 5                                                                                                                                     |
+| Powers from a shared row          | Henhouse: a face-up row of power cards any player may take on their turn, once each per round                                                                                                           |
 
 **Implications.** Specials are title hooks around shared primitives: a wild
-declaration in the play payload; a "turn-flow effect" result from playing a card
+declaration (or a chosen role, side or value) in the play payload; a "turn-flow
+effect" result from playing a card
 (skip, reverse, lead-to, draw-penalty stack); a wish/constraint that persists
 until fulfilled (Tichu Mah Jong; Crazy Eights/Uno named suit). These belong to
 the title or a small climbing/shedding module, not to the core trick engine.
@@ -871,31 +1338,46 @@ Bridge and Skat claims; Dalian Red 5 declarations decided at the first opponent'
 out or play, Heavenly also by a declarer play being beaten ([PUB-R5]); Guan Dan both partners out; Tichu/Zheng Shangyou when one player is
 left; Dou Dizhu at the first out; Uno and Crazy Eights at the first out. Post-hand
 transfers: Tichu last player's hand and tricks; Zheng Fen; Tractor kitty to last
-trick. Ending is a System Action with a result record (K `actions/endHand.ts`,
+trick. Designer games end hands mid-play on conditions the title checks after
+each trick: Yokai Septet (captured 7s or seven tricks), The Crew (a task can no
+longer be met), Potato Man and 3 Tricky Pigs (the next player has no legal card or
+lead), Of What's Left and Five Three Five (someone is out, the rest of the round is
+not played), Shut the Books (any hand empty, hands being unequal). Schnapsen ends
+on a player's claim. Ending is a System Action with a result record (K `actions/endHand.ts`,
 DK `actions/endHand.ts`), which also reveals untouched talons (K `endHand`
 `revealsInfo`).
 
 ### 3.14 Scoring
 
-| Kind                         | Titles                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Trick counts                 | Bridge, Whist, Spades, Oh Hell, Euchre, K negative games                                                     |
-| Card points with a threshold | Skat 61, Schafkopf 61, Sheepshead 61, DK 121 / 120, K 36 of 70, Tarot by bouts, Belote > half, Tractor 80    |
-| Penalty card points          | Hearts                                                                                                       |
-| Contract value × multipliers | Skat (base × level), Tarot ((25 + margin) × 1/2/4/6), Bridge table, Dou Dizhu (bid × 2^n), Jass              |
-| Game points with add-ons     | DK (win, thresholds, announcements, extra points); K (game + bonuses × doubles)                              |
-| Finishing order              | Guan Dan levels, President roles, Zheng Shangyou 2/1, Dalian Red 5 2/1/−1/−2                                 |
-| Cards left in hands          | Big Two, Crazy Eights, Uno                                                                                   |
-| Card points in climbing      | Tichu, Zheng Fen                                                                                             |
-| Pairwise money settlement    | K, Schafkopf, Dalian declarations (declarer vs each opponent)                                                |
-| Tournament conversion        | Skat Seeger-Fabian ([ISkO 6.3]); Bridge matchpoints/IMPs ([WBF Law 78]); Guan Dan 级差分 ([GD-R 第四十七条]) |
+| Kind                         | Titles                                                                                                                                                                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trick counts                 | Bridge, Whist, Spades, Oh Hell, Euchre, K negative games                                                                                                                                                                                              |
+| Card points with a threshold | Skat 61, Schafkopf 61, Sheepshead 61, DK 121 / 120, K 36 of 70, Tarot by bouts, Belote > half, Tractor 80                                                                                                                                             |
+| Penalty card points          | Hearts                                                                                                                                                                                                                                                |
+| Contract value × multipliers | Skat (base × level), Tarot ((25 + margin) × 1/2/4/6), Bridge table, Dou Dizhu (bid × 2^n), Jass                                                                                                                                                       |
+| Game points with add-ons     | DK (win, thresholds, announcements, extra points); K (game + bonuses × doubles)                                                                                                                                                                       |
+| Finishing order              | Guan Dan levels, President roles, Zheng Shangyou 2/1, Dalian Red 5 2/1/−1/−2                                                                                                                                                                          |
+| Cards left in hands          | Big Two, Crazy Eights, Uno                                                                                                                                                                                                                            |
+| Card points in climbing      | Tichu, Zheng Fen                                                                                                                                                                                                                                      |
+| Pairwise money settlement    | K, Schafkopf, Dalian declarations (declarer vs each opponent)                                                                                                                                                                                         |
+| Tournament conversion        | Skat Seeger-Fabian ([ISkO 6.3]); Bridge matchpoints/IMPs ([WBF Law 78]); Guan Dan 级差分 ([GD-R 第四十七条])                                                                                                                                          |
+| Bid against tricks           | Oh Hell, Wizard, Skull King, Luz exact (or range); Spades made / set / overtricks ("bags"), Nil apart; Shut the Books by matched predictions; 3 Tricky Pigs categories; Boast or Nothing fixed target; Trick to the Future target from unspent tokens |
+| Sum of chosen cards          | The Green Fivura (winning cards only, closest to 25); 12 Chip Trick (four chips, 21 or less)                                                                                                                                                          |
+| Majorities                   | American Bookshop: per colour, the sole majority holder gains, all others lose                                                                                                                                                                        |
+| Collected sets               | Potato Man tokens by colour; Yokai Septet captured 7s; Sushi Go tableau sets; Schadenfreude duplicates cancel                                                                                                                                         |
+| Cooperative pass/fail        | The Crew (all tasks met), Hanabi (fireworks built)                                                                                                                                                                                                    |
 
 **Implications.** Score _formulas_ are title-owned. Shareable: a **hand result
 record** (per-player deltas, sides, contract summary) carried in the end-of-hand
 Action metadata, and a **score ledger** that totals rows. K and DK both put a
 `HandResult` with `scoreChanges` in their end-hand Action and read it back from
 history for the score sheet (K-UI `utils/scoreSheet.ts` `handResults(actions)`),
-which matches [D]'s "history is in the Action record" rule.
+which matches [D]'s "history is in the Action record" rule. Bid-for-tricks scoring
+compares each player's (or side's) target with tricks won: made, set, exact and
+overtricks, with a Nil player's tricks kept out of the partner's count. The
+comparison itself is a title predicate (ranges, categories, matched predictions, late
+targets), but the record of bids and tricks won per player is shared, and seat
+badges show "tricks won / bid".
 
 ### 3.15 Match structure
 
@@ -918,29 +1400,63 @@ be derived generically from deals played vs total, or from score vs target.
 
 ### 3.16 Hidden information
 
-| Information              | Titles                                                                                                                                                                                      | Visibility                               |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Private hand             | All                                                                                                                                                                                         | Owner; count public                      |
-| Set-aside cards          | Talon/skat/chien/kitty/blind                                                                                                                                                                | Nobody until exposed; some never         |
-| Discards / buried cards  | Skat, K, Tarot, Sheepshead, Tractor, Euchre                                                                                                                                                 | Owner; K and Tarot show laid-away trumps |
-| Passed / tribute cards   | Hearts, Tichu (giver and receiver); Armut (two players); Guan Dan tribute face up                                                                                                           | Giver + receiver, or public              |
-| Simultaneous submissions | Hearts/Tichu passes, DK reservations (house), Dou Dizhu defender doubles, Oh Hell finger bids                                                                                               | Actor until resolution                   |
-| Stock order              | Crazy Eights, Uno, Chinese draw before taking                                                                                                                                               | Nobody; count public                     |
-| Partner identity         | Called card, ♣Q, n-th copy                                                                                                                                                                  | Derived from public plays                |
-| Opened hands             | Bridge dummy, Skat/K ouvert, Tarot poignée (trumps), DK five nines, Uno challenge (challenger only)                                                                                         | Public or one viewer                     |
-| Quitted tricks           | Bridge: not inspectable ([WBF Law 66]); Skat: last trick on request ([ISkO 4.3.3]); DK: last trick until the fourth card of the next ([TSR 5.3.5]); Guan Dan: no inspection ([GD-R 第八条]) | Public facts, _presentation_ restricted  |
-| Card counts              | Guan Dan ≤ 10 cards public count card; Dou Dizhu < 2 announced; Crazy Eights "last card"; Uno "UNO"                                                                                         | Public (a rule, not a leak)              |
+| Information                   | Titles                                                                                                                                                                                      | Visibility                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Private hand                  | All                                                                                                                                                                                         | Owner; count public                      |
+| Set-aside cards               | Talon/skat/chien/kitty/blind                                                                                                                                                                | Nobody until exposed; some never         |
+| Discards / buried cards       | Skat, K, Tarot, Sheepshead, Tractor, Euchre                                                                                                                                                 | Owner; K and Tarot show laid-away trumps |
+| Passed / tribute cards        | Hearts, Tichu (giver and receiver); Armut (two players); Guan Dan tribute face up                                                                                                           | Giver + receiver, or public              |
+| Simultaneous submissions      | Hearts/Tichu passes, DK reservations (house), Dou Dizhu defender doubles, Oh Hell finger bids                                                                                               | Actor until resolution                   |
+| Stock order                   | Crazy Eights, Uno, Chinese draw before taking                                                                                                                                               | Nobody; count public                     |
+| Partner identity              | Called card, ♣Q, n-th copy                                                                                                                                                                  | Derived from public plays                |
+| Opened hands                  | Bridge dummy, Skat/K ouvert, Tarot poignée (trumps), DK five nines, Uno challenge (challenger only)                                                                                         | Public or one viewer                     |
+| Quitted tricks                | Bridge: not inspectable ([WBF Law 66]); Skat: last trick on request ([ISkO 4.3.3]); DK: last trick until the fourth card of the next ([TSR 5.3.5]); Guan Dan: no inspection ([GD-R 第八条]) | Public facts, _presentation_ restricted  |
+| Card counts                   | Guan Dan ≤ 10 cards public count card; Dou Dizhu < 2 announced; Crazy Eights "last card"; Uno "UNO"                                                                                         | Public (a rule, not a leak)              |
+| Hand seen by all but owner    | Hanabi; Luz (values; colours public to all) ([RP-HAN], [RP-LUZ])                                                                                                                            | Everyone except the owner                |
+| Public part of a hidden card  | Luz colours on the backs; 12 Chip Trick colours ([RP-LUZ], [RP-12CT])                                                                                                                       | Public attribute beside a hidden value   |
+| Partly known hand             | 12 Chip Trick chips returned with known values; The Crew communicated card; Bezique melds on the table; Scout's scouted card; Hachi Train's taken cards                                     | Public subset of an owner-visible hand   |
+| Hidden card in a public trick | The Green Fivura face-down stand-in ([OG-F])                                                                                                                                                | Owner (and host); the stand-in is public |
+| Own hand unseen               | Spades Blind Nil until the bid; Five Three Five's set-aside second hand ([P-Sp], [RP-535])                                                                                                  | Nobody, then owner                       |
+| Secret until scoring          | 3 Tricky Pigs bid cards; American Bookshop's final face-down picks; LOOP's set-aside cards until revealed ([RP-3TP], [RP-AB], [RP-LOOP])                                                    | Owner, then public                       |
 
 **Implications.** Both games already register visibility: hands use
 `Visibility.Policy.Owner` (K also opens hands when `handsShown`), talon is
 `HostOnly`, discards owner-only, and a public `handCount` sits beside the hand
 ([K] `playerState.ts`, `gameState.ts`; [DK] `playerState.ts`). This pattern is
 identical in both and is the main hidden-information extraction. Gaps against the
-platform contract: per-viewer disclosure to one non-owner (Uno challenge, Armut
-receiver, Hearts receiver) needs projection beyond Owner/Actor ([HI] lists only
-named custom policies, not trusted for guarded execution). "Quitted tricks not
-inspectable" is a presentation rule: the cards were public, so projection can't
-un-know them, and the UI just withholds them. Exploration needs a population hook
+platform contract, checked against the policies in
+`libs/common/src/game/visibility/` (`Public`, `HostOnly`, `Owner`, `Actor`,
+`configEquals`, `stateEquals`, `anyOf`, `SimultaneousAuction`, and named custom
+policies):
+
+- **Passing needs no new policy.** Hearts passes, Armut, Tichu-style passes,
+  Yokai Septet and drafting all end with the passed cards in the receiver's hand,
+  which is owner-visible; the giver already saw them and simply remembers; pending
+  submissions before resolution are actor-only (`Actor`, as DK's reservations).
+- **One non-owner viewer** remains a genuine gap: the Uno challenge shows a hand to
+  the challenger only. `anyOf` can't name "the challenger" without a public field the
+  policy could compare against the viewer, and no built-in policy does that; it needs
+  a named custom policy.
+- **All but the owner** (Hanabi, Luz) also isn't built in: there is no negation in
+  `anyOf`, and `Owner` matches only the owner. A named custom policy can express it
+  for projection, but custom policies are never trusted for guarded local execution
+  ([HI] Authoring), so any Action that reads those hands runs on the host only (no
+  optimistic application), and Action discovery must not read them. That works
+  mechanically; a built-in "everyone but the owner" policy in Common would restore
+  optimistic play, but is a shared-code change for the maintainer to decide. The
+  owner's own Actions can't name card IDs they can't see: they name a position.
+- **Public part of a hidden card** (Luz colours, 12 Chip Trick colours) fits the
+  existing pattern of a public field beside a protected one, like `handCount` beside
+  the hand: a public list of colours by position beside the protected values.
+- **Partly known hands** also fit that pattern: a public zone owned by the player
+  beside the protected one (K's `shownDiscards` beside `discards`), which legality
+  treats as one hand. [HI] says reusable partially known zones aren't promised, so the
+  library should use the two-zone pattern rather than per-card visibility.
+- **A hidden card in a public trick** (The Green Fivura) fits `Owner` on the play
+  record, which carries the player's ID; the public part shows the stand-in.
+
+"Quitted tricks not inspectable" is a presentation rule: the cards were public, so
+projection can't un-know them, and the UI just withholds them. Exploration needs a population hook
 that deals unknown cards consistently with public plays and voids (shown out of a
 suit) ([HI] Exploration).
 
@@ -970,7 +1486,78 @@ Laws 61–64; Tarockcup Renonce, [OÖT]; Guan Dan penalties, [GD-R 第七–十�
 An online implementation prevents illegal plays, so these rules mostly don't apply.
 Two do matter: **claims** (Bridge Laws 68–71, Skat [ISkO 4.4]: end play by
 showing the hand) and **conceding** (K giving up with the called King in the
-talon). Both end the hand early and reveal a hand.
+talon). Both end the hand early and reveal a hand. Schnapsen's "going out" is a
+claim of 66 at fixed moments, penalised when false ([P-Schn]).
+
+**Online play features.** Online tables add conveniences no rulebook has. They are
+library **System Actions**, available to any title using the trick procedure:
+
+- **Auto-play when only one card is legal.** A per-player preference, off by
+  default: playing instantly tells the others the play was forced, so each player
+  decides whether to accept that leak.
+- **Play out the rest of the hand** once its result is settled (every remaining
+  point or trick decided), finishing it automatically and recording the remaining
+  plays in history.
+- **Claims** (Bridge Laws 68–71, Skat [ISkO 4.4]): a player shows their hand and
+  claims the rest; the others accept or the hand is played out. Accepting a claim
+  ends the hand early and reveals the claimer's hand.
+
+### 3.19 Drawing during play and cycling decks
+
+**Common.** Cards are not always dealt once per hand. Several shapes recur:
+
+| Shape                              | Titles                                                                                                                                                       |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Draw from a stock after each trick | Schnapsen, Bezique (winner first), German Whist (winner takes the face-up top card, loser the next one unseen) ([P-Schn], [P-Bz], [P-GW])                    |
+| Closing the stock                  | Schnapsen: the leader turns the trump card down; no more drawing and the strict follow rules apply ([P-Schn])                                                |
+| Follow rules change when it's gone | Schnapsen, Bezique: free play while drawing, then follow, beat and trump ([P-Schn], [P-Bz])                                                                  |
+| Face-up top of the stock           | German Whist; Schnapsen's turned trump under the talon, exchangeable for the trump Jack                                                                      |
+| Draw after each play               | Hanabi after a play or discard; Potato Man's two-player game from personal piles; Crazy Eights / Uno when unable ([RP-HAN], [RP-PM], [P-C8])                 |
+| Draw on a pass                     | Hachi Train: a special card from a small deck ([RP-HT])                                                                                                      |
+| Discard pile reshuffled into stock | Crazy Eights, Uno when the stock runs out ([P-C8], [UNO])                                                                                                    |
+| Public face-up rows to take from   | Trick of the Rails' trick lane, Henhouse's power cards, Potato Man's token supply ([RP-TotR], [RP-HH], [RP-PM])                                              |
+| Each player's own deck or pile     | Potato Man two-player draw piles; Five Three Five's second hand; LOOP's hands bound to boards ([RP-PM], [RP-535], [RP-LOOP]); deck-builders (not researched) |
+| Played cards back into hands       | 12 Chip Trick, Hachi Train, Panda Spin, Scout (§3.3)                                                                                                         |
+| Marriages and melds during play    | Schnapsen marriages declared by the leader, one card led and the other shown; Bezique melds on the table, playable from there ([P-Schn], [P-Bz])             |
+
+**Lacking.** Almost all four-player trick and climbing games deal once and play the
+hand out.
+
+**Implications.** Zones and transfers can't assume a card is dealt once and only
+leaves a hand by being played. Draw piles, discard piles, face-up rows and personal
+decks are ordinary zones with their own visibility (stock order: nobody; face-up top:
+public). Drawing is a transfer that reveals the card to its recipient, so it's an
+Undo barrier for them. Reshuffling a discard pile uses the protected PRNG. A
+follow-rule chain must be able to read zone state (stock open, closed or empty). The
+draw order after a trick (winner first) is a hook. Marriages are a declaration that
+shows a hand card (a public reveal of one card) attached to a lead, like DK's
+Schweinchen flag on a play.
+
+### 3.20 Hand order and card orientation
+
+**Common.** Most games let players sort their hands freely; the order is a
+presentation preference (§4).
+
+**Variations.**
+
+- **Fixed order:** Scout and Hachi Train hands are picked up in dealt order and may
+  never be rearranged; adjacency decides which cards can be played together, and a
+  card taken into hand goes to a position the player chooses ([RP-SC], [RP-HT]). Luz
+  hands are sorted once by the passer and then held as they are ([RP-LUZ]).
+- **Orientation:** Scout cards have a number at each end; the hand may be turned
+  round once at the start, a scouted card may go in either way up. Panda Spin cards
+  turn round during play to their stronger end. Dog Tag Trick has a 5-or-10 card read
+  by orientation ([RP-SC], [RP-PS], [RP-DTT]).
+- **Face-down plays:** The Green Fivura plays a card's back as a different card.
+
+**Lacking.** Every traditional title.
+
+**Implications.** A hand zone needs an optional **ordered** mode in which the order
+is game state, not presentation: a reorder policy (free, never, once at the start),
+"insert at position" in transfers, and adjacency for multi-card plays. A card
+instance needs optional state beyond its identity (which end is up, face up or
+down). Both share the hand's visibility. Card IDs stay identities; orientation
+isn't part of the ID.
 
 ## 4. UI-relevant patterns
 
@@ -983,18 +1570,25 @@ Climbing hands sort by rank with wilds and specials apart; Guan Dan players also
 group bomb candidates and must place a wild in the position it stands for when
 played ([GD-R 第五条 2]). Oh Hell's 1-card hands and Guan Dan's 27-card hands set the
 range a hand layout must handle. Re-sorting when the trump changes (bidding,
-Tractor exposure, Jass choice) is a requirement.
+Tractor exposure, Jass choice) is a requirement. Designer games add hands the player
+**may not reorder** (Scout, Hachi Train; insert-at-position when taking a card),
+cards shown either way up (Scout, Panda Spin), hands held **facing outward** whose
+owner sees only backs or colours and picks by position (Hanabi, Luz), and public
+cards kept in front of a player that still belong to the hand (Henhouse wilds, The
+Crew's communicated card, Bezique melds).
 
 **Table layouts by player count.**
 
-| Seats at the table              | Titles                                                                              |
-| ------------------------------- | ----------------------------------------------------------------------------------- |
-| 3                               | Skat, Dou Dizhu, Tarot (3), Sheepshead (3)                                          |
-| 4 (the common case)             | Most titles; both first consumers                                                   |
-| 4 active + 1 sitting out        | Skat at four, Tarot five-player "mort", K five-player dealer                        |
-| 5                               | Tarot (5), Sheepshead (5)                                                           |
-| 6+                              | Zhao Pengyou (to 12), President (to 7+), Zheng Shangyou 6-player teams, Uno (to 10) |
-| One hand played by another seat | Bridge dummy; Euchre lone player's partner sits out                                 |
+| Seats at the table              | Titles                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| 2                               | Schnapsen, Bezique, German Whist; two-player modes of Potato Man, Trick to the Future, Five Three Five, Maskmen, Scout, Hanabi |
+| 2 + a dummy seat                | The Crew (half-open dummy), 12 Chip Trick (automated dummy)                                                                    |
+| 3                               | Skat, Dou Dizhu, Tarot (3), Sheepshead (3)                                                                                     |
+| 4 (the common case)             | Most titles; both first consumers                                                                                              |
+| 4 active + 1 sitting out        | Skat at four, Tarot five-player "mort", K five-player dealer                                                                   |
+| 5                               | Tarot (5), Sheepshead (5)                                                                                                      |
+| 6+                              | Zhao Pengyou (to 12), President (to 7+), Zheng Shangyou 6-player teams, Uno (to 10)                                            |
+| One hand played by another seat | Bridge dummy; Euchre lone player's partner sits out                                                                            |
 
 **Dealing, passing, playing, collecting.** Deal animations must follow the deal
 schedule: packets and a talon in the middle (K `dealAnimator.ts` `dealOrder`),
@@ -1008,7 +1602,14 @@ and pass markers, cleared when the round ends; collected rounds go face down (Gu
 Dan, Dou Dizhu) or to the winner (Tichu, Zheng Fen).
 
 **Trick and pile presentation.** Won-trick piles per player with count (K/DK
-seats), per side (Bridge), or point cards face up (Tractor). Last-trick review
+seats), per side (Bridge), or point cards face up (Tractor). Bid-for-tricks games
+show "tricks won / bid" on each seat; designer games show tricks filed under
+prediction cards (Shut the Books), the winning card on top (The Green Fivura),
+captured scoring cards face up (Yokai Septet), or public per-player tableaux (Trick
+of the Rails shares, Sushi Go). Climbing designer games lay plays in each player's
+own area (LOOP) and keep a learned strength order on the table (Maskmen). A face-up
+stock top, a public row to take from, and a closed-stock marker (Schnapsen) are
+table objects too. Last-trick review
 varies by title (Bridge none, DK until the next trick completes, Skat on request);
 DK makes keeping the won trick on the table a preference (`keepTricks`). Talon
 halves and laid-away shown cards (K `Talon.svelte`, `talonAnimator.ts`,
@@ -1047,22 +1648,38 @@ lines: forked and adapted, so extraction needs reconciliation, not a copy.
 These are candidates backed by §3, not a committed API. Following the 18xx rule,
 each would get its own design note surveying this catalog before implementation.
 
+**Layering (decided, see the [plan](development-slices.md) slice 0).** The library
+supplies moves (Actions) and flow (state handlers), as `libs/18xx` does, in two
+layers. The **base layer** is what any card game can use: card catalog and decks,
+zones and their visibility, shuffling, dealing, drawing and reshuffling,
+simultaneous choices, transfers between players, seats and the result ledger. The
+**ready-made procedures** sit on top: trick play, bidding (auctions and bidding for
+tricks), exchanges, the climbing round, hand results. A title may use a procedure as
+is, adjust it through hooks, wrap its handlers, run its own states between the
+procedure's steps, or skip it and write its own moves on the base layer. **Every
+title names its own moves**, even where the library implements them; library
+internals use generic names.
+
 ### 5.1 `libs/card-games` (logic)
 
-| Candidate module           | Shared behaviour                                                                                                     | Main customisation hooks                                                          | First consumers / evidence                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Card catalog and decks     | Stable IDs incl. copy index; suit/rank/class; point values; deck builders (stripped, duplicated, jokers, specials)   | Title card definitions; point counting (additive or grouped)                      | K `cards.ts`, DK `cards.ts`; §3.1                                 |
-| Ranking and effective suit | `effectiveSuit(card, context)`, `strength(card, context)` as one context object used by legality and winner          | Contract, level, declarations (Schweinchen) supply the context                    | DK `ranking.ts`; Euchre, Tractor, K colour games; §3.6            |
-| Hand zone with visibility  | Owner-protected hand + public count; known-hand accessor; take/remove; opened-hands policy                           | Extra visibility conditions (ouvert)                                              | K/DK `playerState.ts` (identical pattern); §3.16                  |
-| Deal procedure             | Protected shuffle, schedule of packets/talon, deal metadata, redeal check, dealer rotation via turn manager          | Schedule; interrupt points; redeal predicate; "counts as a deal"                  | K/DK `dealHand`; §3.2                                             |
-| Trick engine               | `Trick`/`CompletedTrick` records; composable single-card legality; winner with tie policy; trick completion metadata | Follow policy chain; lead restrictions; card obligations; tie-break; "trumps win" | K/DK `tricks.ts` (identical schemas); §3.9–3.10                   |
-| Exchanges                  | Transfer between zones with disclosure; simultaneous pass rounds; talon pickup + lay-away                            | Selection constraints; target schedule; disclosure; skip conditions               | K talon; DK Armut; Hearts/Tichu/Guan Dan; §3.3                    |
-| Turn-and-pass driver       | Bidding turns, passes, closing rule, seat priority                                                                   | Bid domain and order; closing rule; all-pass outcome                              | K auction, DK reservations; Common auctions where they fit; §3.4  |
-| Announcement ledger        | Calls per side/target, double levels, validity windows                                                               | Call catalog; deadline predicate; who may double whom                             | K/DK `announcements.ts`; §3.5                                     |
-| Side resolver              | Fixed teams, declarer vs rest, called card, holder of cards, n-th copy; public vs own side                           | Partnership kind; reveal events                                                   | K `kingCall.ts`/`sideOf`; DK `sideOf`/`publicSideOf`; §3.7        |
-| Hand result and match      | Result record in end-hand metadata; ledger; deals/target/level; Game Progress                                        | Formula; target; level effects                                                    | K/DK `endHand`, `handScoring.ts`, DK `progression.ts`; §3.14–3.15 |
-| _Later:_ climbing module   | Combination classifier, comparator, round state, finishing order, lead handoff                                       | Combination catalog; wilds; bombs; go-out lead rule                               | Guan Dan, Dou Dizhu, Tichu, Dalian Red 5; §3.11–3.12              |
-| _Later:_ matching module   | Pile top, match predicate, draw-from-stock, reshuffle, turn effects                                                  | Match rule; action card effects; draw policy                                      | Crazy Eights, Uno-style; §3.12                                    |
+| Layer     | Candidate module                   | Shared behaviour                                                                                                                                                                                                                                         | Main customisation hooks                                                                                                                                                                                                      | First consumers / evidence                                         |
+| --------- | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Base      | Card catalog and decks             | Stable IDs incl. copy index; suit/rank/class (suits may differ in size and range); cards outside suits; point values; deck builders; optional instance state (orientation, face down)                                                                    | Title card definitions; point counting (additive or grouped)                                                                                                                                                                  | K `cards.ts`, DK `cards.ts`; §3.1, §3.12, §3.20                    |
+| Base      | Ranking and effective suit         | `effectiveSuit(card, context)`, `strength(card, context)` as one context object used by legality and resolution; the context is hand state that may change mid-hand                                                                                      | Contract, level, declarations (Schweinchen), per-trick changes (Boast or Nothing) supply the context                                                                                                                          | DK `ranking.ts`; Euchre, Tractor, K colour games; §3.6             |
+| Base      | Zones with visibility              | Hands, set-aside piles, draw and discard piles, face-up rows, personal decks, public per-player areas; public counts; known-hand accessor; ordered zones with a reorder policy; public subset zones beside protected ones; public attributes by position | Visibility policy per zone (Owner, HostOnly, public, opened hands, a title-supplied custom policy); reorder policy                                                                                                            | K/DK `playerState.ts` (identical pattern); §3.16, §3.19, §3.20     |
+| Base      | Deal, draw and reshuffle           | Protected shuffle, schedule of packets/talon, deal metadata, redeal check; draws during play (winner first, face-up top), stock closing, reshuffling discards                                                                                            | Schedule; interrupt points; redeal predicate; "counts as a deal"; draw order                                                                                                                                                  | K/DK `dealHand`; Schnapsen, Hanabi; §3.2, §3.19                    |
+| Base      | Transfers and simultaneous choices | Cards between zones with disclosure and insert position; simultaneous submissions private until resolution; whole-zone transfers                                                                                                                         | Selection constraints; target schedule; disclosure                                                                                                                                                                            | K talon; DK Armut; Hearts, Sushi Go; §3.3                          |
+| Base      | Seats and turns                    | Seat helpers on Common's turn manager; two seats; a dummy seat played by another; skips                                                                                                                                                                  | Next seat, sitting-out seat, dummy controller                                                                                                                                                                                 | K/DK `gameState.ts`; Bridge, The Crew; §3.8                        |
+| Base      | Side resolver                      | Fixed teams, declarer vs rest, called card, holder of cards, n-th copy; public vs own side; cooperative (everyone one side)                                                                                                                              | Partnership kind; reveal events                                                                                                                                                                                               | K `kingCall.ts`/`sideOf`; DK `sideOf`/`publicSideOf`; §3.7         |
+| Base      | Hand result and match              | Result record in end-hand metadata; ledger; deals/target/level; Game Progress                                                                                                                                                                            | Formula; target; level effects                                                                                                                                                                                                | K/DK `endHand`, `handScoring.ts`, DK `progression.ts`; §3.14–3.15  |
+| Procedure | Trick play                         | `Trick`/`CompletedTrick` records; contributions of one or more cards with a declared payload; composable legality; resolution with tie policy; disposal; next leader; trick-completion metadata                                                          | Contributor order and closure; legality chain (sees trick so far, current winner, partners, zone state; may answer "no legal play"); resolution (one winner, places or nobody); disposal; next leader; after-trick title step | K/DK `tricks.ts` (identical schemas); §3.9–3.10                    |
+| Procedure | Exchanges                          | Simultaneous pass rounds with a direction schedule; talon pickup and lay-away; tribute                                                                                                                                                                   | Selection constraints; targets; disclosure; skip conditions                                                                                                                                                                   | K talon; DK Armut; Hearts, Yokai Septet; §3.3                      |
+| Procedure | Auction driver                     | Bidding turns, passes, closing rule, seat priority                                                                                                                                                                                                       | Bid domain and order; closing rule; all-pass outcome                                                                                                                                                                          | K auction, DK reservations; §3.4                                   |
+| Procedure | Bidding for tricks                 | Everyone bids once (in turn or simultaneously); targets per player or side; Nil and Blind Nil                                                                                                                                                            | Legal-bid hook seeing earlier bids; bid domain; side aggregation                                                                                                                                                              | Oh Hell, Spades, Wizard, Skull King; §3.4, §3.14                   |
+| Procedure | Announcement ledger                | Calls per side/target, double levels, validity windows                                                                                                                                                                                                   | Call catalog; deadline predicate; who may double whom                                                                                                                                                                         | K/DK `announcements.ts`; §3.5                                      |
+| Procedure | Online play features               | System Actions: auto-play a forced card (per-player preference), play out a settled hand, claims                                                                                                                                                         | "Is the result settled" predicate                                                                                                                                                                                             | §3.18                                                              |
+| Procedure | _Later:_ climbing round            | Combination classifier, comparator, round state, finishing order, lead handoff                                                                                                                                                                           | Combination catalog; comparator context updated by plays; add-to-current; closure; disposal of beaten cards; pass rule; wilds; bombs                                                                                          | Guan Dan, Dou Dizhu, Tichu, Dalian Red 5, designer climbers; §3.11 |
+| Procedure | _Later:_ matching round            | Pile top, match predicate, draw-from-stock, reshuffle, turn effects                                                                                                                                                                                      | Match rule; action card effects; draw policy                                                                                                                                                                                  | Crazy Eights, Uno-style; §3.12                                     |
 
 **Stays title-specific:** contract catalogs and their values; scoring formulas and
 bonus tables; special-card powers (Tichu specials, Excuse, Dragon gift);
@@ -1071,15 +1688,15 @@ irregularity rules; tournament conversion tables.
 
 ### 5.2 `libs/card-games-ui`
 
-| Candidate                    | Notes                                                                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Card face adaptor            | Renders a title-supplied face for a card ID; packs and preferences stay title-owned (K `cardArt.ts`, DK `cardImages.ts`) |
-| Hand                         | Overlap, expose-on-focus spacing, legal/dimmed states, staged picks, drag-to-play; sort key supplied by the title        |
-| Seat ring layout             | 3–7 seats, sitting-out seat, dummy/open hand slot, per-seat badges (dealer, declarer, side, card count)                  |
-| Trick area and piles         | One-card-per-seat trick; won piles with counts; last-trick view as a title-chosen policy                                 |
-| Card flights and animators   | `CardPlaces`, flights, deal/trick/pass animators driven by schedule data; history/Undo direct moves                      |
-| Score sheet                  | Rows from end-hand Action metadata, running totals, title-supplied columns                                               |
-| _Later:_ climbing play stack | Successive plays with pass markers, combination grouping, wild interpretation labels                                     |
+| Candidate                    | Notes                                                                                                                                                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card face adaptor            | Renders a title-supplied face for a card ID; packs and preferences stay title-owned (K `cardArt.ts`, DK `cardImages.ts`)                                                                                             |
+| Hand                         | Overlap, expose-on-focus spacing, legal/dimmed states, staged picks, drag-to-play; sort key supplied by the title; a fixed-order mode with insert positions; cards either way up; a hand facing outward (backs only) |
+| Seat ring layout             | 2–7 seats, sitting-out seat, dummy/open hand slot, per-seat badges (dealer, declarer, side, card count, tricks won / bid), public cards in front of a seat                                                           |
+| Trick area and piles         | Trick with one or more cards per contribution; won piles with counts; last-trick view as a title-chosen policy                                                                                                       |
+| Card flights and animators   | `CardPlaces`, flights, deal/trick/pass animators driven by schedule data; history/Undo direct moves                                                                                                                  |
+| Score sheet                  | Rows from end-hand Action metadata, running totals, title-supplied columns                                                                                                                                           |
+| _Later:_ climbing play stack | Successive plays with pass markers, combination grouping, wild interpretation labels                                                                                                                                 |
 
 ### 5.3 Riskiest abstractions
 
@@ -1104,10 +1721,118 @@ irregularity rules; tournament conversion tables.
    player's declared interpretation is part of the Action and must be validated.
 7. **Out-of-turn races.** Tichu bombs and Tractor exposures can be claimed by
    several players at once; the sequencing order is a rule.
-8. **Disclosure to one other player.** Uno challenges, Armut and Hearts passes
-   reveal cards to exactly one non-owner. Current policies cover Owner, Actor and
-   public; per-recipient disclosure needs title-specific conformance ([HI]).
-9. **Scoring.** Formulas share almost nothing beyond a result row and totals.
+8. **Disclosure to one other player.** Passing (Hearts, Armut, drafting) needs no
+   new policy: passed cards land in the receiver's owner-visible hand and the giver
+   already saw them; pending submissions are actor-only. The Uno challenge, a hand
+   shown to the challenger only, is the genuine one-recipient case and needs a named
+   custom policy ([HI]).
+9. **Hands seen by everyone but their owner.** Hanabi and Luz need a named custom
+   policy, which isn't trusted for guarded execution: Actions reading those hands run
+   on the host, and the owner's Actions name positions, not card IDs (§3.16).
+10. **What one contribution is.** Designer games play two cards as one typed event,
+    a card with modifiers, a face-down stand-in or a re-valued card; a seat may
+    contribute twice to one trick, and a trick may close before everyone plays. A
+    trick record of exactly one card per seat would exclude them (§3.10).
+11. **A procedure that hands control back.** Titles act between the steps of a trick
+    (filing it, redistributing it, choosing a leader, updating suit order). A
+    procedure that runs a trick as one sealed step forces such titles to skip it.
+12. **Scoring.** Formulas share almost nothing beyond a result row and totals.
+
+### 5.4 Layer fit
+
+How each unusual or designer game would sit on the two layers of §5 and the
+[plan](development-slices.md). **Base** names base-layer parts: Cards, Zones, Deal,
+Draw, Transfer, Simul (simultaneous choices), Seats, Sides, Result. **Procedure**
+names the ready-made procedure and the hooks it needs. **Title** is what the title
+writes itself. **Not yet planned** is what the layers would need that the plan didn't
+already cover; the plan's slices now admit each of these (without building them).
+
+#### Trick-taking designer games
+
+| Game                | Base                                                                                          | Procedure (hooks)                                                                                                                      | Title                                    | Not yet planned                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Potato Man          | Cards, Zones (public token supply, personal draw piles), Draw, Result                         | Trick (legality, resolution, "no legal play" ends the hand; two-player contributor order)                                              | Token rewards, special beat              | **Must-not-follow** legality; "no legal play" outcome; a seat contributing twice; draw after each card |
+| Dog Tag Trick       | Cards (orientation), Zones, Deal, Result                                                      | Trick only if contributions are multi-card and resolution returns ranked places                                                        | Event classifier, place scoring          | **Multi-card contributions**; ranked placements; otherwise its own trick moves on the base layer       |
+| Boast or Nothing    | Cards, Zones, Deal, Result                                                                    | Trick (resolution; after-trick update of the ranking context; exempt pass cards)                                                       | Rank-tower update, target scoring        | **Hierarchy that changes mid-hand**                                                                    |
+| The Green Fivura    | Cards (face-down state), Zones, Result                                                        | Trick (contribution with a declared face; host-checked legality; one per trick)                                                        | Sum-to-25 scoring                        | Hidden real card on a public play (`Owner` on the play record); host-only legality                     |
+| Shut the Books      | Cards, Zones (public prediction rows), Result                                                 | Trick (hand ends when any hand is empty; after-trick title step); BidT (card bids)                                                     | Filing tricks under predictions, scoring | Bids made of cards; after-trick title step; unequal hands                                              |
+| Trick to the Future | Cards, Zones (token supply), Result                                                           | Trick (contribution with declared value and tokens; later-of-equals tie)                                                               | Value rules, token scoring               | Declared value and tokens in a contribution; tokens travelling with the trick                          |
+| Schadenfreude       | Cards (jesters in every suit), Zones, Result                                                  | Trick (resolution: second-highest; disposal: own and off-suit cards)                                                                   | Duplicate cancelling, threshold end      | Disposal hook (not everything to the winner)                                                           |
+| Trick of the Rails  | Cards, Zones (public lane row, per-player shares, public rows)                                | Trick (disposal to many zones; after-trick lane effect)                                                                                | Lane effects, company scoring            | Disposal to several zones; after-trick title step                                                      |
+| American Bookshop   | Cards, Zones, Simul (final picks), Result                                                     | Trick (closure: sum limit closes it early)                                                                                             | Majority scoring                         | **Trick closing before every seat plays**                                                              |
+| Texas Showdown      | Cards, Zones, Result                                                                          | Trick (legality sees whole trick; resolution by most numerous colour; leader choice)                                                   | Penalty scoring                          | Legality reading the whole trick; chosen next leader                                                   |
+| Yokai Septet        | Cards (uneven suits), Zones, Deal, Sides, Result                                              | Trick (mid-hand end check); Exch (pass to partner)                                                                                     | Capture scoring                          | — (end checks after each trick were planned)                                                           |
+| 3 Tricky Pigs       | Cards (modifiers), Zones, Simul (secret bids), Result                                         | Trick (contribution: card + modifiers; lowest-wins resolution; lead restriction; end when leader can't lead); BidT (secret categories) | Bid scoring                              | **Multi-card contributions** (primary + modifiers); bids secret until scoring                          |
+| 12 Chip Trick       | Cards (public colour), Zones (public subset, public attribute), Seats (dummy), Result         | Trick (no follow; disposal back into hands; after-trick redistribution)                                                                | Redistribution order, 21 scoring         | Played cards returning to hands; **partly known hands**; public attribute of a hidden card             |
+| Luz                 | Cards (public colour), Zones (all-but-owner, fixed order), Transfer (pass whole hand), Result | Trick (play by position); BidT (range bid)                                                                                             | Range scoring                            | **Hands visible to all but their owner**; **fixed-order hands**; play by position                      |
+
+#### Climbing and shedding designer games
+
+| Game            | Base                                                                                       | Procedure (hooks)                                                                   | Title                         | Not yet planned                                                         |
+| --------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| Of What's Left  | Cards (wilds, specials), Zones, Result                                                     | Climb (pass rule: compulsory at ≤ 5 cards; declared wilds; immediate end)           | Special cards, scoring        | Pass-rule hook                                                          |
+| Five Three Five | Cards, Zones (second hand set aside), Result                                               | Climb (add-to-current; overwrite; closure by content)                               | 8s rule, scoring              | **Play combining with the current combination**; closure hook           |
+| LOOP            | Cards, Zones (per-player play areas, set-aside cards), Transfer (hand passes left), Result | Climb (comparator direction in context; skip effect)                                | Reveal-to-flip, board scoring | **Comparator context changed mid-round**                                |
+| Panda Spin      | Cards (orientation), Zones, Result                                                         | Climb (lock-out pass; disposal of a passer's cards back into hand; bombs; specials) | Symbols, scoring              | Per-player contributions in a round; disposal hook; card orientation    |
+| Hachi Train     | Cards (two-rank specials), Zones (fixed order), Draw (on pass), Result                     | Climb (adjacency; beaten cards to the beater's hand at chosen positions)            | Asset scoring                 | **Fixed-order hands**; insert at position; draw on pass                 |
+| Maskmen         | Cards, Zones, Result                                                                       | Climb (comparator learned from plays, kept for a season; lock-out pass)             | Strength chart                | **Order established during play** (comparator context updated by plays) |
+| Henhouse        | Cards (public wilds), Zones (public power row, public cards in front), Result              | Climb (cross-type beat; powers changing the beat rule)                              | Powers, scoring               | Beat rule changed by a taken power; public cards owned by a seat        |
+
+#### Evidence games named by the maintainer, and unusual traditional games
+
+| Game         | Base                                                                                          | Procedure (hooks)                                                                                                                            | Title                                      | Not yet planned                                                                          |
+| ------------ | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| The Crew     | Cards, Zones (public subset: communicated card), Seats (dummy), Sides (cooperative), Transfer | Trick (end check after each trick); Exch (distress pass)                                                                                     | Tasks, communication rule, missions        | Cooperative result; a partly open dummy                                                  |
+| Wizard       | Cards (outside suits), Zones, Deal (rising sizes; turned card), Result                        | Trick (exempt cards; "led" set by first suited card); BidT (in turn, even rule)                                                              | Trump choice after a turned Wizard         | Cards outside suits beating trumps (an effective suit of "none")                         |
+| Skull King   | Cards (specials), Zones, Simul (bids), Result                                                 | Trick (declared role; resolution may give nobody); BidT (simultaneous)                                                                       | Capture bonuses                            | Resolution with no winner; declared role                                                 |
+| Scout        | Cards (orientation), Zones (fixed order), Transfer (insert at position), Result               | Climb possible (comparator: more cards, sets over runs) but its round ends differently                                                       | Show and Scout moves, chips                | **Fixed-order hands**; orientation; likely writes its own moves on the base layer        |
+| Hanabi       | Cards, Zones (all-but-owner), Draw, Seats, Sides (cooperative), Result                        | none                                                                                                                                         | Clue, play, discard moves                  | **Hands visible to all but their owner**; play by position                               |
+| Sushi Go     | Cards, Zones (tableaux), Simul (picks), Transfer (whole hands)                                | none                                                                                                                                         | Pick move, set scoring                     | Whole-zone transfers between owners                                                      |
+| Sheng Ji     | Cards (duplicates), Zones, Deal (trump set during the draw), Sides, Result                    | Trick, if contributions may be several cards with title-owned shape legality and comparison; the throw check reads other hands, so host-only | Shapes, throws, levels                     | Multi-card contributions; host-only validation; interrupted deal (already a known limit) |
+| Zhao Pengyou | As Sheng Ji, plus Sides (n-th copy called)                                                    | As Sheng Ji                                                                                                                                  | Friend call                                | As Sheng Ji                                                                              |
+| Schnapsen    | Cards, Zones (talon, face-up trump), Draw (winner first, closing), Seats (two), Result        | Trick (legality reading stock state; marriage declaration on a lead; claim)                                                                  | Trump Jack exchange, 66 claim, game points | Draw after each trick; closing; follow rules depending on zone state; two seats          |
+| Bezique      | Cards (two packs), Zones (melds on table as a public subset), Draw                            | Trick (as Schnapsen)                                                                                                                         | Melds and their scoring                    | Partly known hands (melds playable from the table)                                       |
+| German Whist | Cards, Zones (face-up stock top), Draw                                                        | Trick                                                                                                                                        | Two-stage scoring                          | Face-up stock top drawn by the winner                                                    |
+
+#### Verdict
+
+**Every game above can work mechanically under Option A layered.** The reason is
+structural: the base layer never forces a procedure, so a game whose play fits no
+ready-made procedure (Hanabi, Sushi Go, and very likely Scout and Dog Tag Trick)
+writes its own moves on cards, zones, draws, transfers and simultaneous choices, as
+the layering intends. No game needs a third layer or a different split.
+
+Two needs fall **outside the card-game libraries**, in the platform's visibility
+contract, and neither blocks play:
+
+- **Hands visible to everyone but their owner** (Hanabi, Luz) work today only through
+  a named custom policy. That keeps play correct, but Actions reading those hands
+  can't run optimistically on the client. A built-in "everyone but the owner" policy
+  in Common would fix that; it is a shared-code decision for the maintainer.
+- **A hand shown to one other player** (the Uno challenge) likewise needs a named
+  custom policy. Passing (Hearts, Armut, drafting) does not.
+
+The real risk is not that a game can't be built but that the procedures are too
+narrow, so titles that should use them bypass them. Three shapings fix that, and
+the plan now asks for them (not for building every hook now):
+
+1. **A contribution, not a card.** Trick play records contributions of one or more
+   cards with an optional declared payload (value, role, face, tokens), with the
+   contributor order and the closing of the trick as hooks. The default stays one card
+   per seat.
+2. **Replaceable steps with a hand-back point.** Trick play (and later the climbing
+   round) is a sequence of steps (contribute, close, resolve, dispose, lead next),
+   each replaceable, with a point after each trick or play where the title runs its
+   own states, as `libs/18xx` lets titles add `titleStateHandlers`, wrap
+   `decisionHandlers` and choose `operatingSteps`.
+3. **Mutable hand context.** Ranking and comparator context is hand state the
+   procedure passes to every hook and that hooks may update after a trick or play
+   (Boast or Nothing, Maskmen, LOOP), not a value fixed at the deal.
+
+The base layer in turn needs zones that may be ordered (with a reorder policy and
+insert positions), card instances with optional orientation or face state,
+public-subset and public-attribute zones beside protected ones, a title-supplied
+visibility policy per zone, and card references by position.
 
 ## 6. Evidence gaps and open questions
 
@@ -1158,6 +1883,26 @@ Belote (no FFB text found; Coinche not researched in depth), Euchre, Hearts, Spa
 Whist, Oh Hell, Crazy Eights, Big Two, President, Zheng Shangyou, Tractor, Zhao
 Pengyou.
 
+**Designer games.** RulesPal pages ([RP]) are transcriptions of publisher
+rulebooks; they weren't compared against the printed rules or a publisher PDF, and
+editions may differ.
+
+- **Boast or Nothing:** only the publisher's description (as reproduced on a Steam
+  Workshop page) and one review were read; the rulebook, including the full pass-card
+  rule, wasn't found.
+- **The Green Fivura / Fives:** only two reviews were read; they disagree on the bust
+  penalty, and the exact rule for when a card may go face down comes from one
+  reviewer.
+- **Texas Showdown:** only a player's transcription was read; no publisher text.
+- **Shut the Books:** the rules read name red as trump; a search summary of a review
+  of the English edition describes blue as trump, with trumps not beating other
+  suits unless numbers match. That review wasn't read.
+- **Skull King:** the player range and the optional cards' exact rules were read only
+  as far as listed in §2.4.
+- **Bezique:** Pagat's worked rules use one 32-card pack and 6-card hands; the
+  64-card game's hand size wasn't verified.
+- **Sushi Go** stands in for "a drafting game"; other drafting games weren't read.
+
 **Other primary sources.** Skat: the ISkO read is the DSkV-hosted 2020 upload; a
 November 2022 version is referenced elsewhere and wasn't read. Bridge: duplicate
 Laws only; rubber-bridge Laws of Contract Bridge not read. French Tarot: FFT
@@ -1174,14 +1919,16 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
    level) and updated by declarations, or recomputed per play?
 3. How should last-trick review be specified: as a title presentation policy (UI)
    or as a rule in logic?
-4. Where does a per-recipient disclosure (pass receiver, Uno challenger) live given
-   the current visibility policies?
+4. Where does a per-recipient disclosure live given the current visibility
+   policies? Settled for passing (no new policy, §3.16); the Uno challenge and
+   "all but the owner" (Hanabi, Luz) need named custom policies unless Common adds
+   built-in ones.
 5. Is a shared auction driver worth it, given K, Skat, Bridge and Tarot each have
    different priority and closing rules?
 6. Which title after Königrufen and Doppelkopf best tests the trick engine's
-   generality: Skat (3 players, skat, pairwise bidding), French Tarot (Excuse,
-   must-overtrump) or Hearts (passing, no trump)? A climbing title (Guan Dan or Dou
-   Dizhu) would be needed before any climbing module is designed.
+   generality? Settled with the maintainer: Hearts as soon as the trick core exists,
+   then Oh Hell or Spades for trumps and bidding for tricks (plan). A climbing title
+   (Guan Dan or Dou Dizhu) would be needed before any climbing module is designed.
 
 ## 7. Sources
 
@@ -1215,6 +1962,7 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
 - **[P-Schaf]** [Pagat: Bavarian Schafkopf](https://www.pagat.com/schafkopf/bavarian.html) (based on the 2007 Schafkopfschule rules). **[P-Shep]** [Pagat: Sheepshead](https://www.pagat.com/schafkopf/shep.html).
 - **[P-Jass]** [Pagat: Schieber Jass](https://www.pagat.com/jass/schieber.html). **[P-Bel]** [Pagat: Belote](https://www.pagat.com/jass/belote.html).
 - **[P-Eu]** [Pagat: Euchre](https://www.pagat.com/euchre/euchre.html). **[P-He]** [Pagat: Hearts](https://www.pagat.com/reverse/hearts.html). **[P-Sp]** [Pagat: Spades](https://www.pagat.com/auctionwhist/spades.html). **[P-Wh]** [Pagat: Whist](https://www.pagat.com/whist/whist.html). **[P-OH]** [Pagat: Oh Hell](https://www.pagat.com/exact/ohhell.html).
+- **[P-Schn]** [Pagat: Schnapsen](https://www.pagat.com/marriage/schnaps.html). **[P-Bz]** [Pagat: Bezique](https://www.pagat.com/marriage/bezique.html) and its [rules page](https://www.pagat.com/marriage/Bezique_and_Variations.html). **[P-GW]** [Pagat: German Whist](https://www.pagat.com/whist/german_whist.html).
 - **[P-Tr]** [Pagat: Tractor](https://www.pagat.com/kt5/tractor.html). **[P-ZP]** [Pagat: Zhao Pengyou](https://www.pagat.com/kt5/pengyou.html). **[W-H5]** [Wikipedia (zh): 红5 (Taihu, Anhui)](https://zh.wikipedia.org/zh-hans/%E7%BA%A25).
 
 **Climbing**
@@ -1230,6 +1978,37 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
 - **[BK-R5]** [Baidu Baike: 红五（辽宁省大连地区特有的牌类玩法）](https://baike.baidu.com/item/%E7%B4%85%E4%BA%94/569821). **[PK-R5]** [娱网棋牌 (pkgame): 大连红五 游戏介绍](http://www.pkgame.com/help/Mygame/DLHWD.htm), same text as its [game page](http://www.pkgame.com/news.php?ac=ShowGameInfo&nid=83). **[QQ-R5]** [QQ游戏: 大连红五](https://qqgame.qq.com/app/gamedetail_179.shtml). **[BF-R5]** [边锋: 红五游戏中特殊十有什么作用](https://wap.gameabc.com/project/201911/568.html). **[TCY-R5]** [同城游: 红五游戏规则介绍重点](https://m.tcy365.com/news/d20840.html). **[BK-DR5]** [Baidu Baike: 打红五](https://baike.baidu.com/item/%E6%89%93%E7%BA%A2%E4%BA%94).
 - **[P-C8]** [Pagat: Crazy Eights](https://www.pagat.com/eights/crazy8s.html). **[UNO]** Mattel, [UNO instruction sheet (30th anniversary edition)](https://service.mattel.com/instruction_sheets/42885-0920_Uno_30th_Instr.pdf).
 - **[P-CN]** [Pagat: Card games in China](https://www.pagat.com/national/china.html).
+
+**Designer games (evidence only)**
+
+- **[RP]** RulesPal transcriptions of publisher rulebooks, `https://rulespal.com/<game>/rulebook`:
+  **[RP-PM]** [Potato Man](https://rulespal.com/potato-man/rulebook),
+  **[RP-DTT]** [Dog Tag Trick](https://rulespal.com/dog-tag-trick/rulebook),
+  **[RP-STB]** [Shut the Books](https://rulespal.com/shut-the-books/rulebook),
+  **[RP-TTF]** [Trick to the Future](https://rulespal.com/trick-to-the-future/rulebook),
+  **[RP-SF]** [Schadenfreude](https://rulespal.com/schadenfreude/rulebook),
+  **[RP-TotR]** [Trick of the Rails](https://rulespal.com/trick-of-the-rails/rulebook),
+  **[RP-AB]** [American Bookshop](https://rulespal.com/american-bookshop/rulebook),
+  **[RP-YS]** [Yokai Septet](https://rulespal.com/yokai-septet/rulebook),
+  **[RP-3TP]** [3 Tricky Pigs](https://rulespal.com/3-tricky-pigs/rulebook),
+  **[RP-12CT]** [12 Chip Trick](https://rulespal.com/12-chip-trick/rulebook),
+  **[RP-LUZ]** [Luz](https://rulespal.com/luz/rulebook),
+  **[RP-OWL]** [Of What's Left](https://rulespal.com/of-whats-left/rulebook),
+  **[RP-535]** [Five Three Five](https://rulespal.com/five-three-five/rulebook),
+  **[RP-LOOP]** [LOOP](https://rulespal.com/loop/rulebook),
+  **[RP-PS]** [Panda Spin](https://rulespal.com/panda-spin/rulebook),
+  **[RP-HT]** [Hachi Train](https://rulespal.com/hachi-train/rulebook),
+  **[RP-MM]** [Maskmen](https://rulespal.com/maskmen/rulebook),
+  **[RP-HH]** [Henhouse](https://rulespal.com/henhouse/rulebook),
+  **[RP-CREW]** [The Crew: The Quest for Planet Nine](https://rulespal.com/the-crew/rulebook),
+  **[RP-WIZ]** [Wizard](https://rulespal.com/wizard/rulebook),
+  **[RP-SK]** [Skull King](https://rulespal.com/skull-king/rulebook),
+  **[RP-SC]** [Scout](https://rulespal.com/scout/rulebook),
+  **[RP-HAN]** [Hanabi](https://rulespal.com/hanabi/rulebook),
+  **[RP-SG]** [Sushi Go](https://rulespal.com/sushi-go/rulebook).
+- **[BON-D]** Boast or Nothing publisher description, reproduced on a [Steam Workshop page](https://steamcommunity.com/sharedfiles/filedetails/?id=3268018540). **[OG-BON]** The Opinionated Gamers, [Boast or Nothing review](https://opinionatedgamers.com/2021/12/23/boast-or-nothing-review/) (2021).
+- **[WEM-GF]** W. Eric Martin, "Tales of Tricks Taken: The Green Fivura, 12 Chip Trick, …" (BGG News, 2023), [reposted](https://svarogsden.com/tales-of-tricks-taken-the-green-fivura-12-chip-trick-tall-tales-and-tortenschlacht/). **[OG-F]** Dale Yu, [Review of Fives](https://opinionatedgamers.com/2025/03/05/dale-yu-review-of-fives/) (2025).
+- **[HAM-TS]** Juha-Matti Santala, [Texas Showdown rules](https://hamatti.org/tabletop/rules/texas-showdown) (player transcription).
 
 This catalog reads rules; it doesn't execute any reference implementation or
 certify every rule of every title. Where it relies on Pagat, it says so; where
