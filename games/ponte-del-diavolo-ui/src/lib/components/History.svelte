@@ -12,7 +12,7 @@
     // The pieces as the cards draw them: a tile in the placer's colour, traced in a fine dark
     // line so a white tile shows, and a stone arch for a bridge. A swap takes white, so it shows
     // a white tile. A tile is 16px wide; its picture spills over by the line's margin.
-    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
+    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt']
     const TILE_ICON = tileIconSize(16)
     function lookOf(entry: HistoryEntry): string | undefined {
         switch (entry.kind) {

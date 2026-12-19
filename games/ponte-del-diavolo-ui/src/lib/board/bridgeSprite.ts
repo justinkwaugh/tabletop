@@ -4,10 +4,11 @@ import { bridgeShadow, bridgeShadowOnTops } from './bridgeShape.js'
 import { BRIDGE_BOXES } from './bridgeBoxes.js'
 import { viewKey } from './tileSprite.js'
 
-// A bridge as the board shows it: one picture for each way a bridge can run and each way the
-// board is seen (scripts/render-looks.mjs, from the /looks page), moved into place. A bridge
-// looks the same from either end, so each runs one way: towards larger columns, or straight up
-// a column.
+// A bridge as the board shows it: a picture (scripts/render-looks.mjs, from the /looks page)
+// moved into place. A bridge looks the same from either end, so each runs one way: towards
+// larger columns, or straight up a column. Its picture depends only on how it lies on screen,
+// its run turned with the board, so a turned board's bridges share the pictures of others; its
+// box, measured from its near end, is kept for each run and each way the board is seen.
 
 // The bridges' runs, as the far end's offset from the near end.
 export const BRIDGE_RUNS: readonly { dx: number; dy: number }[] = [
@@ -36,8 +37,35 @@ function runName({ dx, dy }: { dx: number; dy: number }): string {
     return `${sign(dx)}${sign(dy)}`
 }
 
-export function bridgeName(run: { dx: number; dy: number }, view: BoardView): string {
-    return `bridge-${runName(run)}-${viewKey(view)}`
+type Run = { dx: number; dy: number }
+
+// The run as the board turned `view.quarterTurns` shows it, from near end to far end.
+function turned(run: Run, view: BoardView): Run {
+    let { dx, dy } = run
+    for (let turn = 0; turn < view.quarterTurns; turn += 1) [dx, dy] = [dy, -dx]
+    return { dx, dy }
+}
+
+function tiltOf(view: BoardView): string {
+    return view.flat ? 'flat' : 'tilt'
+}
+
+// The picture of a bridge running `run` on the board seen as `view`: one for each way a
+// bridge can lie on screen, its near end first, in each tilt.
+export function bridgeName(run: Run, view: BoardView): string {
+    return `bridge-${runName(turned(run, view))}-${tiltOf(view)}`
+}
+
+// The glow round it, which looks the same from either end.
+export function bridgeGlowName(run: Run, view: BoardView): string {
+    const { dx, dy } = turned(run, view)
+    const one = BRIDGE_RUNS.some((other) => other.dx === dx && other.dy === dy)
+    return `glow-bridge-${runName(one ? { dx, dy } : { dx: -dx, dy: -dy })}-${tiltOf(view)}`
+}
+
+// The key of its box in BRIDGE_BOXES.
+export function bridgeBoxKey(run: Run, view: BoardView): string {
+    return `${runName(run)}-${viewKey(view)}`
 }
 
 // The squares beside a diagonal bridge's ends, whose corners its sides pass over: the board
@@ -54,17 +82,17 @@ export function besideEnds(near: Square, far: Square): Square[] {
     ]
 }
 
-// The bridge between two squares: its picture's name and box on the board, its shadow on the
-// water and at the level of the tiles' tops, and the squares beside its ends that its sides
-// pass over.
+// The bridge between two squares: its picture's and its glow's names and its box on the board,
+// its shadow on the water and at the level of the tiles' tops, and the squares beside its ends
+// that its sides pass over.
 export function bridgeAt(view: BoardView, a: Square, b: Square) {
     const [near, far] = ordered(a, b)
     const run = { dx: far.column - near.column, dy: far.row - near.row }
-    const name = bridgeName(run, view)
-    const box = BRIDGE_BOXES[name]
+    const box = BRIDGE_BOXES[bridgeBoxKey(run, view)]
     const here = view.at(near.column, near.row)
     return {
-        name,
+        name: bridgeName(run, view),
+        glow: bridgeGlowName(run, view),
         box: { ...box, x: box.x + here.x, y: box.y + here.y },
         shadow: bridgeShadow(view, near, far),
         onTops: bridgeShadowOnTops(view, near, far),

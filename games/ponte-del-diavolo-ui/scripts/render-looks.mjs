@@ -2,8 +2,9 @@
 // board/stoneTexture.ts, board/bridgeShape.ts, board/bridgeLooks.ts) as the images in
 // ../src/lib/images/looks that the board shows: drawing them as a game opens would take
 // minutes. It also writes board/lookUrls.ts, importing each file by name, and
-// board/bridgeBoxes.ts, the box each bridge picture fills, so the game need not build the
-// bridges to place them. Rerun after changing any look, with the harness running:
+// board/bridgeBoxes.ts, the box each bridge's picture fills for each way it runs and each way the
+// board is seen, so the game need not build the bridges to place them. Each file is saved
+// without its colour profile (webp.mjs). Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5221)
 // ONLY=glows redraws just the glows behind the pieces, from the pictures already saved;
 // ONLY=bands just the paving of the player cards' name bands; ONLY=icons just the small traced
@@ -12,6 +13,7 @@ import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
+import { withoutProfile } from './webp.mjs'
 
 const LIB = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'lib')
 const OUT = join(LIB, 'images', 'looks')
@@ -38,7 +40,7 @@ for (const old of readdirSync(OUT)) {
 }
 let total = 0
 for (const [name, data] of looks) {
-    const bytes = Buffer.from(data.split(',')[1], 'base64')
+    const bytes = withoutProfile(Buffer.from(data.split(',')[1], 'base64'))
     writeFileSync(join(OUT, `${name}.webp`), bytes)
     total += bytes.length
 }
@@ -72,8 +74,9 @@ if (only !== undefined) process.exit(0)
 writeFileSync(
     join(LIB, 'board', 'bridgeBoxes.ts'),
     [
-        '// Written by scripts/render-looks.mjs: the box each bridge picture fills on the board,',
-        "// from the screen point of the square it is drawn from (bridgeSprite.ts's DRAWN_FROM).",
+        '// Written by scripts/render-looks.mjs: the box each bridge picture fills on the board, by',
+        "// its run and the way the board is seen (bridgeSprite.ts's bridgeBoxKey), from the screen",
+        "// point of the square it is drawn from (bridgeSprite.ts's DRAWN_FROM).",
         "import type { Box } from './view.js'",
         '',
         'export const BRIDGE_BOXES: Record<string, Box> = {',

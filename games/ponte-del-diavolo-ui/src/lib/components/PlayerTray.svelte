@@ -38,7 +38,7 @@
     }
 
     // A bridge drawn as a straight arch.
-    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
+    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt']
     const COPING = LOOK_URLS['board-coping-8']
     const WATER = LOOK_URLS['board-water-12']
     const BRICK = LOOK_URLS['band-brick']

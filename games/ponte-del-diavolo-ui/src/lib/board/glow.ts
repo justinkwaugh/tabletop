@@ -1,6 +1,5 @@
 import type { Box } from './view.js'
 import type { BoardView } from './view.js'
-import { viewKey } from './tileSprite.js'
 
 // The glow round the last turn's pieces: a soft gold halo behind each, its picture made ahead
 // of time from the piece's (the /looks page) so the board draws it with no filter. The piece's
@@ -21,11 +20,8 @@ export function glowBox(box: Box): Box {
     }
 }
 
-// Every tile has one outline, whatever its colour and look.
+// Every tile has one outline, whatever its colour and look, and the same whichever way the
+// board is turned.
 export function tileGlowName(view: BoardView): string {
-    return `glow-tile-${viewKey(view)}`
-}
-
-export function bridgeGlowName(look: string): string {
-    return `glow-${look}`
+    return `glow-tile-${view.flat ? 'flat' : 'tilt'}`
 }

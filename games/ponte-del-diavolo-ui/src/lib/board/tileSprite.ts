@@ -145,8 +145,9 @@ export function meniscusAt(view: BoardView, square: Square): Box {
     return { ...box, x: box.x + here.x - origin.x, y: box.y + here.y - origin.y }
 }
 
+// The same whichever way the board is turned.
 export function meniscusName(view: BoardView): string {
-    return `meniscus-${viewKey(view)}`
+    return `meniscus-${view.flat ? 'flat' : 'tilt'}`
 }
 
 // The foot of the tile on the square at the board's near left corner, below and just above the

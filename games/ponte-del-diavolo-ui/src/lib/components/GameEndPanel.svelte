@@ -9,7 +9,7 @@
 
     const session = getGameSession()
 
-    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt0']
+    const BRIDGE_LOOK = LOOK_URLS['bridge-p2p0-tilt']
 
     // The winner over the counts that decided it: points, then islands and bridges while tied,
     // islands and bridges drawn as the cards draw them, the deciding count in bold.

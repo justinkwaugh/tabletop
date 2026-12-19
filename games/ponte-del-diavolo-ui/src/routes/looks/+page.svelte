@@ -29,16 +29,23 @@
     import { bridgeBox, bridgeLook } from '$lib/board/bridgeShape.js'
     import { rasterBridge } from '$lib/board/bridgeRaster.js'
     import { shadeBridge } from '$lib/board/bridgeLooks.js'
-    import { BRIDGE_RUNS, DRAWN_FROM, bridgeName } from '$lib/board/bridgeSprite.js'
+    import {
+        BRIDGE_RUNS,
+        DRAWN_FROM,
+        bridgeBoxKey,
+        bridgeGlowName,
+        bridgeName
+    } from '$lib/board/bridgeSprite.js'
     import { drawCoping, drawFace, drawWater, type Picture } from '$lib/board/boardLooks.js'
     import { boardLookNames } from '$lib/board/boardShapes.js'
-    import { GLOW, bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
+    import { GLOW, glowBox, tileGlowName } from '$lib/board/glow.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { BRIDGE_BOXES } from '$lib/board/bridgeBoxes.js'
     import { TILE_ICON, TILE_ICON_LOOKS, tileIconName } from '$lib/board/tileIcon.js'
 
     // Every tile's and bridge's picture, for scripts/render-looks.mjs to save: each colour's
-    // looks and each way a bridge runs, in each of the eight ways the board is seen; and the
+    // looks in each of the eight ways the board is seen, and each way a bridge lies on screen in
+    // each tilt, with its box for each way it runs in each way the board is seen; and the
     // board's water, coping and wall faces for each size of board; and the glow behind a tile
     // and each bridge; the paving of the player cards' name bands; and the small traced tiles of
     // the cards and history. Drawn here, and nowhere else in the game; the page takes a few
@@ -54,7 +61,7 @@
     const TEXTURE = 384
     const SUPER = 2
     const SIZES = [BoardSize.Eight, BoardSize.Ten, BoardSize.Twelve]
-    const TOTAL = (COLORS.length * TILE_VARIANTS + BRIDGE_RUNS.length) * 8 + SIZES.length * 4 + 8
+    const TOTAL = COLORS.length * TILE_VARIANTS * 8 + BRIDGE_RUNS.length * 4 + SIZES.length * 4 + 2
 
     let looks: string | undefined = $state()
     // Each bridge picture's box on the board, from the screen point of DRAWN_FROM.
@@ -131,10 +138,11 @@
             for (const turns of TURNS) {
                 for (const flat of [false, true]) {
                     const view = boardView(BoardSize.Eight, flat, turns)
+                    frames[bridgeBoxKey(run, view)] = bridgeFrame(view, run)
+                    // A turned board's bridge lying as another already drawn shares its picture.
                     const name = bridgeName(run, view)
-                    const drawn = drawBridge(view, run)
-                    out[name] = drawn.url
-                    frames[name] = drawn.box
+                    if (out[name] !== undefined) continue
+                    out[name] = drawBridge(view, run)
                     shown = [...shown, { name, url: out[name] }]
                     progress = `${Object.keys(out).length} of ${TOTAL}`
                     await pause()
@@ -145,6 +153,7 @@
             for (const flat of [false, true]) {
                 const view = boardView(BoardSize.Eight, flat, turns)
                 const name = meniscusName(view)
+                if (out[name] !== undefined) continue
                 out[name] = drawMeniscus(view)
                 shown = [...shown, { name, url: out[name] }]
             }
@@ -223,15 +232,18 @@
             for (const flat of [false, true]) {
                 const view = boardView(BoardSize.Eight, flat, turns)
                 const name = tileGlowName(view)
-                out[name] = await drawGlow(
-                    pictures[spriteName(COLORS[0], 0, view)],
-                    spriteBox(view)
-                )
-                shown = [...shown, { name, url: out[name] }]
+                if (out[name] === undefined) {
+                    out[name] = await drawGlow(
+                        pictures[spriteName(COLORS[0], 0, view)],
+                        spriteBox(view)
+                    )
+                    shown = [...shown, { name, url: out[name] }]
+                }
                 for (const run of BRIDGE_RUNS) {
+                    const glow = bridgeGlowName(run, view)
+                    if (out[glow] !== undefined) continue
                     const look = bridgeName(run, view)
-                    const glow = bridgeGlowName(look)
-                    out[glow] = await drawGlow(pictures[look], bridgeBoxes[look])
+                    out[glow] = await drawGlow(pictures[look], bridgeBoxes[bridgeBoxKey(run, view)])
                     shown = [...shown, { name: glow, url: out[glow] }]
                 }
                 progress = `${Object.keys(out).length} drawn`
@@ -339,11 +351,19 @@
 
     // A bridge drawn from DRAWN_FROM along `run`, twice the size it is saved, then halved, and
     // the box it fills from DRAWN_FROM's point on screen.
+    // A bridge's box on the board, from the screen point of DRAWN_FROM.
+    function bridgeFrame(view: ReturnType<typeof boardView>, run: { dx: number; dy: number }) {
+        const to = { column: DRAWN_FROM.column + run.dx, row: DRAWN_FROM.row + run.dy }
+        const box = bridgeBox(view, bridgeLook(view, DRAWN_FROM, to).faces)
+        const from = view.at(DRAWN_FROM.column, DRAWN_FROM.row)
+        return { ...box, x: box.x - from.x, y: box.y - from.y }
+    }
+
     function drawBridge(view: ReturnType<typeof boardView>, run: { dx: number; dy: number }) {
         const to = { column: DRAWN_FROM.column + run.dx, row: DRAWN_FROM.row + run.dy }
         const look = bridgeLook(view, DRAWN_FROM, to)
         const context = { sun: lightOf(view), look, seed: 1 }
-        const { pixels, box } = rasterBridge(
+        const { pixels } = rasterBridge(
             view,
             look.faces,
             (face, u, v, z) => shadeBridge(face, u, v, z, context),
@@ -363,11 +383,7 @@
             halve.drawImage(big, 0, 0, small.width, small.height)
             return small.toDataURL('image/webp', 0.9)
         }
-        const from = view.at(DRAWN_FROM.column, DRAWN_FROM.row)
-        return {
-            url: halved(pixels),
-            box: { ...box, x: box.x - from.x, y: box.y - from.y }
-        }
+        return halved(pixels)
     }
 
     // The meniscus round a tile, twice the size it is saved, then halved.

@@ -22,7 +22,7 @@
     import { boardShapes } from '$lib/board/boardShapes.js'
     import { topFilm } from '$lib/board/waterShapes.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
-    import { bridgeGlowName, glowBox, tileGlowName } from '$lib/board/glow.js'
+    import { glowBox, tileGlowName } from '$lib/board/glow.js'
     import { scoringNetworks, type ScoringNetwork } from '$lib/board/scoringNetworks.js'
 
     const session = getGameSession()
@@ -57,6 +57,7 @@
         key: string
         ends: [string, string]
         look: string
+        glow: string
         box: Box
         shadow: string
         // Its shadow at the level of the tiles' tops, in convex pieces.
@@ -108,13 +109,14 @@
     ): BridgeItem {
         const a = grid.squareOf(from)
         const b = grid.squareOf(to)
-        const { name, box, shadow, onTops, beside } = bridgeAt(view, a, b)
+        const { name, glow, box, shadow, onTops, beside } = bridgeAt(view, a, b)
         return {
             kind: 'bridge',
             id,
             key,
             ends: [from, to],
             look: name,
+            glow,
             box,
             shadow,
             onTops,
@@ -682,7 +684,7 @@
                         {@const box = glowBox(item.box)}
                         <image
                             class="glow"
-                            href={LOOK_URLS[bridgeGlowName(item.look)]}
+                            href={LOOK_URLS[item.glow]}
                             x={box.x}
                             y={box.y}
                             width={box.width}
