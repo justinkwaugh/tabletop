@@ -1,8 +1,9 @@
-import { gunzipSync, gzipSync } from 'node:zlib'
+import { promisify } from 'node:util'
+import { gunzip, gzip } from 'node:zlib'
 import { RESP_TYPES, type RedisClientType } from 'redis'
 import * as Type from 'typebox'
-import * as Value from 'typebox/value'
-import { GameAction, type Visibility } from '@tabletop/common'
+import { Compile } from 'typebox/compile'
+import { GameAction, jsonDateReviver, Visibility } from '@tabletop/common'
 import { GameCacheKeys } from '../persistence/firestore/gameCacheKeys.js'
 import { isCacheUnavailable } from '../cache/cacheService.js'
 
@@ -17,11 +18,15 @@ export interface CachedProjectedHistory {
     save(tail: readonly GameAction[]): Promise<void>
 }
 
+const gzipAsync = promisify(gzip)
+const gunzipAsync = promisify(gunzip)
 const ttlSeconds = 24 * 60 * 60
 const maxSegments = 32
 // The key tracks the title logic; bump this when the backend changes the shape of a projected record.
 const recordFormat = 1
 const Segment = Type.Array(GameAction)
+const segmentValidator = Compile(Segment)
+const reviveSegmentDates = jsonDateReviver(Segment)
 
 export class ProjectedHistoryCache {
     private readonly client
@@ -31,9 +36,12 @@ export class ProjectedHistoryCache {
     }
 
     static keyFor({ gameId, perspective, logicVersion }: ProjectedHistoryKey): string {
-        const perspectiveKey =
-            perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
-        return GameCacheKeys.projectedHistory(gameId, perspectiveKey, logicVersion, recordFormat)
+        return GameCacheKeys.projectedHistory(
+            gameId,
+            Visibility.perspectiveKey(perspective),
+            logicVersion,
+            recordFormat
+        )
     }
 
     async read(
@@ -43,20 +51,27 @@ export class ProjectedHistoryCache {
         const redisKey = ProjectedHistoryCache.keyFor(key)
         const segments = await this.whileAvailable(() => this.client.lRange(redisKey, 0, -1), [])
         const actions: GameAction[] = []
-        const accepted = segments.every((segment) => this.accept(segment, actionIds, actions))
+        let accepted = true
+        for (const segment of segments) {
+            const records = await this.decode(segment)
+            if (!this.accept(records, actionIds, actions)) {
+                accepted = false
+                break
+            }
+        }
         const intact = accepted && segments.length > 0 && segments.length <= maxSegments
         return {
             actions,
             save: (tail) =>
                 this.bestEffort(async () => {
-                    const transaction = this.client.multi()
-                    if (intact && tail.length > 0) transaction.rPush(redisKey, this.encode(tail))
-                    else if (!intact) {
-                        transaction
-                            .del(redisKey)
-                            .rPush(redisKey, this.encode([...actions, ...tail]))
+                    if (intact && tail.length === 0) {
+                        await this.client.expire(redisKey, ttlSeconds)
+                        return
                     }
-                    await transaction.expire(redisKey, ttlSeconds).exec()
+                    const encoded = await this.encode(intact ? tail : [...actions, ...tail])
+                    const multi = this.client.multi()
+                    if (!intact) multi.del(redisKey)
+                    await multi.rPush(redisKey, encoded).expire(redisKey, ttlSeconds).exec()
                 })
         }
     }
@@ -64,17 +79,17 @@ export class ProjectedHistoryCache {
     async append(key: ProjectedHistoryKey, actions: readonly GameAction[]): Promise<void> {
         if (actions.length === 0) return
         const redisKey = ProjectedHistoryCache.keyFor(key)
-        await this.bestEffort(() =>
-            this.client
-                .multi()
-                .rPushX(redisKey, this.encode(actions))
-                .expire(redisKey, ttlSeconds)
-                .exec()
-        )
+        await this.bestEffort(async () => {
+            const encoded = await this.encode(actions)
+            await this.client.multi().rPushX(redisKey, encoded).expire(redisKey, ttlSeconds).exec()
+        })
     }
 
-    private accept(segment: Buffer, actionIds: readonly string[], into: GameAction[]): boolean {
-        const records = this.decode(segment)
+    private accept(
+        records: GameAction[] | undefined,
+        actionIds: readonly string[],
+        into: GameAction[]
+    ): boolean {
         if (records === undefined) return false
         for (const record of records) {
             if (record.index !== into.length || record.id !== actionIds[into.length]) return false
@@ -83,15 +98,18 @@ export class ProjectedHistoryCache {
         return true
     }
 
-    private encode(actions: readonly GameAction[]): Buffer {
-        return gzipSync(JSON.stringify(actions))
+    private async encode(actions: readonly GameAction[]): Promise<Buffer> {
+        return await gzipAsync(JSON.stringify(actions))
     }
 
-    private decode(segment: Buffer): GameAction[] | undefined {
+    private async decode(segment: Buffer): Promise<GameAction[] | undefined> {
         try {
-            const records = Value.Convert(Segment, JSON.parse(gunzipSync(segment).toString()))
-            Value.Assert(Segment, records)
-            return records
+            const parsed: unknown = JSON.parse((await gunzipAsync(segment)).toString())
+            reviveSegmentDates(parsed)
+            if (!segmentValidator.Check(parsed)) {
+                throw Error('Projected history segment failed validation')
+            }
+            return parsed
         } catch (error) {
             console.warn('Unreadable projected history segment', error)
             return undefined

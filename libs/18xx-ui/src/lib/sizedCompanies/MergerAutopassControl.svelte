@@ -11,11 +11,6 @@
     let { session }: { session: SizedCompanySessionView } = $props()
     const autopass = $derived(session.mergerAutopass)
     const disabled = $derived(session.busy || session.isViewingHistory || !autopass.canDeclare)
-    const until = $derived(
-        autopass.endsThisRound
-            ? 'until the acquisition round ends'
-            : 'through the next merger and acquisition rounds'
-    )
     const names = {
         companyName: (id: string) => session.actionCompanyName(id),
         playerName: (id: string) => session.getPlayerName(id)
@@ -56,9 +51,9 @@
             <HelpPopover label={`What the ${row.label.toLowerCase()} autopass does`}>
                 {#if row.id === 'mergers'}
                     <p>
-                        Passes the merger round choices you pick, {until}. A company you pick
-                        neither converts nor merges on its turn; Trades passes on every converted
-                        company’s shares.
+                        Passes the merger round choices you pick, until the acquisition round ends.
+                        A company you pick neither converts nor merges on its turn; Trades passes on
+                        every converted company’s shares.
                     </p>
                     <p>
                         Trades stops and hands the choice back when another player could take your
@@ -66,8 +61,9 @@
                     </p>
                 {:else}
                     <p>
-                        Passes the acquisition round choices you pick, {until}. A company you pick
-                        is not offered for sale; Bids passes in every acquisition auction.
+                        Passes the acquisition round choices you pick, until the acquisition round
+                        ends. A company you pick is not offered for sale; Bids passes in every
+                        acquisition auction.
                     </p>
                 {/if}
             </HelpPopover>

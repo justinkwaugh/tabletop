@@ -8,9 +8,11 @@ export {
     ScopeKey
 } from './visibilitySchema.js'
 export {
+    createProjectionCache,
     createProjector,
     isUnavailableProjectedValueError,
     Perspective,
+    perspectiveKey,
     UnavailableProjectedValueError
 } from './valueProjector.js'
 export {
@@ -25,6 +27,7 @@ export {
     getGameVisibility,
     projectActionCascade,
     projectActionHistory,
+    projectActionHistoryAsync,
     projectActionResult
 } from './gameVisibility.js'
 
@@ -40,7 +43,9 @@ export type {
     ScopeMetadata
 } from './visibilitySchema.js'
 export type {
+    ProjectionCache,
     ProjectionContext,
+    ProjectOptions,
     PolicyContext,
     PolicyRegistry,
     PolicyResolver,
@@ -58,6 +63,7 @@ export type {
     ActionHistoryProjectionOptions,
     ActionReplayContext,
     ActionResultProjectionOptions,
+    AsyncActionHistoryProjectionOptions,
     GameVisibility,
     VisibleActionCascade,
     VisibleActionHistory

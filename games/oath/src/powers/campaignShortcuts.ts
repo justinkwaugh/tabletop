@@ -1,7 +1,13 @@
 import { assertExists } from '@tabletop/common'
 import { bannerHolder } from '../util/oathkeeper.js'
 import { Banner, Suit } from '../model/oathEnums.js'
-import { BattlePlanSide, PowerTiming, powerIndexOf, type CardPower } from '../data/cardPowers.js'
+import {
+    addCosts,
+    BattlePlanSide,
+    PowerTiming,
+    powerIndexOf,
+    type CardPower
+} from '../data/cardPowers.js'
 import { PowerQuestionKind } from '../model/question.js'
 import { one, PowerChoiceKind, type ChoiceDomain } from '../util/powerChoice.js'
 import { askQuestion } from '../util/questions.js'
@@ -21,12 +27,7 @@ import { siteChoicesYouRule } from './choiceDomains.js'
 import { opposingLeadId } from '../util/battlePlans.js'
 import { HydratedOathGameState } from '../model/gameState.js'
 import { collectDefensePool, defendersOpenToAt } from '../util/campaign.js'
-import {
-    addCosts,
-    favorNeeded,
-    reasonCannotPayPowerCost,
-    secretsNeeded
-} from '../util/powerCost.js'
+import { favorNeeded, reasonCannotPayPowerCost, secretsNeeded } from '../util/powerCost.js'
 import { extraBattlePlanCost, reasonPersistentForbidsCampaign } from '../util/persistent.js'
 import { OathRevision, isAtLeastOathRevision } from '../util/revision.js'
 

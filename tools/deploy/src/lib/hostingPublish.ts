@@ -76,21 +76,21 @@ const requireHostingTarget = async (context: PublishContext): Promise<HostingTar
     return target
 }
 
-// Older backends report a new frontend version only after replacing their process, and clients
-// reload while the two disagree. 1.36.0 to 1.43.0 report it only after a restart.
-const MINIMUM_BACKEND_VERSION = '1.43.1'
+// firebase.json sends game pages and the sitemap to the backend, and an older backend answers
+// them with a 404.
+const MINIMUM_BACKEND_VERSION = '2.47.0'
 
-const assertBackendReportsManifestFrontend = (context: PublishContext) =>
+const assertBackendServesSitePages = (context: PublishContext) =>
     assertBackendVersionAtLeast(
         context.deployConfig,
         MINIMUM_BACKEND_VERSION,
         'Frontend releases',
-        "reports the manifest's frontend version without a restart"
+        'serves the game pages and sitemap that Firebase Hosting sends it'
     )
 
 export const requireFrontendRelease = async (context: PublishContext): Promise<HostingTarget> => {
     const target = await requireHostingTarget(context)
-    await assertBackendReportsManifestFrontend(context)
+    await assertBackendServesSitePages(context)
     return target
 }
 
@@ -287,7 +287,7 @@ export const publishFrontendVersion = async (
 }
 
 export const syncHostingToManifest = async (context: PublishContext) => {
-    const target = await requireHostingTarget(context)
+    const target = await requireFrontendRelease(context)
     const manifest = await fetchBucketManifest(context.deployConfig)
     const staged = await stageFrontendOnHosting(context, target, manifest.frontend.version)
     await promoteFrontendOnHosting(context, target, staged)

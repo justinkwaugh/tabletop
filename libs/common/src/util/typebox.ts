@@ -106,7 +106,9 @@ function revived(plan: DatePlan, value: unknown): unknown {
         reviveDates(plan, value)
         return value
     }
-    return typeof value === 'string' ? new Date(value) : value
+    if (typeof value !== 'string') return value
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? value : date
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

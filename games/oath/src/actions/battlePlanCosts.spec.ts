@@ -27,6 +27,8 @@ const PROVISIONS = 'denizen.hearth.extra-provisions'
 const ARMOR = 'denizen.arcane.gleaming-armor'
 const SWARM = 'denizen.beast.insect-swarm'
 const VOW = 'denizen.discord.vow-of-renewal'
+const HORSE_ARCHERS = 'denizen.nomad.horse-archers'
+const RELIC = 'relic.grand-mask'
 
 const atRevision = OathRevision.PlanCostsAndSearchPlays
 const before = OathRevision.CostsAndFacedownModifiers
@@ -336,5 +338,73 @@ describe('R-X.4 — a Campaign recorded before revision 3 replays unchanged', ()
                 RunMode.Single
             ).updatedState
         expect(replayed).toEqual(recorded.updatedState)
+    })
+})
+
+describe('Insect Swarm, Gleaming Armor — the cost an enemy’s card adds is recorded on the row that paid it', () => {
+    it('the attacker’s Campaign records the favor burned for Insect Swarm, once for all its plans', () => {
+        const s = board(atRevision, { att: [SCOUTS, OUTRIDERS], def: [SWARM] }, {})
+        const action = campaign([SCOUTS, OUTRIDERS])
+        action.apply(s)
+        expect(action.metadata?.battle?.planNotes).toEqual([
+            'Scouts: att gained 1 Supply',
+            'Insect Swarm: att burned 2 favor'
+        ])
+    })
+
+    it('a defender’s Campaign Defend records the secret paid for the attacker’s Gleaming Armor', () => {
+        const s = board(atRevision, { att: [ARMOR], def: [PROVISIONS] }, {})
+        campaign([]).apply(s)
+        const defend = new HydratedCampaignDefend(
+            buildAction(CampaignDefend, { playerId: 'def', plans: [battlePlanUse(PROVISIONS)] })
+        )
+        defend.apply(s)
+        expect(defend.metadata?.planNotes).toEqual(['Gleaming Armor: def paid 1 secret'])
+    })
+
+    it('a Citizen attacking a Citizen pays the Chancellor’s Insect Swarm, the Chancellor being an ally', () => {
+        const s = testState(
+            [
+                testPlayer({
+                    playerId: 'att',
+                    color: Color.White,
+                    status: PlayerStatus.Citizen,
+                    siteId: 'c1',
+                    supply: 5,
+                    favor: 1,
+                    warbandsOnBoard: { [IMPERIAL_WARBANDS]: 3 },
+                    advisers: [{ cardId: HORSE_ARCHERS, faceUp: true }]
+                }),
+                testPlayer({
+                    playerId: 'def',
+                    color: Color.Yellow,
+                    status: PlayerStatus.Citizen,
+                    siteId: 'c1',
+                    relicIds: [RELIC],
+                    warbandsOnBoard: { [IMPERIAL_WARBANDS]: 3 }
+                }),
+                testPlayer({
+                    playerId: 'chan',
+                    color: Color.Purple,
+                    status: PlayerStatus.Chancellor,
+                    siteId: 'p1',
+                    advisers: [{ cardId: SWARM, faceUp: true }]
+                })
+            ],
+            { oathRevision: atRevision, chancellorPlayerId: 'chan' }
+        )
+        openTurn(s, 'att')
+        const action = new HydratedCampaign(
+            buildAction(Campaign, {
+                playerId: 'att',
+                defender: { kind: 'player', playerId: 'def' },
+                targets: [{ kind: CampaignTargetKind.Relic, cardId: RELIC }],
+                attackDice: 2,
+                plans: [battlePlanUse(HORSE_ARCHERS)]
+            })
+        )
+        action.apply(s)
+        expect(s.getPlayerState('att').favor).toBe(0)
+        expect(action.metadata?.battle?.planNotes).toEqual(['Insect Swarm: att burned 1 favor'])
     })
 })

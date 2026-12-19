@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import jsonpatch from 'fast-json-patch'
 import { shuffle } from '../../util/shuffle.js'
 import { Prng } from '../components/prng.js'
-import { createPatch } from './statePatch.js'
+import { applyPatchImmutable, createPatch } from './statePatch.js'
 
 function applied(from: unknown, to: unknown): unknown {
     const patch = createPatch(from, to)
@@ -260,5 +260,95 @@ describe('createPatch', () => {
             expect(json(applied(from, to))).toEqual(json(to))
             expect(json(applied(to, from))).toEqual(json(from))
         }
+    })
+})
+
+describe('applyPatchImmutable', () => {
+    it('updates along the edited path without mutating the source and preserves untouched subtrees', () => {
+        const untouched = { count: 42 }
+        const source = {
+            untouched,
+            nested: { value: 1, items: ['a', 'b'] },
+            top: 'old'
+        }
+        const next = applyPatchImmutable(source, [
+            { op: 'replace', path: '/top', value: 'new' },
+            { op: 'add', path: '/nested/items/-', value: 'c' },
+            { op: 'add', path: '/nested/extra', value: true },
+            { op: 'remove', path: '/nested/value' }
+        ])
+
+        expect(source).toEqual({
+            untouched: { count: 42 },
+            nested: { value: 1, items: ['a', 'b'] },
+            top: 'old'
+        })
+        expect(next).toEqual({
+            untouched: { count: 42 },
+            nested: { items: ['a', 'b', 'c'], extra: true },
+            top: 'new'
+        })
+        expect(next.untouched).toBe(untouched)
+    })
+
+    it('treats removing a missing object property as a no-op matching fast-json-patch', () => {
+        const source: Record<string, unknown> = { nested: { keep: 1 } }
+        const next = applyPatchImmutable(source, [
+            { op: 'remove', path: '/missing' },
+            { op: 'remove', path: '/nested/missing' }
+        ])
+        expect(next).toBe(source)
+    })
+
+    it('throws on missing parents, out-of-bounds array indices, and prototype keys', () => {
+        const source = { list: [1] }
+        expect(() =>
+            applyPatchImmutable(source, [{ op: 'replace', path: '/missing/child', value: 1 }])
+        ).toThrow()
+        expect(() => applyPatchImmutable(source, [{ op: 'remove', path: '/list/5' }])).toThrow()
+        expect(() =>
+            applyPatchImmutable(source, [{ op: 'add', path: '/__proto__/polluted', value: true }])
+        ).toThrow()
+    })
+
+    it('supports root array documents without converting them to objects', () => {
+        const source = ['a', 'b']
+        const next = applyPatchImmutable(source, [{ op: 'replace', path: '/0', value: 'z' }])
+        expect(Array.isArray(next)).toBe(true)
+        expect(next).toEqual(['z', 'b'])
+        expect(source).toEqual(['a', 'b'])
+    })
+
+    it('does not mutate an inserted patch value when a later operation edits inside it', () => {
+        const inserted = { count: 1, tags: ['a'] }
+        const source: Record<string, unknown> = { items: [{ id: 1 }, { id: 2 }] }
+        const next = applyPatchImmutable(source, [
+            { op: 'add', path: '/inserted', value: inserted },
+            { op: 'replace', path: '/inserted/count', value: 2 },
+            { op: 'add', path: '/inserted/tags/-', value: 'b' },
+            { op: 'replace', path: '/items/0/id', value: 10 },
+            { op: 'replace', path: '/items/1/id', value: 20 }
+        ])
+
+        expect(inserted).toEqual({ count: 1, tags: ['a'] })
+        expect(source).toEqual({ items: [{ id: 1 }, { id: 2 }] })
+        expect(next).toEqual({
+            items: [{ id: 10 }, { id: 20 }],
+            inserted: { count: 2, tags: ['a', 'b'] }
+        })
+    })
+
+    it('produces identical patches when reusing a shared jsonCache across calls', () => {
+        const shared = { id: 'unit-1', strength: 3 }
+        const other = { id: 'unit-2', strength: 4 }
+        const first = { units: [{ id: 'unit-0', strength: 1 }, shared, other] }
+        const second = { units: [shared, { id: 'unit-3', strength: 2 }, other] }
+        const third = { units: [other, shared, { id: 'unit-4', strength: 5 }] }
+        const jsonCache = new WeakMap<object, string>()
+
+        expect(createPatch(first, second, jsonCache)).toEqual(createPatch(first, second))
+        expect(createPatch(second, first, jsonCache)).toEqual(createPatch(second, first))
+        expect(createPatch(second, third, jsonCache)).toEqual(createPatch(second, third))
+        expect(createPatch(third, second, jsonCache)).toEqual(createPatch(third, second))
     })
 })

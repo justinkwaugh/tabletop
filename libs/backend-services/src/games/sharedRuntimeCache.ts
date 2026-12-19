@@ -32,6 +32,7 @@ export class SharedRuntimeCache {
     private readonly localRuntimesRoot?: string
     private readonly loaded = new Map<string, LoadedRuntime>()
     private readonly owners = new WeakMap<object, ReadonlySet<string>>()
+    private readonly presentedExports = new WeakMap<object, object>()
 
     constructor(options: SharedRuntimeCacheOptions) {
         this.publishedRuntimesRoot = options.publishedRuntimesRoot
@@ -58,7 +59,7 @@ export class SharedRuntimeCache {
         return (ref) => {
             usedKeys.add(sharedRuntimeKey(ref))
             const runtime = this.evaluate(ref, preloaded)
-            return resolveRuntimeExport(runtime.exports, ref.subpath)
+            return this.present(resolveRuntimeExport(runtime.exports, ref.subpath))
         }
     }
 
@@ -111,12 +112,27 @@ export class SharedRuntimeCache {
             resolveRuntime: (dep) => {
                 dependencies.add(sharedRuntimeKey(dep))
                 const loadedDep = this.evaluate(dep, preloaded)
-                return resolveRuntimeExport(loadedDep.exports, dep.subpath)
+                return this.present(resolveRuntimeExport(loadedDep.exports, dep.subpath))
             }
         })
         const runtime: LoadedRuntime = { exports, dependencies }
         this.loaded.set(key, runtime)
         return runtime
+    }
+
+    // Rolldown's CommonJS interop copies each own property of a required module into a bound
+    // getter, which V8 does not inline, so every call into a shared runtime would pay for two getter
+    // calls. Exports held as values on the prototype leave it nothing to copy and read as plain data.
+    private present(exports: unknown): unknown {
+        if (typeof exports !== 'object' || exports === null) return exports
+        const existing = this.presentedExports.get(exports)
+        if (existing) return existing
+        const values = Object.fromEntries(
+            Object.getOwnPropertyNames(exports).map((key) => [key, Reflect.get(exports, key)])
+        )
+        const presented: object = Object.create(Object.freeze(values))
+        this.presentedExports.set(exports, presented)
+        return presented
     }
 
     private async locate(ref: SharedRuntimeRef): Promise<string> {

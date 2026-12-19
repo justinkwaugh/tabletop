@@ -244,6 +244,10 @@
         "packageId": "feudum"
     },
     {
+        "gameId": "tak",
+        "packageId": "tak"
+    },
+    {
         "gameId": "1848",
         "packageId": "1848"
     },
@@ -274,6 +278,10 @@
     {
         "gameId": "great-zimbabwe",
         "packageId": "great-zimbabwe"
+    },
+    {
+        "gameId": "food-chain-magnate",
+        "packageId": "food-chain-magnate"
     },
     {
         "gameId": "ponte-del-diavolo",

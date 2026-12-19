@@ -3,13 +3,18 @@ import * as Type from 'typebox'
 import { describe, expect, it } from 'vitest'
 import { ActionSource, GameAction } from '../engine/gameAction.js'
 import { calculateActionChecksum } from '../../util/checksum.js'
+import { defineGame } from '../definition/defineGame.js'
 import { GameState } from '../model/gameState.js'
 import * as Visibility from './index.js'
 import {
+    DrawSchema,
+    PlaySchema,
     PrivateHandHost,
+    info,
     p1,
     p2,
     playPrivateHand,
+    projector,
     runtime,
     spectator
 } from './tests/privateHandGame.js'
@@ -413,6 +418,7 @@ describe('game visibility', () => {
                 index: 0
             }
         ])
+        expect(projected.fullyProjected).toBe(false)
     })
 
     it.each(['state schema', 'action schema', 'invalid patch'])(
@@ -467,6 +473,7 @@ describe('game visibility', () => {
                 Visibility.RedactedActionType,
                 ActionType
             ])
+            expect(projected.fullyProjected).toBe(false)
             expect(
                 projected.actions
                     .slice(0, 2)
@@ -667,6 +674,29 @@ describe('game visibility', () => {
         })
     })
 
+    it('reports a history whose Actions a policy hides from the viewer as fully projected', () => {
+        const host = new PrivateHandHost()
+        playPrivateHand(host, 'actor-protected-plays')
+        const visibility = {
+            state: projector,
+            actions: Visibility.createActionProjector({
+                play: Visibility.protectAction(PlaySchema, { policy: Visibility.Policy.Actor }),
+                draw: DrawSchema
+            })
+        }
+
+        const projected = Visibility.projectActionHistory({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p2,
+            game: host.game
+        })
+
+        expect(projected.actions.some(Visibility.isRedactedAction)).toBe(true)
+        expect(projected.fullyProjected).toBeUndefined()
+    })
+
     it('declares canonical Action patches as host-only engine data', () => {
         expect(GameAction.properties.undoPatch[Visibility.MetadataKey]).toEqual({
             policy: Visibility.Policy.HostOnly,
@@ -705,5 +735,63 @@ describe('game visibility', () => {
                 expect([...prefix, ...suffix.actions]).toEqual(full)
             })
         })
+    })
+
+    it('projects identical history asynchronously and yields between slices when configured', async () => {
+        const host = new PrivateHandHost()
+        for (let turn = 0; turn < 5; turn++) {
+            if (playPrivateHand(host, `async-turn-${turn}`, 1).length === 0) break
+        }
+        const visibility = runtime.visibility
+        if (visibility === undefined) throw Error('Expected private hand visibility')
+        const sync = Visibility.projectActionHistory({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p1,
+            game: host.game
+        })
+        let interleaved = false
+        setImmediate(() => {
+            interleaved = true
+        })
+        const asyncResult = await Visibility.projectActionHistoryAsync({
+            currentState: host.state,
+            actions: host.actions,
+            visibility,
+            perspective: p1,
+            game: host.game,
+            yieldAfterMs: 0
+        })
+        expect(asyncResult).toEqual(sync)
+        expect(interleaved).toBe(true)
+    })
+    it('forwards ProjectionCache options through defineGame visibility wrapper', () => {
+        const host = new PrivateHandHost()
+        const definition = defineGame({
+            info: {
+                ...info,
+                configurator: {
+                    schema: Type.Object({}),
+                    options: [],
+                    validateConfig() {},
+                    updateConfig() {},
+                    normalizeConfig: (config) => ({ ...config })
+                }
+            },
+            runtime
+        })
+        const cache = Visibility.createProjectionCache()
+        const projected = definition.runtime.visibility?.state.project(
+            host.state,
+            p1,
+            { config: host.game.config },
+            { cache }
+        )
+        expect(projected).toEqual(
+            runtime.visibility?.state.project(host.state, p1, { config: host.game.config })
+        )
+        expect(cache.binding).toBeDefined()
+        expect(cache.entries.size).toBeGreaterThan(0)
     })
 })

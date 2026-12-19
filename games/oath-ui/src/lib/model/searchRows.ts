@@ -1,7 +1,7 @@
 import {
     ActionType,
     HydratedSearch,
-    addCosts,
+    sumCosts,
     cardPower,
     SearchSource,
     defaultTolls,
@@ -52,8 +52,7 @@ function spireCost(modifiers: readonly ModifierUse[]): PowerCost | undefined {
 /** The costs a row adds beside its Supply, summed; none when there are none. */
 function withCardCost(...costs: (PowerCost | undefined)[]): { cardCost?: PowerCost } {
     const paid = costs.filter((cost): cost is PowerCost => cost !== undefined)
-    const [first, ...rest] = paid
-    return first ? { cardCost: rest.reduce(addCosts, first) } : {}
+    return paid.length > 0 ? { cardCost: sumCosts(paid) } : {}
 }
 
 /** R-7.4 — the cards in use a Search of this source is judged and sent with. */

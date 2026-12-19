@@ -63,6 +63,19 @@ export const NO_COST: PowerCost = Object.freeze({
     burnSecret: 0
 })
 
+export function addCosts(a: PowerCost, b: PowerCost): PowerCost {
+    return {
+        placeFavor: a.placeFavor + b.placeFavor,
+        burnFavor: a.burnFavor + b.burnFavor,
+        placeSecret: a.placeSecret + b.placeSecret,
+        burnSecret: a.burnSecret + b.burnSecret
+    }
+}
+
+export function sumCosts(costs: readonly PowerCost[]): PowerCost {
+    return costs.reduce(addCosts, NO_COST)
+}
+
 export function isFree(cost: PowerCost): boolean {
     return (
         cost.placeFavor === 0 &&

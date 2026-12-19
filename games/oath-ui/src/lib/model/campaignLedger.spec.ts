@@ -252,6 +252,62 @@ describe('R-5.5 — the closing card’s ledger, from the Campaign’s own recor
         expect(bandits.lost).toBeUndefined()
     })
 
+    it('Insect Swarm, Gleaming Armor — what a side paid for an enemy’s card follows its plans', () => {
+        const steps = [
+            row({
+                type: ActionType.Campaign,
+                playerId: 'Dana',
+                defender: { kind: 'player', playerId: 'Rhys' },
+                targets: [{ kind: CampaignTargetKind.Site, siteId: PLAINS }],
+                attackDice: 3,
+                plans: [{ cardId: 'denizen.nomad.horse-archers', powerIndex: 0 }],
+                metadata: {
+                    supplySpent: 1,
+                    battle: {
+                        attackPool: 6,
+                        defensePool: 1,
+                        defense: 0,
+                        swords: 0,
+                        skullsKilled: 0,
+                        plansUsed: ['denizen.nomad.horse-archers'],
+                        planNotes: ['Insect Swarm: Dana burned 1 favor'],
+                        awaitingDefender: true
+                    }
+                }
+            }),
+            row({
+                type: ActionType.CampaignDefend,
+                playerId: 'Rhys',
+                plans: [{ cardId: 'denizen.order.shield-wall', powerIndex: 0 }],
+                metadata: {
+                    plansUsed: ['denizen.order.shield-wall'],
+                    planNotes: ['Gleaming Armor: Rhys paid 1 secret'],
+                    attackPool: 6,
+                    defensePool: 2,
+                    defense: 3,
+                    swords: 4,
+                    skullsKilled: 0
+                }
+            }),
+            row({
+                type: ActionType.CampaignSacrifice,
+                playerId: 'Dana',
+                sacrifice: 0,
+                metadata: {
+                    attack: 4,
+                    defense: 3,
+                    attackerVictorious: true,
+                    sacrificed: 0,
+                    defeatKilled: 0
+                }
+            })
+        ]
+        const names = { player: (playerId: string) => playerId, site: () => 'Plains', seats: SEATS }
+        const [dana, rhys] = campaignLedger(steps, names).sides
+        expect(dana.plan).toBe('Horse Archers; burned 1 favor (Insect Swarm)')
+        expect(rhys.plan).toBe('Shield Wall; paid 1 secret (Gleaming Armor)')
+    })
+
     it('R-10.13 — a side’s warbands are its own; a board its words name is that seat’s', async () => {
         const table = campaignLedgerTable()
         const session = await openSessionOn(table)

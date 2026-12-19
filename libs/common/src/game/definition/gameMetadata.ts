@@ -47,3 +47,7 @@ export type GameMetadata = Type.Static<typeof GameMetadata>
 export function tagsOfTitle(metadata: Pick<GameMetadata, 'tags'>): readonly string[] {
     return metadata.tags ?? [TitleTag.General]
 }
+
+export function descriptionParagraphs(metadata: Pick<GameMetadata, 'description'>): string[] {
+    return metadata.description.split('\n').filter((line) => line.trim())
+}

@@ -467,4 +467,81 @@ describe('configuration policies in notification delivery', () => {
             }
         }
     )
+
+    it('reuses a precomputed perspective when publishing action and undo results', async () => {
+        const game = createGame()
+        game.protectedInformation = true
+        const { before, result, storedActions } = createActionCascade()
+        const baseVisibility = createVisibility()
+        const projectedActionPerspectives: string[] = []
+        const projectedStatePerspectives: string[] = []
+        const spyVisibility: Visibility.GameVisibility<GameState> = {
+            state: {
+                ...baseVisibility.state,
+                project(value, perspective, context, options) {
+                    projectedStatePerspectives.push(
+                        perspective.kind === 'player' ? perspective.playerId : 'spectator'
+                    )
+                    return baseVisibility.state.project(value, perspective, context, options)
+                }
+            },
+            actions: {
+                project(action, perspective, context) {
+                    projectedActionPerspectives.push(
+                        perspective.kind === 'player' ? perspective.playerId : 'spectator'
+                    )
+                    return baseVisibility.actions.project(action, perspective, context)
+                }
+            }
+        }
+        const precomputedActions = storedActions.map((action) => {
+            const copy = structuredClone(action)
+            copy.id = `precomputed-${action.id}`
+            return copy
+        })
+        const { publications, notificationService } = createNotificationRecorder()
+        await publishActionResults({
+            game,
+            result,
+            storedActions,
+            priorState: before,
+            visibility: spyVisibility,
+            notificationService,
+            precomputed: {
+                perspective: { kind: 'player', playerId: 'player-1' },
+                actions: precomputedActions
+            }
+        })
+        expect(projectedActionPerspectives).not.toContain('player-1')
+        expect(projectedStatePerspectives).not.toContain('player-1')
+        expect(projectedActionPerspectives).toContain('player-2')
+        expect(projectedActionPerspectives).toContain('spectator')
+        const p1Notification = findProjectedActionsNotification(publications, 'user-user-1')
+        expect(p1Notification.data.actions).toEqual(precomputedActions)
+
+        projectedActionPerspectives.length = 0
+        projectedStatePerspectives.length = 0
+        const undoGame = { ...game, state: result.updatedState }
+        const undoRecorder = createNotificationRecorder()
+        const precomputedReplay = { startIndex: 0, actions: precomputedActions }
+        await publishUndoResults({
+            game: undoGame,
+            actionReplay: { startIndex: 0, actions: storedActions },
+            actionToUndo: storedActions[0],
+            redoneActions: [],
+            visibility: spyVisibility,
+            notificationService: undoRecorder.notificationService,
+            precomputed: {
+                perspective: { kind: 'player', playerId: 'player-1' },
+                actionReplay: precomputedReplay
+            }
+        })
+        expect(projectedActionPerspectives).not.toContain('player-1')
+        expect(projectedStatePerspectives).not.toContain('player-1')
+        const p1Undo = findProjectedReplacementNotification(
+            undoRecorder.publications,
+            'user-user-1'
+        )
+        expect(p1Undo.data.actionReplay).toEqual(precomputedReplay)
+    })
 })
