@@ -61,7 +61,6 @@ const drawn = async (page) => {
     })
     return page.evaluate(() => Reflect.get(window, 'kingsValleyLooks'))
 }
-// As many looks drawn at once as there are processors to draw them.
 const drawing = async (query) => {
     const page = await opened(query)
     const result = await drawn(page)
@@ -85,7 +84,6 @@ const kept = (name) => {
     throw Error(`${name} is not drawn in this run nor kept from an earlier one: draw it too`)
 }
 
-// Each sheet's looks, the sheets chosen, and every look on any of them to draw, each once.
 const plan = BOARDS_ONLY ? [] : (await drawing('part=sheets')).sheets
 const unknown = (CHOSEN_SHEETS ?? []).filter((name) => !plan.some((sheet) => sheet.name === name))
 if (unknown.length > 0) throw Error(`No sheet ${unknown.join(', ')}`)
@@ -104,7 +102,6 @@ const worker = async () => {
         console.log(`${pieces.length}/${LOOK_NAMES.length} looks`)
     }
 }
-// A page that draws nothing, to encode the sheets in.
 const encoder = await opened('look=none')
 // @tabletop/kings-valley's BOARD_STYLES: each style's pictures drawn on a page of their own.
 const STYLES = ['trident', 'throne']
@@ -154,7 +151,6 @@ for (const { name, sheet, bytes } of sheets) {
     )
 }
 if (sheets.length > 0) {
-    // Every sheet drawn so far, whether now or before.
     const index = join(LIB, 'board', 'pieceLooks.ts')
     writeFileSync(
         index,
@@ -204,7 +200,6 @@ if (boards.length > 0) {
     )
     written.push(urls)
 }
-// The generated modules in the repository's style.
 if (written.length > 0) {
     spawnSync('pnpm', ['exec', 'prettier', '--write', ...written], { stdio: 'inherit' })
 }

@@ -141,7 +141,6 @@
                     </button>
                 {/if}
             {/each}
-            <!-- The ground the board would switch to, by name. -->
             {#if session.otherBoardStyle}
                 {@const other = session.otherBoardStyle}
                 <button
@@ -222,7 +221,6 @@
         }
     }
 
-    /* A small diamond, as the plaque's: hollow when off, gold when on. */
     .dot {
         width: 8px;
         height: 8px;
@@ -242,7 +240,6 @@
         opacity: 1;
     }
 
-    /* The ground to switch to, set off from the switches above it. */
     .board {
         margin-top: 3px;
         border-top: 1px solid rgb(196 154 60 / 0.35);

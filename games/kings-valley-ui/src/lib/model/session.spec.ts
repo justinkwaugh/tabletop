@@ -120,7 +120,6 @@ async function aliceSession({ hotseat = false, file = 'into-the-valley.json' } =
     })
     flushSync()
     current = session
-    // The session presents its first state before it takes any action.
     await session.waitForVisibleTransitionSettled()
     return session
 }
@@ -237,7 +236,6 @@ describe('A choice belongs to its maker', () => {
         const [move] = session.actions
         session.willUndo(move)
         expect(session.restagedAction({ actionCount: 0 })).toBeDefined()
-        // An Undo landing on another count takes back some other action.
         expect(session.restagedAction({ actionCount: 1 })).toBeUndefined()
 
         session.setViewingAsNonActivePlayer(true)

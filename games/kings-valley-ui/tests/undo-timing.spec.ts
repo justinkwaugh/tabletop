@@ -4,7 +4,6 @@ import { expectNoErrors, openScenario, press, settle, watchErrors } from './harn
 // A step without an action (Undo, another player's Undo, a history step) must finish its motion
 // within 0.2 s. Each AnimationContext the presenter makes records when its motion ends.
 
-// `fades` holds the opacity each of the step's tweens ends at.
 type Step = { kind: string; action: string; end: number; fades: number[] }
 
 declare global {

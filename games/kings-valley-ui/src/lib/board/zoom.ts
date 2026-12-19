@@ -1,7 +1,6 @@
 import { Layout } from '@tabletop/kings-valley'
 import { boardView } from './view.js'
 
-// How far the board may be scaled up: to fit its space, and by zooming in.
 const MOST_FIT = 2.5
 const MOST_ZOOM = 4
 // The widest the board may be drawn, in device pixels: docs/phone-rendering.md has MarraCash's

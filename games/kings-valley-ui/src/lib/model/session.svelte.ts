@@ -32,7 +32,6 @@ import { boardView, type BoardView } from '$lib/board/view.js'
 import { boardStylesOf } from '$lib/board/looks.js'
 import type { Seating } from '$lib/history/historyEntries.js'
 
-// Lets the session stop the move the board animator is playing.
 export type MoveInterrupter = {
     // Lands the move at once; the rest of its replay still plays.
     interrupt(): void
@@ -59,8 +58,6 @@ export class KingsValleyGameSession extends GameSession<
             ? this.selection
             : {}
     )
-    // The move or push your own Undo takes back, whose piece or pillar is chosen again as it
-    // lands.
     private undoing: MovePiece | PushPillar | undefined
     moveInterrupter: MoveInterrupter | undefined
 
@@ -87,7 +84,6 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ showCoordinates: !this.showCoordinates })
     }
 
-    // The board seen from straight above rather than from the near side of the table.
     flatBoard: boolean = $derived(this.preferences.values.flatBoard)
 
     toggleFlatBoard() {
@@ -112,7 +108,6 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ turned: !this.preferences.values.turned })
     }
 
-    // The hex board stood up as a diamond, which other boards ignore.
     uprightBoard: boolean = $derived(this.preferences.values.uprightHex)
 
     toggleUprightBoard() {
@@ -120,8 +115,6 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ uprightHex: !this.uprightBoard })
     }
 
-    // The board's ground, as chosen for this shape of board where it may be chosen; the next
-    // style it would switch to, if any.
     boardStyles: readonly BoardStyle[] = $derived(boardStylesOf(this.gameState.board.layout))
     private readonly styleKey = $derived(
         this.gameState.board.geometry.shape === CellShape.Hex ? 'hexBoard' : 'squareBoard'
@@ -159,12 +152,10 @@ export class KingsValleyGameSession extends GameSession<
     canMove = $derived(this.canAct(ActionType.MovePiece))
     canPush = $derived(this.canAct(ActionType.PushPillar))
 
-    // Each piece the viewer may move now, with its slides.
     private moves: ReadonlyMap<number, Slide[]> = $derived(
         this.canMove && this.myPlayer ? this.gameState.movesFor(this.myPlayer.id) : new Map()
     )
 
-    // Each pillar the viewer may push now, with where to.
     private pushes: ReadonlyMap<number, Cell[]> = $derived(
         this.canPush && this.myPlayer ? this.gameState.pushesFor(this.myPlayer.id) : new Map()
     )
@@ -185,7 +176,6 @@ export class KingsValleyGameSession extends GameSession<
         this.pushable.find((pillar) => pillar.cell === this.ownSelection.cell?.value)
     )
 
-    // Where the chosen piece may slide to, by where it stops.
     slides: ReadonlyMap<Cell, Slide> = $derived(
         new Map(
             (this.chosenPiece ? (this.moves.get(this.chosenPiece.id) ?? []) : []).map((slide) => [
@@ -195,7 +185,6 @@ export class KingsValleyGameSession extends GameSession<
         )
     )
 
-    // Where the chosen pillar may be pushed to.
     pushTargets: ReadonlySet<Cell> = $derived(
         new Set(this.chosenPillar ? (this.pushes.get(this.chosenPillar.id) ?? []) : [])
     )
@@ -218,7 +207,6 @@ export class KingsValleyGameSession extends GameSession<
         return SIDE_NAMES[side]
     }
 
-    // Which pieces are kings and who plays which side, for reading the history.
     seating: Seating = $derived({
         piecesPerSide: this.gameState.board.piecesPerSide,
         sideOf: (playerId: string) => this.gameState.sideOf(playerId)
@@ -247,7 +235,6 @@ export class KingsValleyGameSession extends GameSession<
         return this.isViewingAsNonActivePlayer ? undefined : action
     }
 
-    // Undoing your move sends the piece back and leaves it chosen; the next Undo lets it go.
     override beforeNewState({ kind }: PresentedTransition): void {
         if (kind === 'view-switch') this.moveInterrupter?.abandon()
         const incoming = this.presentingState
@@ -259,7 +246,6 @@ export class KingsValleyGameSession extends GameSession<
         this.undoing = undefined
     }
 
-    // Tapping where there is nothing to choose lets go of a chosen piece or pillar.
     letGo() {
         if (this.moving || this.ownSelection.cell === undefined) return
         this.select(setKingsValleySelection(this.ownSelection, 'cell', undefined))
@@ -272,8 +258,6 @@ export class KingsValleyGameSession extends GameSession<
         )
     }
 
-    // A cell tapped: where the chosen piece stops, where the chosen pillar goes, or a piece or
-    // pillar to choose, or to let go when tapped again.
     async chooseCell(cell: Cell) {
         if (this.moving) return
         if (this.chosenPiece && this.slides.has(cell)) {

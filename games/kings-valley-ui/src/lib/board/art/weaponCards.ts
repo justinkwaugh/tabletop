@@ -7,12 +7,10 @@ import { SUN, WHITE } from './light.js'
 import { HAMMER, SWORD, weaponAlone } from './weapons.js'
 import type { WeaponKind } from '../looks.js'
 
-// How far each weapon reaches either side of its length's line, and past its ends.
 const REACH: Record<WeaponKind, { length: number; left: number; right: number }> = {
     hammer: { length: HAMMER, left: 0.22, right: 0.16 },
     sword: { length: SWORD, left: 0.12, right: 0.12 }
 }
-// The slant, up from the horizontal.
 const SLANT = (15 * Math.PI) / 180
 // The shadow: how far it falls away from the sun and how soft it is, in the weapon's measure.
 const SHADOW = { drop: 0.014, blur: 0.01, depth: 0.55 }
@@ -24,7 +22,6 @@ export function drawWeaponCard(kind: WeaponKind, pixels: number, supersample = 3
     const { length, left, right } = REACH[kind]
     const cos = Math.cos(SLANT)
     const sin = Math.sin(SLANT)
-    // The picture's corners, in a frame with x to the right and y down, the weapon's foot at 0.
     const corners = [
         [0, -left],
         [0, right],
@@ -35,7 +32,6 @@ export function drawWeaponCard(kind: WeaponKind, pixels: number, supersample = 3
     const minY = Math.min(...corners.map((p) => p.y)) - MARGIN
     const width = Math.ceil((Math.max(...corners.map((p) => p.x)) + MARGIN - minX) * pixels)
     const height = Math.ceil((Math.max(...corners.map((p) => p.y)) + MARGIN - minY) * pixels)
-    // From a point of the picture back to along the weapon and across it.
     const along = (x: number, y: number) => ({ u: x * cos - y * sin, v: x * sin + y * cos })
     const heightAt = (x: number, y: number) => {
         const { u, v } = along(x, y)
@@ -128,7 +124,6 @@ function trimmed(raster: Raster): Raster {
     return { width: w, height: h, rgba: out, anchorX: 0, anchorY: 0 }
 }
 
-// Lit from the board's sun: a dark side, the sky's light, and a glint on what is polished.
 function lit(color: Rgb, gloss: number, n: Vec): Rgb {
     const facing = Math.max(0, n.x * SUN.x + n.y * SUN.y + n.z * SUN.z)
     let c = scale(color, 0.4 + 0.75 * (facing / SUN.z))
@@ -137,7 +132,6 @@ function lit(color: Rgb, gloss: number, n: Vec): Rgb {
     return c
 }
 
-// The weapon's shadow on the ground under it: its cover, moved away from the sun and blurred.
 function shadowOf(cover: Float32Array, width: number, height: number, pixels: number) {
     const dx = Math.round(-SUN.x * SHADOW.drop * pixels * 2)
     const dy = Math.round(-SUN.y * SHADOW.drop * pixels * 2)

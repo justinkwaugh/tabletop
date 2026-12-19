@@ -10,11 +10,9 @@ import { GameEnding } from '../model/ending.js'
 export type PushPillarMetadata = Type.Static<typeof PushPillarMetadata>
 export const PushPillarMetadata = Type.Object({
     from: Cell,
-    // Set when the push ended the game.
     ending: Type.Optional(GameEnding)
 })
 
-// A moon token spent to push a pillar stone a step, instead of moving a piece.
 export type PushPillar = Type.Static<typeof PushPillar>
 export const PushPillar = Type.Evaluate(
     Type.Intersect([

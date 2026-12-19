@@ -21,7 +21,6 @@
     )
 </script>
 
-<!-- One row: the last move while you wait, the prompt on your turn, the winner at the end. -->
 <div class="panel" {@attach holdTallest}>
     {#if ended}
         <GameEndPanel />

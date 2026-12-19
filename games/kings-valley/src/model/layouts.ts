@@ -23,7 +23,6 @@ export function otherSide(side: Side): Side {
 
 type Step = readonly [number, number]
 
-// Along the rows and files, and both diagonals, round from the right.
 const QUEEN_STEPS: readonly Step[] = [
     [1, 0],
     [1, 1],
@@ -61,9 +60,7 @@ export class Geometry {
     // away from the light side.
     readonly cells: readonly Point[]
     readonly valley: Cell
-    // Pillar stones fixed to the board, which no piece may enter.
     readonly fixedPillars: ReadonlySet<Cell>
-    // Each side's first row, its king's cell in the middle.
     readonly homes: Record<Side, readonly Cell[]>
 
     constructor(
@@ -88,7 +85,6 @@ export class Geometry {
         this.homes = { [Color.White]: row(0), [Color.Black]: row(size - 1) }
     }
 
-    // The ways a piece slides: eight on a square board, six on the hex board.
     get directions(): number {
         return this.ways.length
     }
@@ -97,7 +93,6 @@ export class Geometry {
         return this.stepped(cell, this.ways[direction])
     }
 
-    // The cells a pillar stone may be pushed to: a step along a row or file.
     orthogonalNeighbors(cell: Cell): Cell[] {
         return ORTHOGONAL_STEPS.map((step) => this.stepped(cell, step)).filter(
             (next) => next !== undefined
@@ -126,8 +121,6 @@ export class Geometry {
         return cell
     }
 
-    // The fewest single steps from one cell to another, a step being one of the ways a piece
-    // slides.
     steps(from: Cell, to: Cell): number {
         const dc = this.columnOf(to) - this.columnOf(from)
         const dr = this.rowOf(to) - this.rowOf(from)

@@ -18,22 +18,14 @@ export const FLAT = 1
 // Heights and widths as shares of a cell's width.
 // The carved border round the cells, level with them.
 export const RIM_WIDTH = 0.55
-// How far the board's plinth stands above the table.
 export const BOARD_DEPTH = 0.28
-// The tallest a piece stands, which the far row needs room above it for.
 export const PIECE_TOP = 1.15
-// A board's picture drawn as the tilted view sees it shows its ground standing up, as high as
-// this above the board's top, a wall round the throne room's floor the highest; the picture
-// reaches that far up past the board's top.
 export const RAISED = 0.16
 
-// Coordinate labels are carved into the border, this tall in board units.
 export const LABEL_SIZE = 13
 // Room round everything, and below for the zoom controls and toggles in the bottom corners.
 const MARGIN = 8
 const CONTROLS_ROOM = 30
-// The board's shadow on the table falls away from the sun, down and to the right on screen by
-// this much of a cell, and fades out over this much beyond the board's edge.
 export const SHADOW_SHIFT = { x: 0.2, y: 0.26 }
 export const SHADOW_SPREAD = 0.5
 // Where the fading shadow is too faint to see, short of the spread's end. The frame holds it all:
@@ -44,16 +36,11 @@ const SHADOW_REACH = 0.45
 export const ROW_DEPTH = 1000
 
 export type Label = { key: string; text: string; at: Point }
-// A side face of the plinth, as the tilted view shows it: its outline on screen and how directly
-// it faces the viewer, 1 square on.
 export type Face = { path: string; facing: number }
 
-// A hexagon's corners, round from its right, for a cell one wide across its flats.
 const HEX_CORNER = 1 / Math.sqrt(3)
 const HEX_ANGLES = Array.from({ length: 6 }, (_, k) => Math.PI / 6 + (k * Math.PI) / 3)
 
-// The board's outline on its plan, round from its near left corner: the cells' outline grown by
-// the border. Square boards are square; the hex board is a rhombus leaning left.
 export function boardOutline(geometry: Geometry): Point[] {
     const middle = (geometry.size - 1) / 2
     if (geometry.shape === CellShape.Square) {
@@ -65,7 +52,6 @@ export function boardOutline(geometry: Geometry): Point[] {
             { x: -half, y: half }
         ]
     }
-    // The rhombus through the corner cells' centres, each side moved out past the hexagons.
     const corner = (column: number, row: number) => geometry.cells[column + row * geometry.size]
     const last = geometry.size - 1
     const centres = [corner(0, 0), corner(last, 0), corner(last, last), corner(0, last)]
@@ -73,7 +59,6 @@ export function boardOutline(geometry: Geometry): Point[] {
     const sides = centres.map((a, k) => {
         const b = centres[(k + 1) % 4]
         const length = Math.hypot(b.x - a.x, b.y - a.y)
-        // The outward normal of a side wound anticlockwise.
         const n = { x: (b.y - a.y) / length, y: -(b.x - a.x) / length }
         return {
             a: { x: a.x + n.x * reach, y: a.y + n.y * reach },
@@ -82,7 +67,6 @@ export function boardOutline(geometry: Geometry): Point[] {
     })
     return sides.map((side, k) => {
         const previous = sides[(k + 3) % 4]
-        // Where the previous side's line meets this one's.
         const cross = previous.d.x * side.d.y - previous.d.y * side.d.x
         const t =
             ((side.a.x - previous.a.x) * side.d.y - (side.a.y - previous.a.y) * side.d.x) / cross
@@ -119,10 +103,8 @@ export class BoardView {
     readonly frame: BoundingBox
     readonly viewBox: string
     readonly labels: readonly Label[]
-    // The board's top, border included, on screen, and its outline.
     readonly top: BoundingBox
     readonly outline: string
-    // The plinth's sides that face the viewer, in the tilted view.
     readonly faces: readonly Face[]
     // How high each cell's ground lies against the board's top, in cells: lower where a board's
     // look sinks it under water.
@@ -161,24 +143,20 @@ export class BoardView {
         return this.geometry.shape
     }
 
-    // A point of the board's plan on screen, `height` cells above the board's top.
     at(x: number, y: number, height = 0): Point {
         const p = turnPoint({ x, y }, this.turn)
         return { x: p.x * CELL, y: -p.y * CELL * this.tilt - this.lift(height) }
     }
 
-    // A cell's middle on its ground, or `height` cells above it.
     centre(cell: Cell, height = 0): Point {
         const { x, y } = this.geometry.cells[cell]
         return this.at(x, y, height + this.grounds[cell])
     }
 
-    // A height in cells, on screen.
     lift(height: number): number {
         return height * CELL * this.rise
     }
 
-    // A cell's outline, inset `inset` of a cell width from its edges.
     cellCorners(cell: Cell, inset = 0): Point[] {
         const { x, y } = this.geometry.cells[cell]
         const ground = this.grounds[cell]
@@ -197,7 +175,6 @@ export class BoardView {
         )
     }
 
-    // Nearer the viewer sorts later; ties go left to right.
     depthOf(cell: Cell): number {
         return this.depthAt(this.centre(cell))
     }
@@ -219,8 +196,6 @@ export class BoardView {
         return { x: dx / length, y: dy / length }
     }
 
-    // The board's sides facing the viewer drop to the table: each edge of the outline whose
-    // outside lies towards the near side of the screen.
     private makeFaces(corners: Point[]): Face[] {
         const depth = this.lift(BOARD_DEPTH)
         const faces: Face[] = []
@@ -241,8 +216,6 @@ export class BoardView {
         return faces
     }
 
-    // The files' letters along the near edge and the rows' numbers along the left, carved into the
-    // border, just beyond the cells nearest each.
     private makeLabels(): Label[] {
         const geometry = this.geometry
         const n = geometry.size
@@ -283,7 +256,6 @@ export class BoardView {
         if (dColumn !== 0) {
             const x = (across.x - origin.x) * dColumn
             const y = (across.y - origin.y) * dColumn
-            // Square to the side the rows' ends lie along, which runs as `up` does.
             const side = { x: up.x - origin.x, y: up.y - origin.y }
             const length = Math.hypot(side.x, side.y)
             const n = { x: side.y / length, y: -side.x / length }
@@ -331,8 +303,6 @@ export function pathOf(points: readonly Point[]): string {
 
 const VIEWS = new Map<string, BoardView>()
 
-// How far a view turns the plan round: half round from the far side, and a sixth more for the hex
-// board stood up.
 export function planTurn(upright: boolean, turned: boolean): number {
     return (upright ? UPRIGHT_TURN : 0) + (turned ? 180 : 0)
 }

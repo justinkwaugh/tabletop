@@ -43,7 +43,6 @@
 
     const session = getGameSession()
 
-    // The plinth's sides under each style's ground: earth, black marble.
     const FACE_COLORS: Record<BoardStyle, [string, string]> = {
         trident: ['#4e3d2a', '#261d14'],
         throne: ['#2a2627', '#0f0d0e']
@@ -55,8 +54,6 @@
     const geometry = $derived(view.geometry)
     const topLook = $derived(boardTopLook(view, session.boardStyle, LOOK_URLS))
     const topUrl = $derived(LOOK_URLS[topLook])
-    // A picture drawn as the tilted view sees it, which has a straight-down one for the flat
-    // view, reaches up past the board's top for the ground that stands above it.
     const topBox = $derived(
         !view.flat && `${topLook}-flat` in LOOK_URLS
             ? {
@@ -70,7 +67,6 @@
     const faceColors = $derived(FACE_COLORS[session.boardStyle])
     const pillar = $derived(pillarKind(session.boardStyle))
     const sheet = $derived(LOOK_SHEETS[lookSheetOf(view.shape, view.flat)])
-    // The kings tipped by a knock, which only a standing board shows.
     const tipSheet: LookSheet | undefined = $derived(
         view.flat ? undefined : LOOK_SHEETS[tipSheetOf(view.shape)]
     )
@@ -84,8 +80,6 @@
     }
     const boardReady = $derived(isDecoded(topUrl) && isDecoded(sheet.url))
 
-    // The shadow's picture is the board's outline with a cell of room round it, lying on the
-    // table under the plinth.
     const shadowBox = $derived({
         x: view.top.x - CELL,
         y: view.top.y - CELL * view.tilt + (view.flat ? 0 : view.lift(BOARD_DEPTH)),
@@ -93,8 +87,6 @@
         height: view.top.height + 2 * CELL * view.tilt
     })
 
-    // Everything standing on the board, far ones first so nearer ones stand in front; whatever is
-    // on the move at the depth it has reached.
     type Thing =
         | { kind: 'piece'; key: string; piece: Piece; cell: Cell }
         | { kind: 'pillar'; key: string; pillar?: Pillar; cell: Cell }
@@ -144,8 +136,6 @@
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
 
-    // The last turn: where the piece or pillar now stands, and in dashes where it stood, in the
-    // colour of the side that moved, as the choices are in the colour of the side to move.
     const recentIsDragon = $derived(
         recent.playerId !== undefined && session.sideOf(recent.playerId) === Color.Black
     )
@@ -161,14 +151,11 @@
     const pushableCells = $derived(session.pushable.map((pillar) => pillar.cell))
     const chosenCell = $derived(session.chosenPiece?.cell ?? session.chosenPillar?.cell)
     const choiceCells = $derived([...movableCells, ...pushableCells])
-    // The fittings and pennants are in the colours of the side to move.
     const moverPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
     const moverIsDragon = $derived(
         moverPlayerId !== undefined && session.sideOf(moverPlayerId) === Color.Black
     )
     const chosenCells = $derived(chosenCell === undefined ? [] : [chosenCell])
-    // The rings' studs point to each neighbouring cell, one of them along the line the armies
-    // first face each other on.
     const armies = $derived(armiesLine(view))
     const studs = $derived(view.shape === CellShape.Hex ? 6 : 4)
     const stops = $derived([...session.slides.keys()])
@@ -217,16 +204,10 @@
         if (keyed === cell) keyed = undefined
     }
 
-    // A piece faces the way it last moved, or across at the other side before it has, turning as
-    // it sets off.
-    // The dust a skid kicks up: earth off the Trident's tracks, pale stone dust off the throne
-    // room's floor.
     const groundDust = $derived(
         session.boardStyle === 'trident' ? ['#c8b28a', '#b59c74'] : ['#dcd8cf', '#c4bfb4']
     )
 
-    // A blow's dust: pale against the Trident's grass, a darker stone grey that shows on the
-    // throne room's pale floor.
     const poofDust = $derived(session.boardStyle === 'trident' ? '#d8d2c4' : '#8f8a80')
 
     function facingOfPiece(piece: Piece): number {
@@ -236,7 +217,6 @@
         )
     }
 
-    // The game numbers each side's pieces in turn, its king first.
     function lookOfPiece(piece: Piece, heading = facingOfPiece(piece)): string {
         const place = piece.id % board.piecesPerSide
         return pieceLook(board.sideOf(piece.id), place, view.flat, heading)
@@ -244,8 +224,6 @@
 
     type Shown = { look: string; sheet: LookSheet }
 
-    // A piece as it stands: a king knocked shows the look drawn tipped nearest to how far he has
-    // gone.
     function shownLook(piece: Piece): Shown {
         const upright = { look: lookOfPiece(piece), sheet }
         const degrees = animator.tipping.get(pieceKey(piece))
@@ -290,8 +268,6 @@
         }
     }
 
-    // A tap on anything that cannot be chosen lets go of the chosen piece; Undo lets go from the
-    // keyboard.
     function onTapOff(event: MouseEvent) {
         if (
             event.target instanceof Element &&
@@ -302,11 +278,9 @@
         session.letGo()
     }
 
-    // A helm's shadow is spread to its broad foot; a pillar's keeps to its narrower one.
     const shadowR = { piece: 0.5 * CELL, pillar: 0.34 * CELL }
 </script>
 
-<!-- A drop of spray or a puff of dust, placed by its pose as it flies. -->
 {#snippet thrown(particle: Particle)}
     <g {@attach animator.particle(particle.key)} opacity="0" class="piece">
         {#if particle.kind === 'drop'}
@@ -328,9 +302,6 @@
     </g>
 {/snippet}
 
-<!-- A fitting in relief, lit as the board is from its upper left: its shadow cast down and to the
-     right, its edges lit on the far and left sides and shaded on the near and right, its face
-     flat. `lift` raises it further off the floor. -->
 {#snippet relief(d: string, kind: 'line' | 'solid', lift = 1)}
     <path {d} class="cast {kind}" transform="translate({1.2 * lift} {1.8 * lift})"></path>
     <path {d} class="shade {kind}" transform="translate(0.6 0.9)"></path>
@@ -338,8 +309,6 @@
     <path {d} class="face {kind}"></path>
 {/snippet}
 
-<!-- A pennant on a pin, stuck in a cell where the chosen piece may stop, in its side's colours:
-     the pin's shadow falls away from the sun, and the cloth folds once as it hangs. -->
 {#snippet pennant(cell: Cell)}
     {@const at = view.centre(cell)}
     {@const top = -view.lift(0.62)}
@@ -475,7 +444,6 @@
                 class="still"
             ></image>
 
-            <!-- The last turn: a band of shadow under each line, as under the choices' rings. -->
             <g class="last-turn" class:dragon={recentIsDragon}>
                 <path d={recentFrom} class="recent from fill"></path>
                 <path d={recentFromDashes} class="recent from under"></path>
@@ -498,12 +466,7 @@
                 {/each}
             {/if}
 
-            <!-- Choices lie on the board under the pieces, as fittings set into it in the colours of
-                 the side to move: a ring studded at its four points round each piece or pillar
-                 that may move, a plate under the one chosen, and a chevron where a pillar may go.
-                 Where a chosen piece may stop, a pennant stands among the pieces. -->
             <g class="marks" class:dragon={moverIsDragon}>
-                <!-- Once a piece is chosen, the rings round the others fall back. -->
                 <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.markSet}>
                     {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
                     {@render relief(
@@ -511,7 +474,6 @@
                         'solid'
                     )}
                 </g>
-                <!-- The chosen piece stands raised on a plate of the same metal. -->
                 <g class="mark chosen" {@attach animator.mark}>
                     {@render relief(ellipsesPath(view, chosenCells, 0.44), 'solid', 1.8)}
                     <path d={ellipsesPath(view, chosenCells, 0.36)} class="sunk"></path>
@@ -530,7 +492,6 @@
             <path d={keyedPath} class="keyed under"></path>
             <path d={keyedPath} class="keyed over"></path>
 
-            <!-- What a slide throws up that falls behind the piece. -->
             {#each animator.particles as particle (particle.key)}
                 {#if particle.layer === 'behind'}
                     {@render thrown(particle)}
@@ -559,8 +520,6 @@
                 </g>
             {/if}
 
-            <!-- What a slide throws up in front of the piece, and above everything the valley's
-                 flare. -->
             {#each animator.particles as particle (particle.key)}
                 {#if particle.layer === 'front'}
                     {@render thrown(particle)}
@@ -621,8 +580,6 @@
         opacity: 0.55;
     }
 
-    /* The last turn, as heavy as the choices' rings: where the piece now stands tinted and
-       ringed, where it stood ringed in dashes and tinted more lightly. */
     .recent {
         stroke-linejoin: round;
     }
@@ -680,9 +637,6 @@
         text-anchor: middle;
     }
 
-    /* The fittings are gilt for the Stag and crimson enamel for the Dragon, as the pieces' trim.
-       Each is its face, the light on its far and left edges, the shade on its near and right
-       ones, and its shadow on the floor. */
     .marks {
         --face: #d0a33e;
         --lit: #fbe6a6;
@@ -757,7 +711,6 @@
         fill-opacity: 0.35;
     }
 
-    /* The chosen piece's plate is dished under it. */
     .marks .sunk {
         fill: var(--shaded);
         fill-opacity: 0.6;

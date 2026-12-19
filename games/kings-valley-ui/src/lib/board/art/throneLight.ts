@@ -38,20 +38,13 @@ const cloud = fractal2(noise2(19), 4)
 const flecks = cellular(31)
 const wear = fractal2(noise2(43), 3)
 
-// The slabs' faces, as the castle floor's.
 const SLAB = 0.03
-// The wall round the floor: how high it stands, how far out from the cells its foot lies, and how
-// far its inner face runs out as it rises.
 const WALL = 0.12
 const WALL_FOOT = 0.035
 const WALL_FACE = 0.035
 
-// Cut marble: each slab's polished face very nearly flat, bevelled softly down at its edges to
-// meet its neighbours' bevels with no joint between, so the cells read by the shading alone.
 const BEVEL = 0.05
 
-// The floor is laid as the castle's, slabs bevelled up from their edges, inside a border of
-// black marble with a groove round it, here filled with gold.
 class ThroneRoom {
     readonly floor: Floor
 
@@ -76,9 +69,6 @@ class ThroneRoom {
             return { height: SLAB * 0.8, color: ThroneRoom.gold(x, y), gloss: 0.5 }
         }
         if (place.kind === 'rim') {
-            // A wall of black marble round the floor for the pieces to strike: its inner face
-            // rises steeply a little out from the gold line round the cells, its top rounded
-            // over and running out to the board's edge.
             const rise = smoothstep(WALL_FOOT, WALL_FOOT + WALL_FACE, place.out)
             const floor = Math.min(this.slab(x, y, place.out, 900), SLAB)
             const height =
@@ -104,7 +94,6 @@ class ThroneRoom {
         return { height: this.slab(x, y, place.inside, seed), color, gloss: 0.3 }
     }
 
-    // Marble cut from a different part of the block for each slab: veins wandering across it.
     private static marble(x: number, y: number, seed: number): Rgb {
         const warp = veinWarp(x * 1.4 + seed, y * 1.4 - seed)
         const line = Math.abs(Math.sin((x * 0.8 + y * 0.45) * 5 + warp * 11 + seed))

@@ -27,7 +27,6 @@ export function times(a: Rgb, b: Rgb): Rgb {
     return [a[0] * b[0], a[1] * b[1], a[2] * b[2]]
 }
 
-// sRGB hex to linear light, and back for one channel.
 export function linear(hex: string): Rgb {
     const value = Number.parseInt(hex.slice(1), 16)
     const channel = (shift: number) => {
@@ -65,7 +64,6 @@ export function random(seed: number, ...values: number[]): number {
     return hash(seed, ...values)
 }
 
-// Perlin's quintic easing, 0 to 1 with a flat start and end.
 export const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 // Value noise in [0, 1).
@@ -142,8 +140,6 @@ export function fractal3(base: (x: number, y: number, z: number) => number, octa
     }
 }
 
-// Distance to the nearest of a seeded scatter of points, one per unit cell: worn pits and the
-// cells of a crackle.
 export function cellular(
     seed: number
 ): (x: number, y: number) => { near: number; edge: number; id: number } {

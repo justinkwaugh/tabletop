@@ -21,7 +21,6 @@ export type Water = {
     // The water's face, in cell widths.
     level: number
     tint: Rgb
-    // How quickly depth hides what lies under it.
     density: number
 }
 
@@ -35,7 +34,6 @@ export type Ground = {
 
 export type Painter = {
     ground(x: number, y: number): Ground
-    // The water's ripples, as heights.
     ripple?(x: number, y: number): number
 }
 
@@ -58,7 +56,6 @@ export function normalOf(
     return normalize({ x: -dx, y: dy, z: 1 })
 }
 
-// A polished face: the sky's light at a slant and the sun's glint.
 function polish(color: Rgb, n: Vec, gloss: number): Rgb {
     const tipped = clamp(n.y * 6 + 0.35)
     let lit = mix(color, BOARD_SKY, gloss * (0.015 + 0.2 * tipped * tipped))
@@ -66,11 +63,6 @@ function polish(color: Rgb, n: Vec, gloss: number): Rgb {
     return lit
 }
 
-// The board's top, the border included, square to the screen, `pixels` to a cell: x to the right
-// and y down the screen, from the top left of the board's outline, the plan turned round by `turn`
-// degrees anticlockwise: half round to be seen from the far end, for a ground that is not the same
-// turned half round, and a sixth more for the hex board stood up. The light stays where it is on
-// screen.
 export function paintBoard(geometry: Geometry, pixels: number, painter: Painter, turn = 0): Raster {
     const floor = new Floor(geometry)
     const { left, right, bottom, top } = floor.bounds(turn)
@@ -106,7 +98,6 @@ export function paintBoard(geometry: Geometry, pixels: number, painter: Painter,
             const tipped = clamp(face.y * 8 + 0.5)
             color = mix(color, BOARD_SKY, (0.03 + 0.15 * tipped * tipped) * (0.3 + 0.7 * murk))
             color = mix(color, WHITE, clamp(sunOn(face) ** 600 * 0.9))
-            // A wet edge where the water meets the shore.
             color = mix(color, scale(color, 0.7), smoothstep(0.003, 0, depth) * 0.5)
         }
         return [color, cover]

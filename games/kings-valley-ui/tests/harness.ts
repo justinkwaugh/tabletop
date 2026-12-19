@@ -54,7 +54,6 @@ export async function openScenario(page: Page, name: string, { clock = false } =
     await ready(page)
 }
 
-// `options` names a choice of each list option of the form, by its label.
 export async function createGame(page: Page, options: Record<string, string> = {}) {
     await exposeSession(page)
     await page.goto('/', { waitUntil: 'networkidle' })

@@ -111,7 +111,6 @@ export function sheetModule(name, { width, height, placed }, { scale, generator 
     ].join('\n')
 }
 
-// The module gathering every sheet's, `src/lib/board/pieceLooks.ts`, by name.
 export function sheetIndex(names, { generator, comment }) {
     const variable = (name) => name.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())
     return [

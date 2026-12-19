@@ -21,7 +21,6 @@ export const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 
 export type KingsValleyConfig = { board?: Layout; setup?: Setup; firstPlayer?: FirstPlayer }
 
-// `userIds` gives seats a user; the game's creator is the user `ownerId`.
 export function createGame(
     config: KingsValleyConfig = {},
     playerIds: string[] = ['light', 'dark'],
@@ -61,7 +60,6 @@ export function execute(game: KingsValleyGame, state: KingsValleyGameState, acti
     return engine.executeCanonicalAction({ game, state, action }).updatedState
 }
 
-// Every move the player to act may make.
 export function legalActions(game: KingsValleyGame, state: KingsValleyGameState): GameAction[] {
     const hydrated = new HydratedKingsValleyGameState(state)
     const [playerId] = state.activePlayerIds
@@ -84,7 +82,6 @@ export function legalActions(game: KingsValleyGame, state: KingsValleyGameState)
     return [...moves, ...pushes]
 }
 
-// Plays moves chosen by a seeded generator until the game ends, taking the valley when it can.
 export function playToEnd(
     game: KingsValleyGame,
     state: KingsValleyGameState,

@@ -30,10 +30,8 @@ import type { Ground, Water } from './surface.js'
 import { paintSeenBoard } from './seenSurface.js'
 import { weapons } from './weapons.js'
 
-// Half the dirt track's width between meadows, and how far the stones reach up from the water.
 const TRACK = 0.04
 const BAND = 0.1
-// The late-summer light's warmth.
 const GRADE: Rgb = [1.06, 1.01, 0.9]
 
 const COLOR = {
@@ -64,8 +62,6 @@ const COLOR = {
     weedLight: linear('#6e6c33'),
     shoalSand: linear('#9c8458')
 }
-// River stones: grey granite, buff sandstone, blue slate, rusty ironstone, pale quartzite, dark
-// basalt.
 const STONES: Rgb[] = [
     '#8c8274',
     '#a48c66',
@@ -79,15 +75,12 @@ const STONES: Rgb[] = [
 const TURF = 0.014
 const FORD_LEVEL = -0.05
 const FORD_BED = -0.11
-// Where the weapons lie in the valley, a little over the forks' water.
 const WEAPONS_LIE = FORD_LEVEL + 0.002
-// The rings round a point looked over for the weapons, for the foam round them.
 const WEAPON_RIM = [0.008, 0.016, 0.026]
 const RIVER_LEVEL = -0.09
 const RIVER_BED = -0.2
 const POOL_INSET = 0.09
 const STREAM = 0.2
-// How far out from the cells the river round the board begins.
 const RIVER_EDGE = 0.15
 
 const patches = fractal2(noise2(5), 4)
@@ -105,7 +98,6 @@ const grit = cellular(101)
 
 type Surface = { height: number; color: Rgb; gloss?: number }
 
-// A stone in one of the layers: where, how big, which way its long axis lies, what it is.
 type Stone = {
     x: number
     y: number
@@ -134,8 +126,6 @@ class Riverlands {
     constructor(readonly geometry: Geometry) {
         this.floor = new Floor(geometry)
         const square = geometry.shape === CellShape.Square
-        // The ways the water runs out to the river: the hex board's three forks from the valley,
-        // or the square board's four streams out from the middle of each side.
         this.ways = (square ? [0, 90, 180, 270] : [0, 120, 240]).map((degrees) => {
             const r = (degrees * Math.PI) / 180
             return { x: Math.cos(r), y: Math.sin(r) }
@@ -147,8 +137,6 @@ class Riverlands {
         )
         const point = (cell: number) => ({ ...geometry.cells[cell], z: 0 })
         if (square) {
-            // The square board's fords make a ring round the valley, corner to corner, with a
-            // stream out to the river from each one at the middle of a side.
             for (const a of this.fords) {
                 for (const b of this.fords) {
                     const pa = geometry.cells[a]
@@ -169,15 +157,12 @@ class Riverlands {
         }
     }
 
-    // How far a point lies from the forks' water, negative in it.
     forkDistance(x: number, y: number): number {
         let d = POOL_INSET + 0.02 - this.floor.insideOf(this.geometry.valley, x, y)
         for (const cell of this.fords)
             d = smin(d, POOL_INSET - this.floor.insideOf(cell, x, y), 0.08)
         for (const [a, b] of this.streams)
             d = smin(d, Riverlands.segmentDistance(x, y, a, b) - STREAM, 0.1)
-        // Past its last cell each fork opens into the river: all water there but the meadows'
-        // banks, so the islands' stones end where the islands do.
         for (const way of this.ways) {
             const along = x * way.x + y * way.y
             if (along < 1.6) continue
@@ -189,7 +174,6 @@ class Riverlands {
         return d + (wobble(x * 4, y * 4) - 0.5) * 0.04
     }
 
-    // How far inside the nearest meadow cell a point lies, negative outside them all.
     private meadowInside(x: number, y: number): number {
         let best = -Infinity
         for (const cell of this.meadows) {
@@ -204,28 +188,21 @@ class Riverlands {
         return RIVER_EDGE + cellInside + (wobble(x * 5 + 3, y * 5) - 0.5) * 0.04
     }
 
-    // How far a point lies from any water, negative in it, and which water is nearer.
     wet(x: number, y: number) {
         const inside = this.floor.nearest(x, y).inside
         const fork = this.forkDistance(x, y)
         const river = this.riverDistance(x, y, inside)
-        // The forks' water and the river's run together, rounding off the land between.
-        // How much the water here is the forks' rather than the river's: eased across where they
-        // meet up the forks, and out of each mouth a plume of it drifting into the river.
         const plume = this.plume(x, y)
         const forkness =
             smoothstep(-0.08, 0.08, river - fork) * (1 - plume.reach) + plume.share * plume.reach
         return { d: smin(fork, river, 0.22), fork: fork < river, forkness, inside }
     }
 
-    // Where the bank meets the water: a little under the forks' level or the river's.
     private footAt(x: number, y: number, forkness: number): number {
         const toRiver = 1 - (1 - this.mouth(x, y)) * forkness
         return FORD_LEVEL + (RIVER_LEVEL - FORD_LEVEL) * toRiver - 0.004
     }
 
-    // The forks' water carried out into the river: widening as it goes, fading, its edges broken
-    // by the current. `reach` is how far into a mouth the point lies, where the plume takes over.
     private plume(x: number, y: number): { share: number; reach: number } {
         let share = 0
         let reach = 0
@@ -249,15 +226,12 @@ class Riverlands {
         return { share, reach }
     }
 
-    // How far into a fork's mouth a point lies: 0 up the fork, 1 where it meets the river.
     mouth(x: number, y: number): number {
         let m = 0
         for (const way of this.ways) m = Math.max(m, smoothstep(2.45, 3.3, x * way.x + y * way.y))
         return m
     }
 
-    // How far a point has come past the last cell of a fork or stream, near its line: where its
-    // shoal spills out over the mouth, sloping away into the river.
     private spill(x: number, y: number): number {
         let s = 0
         for (const way of this.ways) {
@@ -275,8 +249,6 @@ class Riverlands {
         const band = BAND
         let surface: Surface & { water?: Water }
         if (wet.d < 0) {
-            // Out through a fork's mouth, and where its water meets the river's, its bed and
-            // water become the river's.
             const toRiver = 1 - (1 - this.mouth(x, y)) * wet.forkness
             if (toRiver >= 1) {
                 surface = this.riverBed(x, y, wet.d)
@@ -294,7 +266,6 @@ class Riverlands {
                 surface.water = Riverlands.mixWater(water, RIVER_WATER, 1 - wet.forkness)
             }
         } else {
-            // The bank: dirt sloping down to the water's edge under the stones.
             const fall = smoothstep(band, 0, wet.d)
             const ground = this.dirt(x, y)
             surface = {
@@ -306,14 +277,10 @@ class Riverlands {
                 if (meadow) surface = meadow
             }
         }
-        // The board's edge: a grassy lip.
-        // The board's edge: a grassy hill rolling down into the river, wet earth at the
-        // waterline and the slope running on under the water.
         if (place.kind === 'rim') {
             const crest = 0.11 + (wobble(x * 5, y * 5 + 7) - 0.5) * 0.04
             const run = 0.2 + (wobble(x * 3 + 5, y * 3) - 0.5) * 0.05
             const t = clamp((place.inside - crest) / run)
-            // Rounded over the top and easing out at the foot.
             const fall = (1 - Math.cos(t * Math.PI)) / 2
             const hill =
                 TURF + (RIVER_BED - TURF) * fall + (lumps(x * 7, y * 7) - 0.5) * 0.006 * (1 - t)
@@ -342,8 +309,6 @@ class Riverlands {
                     Riverlands.mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
             }
         }
-        // The weapons lying flat on the valley's bar, out of the water, their ends over the
-        // stones round it: wet, and a little dulled with the river's silt.
         const weapon = Math.hypot(x, y) < 0.75 ? weapons(x, y) : undefined
         if (weapon && WEAPONS_LIE + weapon.height > surface.height) {
             return {
@@ -353,7 +318,6 @@ class Riverlands {
                 water: surface.water
             }
         }
-        // Pale foam in the shallows round them, the water thinning over it so it shows.
         const water = surface.water
         if (!weapon && water && surface.height < water.level && Math.hypot(x, y) < 0.78) {
             const rim = this.weaponRim(x, y) * 0.85
@@ -368,10 +332,7 @@ class Riverlands {
         return surface
     }
 
-    // How much of a thin ring round a point the weapons cover, for a pale rim of foam round them
-    // where the water laps at their sides: 0 well away from them, more the closer.
     private weaponRim(x: number, y: number): number {
-        // Each ring nearer in counting for more, so the foam fades outward.
         let rim = 0
         WEAPON_RIM.forEach((reach, ring) => {
             let hits = 0
@@ -385,7 +346,6 @@ class Riverlands {
         return rim
     }
 
-    // Turf over the cells, ending raggedly at the track and short of the stones.
     private meadow(x: number, y: number, inside: number, wet: number): Surface | undefined {
         const ragged = (rag(x * 22, y * 22) - 0.5) * 0.016 + (wobble(x * 6, y * 6) - 0.5) * 0.01
         const edge = TRACK + ragged
@@ -396,11 +356,9 @@ class Riverlands {
         const clump = clumps(x * 34, y * 34)
         const bump = (1 - smoothstep(0, 0.45, clump.near)) * 0.004
         const height = TURF * rise + bump * rise + (lumps(x * 5, y * 5) - 0.5) * 0.006
-        // Bare soil showing at the turf's cut edge.
         return { height, color: mix(COLOR.soil, grass, smoothstep(0, 0.01, keep)) }
     }
 
-    // Meadow grass: greens and dry straw in drifts, clumps darker between, a few flowers.
     private grass(x: number, y: number): Rgb {
         let grass = mix(COLOR.grass, COLOR.grassLush, patches(x * 1.4, y * 1.4))
         grass = mix(
@@ -424,7 +382,6 @@ class Riverlands {
         return grass
     }
 
-    // The track between meadows: trodden earth, ruts and small stones.
     private dirt(x: number, y: number): Surface {
         let color = mix(COLOR.dirt, COLOR.dirtDeep, lumps(x * 3 + 20, y * 3))
         color = mix(color, COLOR.dirtLight, smoothstep(0.55, 0.8, mottle(x * 12, y * 12)) * 0.5)
@@ -433,7 +390,6 @@ class Riverlands {
         return { height: (mottle(x * 30, y * 30) - 0.5) * 0.003, color }
     }
 
-    // The forks' bed: fine gravel, shallowing to a bar in the valley where the weapons lie.
     private forkBed(x: number, y: number, wet: number): Surface & { water?: Water } {
         const r = Math.hypot(x, y)
         // The bar reaches out under the weapons' ends, so they lie their whole length out of
@@ -443,7 +399,6 @@ class Riverlands {
         // Each cell in the forks a shoal of gravel under shallow water, deeper channels between,
         // so the cells show through the water as the tracks show them on land.
         const near = this.floor.nearest(x, y)
-        // Past the last cell the shoal spills out in a fan, thinning as it sinks into the river.
         const spill = this.spill(x, y)
         const shoal =
             smoothstep(0.03 - 0.4 * spill, 0.08, near.inside) *
@@ -465,7 +420,6 @@ class Riverlands {
         }
     }
 
-    // Sand ripples across the water's flow down whichever fork a point lies in.
     private sandRipple(x: number, y: number): number {
         let way = this.ways[0]
         for (const w of this.ways) if (x * w.x + y * w.y > x * way.x + y * way.y) way = w
@@ -473,7 +427,6 @@ class Riverlands {
         return Math.sin(along * 70 + wobble(x * 6, y * 6) * 9) * 0.0012
     }
 
-    // A shoal's face: sand and gravel in drifts, weed streaming in patches.
     private shoalFace(x: number, y: number): Surface {
         const bed = this.gravel(x, y)
         const drift = smoothstep(0.35, 0.65, mottle(x * 5 + 40, y * 5))
@@ -513,9 +466,6 @@ class Riverlands {
         return { height: dome * 0.003, color }
     }
 
-    // The tallest stone over a point, if any: each stone whole, laid where its middle lies on the
-    // bank, from a little under the water up to the band's top; and a ring of them under the
-    // water round each cell in the forks.
     private stoneAt(x: number, y: number): Surface | undefined {
         let best: Surface | undefined
         for (let layer = 0; layer < LAYERS.length; layer++) {
@@ -530,7 +480,6 @@ class Riverlands {
                     const dy = y - stone.y
                     const u = (dx * stone.cos + dy * stone.sin) / stone.rx
                     const v = (-dx * stone.sin + dy * stone.cos) / stone.ry
-                    // Each stone its own lumpy outline.
                     const around = Math.atan2(v, u)
                     const lumpy =
                         1 +
@@ -539,7 +488,6 @@ class Riverlands {
                             0.35
                     const d = Math.hypot(u, v) * lumpy
                     if (d >= 1) continue
-                    // Rounded, flatter on top than a ball, bedded well into the bank.
                     const lift = Math.min(stone.rx, stone.ry) * 0.7
                     const height = stone.base + lift * Math.pow(1 - d ** 2.4, 0.45) - lift * 0.38
                     if (best && height <= best.height) continue
@@ -592,8 +540,6 @@ class Riverlands {
         return stone
     }
 
-    // A stone's face: its own colour, mottled, sometimes a quartz vein; lichen on the dry tops,
-    // dark and shining where the water wets it.
     private stoneFace(
         x: number,
         y: number,
@@ -627,12 +573,10 @@ class Riverlands {
         }
         const wetness = smoothstep(0.004, -0.008, height)
         color = mix(color, scale(color, 0.55), wetness * 0.8)
-        // Dirt clinging round its foot.
         color = mix(color, COLOR.dirtDeep, smoothstep(0.7, 1, d) * 0.45)
         return { height, color, gloss: 0.02 + 0.16 * wetness }
     }
 
-    // The forks' water, clouded with blood round the valley and carried off down the east fork.
     private fordWater(x: number, y: number): Water {
         const m = this.mouth(x, y)
         const r = Math.hypot(x, y)

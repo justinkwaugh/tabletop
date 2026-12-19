@@ -12,7 +12,6 @@ export const PieceId = Type.Integer({ minimum: 0, maximum: 13 })
 export type Piece = Type.Static<typeof Piece>
 export const Piece = Type.Object({ id: PieceId, cell: Cell })
 
-// The Moon Labyrinth's pillar stones, which players may push a step at a time.
 export type PillarId = Type.Static<typeof PillarId>
 export const PillarId = Type.Integer({ minimum: 0, maximum: 3 })
 
@@ -31,15 +30,10 @@ export const KingsValleyBoard = Type.Object({
     lastPush: Type.Optional(PillarPush)
 })
 
-// A move one way: where the piece stops, and the cell beyond, which stopped it: a piece or
-// pillar, or nothing at the board's edge.
 export type Slide = { direction: number; to: Cell; stop: Cell | undefined }
 
 const KingsValleyBoardValidator = Compile(KingsValleyBoard)
 
-// The pieces are numbered side by side, the light side's first, each side's king first among its
-// own: a piece's number alone says whose it is and whether it is the king, as the history reads
-// it from a move.
 export function pieceSide(id: PieceId, piecesPerSide: number): Side {
     return id < piecesPerSide ? Color.White : Color.Black
 }

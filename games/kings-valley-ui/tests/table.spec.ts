@@ -24,12 +24,10 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
 }) => {
     await createGame(page)
     const mover = await activePlayer(page)
-    // The two sides face each other across the board, each soldier in its own looks.
     for (const soldier of [1, 2, 3, 4]) {
         await expect(page.locator(`[data-look="soldier-${soldier}-light-90"]`)).toHaveCount(1)
         await expect(page.locator(`[data-look="soldier-${soldier}-dark-270"]`)).toHaveCount(1)
     }
-    // The opening must be a soldier: the king offers nothing.
     await expect(page.getByRole('button', { name: 'king C1' })).toHaveCount(0)
     await press(page, 'soldier B1')
     await expect(page.getByRole('button', { name: 'slide to B3' })).toHaveCount(0)
@@ -37,7 +35,6 @@ test('a move slides a soldier as far as it goes, and Undo takes it back a step a
     await expect.poll(() => actionCount(page)).toBe(1)
     expect(await activePlayer(page)).not.toBe(mover)
 
-    // Undoing the move sends the soldier home still chosen; the next Undo lets it go.
     await undoButton(page).click()
     await expect.poll(() => actionCount(page)).toBe(0)
     await expect(page.getByRole('button', { name: 'slide to B4' })).toHaveCount(1)
@@ -104,8 +101,6 @@ test('the hex board slides six ways', async ({ page }) => {
     await press(page, 'slide to C3')
     await settle(page)
     await expect(page.getByText('Alice wins')).toBeVisible()
-    // Both kings face along the board's leaning line: the one that slid up it, and the other as
-    // the sides first stand, facing each other.
     await expect(
         page.locator(
             '[data-look^="king-"][data-look$="-120"], [data-look^="king-"][data-look$="-300"]'
@@ -113,7 +108,6 @@ test('the hex board slides six ways', async ({ page }) => {
     ).toHaveCount(2)
 })
 
-// A choice from the view menu over the board's corner, opening it if it is shut.
 async function view(page: Page, name: string) {
     const opener = page.getByRole('button', { name: 'View options' })
     if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click()
@@ -132,7 +126,6 @@ test('the hex board stands up as a narrower diamond', async ({ page }) => {
     await expect
         .poll(async () => Number((await board.getAttribute('width')) ?? 0))
         .toBeLessThan(across * 0.75)
-    // A sixth of a turn round: the pieces still face along the lines, now aslant the other way.
     await expect(page.locator('[data-look^="king-light-"][data-look$="-60"]')).toHaveCount(1)
 })
 
@@ -144,7 +137,6 @@ test('the view menu turns and flattens the board', async ({ page }) => {
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
     await view(page, 'Turn board')
     await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true)
-    // The square boards have no standing up.
     await expect(page.getByRole('menuitemcheckbox', { name: 'Stand board up' })).toHaveCount(0)
 })
 

@@ -13,7 +13,6 @@ const COLOR = {
     grout: linear('#1e120f')
 }
 
-// Where each course of flags ends, down the tile.
 const COURSES = [0, 0.3, 0.52, 0.8, 1]
 // The grout's width and the chamfer's beyond it, as parts of the tile.
 const GROUT = 2.5 / 1024
@@ -40,7 +39,6 @@ function tiledNoise(seed: number, across: number, down: number) {
     }
 }
 
-// Octaves of tiled noise, each twice as fine and half as strong, in [0, 1).
 function tiledFractal(seed: number, across: number, down: number, octaves: number) {
     const layers = Array.from({ length: octaves }, (_, octave) =>
         tiledNoise(seed + octave * 31, across << octave, down << octave)
@@ -63,7 +61,6 @@ const pits = tiledFractal(42, 96, 96, 2)
 const grain = tiledFractal(43, 256, 256, 1)
 const bedding = tiledFractal(44, 2, 2, 3)
 
-// Each course's joints across the tile, two or three of them, unevenly spaced.
 const courses = COURSES.slice(0, -1).map((top, row) => {
     const count = 2 + Math.floor(random(45, row) * 2)
     const start = random(46, row)
@@ -91,7 +88,6 @@ function stoneAt(x: number, y: number): Rgb {
     const toTop = y - top
     const toBottom = bottom - y
     const tone = random(48, row, slab)
-    // Bedding lines run across each slab at a slant of its own.
     const slant = random(49, row, slab) * Math.PI
     const along = x * Math.cos(slant) + y * Math.sin(slant)
     const bed = 0.5 + 0.5 * Math.sin((along * 40 + bedding(x, y) * 6) * Math.PI)
@@ -106,13 +102,11 @@ function stoneAt(x: number, y: number): Rgb {
     const edge = Math.min(toLeft, toRight, toTop, toBottom)
     if (edge < GROUT) return mix(color, COLOR.grout, 0.92)
     if (edge >= CHAMFER) return color
-    // The chamfer: lit along the top and left, shaded along the bottom and right.
     const depth = (CHAMFER - edge) / (CHAMFER - GROUT)
     const lit = edge === toTop || edge === toLeft
     return mix(color, lit ? COLOR.pale : COLOR.grout, 0.6 * depth)
 }
 
-// A square tile `pixels` a side, each pixel `supersample` samples a side.
 export function drawTable(pixels: number, supersample = 2): Raster {
     return rasterOf(pixels, pixels, 0, 0, (i, j) => {
         let color: Rgb = [0, 0, 0]

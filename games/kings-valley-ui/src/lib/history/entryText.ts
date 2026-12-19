@@ -5,7 +5,6 @@ export type Segment = { kind: 'text'; text: string } | { kind: 'cell'; cell: str
 
 const text = (value: string): Segment => ({ kind: 'text', text: value })
 
-// `name` gives a cell's name and `sideName` a side's, as the session words them.
 export type Namer = { cell: (cell: number) => string; side: (side: Side) => string }
 
 function endingSegments(ending: GameEnding, mover: Side, names: Namer, brief: boolean): Segment[] {

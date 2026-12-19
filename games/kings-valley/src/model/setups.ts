@@ -7,7 +7,6 @@ function kingCell(layout: Layout, side: Side) {
     return home[(home.length - 1) / 2]
 }
 
-// Each side's king first, then its soldiers along its first row from the left.
 export function startingPieces(layout: Layout, setup: Setup): Piece[] {
     const geometry = geometryOf(layout)
     const perSide = geometry.size

@@ -22,7 +22,6 @@ const ALICE = 'player-1'
 const BOB = 'player-2'
 const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 
-// Alice plays the Stag and moves first; Bob plays the Dragon.
 function newGame(config = {}) {
     const game = KingsValleyRuntime.initializer.initializeGame(
         {
@@ -61,9 +60,6 @@ function play(game, state, playerId, fields) {
     return engine.executeCanonicalAction({ game, state, action }).updatedState
 }
 
-// A position set down by hand, by cell names: the Stag's pieces on `stag` and the Dragon's on
-// `dragon`, each king first; the Moon Labyrinth's pillars on `pillars`; `toMove` to play, a few
-// moves into the game so either king may move.
 function position({ stag, dragon, pillars, toMove = ALICE, config = {} }) {
     const { startedGame, initialState: state } = newGame(config)
     const geometry = geometryOf(state.board.layout)
@@ -81,7 +77,6 @@ function position({ stag, dragon, pillars, toMove = ALICE, config = {} }) {
     return { game: startedGame, state }
 }
 
-// Seeded random moves from the start, for judging a busy board.
 function playout(config, moves, seed) {
     const { startedGame: game, initialState } = newGame(config)
     let state = initialState
@@ -100,7 +95,6 @@ function playout(config, moves, seed) {
                 .map((slide) => ({ pieceId, to: slide.to }))
         )
         const next = play(game, state, playerId, { type: ActionType.MovePiece, ...choose(options) })
-        // A playout that would end the game stops short of it.
         if (next.machineState === MachineState.EndOfGame) break
         state = next
     }

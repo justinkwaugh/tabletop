@@ -33,7 +33,6 @@ export type Material = {
     reflect: number
     // A metal tints what it reflects with its own colour.
     metal: boolean
-    // How much its colour is mottled.
     mottle: number
 }
 
@@ -53,8 +52,6 @@ const SKY: Rgb = linear('#c9d8e6')
 const GROUND: Rgb = linear('#5a4a34')
 const SUNLIGHT: Rgb = [1.05, 1.0, 0.92]
 
-// --- Shapes -----------------------------------------------------------------------------------
-
 export function smin(a: number, b: number, k: number): number {
     const h = clamp(0.5 + (0.5 * (b - a)) / k)
     return b + (a - b) * h - k * h * (1 - h)
@@ -68,7 +65,6 @@ export function sphere(p: Vec, c: Vec, r: number): number {
     return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - r
 }
 
-// A turned body: its radius at each height from a smooth curve through the given points.
 export function lathe(points: readonly [number, number][]) {
     const SAMPLES = 400
     const bottom = points[0][1]
@@ -108,8 +104,6 @@ export function lathe(points: readonly [number, number][]) {
     }
 }
 
-// --- Marching and shading -----------------------------------------------------------------------
-
 export type Camera = {
     // From straight down (1) to level (0).
     tilt: number
@@ -138,7 +132,6 @@ function normalAt(field: Field, p: Vec): Vec {
     })
 }
 
-// A piece's reach round its base centre and its height: nothing of it lies beyond.
 type Bounds = { radius: number; top: number }
 
 // How lit a point is, softened by how near the ray towards the sun passes to the piece: a pass `h`
@@ -203,7 +196,6 @@ function occlusion(field: Field, p: Vec, n: Vec): number {
     for (let i = 1; i <= 5; i++) {
         const step = 0.018 * i
         const q = { x: p.x + n.x * step, y: p.y + n.y * step, z: p.z + n.z * step }
-        // The table below darkens what lies near it too.
         const d = Math.min(field(q).distance, q.z)
         hidden += (step - d) * weight
         weight *= 0.6
@@ -211,7 +203,6 @@ function occlusion(field: Field, p: Vec, n: Vec): number {
     return clamp(1 - hidden * 5)
 }
 
-// The room a glossy surface mirrors: bright sky above, the darker table below.
 function surroundings(direction: Vec): Rgb {
     const up = direction.z
     return up > 0
@@ -292,13 +283,10 @@ export type PieceRender = {
     top: number
     // Samples a side per pixel.
     supersample?: number
-    // A ground the piece stands in, drawn round it: its colour and cover at a point of the
-    // table, given how lit it is there.
     ground?: (x: number, y: number, lit: () => number) => [Rgb, number] | undefined
     seed?: number
 }
 
-// The piece as seen by the camera, anchored at its base centre.
 export function renderPiece(render: PieceRender): Raster {
     const { field, materials, camera, pixels, radius, top } = render
     const ss = render.supersample ?? 3
@@ -340,7 +328,6 @@ export function renderPiece(render: PieceRender): Raster {
             if (t > 6) break
         }
         if (render.ground === undefined) return [[0, 0, 0], 0]
-        // Where the ray meets the table.
         const toGround = direction.z === 0 ? Infinity : -origin.z / direction.z
         const g = {
             x: origin.x + direction.x * toGround,

@@ -5,7 +5,6 @@ import { CELL, pathOf, round, type BoardView } from './view.js'
 // Each kind of mark is one path over all its cells, so a position with many choices adds a few
 // elements, not one per cell.
 
-// The cells' faces, each inset `inset` of a cell.
 export function cellsPath(view: BoardView, cells: Iterable<Cell>, inset = 0): string {
     return [...cells].map((cell) => pathOf(view.cellCorners(cell, inset))).join(' ')
 }
@@ -66,7 +65,6 @@ export function ellipsesPath(view: BoardView, cells: Iterable<Cell>, radius: num
         .join(' ')
 }
 
-// A chevron lying on the board at each cell, pointing the way given, where a pillar may go.
 export function chevronsPath(
     view: BoardView,
     steps: Iterable<{ cell: Cell; heading: Point }>,
@@ -86,9 +84,6 @@ export function chevronsPath(
         .join(' ')
 }
 
-// Small lozenges round each cell's ring of `radius`, each pointing out from the centre: the studs
-// set in a choice's ring. They lie evenly round it, `count` of them, one along `line`, a way in
-// the board's plane.
 export function studsPath(
     view: BoardView,
     cells: Iterable<Cell>,

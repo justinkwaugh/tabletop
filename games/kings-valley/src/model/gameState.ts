@@ -72,7 +72,6 @@ export class HydratedKingsValleyGameState
         return this.board.sideOf(id) === this.sideOf(playerId)
     }
 
-    // Moves played so far, by both players.
     movesPlayed(): number {
         return Object.values(this.turnManager.turnCounts).reduce((sum, count) => sum + count, 0)
     }
@@ -86,7 +85,6 @@ export class HydratedKingsValleyGameState
         return this.owns(playerId, id) && (!this.board.isKing(id) || this.kingMayMove(playerId))
     }
 
-    // The slides each of a player's pieces may make now, by piece.
     movesFor(playerId: string): Map<PieceId, Slide[]> {
         const moves = new Map<PieceId, Slide[]>()
         for (const piece of this.board.piecesOf(this.sideOf(playerId))) {
@@ -102,13 +100,10 @@ export class HydratedKingsValleyGameState
         return this.board.move(id, to)
     }
 
-    // Moon tokens left to a player: none outside the Moon Labyrinth.
     moonsOf(playerId: string): number {
         return this.getPlayerState(playerId).moons ?? 0
     }
 
-    // In the Moon Labyrinth, a player may spend a moon token to push a pillar stone instead of
-    // moving a piece.
     pushesFor(playerId: string): Map<PillarId, Cell[]> {
         const pushes = new Map<PillarId, Cell[]>()
         if (this.moonsOf(playerId) === 0) return pushes
@@ -127,7 +122,6 @@ export class HydratedKingsValleyGameState
         return this.board.push(id, to)
     }
 
-    // How the game ended, read from the final position.
     endReason(): EndReason {
         assert(this.result === GameResult.Win, 'The game has ended with a winner')
         const [winnerId] = this.winningPlayerIds

@@ -3,8 +3,6 @@ import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { MOON_TOKENS, Side } from './layouts.js'
 
-// A player plays one side: the light pieces, which move first, or the dark. In the Moon
-// Labyrinth each also holds moon tokens, one spent for each pillar stone pushed.
 export type KingsValleyPlayerState = Type.Static<typeof KingsValleyPlayerState>
 export const KingsValleyPlayerState = Type.Evaluate(
     Type.Intersect([

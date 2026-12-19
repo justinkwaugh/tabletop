@@ -24,7 +24,6 @@ function offsetMatrices(page: Page) {
     )
 }
 
-// Every node a step moved or faded is back at rest once it lands.
 function restless(page: Page) {
     return page.evaluate(
         () =>
@@ -98,7 +97,6 @@ test.describe('with reduced motion', () => {
         await press(page, 'soldier A1')
         const shown = await page.evaluate(async () => {
             const session = window.kingsValleySession
-            // A4: up the A file from A1.
             await session.chooseCell(15)
             return { moved: session.gameState.actionCount, playing: session.updatingVisibleState }
         })

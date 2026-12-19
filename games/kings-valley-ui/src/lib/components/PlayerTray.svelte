@@ -18,7 +18,6 @@
     const side = $derived(session.sideOf(playerState.playerId))
     const moons = $derived(session.moonsOf(playerState.playerId))
     const hasMoons = $derived(playerState.moons !== undefined)
-    // The king's weapon, laid across the banner's end on the player's turn.
     const weaponKind = $derived(weaponOf(side))
     const weapon = $derived(LOOK_URLS[weaponPictureName(weaponKind)])
     const spoken = $derived(
@@ -26,7 +25,6 @@
     )
 </script>
 
-<!-- A banner in the side's colours, lifted for the player to move and for the winner. -->
 <div class="banner" class:dragon={side === Color.Black} class:raised={isActive || isWinner}>
     {#if weapon}
         <img

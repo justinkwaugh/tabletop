@@ -12,19 +12,14 @@ import {
 type Span = { id: string; firstIndex: number; lastIndex: number }
 type Played = Span & { playerId: string; side: Side; from: Cell; to: Cell; ending?: GameEnding }
 
-// A piece's slide, which is a whole turn.
 export type MoveEntry = Played & { kind: 'move'; king: boolean }
 
-// A moon token spent to push a pillar stone a step.
 export type PushEntry = Played & { kind: 'push' }
 
-// A game called, conceded or ended as stalled.
 export type CallEntry = Span & { kind: 'call'; action: GameAction }
 
 export type HistoryEntry = MoveEntry | PushEntry | CallEntry
 
-// What the entries need to know of the game: which pieces are kings (the first of each side's
-// `piecesPerSide`), and which side each player plays.
 export type Seating = { piecesPerSide: number; sideOf: (playerId: string) => Side }
 
 export function historyEntries(

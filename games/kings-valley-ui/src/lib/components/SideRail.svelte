@@ -1,6 +1,4 @@
 <script lang="ts">
-    // The side column folded to a rail: one icon per tab that opens the column at that tab, then the
-    // history controls, which scroll on a phone held sideways.
     import { HistoryControls, type DefaultTab } from '@tabletop/frontend-components'
     import { UserCircleSolid, ClockSolid, AnnotationSolid } from 'flowbite-svelte-icons'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'

@@ -19,7 +19,6 @@ import { Floor } from './boardLight.js'
 import { RAISED, TILT, turnPoint } from '../view.js'
 import type { Painter } from './surface.js'
 
-// The sun across the plan (x right, y away) and how steeply it falls.
 const SUN_PLAN = { x: SUN.x, y: -SUN.y }
 const SUN_FLAT = Math.hypot(SUN_PLAN.x, SUN_PLAN.y)
 const SUN_RISE = SUN.z / SUN_FLAT
@@ -34,11 +33,7 @@ export type Window = { left: number; top: number; width: number; height: number 
 export type Painting = {
     // How far the plan is turned round on screen, in degrees anticlockwise.
     turn?: number
-    // Drawn as the tilted view sees it: higher ground stands up the picture and hides what lies
-    // beyond it, lower ground sinks; the picture is the board's top squashed by TILT, reaching
-    // RAISED above it.
     seen?: boolean
-    // A white balance over everything: the light's warmth.
     grade?: Rgb
     window?: Window
 }
@@ -47,7 +42,6 @@ export type Painting = {
 // round it, shows in steps: so the board is painted `SUPERSAMPLE` times as finely and shrunk.
 const SUPERSAMPLE = 2
 
-// The board's top, `pixels` to a cell.
 export function paintSeenBoard(
     geometry: Geometry,
     pixels: number,
@@ -57,8 +51,6 @@ export function paintSeenBoard(
     return shrink(paintAt(geometry, pixels * SUPERSAMPLE, plain, painting), SUPERSAMPLE)
 }
 
-// A picture `k` times smaller, each pixel the average of those it covered, weighed by how much
-// of each is there.
 function shrink(big: Raster, k: number): Raster {
     const width = Math.floor(big.width / k)
     const height = Math.floor(big.height / k)
@@ -99,7 +91,6 @@ function paintAt(
 ): Raster {
     const floor = new Floor(geometry)
     const bounds = floor.bounds(turn)
-    // Drawn on screen, the plan turned round under it.
     const plan = (x: number, y: number) => turnPoint({ x, y }, -turn)
     const painter: Painter = {
         ground: (x, y) => {
@@ -140,17 +131,13 @@ function paintAt(
     }
     const h = (i: number, j: number) =>
         heights[Math.min(H - 1, Math.max(0, j)) * W + Math.min(W - 1, Math.max(0, i))]
-    // Darkening where the ground round a point stands above it: crevices, gaps, the foot of a
-    // bank.
     const rings = [0.006, 0.016, 0.035].map((r) => Math.max(1, Math.round(r * pixels)))
     const angles = Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4)
-    // The sun's way in pixels: i to the right, j down the image.
     const stepI = SUN_PLAN.x / SUN_FLAT
     const stepJ = -SUN_PLAN.y / SUN_FLAT
     const reach = Math.round(0.16 * pixels)
 
     const rgba = new Uint8ClampedArray(width * height * 4)
-    // The face seen at each pixel: the water's where it covers the ground.
     const surface = new Float32Array(width * height)
     for (let j = 0; j < height; j++) {
         for (let i = 0; i < width; i++) {
@@ -177,7 +164,6 @@ function paintAt(
                 occlusion += ring / angles.length
             }
             occlusion = clamp(occlusion / rings.length)
-            // Soft shadow: how far the ground towards the sun stands above the sun's ray.
             let shade = 0
             for (let k = 1; k <= reach; k++) {
                 const above =
@@ -227,8 +213,6 @@ function paintAt(
     return tilted(width, height, rgba, surface, pixels)
 }
 
-// The plan's picture as seen from the near side at TILT: walked from the near edge to the far,
-// each point drawn up the picture by its height, over whatever nearer and lower lies there.
 function tilted(
     width: number,
     height: number,
@@ -237,7 +221,6 @@ function tilted(
     pixels: number
 ): Raster {
     const rise = Math.sqrt(1 - TILT * TILT)
-    // Room above the board's top for ground standing up to RAISED above it.
     const headroom = Math.round(RAISED * pixels * rise)
     const out = Math.round(height * TILT) + headroom
     const rgba = new Uint8ClampedArray(width * out * 4)
@@ -261,7 +244,6 @@ function tilted(
             const t = clamp(f - j0)
             const lift =
                 (surface[j0 * width + i] * (1 - t) + surface[j1 * width + i] * t) * pixels * rise
-            // Where this strip's top edge falls, rows running from r to r + 1.
             const y = (f + 0.5) * TILT - lift + headroom
             if (y >= horizon) continue
             const a = (j0 * width + i) * 4
@@ -292,7 +274,6 @@ function tilted(
             }
             horizon = Math.max(0, edge + 1)
         }
-        // Nothing beyond: the part-covered row fades out over the empty sky.
         if (partialRow >= 0) {
             partial[3] *= cover
             put(partialRow, i, partial)

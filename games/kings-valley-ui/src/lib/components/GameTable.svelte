@@ -102,7 +102,6 @@
 <div class="kv-table">
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
-            <!-- A strip of the stone, ruled off in gold beneath. -->
             <HistoryControls
                 enabledColor="text-(--kv-ink)"
                 disabledColor="text-(--kv-control-off)"
@@ -165,8 +164,6 @@
                     <Board />
                     {#snippet overlay()}
                         {#if sideways.current}
-                            <!-- In the room kept clear to the right of the board; the overlay
-                                 shows in full screen too. -->
                             <div class="beside pointer-events-auto absolute top-0 bottom-0 z-10">
                                 {@render beside()}
                             </div>

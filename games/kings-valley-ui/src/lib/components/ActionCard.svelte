@@ -5,7 +5,6 @@
 
     const session = getGameSession()
 
-    // Whose colours it wears: the side to move, or at the end the winner's.
     const playerId = $derived(
         session.gameState.result !== undefined
             ? session.gameState.winningPlayerIds[0]
@@ -67,7 +66,6 @@
             0 0 8px rgb(255 70 50 / 0.45);
     }
 
-    /* A diamond at each end, set into the inlay's colour. */
     .stud {
         position: absolute;
         top: 50%;

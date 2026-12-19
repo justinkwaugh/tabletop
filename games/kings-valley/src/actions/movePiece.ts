@@ -10,7 +10,6 @@ import { GameEnding } from '../model/ending.js'
 export type MovePieceMetadata = Type.Static<typeof MovePieceMetadata>
 export const MovePieceMetadata = Type.Object({
     from: Cell,
-    // Set when the move ended the game.
     ending: Type.Optional(GameEnding)
 })
 

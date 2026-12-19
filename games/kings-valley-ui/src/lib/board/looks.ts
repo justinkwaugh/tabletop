@@ -17,14 +17,11 @@ export function headingsOf(shape: CellShape): readonly number[] {
     return SHAPE_HEADINGS[shape]
 }
 
-// The heading on a shape of board nearest an angle in degrees.
 export function nearestHeading(degrees: number, shape: CellShape): number {
     const gap = (heading: number) => Math.abs(((degrees - heading + 540) % 360) - 180)
     return headingsOf(shape).reduce((best, heading) => (gap(heading) < gap(best) ? heading : best))
 }
 
-// A piece by its place in its side's line-up, as the game numbers it: the king first, then the
-// soldiers. Each soldier is weathered as no other is, and so has looks of its own.
 export function pieceLook(side: Side, place: number, flat: boolean, heading: number): string {
     const piece = place === 0 ? 'king' : `soldier-${place}`
     return `${piece}-${side === Color.White ? 'light' : 'dark'}-${heading}${flat ? '-flat' : ''}`
@@ -49,8 +46,6 @@ export function lookSheetOf(shape: CellShape, flat: boolean): string {
     return `${shape === CellShape.Hex ? 'hex' : 'square'}${flat ? '-flat' : ''}`
 }
 
-// A Labyrinth's pillars: stone towers, or indoors in the throne room marble columns or thickets
-// of melted swords.
 export type PillarKind = 'pillar' | 'column' | 'thicket'
 
 export function pillarKind(style: BoardStyle): PillarKind {
@@ -61,7 +56,6 @@ export function pillarLook(flat: boolean, kind: PillarKind): string {
     return `${kind}${flat ? '-flat' : ''}`
 }
 
-// Boards that share a shape share their pictures: the two Labyrinths are one board.
 export function boardKind(layout: Layout): string {
     switch (layout) {
         case Layout.Classic:
@@ -74,7 +68,6 @@ export function boardKind(layout: Layout): string {
     }
 }
 
-// The grounds each board is shown on: the Labyrinths only in the throne room.
 export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
     switch (layout) {
         case Layout.Labyrinth:
@@ -86,19 +79,15 @@ export function boardStylesOf(layout: Layout): readonly BoardStyle[] {
     }
 }
 
-// Each style by the name the player picks it by.
 export const BOARD_STYLE_NAMES: Record<BoardStyle, string> = {
     trident: 'Trident',
     throne: 'Throne room'
 }
 
-// The hex board stood up has pictures of its own.
 function standing(upright: boolean): string {
     return upright ? '-upright' : ''
 }
 
-// A board drawn as the tilted view sees it, its banks standing up the picture, has a picture
-// drawn straight down for the flat view.
 export function boardTopLook(
     view: BoardView,
     style: BoardStyle,
@@ -112,8 +101,6 @@ export function boardShadowLook(view: BoardView): string {
     return `board-shadow-${boardKind(view.layout)}${standing(view.upright)}`
 }
 
-// A board's pictures by name, as boardTopLook and boardShadowLook name them, for the /looks page
-// to draw: how far each turns the plan round.
 export function boardPictureName(
     kind: string,
     style: BoardStyle | undefined,
@@ -124,8 +111,6 @@ export function boardPictureName(
         : `board-top-${style}-${kind}${standing(upright)}`
 }
 
-// Each king's weapon: Robert's warhammer for the Stag, Rhaegar's longsword for the Dragon, shown on
-// the player's banner on their turn.
 export type WeaponKind = 'hammer' | 'sword'
 
 export function weaponOf(side: Side): WeaponKind {

@@ -22,7 +22,6 @@ const orders = [
 // The creator plays p2, so Creator and Opponent each name a different player than seat one.
 const owner = { ownerId: 'u2', userIds: { [P1]: 'u1', [P2]: 'u2' } }
 
-// The same position with the two players' seats exchanged.
 function swapPlayers(state: KingsValleyGameState): KingsValleyGameState {
     const swapped = JSON.stringify(state).replace(/"p1"|"p2"/g, (id) =>
         id === `"${P1}"` ? `"${P2}"` : `"${P1}"`

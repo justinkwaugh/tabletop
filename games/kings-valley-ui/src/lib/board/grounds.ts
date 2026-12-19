@@ -11,9 +11,6 @@ import {
 // stands this far below the meadows.
 export const TRIDENT_FORD_LEVEL = -0.05
 
-// The Trident's fords: on the hex board the cells running out from the valley at a third of a
-// turn apart, its three forks; on the square board the ring of cells two steps from the valley,
-// where the castle board had its dark slate.
 export function tridentFords(geometry: Geometry): number[] {
     if (geometry.shape === CellShape.Square) {
         const mid = (geometry.size - 1) / 2

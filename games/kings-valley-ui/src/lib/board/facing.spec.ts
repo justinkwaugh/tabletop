@@ -93,7 +93,6 @@ describe('facing', () => {
         const quarter = turnBetween(90, 0, CellShape.Square)
         expect(quarter.sweep).toBe(-90)
         expect(quarter.through.map((step) => step.heading)).toEqual([45, 0])
-        // Each heading shows once it is the nearest to the way the piece has turned.
         const ats = quarter.through.map((step) => step.at)
         expect(ats).toEqual(ats.toSorted())
         expect(ats.at(-1)).toBe(0.75)

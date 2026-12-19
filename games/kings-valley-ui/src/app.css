@@ -57,14 +57,11 @@
     --kv-panel-shadow:
         inset 0 0 0 1px #0b0a09, inset 0 0 0 3px #24201c, inset 0 0 0 4px var(--kv-inlay),
         var(--kv-stone-lift);
-    /* Small controls take a thinner inlay, as the view menu's opener. */
     --kv-control-shadow:
         inset 0 0 0 1px #0b0a09, inset 0 0 0 2px var(--kv-inlay), var(--kv-stone-lift);
     --kv-panel-hover: rgb(255 240 210 / 0.07);
     --kv-panel-inset: #141210;
     --kv-panel-rule: rgb(196 154 60 / 0.35);
-    /* Each side's banner: the stag's gold field edged in black, the dragon's black edged in
-       crimson. */
     --kv-stag-field: linear-gradient(170deg, #e2b43c 0%, #c9962a 100%);
     --kv-stag-edge: #1c1a17;
     --kv-dragon-field: linear-gradient(170deg, #2a2f2e 0%, #141817 100%);
@@ -81,8 +78,6 @@
     --kv-serif:
         'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif',
         serif;
-    /* Text standing straight on the table. */
     --kv-table-ink: #eadfcd;
-    /* The cells the latest move touched. */
     --kv-recent: #f2c14e;
 }

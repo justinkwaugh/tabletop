@@ -4,7 +4,6 @@
     import { Layout, Setup, setupFromConfig } from '@tabletop/kings-valley'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // A (?) chip that opens a short rules reference.
     let { reference }: { reference: string } = $props()
 
     const session = getGameSession()
@@ -96,7 +95,6 @@
 </Popover>
 
 <style>
-    /* Drawn in the header's own ink, like the turn and Undo beside it. */
     .chip {
         display: flex;
         flex-shrink: 0;

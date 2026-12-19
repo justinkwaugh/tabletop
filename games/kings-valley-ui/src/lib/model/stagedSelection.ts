@@ -5,7 +5,6 @@ import {
 } from '@tabletop/frontend-components'
 import type { Cell } from '@tabletop/kings-valley'
 
-// The piece to move or the pillar to push, by the cell it stands on.
 export type KingsValleySelectionValues = {
     cell: Cell
 }

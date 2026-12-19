@@ -38,7 +38,6 @@
         <div class="divider">Game over</div>
     {/if}
     {#each entries as entry (entry.id)}
-        <!-- Moves and pushes replay on the board; a called game is listed, not replayed. -->
         {#if entry.kind === 'move' || entry.kind === 'push'}
             <button
                 type="button"
@@ -68,7 +67,6 @@
         font-family: var(--kv-serif);
     }
 
-    /* The side that moved, in its banner's colours: the Dragon's black ringed in its red. */
     .side-dot {
         background: var(--kv-dragon-field);
         box-shadow: 0 0 0 1.5px var(--kv-dragon-rim);

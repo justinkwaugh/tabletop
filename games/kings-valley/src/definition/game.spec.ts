@@ -53,9 +53,6 @@ function names(layout: Layout, cells: readonly Cell[]): string[] {
     return cells.map((cell) => geometryOf(layout).name(cell))
 }
 
-// The started game with the light pieces on `light` and the dark on `dark`, each side's king
-// first, and any moving pillar stones on `pillars`. `moves` sets how many moves have been
-// played, so the first-move rule can be passed by.
 function position(
     game: KingsValleyGame,
     light: string[],
@@ -139,7 +136,6 @@ function push(
     return execute(game, state, pushAction(game, state, playerId, from, to))
 }
 
-// Where the piece on `from` may stop, by name, sorted.
 function stops(game: KingsValleyGame, state: KingsValleyGameState, from: string): string[] {
     const board = new HydratedKingsValleyBoard(state.board)
     return names(
@@ -148,7 +144,6 @@ function stops(game: KingsValleyGame, state: KingsValleyGameState, from: string)
     ).toSorted()
 }
 
-// Where the pillar on `from` may be pushed by the player to move, by name, sorted.
 function pushes(game: KingsValleyGame, state: KingsValleyGameState, from: string): string[] {
     const hydrated = new HydratedKingsValleyGameState(state)
     const pillar = hydrated.board.pillarAt(cellNamed(game, from))
@@ -227,7 +222,6 @@ describe('The boards', () => {
             geometry.neighbor(geometry.valley, k)
         ).filter((cell) => cell !== undefined)
         expect(names(Layout.Hex, around).toSorted()).toEqual(['B2', 'B3', 'C2', 'C4', 'D3', 'D4'])
-        // Every neighbour lies one cell width away on the plan.
         const centre = geometry.cells[geometry.valley]
         for (const cell of around) {
             const place = geometry.cells[cell]
