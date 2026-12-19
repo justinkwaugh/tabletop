@@ -5,7 +5,7 @@ import {
     type TitlePreferences,
     type TransitionKind
 } from '@tabletop/frontend-components'
-import { Color, type GameAction, type OffsetCoordinates } from '@tabletop/common'
+import type { GameAction, OffsetCoordinates } from '@tabletop/common'
 import {
     ActionType,
     isMoveStack,
@@ -25,9 +25,12 @@ import {
 } from '@tabletop/tak'
 import {
     addTap,
+    choosePlacement,
     liftStack,
     restagedSelection,
+    TakPlacementOrder,
     TakStageOrder,
+    type TakPlacement,
     type TakSelection
 } from './stagedSelection.js'
 import type { ShownBoard } from '$lib/board/pieceLayout.js'
@@ -84,9 +87,11 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     private undoingPlacement: PlacedAs | undefined
     moveInterrupter: MoveInterrupter | undefined
 
-    // What a placement puts down. Kept between turns as a panel choice, but back to a flat stone
-    // once a wall or capstone is placed.
-    placeAs: PlacedAs = $state(PlacedAs.Flat)
+    // What a placement puts down: a flat stone, unless a wall or capstone is chosen in the panel.
+    // The choice is a staged selection, so Undo takes it back first, and any new state shown
+    // clears it.
+    placement: TakPlacement = $state({})
+    placeAs: PlacedAs = $derived(this.placement.as?.value ?? PlacedAs.Flat)
 
     constructor(options: SessionOptions) {
         super(options)
@@ -95,6 +100,13 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
                 TakStageOrder,
                 () => this.ownSelection,
                 (selection) => this.select(selection)
+            )
+        )
+        this.localSelections.register(
+            undoableStagedSelection(
+                TakPlacementOrder,
+                () => this.placement,
+                (placement) => (this.placement = placement)
             )
         )
     }
@@ -180,7 +192,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     })
 
     choosePlaceAs(as: PlacedAs) {
-        this.placeAs = as
+        this.placement = choosePlacement(this.placement, as)
     }
 
     color(playerId: string): PieceColor {
@@ -268,7 +280,6 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
                 const as = this.placing
                 if (as === undefined) return
                 await this.applyAction(this.createPlayerAction(PlacePiece, { coords, as }))
-                if (as !== PlacedAs.Flat) this.placeAs = PlacedAs.Flat
                 return
             }
             case 'lift':
@@ -326,7 +337,9 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         this.undoingPlacement = isPlacePiece(action) ? action.as : undefined
     }
 
-    get presentingState(): HydratedTakGameState | undefined {
+    // The state being presented, as no more than its identity: nothing may show it before it is
+    // published.
+    get presenting(): object | undefined {
         return this.incomingGameState
     }
 
@@ -351,7 +364,8 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
     }
 
     // Undoing your move brings it back lifted, every drop made but the last, so Undo walks back
-    // the way you came, one tap at a time. Undoing a placement chooses its kind again.
+    // the way you came, one tap at a time. Undoing a wall or capstone chooses its kind again, a
+    // stage the next Undo takes back.
     override beforeNewState({ kind }: PresentedTransition): void {
         if (kind === 'view-switch') this.moveInterrupter?.abandon()
         const incoming = this.incomingGameState
@@ -360,7 +374,7 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         this.undoingMove = undefined
         this.undoingPlacement = undefined
         if (kind === 'undo' && placement !== undefined && !this.isViewingAsNonActivePlayer) {
-            this.placeAs = placement
+            this.placement = choosePlacement({}, placement)
         }
         if (restaged === undefined || incoming === undefined) return
         this.selection = restagedSelection(
@@ -377,9 +391,5 @@ export class TakGameSession extends GameSession<TakGameState, HydratedTakGameSta
         }
         if (this.moveInterrupter) this.moveInterrupter.restage(change)
         else change()
-    }
-
-    whiteId(): string {
-        return this.gameState.playerWith(Color.White)
     }
 }

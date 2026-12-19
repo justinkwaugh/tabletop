@@ -5,10 +5,13 @@ import {
     popHighestManualStagedSelection,
     setStagedSelectionValue
 } from '@tabletop/frontend-components'
+import { PlacedAs } from '@tabletop/tak'
 import {
     addTap,
+    choosePlacement,
     liftStack,
     restagedSelection,
+    TakPlacementOrder,
     TakStageOrder,
     type TakSelection
 } from './stagedSelection.js'
@@ -48,5 +51,29 @@ describe('the stack move selection', () => {
         expect(() =>
             setStagedSelectionValue(selection, TakStageOrder, 'notAStage' as 'from', 1, 'manual')
         ).toThrow(/does not exist in stage order/)
+    })
+})
+
+describe('the placement kind', () => {
+    it('makes a wall or a capstone a manual stage that Undo takes back to a flat stone', () => {
+        const wall = choosePlacement({}, PlacedAs.Wall)
+        expect(getStagedSelectionValue(wall, 'as')).toBe(PlacedAs.Wall)
+        expect(hasManualStagedSelection(wall, TakPlacementOrder)).toBe(true)
+        const popped = popHighestManualStagedSelection(wall, TakPlacementOrder).nextState
+        expect(popped.as).toBeUndefined()
+    })
+
+    it('replaces one kind with another as a single stage', () => {
+        const capstone = choosePlacement(choosePlacement({}, PlacedAs.Wall), PlacedAs.Capstone)
+        expect(getStagedSelectionValue(capstone, 'as')).toBe(PlacedAs.Capstone)
+        const popped = popHighestManualStagedSelection(capstone, TakPlacementOrder).nextState
+        expect(hasManualStagedSelection(popped, TakPlacementOrder)).toBe(false)
+    })
+
+    it('holds no stage for a flat stone', () => {
+        expect(choosePlacement(choosePlacement({}, PlacedAs.Wall), PlacedAs.Flat)).toEqual({})
+        expect(
+            hasManualStagedSelection(choosePlacement({}, PlacedAs.Flat), TakPlacementOrder)
+        ).toBe(false)
     })
 })

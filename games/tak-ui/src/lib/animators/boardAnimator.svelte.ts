@@ -2,11 +2,7 @@ import type { OffsetCoordinates } from '@tabletop/common'
 import { tick } from 'svelte'
 import type { Attachment } from 'svelte/attachments'
 import { gsap } from 'gsap'
-import type {
-    AnimationContext,
-    TransitionKind,
-    TransitionStep
-} from '@tabletop/frontend-components'
+import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import {
     isMoveStack,
     isPlacePiece,
@@ -21,15 +17,7 @@ import { layPieces, type PlacedPiece, type ShownBoard } from '$lib/board/pieceLa
 import { HAND_HOVER, pieceTop, standingHeight, wallHeight } from '$lib/board/stackLayout.js'
 import type { Stance } from '$lib/board/looks.js'
 import { poseOf, setPose, type Pose } from './svgPose.js'
-
-// A page load, a sync with the server or a switch of view shows the board as it is, unmoved.
-const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
-    'own-action',
-    'other-action',
-    'undo',
-    'history',
-    'exploration'
-])
+import { ANIMATED_KINDS } from './animatedKinds.js'
 
 // While a move is chosen, and as any move plays: a tapped stack rises into the hand, the hand carries over the next space
 // and its bottom piece drops there with a small bounce. A tap further along the line carries the
@@ -68,6 +56,12 @@ const MARK_FADE = 0.15
 // slowing as it reaches the far edge.
 const ROAD = { draw: 0.6 }
 const DRAW_WAIT = 0.01
+// The frame eases up over what rises out of it as a step or a change to the move being chosen
+// starts, over RAISE or half the motion, whichever is shorter, and down to what the board it
+// leaves needs over the same length as the motion ends. The board shrinks to keep it in view.
+const RAISE = 0.3
+// How far, in board units, the board may slide down for pieces passing over the far rows.
+const SLIDE = 90
 
 type Timeline = gsap.core.Timeline
 // A held piece the hand takes to another space, or lets go of.
@@ -79,6 +73,10 @@ export type BoardLayout = { view: BoardView; size: BoardSize; square: boolean }
 
 // A wall a capstone comes down on, and how tall it stands.
 type Wall = { coords: OffsetCoordinates; height: number }
+
+// How far the frame rises above the board's own (`BoardView.raised`), and how much of that makes
+// it taller rather than sliding the board down.
+type Raise = { raise: number; grow: number }
 
 export class BoardAnimator implements MoveInterrupter {
     // What the board draws while a step plays, and until the state it leads to is shown.
@@ -112,13 +110,6 @@ export class BoardAnimator implements MoveInterrupter {
         return new Map<number, Stance>()
     })
 
-    // The highest point on screen of each piece the hand carries over the board while a move plays,
-    // so the frame can rise to keep it in view.
-    reach: number[] = $derived.by(() => {
-        void this.session.gameState
-        return []
-    })
-
     private readonly nodes = new Map<number, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
     // Each part of the winning road, and how to draw it grown a fraction of the way along, or
@@ -132,11 +123,17 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly falls = new Map<number, number>()
     // When a capstone the hand lets go of meets the top of the wall it flattens.
     private readonly meetsWall = new Map<number, number>()
-    private abandoned: HydratedTakGameState | undefined
+    private abandoned: object | undefined
     // The motion of the latest change to the move being chosen, and the nodes it moves.
     private staging: { timeline: Timeline; nodes: SVGElement[] } | undefined
     private pendingStage: object | undefined
     private handShadeNode: SVGGElement | undefined
+    private frameNode: SVGSVGElement | undefined
+    // The frame as drawn, and the view it was drawn in.
+    private drawnRaise: Raise = { raise: 0, grow: 0 }
+    private drawnView: BoardView | undefined
+    // The frame while motion eases it; until then, and after, the frame is the board's own.
+    private raising: Raise | undefined
 
     constructor(
         private readonly session: TakGameSession,
@@ -160,13 +157,16 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     abandon() {
-        if (this.stop()) this.abandoned = this.session.presentingState
+        if (this.stop()) this.abandoned = this.session.presenting
     }
 
     private stop(): boolean {
         this.settleStaged()
         const land = this.landMove
-        if (land === undefined) return false
+        if (land === undefined) {
+            this.endRaise()
+            return false
+        }
         gsap.killTweensOf([...this.tweened])
         // With every tween in it, as a carry's own.
         for (const tweened of this.tweened) {
@@ -186,6 +186,8 @@ export class BoardAnimator implements MoveInterrupter {
         const { view } = this.layout()
         const before = this.drawnFrom(this.settleStaged())
         const shade = this.handShadeNode && shadeAt(this.handShadeNode)
+        // The frame stays as it is till the change's motion eases it.
+        this.raising ??= { ...this.drawnRaise }
         change()
         // Once drawn: a stack the tap starts has its shadow.
         const pending = {}
@@ -221,7 +223,6 @@ export class BoardAnimator implements MoveInterrupter {
         const drawnWith = new Map<number, DrawnWith>()
         const reach: number[] = []
         const times = this.routeHand(legs, timeline, view, drawnWith, reach)
-        this.reach = reach
         const landings = new Map(
             legs
                 .filter((leg) => !leg.piece.held)
@@ -269,10 +270,11 @@ export class BoardAnimator implements MoveInterrupter {
             }
         }
         this.drawnWith = drawnWith
+        this.raiseFrame(timeline, reach)
         timeline.call(
             () => {
                 this.settleStaged()
-                this.reach = []
+                this.endRaise()
             },
             undefined,
             timeline.duration()
@@ -295,7 +297,7 @@ export class BoardAnimator implements MoveInterrupter {
             offsets.set(id, { x: pose.x, y: pose.y, scale: pose.scale })
         }
         for (const node of staging.nodes) setPose(node, { x: 0, y: 0, scale: 1 })
-        gsap.set(staging.nodes, { clearProps: 'opacity' })
+        if (staging.nodes.length > 0) gsap.set(staging.nodes, { clearProps: 'opacity' })
         this.drawnWith = new Map()
         return offsets
     }
@@ -375,6 +377,91 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // The board's frame, written to its view box: the board's own, raised over any stack taller
+    // than it keeps room for, and while motion plays, eased as `raiseFrame` sets out. A switch of
+    // view draws the new view in its own frame at once.
+    readonly frame: Attachment<SVGSVGElement> = (svg) => {
+        this.frameNode = svg
+        const settled = this.framing([])
+        if (this.raising === undefined) this.drawFrame(settled)
+        return () => {
+            if (this.frameNode === svg) this.frameNode = undefined
+        }
+    }
+
+    // How far the frame rises over the pieces drawn, and over `reach`, the highest points of
+    // pieces in motion. Stacks taller than the frame keeps room for raise it, and the board
+    // shrinks to keep them in view. The hand and pieces carried over the far rows only pass: for
+    // them the board slides down first, its near edge passing under the controls below it, and
+    // the frame grows only for what that leaves out.
+    private framing(reach: readonly number[]): Raise {
+        const { view, size, square } = this.layout()
+        const top = (piece: PlacedPiece) =>
+            pieceTop(
+                view,
+                view.center(piece.coords).y,
+                piece.z,
+                piece.stance,
+                standingHeight(size, piece.id, piece.stance, square)
+            )
+        const pieces = this.drawnPieces()
+        const lasting = view.raiseFor(pieces.filter((piece) => !piece.held).map(top))
+        const raise = view.raiseFor([...pieces.map(top), ...reach])
+        return { raise, grow: lasting + Math.max(0, raise - lasting - SLIDE) }
+    }
+
+    // Written straight to the board's attributes, so easing it costs no reactive update a frame.
+    private drawFrame(at: Raise) {
+        const { view } = this.layout()
+        const same =
+            view === this.drawnView &&
+            at.raise === this.drawnRaise.raise &&
+            at.grow === this.drawnRaise.grow
+        this.drawnRaise = { raise: at.raise, grow: at.grow }
+        const svg = this.frameNode
+        if (svg === undefined || (same && svg.hasAttribute('viewBox'))) return
+        this.drawnView = view
+        const frame = view.raised(at.raise, at.grow)
+        svg.setAttribute('viewBox', `${frame.x} ${frame.y} ${frame.width} ${frame.height}`)
+        svg.setAttribute('width', String(frame.width))
+        svg.setAttribute('height', String(frame.height))
+    }
+
+    // Eases the frame up over what rises out of it as `timeline` plays (the pieces it leaves drawn,
+    // and each piece in motion at its highest), from where it is drawn now, and down to what the
+    // board it leaves needs as it ends.
+    private raiseFrame(timeline: Timeline, reach: readonly number[]) {
+        const end = timeline.duration()
+        const length = Math.min(RAISE, end / 2)
+        const from = { ...this.drawnRaise }
+        const peak = this.framing(reach)
+        const settled = this.framing([])
+        const highest = {
+            raise: Math.max(peak.raise, from.raise),
+            grow: Math.max(peak.grow, from.grow)
+        }
+        const raising = { ...from }
+        this.raising = raising
+        const onUpdate = () => this.drawFrame(raising)
+        if (highest.raise !== from.raise || highest.grow !== from.grow) {
+            timeline.to(raising, { ...highest, duration: length, ease: 'power2.out', onUpdate }, 0)
+        }
+        if (settled.raise !== highest.raise || settled.grow !== highest.grow) {
+            timeline.to(
+                raising,
+                { ...settled, duration: length, ease: 'power2.inOut', onUpdate },
+                end - length
+            )
+        }
+    }
+
+    // Motion over or cut short: the frame is the board's own again.
+    private endRaise() {
+        if (this.raising === undefined) return
+        this.raising = undefined
+        this.drawFrame(this.framing([]))
+    }
+
     private async onGameStateChange(step: Step) {
         try {
             await this.present(step)
@@ -383,13 +470,14 @@ export class BoardAnimator implements MoveInterrupter {
             this.leadsTo = undefined
             this.leaving = []
             this.drawnWith = new Map()
+            this.endRaise()
             throw error
         }
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
-        const presenting = this.session.presentingState
+        const presenting = this.session.presenting
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
         const shownState = this.session.gameState
@@ -431,6 +519,8 @@ export class BoardAnimator implements MoveInterrupter {
             (piece) => !after.some((other) => other.id === piece.id)
         )
 
+        // The frame stays as it is till the step's motion eases it.
+        this.raising ??= { ...this.drawnRaise }
         this.shown = target
         this.leadsTo = to
         this.leaving = going
@@ -553,7 +643,6 @@ export class BoardAnimator implements MoveInterrupter {
                 landing - fade
             )
         }
-        this.reach = reach
         if (turning.length > 0) {
             const stances = new Map<number, Stance>()
             for (const piece of turning) {
@@ -670,6 +759,7 @@ export class BoardAnimator implements MoveInterrupter {
                 quick ? 0 : Math.max(0, ...landings.values())
             )
         }
+        this.raiseFrame(timeline, reach)
 
         const land = () => {
             if (this.landMove === land) this.landMove = undefined
@@ -687,13 +777,13 @@ export class BoardAnimator implements MoveInterrupter {
             if (this.markNodes.size > 0) gsap.set([...this.markNodes], { clearProps: 'opacity' })
             this.leaving = []
             this.drawnWith = new Map()
-            this.reach = []
             if (this.stances.size > 0) this.stances = new Map()
             // A switch of view while the move played has already shown another state.
             if (this.session.gameState !== shownState) {
                 this.shown = undefined
                 this.leadsTo = undefined
             }
+            this.endRaise()
         }
         this.landMove = land
         animationContext.afterAnimations(land)

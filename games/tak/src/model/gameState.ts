@@ -173,7 +173,6 @@ export class HydratedTakGameState
 
     // The spaces of each road a placement or a move of the colour's would make, one at a time.
     *threatenedRoads(color: PieceColor): Generator<OffsetCoordinates[]> {
-        const player = this.playerWith(color)
         if (this.isOpening()) return
         const placed =
             this.board.nextPieceId(color, PieceKind.Stone) ??
@@ -186,7 +185,7 @@ export class HydratedTakGameState
                 if (road !== undefined) yield road
             }
         }
-        for (const from of this.board.stacksOf(this.colorOf(player))) {
+        for (const from of this.board.stacksOf(color)) {
             for (const move of this.board.movesFrom(from)) {
                 const trial = this.board.copy()
                 trial.moveStack(from, move)

@@ -1,7 +1,5 @@
 <script lang="ts">
-    import { Tween } from 'svelte/motion'
     import { MediaQuery } from 'svelte/reactivity'
-    import { cubicInOut } from 'svelte/easing'
     import type { OffsetCoordinates, Point } from '@tabletop/common'
     import {
         EndedBy,
@@ -62,11 +60,8 @@
     let { viewScale = 1 }: { viewScale?: number } = $props()
 
     const session = getGameSession()
-    // How long the frame takes to rise over a tall stack, or come down again.
-    const RAISE_TIME = 300
-    // How far, in board units, the board may slide down for pieces passing over the far rows.
-    const SLIDE = 90
-
+    // How far a stack's tap area reaches past its stones on each side, in board units.
+    const FOOT_MARGIN = 4
     // "Tak!" in the box's lettering, standing a little over the stack's top.
     const CALLOUT_GAP = 8
     const labelFont = $derived(labelFontSize(viewScale))
@@ -196,10 +191,7 @@
             return stance === undefined ? piece : { ...piece, stance }
         })
     })
-    // Stacks taller than the frame keeps room for raise the frame: the board shrinks to keep them
-    // in view, and grows again when they come down. The hand, and pieces carried over the far
-    // rows, only pass: for them the board slides down first, its near edge passing under the
-    // controls below it, and shrinks only for what that leaves out.
+    // Where a piece's top reaches on screen.
     const topOf = (piece: PlacedPiece) =>
         pieceTop(
             view,
@@ -219,30 +211,6 @@
         if (stack.length === 0) return undefined
         return { x: view.center(coords).x, y: Math.min(...stack.map(topOf)) - CALLOUT_GAP }
     })
-    const lastingRaise = $derived(view.raiseFor(placed.filter((piece) => !piece.held).map(topOf)))
-    const raiseTarget = $derived(view.raiseFor([...placed.map(topOf), ...animator.reach]))
-    const growTarget = $derived(lastingRaise + Math.max(0, raiseTarget - lastingRaise - SLIDE))
-    // Only within one view: turning, tilting or relabelling the board moves its stacks' tops
-    // with it, and the new view is drawn at once in its own frame, so it never settles in two
-    // steps. The tween catches up a frame later; until it does, its view is the old one.
-    const raised = Tween.of<{ view: BoardView; raise: number; grow: number }>(
-        () => ({ view, raise: raiseTarget, grow: growTarget }),
-        {
-            duration: (from, to) => (from.view === to.view ? RAISE_TIME : 0),
-            easing: cubicInOut,
-            interpolate: (from, to) => (t) => ({
-                view: to.view,
-                raise: from.raise + (to.raise - from.raise) * t,
-                grow: from.grow + (to.grow - from.grow) * t
-            })
-        }
-    )
-    const frame = $derived(
-        raised.current.view === view
-            ? view.raised(raised.current.raise, raised.current.grow)
-            : view.raised(raiseTarget, growTarget)
-    )
-
     // In drawing order: a piece in motion where the animator draws it, the rest by row and level.
     const pieces: PlacedPiece[] = $derived.by(() => {
         const all = [...placed, ...animator.leaving]
@@ -535,24 +503,33 @@
     // outline a brass bar like the choice marks', its outer edge where theirs is.
     const roadShape = $derived(road && roadOutline(view, road, MARK_INSET + BAR_WIDTH / 2))
 
-    // The tap area for a space: its cell on the board and up to the top of what stands on it, the
-    // outline round the cell and the cell raised to that height.
+    // The tap area for a space: its cell on the board (raised a little), and the stack standing on
+    // it up to its top, the stones' footprint and that footprint raised to that height. Only the stack itself rises
+    // over the cells behind it, so the part of a cell beside a nearer tall stack is still that
+    // cell's to tap.
     function tapArea(coords: OffsetCoordinates): string {
         const stack = shownStacks.find((candidate) => sameSpace(candidate.coords, coords))
         const height = stack ? stackHeight(view, size, stack, options.square) : 0
         const top = view.height(height + 12)
-        const h = CELL / 2
-        const cell = [
-            [-h, -h],
-            [h, -h],
-            [h, h],
-            [-h, h]
-        ].map(([dx, dy]) => view.project(view.planAt(coords, dx, dy)))
-        const hull = convexHull([
-            ...cell,
-            ...cell.map((point) => ({ x: point.x, y: point.y - top }))
-        ])
-        return `M ${hull.map((point) => `${point.x} ${point.y}`).join(' L ')} Z`
+        const square = (h: number) =>
+            [
+                [-h, -h],
+                [h, -h],
+                [h, h],
+                [-h, h]
+            ].map(([dx, dy]) => view.project(view.planAt(coords, dx, dy)))
+        const outline = (points: Point[]) =>
+            `M ${convexHull(points)
+                .map((point) => `${point.x} ${point.y}`)
+                .join(' L ')} Z`
+        const raised = (points: Point[], by: number) => [
+            ...points,
+            ...points.map((point) => ({ x: point.x, y: point.y - by }))
+        ]
+        const cell = outline(raised(square(CELL / 2), view.height(12)))
+        if (stack === undefined) return cell
+        // Both wound alike, so the two shapes fill as one.
+        return `${cell} ${outline(raised(square((CELL * PIECE_SIZE) / 2 + FOOT_MARGIN), top))}`
     }
 
     const clickable = $derived(
@@ -605,11 +582,9 @@
     <svg
         {@attach animator.attach}
         {@attach takCallout.attach}
-        {@attach layTable(() => ({ frame, size, flat: session.flatBoard }))}
+        {@attach animator.frame}
+        {@attach layTable(() => ({ size, flat: session.flatBoard }))}
         class="tak-board"
-        viewBox="{frame.x} {frame.y} {frame.width} {frame.height}"
-        width={frame.width}
-        height={frame.height}
         role="group"
         aria-label="Tak board"
         onpointerover={onPointerOver}

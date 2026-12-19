@@ -3,13 +3,15 @@ import { gsap } from 'gsap'
 import type { AnimationContext, TransitionStep } from '@tabletop/frontend-components'
 import type { HydratedTakGameState, PieceColor } from '@tabletop/tak'
 import type { TakGameSession } from '$lib/model/session.svelte.js'
+import { ANIMATED_KINDS } from './animatedKinds.js'
 
 // Pieces only ever leave a reserve. As a placed piece starts to fall onto the board, one leaves
 // the card it came from: the stone count rolls down to the next number, as a counter does, or the
 // capstone itself rises out of its place and fades, leaving its dashed outline. A side's flats
 // change as the move lands, their digits rolling up or down, green for a gain or red for a loss
 // and fading back to ink. A step without an action (Undo, a step back) just shows the counts it
-// leads to.
+// leads to, and a page load, a sync with the server or a switch of view shows the counts at once, as
+// the board shows its pieces.
 
 // Seconds and pixels: shorter than a placement's fall and bounces, so the move never waits on it.
 const LEAVE = { rise: 16, duration: 0.32, fadeFrom: 0.35 }
@@ -34,6 +36,8 @@ export class CardTicker {
     // The flats, played once the move has landed on a timeline of their own, so the next move
     // need not wait for them.
     private landing: gsap.core.Timeline | undefined
+    // The state whose counts the flats roll toward.
+    private landingTo: HydratedTakGameState | undefined
     // Whether a step has moved anything since the cards were last put right. Clearing GSAP's
     // properties reads each node's computed style, a style pass every state change could do
     // without.
@@ -45,7 +49,7 @@ export class CardTicker {
         this.session.addGameStateChangeListener(this.listener)
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
-            this.land()
+            this.land(this.session.gameState)
         }
     }
 
@@ -82,9 +86,20 @@ export class CardTicker {
         }
     }
 
-    private async present({ from, to, action, animationContext }: Step) {
-        this.land()
-        if (from === undefined || action === undefined) return
+    // Every state the table shows, a silent one too (a swap in History, which plays no step): a
+    // flats roll playing toward its counts plays on, and otherwise each card shows its counts.
+    shows(state: HydratedTakGameState) {
+        if (this.landing !== undefined && this.landingTo && sameCounts(this.landingTo, state))
+            return
+        this.land(state)
+    }
+
+    // Each step of a transition starts from its own state, so a replay of several actions rolls
+    // each count on from the last, never back to the counts the transition started from.
+    private async present({ kind, from, to, action, animationContext }: Step) {
+        if (from === undefined) return
+        this.land(from)
+        if (action === undefined || !ANIMATED_KINDS.has(kind)) return
         const timeline = gsap.timeline()
         const landing = gsap.timeline({ paused: true })
         for (const { playerId } of to.players) {
@@ -104,6 +119,7 @@ export class CardTicker {
         }
         if (landing.getChildren().length > 0) {
             this.landing = landing
+            this.landingTo = to
             this.moved = true
             // Drawn at once, as the state the move leads to is shown, so the new count never shows
             // before it rolls in.
@@ -213,16 +229,17 @@ export class CardTicker {
         )
     }
 
-    // Ends any leaving: each card shows its side's reserve as it is. Svelte rewrites a count only
+    // Ends any leaving: each card shows its side's reserve in `state`. Svelte rewrites a count only
     // when it differs from the one it last wrote, so a count cut short is put right here.
-    private land() {
+    private land(state: HydratedTakGameState) {
         this.timeline?.kill()
         this.timeline = undefined
         this.landing?.kill()
         this.landing = undefined
-        const board = this.session.gameState.board
-        for (const { playerId } of this.session.gameState.players) {
-            const color = this.session.gameState.colorOf(playerId)
+        this.landingTo = undefined
+        const board = state.board
+        for (const { playerId } of state.players) {
+            const color = state.colorOf(playerId)
             for (const tally of TALLIES) {
                 const node = this.counts.get(`${tally} ${color}`)
                 const text = node?.firstChild
@@ -242,4 +259,17 @@ export class CardTicker {
         for (const { piece, outline } of this.slots.values()) nodes.push(piece, outline)
         if (nodes.length > 0) gsap.set(nodes, { clearProps: 'transform,opacity,visibility,color' })
     }
+}
+
+// Whether every count on the cards is the same in both states.
+function sameCounts(a: HydratedTakGameState, b: HydratedTakGameState): boolean {
+    return a.players.every(({ playerId }) => {
+        const color = a.colorOf(playerId)
+        const [was, now] = [a.board.reserve(color), b.board.reserve(color)]
+        return (
+            was.stones === now.stones &&
+            was.capstones === now.capstones &&
+            a.board.flatCount(color) === b.board.flatCount(color)
+        )
+    })
 }

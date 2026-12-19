@@ -1,4 +1,5 @@
-import { CELL, BOARD_MARGIN, type Frame } from '$lib/board/geometry.js'
+import { visualClientRect } from '@tabletop/frontend-components'
+import { CELL, BOARD_MARGIN } from '$lib/board/geometry.js'
 import tile from '$lib/images/table/candle.webp'
 import seen5 from '$lib/images/table/candle-5.webp'
 import seen6 from '$lib/images/table/candle-6.webp'
@@ -30,8 +31,9 @@ const PROPERTIES = [
 
 // One attachment for the board's whole life: it reads the view only as it lays the table, so a
 // new view never tears the table down and leaves the table's colour bare for a frame. It lays
-// the table again before the next paint whenever the board changes its view box or moves.
-export function layTable(get: () => { frame: Frame; size: number; flat: boolean }) {
+// the table again before the next paint whenever the board changes its view box or moves, and
+// reads the frame from the view box itself, which the board animator writes as it eases it.
+export function layTable(get: () => { size: number; flat: boolean }) {
     return (svg: SVGSVGElement) => {
         const scroller = svg.closest<HTMLElement>('.table-scroller')
         if (!scroller) return
@@ -42,7 +44,8 @@ export function layTable(get: () => { frame: Frame; size: number; flat: boolean 
         const update = () => {
             pending = false
             frameId = 0
-            const { frame, size, flat } = get()
+            const { size, flat } = get()
+            const frame = svg.viewBox.baseVal
             const full = dialog?.matches(':modal') ?? false
             const target = full
                 ? dialog?.querySelector<HTMLElement>('.fullscreen-backdrop')
@@ -52,8 +55,9 @@ export function layTable(get: () => { frame: Frame; size: number; flat: boolean 
                 frameId ||= requestAnimationFrame(update)
                 return
             }
-            const rect = svg.getBoundingClientRect()
-            if (!rect.width) return
+            // As drawn, under the ScalingWrapper's zoom, which Safari 26 leaves out of the rect.
+            const rect = visualClientRect(svg)
+            if (!rect.width || !frame?.width) return
             const box = target.getBoundingClientRect()
             const k = rect.width / frame.width
             // The board's middle, in the target's content.

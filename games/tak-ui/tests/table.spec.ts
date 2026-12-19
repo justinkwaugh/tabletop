@@ -137,6 +137,38 @@ test('a wall goes back to a flat stone once placed, and Undo chooses the wall ag
     expect(await isWallAt(page, 'E1')).toBe(false)
 })
 
+test('Undo takes back a chosen wall before any move, and the wall an Undo chooses again', async ({
+    page
+}) => {
+    await openScenario(page, 'Capstone and walls')
+    await press(page, 'place a flat on E1')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await settle(page)
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await settle(page)
+
+    // Choosing a wall is a step of its own: Undo goes back to a flat stone and keeps the board.
+    await kind(page, 'wall').click()
+    await expect(kind(page, 'wall')).toHaveAttribute('aria-checked', 'true')
+    await expect(undoButton(page)).toBeEnabled()
+    await undoButton(page).click()
+    await expect(kind(page, 'flat stone')).toHaveAttribute('aria-checked', 'true')
+    expect(await actionCount(page)).toBe(0)
+
+    // Your own wall taken back is chosen again, a step the next Undo takes back in turn.
+    await kind(page, 'wall').click()
+    await press(page, 'place a wall on E1')
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    await settle(page)
+    await expect(kind(page, 'wall')).toHaveAttribute('aria-checked', 'true')
+    await undoButton(page).click()
+    await expect(kind(page, 'flat stone')).toHaveAttribute('aria-checked', 'true')
+    expect(await actionCount(page)).toBe(0)
+})
+
 test('a wall clears the Tak warning, and a new threat calls Tak! on the board', async ({
     page
 }) => {
@@ -166,6 +198,30 @@ test('a wall clears the Tak warning, and a new threat calls Tak! on the board', 
     await settle(page)
     await expect(panel(page).getByRole('img', { name: 'Tak!' })).toHaveCount(0)
     await expect(page.locator('svg.tak-board .tak-callout')).toHaveCount(0)
+})
+
+test("replaying an earlier move on the board leaves the cards on the game's own counts", async ({
+    page
+}) => {
+    await createGame(page)
+    for (const [count, name] of ['C3', 'D3', 'E3'].entries()) {
+        await press(page, `place a flat on ${name}`)
+        await expect.poll(() => actionCount(page)).toBe(count + 1)
+        await settle(page)
+    }
+    // The second placement left White one flat; the game now has two.
+    await page.evaluate(() => window.takSession.history.replayRange(1, 1, { holdMs: 0 }))
+    await settle(page)
+    // Past the flats' roll and flash, which a step plays on after it lands.
+    await page.waitForTimeout(1200)
+    const shown = await page.locator('.tray .flats .roll > strong:not(.next)').allTextContents()
+    const counts = await page.evaluate(() => {
+        const state = window.takSession.gameState
+        return state.players.map(({ playerId }) =>
+            String(state.board.flatCount(state.colorOf(playerId)))
+        )
+    })
+    expect(shown).toEqual(counts)
 })
 
 test('a spread that makes a road wins and traces it', async ({ page }) => {

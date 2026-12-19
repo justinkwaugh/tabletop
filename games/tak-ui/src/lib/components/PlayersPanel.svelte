@@ -5,6 +5,8 @@
 
     const session = getGameSession()
     const ticker = new CardTicker(session)
+    // After Svelte has written the counts of each state shown.
+    $effect(() => ticker.shows(session.gameState))
 </script>
 
 <!-- Room round the cards for the turn's brass rim, which stands outside the card. -->
