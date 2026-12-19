@@ -34,8 +34,8 @@ export function deckChoices(deck: CardDeck): { classicDeck: boolean; minimalDeck
 // The packs' own proportions, width over height, as their faces are cut. The Minimal pack is drawn
 // to the places' own 5:9.
 const DeckAspects: Readonly<Record<CardDeck, number>> = {
-    [CardDeck.TarotNouveau]: 229 / 432,
-    [CardDeck.IndustrieUndGlueck]: 239 / 432,
+    [CardDeck.TarotNouveau]: 240 / 432,
+    [CardDeck.IndustrieUndGlueck]: 255 / 432,
     [CardDeck.Minimal]: 5 / 9
 }
 
