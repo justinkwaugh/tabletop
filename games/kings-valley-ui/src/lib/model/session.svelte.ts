@@ -12,6 +12,7 @@ import {
     isMovePiece,
     isPushPillar,
     KingsValleyPreferenceDefinition,
+    Layout,
     MovePiece,
     PushPillar,
     type BoardStyle,
@@ -114,7 +115,11 @@ export class KingsValleyGameSession extends GameSession<
     }
 
     private readonly styleKey = $derived(
-        this.gameState.board.geometry.shape === CellShape.Hex ? 'hexBoard' : 'squareBoard'
+        this.gameState.board.geometry.shape === CellShape.Hex
+            ? 'hexBoard'
+            : this.gameState.board.layout === Layout.Classic
+              ? 'classicBoard'
+              : 'labyrinthBoard'
     )
     boardStyle: BoardStyle = $derived(this.preferences.values[this.styleKey])
     otherBoardStyle: BoardStyle = $derived(

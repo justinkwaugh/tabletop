@@ -12,8 +12,9 @@ export const KingsValleyPreferences = Type.Object(
         flatBoard: Type.Boolean(),
         turned: Type.Boolean(),
         uprightHex: Type.Boolean(),
-        // The ground chosen for each shape of board, the Labyrinths' with the classic square board's.
-        squareBoard: BoardStyle,
+        // The ground chosen for each kind of board: the classic 5×5, the Labyrinths' 7×7 and the hex.
+        classicBoard: BoardStyle,
+        labyrinthBoard: BoardStyle,
         hexBoard: BoardStyle
     },
     { additionalProperties: false }
@@ -27,7 +28,8 @@ export const KingsValleyPreferenceDefinition = {
             flatBoard: false,
             turned: false,
             uprightHex: false,
-            squareBoard: 'throne',
+            classicBoard: 'trident',
+            labyrinthBoard: 'throne',
             hexBoard: 'trident'
         },
         version: 1
