@@ -60,4 +60,4 @@ Permission granted by Dieter Stein (nestorgames) to Geoff deRosenroll on 2026-12
 
 ### King's Valley
 
-Permission granted by Mitsuo Yamamoto (Logy Games) to Geoff deRosenroll for non-commercial use of King's Valley, King's Valley Labyrinth and King's Valley Hex when hosted on https://boardtogether.games
+Permission granted by Mitsuo Yamamoto (Logy Games) to Geoff deRosenroll on 2026-12-12 for non-commercial use of King's Valley, King's Valley Labyrinth and King's Valley Hex when hosted on https://boardtogether.games
