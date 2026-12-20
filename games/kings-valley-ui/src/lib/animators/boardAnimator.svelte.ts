@@ -863,22 +863,9 @@ export class BoardAnimator implements MoveInterrupter {
 
     // Whether the ground is water at a share of the way from `from` to `to`.
     private static wetter(view: BoardView, from: Cell, to: Cell) {
-        const cells = view.geometry.cells
-        const a = cells[from]
-        const b = cells[to]
-        return (along: number) => {
-            const p = { x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along }
-            let nearest = 0
-            let best = Infinity
-            cells.forEach((c, cell) => {
-                const d = Math.hypot(c.x - p.x, c.y - p.y)
-                if (d < best) {
-                    best = d
-                    nearest = cell
-                }
-            })
-            return view.grounds[nearest] < 0
-        }
+        const a = view.geometry.cells[from]
+        const b = view.geometry.cells[to]
+        return (along: number) => view.wet(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along)
     }
 
     // The share of a push's time, from when it gives, at each share of its way: two heaves with

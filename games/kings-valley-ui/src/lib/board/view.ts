@@ -6,7 +6,7 @@ import {
     type Geometry,
     type Layout
 } from '@tabletop/kings-valley'
-import { cellGrounds } from './grounds.js'
+import { cellGrounds, waterOf } from './grounds.js'
 import type { BoundingBox, Point } from '@tabletop/common'
 
 // A cell's width in board units: a square's side, a hexagon's width across its flats.
@@ -109,6 +109,7 @@ export class BoardView {
     // How high each cell's ground lies against the board's top, in cells: lower where a board's
     // look sinks it under water.
     readonly grounds: readonly number[]
+    readonly wet: (x: number, y: number) => boolean
 
     constructor(
         readonly layout: Layout,
@@ -118,6 +119,7 @@ export class BoardView {
         style?: BoardStyle
     ) {
         this.grounds = cellGrounds(layout, style)
+        this.wet = waterOf(layout, style, this.grounds)
         this.rise = Math.sqrt(1 - tilt * tilt)
         this.flat = tilt === FLAT
         this.geometry = geometryOf(layout)

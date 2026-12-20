@@ -9,7 +9,7 @@
 // sun, in warm late-summer light. Only the /looks page runs this; rerun `pnpm run render-looks`
 // after changing it.
 import type { Point } from '@tabletop/common'
-import { CellShape, type Geometry } from '@tabletop/kings-valley'
+import type { Geometry } from '@tabletop/kings-valley'
 import {
     cellular,
     clamp,
@@ -21,11 +21,16 @@ import {
     scale,
     smoothstep,
     type Raster,
-    type Rgb,
-    type Vec
+    type Rgb
 } from './noise.js'
 import { Floor } from './boardLight.js'
-import { tridentFords } from '../grounds.js'
+import {
+    segmentDistance,
+    tridentFords,
+    tridentStreams,
+    tridentWays,
+    TRIDENT_STREAM
+} from '../grounds.js'
 import { smin } from './pieceLight.js'
 import type { Ground, Water } from './surface.js'
 import { paintSeenBoard } from './seenSurface.js'
@@ -81,7 +86,6 @@ const WEAPON_RIM = [0.008, 0.016, 0.026]
 const RIVER_LEVEL = -0.09
 const RIVER_BED = -0.2
 const POOL_INSET = 0.09
-const STREAM = 0.2
 const RIVER_EDGE = 0.15
 
 const patches = fractal2(noise2(5), 4)
@@ -121,45 +125,22 @@ class Riverlands {
     private readonly fords: number[]
     private readonly ways: Point[]
     private readonly meadows: number[]
-    private readonly streams: [Vec, Vec][] = []
+    private readonly streams: [Point, Point][]
     // How far out along each way the last cell lies, where the forks open into the river.
     private readonly edge: number
     private readonly stoneCache = new Map<string, Stone | null>()
 
     constructor(readonly geometry: Geometry) {
         this.floor = new Floor(geometry)
-        const square = geometry.shape === CellShape.Square
-        this.edge = square ? (geometry.size - 1) / 2 : 2
-        this.ways = (square ? [0, 90, 180, 270] : [0, 120, 240]).map((degrees) => {
-            const r = (degrees * Math.PI) / 180
-            return { x: Math.cos(r), y: Math.sin(r) }
-        })
+        const water = tridentWays(geometry)
+        this.ways = water.ways
+        this.edge = water.edge
         const cells = geometry.cells.map((_, cell) => cell)
         this.fords = tridentFords(geometry)
         this.meadows = cells.filter(
             (cell) => cell !== geometry.valley && !this.fords.includes(cell)
         )
-        const point = (cell: number) => ({ ...geometry.cells[cell], z: 0 })
-        if (square) {
-            for (const a of this.fords) {
-                for (const b of this.fords) {
-                    const pa = geometry.cells[a]
-                    const pb = geometry.cells[b]
-                    if (b > a && Math.hypot(pa.x - pb.x, pa.y - pb.y) < 1.5)
-                        this.streams.push([point(a), point(b)])
-                }
-                const c = geometry.cells[a]
-                const w = this.ways.find((way) => c.x * way.x + c.y * way.y > this.edge - 0.5)
-                const out = this.edge + 1.4
-                if (w) this.streams.push([point(a), { x: w.x * out, y: w.y * out, z: 0 }])
-            }
-        } else {
-            for (const w of this.ways)
-                this.streams.push([
-                    { x: 0, y: 0, z: 0 },
-                    { x: w.x * 3.4, y: w.y * 3.4, z: 0 }
-                ])
-        }
+        this.streams = tridentStreams(geometry)
     }
 
     forkDistance(x: number, y: number): number {
@@ -167,7 +148,7 @@ class Riverlands {
         for (const cell of this.fords)
             d = smin(d, POOL_INSET - this.floor.insideOf(cell, x, y), 0.08)
         for (const [a, b] of this.streams)
-            d = smin(d, Riverlands.segmentDistance(x, y, a, b) - STREAM, 0.1)
+            d = smin(d, segmentDistance(x, y, a, b) - TRIDENT_STREAM, 0.1)
         for (const way of this.ways) {
             const along = x * way.x + y * way.y
             if (along < this.edge - 0.4) continue
@@ -616,13 +597,6 @@ class Riverlands {
             tint: mix(COLOR.ford, COLOR.blood, blood),
             density: 50 + 450 * blood
         }
-    }
-
-    private static segmentDistance(x: number, y: number, a: Vec, b: Vec): number {
-        const ex = b.x - a.x
-        const ey = b.y - a.y
-        const t = clamp(((x - a.x) * ex + (y - a.y) * ey) / (ex * ex + ey * ey))
-        return Math.hypot(x - a.x - ex * t, y - a.y - ey * t)
     }
 
     private static mixWater(a: Water, b: Water, t: number): Water {
