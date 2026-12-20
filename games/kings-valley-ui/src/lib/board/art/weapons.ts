@@ -1,9 +1,4 @@
-// Robert's warhammer and Rhaegar's longsword where they fell in the Trident's valley, crosswise,
-// as heights over the bed and the colours of what lies uppermost. Each lies on its side, so the
-// hammer shows its head in profile: a square-faced hammer one way, a beak curving back the other,
-// and a long spike out past the haft's end, all of blackened iron on a long black haft gripped in
-// rings at its foot. The sword is long and slender, its blade ridged down the middle and bright at
-// the edges, the guard gilt, the pommel a gold wheel set with a ruby.
+// Only the /looks page runs this.
 import { fractal2, linear, mix, smoothstep, noise2, type Rgb } from './noise.js'
 import type { WeaponKind } from '../looks.js'
 
@@ -26,8 +21,6 @@ const grain = fractal2(noise2(103), 3)
 const clot = fractal2(noise2(211), 4)
 const streak = fractal2(noise2(223), 3)
 
-// A point in a frame laid along a line from `a` in direction `d` (a unit vector): how far along,
-// and how far across.
 function frame(x: number, y: number, a: [number, number], d: [number, number]) {
     const u = (x - a[0]) * d[0] + (y - a[1]) * d[1]
     const v = (x - a[0]) * -d[1] + (y - a[1]) * d[0]
@@ -43,8 +36,7 @@ function bar(across: number, radius: number): number {
     return across < radius ? Math.sqrt(radius * radius - across * across) : -1
 }
 
-// The nearest point to (x, y) on a quadratic curve from p0 through p1's pull to p2: how far along
-// it (0 to 1) and how far off it.
+// How far along it, 0 to 1, and how far off it.
 function nearestOnCurve(
     x: number,
     y: number,

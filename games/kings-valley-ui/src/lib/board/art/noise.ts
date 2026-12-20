@@ -1,5 +1,4 @@
-// Seeded noise and colour arithmetic for the pre-rendered looks. Only the /looks page runs this
-// code; the game shows the images it saved (`pnpm run render-looks`).
+// Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 
 export type Rgb = [number, number, number]
 export type Vec = { x: number; y: number; z: number }
@@ -70,7 +69,6 @@ export const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10)
 
 export const wrap = (a: number, n: number) => ((a % n) + n) % n
 
-// Value noise over a lattice of `across` by `down` cells that repeats across a tile from 0 to 1.
 export function tiledNoise(seed: number, across: number, down: number) {
     return (x: number, y: number) => {
         const u = x * across
@@ -106,7 +104,6 @@ export function tiledFractal(seed: number, across: number, down: number, octaves
     }
 }
 
-// Value noise in [0, 1).
 export function noise2(seed: number): (x: number, y: number) => number {
     return (x, y) => {
         const xi = Math.floor(x)
@@ -147,7 +144,6 @@ export function noise3(seed: number): (x: number, y: number, z: number) => numbe
     }
 }
 
-// Several octaves of a noise, each twice as fine and half as strong, in [0, 1).
 export function fractal2(base: (x: number, y: number) => number, octaves: number) {
     return (x: number, y: number) => {
         let sum = 0
@@ -207,7 +203,7 @@ export function cellular(
     }
 }
 
-// An image of straight RGBA pixels, placed by its anchor: the pixel over a piece's base centre.
+// Anchored at the pixel over a piece's base centre.
 export type Raster = {
     width: number
     height: number

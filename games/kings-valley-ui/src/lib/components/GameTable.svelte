@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import { devicePixelRatio } from 'svelte/reactivity/window'
     import { MediaQuery } from 'svelte/reactivity'
@@ -27,20 +28,18 @@
     let {
         gameSession
     }: { gameSession: GameSession<KingsValleyGameState, HydratedKingsValleyGameState> } = $props()
-    assert(
-        gameSession instanceof KingsValleyGameSession,
-        "King's Valley needs its own game session"
-    )
-    setGameSession(gameSession)
+    // The table keeps the session it is mounted with: another game mounts another table.
+    const mounted = untrack(() => gameSession)
+    assert(mounted instanceof KingsValleyGameSession, "King's Valley needs its own game session")
+    setGameSession(mounted)
     const session = getGameSession()
 
     // Zoomed in, the board is drawn whole at its size on screen, so the screen's pixel ratio sets
     // how far it may go.
     const zoom = $derived(zoomLimits(session.gameState.board.layout, devicePixelRatio.current ?? 1))
 
-    // On a phone held sideways the side column folds to a rail, so the board has the width; a
-    // fold or unfold the player makes holds until the phone turns.
-    // Only a phone: a short desktop window keeps the desktop layout. The styles below repeat it.
+    // Only a phone: a short desktop window keeps the desktop layout, and the styles below repeat it.
+    // A fold or unfold the player makes holds until the phone turns.
     const sideways = new MediaQuery(
         '(max-height: 520px) and (orientation: landscape) and (pointer: coarse)'
     )
@@ -75,9 +74,7 @@
     }
 </script>
 
-<!-- Upright, the turn row runs over the prompt above the board; on a phone held sideways both
-     stand to the right of the board with the view toggles under them, so the board takes the
-     column's full height. Only on phones: desktops keep them above the board. -->
+<!-- Only on a phone held sideways do these stand beside the board, so it takes the column's full height. -->
 {#snippet turnControls()}
     {#if !sideways.current}
         <Header />
@@ -206,9 +203,7 @@
         --kv-table: var(--kv-table-trident);
     }
 
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge.
-       The history controls sit above the table there, so the board takes all but a
-       sliver of the narrower player cards; the tabs drop their icons to fit. */
+    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge. */
     @media (width < 40rem) {
         .kv-table :global(.game-column.game-column) {
             min-width: calc(100vw - 20px);
@@ -225,10 +220,7 @@
         min-height: 40dvh;
     }
 
-    /* On a phone held sideways the board's surface keeps room at its right for the turn row, the
-       prompt and the toggles, drawn there from the overlay, compact, and scrolling if a very short
-       screen can't hold them. The board stands beside them, leaving the zoom controls room at the
-       bottom left. */
+    /* Compact, and scrolling if a very short screen can't hold them. */
     .beside {
         --beside-width: min(250px, 36vw);
         right: calc(-1 * (var(--beside-width) + 8px));
@@ -282,8 +274,7 @@
         box-shadow: 0 0 0 1.5px var(--kv-dragon-rim);
     }
 
-    /* The wrapper draws its zoom buttons on a dark glass bar of its own; here they sit on the
-       stone, as the view menu's opener beside them. */
+    /* The wrapper draws its zoom buttons on a glass bar; here they sit on the stone. */
     .kv-table :global(div:has(> button[aria-label='Zoom in'])) {
         border: 0;
         border-radius: 999px;

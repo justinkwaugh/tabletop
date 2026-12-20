@@ -1,8 +1,5 @@
-// The looks' sheet and the board's pictures, fetched and decoded before they show. A piece drawn
-// while its image is still on the way can stay blank on a phone until something redraws it, so
-// pieces and the board join only once their images are ready, and adding them is the redraw.
-// What is on show is asked for first; the pictures of the board's other views follow at low
-// priority once it has.
+// A piece drawn while its image is on the way can stay blank on a phone until something redraws
+// it, so pieces and the board join only once their images are ready.
 
 const ready: Record<string, boolean> = $state({})
 const asked = new Map<string, HTMLImageElement>()

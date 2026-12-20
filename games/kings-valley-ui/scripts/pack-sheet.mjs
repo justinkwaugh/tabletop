@@ -1,9 +1,7 @@
-// Packs pre-rendered looks onto one sprite sheet, for scripts/render-looks.mjs (from the
-// sprite-sheets skill). Each look's `image` is { width, height, rgba, anchorX, anchorY }: straight
-// RGBA pixels and the pixel the piece is placed by.
+// Each look's `image` is { width, height, rgba, anchorX, anchorY }: straight RGBA pixels and the
+// pixel the piece is placed by.
 
-// Each look is cropped to its pixels and kept `pad` pixels clear of its neighbours, so none bleeds
-// into another when the sheet is drawn scaled. Rows ("shelves") are filled tallest first.
+// Kept `pad` pixels clear of each other, so none bleeds into another when the sheet is scaled.
 export function packLooks(looks, { pad = 6, maxWidth = 2048 } = {}) {
     const placed = looks.map((look) => ({ ...look, box: crop(look.image) }))
     let cursorX = 0
@@ -82,10 +80,8 @@ export async function encodeWebp(page, { width, height, rgba }, quality = 0.9) {
     return Buffer.from(dataUrl.split(',')[1], 'base64')
 }
 
-// A sheet's generated module, `src/lib/board/sheets/<name>.ts`: its image, imported by name (never
-// import.meta.glob, which the Rolldown bundle leaves unresolved), and the place of each look on it,
-// in cell widths of `scale` pixels. Each sheet has a module of its own, so that drawing one sheet
-// again leaves the others' as they are.
+// Imported by name, never import.meta.glob, which the Rolldown bundle leaves unresolved. A module
+// per sheet, so drawing one again leaves the others as they are.
 export function sheetModule(name, { width, height, placed }, { scale, generator }) {
     const units = (px) => Number((px / scale).toFixed(3))
     return [

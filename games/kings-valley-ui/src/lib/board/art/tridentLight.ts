@@ -1,13 +1,4 @@
-// The Trident: the board as the riverlands where Robert met Rhaegar. Each cell is a patch of
-// meadow; narrow dirt tracks run between them, and river stones line every bank. The river runs
-// round the board, under a grassy bank rolling down from its edge. On the hex board its three forks
-// meet in the valley; on the square board the castle board's dark cells lie as a ring of fords
-// round it, corner to corner, with a stream out from each side, on the Labyrinth's larger board a
-// row of fords a cell wide all the way to the river. Each cell in the water is a shoal
-// of gravel, and each fork opens out into the river. In the valley Robert's hammer and Rhaegar's
-// sword lie crosswise in water clouded with blood, carried off downstream. Lit by the pieces'
-// sun, in warm late-summer light. Only the /looks page runs this; rerun `pnpm run render-looks`
-// after changing it.
+// Only the /looks page runs this; rerun `pnpm run render-looks` after changing it.
 import type { Point } from '@tabletop/common'
 import type { Geometry } from '@tabletop/kings-valley'
 import {
@@ -120,13 +111,12 @@ const LAYERS = [
     { spacing: 0.016, small: 0.004, large: 0.008, seed: 53 }
 ]
 
-class Riverlands {
+class RiverCountry {
     readonly floor: Floor
     private readonly fords: number[]
     private readonly ways: Point[]
     private readonly meadows: number[]
     private readonly streams: [Point, Point][]
-    // How far out along each way the last cell lies, where the forks open into the river.
     private readonly edge: number
     private readonly stoneCache = new Map<string, Stone | null>()
 
@@ -254,7 +244,7 @@ class Riverlands {
                         color: mix(surface.color, river.color, toRiver)
                     }
                 }
-                surface.water = Riverlands.mixWater(water, RIVER_WATER, 1 - wet.forkness)
+                surface.water = RiverCountry.mixWater(water, RIVER_WATER, 1 - wet.forkness)
             }
         } else {
             const fall = smoothstep(band, 0, wet.d)
@@ -297,7 +287,7 @@ class Riverlands {
                 ...stone,
                 water:
                     surface.water ??
-                    Riverlands.mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
+                    RiverCountry.mixWater(this.fordWater(x, y), RIVER_WATER, 1 - wet.forkness)
             }
         }
         const weapon = Math.hypot(x, y) < 0.75 ? weapons(x, y) : undefined
@@ -387,8 +377,7 @@ class Riverlands {
         // the water.
         const shallow = smoothstep(0.62, 0.42, r)
         const slope = smoothstep(0, -0.12, wet)
-        // Each cell in the forks a shoal of gravel under shallow water, deeper channels between,
-        // so the cells show through the water as the tracks show them on land.
+        // So the cells show through the water as the tracks show them on land.
         const near = this.floor.nearest(x, y)
         const spill = this.spill(x, y)
         const shoal =
@@ -622,14 +611,14 @@ function rippleHeight(x: number, y: number): number {
 export function drawTridentTop(
     geometry: Geometry,
     pixels: number,
-    turn: number,
+    turnDegrees: number,
     seen: boolean
 ): Raster {
-    const land = new Riverlands(geometry)
+    const land = new RiverCountry(geometry)
     return paintSeenBoard(
         geometry,
         pixels,
         { ground: (x, y) => land.ground(x, y), ripple: rippleHeight },
-        { turn, seen, grade: GRADE }
+        { turnDegrees, seen, grade: GRADE }
     )
 }

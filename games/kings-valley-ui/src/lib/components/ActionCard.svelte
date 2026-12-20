@@ -13,9 +13,7 @@
     const dragon = $derived(playerId !== undefined && session.sideOf(playerId) === Color.Black)
 </script>
 
-<!-- A plaque of dark stone inlaid in the colours of the side to move: the gold of the pieces'
-     trim for the Stag, crimson for the Dragon. It belongs to neither board's colours, so it sits
-     as well over the throne room as over the Trident. -->
+<!-- In neither board's colours, so it sits as well over either. -->
 <div class="action-card" class:dragon>
     <span class="stud left" aria-hidden="true"></span>
     <ActionPanel />

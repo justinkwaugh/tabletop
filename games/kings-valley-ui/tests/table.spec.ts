@@ -152,7 +152,7 @@ test('each shape of board keeps its own ground and table, named by the one it wo
     await expect.poll(tableTile).toBe('table-red-stone')
     await view(page, 'Trident')
     await expect(top('trident')).toHaveCount(1)
-    await expect.poll(tableTile).toBe('table-tully-canvas')
+    await expect.poll(tableTile).toBe('table-river-canvas')
     await expect(page.getByRole('menuitem', { name: 'Throne room' })).toHaveCount(1)
     await openScenario(page, 'Hex valley')
     await expect(top('trident')).toHaveCount(1)

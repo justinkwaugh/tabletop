@@ -29,8 +29,6 @@ function endingSegments(ending: GameEnding, mover: Side, names: Namer, brief: bo
 }
 
 // Spaces live inside text segments: Svelte trims whitespace at the edges of template blocks.
-// The brief form keeps the action banner to one line; the history panel uses the full one. Worded
-// to read after a name or "You".
 export function entrySegments(
     entry: MoveEntry | PushEntry,
     names: Namer,

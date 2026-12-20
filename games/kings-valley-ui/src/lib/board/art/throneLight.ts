@@ -1,7 +1,3 @@
-// The throne room of the Red Keep: a floor of cut marble slabs, cream, and red where the castle
-// board's dark cells lie, light enough that a black helm stands out on it, the slabs meeting in
-// their bevels with no joint between, inside a border of black marble with a gold-filled groove round it. The valley's slab is inlaid
-// with the Seven's gold star on black marble.
 // Only the /looks page runs this.
 import type { Geometry } from '@tabletop/kings-valley'
 import {
@@ -103,7 +99,7 @@ class ThroneRoom {
         return mix(base, COLOR.vein, Math.min(0.85, vein * 0.8 + fine * 0.25))
     }
 
-    // Red marble, light enough that a black helm stands out on it, veined in cream.
+    // Light enough that a black helm stands out on it.
     private static rosso(x: number, y: number, seed: number): Rgb {
         const warp = veinWarp(x * 1.6 - seed, y * 1.6 + seed)
         const line = Math.abs(Math.sin((x * 0.4 - y * 0.9) * 5 + warp * 10 + seed))
@@ -119,9 +115,7 @@ class ThroneRoom {
         return mix(COLOR.goldDeep, COLOR.gold, 0.35 + 0.65 * wear(x * 30, y * 30))
     }
 
-    // The valley's mark, inlaid flush so a soldier may slide across it: a roundel of black marble
-    // ringed in gold, the Seven's star of gold lines on it, its points amber and a red rose in its
-    // middle.
+    // Inlaid flush, since a soldier may slide across the valley.
     private static roundel(dx: number, dy: number): Ground | undefined {
         const r = Math.hypot(dx, dy)
         if (r > 0.44) return undefined
@@ -140,9 +134,14 @@ class ThroneRoom {
 export function drawThroneTop(
     geometry: Geometry,
     pixels: number,
-    turn: number,
+    turnDegrees: number,
     seen: boolean
 ): Raster {
     const room = new ThroneRoom(geometry)
-    return paintSeenBoard(geometry, pixels, { ground: (x, y) => room.ground(x, y) }, { turn, seen })
+    return paintSeenBoard(
+        geometry,
+        pixels,
+        { ground: (x, y) => room.ground(x, y) },
+        { turnDegrees, seen }
+    )
 }

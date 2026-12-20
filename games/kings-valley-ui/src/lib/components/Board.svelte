@@ -50,8 +50,7 @@
         throne: ['#2a2627', '#0f0d0e']
     }
     const animator = new BoardAnimator(session)
-    // The light a king raises in the valley: his side's gold for the Stag, fire for the Dragon,
-    // each from its brightest to its deepest.
+    // Each from its brightest to its deepest.
     const GLORY = {
         stag: ['#fff6d6', '#f2c14e', '#c98a1a'],
         dragon: ['#fff0c8', '#ff9a3c', '#d23a12']
@@ -135,9 +134,8 @@
     function isKing(thing: Standing): boolean {
         return thing.kind === 'piece' && board.isKing(thing.piece.id)
     }
-    // Far ones first. A king's antlers or crest reach out over its neighbours, so it goes after
-    // those beside it in its row, which would otherwise cover them from the right; seen from
-    // straight above, where nothing stands in front of anything else, it goes after all of them.
+    // A king's antlers or crest reach over its neighbours, so it goes after those beside it in its
+    // row; seen from straight above, after all of them.
     function drawnBefore(a: Standing, b: Standing): number {
         const kingFirst = Number(isKing(a)) - Number(isKing(b))
         if (view.flat && kingFirst !== 0) return kingFirst
@@ -200,9 +198,8 @@
         new Set<Cell>([...movableCells, ...pushableCells, ...stops, ...session.pushTargets])
     )
 
-    // The cell the keyboard is on, outlined on the board under what stands there: the target
-    // areas lie over everything, and their own outline would cross the pieces. A target taken
-    // away as its choice goes may leave without a blur, so only one still there is outlined.
+    // Outlined under the pieces: the target areas lie over everything, and their outline would cross
+    // them. A target removed with its choice may leave without a blur, so only one still there counts.
     let keyed: Cell | undefined = $state()
     const keyedPath = $derived(
         keyed !== undefined && clickable.has(keyed) ? cellsPath(view, [keyed], 0.06) : ''
@@ -323,16 +320,18 @@
     {@const [bright, , deep] = GLORY[side]}
     <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
         {#if layer === 'ground'}
-            <g {@attach animator.glory('pool')} opacity="0">
+            <g {@attach animator.glory('pool')}>
                 <ellipse
+                    opacity="0"
                     rx={0.85 * CELL}
                     ry={0.85 * CELL * view.tilt}
                     fill="url(#kv-glory-{side}-pool)"
                 ></ellipse>
             </g>
             {#each [0, 1] as i (i)}
-                <g {@attach animator.glory(`ring-${i}`)} opacity="0">
+                <g {@attach animator.glory(`ring-${i}`)}>
                     <ellipse
+                        opacity="0"
                         rx={1.6 * CELL}
                         ry={1.6 * CELL * view.tilt}
                         fill="none"
@@ -340,6 +339,7 @@
                         stroke-width="3.5"
                     ></ellipse>
                     <ellipse
+                        opacity="0"
                         rx={1.6 * CELL}
                         ry={1.6 * CELL * view.tilt}
                         fill="none"
@@ -351,8 +351,9 @@
         {:else}
             {#if layer === 'behind'}
                 <g transform="translate(0 {round(-view.lift(0.75))})">
-                    <g {@attach animator.glory('halo')} opacity="0">
-                        <circle r={0.85 * CELL} fill="url(#kv-glory-{side}-halo)"></circle>
+                    <g {@attach animator.glory('halo')}>
+                        <circle opacity="0" r={0.85 * CELL} fill="url(#kv-glory-{side}-halo)"
+                        ></circle>
                     </g>
                 </g>
             {/if}
@@ -360,15 +361,16 @@
             {@const ry = rx * view.tilt}
             {@const arc = `M${-rx} 0 A${rx} ${round(ry)} 0 0 ${layer === 'behind' ? 1 : 0} ${rx} 0`}
             <g transform="translate(0 {round(-view.lift(CROWN.height))})">
-                <g {@attach animator.glory(`crown-${layer}`)} opacity="0">
-                    <path d={arc} fill="none" stroke={deep} stroke-width="3.2"></path>
-                    <path d={arc} fill="none" stroke={bright} stroke-width="1.3"></path>
+                <g {@attach animator.glory(`crown-${layer}`)}>
+                    <path opacity="0" d={arc} fill="none" stroke={deep} stroke-width="3.2"></path>
+                    <path opacity="0" d={arc} fill="none" stroke={bright} stroke-width="1.3"></path>
                 </g>
             </g>
             {#each animator.sparks as spark (spark.key)}
                 {#if spark.behind === (layer === 'behind')}
-                    <g {@attach animator.glory(spark.key)} opacity="0">
-                        <circle r={0.11 * CELL} fill="url(#kv-glory-{side}-spark)"></circle>
+                    <g {@attach animator.glory(spark.key)}>
+                        <circle opacity="0" r={0.11 * CELL} fill="url(#kv-glory-{side}-spark)"
+                        ></circle>
                     </g>
                 {/if}
             {/each}
@@ -669,7 +671,6 @@
         stroke-linejoin: round;
     }
 
-    /* In the steel of the Dragon's rings, as the Stag's is in their gold. */
     .last-turn.dragon {
         --kv-recent: #c3cad2;
     }

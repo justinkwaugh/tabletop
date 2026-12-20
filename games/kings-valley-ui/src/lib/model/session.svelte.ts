@@ -33,9 +33,7 @@ import { boardView, type BoardView } from '$lib/board/view.js'
 import type { Seating } from '$lib/history/historyEntries.js'
 
 export type MoveInterrupter = {
-    // Lands the move at once; the rest of its replay still plays.
     interrupt(): void
-    // Lands it and drops the rest of its replay: another state is being shown.
     abandon(): void
 }
 
@@ -215,9 +213,8 @@ export class KingsValleyGameSession extends GameSession<
         return this.incomingGameState
     }
 
-    // The move your own Undo takes back from `to`, whose piece or pillar is chosen again. None
-    // when the view passes to the other player as the Undo lands, as the harness's Non-active
-    // view does.
+    // The move your own Undo takes back from `to`, to be chosen again; none when the view passes to
+    // the other player as the Undo lands.
     restagedAction(
         to: Pick<KingsValleyGameState, 'actionCount'>
     ): MovePiece | PushPillar | undefined {

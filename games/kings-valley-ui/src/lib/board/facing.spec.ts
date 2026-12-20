@@ -58,7 +58,7 @@ describe('facing', () => {
     })
 
     it('leaves square boards as they are when asked to stand up', () => {
-        expect(boardView(Layout.Classic, false, false, true).turn).toBe(0)
+        expect(boardView(Layout.Classic, false, false, true).turnDegrees).toBe(0)
     })
 
     it('faces the way each piece last moved, until it moves again', () => {

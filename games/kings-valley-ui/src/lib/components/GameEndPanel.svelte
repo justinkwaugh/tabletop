@@ -12,9 +12,7 @@
         return first
     })
 
-    // The reason stands as a line of its own under the winner, so it opens with a capital. The
-    // valley names the side whose king came to rest there, as the trays name the sides; a trapped
-    // king is the loser's, named as the player.
+    // A line of its own under the winner, so it opens with a capital.
     const REASONS: Record<EndReason, (names: { winnerSide: string; loser: string }) => string> = {
         [EndReason.Valley]: ({ winnerSide }) => `The ${winnerSide} rests in the valley`,
         [EndReason.Trapped]: ({ loser }) => `${loser} king is trapped`

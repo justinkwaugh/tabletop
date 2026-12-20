@@ -1,8 +1,7 @@
 import { normalize, type Rgb, type Vec } from './noise.js'
 import { TILT } from '../view.js'
 
-// The sun as the screen sees it, whichever way the board is turned: to the left and beyond the
-// board, high up. x runs right, y towards you and z up, as the looks are drawn.
+// Fixed to the screen whichever way the board is turned: x runs right, y towards you and z up.
 export const SUN = normalize({ x: -0.45, y: -0.35, z: 0.82 })
 // The light's frame: x right, y towards the viewer, z up; the plan's y runs away.
 const VIEW = normalize({ x: 0, y: Math.sqrt(1 - TILT * TILT), z: TILT })

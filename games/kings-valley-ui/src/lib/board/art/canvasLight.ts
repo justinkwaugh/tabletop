@@ -1,8 +1,5 @@
-// The Trident's table: a war tent's canvas dyed the riverlands' blue-grey, a plain weave with
-// slubbed threads and faint stains, dark enough that the board and the panels stand out on it.
-// The picture repeats edge to edge across the page, so every noise in it repeats over the tile,
-// and the weave has a whole, even number of threads to it.
-// Only the /looks page runs this.
+// The picture repeats edge to edge, so every noise in it repeats over the tile and the weave has a
+// whole, even number of threads. Only the /looks page runs this.
 import {
     drawTile,
     linearChannel,

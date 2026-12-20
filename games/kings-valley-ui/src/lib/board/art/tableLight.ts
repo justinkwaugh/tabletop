@@ -1,9 +1,5 @@
-// The table: a floor of the Red Keep's pale red stone, dimmed as if by torchlight so that either
-// board stands out as the brightest thing on it. Big dressed flags lie in courses of uneven
-// height, each slab its own shade with faint bedding lines across it, their chamfered edges
-// catching the light from the upper left and set in dark grout. The picture repeats edge to edge
-// across the page, so every noise in it repeats over the tile.
-// Only the /looks page runs this.
+// The picture repeats edge to edge, so every noise in it repeats over the tile. Only the /looks
+// page runs this.
 import {
     clamp,
     drawTile,
@@ -24,7 +20,7 @@ const COLOR = {
 }
 
 const COURSES = [0, 0.3, 0.52, 0.8, 1]
-// The grout's width and the chamfer's beyond it, as parts of the tile.
+// As parts of the tile.
 const GROUT = 2.5 / 1024
 const CHAMFER = 10 / 1024
 

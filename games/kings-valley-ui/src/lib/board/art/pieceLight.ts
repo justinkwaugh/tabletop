@@ -1,10 +1,9 @@
-// The pieces, lit pixel by pixel: each pixel's view ray is marched through
-// a signed distance field of the piece and shaded at the surface it meets. Only the /looks page
-// runs this; `pnpm run render-looks` saves what it draws as the images the board shows.
+// Each pixel's view ray is marched through a signed distance field of the piece. Only the /looks
+// page runs this; `pnpm run render-looks` saves what it draws.
 //
-// Piece space is in squares: x to the right on screen, y towards the viewer across the board, z
-// up. A view at `tilt` sees a point at (x, y·tilt − z·rise) on screen, as board/view.ts places
-// things, so the rays run along (0, −rise, −tilt).
+// Piece space is in squares: x to the right on screen, y towards the viewer, z up. A view at
+// `tilt` sees a point at (x, y·tilt − z·rise), as board/view.ts places things, so the rays run
+// along (0, −rise, −tilt).
 import {
     add,
     clamp,
@@ -31,15 +30,12 @@ export type Material = {
     shininess: number
     // A share of the surroundings mirrored, strongest at grazing angles.
     reflect: number
-    // A metal tints what it reflects with its own colour.
     metal: boolean
     mottle: number
 }
 
-// What a field finds nearest at a point, and of what material; `blend`, where the surface shades
-// from that material into another, `by` of the way there; and `relief`, a fine roughness standing
-// that far off the surface, which shades it as though it were so shaped but casts no shadow and
-// leaves its outline smooth, so that a shadow's soft edge does not fray over it.
+// `relief` shades as though the surface stood that far off it but casts no shadow, so a shadow's
+// soft edge does not fray over it.
 export type Hit = {
     distance: number
     material: number
@@ -47,6 +43,8 @@ export type Hit = {
     relief?: number
 }
 export type Field = (p: Vec) => Hit
+
+export const hit = (distance: number, material: number): Hit => ({ distance, material })
 
 const SKY: Rgb = linear('#c9d8e6')
 const GROUND: Rgb = linear('#5a4a34')
@@ -63,6 +61,15 @@ export function torus(p: Vec, z: number, major: number, minor: number): number {
 
 export function sphere(p: Vec, c: Vec, r: number): number {
     return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - r
+}
+
+export function ellipsoid(p: Vec, c: Vec, r: Vec): number {
+    const x = (p.x - c.x) / r.x
+    const y = (p.y - c.y) / r.y
+    const z = (p.z - c.z) / r.z
+    const k0 = Math.hypot(x, y, z)
+    const k1 = Math.hypot(x / r.x, y / r.y, z / r.z)
+    return k1 === 0 ? -Math.min(r.x, r.y, r.z) : (k0 * (k0 - 1)) / k1
 }
 
 export function lathe(points: readonly [number, number][]) {
@@ -134,17 +141,10 @@ function normalAt(field: Field, p: Vec): Vec {
 
 type Bounds = { radius: number; top: number }
 
-// How lit a point is, softened by how near the ray towards the sun passes to the piece: a pass `h`
-// wide at `t` along lets through `14 h / t` of the light. The ray strides on by the room the field
-// gives it, and every dip in that measure along the way is then narrowed down between the strides
-// either side of it: judged at the strides alone, a pass by a thin, far edge such as a wing's
-// falls now near a stride and now between two, and its shadow comes out speckled or striped.
-//
-// The ray is followed only while it may yet meet the piece: once it has risen over it, or passed
-// out beyond its reach going away. Further out a field gives only the distance to a bound drawn
-// round its piece, which the ray would take for a near miss and darken by; just beyond the reach,
-// where the field is still true, it is followed a little further, so that a pass by a tip at the
-// very edge still tells.
+// A pass `h` wide at `t` along lets through `14 h / t` of the light. Each dip between strides is
+// narrowed down: judged at the strides alone, a thin far edge's shadow comes out speckled.
+// Beyond the piece's reach a field gives only a bound's distance, which would darken as a near
+// miss, so the ray stops there.
 function softShadow(field: Field, p: Vec, light: Vec, bounds: Bounds): number {
     const at = (t: number): Vec => ({
         x: p.x + light.x * t,
@@ -276,19 +276,17 @@ export type PieceRender = {
     field: Field
     materials: readonly Material[]
     camera: Camera
-    // Pixels to a square.
-    pixels: number
-    // The piece's reach round its base centre and its height, in squares.
+    pixelsPerSquare: number
+    // Round its base centre and up, in squares.
     radius: number
     top: number
-    // Samples a side per pixel.
     supersample?: number
     ground?: (x: number, y: number, lit: () => number) => [Rgb, number] | undefined
     seed?: number
 }
 
 export function renderPiece(render: PieceRender): Raster {
-    const { field, materials, camera, pixels, radius, top } = render
+    const { field, materials, camera, pixelsPerSquare: pixels, radius, top } = render
     const ss = render.supersample ?? 3
     const seed = render.seed ?? 0
     const tilt = camera.tilt

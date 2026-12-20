@@ -34,9 +34,8 @@ import { KNOCK_TIPS, lookSheetOf, pieceLook } from '$lib/board/looks.js'
 import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
 import { poseOf, REST, setPose, type Pose } from './svgPose.js'
 
-// A page load or a switch of view shows the board as it is, unmoved. A sync with the server moves
-// the pieces as any other change does, so a move missed while away, or one the server turned back,
-// can be followed; one the framework restores silently never reaches the animator.
+// A page load or a switch of view shows the board at rest. A sync moves the pieces, so a move
+// missed while away, or one the server turned back, can be followed.
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
     'own-action',
     'other-action',
@@ -62,8 +61,6 @@ const POOF = { puffs: 10, rising: 1, grit: 5, spread: 0.45, opacity: 0.7 }
 const SKID = { longer: 1.2, cells: 0.7, share: 0.45, lean: 7 }
 const SPRAY = { perCell: 40, mist: 10, burst: 22, flight: 0.34, lift: 12, reach: 0.4, puffs: 14 }
 const TURN = { least: 0.06, half: 0.16, lift: 1.6 }
-// A pillar stone is heavy: it strains where it stands before it gives, goes in two heaves with
-// a catch between, and lands with a thud that jolts what stands near.
 const PUSH = {
     strain: 0.18,
     first: 0.24,
@@ -91,9 +88,7 @@ const KNOCK = {
     crest: 0.92,
     drawn: 0.25
 }
-// A king come to rest in the valley rises off it, lit from behind, as a ring of light comes down
-// over his crest, light spreads over the ground round him and sparks drift up; he settles back as
-// the ring flares and goes. Heights are in cells.
+// Heights in cells.
 const CROWNING = {
     rise: 0.2,
     descent: 0.6,
@@ -107,8 +102,7 @@ const CROWNING = {
     sparks: 24,
     spread: 0.9
 }
-// Where the ring of light hangs over a king come to rest in the valley at the height of his rise,
-// and how far it reaches round, in cells; seen from straight above, round the whole of him.
+// In cells, seen from straight above.
 export const CROWN = { height: 1.05, reach: 0.34, above: 0.55 }
 const STRUGGLE = { time: 0.42, swing: 2.2 }
 // Steps without an action finish within the 0.2 s actionless budget.
@@ -116,22 +110,19 @@ const QUICK = 0.18
 // The motion waits for the board to draw what it moves, but never longer than this.
 const DRAW_WAIT = 0.01
 
-// One mote of the light a crowned king raises: where round his foot it starts, as an angle in the
-// board's plane, and whether it starts behind him.
+// `angle` round the king's foot in the board's plane.
 export type Spark = { key: string; angle: number; behind: boolean }
 
-// The king come to rest in the valley, by key, and whether he is the Dragon's.
 export type Crowned = { key: string; dragon: boolean }
 
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedKingsValleyGameState, AnimationContext>
 
-// A king knocked by the other's crest: how far along its way the slider is when they meet, from 0
-// to 1, and which way he is knocked, a unit in the board's plane as the screen shows it.
+// `along` is how far the slider has gone when they meet, 0 to 1; `away` is a unit in the board's
+// plane on screen.
 type Passing = { key: string; along: number; away: Point }
 
-// A drop of spray or a puff of dust thrown up `along` a slide's way, from 0 to 1: from where on
-// screen to where, rising how high, for how long, and whether it falls behind the piece.
+// Thrown up `along` a slide's way, 0 to 1, in screen units.
 export type Particle = {
     key: string
     kind: 'drop' | 'mist' | 'dust' | 'poof' | 'grit'
@@ -141,13 +132,11 @@ export type Particle = {
     rise: number
     flight: number
     size: number
-    // Drawn behind every piece, in front of them all, or among them where a blow lands: in front
-    // of the farther of the two pieces that meet and behind the nearer.
+    // `impact` lies in front of the farther of the two pieces that meet and behind the nearer.
     layer: 'behind' | 'front' | 'impact'
 }
 
-// How a slide goes: its time, and the share of that time and the speed, 0 to 1, at each share of
-// its way.
+// Shares of the slide's time, and its speed, 0 to 1, at each share of its way.
 type Motion = {
     time: number
     strikes: boolean
@@ -186,8 +175,7 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Map<string, number>()
     })
-    // How far, in degrees, a king knocked by the other's crest has tipped towards the viewer, or
-    // away if less than 0, by key.
+    // Degrees towards the viewer, by key; less than 0 tips away.
     tipping: ReadonlyMap<string, number> = $derived.by(() => {
         void this.session.gameState
         return new Map<string, number>()
@@ -300,9 +288,8 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // The moves as of `state`. The session publishes its actions only with the state on show, so
-    // a state that a replay of several actions reaches ahead of it takes the moves the replay has
-    // carried there, step by step.
+    // The session publishes actions only with the state on show, so a replay running ahead of it
+    // carries its own moves, step by step.
     private movesAt(state: HydratedKingsValleyGameState): ReadonlyMap<PieceId, Move> {
         const published = this.session.actions
         if (state.actionCount <= published.length) {
@@ -359,9 +346,8 @@ export class BoardAnimator implements MoveInterrupter {
         const impact = slide ? this.impactOf(view, from, slide.from, slide.to, walled) : undefined
         const motion =
             slide && impact ? BoardAnimator.motionOf(impact.strikes, slide.distance) : undefined
-        // A blow's dust lies among the pieces, between the two that meet; against the wall,
-        // which the board's picture draws under every piece, behind the piece if the wall is
-        // farther off than it and in front if nearer.
+        // The wall is drawn under every piece, so dust against it goes behind or in front of the piece by
+        // the wall's depth.
         const dustLayer: Particle['layer'] =
             impact?.blocker !== undefined
                 ? 'impact'
@@ -472,8 +458,7 @@ export class BoardAnimator implements MoveInterrupter {
         animationContext.afterAnimations(land)
     }
 
-    // A thing on the move passes in front of what stands behind it and behind what stands in
-    // front, so its depth follows it. The board is redrawn only as it passes something.
+    // The board is redrawn only as a moving thing passes something, not on every frame.
     private follow(
         view: BoardView,
         from: HydratedKingsValleyGameState,
@@ -653,8 +638,7 @@ export class BoardAnimator implements MoveInterrupter {
         if (motion.strikes) {
             timeline.to(piece, { x: delta.x, y: delta.y, duration: time, ease: 'power2.in' }, start)
         } else {
-            // Gathering speed, then skidding to rest as evenly as it sped up: the skid starts as
-            // fast as the run ends, so it takes its share of the time.
+            // The skid starts as fast as the run ends, so it takes its share of the time.
             const run = 1 - motion.skid
             timeline.to(
                 piece,
@@ -677,8 +661,7 @@ export class BoardAnimator implements MoveInterrupter {
         }
         this.throw(start, time, timeAt, timeline, touched)
         if (!motion.strikes) {
-            // Leaning on its way as it skids, and rocking back upright as it halts; not a king
-            // rocking from a knock on the way, whose rocking turns him already.
+            // Not for a king rocking from a knock, whose rocking turns him already.
             if (passing.length === 0) {
                 const skidding = start + time * (1 - motion.skid)
                 timeline.to(
@@ -886,8 +869,7 @@ export class BoardAnimator implements MoveInterrupter {
         return particles
     }
 
-    // A point `u` cells on along the way from `from` to `to` and `v` cells across it, from `p`, as
-    // the screen shows the board's plane.
+    // `u` cells along the way and `v` across it, in the board's plane on screen.
     private static stepper(view: BoardView, from: Cell, to: Cell) {
         const heading = view.heading(from, to)
         const across = { x: -heading.y, y: heading.x }
@@ -897,15 +879,12 @@ export class BoardAnimator implements MoveInterrupter {
         })
     }
 
-    // Whether the ground is water at a share of the way from `from` to `to`.
     private static wetter(view: BoardView, from: Cell, to: Cell) {
         const a = view.geometry.cells[from]
         const b = view.geometry.cells[to]
         return (along: number) => view.wet(a.x + (b.x - a.x) * along, a.y + (b.y - a.y) * along)
     }
 
-    // The share of a push's time, from when it gives, at each share of its way: two heaves with
-    // a catch between.
     private static pushTimeAt(along: number): number {
         const time = PUSH.first + PUSH.caught + PUSH.second
         if (along <= PUSH.share) return (PUSH.first * along) / PUSH.share / time
@@ -915,8 +894,6 @@ export class BoardAnimator implements MoveInterrupter {
         )
     }
 
-    // Grit kicked up as a pillar gives, dust ploughed up at its foot or a wake in the water as it
-    // goes, and a ring of dust or a splash as it lands.
     private pushParticlesOf(view: BoardView, key: string, from: Cell, to: Cell): Particle[] {
         const start = view.centre(from)
         const end = view.centre(to)
@@ -1101,13 +1078,9 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // The other king, if the sliding king's crest drives into his on the way from `run.from` to
-    // `run.to`, meeting it while he is still ahead: not if they touch already and the slider draws
-    // away, nor if the slider stops against him, which strikes him instead. Of two kings side by
-    // side on a row, the one drawn in front, on the right, counts as nearer: sliding towards you,
-    // the king behind catches him from behind, while he sliding towards you draws clear. Each crest is an ellipse in the board's plane round
-    // its king's head, as broad and as long as his looks show it facing away and side on, turned
-    // the way he faces.
+    // Not if they touch already and the slider draws away, nor if the slider stops against him,
+    // which strikes him instead. Of two kings side by side on a row, the right one is drawn in front
+    // and counts as nearer. Each crest is an ellipse round its king's head, as his looks show it.
     private crestsMeeting(
         view: BoardView,
         state: HydratedKingsValleyGameState,
@@ -1153,11 +1126,8 @@ export class BoardAnimator implements MoveInterrupter {
         return []
     }
 
-    // A king rocked on his base the way `away` points, a unit in the board's plane as the screen
-    // shows it, then settling back. Across the screen he tips sideways, turned on the screen; towards
-    // the eye or away he tips through his looks drawn so tipped, which the board shows for how far
-    // he has gone. Only his tilt and his looks change, so a trapped king may struggle from side to
-    // side meanwhile.
+    // Across the screen he tips by rotation; towards the eye or away the board shows his looks drawn
+    // tipped. Only his tilt and looks change, so a trapped king may struggle meanwhile.
     private knock(
         key: string,
         away: Point,
@@ -1196,8 +1166,6 @@ export class BoardAnimator implements MoveInterrupter {
         BoardAnimator.rock(tipping, 'degrees', away.y * tip, at, timeline)
     }
 
-    // Straining in place, giving, heaving on in two goes as it grinds and leans on its way, and
-    // landing with a thud that rocks it back upright and jolts whatever stands near.
     private grind(
         key: string,
         from: HydratedKingsValleyGameState,
@@ -1267,7 +1235,6 @@ export class BoardAnimator implements MoveInterrupter {
         return lands + 0.1
     }
 
-    // Each thing standing within reach of where a pillar lands hops, the nearer the higher.
     private jolt(
         pushed: string,
         state: HydratedKingsValleyGameState,
@@ -1313,18 +1280,21 @@ export class BoardAnimator implements MoveInterrupter {
         const glory = (part: string) => {
             const node = this.gloryNodes.get(part)
             if (node === undefined) return undefined
+            // Faded shape by shape: a phone draws a faded group offscreen at its whole size.
+            const shapes = Array.from(node.children) as SVGElement[]
             touched.add(node)
+            for (const shape of shapes) touched.add(shape)
             this.tweened.add(node).add(poseOf(node))
-            return { node, pose: poseOf(node) }
+            return { shapes, pose: poseOf(node) }
         }
-        const show = (node: SVGGElement, opacity: number, from: number, until: number) => {
+        const show = (shapes: SVGElement[], opacity: number, from: number, until: number) => {
             timeline.fromTo(
-                node,
+                shapes,
                 { opacity: 0 },
                 { opacity, duration: 0.15, ease: 'power1.out', immediateRender: true },
                 from
             )
-            timeline.to(node, { opacity: 0, duration: fade, ease: 'power1.in' }, until)
+            timeline.to(shapes, { opacity: 0, duration: fade, ease: 'power1.in' }, until)
         }
 
         if (this.nodes.has(key)) {
@@ -1340,7 +1310,7 @@ export class BoardAnimator implements MoveInterrupter {
 
         const pool = glory('pool')
         if (pool) {
-            show(pool.node, 1, at, settled)
+            show(pool.shapes, 1, at, settled)
             timeline.fromTo(
                 pool.pose,
                 { scale: 0.4 },
@@ -1359,7 +1329,7 @@ export class BoardAnimator implements MoveInterrupter {
                 at + delay
             )
             timeline.fromTo(
-                ring.node,
+                ring.shapes,
                 { opacity: 0.95 },
                 { opacity: 0, duration: time, ease: 'power1.in', immediateRender: true },
                 at + delay
@@ -1367,7 +1337,7 @@ export class BoardAnimator implements MoveInterrupter {
         })
         const halo = glory('halo')
         if (halo) {
-            show(halo.node, 1, at, settled - 0.1)
+            show(halo.shapes, 1, at, settled - 0.1)
             timeline.fromTo(
                 halo.pose,
                 { scale: 0.5 },
@@ -1385,7 +1355,7 @@ export class BoardAnimator implements MoveInterrupter {
                 at
             )
             timeline.fromTo(
-                crown.node,
+                crown.shapes,
                 { opacity: 0 },
                 { opacity: 1, duration: 0.2, ease: 'power1.out', immediateRender: true },
                 at
@@ -1396,7 +1366,7 @@ export class BoardAnimator implements MoveInterrupter {
                 at + up + hold
             )
             timeline.to(
-                crown.node,
+                crown.shapes,
                 { opacity: 0, duration: fade, ease: 'power1.in' },
                 at + up + hold
             )
@@ -1431,13 +1401,13 @@ export class BoardAnimator implements MoveInterrupter {
                 when
             )
             timeline.fromTo(
-                mote.node,
+                mote.shapes,
                 { opacity: 0 },
                 { opacity: 1, duration: 0.08, immediateRender: true },
                 when
             )
             timeline.to(
-                mote.node,
+                mote.shapes,
                 { opacity: 0, duration: flight * 0.6, ease: 'power1.in' },
                 when + flight * 0.4
             )
@@ -1511,9 +1481,8 @@ export class BoardAnimator implements MoveInterrupter {
         return false
     }
 
-    // How a slide goes. Into something it gathers speed all the way, as the square of time, so it is
-    // `along` of the way there at the square root of `along` of its time. At the board's edge it
-    // skids its last stretch, slowing as evenly as it sped up.
+    // Into something it speeds up as the square of time, so it is `along` of the way there at the
+    // square root of `along` of its time; at the board's edge it skids to rest.
     private static motionOf(strikes: boolean, distance: number): Motion {
         const base = Math.min(SLIDE.most, SLIDE.base + SLIDE.perCell * (distance - 1))
         if (strikes) {

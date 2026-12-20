@@ -4,9 +4,7 @@ import type { BoardView } from './view.js'
 
 export type PieceKind = 'king' | 'soldier'
 
-// The ways a piece can face on screen on each shape of board, in degrees anticlockwise from facing
-// right: along a line of the board, either end up, and straight across it at the other side, as
-// the two sides first stand. 270 faces the viewer.
+// Degrees anticlockwise from facing right; 270 faces the viewer.
 const SHAPE_HEADINGS: Record<CellShape, readonly number[]> = {
     [CellShape.Square]: [0, 45, 90, 135, 180, 225, 270, 315],
     [CellShape.Hex]: [0, 60, 90, 120, 180, 240, 270, 300]
@@ -27,9 +25,7 @@ export function pieceLook(side: Side, place: number, flat: boolean, heading: num
     return `${piece}-${side === Color.White ? 'light' : 'dark'}-${heading}${flat ? '-flat' : ''}`
 }
 
-// A king knocked by the other's crest tips on the rim of his foot towards the viewer or away,
-// by each of these many degrees, away negative; each is drawn at every heading, standing only, on
-// a sheet of its own for the shape of board.
+// Degrees towards the viewer, away negative; drawn standing only, on a sheet of their own.
 export const KNOCK_TIPS = [-10, -5, 5, 10, 15, 20] as const
 
 export function tipSheetOf(shape: CellShape): string {
@@ -48,8 +44,8 @@ export function lookSheetOf(shape: CellShape, flat: boolean): string {
 
 export type PillarKind = 'boulder' | 'column' | 'thicket'
 
-// The Trident's pillars are boulders, no two alike on a board: the `place`th pillar, by its ID or,
-// for the Labyrinth's fixed stones, its order on the board, shows the `place`th boulder.
+// The `place`th pillar, by its ID or the Labyrinth's board order, shows the `place`th boulder, so
+// no two on a board are alike.
 export const BOULDER_COUNT = 4
 
 export function pillarKind(style: BoardStyle): PillarKind {
@@ -118,7 +114,7 @@ export function weaponPictureName(kind: WeaponKind): string {
 // Each ground's table tile, which app.css lays under everything by its file's name.
 export const TABLE_PICTURES: Record<BoardStyle, string> = {
     throne: 'table-red-stone',
-    trident: 'table-tully-canvas'
+    trident: 'table-river-canvas'
 }
 
 export const BOARD_KINDS: readonly { key: string; layout: Layout; shape: CellShape }[] = [

@@ -14,8 +14,7 @@
     const layout = $derived(session.gameState.board.layout)
     const retrieve = $derived(setupFromConfig(session.game.config) === Setup.RetrieveTheKing)
 
-    // Holds the panel to the screen below the header, so it never runs off a short phone. The
-    // popover mounts its contents only while open, so this runs each time it opens.
+    // The popover mounts its contents only while open, so this runs each time it opens.
     const fitBelowHeader: Attachment<HTMLElement> = (node) => {
         const fit = () => {
             // Measured from the header it opens under: the panel itself is placed a frame later.

@@ -1,17 +1,7 @@
-// The pieces: close helms of plate for two sides, after a painting of a stag-crested knight and
-// a dragon-crested one. Each has a face plate hung on hinges at the temples, the sight a pit above
-// it, and stands on a heavy gorget, which is what meets another piece in a slam. The stag side's
-// are bright steel, angular, the plate drawn to a jutting prow and rimmed in gold, a broad comb
-// over the skull; its king's helm carries antlers. The dragon side's are gunmetal and streamlined,
-// fluted over the crown and ribbed down the sides, the plate edged in crimson; its king's helm
-// bears a flame, spreads dragon wings and runs crimson along its flutes. Every helm is
-// weathered. The Labyrinths' pillars in the throne room are columns of black marble and gold or
-// swords fused by a dragon's fire; at the Trident they are boulders (boulders.ts).
-//
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
 import { clamp, fractal3, noise3, random, smoothstep, type Vec } from './noise.js'
-import { smin, torus, type Field, type Hit } from './pieceLight.js'
+import { ellipsoid, hit, smin, torus, type Field, type Hit } from './pieceLight.js'
 
 export const PLATE = 0
 export const TRIM = 1
@@ -19,8 +9,6 @@ export const CREST = 2
 export const SHADOW = 3
 export const SCAR = 4
 export const WORN = 5
-
-const hit = (distance: number, material: number): Hit => ({ distance, material })
 
 function nearest(...hits: Hit[]): Hit {
     let best = hits[0]
@@ -44,22 +32,12 @@ function cone(p: Vec, a: Vec, ra: number, b: Vec, rb: number): number {
     return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - r
 }
 
-function ellipsoid(p: Vec, c: Vec, r: Vec): number {
-    const x = (p.x - c.x) / r.x
-    const y = (p.y - c.y) / r.y
-    const z = (p.z - c.z) / r.z
-    const k0 = Math.hypot(x, y, z)
-    const k1 = Math.hypot(x / r.x, y / r.y, z / r.z)
-    return k1 === 0 ? -Math.min(r.x, r.y, r.z) : (k0 * (k0 - 1)) / k1
-}
-
 function weathered(d: number, p: Vec, amount = 0.002): number {
     if (d > 0.01) return d
     return d + (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount
 }
 
-// A helm's plate roughened by wear, `amount` deep: in relief only, so that it shades the plate
-// without fraying the soft edges of the shadows across it.
+// In relief only, so it shades the plate without fraying the soft edges of shadows across it.
 function rough(found: Hit, p: Vec, amount: number): Hit {
     if (found.distance > 0.01) return found
     return { ...found, relief: (wear(p.x * 52, p.y * 52, p.z * 52) - 0.5) * amount }
@@ -79,8 +57,7 @@ const along = (a: Vec, d: Vec, t: number): Vec => ({
 
 function scarsOn(bare: (p: Vec) => Hit[], { height }: CloseHelm, seed: number): Scars {
     const middle = { x: 0, y: 0, z: height * 0.5 }
-    // The outer skin along a bearing: walked in from outside to the first solid, then narrowed
-    // down, so that no mark lands on the inside of the sight or the hollow behind the plate.
+    // Walked in from outside, so that no mark lands inside the sight or the hollow behind the plate.
     const solid = (d: Vec, t: number) => nearest(...bare(along(middle, d, t))).distance < 0
     const surface = (d: Vec): Vec | undefined => {
         let outside = 0.5
@@ -101,8 +78,7 @@ function scarsOn(bare: (p: Vec) => Hit[], { height }: CloseHelm, seed: number): 
         const r = Math.sqrt(1 - z * z)
         return { x: r * Math.cos(turn), y: r * Math.sin(turn), z }
     }
-    // Whether a mark may be laid at a point of the skin: on the plate, and the plate solid well
-    // below the mark's depth, so that none breaks through a thin plate into the hollow behind.
+    // Solid well below the mark's depth, so that none breaks through a thin plate into the hollow.
     const sound = (q: Vec) => {
         if (nearest(...bare(q)).material !== PLATE) return false
         const inwards = unit(sub(middle, q))
@@ -144,8 +120,7 @@ function scarsOn(bare: (p: Vec) => Hit[], { height }: CloseHelm, seed: number): 
         if (mid === undefined || end === undefined) continue
         const path = [0.25, 0.5, 0.75, 1].map((t) => surface(towards(t)))
         if (!path.every((q) => q !== undefined && sound(q))) continue
-        // The blade's edge rides a little above the surface, so the cut is a shallow score, never
-        // through a thin plate, and wider at the surface than it is deep.
+        // The edge rides a little above the surface, so the cut never goes through a thin plate.
         const width = 0.009 + draw(100 + k, 4) * 0.005
         const lift = width * 0.6
         const a = along(start, d0, lift)
@@ -336,9 +311,8 @@ function wedgeComb(
     const out = skullOf(p, helm)
     const grown = clamp((p.z - from) / fade)
     const swell = grown * (2 - grown)
-    // The wedge's measure changes faster than distance across its sloping flanks and up its fade,
-    // so it is taken shorter to keep the march from overshooting into it, which would leave a
-    // ragged sliver of false shadow down the flank.
+    // The wedge's measure changes faster than distance across its flanks, so it is taken shorter to
+    // keep the march from overshooting into a sliver of false shadow.
     const steep = Math.hypot(1, base / rise, (2 * base) / fade)
     const wedge = (Math.abs(p.x) - base * swell * (1 - clamp(out / rise))) / steep
     return Math.max(
@@ -430,8 +404,7 @@ function hingedPlate(
     const envelope = Math.max(body, back, bottom, p.z - top)
     const plate = Math.max(envelope, -body - 0.009)
     const edges = Math.max(plate - 0.003, Math.min(top - p.z, -back, -bottom) - face.piping)
-    // The sight's floor lies a hair below the trim's top, so that the two never share a plane and
-    // the trim's top edge stays clean against the dark.
+    // A hair below the trim's top, so the two never share a plane and the trim's edge stays clean.
     const floor = top + 0.003 - TRIM_PROUD
     const sight = Math.max(
         Math.abs(p.z - floor - face.opening / 2) - face.opening / 2,
@@ -449,8 +422,7 @@ function hingedPlate(
             )
         )
     }
-    // The pit behind the plate: everything within its inner face and up to the sight, so that the
-    // skull seen through the sight is dark right down to the plate's edge.
+    // Up to the sight, so the skull seen through it is dark right down to the plate's edge.
     const hollow = Math.max(body + 0.006, back, bottom, p.z - top - 0.004) < 0
     return {
         plate,
@@ -461,10 +433,8 @@ function hingedPlate(
     }
 }
 
-// Whether a helm's surface is the inside of an opening cut into it: where the cut, not the plate's
-// own skin, makes the surface, or within the pit behind the plate. Judged by which of the two makes
-// the surface rather than by how near the cut is, so that the dark ends exactly at the opening's
-// lip, wherever the ray is stopped short of it.
+// Judged by which of the two makes the surface rather than how near the cut is, so the dark ends
+// exactly at the opening's lip wherever the ray stops short of it.
 function opened(skin: number, cut: number, hollow: boolean): boolean {
     return hollow || -cut >= skin
 }
@@ -512,8 +482,7 @@ function sleekSkull(p: Vec, { half, height }: CloseHelm, grow = 0): number {
         { x: 0, y: -0.035, z: height * 0.6 },
         { x: half * 0.94 + grow, y: half * 1.24 + grow, z: height * 0.42 + grow }
     )
-    // Smoothly in every direction, so that it raises no seam where it begins or ends: across the
-    // brow from a softened ridge down the middle, and back from the front to the crown.
+    // Smooth in every direction, so it raises no seam where it begins or ends.
     const smooth = (t: number) => clamp(t) * clamp(t) * (3 - 2 * clamp(t))
     const out = smooth(1 - Math.hypot(p.x, 0.012) / (half * 0.8))
     const swell = 0.035 * out * smooth(p.y / (half * 0.7))
@@ -790,10 +759,7 @@ function flameHull(p: Vec, helm: CloseHelm, scale: number): number {
     return hull * scale
 }
 
-// How the flutes over a sleek crown taper to their tips: over `TAPER` times `BROW_TAPER` at the
-// brow; and on the king, over `TAPER` times `FLAME_TAPER`, ending `FLAME_GAP` inside the outline
-// round his flame. The two are matched by eye, so that a flute parted round the flame ends as
-// those at the knights' brows do.
+// Matched by eye, so a flute parted round the king's flame ends as those at the knights' brows do.
 const TAPER = 0.035
 const BROW_TAPER = 1.6
 const FLAME_TAPER = 1.8
@@ -815,8 +781,7 @@ function flutedCrown(p: Vec, helm: CloseHelm, king: boolean): number {
     const across = (turn - k * pitch) * round
     const thin = Math.abs(k) === 2
     const fade = thin ? 1 : 1 - smoothstep(half * 0.35, half * 0.7, Math.abs(p.x))
-    // Where a flute fades out it sinks wholly below the skin, rather than lying flush along it,
-    // where the blend with the skin would raise a faint ghost of it.
+    // Sunk wholly below the skin where it fades: lying flush, the blend would raise a faint ghost.
     const grown = lengthwise * fade
     const rise = k === 0 ? 0.009 : thin ? 0.0035 : 0.0055
     const stand = rise * grown - 0.005 * (1 - grown)
@@ -841,8 +806,7 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         { x: 0.018, y: 0.032, z: 0.032 }
     )
     const flutes = flutedCrown(p, helm, king)
-    // The king's flutes crimson out to their points, wherever they stand at all, so that he is
-    // known by them from behind.
+    // So the king is known by his flutes from behind.
     const red = king ? clamp((shell - flutes + 0.0009) / 0.0008) : 0
     shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
     shell = smin(shell, flutes, 0.003)
@@ -1284,9 +1248,7 @@ function grown(field: Field, by: number): Field {
     }
 }
 
-// The helms are modelled with a king's foot 0.475 of a square across and grown so that it stands 0.7
-// across, bold enough to read beside the pillars. A soldier is grown with its king, so the two keep
-// their sizes to each other.
+// Modelled with a king's foot 0.475 of a square across, grown to 0.7 to read beside the pillars.
 const HELM_GROWTH = 0.7 / 0.475
 
 function helm(field: Field, radius: number, top: number): PieceShape {
@@ -1318,8 +1280,7 @@ export function weatheredHelm(name: HelmName, seed: number): PieceShape {
     return markedHelm(name, () => (hits, p) => hits.map((found) => tarnished(found, p, weathering)))
 }
 
-// Preview only: a helm scarred as `seed` lays it, set aside for the gentler weathering but kept
-// to be judged again.
+// Preview only: kept to be judged again against the gentler weathering.
 export function scarredHelm(name: HelmName, seed: number): PieceShape {
     return markedHelm(name, (bare, of) => {
         const scars = scarsOn(bare, of, seed)
@@ -1328,6 +1289,5 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
 }
 
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
-// The thicket is grown to fill its square, its melted foot reaching nearly to the square's edges,
-// where the slimmer marble column stands clear of its: 0.95 of the square across.
+// Grown until its melted foot nearly reaches the square's edges.
 export const THICKET: PieceShape = { field: grown(swordPillar, 1.52), radius: 0.7, top: 1.83 }

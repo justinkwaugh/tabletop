@@ -4,9 +4,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { BOARD_STYLE_NAMES } from '$lib/board/looks.js'
 
-    // The view's choices in a menu over the board's corner, as Gnostica's: each a switch, on or
-    // off, and where the board may be shown on another ground, that ground by name to switch to.
-    // The menu stays open until a tap elsewhere or Escape, so several can be changed in one go.
+    // Open until a tap elsewhere or Escape, so several choices can be changed in one go.
     const session = getGameSession()
 
     type Icon = 'coordinates' | 'turn' | 'upright' | 'flat'
@@ -80,21 +78,16 @@
             <path d="M2 13 L4.5 4 L7 13 M3 10 H6"></path>
             <path d="M10 6 L12 4 V13 M10 13 H14"></path>
         {:else if name === 'turn'}
-            <!-- A half turn round. -->
             <path d="M13 8 A5 5 0 1 1 8 3 L11 3"></path>
             <path d="M9.5 1 L11.6 3 L9.5 5"></path>
         {:else if name === 'upright'}
-            <!-- The rhombus stood on its point. -->
             <path d="M8 1 L13.5 8 L8 15 L2.5 8 Z"></path>
         {:else if name === 'flat'}
-            <!-- The board's outline seen from straight above. -->
             <rect x="1.5" y="2.5" width="13" height="11" rx="1"></rect>
         {:else if name === 'trident'}
-            <!-- Water running past. -->
             <path d="M1 6 Q4.5 3.5 8 6 T15 6"></path>
             <path d="M1 11 Q4.5 8.5 8 11 T15 11"></path>
         {:else}
-            <!-- A crown. -->
             <path d="M2 12.5 H14 M2.5 12.5 L2 5 L5.5 8 L8 3.5 L10.5 8 L14 5 L13.5 12.5"></path>
         {/if}
     </svg>

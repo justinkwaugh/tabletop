@@ -1,6 +1,4 @@
-// Paints a board's top from a description of its ground: at each point of the plan, how high it
-// stands, its colour, how polished it is, and any water lying over it. Lit by the pieces' sun,
-// seen from the near side of the table. Only the /looks page runs this.
+// Only the /looks page runs this.
 import type { Geometry } from '@tabletop/kings-valley'
 import {
     clamp,
@@ -18,7 +16,7 @@ import { Floor } from './boardLight.js'
 import { turnPoint } from '../view.js'
 
 export type Water = {
-    // The water's face, in cell widths.
+    // In cell widths.
     level: number
     tint: Rgb
     density: number
@@ -63,13 +61,18 @@ function polish(color: Rgb, n: Vec, gloss: number): Rgb {
     return lit
 }
 
-export function paintBoard(geometry: Geometry, pixels: number, painter: Painter, turn = 0): Raster {
+export function paintBoard(
+    geometry: Geometry,
+    pixels: number,
+    painter: Painter,
+    turnDegrees = 0
+): Raster {
     const floor = new Floor(geometry)
-    const { left, right, bottom, top } = floor.bounds(turn)
+    const { left, right, bottom, top } = floor.bounds(turnDegrees)
     const width = Math.round((right - left) * pixels)
     const height = Math.round((top - bottom) * pixels)
     const e = 0.5 / pixels
-    const plan = (x: number, y: number) => turnPoint({ x, y }, -turn)
+    const plan = (x: number, y: number) => turnPoint({ x, y }, -turnDegrees)
     const groundAt = (x: number, y: number) => {
         const p = plan(x, y)
         return painter.ground(p.x, p.y)

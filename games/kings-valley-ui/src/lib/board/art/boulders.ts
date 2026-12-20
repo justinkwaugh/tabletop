@@ -1,24 +1,11 @@
-// The Trident's pillar stones: grey river boulders, rounded by the water and sunk into the meadow,
-// each of its own proportions, split faces and moss, as its seed lays it, so that no two pillars
-// on a board are alike. Materials by index: 0 the stone, 1 moss, 2 lichen. Only the /looks page
-// runs this; `pnpm run render-looks` saves what it draws.
+// Each seed lays its own proportions, so no two pillars on a board are alike. Materials by index:
+// 0 the stone, 1 moss, 2 lichen. Only the /looks page runs this.
 import { fractal3, noise3, random, smoothstep, type Vec } from './noise.js'
-import { smin, type Field, type Hit } from './pieceLight.js'
+import { ellipsoid, hit, smin, type Field } from './pieceLight.js'
 import type { PieceShape } from './helms.js'
-
-const hit = (distance: number, material: number): Hit => ({ distance, material })
 
 function smax(a: number, b: number, k: number): number {
     return -smin(-a, -b, k)
-}
-
-function ellipsoid(p: Vec, c: Vec, r: Vec): number {
-    const x = (p.x - c.x) / r.x
-    const y = (p.y - c.y) / r.y
-    const z = (p.z - c.z) / r.z
-    const k0 = Math.hypot(x, y, z)
-    const k1 = Math.hypot(x / r.x, y / r.y, z / r.z)
-    return k1 === 0 ? -Math.min(r.x, r.y, r.z) : (k0 * (k0 - 1)) / k1
 }
 
 const grain = fractal3(noise3(212), 4)

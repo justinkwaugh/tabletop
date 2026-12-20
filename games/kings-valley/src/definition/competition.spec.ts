@@ -83,23 +83,25 @@ describe.each(configs)(
             }
         })
 
-        it('finishes an assigned game with a valid result and win/loss scores', () => {
-            const game = createGame(config, [P1, P2], owner)
-            const { initialState } = engine.startGame(game, {
-                masterSeed,
-                startingPositions: { playerIds: [P2, P1] }
-            })
-            const finished = playToEnd(game, initialState, 7)
-            assert(
-                KingsValleyGameStateValidator.Check(finished),
-                'The finished state must be canonical'
-            )
-            expect(() => validateGameResult(finished)).not.toThrow()
-            expect(KingsValleyRuntime.scoring?.finalScores(finished)).toEqual(
-                Object.fromEntries(
-                    [P1, P2].map((id) => [id, finished.winningPlayerIds.includes(id) ? 1 : 0])
+        for (const order of orders) {
+            it(`finishes a game seated ${order.join(', ')} with a valid result and win/loss scores`, () => {
+                const game = createGame(config, [P1, P2], owner)
+                const { initialState } = engine.startGame(game, {
+                    masterSeed,
+                    startingPositions: { playerIds: order }
+                })
+                const finished = playToEnd(game, initialState, 7)
+                assert(
+                    KingsValleyGameStateValidator.Check(finished),
+                    'The finished state must be canonical'
                 )
-            )
-        })
+                expect(() => validateGameResult(finished)).not.toThrow()
+                expect(KingsValleyRuntime.scoring?.finalScores(finished)).toEqual(
+                    Object.fromEntries(
+                        [P1, P2].map((id) => [id, finished.winningPlayerIds.includes(id) ? 1 : 0])
+                    )
+                )
+            })
+        }
     }
 )

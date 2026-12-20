@@ -1,8 +1,7 @@
 import type { Attachment } from 'svelte/attachments'
 
-// Holds the action panel at the tallest height it has reached, so a line that wraps for a long name
-// does not move the board each time the panel shrinks back. A new width starts over, since the
-// wrapping changes with it; the reset waits a frame so the observer never re-enters its own change.
+// A new width starts over, since the wrapping changes with it; the reset waits a frame so the
+// observer never re-enters its own change.
 export const holdTallest: Attachment<HTMLElement> = (node) => {
     let width = node.clientWidth
     let tallest = 0

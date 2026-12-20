@@ -9,8 +9,7 @@ const MOST_DRAWN = 5500
 
 export type ZoomLimits = { maxScale: number; maxFitScale: number }
 
-// The scales the board may reach on a screen of `pixelRatio`, the same in every view so a toggle
-// never changes them.
+// The same in every view, so a toggle never changes them.
 export function zoomLimits(layout: Layout, pixelRatio: number): ZoomLimits {
     const width = Math.max(
         ...[false, true].flatMap((flat) =>

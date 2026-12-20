@@ -7,14 +7,10 @@ import {
     type Layout
 } from '@tabletop/kings-valley'
 
-// How high each cell's ground lies, in cells, against the board's top: the pieces stand there. On
-// the hex Trident the valley and the three forks running out of it lie under the water, which
-// stands this far below the meadows.
+// On the hex board the valley and its three forks lie under water this far below the meadows.
 export const TRIDENT_FORD_LEVEL = -0.05
 
-// The fords on the square boards are the ring of cells two steps from the valley, and, on the
-// Labyrinth's larger board, the cells straight out from the ring's tips to the edge, so that each
-// stream runs into the river a full cell wide.
+// So that each stream runs into the river a full cell wide.
 export function tridentFords(geometry: Geometry): number[] {
     if (geometry.shape === CellShape.Square) {
         const mid = (geometry.size - 1) / 2
@@ -40,11 +36,9 @@ export function tridentFords(geometry: Geometry): number[] {
         })
 }
 
-// How far the Trident's streams reach either side of their lines, in cells.
+// Either side of a stream's line, in cells.
 export const TRIDENT_STREAM = 0.2
 
-// The ways the Trident's water runs out from the valley to the river, and how far out along them
-// the last cell lies.
 export function tridentWays(geometry: Geometry): { ways: Point[]; edge: number } {
     const square = geometry.shape === CellShape.Square
     return {
@@ -56,9 +50,7 @@ export function tridentWays(geometry: Geometry): { ways: Point[]; edge: number }
     }
 }
 
-// The streams on the square boards join the fords corner to corner, across the meadows' corners
-// between them, and run out from the outermost to the river; on the hex board each fork is one
-// stream out of the valley.
+// On the square boards the streams cross the meadows' corners between fords.
 export function tridentStreams(geometry: Geometry): [Point, Point][] {
     const { ways, edge } = tridentWays(geometry)
     if (geometry.shape !== CellShape.Square)
@@ -99,8 +91,6 @@ export function cellGrounds(layout: Layout, style: BoardStyle | undefined): numb
     return grounds
 }
 
-// Whether a point of the plan lies in water: on a sunken cell, or in a stream where it crosses a
-// meadow's corner.
 export function waterOf(
     layout: Layout,
     style: BoardStyle | undefined,

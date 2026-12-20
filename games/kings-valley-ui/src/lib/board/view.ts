@@ -16,7 +16,6 @@ export const TILT = 0.75
 export const FLAT = 1
 
 // Heights and widths as shares of a cell's width.
-// The carved border round the cells, level with them.
 export const RIM_WIDTH = 0.55
 export const BOARD_DEPTH = 0.28
 export const PIECE_TOP = 1.15
@@ -32,7 +31,6 @@ export const SHADOW_SPREAD = 0.5
 // anything beyond the frame is clipped once the board fills its space, a hard edge on the table.
 const SHADOW_REACH = 0.45
 
-// How much deeper a unit nearer lies, against a unit to the right.
 export const ROW_DEPTH = 1000
 
 export type Label = { key: string; text: string; at: Point }
@@ -74,13 +72,10 @@ export function boardOutline(geometry: Geometry): Point[] {
     })
 }
 
-// How far the hex board is turned round on the table, in degrees anticlockwise, when it is stood
-// up: its rhombus then stands as a tall diamond, two thirds as wide, which suits a phone held
-// upright. A sixth of a turn keeps the hexagons' corners up and the lines at the headings the
-// pieces' looks are drawn at.
+// Anticlockwise, as every plan turn: the hex board stood up as a tall diamond suits a phone held
+// upright, and a sixth of a turn keeps the pieces' drawn headings along its lines.
 export const UPRIGHT_TURN = -60
 
-// A point of the plan turned round the valley by `degrees` anticlockwise.
 export function turnPoint(p: Point, degrees: number): Point {
     if (degrees === 0) return p
     const a = (degrees * Math.PI) / 180
@@ -89,16 +84,12 @@ export function turnPoint(p: Point, degrees: number): Point {
     return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }
 }
 
-// The board as one view shows it: seen from the near side of the table at `tilt` (1 is straight
-// down), from the light side, or from the dark side when `turned`; the hex board stood up as a
-// diamond when `upright`. Plan coordinates are in cell widths from the valley: x to the right and
-// y away from the light side.
+// Plan coordinates are in cell widths from the valley: x to the right, y away from the light side.
 export class BoardView {
     readonly rise: number
     readonly flat: boolean
     readonly upright: boolean
-    // How far the plan is turned round on screen, in degrees anticlockwise.
-    readonly turn: number
+    readonly turnDegrees: number
     readonly geometry: Geometry
     readonly frame: BoundingBox
     readonly viewBox: string
@@ -124,7 +115,7 @@ export class BoardView {
         this.flat = tilt === FLAT
         this.geometry = geometryOf(layout)
         this.upright = upright && this.geometry.shape === CellShape.Hex
-        this.turn = planTurn(this.upright, turned)
+        this.turnDegrees = planTurn(this.upright, turned)
         const corners = boardOutline(this.geometry).map((p) => this.at(p.x, p.y))
         this.outline = pathOf(corners)
         const xs = corners.map((p) => p.x)
@@ -146,7 +137,7 @@ export class BoardView {
     }
 
     at(x: number, y: number, height = 0): Point {
-        const p = turnPoint({ x, y }, this.turn)
+        const p = turnPoint({ x, y }, this.turnDegrees)
         return { x: p.x * CELL, y: -p.y * CELL * this.tilt - this.lift(height) }
     }
 
@@ -187,8 +178,7 @@ export class BoardView {
         return p.y * ROW_DEPTH + p.x
     }
 
-    // The way from one cell to another on screen, in the board's plane: dx to the right, dy
-    // towards you, one long.
+    // On screen in the board's plane, one long: dx to the right, dy towards the viewer.
     heading(from: Cell, to: Cell): Point {
         const a = this.centre(from)
         const b = this.centre(to)
@@ -267,9 +257,7 @@ export class BoardView {
         return { x: 0, y: dRow }
     }
 
-    // Above the board, room for the far row's pieces: a piece's height over the line their border
-    // runs along. The hex board stood up rises to a point well above its farthest cell, which
-    // needs no more room than the point itself.
+    // Room above the far row for its pieces; the stood-up hex board's point needs no more.
     private makeFrame(): BoundingBox {
         const top = this.top
         const reach = {

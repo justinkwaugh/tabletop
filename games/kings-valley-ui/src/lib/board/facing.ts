@@ -39,10 +39,9 @@ export function facingOf(view: BoardView, side: Side, move: Move | undefined): n
 }
 
 export type Turn = {
-    // Degrees round, anticlockwise on screen, the shorter way.
+    // Anticlockwise on screen, the shorter way.
     sweep: number
-    // Each heading on the way, ending at the last, with how far round the turn it shows: once it
-    // is the nearest.
+    // `at` is how far round the turn each heading shows, once it is the nearest.
     through: { heading: number; at: number }[]
 }
 

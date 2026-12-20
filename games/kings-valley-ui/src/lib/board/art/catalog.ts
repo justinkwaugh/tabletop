@@ -1,4 +1,3 @@
-// Every look the game shows, drawn by the /looks page for scripts/render-looks.mjs to save.
 import { Color } from '@tabletop/common'
 import {
     BOARD_STYLES,
@@ -62,10 +61,8 @@ const metal = (hex: string, rest: Partial<Material> = {}) =>
 
 const INSIDE = material('#060505', { wrap: 0, specular: 0, reflect: 0, mottle: 0 })
 
-// Each side's materials, in the roles helms.ts names: plate, trim, crest, inside, and the bare steel
-// of a cut, duller than the plate round it: darker than the light side's polish, so that it reads
-// on it, and brighter than the dark side's blackening; and the dull steel of tarnish and scuffing,
-// warmer and flatter than either polish.
+// Cut steel is darker than the light side's polish and brighter than the dark side's blackening,
+// so it reads on both.
 export const SIDE_MATERIALS: Record<Side, readonly Material[]> = {
     [Color.White]: [
         metal('#b8bcc2'),
@@ -95,7 +92,6 @@ const GOLD = metal('#d6a62c', { specular: 0.9, shininess: 45, mottle: 0.1 })
 const SCORCHED = metal('#565a62', { specular: 1, shininess: 60, reflect: 0.3, mottle: 0.35 })
 const BLADE = metal('#c8ccd2', { specular: 1, shininess: 80, reflect: 0.45, mottle: 0.1 })
 const GRANITE = material('#8a8780', { mottle: 0.6 })
-// Each boulder's stone: grey granite, dark slate, granite again and a warm sandstone.
 const BOULDER_STONES = [
     GRANITE,
     material('#717170', { mottle: 0.55 }),
@@ -106,8 +102,7 @@ const MOSS = material('#55602f', { specular: 0.02, mottle: 0.8 })
 const LICHEN = material('#a8a68e', { specular: 0.02, mottle: 0.4 })
 const FULLER = metal('#9a9fa6', { specular: 0.9, shininess: 70, reflect: 0.35, mottle: 0.15 })
 
-// Each look drawn only when asked for: a page drawing one look skips the rest. A piece's look is
-// drawn with `supersample` samples a side to each pixel: fewer for a quick draft.
+// Drawn only when asked for, so a page drawing one look skips the rest.
 export type Look = { name: string; draw: (supersample?: number) => Raster }
 
 export const pieceScale = PIECE_PIXELS * CELL
@@ -155,7 +150,7 @@ function shaped(
         field: standing.field,
         materials,
         camera: { tilt: flat ? 1 : TILT },
-        pixels,
+        pixelsPerSquare: pixels,
         radius: standing.radius,
         top: standing.top,
         supersample
@@ -294,7 +289,7 @@ const TABLES: Record<BoardStyle, (pixels: number) => Raster> = {
 
 const BOARD_TOPS: Record<
     BoardStyle,
-    (geometry: Geometry, pixels: number, turn: number, seen: boolean) => Raster
+    (geometry: Geometry, pixels: number, turnDegrees: number, seen: boolean) => Raster
 > = {
     trident: drawTridentTop,
     throne: drawThroneTop
@@ -304,19 +299,22 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
     for (const { key, layout, shape } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
         for (const upright of shape === CellShape.Hex ? [false, true] : [false]) {
-            const turn = planTurn(upright, false)
+            const turnDegrees = planTurn(upright, false)
             // Preview: a style asked for by name is drawn on every board, the Labyrinths' too.
             for (const style of BOARD_STYLES) {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
                 const name = boardPictureName(key, style, upright)
-                yield { name, draw: () => draw(geometry, boardScale, turn, true) }
-                yield { name: `${name}-flat`, draw: () => draw(geometry, boardScale, turn, false) }
+                yield { name, draw: () => draw(geometry, boardScale, turnDegrees, true) }
+                yield {
+                    name: `${name}-flat`,
+                    draw: () => draw(geometry, boardScale, turnDegrees, false)
+                }
             }
             if (only === undefined || only === 'throne') {
                 yield {
                     name: boardPictureName(key, undefined, upright),
-                    draw: () => drawBoardShadow(geometry, boardScale / 4, turn)
+                    draw: () => drawBoardShadow(geometry, boardScale / 4, turnDegrees)
                 }
             }
         }

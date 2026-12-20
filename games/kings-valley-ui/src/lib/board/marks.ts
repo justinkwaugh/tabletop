@@ -9,9 +9,7 @@ export function cellsPath(view: BoardView, cells: Iterable<Cell>, inset = 0): st
     return [...cells].map((cell) => pathOf(view.cellCorners(cell, inset))).join(' ')
 }
 
-// The cells' outlines in dashes, `dash` long with `gap` between, a dash bent round each corner
-// and each side's dashes spread evenly between them, so no corner falls in a gap whatever the
-// side's length.
+// A dash bent round each corner, so no corner falls in a gap whatever the side's length.
 export function dashedCellsPath(
     view: BoardView,
     cells: Iterable<Cell>,
@@ -53,7 +51,6 @@ export function dashedCellsPath(
         .join(' ')
 }
 
-// An ellipse lying on the board round each cell's centre, `radius` cells across the board.
 export function ellipsesPath(view: BoardView, cells: Iterable<Cell>, radius: number): string {
     const rx = round(radius * CELL)
     const ry = round(radius * CELL * view.tilt)
@@ -113,10 +110,7 @@ export function studsPath(
         .join(' ')
 }
 
-// A lozenge round `at`, `half` from its centre to its two long points, which lie straight down
-// the screen turned by `turn`; its short points are about half as far. The studs stand proud of
-// the ring, so they keep their shape on the tilted board, where lying flat would shorten those
-// pointing to the front and back, and the ring's line would cover what was left of them.
+// The studs stand proud of the ring, so they keep their shape on the tilted board.
 function lozenge(at: Point, half: number, turn: number): string {
     const cos = Math.cos(turn)
     const sin = Math.sin(turn)

@@ -5,9 +5,7 @@
     import { isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { CELL } from '$lib/board/view.js'
 
-    // A pre-rendered look, its own part of a looks' sheet, placed from the piece's anchor. The
-    // sheet shows through a window the look's size. Sizes on the sheet are in squares; the board
-    // draws in units of CELL to a square.
+    // Sizes on the sheet are in squares; the board draws CELL units to a square.
     let { look, sheet }: { look: string; sheet: LookSheet } = $props()
 
     // The window alone leaves the image the whole sheet's size, and WebKit sizes a piece's repaint,
@@ -40,11 +38,9 @@
         pointer-events: none;
     }
 
-    /* Firefox drawing on the GPU places a look either as an image of its own, snapped to device
-       pixels, or painted along with the shapes round it, unsnapped, and it switches as the marks
-       come and go and pieces move: every piece on the board shifts by up to a pixel and back.
-       An image not quite opaque is always painted, so each piece stays where it is. WebKit would
-       draw each such image offscreen, so only Firefox gets it. */
+    /* Firefox on the GPU snaps a look to device pixels or not as marks come and go, shifting every
+    piece by up to a pixel; an image not quite opaque is always painted. WebKit would draw each such
+    image offscreen, so only Firefox gets it. */
     @supports (-moz-appearance: none) {
         image {
             opacity: 0.999;

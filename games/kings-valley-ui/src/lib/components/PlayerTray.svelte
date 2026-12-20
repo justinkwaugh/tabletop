@@ -114,9 +114,7 @@
         opacity: 0.8;
     }
 
-    /* The Moon Labyrinth's banner is taller, for a row of moons under the names, and its king
-       and weapon larger to match; the row ends clear of the hammer's handle on a phone's
-       narrower banner. A spent moon leaves its outline. */
+    /* The row of moons ends clear of the hammer's handle on a phone's narrower banner. */
     .moonlit {
         height: 74px;
     }
@@ -150,9 +148,7 @@
         stroke-dasharray: 1.8 1.3;
     }
 
-    /* Laid across the banner's end, clear of its edges, sliding into place as the turn comes
-       round. Both drawn to one measure, so each height is its picture's at the same scale: the
-       sword as long beside the hammer as it is on the board. */
+    /* Both drawn to one measure, so the sword is as long beside the hammer as on the board. */
     .weapon {
         position: absolute;
         right: 10px;

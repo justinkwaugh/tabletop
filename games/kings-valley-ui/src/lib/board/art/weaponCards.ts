@@ -1,6 +1,3 @@
-// Each king's weapon on its own, for the player's banner while it is their turn: Robert's
-// warhammer for the Stag, Rhaegar's longsword for the Dragon, clean, lying at a slant from lower
-// left to upper right and lit as the board is, with a soft shadow under it on a clear ground.
 // Only the /looks page runs this.
 import { clamp, mix, normalize, scale, srgb, type Raster, type Rgb, type Vec } from './noise.js'
 import { SUN, WHITE } from './light.js'
@@ -12,12 +9,12 @@ const REACH: Record<WeaponKind, { length: number; left: number; right: number }>
     sword: { length: SWORD, left: 0.12, right: 0.12 }
 }
 const SLANT = (15 * Math.PI) / 180
-// The shadow: how far it falls away from the sun and how soft it is, in the weapon's measure.
+// In the weapon's measure.
 const SHADOW = { drop: 0.014, blur: 0.01, depth: 0.55 }
 const MARGIN = 0.04
 const HALF = normalize({ x: SUN.x, y: SUN.y, z: SUN.z + 1 })
 
-// The weapon `kind`, `pixels` to its measure's unit, each pixel `supersample` samples a side.
+// `pixels` to the weapon's measure.
 export function drawWeaponCard(kind: WeaponKind, pixels: number, supersample = 3): Raster {
     const { length, left, right } = REACH[kind]
     const cos = Math.cos(SLANT)
@@ -95,8 +92,8 @@ export function drawWeaponCard(kind: WeaponKind, pixels: number, supersample = 3
     return trimmed({ width, height, rgba, anchorX: 0, anchorY: 0 })
 }
 
-// The picture cut down to what shows in it: the frame above was laid out to hold the widest part
-// of the weapon along its whole length, and centred in the banner it would sit off its middle.
+// The frame was laid out for the weapon's widest part, so centred in the banner it would sit off
+// its middle.
 function trimmed(raster: Raster): Raster {
     const { width, height, rgba } = raster
     let left = width

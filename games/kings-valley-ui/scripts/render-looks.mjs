@@ -1,9 +1,5 @@
-// Saves what the /looks page draws (board/art/*) as the images the board shows: drawing them as
-// a game opens would take minutes. The pieces go on sprite sheets as the /looks page plans them:
-// one for each shape of board standing or lying flat, and one of each shape's kings tipped by a
-// knock. Each sheet's place for each look is written to board/sheets/<sheet>.ts, gathered by
-// board/pieceLooks.ts; the boards' pictures are files of their own, imported by name from
-// board/lookUrls.ts. Rerun after changing any look, with the harness running:
+// Saves what the /looks page draws as the images the board shows: drawing them as a game opens
+// would take minutes. Rerun after changing any look, with the harness running:
 //   pnpm run render-looks   (PORT defaults to 5240)
 // Drawing everything takes over an hour, so a part of it can be drawn on its own:
 //   --boards              only the boards' pictures; the sheets are left as they are
@@ -12,8 +8,7 @@
 //                         from the cache of looks drawn before
 //   --draft               one sample to a pixel, several times quicker, to see how a look moves
 //                         before drawing it well; draw it again without before committing it
-// Every look drawn is kept, unpacked, in the package's .look-cache, which git ignores.
-// A sheet needs only those looks drawn again that have changed since they were kept.
+// Every look drawn is kept in the package's .look-cache, which git ignores.
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
@@ -43,8 +38,7 @@ const ONLY = option('only')
 const EVERYTHING = !BOARDS_ONLY && CHOSEN_SHEETS === undefined && ONLY === undefined
 
 const browser = await chromium.launch()
-// Each look drawn on a page of its own, in a context of its own so each gets its own process:
-// drawn one after another they take minutes.
+// A context each gives each its own process: drawn one after another they take minutes.
 const opened = async (query) => {
     const context = await browser.newContext()
     const page = await context.newPage()
@@ -103,7 +97,7 @@ const worker = async () => {
     }
 }
 const encoder = await opened('look=none')
-// @tabletop/kings-valley's BOARD_STYLES: each style's pictures drawn on a page of their own.
+// Mirrors @tabletop/kings-valley's BOARD_STYLES.
 const STYLES = ['trident', 'throne']
 const drawBoards = BOARDS_ONLY || EVERYTHING
 const workers = Math.max(1, availableParallelism() - (drawBoards ? STYLES.length : 0))

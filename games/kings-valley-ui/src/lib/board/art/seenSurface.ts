@@ -1,7 +1,4 @@
-// The boards' tops painted from their whole height map at once, so they shade with the shadows
-// the ground casts and the darkening in its hollows as well as with the sun's angle; drawn
-// straight down for the flat view, or as the tilted view sees it, the higher ground standing up
-// the picture over what lies beyond it.
+// Painted from the whole height map at once, so the ground's own shadows and hollows shade it.
 import type { Geometry } from '@tabletop/kings-valley'
 import {
     clamp,
@@ -27,19 +24,16 @@ function lambert(n: Vec): number {
     return Math.max(0, n.x * SUN.x + n.y * SUN.y + n.z * SUN.z)
 }
 
-// A part of the board, in cell widths from its top left, to paint alone for a closer look.
 export type Window = { left: number; top: number; width: number; height: number }
 
 export type Painting = {
-    // How far the plan is turned round on screen, in degrees anticlockwise.
-    turn?: number
+    turnDegrees?: number
     seen?: boolean
     grade?: Rgb
     window?: Window
 }
 
-// Painted a pixel at a time, fine work, a haft or a blade's edge, and the shadows and hollows
-// round it, shows in steps: so the board is painted `SUPERSAMPLE` times as finely and shrunk.
+// Fine work painted a pixel at a time shows in steps, so the board is painted finer and shrunk.
 const SUPERSAMPLE = 2
 
 export function paintSeenBoard(
@@ -87,11 +81,11 @@ function paintAt(
     geometry: Geometry,
     pixels: number,
     plain: Painter,
-    { turn = 0, seen = false, grade = [1, 1, 1], window }: Painting
+    { turnDegrees = 0, seen = false, grade = [1, 1, 1], window }: Painting
 ): Raster {
     const floor = new Floor(geometry)
-    const bounds = floor.bounds(turn)
-    const plan = (x: number, y: number) => turnPoint({ x, y }, -turn)
+    const bounds = floor.bounds(turnDegrees)
+    const plan = (x: number, y: number) => turnPoint({ x, y }, -turnDegrees)
     const painter: Painter = {
         ground: (x, y) => {
             const p = plan(x, y)

@@ -40,17 +40,14 @@
 }
 
 :root {
-    /* The Red Keep's pale red stone, dimmed as by torchlight and darker still towards the edges,
-       so that either board is the brightest thing on the table. */
+    /* Darker towards the edges, so either board is the brightest thing on the table. */
     --kv-table:
         radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.55) 100%),
         url('./lib/images/looks/table-red-stone.webp') 0 0 / 512px 512px, #3a1f19;
     --kv-table-trident:
         radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.55) 100%),
-        url('./lib/images/looks/table-tully-canvas.webp') 0 0 / 512px 512px, #232b35;
-    /* Dark stone inlaid with gold, as the prompt's plaque, for every card and control on the
-       table. The panels take the stone's middle tone where a component allows only a colour, and
-       their shadow carries the inlay, so that a panel needs no more than these to match. */
+        url('./lib/images/looks/table-river-canvas.webp') 0 0 / 512px 512px, #232b35;
+    /* Panels take the stone's middle tone where a component allows only a colour. */
     --kv-stone: linear-gradient(175deg, #2e2a25 0%, #1d1a17 60%, #151311 100%);
     --kv-inlay: #c49a3c;
     --kv-accent: #e2b43c;
@@ -69,8 +66,7 @@
     --kv-stag-edge: #1c1a17;
     --kv-dragon-field: linear-gradient(170deg, #2a2f2e 0%, #141817 100%);
     --kv-dragon-edge: #a3171c;
-    /* Where a side's colour is only a dot, the Stag's gold is rimmed in silver and the Dragon's
-       black in crimson, so that either shows on the stone. */
+    /* So that either side's dot shows on the stone. */
     --kv-stag-rim: #c9cdd3;
     --kv-dragon-rim: #c0262b;
     --kv-banner-ink: #17140f;

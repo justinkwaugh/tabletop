@@ -1,7 +1,4 @@
-// The board's plan for its pictures: which cell a point lies on and how far inside it, or how far
-// in on the border; the cells the throne room marks; the Seven's star to inlay in the valley; and the
-// board's shadow on the table. Only the /looks page runs this; rerun `pnpm run render-looks`
-// after changing it.
+// Only the /looks page runs this; rerun `pnpm run render-looks` after changing it.
 import { CellShape, type Geometry } from '@tabletop/kings-valley'
 import type { Point } from '@tabletop/common'
 import { clamp, linear, rasterOf, smoothstep, type Raster } from './noise.js'
@@ -24,9 +21,8 @@ export class Floor {
         this.outline = boardOutline(geometry)
     }
 
-    // The outline's bounds on screen, the plan turned round by `turn` degrees anticlockwise.
-    bounds(turn = 0) {
-        const corners = this.outline.map((p) => turnPoint(p, turn))
+    bounds(turnDegrees = 0) {
+        const corners = this.outline.map((p) => turnPoint(p, turnDegrees))
         const xs = corners.map((p) => p.x)
         const ys = corners.map((p) => p.y)
         return {
@@ -123,10 +119,7 @@ export function starInlay(x: number, y: number): StarInlay {
     return undefined
 }
 
-// Which cells are dark slate, as Logy Games' boards mark them: on the square boards a ring of
-// eight round the valley, every cell two steps from it, the kings' first cells among them; on the
-// hex board two stripes down the files either side of the valley's, B2–B4 and D2–D4. Either way
-// a board turned half round shows the same.
+// As Logy Games' boards mark them; a board turned half round shows the same.
 export function isDark(geometry: Geometry, cell: number): boolean {
     const mid = (geometry.size - 1) / 2
     const dc = Math.abs(geometry.columnOf(cell) - mid)
@@ -147,15 +140,15 @@ export function outlineDistance(geometry: Geometry, x: number, y: number): numbe
 }
 
 export const SHADOW_ROOM = 1
-export function drawBoardShadow(geometry: Geometry, pixels: number, turn = 0): Raster {
+export function drawBoardShadow(geometry: Geometry, pixels: number, turnDegrees = 0): Raster {
     const floor = new Floor(geometry)
-    const { left, right, bottom, top } = floor.bounds(turn)
+    const { left, right, bottom, top } = floor.bounds(turnDegrees)
     const width = Math.round((right - left + 2 * SHADOW_ROOM) * pixels)
     const height = Math.round((top - bottom + 2 * SHADOW_ROOM) * pixels)
     return rasterOf(width, height, 0, 0, (i, j) => {
         const x = left - SHADOW_ROOM + (i + 0.5) / pixels - SHADOW_SHIFT.x
         const y = top + SHADOW_ROOM - (j + 0.5) / pixels + SHADOW_SHIFT.y
-        const p = turnPoint({ x, y }, -turn)
+        const p = turnPoint({ x, y }, -turnDegrees)
         const outside = Math.max(0, floor.edge(p.x, p.y))
         return [linear('#0a0806'), 0.6 * (1 - smoothstep(0, SHADOW_SPREAD, outside))]
     })

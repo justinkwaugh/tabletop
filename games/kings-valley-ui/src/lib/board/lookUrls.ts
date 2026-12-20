@@ -20,7 +20,7 @@ import boardTopTridentSquare5Flat from '../images/looks/board-top-trident-square
 import boardTopTridentSquare7 from '../images/looks/board-top-trident-square-7.webp'
 import boardTopTridentSquare7Flat from '../images/looks/board-top-trident-square-7-flat.webp'
 import tableRedStone from '../images/looks/table-red-stone.webp'
-import tableTullyCanvas from '../images/looks/table-tully-canvas.webp'
+import tableRiverCanvas from '../images/looks/table-river-canvas.webp'
 import weaponHammer from '../images/looks/weapon-hammer.webp'
 import weaponSword from '../images/looks/weapon-sword.webp'
 
@@ -46,7 +46,7 @@ export const LOOK_URLS: Record<string, string> = {
     'board-top-trident-square-7': boardTopTridentSquare7,
     'board-top-trident-square-7-flat': boardTopTridentSquare7Flat,
     'table-red-stone': tableRedStone,
-    'table-tully-canvas': tableTullyCanvas,
+    'table-river-canvas': tableRiverCanvas,
     'weapon-hammer': weaponHammer,
     'weapon-sword': weaponSword
 }
