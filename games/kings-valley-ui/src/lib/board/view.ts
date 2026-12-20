@@ -257,7 +257,9 @@ export class BoardView {
         return { x: 0, y: dRow }
     }
 
-    // Room above the far row for its pieces; the stood-up hex board's point needs no more.
+    // Room above the far row for its pieces; the stood-up hex board's point needs no more. As much
+    // room either side, the shadow's reach to the right, so the board stands centred under the
+    // action banner.
     private makeFrame(): BoundingBox {
         const top = this.top
         const reach = {
@@ -266,14 +268,15 @@ export class BoardView {
             up: (SHADOW_REACH - SHADOW_SHIFT.y) * CELL * this.tilt,
             down: (SHADOW_REACH + SHADOW_SHIFT.y) * CELL * this.tilt
         }
-        const left = top.x - Math.max(MARGIN, reach.left)
+        const side = Math.max(MARGIN, reach.left, reach.right)
+        const left = top.x - side
         const farthest = Math.min(...this.geometry.cells.map((cell) => this.at(cell.x, cell.y).y))
         const farEdge = farthest - (0.5 + RIM_WIDTH) * CELL * this.tilt
         const upper = Math.min(
             top.y - Math.max(MARGIN, reach.up),
             farEdge - this.lift(PIECE_TOP) - MARGIN
         )
-        const right = top.x + top.width + Math.max(MARGIN, reach.right)
+        const right = top.x + top.width + side
         const bottom =
             top.y +
             top.height +
