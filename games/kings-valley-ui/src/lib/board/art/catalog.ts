@@ -18,6 +18,7 @@ import { CELL, planTurn, TILT } from '../view.js'
 import { drawWeaponCard } from './weaponCards.js'
 import { drawTable } from './tableLight.js'
 import { drawCanvas } from './canvasLight.js'
+import { coverGraded } from './coverGrade.js'
 import { BOULDERS } from './boulders.js'
 import {
     BOARD_KINDS,
@@ -147,7 +148,7 @@ function shaped(
     tip = 0
 ): Raster {
     const standing = tipped({ ...shape, field: turned(shape, heading) }, tip)
-    return renderPiece({
+    const piece = renderPiece({
         field: standing.field,
         materials,
         camera: { tilt: flat ? 1 : TILT },
@@ -156,6 +157,7 @@ function shaped(
         top: standing.top,
         supersample
     })
+    return coverGraded(piece)
 }
 
 const HELM_NAMES: Record<Side, Record<PieceKind, HelmName>> = {
@@ -292,7 +294,8 @@ const BOARD_TOPS: Record<
     BoardStyle,
     (geometry: Geometry, pixels: number, turnDegrees: number, seen: boolean) => Raster
 > = {
-    trident: drawTridentTop,
+    trident: (geometry, pixels, turnDegrees, seen) =>
+        coverGraded(drawTridentTop(geometry, pixels, turnDegrees, seen)),
     throne: drawThroneTop
 }
 
