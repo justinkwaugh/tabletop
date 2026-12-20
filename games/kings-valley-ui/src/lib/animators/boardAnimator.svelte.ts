@@ -289,13 +289,16 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // The session publishes actions only with the state on show, so a replay running ahead of it
-    // carries its own moves, step by step.
+    // carries its own moves, step by step. The state on show always takes the published actions.
     private movesAt(state: HydratedKingsValleyGameState): ReadonlyMap<PieceId, Move> {
         const published = this.session.actions
         if (state.actionCount <= published.length) {
             return lastMoves(published.slice(0, state.actionCount))
         }
-        return this.carried?.count === state.actionCount ? this.carried.moves : lastMoves(published)
+        const ahead = state !== this.session.gameState
+        return ahead && this.carried?.count === state.actionCount
+            ? this.carried.moves
+            : lastMoves(published)
     }
 
     private rest(state: HydratedKingsValleyGameState) {
