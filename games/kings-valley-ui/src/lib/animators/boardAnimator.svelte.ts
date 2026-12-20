@@ -1281,7 +1281,7 @@ export class BoardAnimator implements MoveInterrupter {
             const node = this.gloryNodes.get(part)
             if (node === undefined) return undefined
             // Faded shape by shape: a phone draws a faded group offscreen at its whole size.
-            const shapes = Array.from(node.children) as SVGElement[]
+            const shapes = Array.from(node.children).filter((child) => child instanceof SVGElement)
             touched.add(node)
             for (const shape of shapes) touched.add(shape)
             this.tweened.add(node).add(poseOf(node))
