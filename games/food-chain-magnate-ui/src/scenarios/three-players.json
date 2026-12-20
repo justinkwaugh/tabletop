@@ -10,19 +10,19 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    }
@@ -32,13 +32,13 @@
   "winningPlayerIds": [],
   "seed": 11,
   "activePlayerIds": [],
-  "createdAt": "2026-12-17T20:11:02.515Z",
+  "createdAt": "2026-12-20T20:01:00.435Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "GF3bRbrRed6CP8CqKTD4Z",
+  "id": "GIyklFOdiN-OLEZirsIt0",
   "gameId": "scenario-three-players",
   "seed": 3367980177,
   "prng": {
@@ -1030,7 +1030,7 @@
     "x": 18,
     "y": 13
    },
-   "createdAt": "2026-12-17T20:11:02.516Z",
+   "createdAt": "2026-12-20T20:01:00.437Z",
    "index": 0,
    "undoPatch": [
     {
@@ -1073,7 +1073,7 @@
    "source": "user",
    "playerId": "vera",
    "type": "PassFirstRestaurant",
-   "createdAt": "2026-12-17T20:11:02.517Z",
+   "createdAt": "2026-12-20T20:01:00.437Z",
    "index": 1,
    "undoPatch": [
     {
@@ -1124,7 +1124,7 @@
     "x": 16,
     "y": 5
    },
-   "createdAt": "2026-12-17T20:11:02.518Z",
+   "createdAt": "2026-12-20T20:01:00.438Z",
    "index": 2,
    "undoPatch": [
     {
@@ -1180,7 +1180,7 @@
     "x": 14,
     "y": 11
    },
-   "createdAt": "2026-12-17T20:11:02.518Z",
+   "createdAt": "2026-12-20T20:01:00.438Z",
    "index": 3,
    "undoPatch": [
     {
@@ -1237,7 +1237,7 @@
    "playerId": "flo",
    "type": "ChooseReserve",
    "amount": 100,
-   "createdAt": "2026-12-17T20:11:02.519Z",
+   "createdAt": "2026-12-20T20:01:00.439Z",
    "index": 4,
    "undoPatch": [
     {
@@ -1268,7 +1268,7 @@
    "playerId": "mel",
    "type": "ChooseReserve",
    "amount": 200,
-   "createdAt": "2026-12-17T20:11:02.519Z",
+   "createdAt": "2026-12-20T20:01:00.439Z",
    "index": 5,
    "undoPatch": [
     {
@@ -1299,7 +1299,7 @@
    "playerId": "vera",
    "type": "ChooseReserve",
    "amount": 300,
-   "createdAt": "2026-12-17T20:11:02.519Z",
+   "createdAt": "2026-12-20T20:01:00.439Z",
    "index": 6,
    "undoPatch": [
     {
@@ -1351,7 +1351,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.519Z",
+   "createdAt": "2026-12-20T20:01:00.439Z",
    "metadata": {
     "structures": [
      {
@@ -1419,7 +1419,7 @@
    "playerId": "flo",
    "type": "ChooseOrder",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.520Z",
+   "createdAt": "2026-12-20T20:01:00.440Z",
    "index": 8,
    "undoPatch": [
     {
@@ -1464,7 +1464,7 @@
    "playerId": "vera",
    "type": "ChooseOrder",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.520Z",
+   "createdAt": "2026-12-20T20:01:00.440Z",
    "index": 9,
    "undoPatch": [
     {
@@ -1514,7 +1514,7 @@
    "type": "ChooseOrder",
    "playerId": "mel",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.520Z",
+   "createdAt": "2026-12-20T20:01:00.440Z",
    "index": 10,
    "undoPatch": [
     {
@@ -1591,7 +1591,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "recruiting-girl",
-   "createdAt": "2026-12-17T20:11:02.521Z",
+   "createdAt": "2026-12-20T20:01:00.441Z",
    "metadata": {
     "milestones": []
    },
@@ -1642,7 +1642,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "flo",
-   "createdAt": "2026-12-17T20:11:02.521Z",
+   "createdAt": "2026-12-20T20:01:00.441Z",
    "metadata": {
     "untrained": []
    },
@@ -1685,7 +1685,7 @@
    "playerId": "mel",
    "type": "Hire",
    "employee": "marketing-trainee",
-   "createdAt": "2026-12-17T20:11:02.521Z",
+   "createdAt": "2026-12-20T20:01:00.441Z",
    "metadata": {
     "milestones": []
    },
@@ -1736,7 +1736,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "mel",
-   "createdAt": "2026-12-17T20:11:02.521Z",
+   "createdAt": "2026-12-20T20:01:00.441Z",
    "metadata": {
     "untrained": []
    },
@@ -1779,7 +1779,7 @@
    "playerId": "vera",
    "type": "Hire",
    "employee": "trainer",
-   "createdAt": "2026-12-17T20:11:02.522Z",
+   "createdAt": "2026-12-20T20:01:00.442Z",
    "metadata": {
     "milestones": []
    },
@@ -1830,7 +1830,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "vera",
-   "createdAt": "2026-12-17T20:11:02.522Z",
+   "createdAt": "2026-12-20T20:01:00.442Z",
    "metadata": {
     "untrained": []
    },
@@ -1901,7 +1901,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "ServeDinner",
-   "createdAt": "2026-12-17T20:11:02.522Z",
+   "createdAt": "2026-12-20T20:01:00.442Z",
    "metadata": {
     "sales": [],
     "earnings": [
@@ -1970,7 +1970,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "RunCampaigns",
-   "createdAt": "2026-12-17T20:11:02.522Z",
+   "createdAt": "2026-12-20T20:01:00.443Z",
    "metadata": {
     "runs": [],
     "rounds": 1,
@@ -2014,7 +2014,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "CleanUp",
-   "createdAt": "2026-12-17T20:11:02.523Z",
+   "createdAt": "2026-12-20T20:01:00.443Z",
    "metadata": {
     "thrownAway": [],
     "preserved": [],
@@ -2101,7 +2101,7 @@
    "working": [
     "recruiting-girl#1"
    ],
-   "createdAt": "2026-12-17T20:11:02.523Z",
+   "createdAt": "2026-12-20T20:01:00.443Z",
    "index": 20,
    "undoPatch": [
     {
@@ -2134,7 +2134,7 @@
    "working": [
     "marketing-trainee#2"
    ],
-   "createdAt": "2026-12-17T20:11:02.524Z",
+   "createdAt": "2026-12-20T20:01:00.444Z",
    "index": 21,
    "undoPatch": [
     {
@@ -2167,7 +2167,7 @@
    "working": [
     "trainer#3"
    ],
-   "createdAt": "2026-12-17T20:11:02.524Z",
+   "createdAt": "2026-12-20T20:01:00.444Z",
    "index": 22,
    "undoPatch": [
     {
@@ -2202,7 +2202,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.524Z",
+   "createdAt": "2026-12-20T20:01:00.444Z",
    "metadata": {
     "structures": [
      {
@@ -2309,7 +2309,7 @@
    "playerId": "flo",
    "type": "ChooseOrder",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.525Z",
+   "createdAt": "2026-12-20T20:01:00.444Z",
    "index": 24,
    "undoPatch": [
     {
@@ -2354,7 +2354,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.525Z",
+   "createdAt": "2026-12-20T20:01:00.445Z",
    "index": 25,
    "undoPatch": [
     {
@@ -2404,7 +2404,7 @@
    "type": "ChooseOrder",
    "playerId": "vera",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.525Z",
+   "createdAt": "2026-12-20T20:01:00.445Z",
    "index": 26,
    "undoPatch": [
     {
@@ -2472,7 +2472,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "marketing-trainee",
-   "createdAt": "2026-12-17T20:11:02.526Z",
+   "createdAt": "2026-12-20T20:01:00.445Z",
    "metadata": {
     "milestones": []
    },
@@ -2519,7 +2519,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "pricing-manager",
-   "createdAt": "2026-12-17T20:11:02.526Z",
+   "createdAt": "2026-12-20T20:01:00.446Z",
    "metadata": {
     "milestones": []
    },
@@ -2570,7 +2570,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "flo",
-   "createdAt": "2026-12-17T20:11:02.526Z",
+   "createdAt": "2026-12-20T20:01:00.446Z",
    "metadata": {
     "untrained": []
    },
@@ -2613,7 +2613,7 @@
    "playerId": "mel",
    "type": "Hire",
    "employee": "marketing-trainee",
-   "createdAt": "2026-12-17T20:11:02.527Z",
+   "createdAt": "2026-12-20T20:01:00.447Z",
    "metadata": {
     "milestones": []
    },
@@ -2668,7 +2668,7 @@
     "y": 4
    },
    "turned": true,
-   "createdAt": "2026-12-17T20:11:02.528Z",
+   "createdAt": "2026-12-20T20:01:00.448Z",
    "metadata": {
     "eternal": true,
     "second": false,
@@ -2676,7 +2676,10 @@
      "first-billboard",
      "first-drink-marketed"
     ],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "marketing-trainee"
+    ]
    },
    "index": 31,
    "undoPatch": [
@@ -2726,7 +2729,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "mel",
-   "createdAt": "2026-12-17T20:11:02.528Z",
+   "createdAt": "2026-12-20T20:01:00.448Z",
    "metadata": {
     "untrained": []
    },
@@ -2779,7 +2782,7 @@
    "playerId": "vera",
    "type": "Hire",
    "employee": "marketing-trainee",
-   "createdAt": "2026-12-17T20:11:02.529Z",
+   "createdAt": "2026-12-20T20:01:00.449Z",
    "metadata": {
     "milestones": []
    },
@@ -2832,7 +2835,7 @@
      "trainerId": "trainer#3"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.529Z",
+   "createdAt": "2026-12-20T20:01:00.450Z",
    "metadata": {
     "from": "marketing-trainee",
     "milestones": [
@@ -2900,7 +2903,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "vera",
-   "createdAt": "2026-12-17T20:11:02.529Z",
+   "createdAt": "2026-12-20T20:01:00.450Z",
    "metadata": {
     "untrained": []
    },
@@ -2977,7 +2980,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "ServeDinner",
-   "createdAt": "2026-12-17T20:11:02.529Z",
+   "createdAt": "2026-12-20T20:01:00.450Z",
    "metadata": {
     "sales": [],
     "earnings": [
@@ -3047,7 +3050,7 @@
    "playerId": "vera",
    "type": "PaySalaries",
    "fire": [],
-   "createdAt": "2026-12-17T20:11:02.530Z",
+   "createdAt": "2026-12-20T20:01:00.451Z",
    "metadata": {
     "fired": [],
     "salaried": 1,
@@ -3085,7 +3088,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "RunCampaigns",
-   "createdAt": "2026-12-17T20:11:02.530Z",
+   "createdAt": "2026-12-20T20:01:00.451Z",
    "metadata": {
     "runs": [
      {
@@ -3138,7 +3141,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "CleanUp",
-   "createdAt": "2026-12-17T20:11:02.531Z",
+   "createdAt": "2026-12-20T20:01:00.452Z",
    "metadata": {
     "thrownAway": [],
     "preserved": [],
@@ -3278,7 +3281,7 @@
     "recruiting-girl#1",
     "marketing-trainee#4"
    ],
-   "createdAt": "2026-12-17T20:11:02.531Z",
+   "createdAt": "2026-12-20T20:01:00.452Z",
    "index": 40,
    "undoPatch": [
     {
@@ -3311,7 +3314,7 @@
    "working": [
     "marketing-trainee#6"
    ],
-   "createdAt": "2026-12-17T20:11:02.532Z",
+   "createdAt": "2026-12-20T20:01:00.453Z",
    "index": 41,
    "undoPatch": [
     {
@@ -3345,7 +3348,7 @@
     "marketing-trainee#7",
     "trainer#3"
    ],
-   "createdAt": "2026-12-17T20:11:02.532Z",
+   "createdAt": "2026-12-20T20:01:00.453Z",
    "index": 42,
    "undoPatch": [
     {
@@ -3380,7 +3383,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.532Z",
+   "createdAt": "2026-12-20T20:01:00.453Z",
    "metadata": {
     "structures": [
      {
@@ -3505,7 +3508,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.533Z",
+   "createdAt": "2026-12-20T20:01:00.454Z",
    "index": 44,
    "undoPatch": [
     {
@@ -3550,7 +3553,7 @@
    "playerId": "vera",
    "type": "ChooseOrder",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.533Z",
+   "createdAt": "2026-12-20T20:01:00.454Z",
    "index": 45,
    "undoPatch": [
     {
@@ -3600,7 +3603,7 @@
    "type": "ChooseOrder",
    "playerId": "flo",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.533Z",
+   "createdAt": "2026-12-20T20:01:00.454Z",
    "index": 46,
    "undoPatch": [
     {
@@ -3677,7 +3680,7 @@
    "playerId": "mel",
    "type": "Hire",
    "employee": "kitchen-trainee",
-   "createdAt": "2026-12-17T20:11:02.534Z",
+   "createdAt": "2026-12-20T20:01:00.455Z",
    "metadata": {
     "milestones": []
    },
@@ -3732,14 +3735,17 @@
     "y": 10
    },
    "turned": true,
-   "createdAt": "2026-12-17T20:11:02.535Z",
+   "createdAt": "2026-12-20T20:01:00.456Z",
    "metadata": {
     "eternal": true,
     "second": false,
     "milestones": [
      "first-burger-marketed"
     ],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "marketing-trainee"
+    ]
    },
    "index": 48,
    "undoPatch": [
@@ -3787,7 +3793,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "mel",
-   "createdAt": "2026-12-17T20:11:02.535Z",
+   "createdAt": "2026-12-20T20:01:00.456Z",
    "metadata": {
     "untrained": []
    },
@@ -3840,7 +3846,7 @@
    "playerId": "vera",
    "type": "Hire",
    "employee": "errand-boy",
-   "createdAt": "2026-12-17T20:11:02.536Z",
+   "createdAt": "2026-12-20T20:01:00.457Z",
    "metadata": {
     "milestones": []
    },
@@ -3893,7 +3899,7 @@
      "trainerId": "trainer#3"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.537Z",
+   "createdAt": "2026-12-20T20:01:00.457Z",
    "metadata": {
     "from": "errand-boy",
     "milestones": []
@@ -3955,12 +3961,15 @@
     "y": 5
    },
    "turned": false,
-   "createdAt": "2026-12-17T20:11:02.538Z",
+   "createdAt": "2026-12-20T20:01:00.458Z",
    "metadata": {
     "eternal": false,
     "second": false,
     "milestones": [],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "campaign-manager"
+    ]
    },
    "index": 52,
    "undoPatch": [
@@ -4000,7 +4009,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "vera",
-   "createdAt": "2026-12-17T20:11:02.538Z",
+   "createdAt": "2026-12-20T20:01:00.459Z",
    "metadata": {
     "untrained": []
    },
@@ -4067,7 +4076,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "recruiting-girl",
-   "createdAt": "2026-12-17T20:11:02.539Z",
+   "createdAt": "2026-12-20T20:01:00.459Z",
    "metadata": {
     "milestones": []
    },
@@ -4114,7 +4123,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "kitchen-trainee",
-   "createdAt": "2026-12-17T20:11:02.539Z",
+   "createdAt": "2026-12-20T20:01:00.460Z",
    "metadata": {
     "milestones": []
    },
@@ -4169,14 +4178,17 @@
     "y": 6
    },
    "turned": true,
-   "createdAt": "2026-12-17T20:11:02.540Z",
+   "createdAt": "2026-12-20T20:01:00.461Z",
    "metadata": {
     "eternal": false,
     "second": false,
     "milestones": [
      "first-burger-marketed"
     ],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "marketing-trainee"
+    ]
    },
    "index": 56,
    "undoPatch": [
@@ -4220,7 +4232,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "flo",
-   "createdAt": "2026-12-17T20:11:02.540Z",
+   "createdAt": "2026-12-20T20:01:00.461Z",
    "metadata": {
     "untrained": []
    },
@@ -4293,7 +4305,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "ServeDinner",
-   "createdAt": "2026-12-17T20:11:02.540Z",
+   "createdAt": "2026-12-20T20:01:00.461Z",
    "metadata": {
     "sales": [],
     "earnings": [
@@ -4363,7 +4375,7 @@
    "playerId": "vera",
    "type": "PaySalaries",
    "fire": [],
-   "createdAt": "2026-12-17T20:11:02.542Z",
+   "createdAt": "2026-12-20T20:01:00.462Z",
    "metadata": {
     "fired": [],
     "salaried": 2,
@@ -4401,7 +4413,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "RunCampaigns",
-   "createdAt": "2026-12-17T20:11:02.542Z",
+   "createdAt": "2026-12-20T20:01:00.462Z",
    "metadata": {
     "runs": [
      {
@@ -4488,7 +4500,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "CleanUp",
-   "createdAt": "2026-12-17T20:11:02.542Z",
+   "createdAt": "2026-12-20T20:01:00.463Z",
    "metadata": {
     "thrownAway": [],
     "preserved": [],
@@ -4640,7 +4652,7 @@
     "pricing-manager#5",
     "recruiting-girl#1"
    ],
-   "createdAt": "2026-12-17T20:11:02.543Z",
+   "createdAt": "2026-12-20T20:01:00.463Z",
    "index": 62,
    "undoPatch": [
     {
@@ -4673,7 +4685,7 @@
    "working": [
     "kitchen-trainee#8"
    ],
-   "createdAt": "2026-12-17T20:11:02.543Z",
+   "createdAt": "2026-12-20T20:01:00.464Z",
    "index": 63,
    "undoPatch": [
     {
@@ -4707,7 +4719,7 @@
     "errand-boy#9",
     "trainer#3"
    ],
-   "createdAt": "2026-12-17T20:11:02.544Z",
+   "createdAt": "2026-12-20T20:01:00.465Z",
    "index": 64,
    "undoPatch": [
     {
@@ -4742,7 +4754,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.544Z",
+   "createdAt": "2026-12-20T20:01:00.465Z",
    "metadata": {
     "structures": [
      {
@@ -4867,7 +4879,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.545Z",
+   "createdAt": "2026-12-20T20:01:00.465Z",
    "index": 66,
    "undoPatch": [
     {
@@ -4912,7 +4924,7 @@
    "playerId": "vera",
    "type": "ChooseOrder",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.545Z",
+   "createdAt": "2026-12-20T20:01:00.466Z",
    "index": 67,
    "undoPatch": [
     {
@@ -4962,7 +4974,7 @@
    "type": "ChooseOrder",
    "playerId": "flo",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.545Z",
+   "createdAt": "2026-12-20T20:01:00.466Z",
    "index": 68,
    "undoPatch": [
     {
@@ -5034,7 +5046,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "recruiting-girl",
-   "createdAt": "2026-12-17T20:11:02.546Z",
+   "createdAt": "2026-12-20T20:01:00.467Z",
    "metadata": {
     "milestones": []
    },
@@ -5081,7 +5093,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "errand-boy",
-   "createdAt": "2026-12-17T20:11:02.547Z",
+   "createdAt": "2026-12-20T20:01:00.467Z",
    "metadata": {
     "milestones": []
    },
@@ -5128,7 +5140,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "management-trainee",
-   "createdAt": "2026-12-17T20:11:02.547Z",
+   "createdAt": "2026-12-20T20:01:00.468Z",
    "metadata": {
     "milestones": [
      "first-to-hire-three"
@@ -5197,7 +5209,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "flo",
-   "createdAt": "2026-12-17T20:11:02.547Z",
+   "createdAt": "2026-12-20T20:01:00.468Z",
    "metadata": {
     "untrained": []
    },
@@ -5240,7 +5252,7 @@
    "playerId": "mel",
    "type": "Hire",
    "employee": "waitress",
-   "createdAt": "2026-12-17T20:11:02.548Z",
+   "createdAt": "2026-12-20T20:01:00.469Z",
    "metadata": {
     "milestones": []
    },
@@ -5292,7 +5304,7 @@
      "good": "burger"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.549Z",
+   "createdAt": "2026-12-20T20:01:00.470Z",
    "metadata": {
     "gained": {
      "burger": 1,
@@ -5308,7 +5320,10 @@
     "milestones": [
      "first-burger-produced"
     ],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "kitchen-trainee"
+    ]
    },
    "index": 74,
    "undoPatch": [
@@ -5371,7 +5386,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "mel",
-   "createdAt": "2026-12-17T20:11:02.549Z",
+   "createdAt": "2026-12-20T20:01:00.470Z",
    "metadata": {
     "untrained": []
    },
@@ -5424,7 +5439,7 @@
    "playerId": "vera",
    "type": "Hire",
    "employee": "trainer",
-   "createdAt": "2026-12-17T20:11:02.550Z",
+   "createdAt": "2026-12-20T20:01:00.471Z",
    "metadata": {
     "milestones": []
    },
@@ -5521,7 +5536,7 @@
      "y": 7
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.551Z",
+   "createdAt": "2026-12-20T20:01:00.472Z",
    "metadata": {
     "gained": {
      "burger": 0,
@@ -5535,7 +5550,10 @@
      "noodles": 0
     },
     "milestones": [],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "cart-operator"
+    ]
    },
    "index": 77,
    "undoPatch": [
@@ -5576,7 +5594,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "vera",
-   "createdAt": "2026-12-17T20:11:02.551Z",
+   "createdAt": "2026-12-20T20:01:00.472Z",
    "metadata": {
     "untrained": []
    },
@@ -5649,7 +5667,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "ServeDinner",
-   "createdAt": "2026-12-17T20:11:02.552Z",
+   "createdAt": "2026-12-20T20:01:00.472Z",
    "metadata": {
     "sales": [],
     "earnings": [
@@ -5722,7 +5740,7 @@
    "fire": [
     "burger-cook#18"
    ],
-   "createdAt": "2026-12-17T20:11:02.553Z",
+   "createdAt": "2026-12-20T20:01:00.474Z",
    "metadata": {
     "fired": [
      "burger-cook"
@@ -5772,7 +5790,7 @@
    "playerId": "vera",
    "type": "PaySalaries",
    "fire": [],
-   "createdAt": "2026-12-17T20:11:02.554Z",
+   "createdAt": "2026-12-20T20:01:00.474Z",
    "metadata": {
     "fired": [],
     "salaried": 2,
@@ -5810,7 +5828,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "RunCampaigns",
-   "createdAt": "2026-12-17T20:11:02.554Z",
+   "createdAt": "2026-12-20T20:01:00.474Z",
    "metadata": {
     "runs": [
      {
@@ -5921,16 +5939,38 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "CleanUp",
-   "createdAt": "2026-12-17T20:11:02.554Z",
+   "createdAt": "2026-12-20T20:01:00.475Z",
    "metadata": {
     "thrownAway": [
      {
       "playerId": "mel",
-      "thrownAway": 1
+      "thrownAway": 1,
+      "goods": {
+       "burger": 1,
+       "pizza": 0,
+       "soda": 0,
+       "lemonade": 0,
+       "beer": 0,
+       "coffee": 0,
+       "kimchi": 0,
+       "sushi": 0,
+       "noodles": 0
+      }
      },
      {
       "playerId": "vera",
-      "thrownAway": 2
+      "thrownAway": 2,
+      "goods": {
+       "burger": 0,
+       "pizza": 0,
+       "soda": 2,
+       "lemonade": 0,
+       "beer": 0,
+       "coffee": 0,
+       "kimchi": 0,
+       "sushi": 0,
+       "noodles": 0
+      }
      }
     ],
     "preserved": [],
@@ -6124,7 +6164,7 @@
     "errand-boy#13",
     "recruiting-girl#12"
    ],
-   "createdAt": "2026-12-17T20:11:02.555Z",
+   "createdAt": "2026-12-20T20:01:00.475Z",
    "index": 84,
    "undoPatch": [
     {
@@ -6158,7 +6198,7 @@
     "kitchen-trainee#8",
     "waitress#17"
    ],
-   "createdAt": "2026-12-17T20:11:02.555Z",
+   "createdAt": "2026-12-20T20:01:00.476Z",
    "index": 85,
    "undoPatch": [
     {
@@ -6193,7 +6233,7 @@
     "trainer#3",
     "errand-boy#9"
    ],
-   "createdAt": "2026-12-17T20:11:02.556Z",
+   "createdAt": "2026-12-20T20:01:00.477Z",
    "index": 86,
    "undoPatch": [
     {
@@ -6228,7 +6268,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.556Z",
+   "createdAt": "2026-12-20T20:01:00.477Z",
    "metadata": {
     "structures": [
      {
@@ -6373,7 +6413,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.557Z",
+   "createdAt": "2026-12-20T20:01:00.478Z",
    "index": 88,
    "undoPatch": [
     {
@@ -6418,7 +6458,7 @@
    "playerId": "flo",
    "type": "ChooseOrder",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.558Z",
+   "createdAt": "2026-12-20T20:01:00.478Z",
    "index": 89,
    "undoPatch": [
     {
@@ -6468,7 +6508,7 @@
    "type": "ChooseOrder",
    "playerId": "vera",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.558Z",
+   "createdAt": "2026-12-20T20:01:00.478Z",
    "index": 90,
    "undoPatch": [
     {
@@ -6545,7 +6585,7 @@
    "playerId": "mel",
    "type": "Hire",
    "employee": "errand-boy",
-   "createdAt": "2026-12-17T20:11:02.559Z",
+   "createdAt": "2026-12-20T20:01:00.479Z",
    "metadata": {
     "milestones": []
    },
@@ -6597,7 +6637,7 @@
      "good": "pizza"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.559Z",
+   "createdAt": "2026-12-20T20:01:00.480Z",
    "metadata": {
     "gained": {
      "burger": 0,
@@ -6613,7 +6653,10 @@
     "milestones": [
      "first-pizza-produced"
     ],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "kitchen-trainee"
+    ]
    },
    "index": 92,
    "undoPatch": [
@@ -6676,7 +6719,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "mel",
-   "createdAt": "2026-12-17T20:11:02.559Z",
+   "createdAt": "2026-12-20T20:01:00.480Z",
    "metadata": {
     "untrained": []
    },
@@ -6729,7 +6772,7 @@
    "playerId": "vera",
    "type": "Hire",
    "employee": "kitchen-trainee",
-   "createdAt": "2026-12-17T20:11:02.561Z",
+   "createdAt": "2026-12-20T20:01:00.481Z",
    "metadata": {
     "milestones": []
    },
@@ -6782,7 +6825,7 @@
      "trainerId": "trainer#3"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.561Z",
+   "createdAt": "2026-12-20T20:01:00.482Z",
    "metadata": {
     "from": "kitchen-trainee",
     "milestones": []
@@ -6844,12 +6887,15 @@
     "y": 9
    },
    "turned": true,
-   "createdAt": "2026-12-17T20:11:02.563Z",
+   "createdAt": "2026-12-20T20:01:00.483Z",
    "metadata": {
     "eternal": false,
     "second": false,
     "milestones": [],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "campaign-manager"
+    ]
    },
    "index": 96,
    "undoPatch": [
@@ -6935,7 +6981,7 @@
      "y": 7
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.564Z",
+   "createdAt": "2026-12-20T20:01:00.485Z",
    "metadata": {
     "gained": {
      "burger": 0,
@@ -6949,7 +6995,10 @@
      "noodles": 0
     },
     "milestones": [],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "cart-operator"
+    ]
    },
    "index": 97,
    "undoPatch": [
@@ -6990,7 +7039,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "vera",
-   "createdAt": "2026-12-17T20:11:02.564Z",
+   "createdAt": "2026-12-20T20:01:00.485Z",
    "metadata": {
     "untrained": []
    },
@@ -7058,7 +7107,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "marketing-trainee",
-   "createdAt": "2026-12-17T20:11:02.565Z",
+   "createdAt": "2026-12-20T20:01:00.486Z",
    "metadata": {
     "milestones": []
    },
@@ -7105,7 +7154,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "kitchen-trainee",
-   "createdAt": "2026-12-17T20:11:02.566Z",
+   "createdAt": "2026-12-20T20:01:00.487Z",
    "metadata": {
     "milestones": []
    },
@@ -7152,7 +7201,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "kitchen-trainee",
-   "createdAt": "2026-12-17T20:11:02.567Z",
+   "createdAt": "2026-12-20T20:01:00.487Z",
    "metadata": {
     "milestones": []
    },
@@ -7199,7 +7248,7 @@
    "playerId": "flo",
    "type": "Hire",
    "employee": "errand-boy",
-   "createdAt": "2026-12-17T20:11:02.568Z",
+   "createdAt": "2026-12-20T20:01:00.488Z",
    "metadata": {
     "milestones": []
    },
@@ -7251,7 +7300,7 @@
      "good": "soda"
     }
    ],
-   "createdAt": "2026-12-17T20:11:02.569Z",
+   "createdAt": "2026-12-20T20:01:00.489Z",
    "metadata": {
     "gained": {
      "burger": 0,
@@ -7265,7 +7314,10 @@
      "noodles": 0
     },
     "milestones": [],
-    "untrained": []
+    "untrained": [],
+    "by": [
+     "errand-boy"
+    ]
    },
    "index": 103,
    "undoPatch": [
@@ -7306,7 +7358,7 @@
    "source": "system",
    "type": "EndTurn",
    "playerId": "flo",
-   "createdAt": "2026-12-17T20:11:02.569Z",
+   "createdAt": "2026-12-20T20:01:00.489Z",
    "metadata": {
     "untrained": []
    },
@@ -7379,7 +7431,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "ServeDinner",
-   "createdAt": "2026-12-17T20:11:02.569Z",
+   "createdAt": "2026-12-20T20:01:00.489Z",
    "metadata": {
     "sales": [],
     "earnings": [
@@ -7460,7 +7512,7 @@
    "playerId": "mel",
    "type": "PaySalaries",
    "fire": [],
-   "createdAt": "2026-12-17T20:11:02.571Z",
+   "createdAt": "2026-12-20T20:01:00.491Z",
    "metadata": {
     "fired": [],
     "salaried": 1,
@@ -7505,7 +7557,7 @@
    "playerId": "vera",
    "type": "PaySalaries",
    "fire": [],
-   "createdAt": "2026-12-17T20:11:02.571Z",
+   "createdAt": "2026-12-20T20:01:00.492Z",
    "metadata": {
     "fired": [],
     "salaried": 3,
@@ -7543,7 +7595,7 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "RunCampaigns",
-   "createdAt": "2026-12-17T20:11:02.571Z",
+   "createdAt": "2026-12-20T20:01:00.492Z",
    "metadata": {
     "runs": [
      {
@@ -7643,7 +7695,20 @@
     "sushi": 0,
     "noodles": 0
    },
-   "createdAt": "2026-12-17T20:11:02.572Z",
+   "createdAt": "2026-12-20T20:01:00.493Z",
+   "metadata": {
+    "thrownAway": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    }
+   },
    "index": 109,
    "undoPatch": [
     {
@@ -7680,7 +7745,20 @@
     "sushi": 0,
     "noodles": 0
    },
-   "createdAt": "2026-12-17T20:11:02.573Z",
+   "createdAt": "2026-12-20T20:01:00.493Z",
+   "metadata": {
+    "thrownAway": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    }
+   },
    "index": 110,
    "undoPatch": [
     {
@@ -7710,12 +7788,23 @@
    "gameId": "scenario-three-players",
    "source": "system",
    "type": "CleanUp",
-   "createdAt": "2026-12-17T20:11:02.573Z",
+   "createdAt": "2026-12-20T20:01:00.493Z",
    "metadata": {
     "thrownAway": [
      {
       "playerId": "flo",
-      "thrownAway": 2
+      "thrownAway": 2,
+      "goods": {
+       "burger": 0,
+       "pizza": 0,
+       "soda": 2,
+       "lemonade": 0,
+       "beer": 0,
+       "coffee": 0,
+       "kimchi": 0,
+       "sushi": 0,
+       "noodles": 0
+      }
      }
     ],
     "preserved": [],
@@ -7899,7 +7988,7 @@
     "recruiting-girl#1",
     "kitchen-trainee#25"
    ],
-   "createdAt": "2026-12-17T20:11:02.574Z",
+   "createdAt": "2026-12-20T20:01:00.495Z",
    "index": 112,
    "undoPatch": [
     {
@@ -7934,7 +8023,7 @@
     "waitress#17",
     "pizza-cook#21"
    ],
-   "createdAt": "2026-12-17T20:11:02.576Z",
+   "createdAt": "2026-12-20T20:01:00.495Z",
    "index": 113,
    "undoPatch": [
     {
@@ -7969,7 +8058,7 @@
     "trainer#19",
     "errand-boy#9"
    ],
-   "createdAt": "2026-12-17T20:11:02.577Z",
+   "createdAt": "2026-12-20T20:01:00.496Z",
    "index": 114,
    "undoPatch": [
     {
@@ -8004,7 +8093,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:02.577Z",
+   "createdAt": "2026-12-20T20:01:00.496Z",
    "metadata": {
     "structures": [
      {
@@ -8134,7 +8223,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:02.578Z",
+   "createdAt": "2026-12-20T20:01:00.497Z",
    "index": 116,
    "undoPatch": [
     {
@@ -8179,7 +8268,7 @@
    "playerId": "vera",
    "type": "ChooseOrder",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:02.578Z",
+   "createdAt": "2026-12-20T20:01:00.498Z",
    "index": 117,
    "undoPatch": [
     {
@@ -8229,7 +8318,7 @@
    "type": "ChooseOrder",
    "playerId": "flo",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:02.578Z",
+   "createdAt": "2026-12-20T20:01:00.498Z",
    "index": 118,
    "undoPatch": [
     {

@@ -578,6 +578,56 @@ play its module.
   Restart turn undoes the whole day and leaves nothing chosen.
 - In History View nothing on the map takes a press and no marks, frames or ghosts are drawn;
   the panel gives way to the history position.
+- In the History tab every line is in the past tense, and lines draw what they can: chain
+  logos, mini staff cards, goods icons, campaign tiles, milestone cards. A line about one chain
+  leads with its logo and name; when it wraps, the rest hangs under the name. Repeats collapse.
+  Staff cards in the history carry their marks as printed (a salaried card shows its $ even where
+  a milestone now waives it), as the history does not know what the chain held at that turn.
+    - **Grand opening.** Chains that did the same one after another share one line led by their
+      logos (all chains slipping a card into the reserve is one line).
+    - **Restructuring.** The revealed org charts are each chain's mini staff cards under its
+      colored name band (managers first, repeated cards counted, the CEO alone when nobody else
+      works; pressing a card opens it). Chains with the very same chart share one box whose band
+      is their logos on ink (turn 1's CEO-only charts are one box). A milestone reached at the
+      reveal sits inside that chain's own box, so a chain with one never shares. The "org charts
+      revealed" line is not shown, and each chain's "chose who would go to work" line shows only
+      while the charts are face down.
+    - **Order of business.** One row of chain logos in turn order, numbered by place, with no
+      names under them (a hover gives the name) so six long names still fit one row; the
+      stepped-to choice is in mustard.
+    - **Working 9–5.** Each chain's day is one box under its name band. All its hires are one
+      "Hired" entry of cards, all its training one "Trained" entry of from › to cards, and
+      everything its kitchen and buyers brought in one entry (the cards that did it, "produced",
+      each good as its icon with a count), each where the first of it happened. Other lines lead
+      with the cards that did the work (the logic records them in the action's `by` metadata;
+      actions recorded before that show text only); a placed campaign shows its tile, goods and
+      length. Ending the working day shows only the hires it sent away untrained.
+    - **Dinnertime.** A row per chain that earned (logo, name, amount, what made it up, its
+      milestones), then one "Earned nothing:" line of logos, then See the bills.
+    - **Payday.** A row per chain: what it paid, the goods it paid in kind, and the cards it let
+      go.
+    - **Marketing campaigns.** A row per campaign that reached houses (logo, tile, goods → houses,
+      income, "ended"), then the campaigns that reached nobody as chips under "Reached nobody".
+    - **Clean-up.** A freezer line reads "froze [goods]" with the goods that did not fit under it
+      as "threw away [goods]"; a chain without a freezer gets "threw away [goods]" (the logic
+      records the goods in the StoreGoods and CleanUp metadata; older actions give a count).
+      Goods on the dark counter use their sticker icons (ink and cream outline). Milestones that
+      were never reached or are no longer available are milestone-card chips. The "diners closed
+      for the night" line is not shown.
+- The History tab opens at once at the end with the latest two turns drawn; the earlier turns
+  are drawn in one at a time while the browser is idle, so the whole game is there moments
+  later. Stepping the history far back draws nothing extra at once: the stepped-to turn is
+  marked once the idle drawing reaches it. The history scrolls in its own box laid out
+  from its bottom edge, so turns drawn in above, even mid-fling, move nothing in view.
+  Scrolling moves the history by exactly the distance scrolled, also at the start of a turn:
+  turns are never left unsized out of sight (content-visibility made WebKit and Firefox jump a
+  turn at a time as each came into view). A whole game drawn at once is thousands of cards and
+  icons, too slow to lay out when the tab opens.
+- While another player acts, the waiting panel names them by logo and shows the latest history
+  entry as the History tab draws it (inside the chain's box during the working day), only the
+  latest, so the table below keeps its place. The latest entry is the one holding the latest
+  action: a hire made after production shows the "Hired" entry, though it stands first in the
+  box. Nothing shows during the order of business.
 - The full card, a milestone card, the bank reserve, the dinnertime report and the Menu sheet
   are dialogs, and the table behind an open one takes no press. From the table one opens at a
   time. A card chosen on the Menu sheet's Staff tab opens over the sheet, and closing it

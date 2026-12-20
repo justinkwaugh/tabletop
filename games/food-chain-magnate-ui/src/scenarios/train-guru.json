@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -40,13 +40,13 @@
   "activePlayerIds": [
    "alice"
   ],
-  "createdAt": "2026-12-17T20:11:04.663Z",
+  "createdAt": "2026-12-20T20:01:02.721Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "jOHGcrtZFq3r44O3m69oa",
+  "id": "RDDBcbTViiNVjbbxRrNMm",
   "gameId": "scenario-train-guru",
   "seed": 3367980177,
   "prng": {

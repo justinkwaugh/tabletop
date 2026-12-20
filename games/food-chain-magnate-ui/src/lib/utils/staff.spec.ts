@@ -20,7 +20,8 @@ import {
     portraitOf,
     priceText,
     spanText,
-    shortName
+    shortName,
+    staffShelf
 } from './staff.js'
 
 const cards = EMPLOYEES.map((employee) => employee.type)
@@ -153,5 +154,24 @@ describe('a count that may still be open', () => {
     it('is one figure, or runs from the fewest to the most', () => {
         expect(spanText({ low: 2, high: 2 })).toBe('2')
         expect(spanText({ low: 0, high: 3 })).toBe('0–3')
+    })
+})
+
+describe('the cards on a revealed org chart', () => {
+    it('puts managers first and counts repeated cards', () => {
+        const shelf = staffShelf([
+            EmployeeType.Waitress,
+            EmployeeType.ManagementTrainee,
+            EmployeeType.Waitress,
+            EmployeeType.ErrandBoy
+        ])
+        expect(shelf[0]).toEqual({ type: EmployeeType.ManagementTrainee, count: 1 })
+        expect(shelf.slice(1)).toHaveLength(2)
+        expect(shelf).toContainEqual({ type: EmployeeType.Waitress, count: 2 })
+        expect(shelf).toContainEqual({ type: EmployeeType.ErrandBoy, count: 1 })
+    })
+
+    it('is empty for the CEO alone', () => {
+        expect(staffShelf([])).toEqual([])
     })
 })

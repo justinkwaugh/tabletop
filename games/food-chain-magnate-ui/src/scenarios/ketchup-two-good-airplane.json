@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -56,13 +56,13 @@
   "activePlayerIds": [
    "alice"
   ],
-  "createdAt": "2026-12-17T20:11:05.238Z",
+  "createdAt": "2026-12-20T20:01:03.285Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "UzbKlwTUYE9s65V0G3k4W",
+  "id": "x100N9HjXfEgt0ZYDhz_k",
   "gameId": "scenario-ketchup-two-good-airplane",
   "seed": 3367980177,
   "prng": {

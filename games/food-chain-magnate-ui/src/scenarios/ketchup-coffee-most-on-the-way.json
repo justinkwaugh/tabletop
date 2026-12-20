@@ -10,19 +10,19 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    }
@@ -50,13 +50,13 @@
   "activePlayerIds": [
    "mel"
   ],
-  "createdAt": "2026-12-17T20:11:10.687Z",
+  "createdAt": "2026-12-20T20:01:08.644Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "4UpgXpBmnZ_iM02ehgdpr",
+  "id": "kW445wIgclBunMpNDbIo4",
   "gameId": "scenario-ketchup-coffee-most-on-the-way",
   "seed": 3367980177,
   "prng": {

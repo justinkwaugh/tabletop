@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -56,13 +56,13 @@
   "activePlayerIds": [
    "alice"
   ],
-  "createdAt": "2026-12-17T20:11:05.219Z",
+  "createdAt": "2026-12-20T20:01:03.268Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "wNUtY1PzhU5IPhObp63DC",
+  "id": "5XqjJ9bc_juTn4EFgc8Ei",
   "gameId": "scenario-ketchup-rural-marketeer",
   "seed": 3367980177,
   "prng": {

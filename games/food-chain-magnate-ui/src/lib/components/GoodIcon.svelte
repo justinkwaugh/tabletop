@@ -1,13 +1,19 @@
 <script lang="ts">
     import { GOOD_NAMES, type Good } from '@tabletop/food-chain-magnate'
-    import { GOOD_ART } from '$lib/utils/art.js'
+    import { GOOD_ART, GOOD_STICKER_ART } from '$lib/utils/art.js'
 
-    let { good, size = 20, count }: { good: Good; size?: number; count?: number } = $props()
+    // A sticker has an ink and cream outline, so it stays clear on the dark counter.
+    let {
+        good,
+        size = 20,
+        count,
+        sticker = false
+    }: { good: Good; size?: number; count?: number; sticker?: boolean } = $props()
 </script>
 
 <span class="good" title={GOOD_NAMES[good]}>
     <img
-        src={GOOD_ART[good]}
+        src={sticker ? GOOD_STICKER_ART[good] : GOOD_ART[good]}
         alt={GOOD_NAMES[good]}
         draggable="false"
         style:max-width="{size}px"

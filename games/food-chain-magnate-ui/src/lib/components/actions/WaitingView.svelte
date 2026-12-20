@@ -2,7 +2,9 @@
     import { MachineState, coffeeShopBuilder } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { list } from '$lib/utils/describe.js'
-    import ActionLine from '../ActionLine.svelte'
+    import { latestRow } from '$lib/utils/history.js'
+    import ChainTag from '../history/ChainTag.svelte'
+    import HistoryRow from '../history/HistoryRow.svelte'
     import OrderTrack from './OrderTrack.svelte'
 
     const session = getGameSession()
@@ -36,7 +38,10 @@
                 return `Waiting for ${who}`
         }
     })
-    const last = $derived(session.actions.at(-1))
+    const latest = $derived(latestRow(session.actions))
+    const actingAlone = $derived(
+        gameState.activePlayerIds.length === 1 ? gameState.activePlayerIds[0] : undefined
+    )
 
     const settled = $derived.by(() => {
         const me = session.me
@@ -55,13 +60,18 @@
 </script>
 
 <div class="waiting">
-    {#if waitingFor}<p class="for">{waitingFor}</p>{/if}
+    {#if waitingFor}
+        <p class="for">
+            {#if actingAlone}<ChainTag playerId={actingAlone} named={false} />{/if}
+            {waitingFor}
+        </p>
+    {/if}
     {#if settled}<p class="last">{settled}</p>{/if}
     {#if gameState.machineState === MachineState.OrderOfBusiness}
         <OrderTrack />
     {/if}
-    {#if last}
-        <p class="last"><ActionLine action={last} /></p>
+    {#if latest}
+        <div class="latest"><HistoryRow row={latest} /></div>
     {/if}
 </div>
 
@@ -78,8 +88,19 @@
         margin: 0;
     }
     .for {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 7px;
         font-size: 15px;
         font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+    .latest {
+        width: min(100%, 520px);
+        font-size: 13.5px;
+        text-align: left;
     }
     .last {
         font-size: 13.5px;

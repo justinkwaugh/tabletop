@@ -123,7 +123,14 @@ export function beginCleanUp(state: HydratedFoodChainGameState) {
 
 export type CleanUpReport = Type.Static<typeof CleanUpReport>
 export const CleanUpReport = Type.Object({
-    thrownAway: Type.Array(Type.Object({ playerId: Type.String(), thrownAway: Type.Integer() })),
+    thrownAway: Type.Array(
+        Type.Object({
+            playerId: Type.String(),
+            thrownAway: Type.Integer(),
+            // What went, for the history; missing on clean-ups recorded before it was kept.
+            goods: Type.Optional(Goods)
+        })
+    ),
     // What the kimchi masters put up for the next turn.
     preserved: Type.Array(Type.Object({ playerId: Type.String(), goods: Goods })),
     // Milestones nobody reached in time, which leave the game.
@@ -166,8 +173,9 @@ export function cleanUp(state: HydratedFoodChainGameState, rules: Rules): CleanU
         if (hasFreezer(player)) continue
         const count = goodsTotal(player.goods)
         if (count === 0) continue
+        const goods = { ...player.goods }
         player.goods = noGoods()
-        thrownAway.push({ playerId: player.playerId, thrownAway: count })
+        thrownAway.push({ playerId: player.playerId, thrownAway: count, goods })
         reachMilestone(state, player, MilestoneId.FirstToThrowAway, rules)
     }
     const preserved = preserve(state)

@@ -23,6 +23,7 @@ import {
     LateStepMetadata,
     PlayerAction,
     UntrainedHires,
+    WorkedBy,
     assertNoProblem,
     enterStepAfterTraining,
     milestonesSince,
@@ -85,7 +86,11 @@ export class HydratedPlaceHouse extends HydratableAction<typeof PlaceHouse> impl
         state.houses.push({ house: this.house, cell: this.cell })
         state.gardens.push({ house: this.house, side: this.garden })
         reachMilestone(state, player, MilestoneId.FirstHouseBuilt, rulesIn(context))
-        this.metadata = { untrained, milestones: milestonesSince(player, held) }
+        this.metadata = {
+            untrained,
+            milestones: milestonesSince(player, held),
+            by: [player.employee(this.employeeId).type]
+        }
     }
 }
 
@@ -133,7 +138,7 @@ export class HydratedPlaceGarden
         assertNoProblem(problem)
         spendAction(state, player, turn, this.employeeId)
         state.gardens.push({ house: this.house, side: this.side })
-        this.metadata = { untrained }
+        this.metadata = { untrained, by: [player.employee(this.employeeId).type] }
     }
 }
 
@@ -265,12 +270,20 @@ export class HydratedPlaceRestaurant
         if (first && freeMailboxSites(state, new Board(state), built.id).length > 0) {
             turn.bonus = { kind: BonusKind.Mailbox, restaurantId: built.id }
         }
-        this.metadata = { untrained, milestones: milestonesSince(player, held) }
+        this.metadata = {
+            untrained,
+            milestones: milestonesSince(player, held),
+            by: [player.employee(this.employeeId).type]
+        }
     }
 }
 
 export type MoveRestaurantMetadata = Type.Static<typeof MoveRestaurantMetadata>
-export const MoveRestaurantMetadata = Type.Object({ from: Point, untrained: UntrainedHires })
+export const MoveRestaurantMetadata = Type.Object({
+    from: Point,
+    untrained: UntrainedHires,
+    by: WorkedBy
+})
 
 export type MoveRestaurant = Type.Static<typeof MoveRestaurant>
 export const MoveRestaurant = Type.Evaluate(
@@ -330,7 +343,11 @@ export class HydratedMoveRestaurant
         spendAction(state, player, turn, this.employeeId)
         const restaurant = state.restaurants.find((candidate) => candidate.id === this.restaurantId)
         assert(restaurant !== undefined, 'That restaurant is not on the map')
-        this.metadata = { from: restaurant.cell, untrained }
+        this.metadata = {
+            from: restaurant.cell,
+            untrained,
+            by: [player.employee(this.employeeId).type]
+        }
         restaurant.cell = this.cell
         restaurant.entrance = this.entrance
         restaurant.open = true

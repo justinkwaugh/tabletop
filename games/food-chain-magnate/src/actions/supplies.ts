@@ -24,6 +24,7 @@ import {
     MilestonesReached,
     PlayerAction,
     UntrainedHires,
+    WorkedBy,
     assertNoProblem,
     enterStepAfterTraining,
     rulesIn,
@@ -41,7 +42,8 @@ export type ProduceMetadata = Type.Static<typeof ProduceMetadata>
 export const ProduceMetadata = Type.Object({
     gained: Goods,
     milestones: MilestonesReached,
-    untrained: UntrainedHires
+    untrained: UntrainedHires,
+    by: WorkedBy
 })
 
 export type Produce = Type.Static<typeof Produce>
@@ -98,7 +100,8 @@ export class HydratedProduce extends HydratableAction<typeof Produce> implements
         addGoods(player.goods, gained)
         if (gained.burger > 0) reachMilestone(state, player, MilestoneId.FirstBurgerProduced, rules)
         if (gained.pizza > 0) reachMilestone(state, player, MilestoneId.FirstPizzaProduced, rules)
-        this.metadata = { gained, milestones: milestonesSince(player, held), untrained }
+        const by = this.orders.map((order) => player.employee(order.employeeId).type)
+        this.metadata = { gained, milestones: milestonesSince(player, held), untrained, by }
     }
 }
 
@@ -106,7 +109,8 @@ export type CollectDrinksMetadata = Type.Static<typeof CollectDrinksMetadata>
 export const CollectDrinksMetadata = Type.Object({
     gained: Goods,
     milestones: Type.Optional(MilestonesReached),
-    untrained: UntrainedHires
+    untrained: UntrainedHires,
+    by: WorkedBy
 })
 
 export type CollectDrinks = Type.Static<typeof CollectDrinks>
@@ -178,6 +182,7 @@ export class HydratedCollectDrinks
         }
         spendAction(state, player, turn, this.employeeId)
         addGoods(player.goods, gained)
-        this.metadata = { gained, milestones: milestonesSince(player, held), untrained }
+        const by = [player.employee(this.employeeId).type]
+        this.metadata = { gained, milestones: milestonesSince(player, held), untrained, by }
     }
 }

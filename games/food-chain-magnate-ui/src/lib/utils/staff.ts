@@ -10,6 +10,7 @@ import {
     MilestoneId,
     SALARY,
     employeeDefinition,
+    isManager,
     isMarketeer,
     isSalaried,
     liesOffTheMap,
@@ -346,6 +347,21 @@ export function groupStaff(employees: readonly Employee[]): StaffGroup[] {
     return [...groups.entries()]
         .map(([type, members]) => ({ type, employees: members }))
         .sort((a, b) => (TYPE_ORDER.get(a.type) ?? 0) - (TYPE_ORDER.get(b.type) ?? 0))
+}
+
+export type CardCount = { type: EmployeeType; count: number }
+
+export function staffShelf(types: readonly EmployeeType[]): CardCount[] {
+    const counts = new Map<EmployeeType, number>()
+    for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1)
+    const rank = (type: EmployeeType) => (isManager(type) ? 0 : 1)
+    return [...counts.entries()]
+        .map(([type, count]) => ({ type, count }))
+        .sort(
+            (a, b) =>
+                rank(a.type) - rank(b.type) ||
+                (TYPE_ORDER.get(a.type) ?? 0) - (TYPE_ORDER.get(b.type) ?? 0)
+        )
 }
 
 export function newHiresNote(group: StaffGroup, hired: readonly string[]): string | undefined {
