@@ -10,7 +10,7 @@ import {
     StationPosition,
     filledStationSpaces,
     replaceableStation,
-    sameStationPosition,
+    replacedAt,
     stationPlacer,
     type NeutralStations,
     type Station,
@@ -442,11 +442,7 @@ export function applyStationPlacement(
                     position: { ...details.position }
                 }
             ]
-        return station.status === 'placed' &&
-            replaceableStation(map, station) &&
-            sameStationPosition(station.position, details.position)
-            ? []
-            : [station]
+        return replacedAt(map, station, details.position) ? [] : [station]
     })
     state.stationReservations = state.stationReservations.filter(
         (reservation) =>

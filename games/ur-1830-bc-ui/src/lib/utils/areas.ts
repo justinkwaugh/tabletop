@@ -1,4 +1,4 @@
-import { KINGDOMS, Terrain, hex, type HexId } from '@tabletop/ur-1830-bc'
+import { KINGDOMS, Terrain, hex, type HexId, type LandType } from '@tabletop/ur-1830-bc'
 
 // Areas named as players see them, by land and state, never by grid reference.
 const NOUN: Record<Terrain, [one: string, many: string]> = {
@@ -15,6 +15,11 @@ function kind(hexId: HexId, plural: boolean): string {
     const area = hex(hexId)
     const noun = NOUN[area.terrain][plural ? 1 : 0]
     return area.city ? `city ${noun}` : noun
+}
+
+// "1 hill", "3 forests"
+export function landCount(type: LandType, count: number): string {
+    return `${count} ${NOUN[type][count === 1 ? 0 : 1]}`
 }
 
 export function stateOf(hexId: HexId): string {

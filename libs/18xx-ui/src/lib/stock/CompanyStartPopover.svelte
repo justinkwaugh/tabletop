@@ -1,7 +1,8 @@
 <script lang="ts">
     import type { BoundingBox } from '@tabletop/common'
     import { popoverBeside } from '../presentation/popoverPlacement.js'
-    import { dismissStart, holdFocus } from './startDismissal.js'
+    import { holdFocus } from '@tabletop/frontend-components'
+    import { dismissStart } from './startDismissal.js'
     import CompanyStartContent from './CompanyStartContent.svelte'
     import './tradePopover.css'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'

@@ -116,9 +116,7 @@
     const tokensBelowName = $derived(
         vertical && stationCosts && sessionStationTokens(session, company.id).groups.length > 2
     )
-    const titleFacts = $derived(
-        session.presentation.companyFacts?.(session.gameState, company.id) ?? []
-    )
+    const titleFacts = $derived(session.companyCardFacts(company.id))
     const origin = $derived(session.presentation.companyOrigin?.(gameState, company.id))
     const investments = $derived(
         certificatesOwnedBy(gameState, owner).filter(
@@ -232,6 +230,7 @@
                             color={trainColors[train.definitionId]}
                             obsolete={isObsoleteTrain(train)}
                             tokens={session.presentation.trainTokens?.(gameState, train)}
+                            mark={session.presentation.trainBadgeMark?.(gameState, train)}
                             title={definition.distance.maximum === 'unlimited'
                                 ? 'Unlimited'
                                 : `${definition.distance.maximum} ${definition.distance.measure === 'hex-edges' ? 'hex edges' : definition.distance.measure === 'cities-and-offboards' ? 'cities / offboards + towns' : 'revenue centers'}`}

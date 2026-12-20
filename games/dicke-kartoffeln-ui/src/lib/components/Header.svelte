@@ -1,10 +1,22 @@
 <script lang="ts">
     import { onDestroy } from 'svelte'
     import { fade } from 'svelte/transition'
-    import { PlayerName, createReplayListTrigger } from '@tabletop/frontend-components'
+    import {
+        PlayerName,
+        ReplayList,
+        createReplayListTrigger,
+        type ReplayListWording,
+        type ReplayStep
+    } from '@tabletop/frontend-components'
+    import { isSubmitPlan } from '@tabletop/dicke-kartoffeln'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { describePlan } from '$lib/utils/describe.js'
     import { roundLabel } from '$lib/utils/rounds.js'
-    import ReplayList from './ReplayList.svelte'
+
+    const UndonePlans: ReplayListWording = {
+        redo: { heading: 'Redo undone plans', dismiss: 'Skip this plan' },
+        replay: { heading: 'Replay undone plans', dismiss: 'Remove from the list' }
+    }
 
     const gameSession = getGameSession()
 
@@ -22,6 +34,18 @@
         () => reversalBlocked
     )
     onDestroy(() => redoTrigger.destroy())
+
+    // Farmers sharing one screen have not seen what the others sealed.
+    const sealedFromHolder = (step: ReplayStep) =>
+        gameSession.game.hotseat && step.action.playerId !== gameSession.myPlayerId
+    function planText(step: ReplayStep): string {
+        const text = !isSubmitPlan(step.action)
+            ? step.action.type
+            : sealedFromHolder(step)
+              ? 'sealed plan'
+              : describePlan(step.action.plan)
+        return text.charAt(0).toUpperCase() + text.slice(1)
+    }
     const waitingFor = $derived(
         gameSession.gameState.activePlayerIds.filter(
             (playerId) => playerId !== gameSession.myPlayerId
@@ -79,8 +103,16 @@
                     list={replayPlan ? 'replay' : 'redo'}
                     id={redoListId}
                     anchor={redoButton}
+                    wording={UndonePlans}
                     onclose={() => (gameSession.replayListShown = false)}
-                />
+                >
+                    {#snippet step(step, named)}
+                        {#if named && step.action.playerId}
+                            <span class="farmer"><PlayerName playerId={step.action.playerId} /></span>
+                        {/if}
+                        {planText(step)}
+                    {/snippet}
+                </ReplayList>
             {/if}
         {/if}
         <button
@@ -105,6 +137,30 @@
         color: #3d2410;
         font-family: 'Kartoffeln Typewriter', 'Courier New', monospace;
         font-size: 20px;
+
+        --header-popover-border: 2px solid #6e3b1c;
+        --header-popover-radius: 10px;
+        --header-popover-surface: #fff6dc;
+        --header-popover-text: #3d2410;
+        --header-popover-size: 15px;
+        --header-popover-dim: rgba(61, 36, 16, 0.6);
+        --header-popover-accent: #6e3b1c;
+        --header-popover-rule: rgba(110, 59, 28, 0.35);
+        --header-popover-hover: rgba(110, 59, 28, 0.12);
+        --header-popover-heading-size: 13px;
+        --header-popover-heading-weight: 400;
+        --header-popover-heading-spacing: 0.06em;
+        --header-popover-heading-transform: uppercase;
+        --header-popover-button-text: #6e3b1c;
+        --header-popover-button-size: 13px;
+        --header-popover-button-weight: 400;
+        --header-popover-button-spacing: 0.06em;
+        --header-popover-button-transform: uppercase;
+    }
+
+    .farmer {
+        display: block;
+        font-size: 12px;
     }
 
     .round {

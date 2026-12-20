@@ -2,6 +2,8 @@
     import { BirdColor } from '@tabletop/volo'
     import { DISC_RADIUS, PEBBLE_THICKNESS, type BoardView } from '$lib/board/geometry.js'
     import { pieceLook } from '$lib/board/pieces.js'
+    import LookImage from './LookImage.svelte'
+    import TurningLook from './TurningLook.svelte'
 
     // A bird's piece standing on its point (the origin): a pebble pointing `heading`. The board draws every piece's shadow under all the pieces,
     // so one never falls across a neighbour; a piece on its own brings its shadow.
@@ -34,34 +36,15 @@
 </script>
 
 {#if shadow}
-    <image
-        href={shadowLook.url}
-        x={shadowLook.x}
-        y={shadowLook.y}
-        width={shadowLook.width}
-        height={shadowLook.height}
-        class="shadow"
-    ></image>
+    <LookImage look={shadowLook} class="shadow" />
 {/if}
-<image
-    href={look.url}
-    x={look.x}
-    y={look.y}
-    width={look.width}
-    height={look.height}
-    class="body rest"
-></image>
+<LookImage {look} class="body rest" />
 {#if turnable}
-    <image class="body turning" style="display: none"></image>
+    <TurningLook class="body" />
 {/if}
 <path d={outline} class="hit"></path>
 
 <style>
-    .shadow,
-    .body {
-        pointer-events: none;
-    }
-
     .hit {
         fill: transparent;
     }

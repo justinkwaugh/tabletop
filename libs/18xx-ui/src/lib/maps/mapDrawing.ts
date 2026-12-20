@@ -196,9 +196,10 @@ export type MapMarkerArt =
     /**
      * A token placed during play, drawn whole: in the clear corner farthest from the hex's
      * revenue, in its centre, or over a symbol the hex shows, in place of every copy of it (in a
-     * corner where it shows none).
+     * corner where it shows none). A company's own token names the company, so it draws as the
+     * company's token does everywhere else, logo or initials as the player chose.
      */
-    | { token: { imageUrl: string; place: TokenPlacement; tab?: TokenTab; outline?: string } }
+    | { token: MarkerToken }
     | { stationOutline: { stationId: string; color: string } }
 
 /**
@@ -208,6 +209,10 @@ export type MapMarkerArt =
  */
 export type TokenPlacement =
     'corner' | 'centre' | { covers: TileSymbolName } | { at: Point } | { near: Point }
+/** A placed token's art: its own image, or the token of the company it names. */
+export type MarkerToken = { place: TokenPlacement; tab?: TokenTab; outline?: string } & (
+    { imageUrl: string } | { companyId: string }
+)
 /** A tab tucked behind a token's right side, such as a bonus marker that moves between tokens. */
 export type TokenTab = { label: string; caption: string; fill?: string; left?: true }
 
@@ -215,7 +220,13 @@ export type RevenueAnnotation = { markerId: string; label: string; x: number; y:
     | { kind: 'badge'; width: number; height: number; arrows: boolean }
     | { kind: 'box'; width: number; height: number; lines: readonly string[] }
     | { kind: 'symbol'; symbol: TileSymbolName; radius: number }
-    | { kind: 'token'; imageUrl: string; radius: number; tab?: TokenTab; outline?: string }
+    | {
+          kind: 'token'
+          appearance: StationAppearance
+          radius: number
+          tab?: TokenTab
+          outline?: string
+      }
     | { kind: 'caption'; caption: string }
 )
 type RevenueBadge = Extract<RevenueAnnotation, { kind: 'badge' }>
@@ -534,13 +545,15 @@ export function createMapDrawing(
         | 'bonusArrows'
         | 'locationTints'
         | 'printedUpgradeLabels'
-    > = {},
+    > &
+        Partial<Pick<MapViewDefinition, 'stations'>> = {},
     previous?: MapDrawing
 ): MapDrawing {
     const {
         layouts = {},
         markerArt: sharedMarkerArt = {},
         locationMarkerArt = {},
+        stations = {},
         printedLines = {},
         placements = {},
         joinedEdges = {},
@@ -924,6 +937,7 @@ export function createMapDrawing(
                     drawing,
                     markers,
                     markerArt,
+                    stations,
                     hexVertices,
                     symbolPositions[location.id],
                     !!placement,
@@ -1418,6 +1432,7 @@ function clearSpaceMarks(
     drawing: TileDrawing,
     markers: NonNullable<MapLocation['markers']>,
     markerArt: Readonly<Record<string, MapMarkerArt>>,
+    stations: MapViewDefinition['stations'],
     vertices: readonly Point[],
     positions: LocationSymbolPositions | undefined,
     tileLaid: boolean,
@@ -1443,6 +1458,7 @@ function clearSpaceMarks(
         space,
         markers,
         markerArt,
+        stations,
         [...printedSymbols.map((symbol) => ({ symbol, ...drawing.symbolPosition })), ...symbols],
         revenues
     )
@@ -1533,6 +1549,7 @@ function placedTokens(
     space: HexSpace,
     markers: NonNullable<MapLocation['markers']>,
     markerArt: Readonly<Record<string, MapMarkerArt>>,
+    stations: MapViewDefinition['stations'],
     shownSymbols: readonly (Point & { symbol: string })[],
     revenues: readonly Point[]
 ): Extract<RevenueAnnotation, { kind: 'token' }>[] {
@@ -1540,7 +1557,12 @@ function placedTokens(
     for (const marker of markers) {
         const art = markerArt[marker.id]
         if (!art || !('token' in art)) continue
-        const { place, imageUrl, tab, outline } = art.token
+        const { place, tab, outline } = art.token
+        const appearance =
+            'companyId' in art.token
+                ? stations[art.token.companyId]
+                : { label: marker.label, color: 'transparent', imageUrl: art.token.imageUrl }
+        assertExists(appearance, `A token marker requires the token of ${marker.id}'s company`)
         // A tab's room is kept as a second token's beside the first, on its right where clear.
         const row =
             (side: 1 | -1) =>
@@ -1580,7 +1602,7 @@ function placedTokens(
             kind: 'token',
             markerId: marker.id,
             label: marker.label,
-            imageUrl,
+            appearance,
             ...point,
             radius: TokenRadius,
             ...(tab ? { tab: side === 1 ? tab : { ...tab, left: true as const } } : {}),

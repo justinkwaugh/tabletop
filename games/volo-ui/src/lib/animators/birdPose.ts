@@ -127,9 +127,10 @@ function showTurn(
     view: BoardView,
     pivot: number
 ) {
-    const rest = node.querySelector<SVGImageElement>('image.rest')
-    const turning = node.querySelector<SVGImageElement>('image.turning')
-    if (rest === null || turning === null) return
+    const rest = node.querySelector<SVGSVGElement>('svg.rest')
+    const turning = node.querySelector<SVGGElement>('g.turning')
+    const frame = turning?.querySelector<SVGSVGElement>('svg')
+    if (rest === null || turning === null || !frame) return
     if (look === undefined) {
         rest.style.display = ''
         turning.style.display = 'none'
@@ -137,12 +138,14 @@ function showTurn(
     }
     rest.style.display = 'none'
     turning.style.display = ''
-    if (turning.getAttribute('href') !== look.url) {
-        turning.setAttribute('href', look.url)
-        turning.setAttribute('x', String(look.x))
-        turning.setAttribute('y', String(look.y))
-        turning.setAttribute('width', String(look.width))
-        turning.setAttribute('height', String(look.height))
+    // The window onto the looks' sheet, moved to the look.
+    const viewBox = `${look.sheetX} ${look.sheetY} ${look.width} ${look.height}`
+    if (frame.getAttribute('viewBox') !== viewBox) {
+        frame.setAttribute('viewBox', viewBox)
+        frame.setAttribute('x', String(look.x))
+        frame.setAttribute('y', String(look.y))
+        frame.setAttribute('width', String(look.width))
+        frame.setAttribute('height', String(look.height))
     }
     if (Math.abs(residual) < 0.01) {
         turning.removeAttribute('transform')

@@ -4,6 +4,22 @@ import * as Value from 'typebox/value'
 import { escapePointerSegment } from '../../util/jsonPointer.js'
 import { SimultaneousAuctionVisibility } from '../components/auctions/simultaneous.js'
 import type { GameConfig } from '../model/gameConfig.js'
+import {
+    CompiledSchemaProjector,
+    type CompiledNode,
+    type CompiledProjectorCompileHooks,
+    type CompiledProjectorRunHooks,
+    type CompiledRunState
+} from './compiledProjector.js'
+import {
+    CompiledSchemaValidator,
+    emptyDefinitions,
+    evaluateIntersect,
+    getOrCreate,
+    isObject,
+    isObjectValue,
+    type CompiledCheckNode
+} from './compiledValidator.js'
 import { visitPolicyExpression, type PolicyExpression } from './policyExpression.js'
 import { canViewSimultaneousAuctionBid } from '../components/auctions/simultaneousVisibility.js'
 import {
@@ -16,11 +32,13 @@ import {
     ScopeKey,
     type Metadata,
     type ProjectedSchema,
+    type Redaction,
     type ScopeMetadata,
     visitVisibilityMetadata
 } from './visibilitySchema.js'
 
 const omitted = Symbol('omitted visibility value')
+const customRedaction = Symbol('custom visibility redaction')
 const unavailableProjectedValue = Symbol.for(
     '@tabletop/common.visibility.unavailable-projected-value'
 )
@@ -30,6 +48,10 @@ export const Perspective = Type.Union([
     Type.Object({ kind: Type.Literal('player'), playerId: Type.String() }),
     Type.Object({ kind: Type.Literal('spectator') })
 ])
+
+export function perspectiveKey(perspective: Perspective): string {
+    return perspective.kind === 'player' ? `player:${perspective.playerId}` : 'spectator'
+}
 
 export interface ProjectionContext {
     readonly config: Readonly<GameConfig>
@@ -57,9 +79,34 @@ export interface ProjectorOptions<Root> {
 type RedactionAdapter<Root> = (context: PolicyContext<Root>) => unknown
 type RedactionAdapterRegistry<Root> = Readonly<Record<string, RedactionAdapter<Root>>>
 
+interface ProjectionCacheBinding {
+    readonly perspective: string
+    readonly config: Readonly<GameConfig> | undefined
+    configJson: string | undefined
+}
+
+export interface ProjectionCache {
+    readonly entries: Map<object, WeakMap<object, unknown>>
+    readonly valid: Map<object, WeakSet<object>>
+    binding?: ProjectionCacheBinding
+}
+
+export function createProjectionCache(): ProjectionCache {
+    return { entries: new Map(), valid: new Map() }
+}
+
+export interface ProjectOptions {
+    readonly cache?: ProjectionCache
+}
+
 export interface ValueProjector<Canonical, Projected = unknown> {
     readonly schema: Type.TSchema
-    project(value: Canonical, perspective: Perspective, context?: ProjectionContext): Projected
+    project(
+        value: Canonical,
+        perspective: Perspective,
+        context?: ProjectionContext,
+        options?: ProjectOptions
+    ): Projected
     /** Wraps hydrated state so game runtime code cannot use values unavailable to its Perspective. */
     guardForExecution<Value extends object>(
         value: Value,
@@ -108,14 +155,6 @@ export interface Projector<Schema extends Type.TSchema> extends ValueProjector<
     readonly schema: ProjectedSchema<Schema>
 }
 
-function isObjectValue(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isObject(value: unknown): value is object {
-    return typeof value === 'object' && value !== null
-}
-
 function findPolicy<Root>(
     policies: PolicyRegistry<Root>,
     name: string
@@ -138,18 +177,6 @@ function isBuiltInPolicy(name: string): boolean {
         name === Policy.HostOnly ||
         name === SimultaneousAuctionVisibility.Policy.Bid
     )
-}
-
-const evaluatedIntersects = new WeakMap<Type.TIntersect, Type.TSchema>()
-
-// Type.Evaluate rebuilds the whole intersected schema; projection meets the same ones on every value.
-function evaluateIntersect(schema: Type.TIntersect): Type.TSchema {
-    let evaluated = evaluatedIntersects.get(schema)
-    if (evaluated === undefined) {
-        evaluated = Type.Evaluate(schema)
-        evaluatedIntersects.set(schema, evaluated)
-    }
-    return evaluated
 }
 
 function isPublicStateField(schema: Type.TSchema, field: string): boolean {
@@ -228,6 +255,20 @@ function enterScope<Root>(
     }
 }
 
+const scopeValidators = new WeakMap<Type.TSchema, Validator>()
+
+function matchesScopeSchema<Schema extends Type.TSchema>(
+    schema: Schema,
+    value: unknown
+): value is Type.Static<Schema> {
+    let validator = scopeValidators.get(schema)
+    if (validator === undefined) {
+        validator = Compile(schema)
+        scopeValidators.set(schema, validator)
+    }
+    return validator.Check(value)
+}
+
 function requireScope<Schema extends Type.TSchema & ScopeMetadata>(
     schema: Schema,
     scopes: readonly ScopeFrame[]
@@ -242,7 +283,7 @@ function requireScope<Schema extends Type.TSchema & ScopeMetadata>(
             continue
         }
         const value = frame.value
-        if (!Value.Check(schema, value)) {
+        if (!matchesScopeSchema(schema, value)) {
             throw Error(`Value in visibility scope "${name}" does not match its schema`)
         }
         return value
@@ -264,6 +305,33 @@ function createPolicyContext<Root>(
         requireScope: <Schema extends Type.TSchema & ScopeMetadata>(schema: Schema) =>
             requireScope(schema, context.scopes)
     }
+}
+
+function evaluateSimplePolicy(
+    policy: PolicyExpression,
+    perspective: Perspective,
+    parent: unknown,
+    root: unknown
+): boolean | undefined {
+    if (policy === Policy.Public) return true
+    if (policy === Policy.HostOnly) return false
+    if (policy === Policy.Owner) {
+        if (!isObjectValue(parent) || typeof parent.playerId !== 'string') {
+            throw Error(
+                `The "${Policy.Owner}" visibility policy requires the containing object to have a public playerId`
+            )
+        }
+        return perspective.kind === 'player' && perspective.playerId === parent.playerId
+    }
+    if (policy === Policy.Actor) {
+        if (!isObjectValue(root) || typeof root.playerId !== 'string') {
+            throw Error(
+                `The "${Policy.Actor}" visibility policy requires the projected root value to have a playerId`
+            )
+        }
+        return perspective.kind === 'player' && perspective.playerId === root.playerId
+    }
+    return undefined
 }
 
 function evaluatePolicy<Root>(
@@ -300,32 +368,8 @@ function evaluatePolicy<Root>(
             context.root[policy.field] === policy.value
         )
     }
-    if (policy === Policy.Public) return true
-    if (policy === Policy.HostOnly) {
-        return false
-    }
-    if (policy === Policy.Owner) {
-        if (!isObjectValue(context.parent) || typeof context.parent.playerId !== 'string') {
-            throw Error(
-                `The "${Policy.Owner}" visibility policy requires the containing object to have a public playerId`
-            )
-        }
-        return (
-            context.perspective.kind === 'player' &&
-            context.perspective.playerId === context.parent.playerId
-        )
-    }
-    if (policy === Policy.Actor) {
-        if (!isObjectValue(context.root) || typeof context.root.playerId !== 'string') {
-            throw Error(
-                `The "${Policy.Actor}" visibility policy requires the projected root value to have a playerId`
-            )
-        }
-        return (
-            context.perspective.kind === 'player' &&
-            context.perspective.playerId === context.root.playerId
-        )
-    }
+    const simple = evaluateSimplePolicy(policy, context.perspective, context.parent, context.root)
+    if (simple !== undefined) return simple
     if (policy === SimultaneousAuctionVisibility.Policy.Bid) {
         return canViewSimultaneousAuctionBid(createPolicyContext(value, context))
     }
@@ -335,258 +379,12 @@ function evaluatePolicy<Root>(
     return resolver(createPolicyContext(value, context))
 }
 
-function canViewCanonicalValue<Root>(
-    metadata: Metadata,
-    value: unknown,
-    context: TraversalContext<Root>
-): boolean {
-    return evaluatePolicy(metadata.policy, value, context, true) === true
-}
-
-function redactValue<Root>(
-    metadata: Metadata,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown {
-    if (metadata.redaction.kind === 'omit') {
-        return omitted
-    }
-    if (metadata.redaction.adapter === EmptyArrayAdapter) {
-        return []
-    }
-    if (metadata.redaction.adapter === NeutralPrngAdapter) {
-        return { seed: 0, invocations: 0 }
-    }
-    const adapter = findRedactionAdapter(context.adapters, metadata.redaction.adapter)
-    if (adapter !== undefined) {
-        return adapter(createPolicyContext(value, context))
-    }
-    throw Error(`No visibility redaction Adapter registered for "${metadata.redaction.adapter}"`)
-}
-
-function projectObject<Root>(
-    schema: Type.TObject,
-    value: unknown,
-    context: TraversalContext<Root>
-): Record<string, unknown> {
-    if (!isObjectValue(value)) {
-        throw Error('Cannot project a non-object value with an object schema')
-    }
-
-    const projectedEntries: [string, unknown][] = []
-    const declaredKeys = new Set(Object.keys(schema.properties))
-    for (const [key, propertySchema] of Object.entries(schema.properties)) {
-        if (
-            !Object.hasOwn(value, key) ||
-            (value[key] === undefined && Type.IsOptional(propertySchema))
-        ) {
-            continue
-        }
-        const projected = projectValue(
-            propertySchema,
-            value[key],
-            childContext(context, value, key)
-        )
-        if (projected !== omitted) {
-            projectedEntries.push([key, projected])
-        }
-    }
-
-    const additionalProperties: unknown = Reflect.get(schema, 'additionalProperties')
-    for (const [key, propertyValue] of Object.entries(value)) {
-        if (declaredKeys.has(key)) {
-            continue
-        }
-        if (additionalProperties === true) {
-            projectedEntries.push([key, Value.Clone(propertyValue)])
-        } else if (Type.IsSchema(additionalProperties)) {
-            const projected = projectValue(
-                additionalProperties,
-                propertyValue,
-                childContext(context, value, key)
-            )
-            if (projected !== omitted) {
-                projectedEntries.push([key, projected])
-            }
-        }
-    }
-
-    return Object.fromEntries(projectedEntries)
-}
-
-function projectArray<Root>(
-    schema: Type.TArray,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown[] {
-    if (!Array.isArray(value)) {
-        throw Error('Cannot project a non-array value with an array schema')
-    }
-
-    const projectedItems: unknown[] = []
-    for (const [index, item] of value.entries()) {
-        const projected = projectValue(schema.items, item, childContext(context, value, index))
-        if (projected !== omitted) {
-            projectedItems.push(projected)
-        }
-    }
-    return projectedItems
-}
-
-function projectTuple<Root>(
-    schema: Type.TTuple,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown[] {
-    if (!Array.isArray(value)) {
-        throw Error('Cannot project a non-array value with a tuple schema')
-    }
-
-    const projectedItems: unknown[] = []
-    for (const [index, item] of value.entries()) {
-        const itemSchema = schema.items[index]
-        if (!Type.IsSchema(itemSchema)) {
-            throw Error(`Cannot find tuple schema for item ${index}`)
-        }
-        const projected = projectValue(itemSchema, item, childContext(context, value, index))
-        if (projected === omitted) {
-            throw Error(`Cannot omit tuple item ${index}`)
-        }
-        projectedItems.push(projected)
-    }
-    return projectedItems
-}
-
-function projectRecord<Root>(
-    schema: Type.TRecord,
-    value: unknown,
-    context: TraversalContext<Root>
-): Record<string, unknown> {
-    if (!isObjectValue(value)) {
-        throw Error('Cannot project a non-object value with a record schema')
-    }
-
-    const valueSchema = Type.RecordValue(schema)
-    const projectedEntries: [string, unknown][] = []
-    for (const [key, item] of Object.entries(value)) {
-        const projected = projectValue(valueSchema, item, childContext(context, value, key))
-        if (projected !== omitted) {
-            projectedEntries.push([key, projected])
-        }
-    }
-    return Object.fromEntries(projectedEntries)
-}
-
-function projectionsEqual(left: unknown, right: unknown): boolean {
-    if (left === omitted || right === omitted) {
-        return left === right
-    }
-    return Value.Equal(left, right)
-}
-
-const emptyDefinitions: Type.TProperties = {}
-const unionValidators = new WeakMap<Type.TProperties, WeakMap<Type.TSchema, Validator>>()
-
-function unionValidator(definitions: Type.TProperties, schema: Type.TSchema): Validator {
-    let validators = unionValidators.get(definitions)
-    if (validators === undefined) {
-        validators = new WeakMap()
-        unionValidators.set(definitions, validators)
-    }
-    let validator = validators.get(schema)
-    if (validator === undefined) {
-        validator = Compile(definitions, schema)
-        validators.set(schema, validator)
-    }
-    return validator
-}
-
-function projectUnion<Root>(
-    schema: Type.TUnion,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown {
-    const matchingSchemas = schema.anyOf.filter((candidate) =>
-        unionValidator(context.definitions, candidate).Check(value)
-    )
-    if (matchingSchemas.length === 0) {
-        throw Error('Cannot find a matching visibility union branch')
-    }
-
-    const projections = matchingSchemas.map((candidate) => projectValue(candidate, value, context))
-    const first = projections[0]
-    if (!projections.every((projection) => projectionsEqual(first, projection))) {
-        throw Error('Visibility projection is ambiguous across matching union branches')
-    }
-    return first
-}
-
 function resolveReference(definitions: Type.TProperties, reference: string): Type.TSchema {
     const schema: unknown = Reflect.get(definitions, reference)
     if (!Type.IsSchema(schema)) {
         throw Error(`Cannot resolve visibility schema reference "${reference}"`)
     }
     return schema
-}
-
-function projectVisibleValue<Root>(
-    schema: Type.TSchema,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown {
-    if (Type.IsObject(schema)) {
-        return projectObject(schema, value, context)
-    }
-    if (Type.IsArray(schema)) {
-        return projectArray(schema, value, context)
-    }
-    if (Type.IsTuple(schema)) {
-        return projectTuple(schema, value, context)
-    }
-    if (Type.IsRecord(schema)) {
-        return projectRecord(schema, value, context)
-    }
-    if (Type.IsUnion(schema)) {
-        return projectUnion(schema, value, context)
-    }
-    if (Type.IsIntersect(schema)) {
-        const evaluated = evaluateIntersect(schema)
-        if (Type.IsIntersect(evaluated)) {
-            throw Error('Cannot evaluate intersected visibility schema')
-        }
-        return projectValue(evaluated, value, context)
-    }
-    if (Type.IsCyclic(schema)) {
-        const recursiveSchema = resolveReference(schema.$defs, schema.$ref)
-        return projectValue(recursiveSchema, value, {
-            ...context,
-            definitions: schema.$defs,
-            recursiveSchema
-        })
-    }
-    if (Type.IsRef(schema)) {
-        return projectValue(resolveReference(context.definitions, schema.$ref), value, context)
-    }
-    if (Type.IsThis(schema)) {
-        if (context.recursiveSchema === undefined) {
-            throw Error('Cannot resolve recursive visibility schema')
-        }
-        return projectValue(context.recursiveSchema, value, context)
-    }
-    return Value.Clone(value)
-}
-
-function projectValue<Root>(
-    schema: Type.TSchema,
-    value: unknown,
-    context: TraversalContext<Root>
-): unknown {
-    const scopedContext = enterScope(schema, value, context)
-    const metadata = getVisibilityMetadata(schema)
-    if (metadata !== undefined && !canViewCanonicalValue(metadata, value, scopedContext)) {
-        return redactValue(metadata, value, scopedContext)
-    }
-    return projectVisibleValue(schema, value, scopedContext)
 }
 
 interface GuardFrame {
@@ -974,11 +772,81 @@ class ProjectedExecutionGuard {
     }
 }
 
+interface ProjectorRunState<Root> extends CompiledRunState<Perspective> {
+    readonly root: Root
+    readonly config: Readonly<GameConfig> | undefined
+    readonly adapters: RedactionAdapterRegistry<Root>
+    readonly policies: PolicyRegistry<Root>
+}
+
 class BuiltInProjector<Schema extends Type.TSchema> implements Projector<Schema> {
+    private static readonly unionValidators = new WeakMap<
+        Type.TProperties,
+        WeakMap<Type.TSchema, Validator>
+    >()
+
+    private static unionValidator(definitions: Type.TProperties, schema: Type.TSchema): Validator {
+        const validators = getOrCreate(
+            BuiltInProjector.unionValidators,
+            definitions,
+            () => new WeakMap()
+        )
+        return getOrCreate(validators, schema, () => Compile(definitions, schema))
+    }
+
+    private static canViewCanonicalValue<Root>(
+        metadata: Metadata,
+        value: unknown,
+        context: TraversalContext<Root>
+    ): boolean {
+        return evaluatePolicy(metadata.policy, value, context, true) === true
+    }
+
+    private static redactBuiltIn(redaction: Redaction): unknown {
+        if (redaction.kind === 'omit') return omitted
+        if (redaction.adapter === EmptyArrayAdapter) return []
+        if (redaction.adapter === NeutralPrngAdapter) return { seed: 0, invocations: 0 }
+        return customRedaction
+    }
+
+    private static redactCustom<Root>(
+        metadata: Metadata,
+        value: unknown,
+        context: TraversalContext<Root>
+    ): unknown {
+        if (metadata.redaction.kind === 'omit') return omitted
+        const adapter = findRedactionAdapter(context.adapters, metadata.redaction.adapter)
+        if (adapter !== undefined) {
+            return adapter(createPolicyContext(value, context))
+        }
+        throw Error(
+            `No visibility redaction Adapter registered for "${metadata.redaction.adapter}"`
+        )
+    }
+
+    private static projectionsEqual(left: unknown, right: unknown): boolean {
+        if (left === omitted || right === omitted) {
+            return left === right
+        }
+        return Value.Equal(left, right)
+    }
+
+    private static readonly compileHooks: CompiledProjectorCompileHooks = {
+        unionValidator: BuiltInProjector.unionValidator,
+        resolveReference
+    }
+
     readonly schema: ProjectedSchema<Schema>
     private readonly requiresConfig: boolean
-    private readonly canonicalValidator: Validator<Type.TProperties, Schema>
-    private readonly projectionValidator: Validator<Type.TProperties, ProjectedSchema<Schema>>
+    private readonly runHooks: CompiledProjectorRunHooks<
+        Perspective,
+        ProjectorRunState<Type.Static<Schema>>
+    >
+    private canonicalValidator: Validator<Type.TProperties, Schema> | undefined
+    private projectionValidator: Validator<Type.TProperties, ProjectedSchema<Schema>> | undefined
+    private canonicalCheckNode: CompiledCheckNode | undefined
+    private projectionCheckNode: CompiledCheckNode | undefined
+    private compiledRoot: CompiledNode | undefined
 
     constructor(
         private readonly canonicalSchema: Schema,
@@ -987,8 +855,63 @@ class BuiltInProjector<Schema extends Type.TSchema> implements Projector<Schema>
     ) {
         this.requiresConfig = assertSupportedDeclarations(canonicalSchema, policies, adapters)
         this.schema = createProjectionSchema(canonicalSchema)
-        this.canonicalValidator = Compile(canonicalSchema)
-        this.projectionValidator = Compile(this.schema)
+        this.runHooks = {
+            omitted,
+            customRedaction,
+            evaluateSimplePolicy,
+            canViewSlow: (metadata, value, run) =>
+                BuiltInProjector.canViewCanonicalValue(
+                    metadata,
+                    value,
+                    BuiltInProjector.toTraversalContext(run)
+                ),
+            redactBuiltIn: BuiltInProjector.redactBuiltIn,
+            redactSlow: (metadata, value, run) =>
+                BuiltInProjector.redactCustom(
+                    metadata,
+                    value,
+                    BuiltInProjector.toTraversalContext(run)
+                ),
+            projectionsEqual: BuiltInProjector.projectionsEqual
+        }
+    }
+
+    private static toTraversalContext<Root>(run: ProjectorRunState<Root>): TraversalContext<Root> {
+        return {
+            config: run.config,
+            adapters: run.adapters,
+            definitions: emptyDefinitions,
+            parent: run.parent,
+            path: run.trackPath ? [...run.path] : [],
+            policies: run.policies,
+            perspective: run.perspective,
+            root: run.root,
+            scopes: run.scopes
+        }
+    }
+
+    private static assertCacheScope(
+        cache: ProjectionCache,
+        perspective: Perspective,
+        config: Readonly<GameConfig> | undefined
+    ): void {
+        const perspectiveId = perspectiveKey(perspective)
+        const binding = cache.binding
+        if (binding === undefined) {
+            cache.binding = { perspective: perspectiveId, config, configJson: undefined }
+            return
+        }
+        if (binding.perspective !== perspectiveId) {
+            throw Error('ProjectionCache cannot be reused across different perspectives')
+        }
+        if (Object.is(binding.config, config)) return
+        if (binding.config === undefined || config === undefined) {
+            throw Error('ProjectionCache cannot be reused across different game configurations')
+        }
+        binding.configJson ??= JSON.stringify(binding.config)
+        if (binding.configJson !== JSON.stringify(config)) {
+            throw Error('ProjectionCache cannot be reused across different game configurations')
+        }
     }
 
     private policyConfiguration(context?: ProjectionContext): Readonly<GameConfig> | undefined {
@@ -996,30 +919,89 @@ class BuiltInProjector<Schema extends Type.TSchema> implements Projector<Schema>
             if (this.requiresConfig) throw Error('Visibility policy requires Game configuration')
             return undefined
         }
-        return Object.freeze({ ...context.config })
+        return Object.isFrozen(context.config)
+            ? context.config
+            : Object.freeze({ ...context.config })
+    }
+
+    private getCompiledRoot(): CompiledNode {
+        if (this.compiledRoot === undefined) {
+            this.compiledRoot = CompiledSchemaProjector.compile(
+                this.canonicalSchema,
+                BuiltInProjector.compileHooks
+            )
+        }
+        return this.compiledRoot
+    }
+
+    private getCanonicalValidator(): Validator<Type.TProperties, Schema> {
+        if (this.canonicalValidator === undefined) {
+            this.canonicalValidator = Compile(this.canonicalSchema)
+        }
+        return this.canonicalValidator
+    }
+
+    private getProjectionValidator(): Validator<Type.TProperties, ProjectedSchema<Schema>> {
+        if (this.projectionValidator === undefined) {
+            this.projectionValidator = Compile(this.schema)
+        }
+        return this.projectionValidator
+    }
+
+    private isValidCanonical(value: unknown, cache: ProjectionCache | undefined): boolean {
+        if (cache === undefined) return this.getCanonicalValidator().Check(value)
+        if (this.canonicalCheckNode === undefined) {
+            this.canonicalCheckNode = CompiledSchemaValidator.compile(this.canonicalSchema)
+        }
+        return CompiledSchemaValidator.check(this.canonicalCheckNode, value, cache.valid)
+    }
+
+    private isValidProjected(
+        value: unknown,
+        cache: ProjectionCache | undefined
+    ): value is Type.Static<ProjectedSchema<Schema>> {
+        if (cache === undefined) return this.getProjectionValidator().Check(value)
+        if (this.projectionCheckNode === undefined) {
+            this.projectionCheckNode = CompiledSchemaValidator.compile(this.schema)
+        }
+        return CompiledSchemaValidator.check(this.projectionCheckNode, value, cache.valid)
     }
 
     project(
         value: Type.Static<Schema>,
         perspective: Perspective,
-        context?: ProjectionContext
+        context?: ProjectionContext,
+        options?: ProjectOptions
     ): Type.Static<ProjectedSchema<Schema>> {
-        if (!this.canonicalValidator.Check(value)) {
+        const cache = options?.cache
+        const config = this.policyConfiguration(context)
+        if (cache !== undefined) {
+            BuiltInProjector.assertCacheScope(cache, perspective, config)
+        }
+        if (!this.isValidCanonical(value, cache)) {
             throw Error('Cannot project a value that does not match its canonical schema')
         }
 
-        const result = projectValue(this.canonicalSchema, value, {
-            config: this.policyConfiguration(context),
-            adapters: this.adapters,
-            definitions: emptyDefinitions,
-            path: [],
-            policies: this.policies,
-            perspective,
-            root: value,
-            scopes: []
-        })
+        const rootNode = this.getCompiledRoot()
+        const result = CompiledSchemaProjector.project(
+            rootNode,
+            value,
+            {
+                config,
+                adapters: this.adapters,
+                policies: this.policies,
+                perspective,
+                root: value,
+                cache: cache?.entries,
+                trackPath: rootNode.deps.hasCustom,
+                parent: undefined,
+                path: [],
+                scopes: []
+            },
+            this.runHooks
+        )
         const projected = result === omitted ? undefined : result
-        if (!this.projectionValidator.Check(projected)) {
+        if (!this.isValidProjected(projected, cache)) {
             throw Error('Visibility projection does not match its projection schema')
         }
         return projected

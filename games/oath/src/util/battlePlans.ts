@@ -5,19 +5,22 @@ import type { ActionPayment } from './actionPayment.js'
 import { isAtLeastOathRevision, OathRevision } from './revision.js'
 import { HydratedOathGameState } from '../model/gameState.js'
 import {
+    addCosts,
     BattlePlanSide,
     isFree,
+    NO_COST,
     PowerTiming,
+    sumCosts,
     type CardPower,
     type PowerCost,
     powerKey
 } from '../data/cardPowers.js'
+import { cardDefinition } from '../data/cardRegistry.js'
 import { banditRuledCardIds, denizensOnMap } from './access.js'
 import { powerInPlay, powersInPlay, reasonSideFaceDown } from './powersInPlay.js'
 import { isFacedownAdviserOf, rulesCard } from './access.js'
 import type { ImperialScope } from './rule.js'
 import {
-    addCosts,
     favorNeeded,
     payCostOnCard,
     payPowerCost,
@@ -37,6 +40,8 @@ import {
 } from '../powers/registry.js'
 import {
     extraBattlePlanCost,
+    extraBattlePlanCosts,
+    type ExtraPlanCost,
     reasonPersistentForbidsBattlePlan,
     reasonPersistentForbidsSecretCost
 } from './persistent.js'
@@ -285,6 +290,37 @@ export function banditBattlePlans(
     return exclusive ? [exclusive] : found
 }
 
+function cardNameOf(cardId: string): string {
+    const card = cardDefinition(cardId)
+    assertExists(card, `${cardId} is a card`)
+    return card.name
+}
+
+/** Gleaming Armor, Insect Swarm — one note per card, for all the plans it added to. */
+function extraCostNotes(playerId: string, paid: readonly ExtraPlanCost[]): string[] {
+    const byCard = new Map<string, PowerCost>()
+    for (const { cardId, cost } of paid) {
+        byCard.set(cardId, addCosts(byCard.get(cardId) ?? NO_COST, cost))
+    }
+    return [...byCard].map(
+        ([cardId, cost]) => `${cardNameOf(cardId)}: ${playerId} ${paidWords(cost)}`
+    )
+}
+
+/** R-7.1.2, R-10.4 */
+function paidWords(cost: PowerCost): string {
+    const parts = [
+        [cost.burnFavor, 'burned', 'favor', 'favor'],
+        [cost.placeFavor, 'paid', 'favor', 'favor'],
+        [cost.burnSecret, 'burned', 'secret', 'secrets'],
+        [cost.placeSecret, 'paid', 'secret', 'secrets']
+    ] as const
+    return parts
+        .filter(([count]) => count > 0)
+        .map(([count, verb, one, many]) => `${verb} ${count} ${count === 1 ? one : many}`)
+        .join(' and ')
+}
+
 /**
  * R-9.2 — a "cannot" beats R-5.5.3's compelled use (True Names, Beast Tamer); and R-5.5.3's "no cost"
  * reads the cost an enemy's card adds (Gleaming Armor, Insect Swarm), which the bandits could not
@@ -365,16 +401,19 @@ export function applyBattlePlans(
             })
         ]
     }
+    const extrasPaid: ExtraPlanCost[] = []
     for (const plan of active) {
         const ctx = contextOf(plan)
         if (!plan.compelled && playerId !== undefined) {
             payPowerCost(state, playerId, plan.power)
+            const extras = extraBattlePlanCosts(state, playerId, campaign.parties, campaign.side)
             payCostOnCard(
                 state,
                 playerId,
                 plan.power.cardId,
-                extraBattlePlanCost(state, playerId, campaign.parties, campaign.side)
+                sumCosts(extras.map(({ cost }) => cost))
             )
+            extrasPaid.push(...extras)
         }
         const delta = plan.hooks.dice?.(ctx)
         if (delta) out.pools = applyDiceDelta(out.pools, delta)
@@ -404,6 +443,7 @@ export function applyBattlePlans(
         }
         out.used.push(plan.power.cardId)
     }
+    if (playerId !== undefined) out.notes.push(...extraCostNotes(playerId, extrasPaid))
     return out
 }
 

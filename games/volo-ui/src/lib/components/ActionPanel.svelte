@@ -1,6 +1,5 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { historyEntries } from '$lib/history/historyEntries.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
     import { holdTallest } from './holdTallest.js'
     import GameEndPanel from './GameEndPanel.svelte'
@@ -10,8 +9,6 @@
 
     // The ending takes the panel's place, so the height it holds keeps the board still.
     const ended = $derived(session.gameState.result !== undefined && !session.isViewingHistory)
-
-    const lastEntry = $derived(historyEntries(session.actions).at(-1))
 
     const prompt = $derived.by(() => {
         if (session.canKeep) return 'Choose the region to keep'
@@ -50,8 +47,8 @@
     {#if ended}
         <GameEndPanel />
     {:else if session.isViewingHistory || !prompt}
-        {#if lastEntry}
-            <HistoryEntryLine entry={lastEntry} brief />
+        {#if session.lastEntry}
+            <HistoryEntryLine entry={session.lastEntry} brief />
         {:else}
             <span>{session.isViewingHistory ? 'The game begins' : 'Waiting for turn'}</span>
         {/if}

@@ -1,7 +1,7 @@
 import { MigrationOutcome, type Discipline, type Migration } from '@tabletop/bridges-of-shangri-la'
-import type { Rank } from '$lib/board/geometry.js'
+import type { Rank, TokenShape } from '$lib/board/geometry.js'
 
-export type MigratedScholar = { discipline: Discipline; playerId: string; rank: Rank }
+export type MigratedScholar = { discipline: Discipline; playerId: string; shows: TokenShape }
 
 export function rankOnArrival(outcome: MigrationOutcome): Rank {
     return outcome === MigrationOutcome.Joins ? 'student' : 'master'
@@ -13,23 +13,32 @@ export function arrivedScholars({ migrants }: Migration): MigratedScholar[] {
         .map(({ discipline, playerId, outcome }) => ({
             discipline,
             playerId,
-            rank: rankOnArrival(outcome)
+            shows: rankOnArrival(outcome)
         }))
 }
 
-// Migrants that found no place, and the rivals that others displaced.
-export function returnedScholars({ migrants }: Migration): MigratedScholar[] {
-    return migrants.flatMap(({ discipline, playerId, outcome, displaced }): MigratedScholar[] => {
-        if (outcome === MigrationOutcome.Returns) {
-            return [{ discipline: discipline, playerId, rank: 'student' }]
-        }
+function turnedBackStudents({ migrants }: Migration): MigratedScholar[] {
+    return migrants
+        .filter(({ outcome }) => outcome === MigrationOutcome.Returns)
+        .map(({ discipline, playerId }) => ({ discipline, playerId, shows: 'student' }))
+}
+
+function displacedRivals({ migrants }: Migration): MigratedScholar[] {
+    return migrants.flatMap(({ discipline, displaced }): MigratedScholar[] => {
         if (!displaced) {
             return []
         }
-        const rival = { discipline: discipline, playerId: displaced.playerId }
-        const master: MigratedScholar = { ...rival, rank: 'master' }
-        return displaced.scholars === 1 ? [master] : [master, { ...rival, rank: 'student' }]
+        const shows = displaced.scholars === 1 ? 'master' : 'stack'
+        return [{ discipline, playerId: displaced.playerId, shows }]
     })
+}
+
+export function eliminatedScholars(migration: Migration): MigratedScholar[] {
+    return migration.originStronger ? displacedRivals(migration) : turnedBackStudents(migration)
+}
+
+export function returnedScholars(migration: Migration): MigratedScholar[] {
+    return migration.originStronger ? turnedBackStudents(migration) : []
 }
 
 // What decided which village is stronger, when it was not the number of scholars.

@@ -29,7 +29,7 @@
     import TurnRecap from './TurnRecap.svelte'
     import { setPlaceLinks } from '../places/placeLinks.js'
     import type { PlaceConnection } from '../session/titlePresentation.js'
-    import InstructionBar from './InstructionBar.svelte'
+    import InstructionBar, { type TitleInstructions } from './InstructionBar.svelte'
     import TurnHeading from './TurnHeading.svelte'
     import {
         companyFocusLocations,
@@ -166,7 +166,8 @@
         privateOperationDescription,
         createRouteWorker,
         boardPanel,
-        playerCardsExtra
+        playerCardsExtra,
+        titleInstructions
     }: {
         session: EighteenXXSessionView
         additionalStockActions?: readonly StockMenuOption[]
@@ -189,6 +190,8 @@
         boardPanel?: { label: string; content: Snippet<[(locationId: string) => void]> }
         /** A title's card after the players', for a player its rules run, as 1880 Romania's Amira. */
         playerCardsExtra?: Snippet
+        /** A title's own standing instruction, shown in the instruction bar when `shown`. */
+        titleInstructions?: TitleInstructions
     } = $props()
     const money = $derived(session.presentation.money)
     const terms = $derived(session.terms)
@@ -1087,6 +1090,7 @@
         trainDepot: session.trainDepot,
         trainColors,
         trainTokens: (train: Train) => session.presentation.trainTokens?.(gameState, train),
+        trainBadgeMark: (train: Train) => session.presentation.trainBadgeMark?.(gameState, train),
         requiresTrain: (companyId: string) => session.companyRequiresTrain(companyId),
         appearances: session.mapView.stations,
         completedCompanyIds: operatedCompanyIds,
@@ -1634,7 +1638,10 @@
                                     </section>
                                 {:else}{@render actions(focusLocation, focusRoute)}{/if}
                             {/if}
-                            {#if !session.isViewingHistory}<InstructionBar {session} />{/if}
+                            {#if !session.isViewingHistory}<InstructionBar
+                                    {session}
+                                    {titleInstructions}
+                                />{/if}
                         </section>
                     </div>
                     {#if !paneLayout.current && operating && !gameState.result && companyOrder.length}{@render operatingOrderContent(

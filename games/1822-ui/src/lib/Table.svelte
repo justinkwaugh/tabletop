@@ -6,6 +6,7 @@
     import { BidBoxes, GameTable, OperatingActions } from '@tabletop/18xx-ui'
     import AcquisitionOffer from './AcquisitionOffer.svelte'
     import LotCard from './LotCard.svelte'
+    import LotMark from './LotMark.svelte'
     import StockTurn from './StockTurn.svelte'
     import TitleMode from './TitleMode.svelte'
     import { describe1822Action } from './history.js'
@@ -30,8 +31,12 @@
     <LotCard {session} {lotId} />
 {/snippet}
 
+{#snippet upcomingMark(lotId: string)}
+    <LotMark {session} {lotId} />
+{/snippet}
+
 {#snippet biddingBoard()}
-    <BidBoxes {session} {groups} {lot} {lotName} board />
+    <BidBoxes {session} {groups} {lot} {lotName} {upcomingMark} board />
 {/snippet}
 
 <GameTable

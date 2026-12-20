@@ -10,6 +10,7 @@
     import { keepStonesDecoded } from '$lib/board/decodedStones.js'
     import { stoneOffsets } from '$lib/board/jitter.js'
     import { stoneKey } from '$lib/board/stoneKey.js'
+    import { layTable } from './tableView.js'
 
     const session = getGameSession()
 
@@ -17,7 +18,16 @@
     const shape = $derived(session.gameState.board.shape)
     const layout = $derived(boardView(shape, session.flatBoard))
     // A hex board drawn as hexagons, or as lines joining the cells' centres like Kadon's board.
-    const cells = $derived(session.hexCells ? layout.cells : undefined)
+    const cells = $derived(session.hexCells && session.isHexBoard)
+    // The lines as printed, 1.3 units wide in plan, and the lacquer's shadow and highlight a
+    // little wider than the line, its sheen a thin streak.
+    const LINE_WIDTH = 1.3
+    const ink = $derived(layout.printed(LINE_WIDTH, cells))
+    const relief = $derived({
+        shadow: layout.printed(LINE_WIDTH * 1.5, cells),
+        light: layout.printed(LINE_WIDTH * 1.06, cells),
+        sheen: layout.printed(LINE_WIDTH * 0.27, cells)
+    })
 
     const animator = new BoardAnimator(session)
 
@@ -133,6 +143,7 @@
     aria-label="Game of Y board"
     {@attach animator.attach}
     {@attach keepStonesDecoded}
+    {@attach layTable(() => layout)}
 >
     <defs>
         <clipPath id="y-wood-clip">
@@ -190,7 +201,15 @@
     ></image>
     <path d={layout.outline} class="rim"></path>
     <!-- Printed on the wood, so a line across the view shows thinner and a far one smaller. -->
-    <path d={cells ?? layout.lines} class="lines"></path>
+    <!-- Lacquered lines standing a little proud of the wood: a shadow on the near side, a
+    highlight on the far side, a faint sheen along the top. The shadow and highlight stay on the
+    wood: past its edge they would fall on the table. -->
+    <g clip-path="url(#y-wood-clip)" class="lines">
+        <path d={relief.shadow} transform="translate(0.4 0.8)" class="relief-shadow"></path>
+        <path d={relief.light} transform="translate(-0.25 -0.6)" class="relief-light"></path>
+    </g>
+    <path d={ink} class="lines ink"></path>
+    <path d={relief.sheen} transform="translate(0 -0.3)" class="lines sheen"></path>
 
     <!-- Labels are printed on the wood too: foreshortened with it, and smaller further off. -->
     {#if session.showCoordinates}
@@ -264,8 +283,24 @@
         stroke-width: 1;
     }
 
-    .lines {
+    /* Near-black lacquer, with a shadow, a highlight and a sheen in their own colours. */
+    .ink {
         fill: var(--y-line);
+    }
+
+    .relief-shadow {
+        fill: #2a1404;
+        fill-opacity: 0.35;
+    }
+
+    .relief-light {
+        fill: #fff3da;
+        fill-opacity: 0.6;
+    }
+
+    .sheen {
+        fill: #6a5d4e;
+        fill-opacity: 0.55;
     }
 
     /* Centred by `dy` on the alphabetic baseline, and spaced in user units: WebKit misplaces a

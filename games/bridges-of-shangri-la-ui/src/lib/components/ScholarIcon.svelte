@@ -1,6 +1,11 @@
 <script lang="ts">
     import type { Discipline } from '@tabletop/bridges-of-shangri-la'
-    import { STUDENT_RISE, TOKEN_HEIGHT, TOKEN_RADIUS } from '$lib/board/geometry.js'
+    import {
+        STUDENT_RISE,
+        TOKEN_HEIGHT,
+        TOKEN_RADIUS,
+        type TokenShape
+    } from '$lib/board/geometry.js'
     import type { TokenTone } from '$lib/board/tokenTone.js'
     import { DisciplineNames } from '$lib/utils/names.js'
     import Scholars from './board/Scholars.svelte'
@@ -14,7 +19,7 @@
     }: {
         discipline: Discipline
         tone: TokenTone
-        shows?: 'master' | 'student' | 'stack'
+        shows?: TokenShape
         size: number
     } = $props()
 

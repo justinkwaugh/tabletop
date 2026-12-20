@@ -17,6 +17,7 @@ import {
     type ProcessedActionReplay
 } from '@tabletop/common'
 import { nanoid } from 'nanoid'
+import { Compile } from 'typebox/compile'
 import * as Value from 'typebox/value'
 import {
     NotificationDistributionMethod,
@@ -24,10 +25,22 @@ import {
 } from '../notifications/notificationService.js'
 import {
     createActionResultsRepresentationForPerspective,
-    createUndoResultsRepresentationForPerspective
+    projectUndoReplayForPerspective
 } from './gameRepresentation.js'
 import { gameTopic, userTopic } from '../notifications/topics.js'
 import type { ProjectedHistoryCache } from './projectedHistoryCache.js'
+
+export interface PrecomputedProjectedActions {
+    readonly perspective: Visibility.Perspective
+    readonly actions: GameAction[]
+}
+
+const addProjectedActionsValidator = Compile(GameNotificationAddProjectedActionsData)
+const replaceProjectedActionsValidator = Compile(GameNotificationReplaceProjectedActionsData)
+
+function samePerspective(left: Visibility.Perspective, right: Visibility.Perspective): boolean {
+    return Visibility.perspectiveKey(left) === Visibility.perspectiveKey(right)
+}
 
 type NotificationSender = Pick<NotificationService, 'sendNotification'>
 
@@ -51,7 +64,8 @@ export async function publishActionResults({
     runtime,
     visibility: registeredVisibility,
     notificationService,
-    projectedHistory
+    projectedHistory,
+    precomputed
 }: {
     game: Game
     result: ActionCascadeResult
@@ -61,6 +75,7 @@ export async function publishActionResults({
     visibility?: Visibility.GameVisibility<GameState>
     notificationService: NotificationSender
     projectedHistory?: { cache: ProjectedHistoryCache; logicVersion: string }
+    precomputed?: PrecomputedProjectedActions
 }): Promise<void> {
     const visibility = Visibility.getGameVisibility(game, { visibility: registeredVisibility })
     if (game.hotseat || visibility === undefined) {
@@ -76,24 +91,28 @@ export async function publishActionResults({
         return
     }
 
+    const gameWithoutState = omitGameState(game)
     const publishForPerspective = async (
         perspective: Visibility.Perspective,
         topic: string
     ): Promise<void> => {
-        const representation = createActionResultsRepresentationForPerspective({
-            game,
-            result,
-            storedActions,
-            missingActions: [],
-            priorState,
-            runtime,
-            visibility,
-            perspective
-        })
+        const actions =
+            precomputed !== undefined && samePerspective(perspective, precomputed.perspective)
+                ? precomputed.actions
+                : createActionResultsRepresentationForPerspective({
+                      game,
+                      result,
+                      storedActions,
+                      missingActions: [],
+                      priorState,
+                      runtime,
+                      visibility,
+                      perspective
+                  }).actions
         await publish({
             data: {
-                game: representation.game,
-                actions: representation.actions,
+                game: gameWithoutState,
+                actions,
                 perspective
             },
             action: GameNotificationAction.AddProjectedActions,
@@ -102,7 +121,7 @@ export async function publishActionResults({
         })
         await projectedHistory?.cache.append(
             { gameId: game.id, perspective, logicVersion: projectedHistory.logicVersion },
-            representation.actions
+            actions
         )
     }
 
@@ -116,7 +135,8 @@ export async function publishUndoResults({
     redoneActions,
     runtime,
     visibility: registeredVisibility,
-    notificationService
+    notificationService,
+    precomputed
 }: {
     game: Game
     actionReplay: ProcessedActionReplay
@@ -125,6 +145,10 @@ export async function publishUndoResults({
     runtime?: GameRuntime
     visibility?: Visibility.GameVisibility<GameState>
     notificationService: NotificationSender
+    precomputed?: {
+        readonly perspective: Visibility.Perspective
+        readonly actionReplay: ProcessedActionReplay
+    }
 }): Promise<void> {
     const visibility = Visibility.getGameVisibility(game, { visibility: registeredVisibility })
     const currentState = game.state
@@ -153,23 +177,26 @@ export async function publishUndoResults({
         return
     }
 
+    const gameWithoutState = omitGameState(game)
     const publishForPerspective = async (
         perspective: Visibility.Perspective,
         topic: string
     ): Promise<void> => {
-        const representation = createUndoResultsRepresentationForPerspective({
-            game,
-            actionReplay,
-            redoneActions,
-            runtime,
-            visibility,
-            perspective
-        })
+        const projected =
+            precomputed !== undefined && samePerspective(perspective, precomputed.perspective)
+                ? { actionReplay: precomputed.actionReplay, checksum: currentState.actionChecksum }
+                : projectUndoReplayForPerspective({
+                      game,
+                      actionReplay,
+                      runtime,
+                      visibility,
+                      perspective
+                  })
         await publish({
             data: {
-                game: representation.game,
-                actionReplay: representation.actionReplay,
-                checksum: representation.checksum,
+                game: gameWithoutState,
+                actionReplay: projected.actionReplay,
+                checksum: projected.checksum,
                 perspective
             },
             action: GameNotificationAction.ReplaceProjectedActions,
@@ -196,10 +223,18 @@ async function publish({
     notificationService: NotificationSender
     topics: string[]
 }): Promise<void> {
-    if (action === GameNotificationAction.AddProjectedActions) {
+    if (
+        action === GameNotificationAction.AddProjectedActions &&
+        !addProjectedActionsValidator.Check(data)
+    ) {
         Value.Assert(GameNotificationAddProjectedActionsData, data)
-    } else if (action === GameNotificationAction.ReplaceProjectedActions) {
+        throw Error('Projected action notification failed validation')
+    } else if (
+        action === GameNotificationAction.ReplaceProjectedActions &&
+        !replaceProjectedActionsValidator.Check(data)
+    ) {
         Value.Assert(GameNotificationReplaceProjectedActionsData, data)
+        throw Error('Projected replacement notification failed validation')
     }
     await notificationService.sendNotification({
         notification: createGameNotification(action, data),

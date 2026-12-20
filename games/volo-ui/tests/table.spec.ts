@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import {
     actionCount,
     createGame,
+    cutOff,
     expectNoErrors,
     openScenario,
     press,
@@ -52,7 +53,8 @@ test('while a bird is held, the other hold rings fade and a tap holds one of the
     await expect(faded.first()).toHaveCSS('opacity', '0.4')
     expect(await faded.count()).toBe(await page.locator('.ring.role-flyable.dim').count())
 
-    await page.getByRole('button', { name: 'hold J6', exact: true }).click()
+    // A tap lands on the piece's own outline: its box spans the looks' sheet it shows through.
+    await page.getByRole('button', { name: 'hold J6', exact: true }).locator('path.hit').click()
     await expect(page.getByRole('button', { name: 'let go of J6', exact: true })).toHaveCount(1)
     await expect(page.getByRole('button', { name: 'hold D2', exact: true })).toHaveCount(1)
     await expect(
@@ -106,4 +108,22 @@ test('cutting blue off asks which region to keep, and history says which was kep
     await expect(page.getByRole('tabpanel', { name: 'History' })).toContainText(
         'kept the region with J2, clearing 1'
     )
+})
+
+test('the last move is marked on the board, and goes back with Undo', async ({ page }) => {
+    await openScenario(page, 'Cutting off')
+    const board = page.getByRole('group', { name: 'Volo board' })
+    await expect(board.locator('.ring-over')).toHaveCount(0)
+
+    await cutOff(page)
+    // A filled loop round E11, and dashed where D10 and the cleared G11 stood.
+    await expect(board.locator('.ring-over')).toHaveCount(1)
+    await expect(board.locator('.landed-fill')).toHaveCount(1)
+    await expect(board.locator('.was-here')).toHaveCount(2)
+
+    // Undo of the region choice leaves the flight to D10's old point marked, nothing cleared.
+    await undoButton(page).click()
+    await settle(page)
+    await expect(board.locator('.was-here')).toHaveCount(1)
+    await expect(board.locator('.ring-over')).toHaveCount(1)
 })

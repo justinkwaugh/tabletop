@@ -1,0 +1,631 @@
+{
+    "game": {
+        "id": "scenario-nation-auction",
+        "isPublic": false,
+        "status": "waitingForPlayers",
+        "typeId": "ur-1830-bc",
+        "deleted": false,
+        "name": "Good Game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "ninsun",
+                "name": "Ninsun",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "gudea",
+                "name": "Gudea",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "enheduanna",
+                "name": "Enheduanna",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "ishbi",
+                "name": "Ishbi",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {},
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 11,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-12T15:38:20.702Z",
+        "storage": "remote",
+        "category": "standard"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "GpEgbTHaP8P5LaFraVK4m",
+        "gameId": "scenario-nation-auction",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 42
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["gudea"],
+        "winningPlayerIds": [],
+        "actionCount": 7,
+        "actionChecksum": -1717365777,
+        "players": [
+            {
+                "playerId": "gudea",
+                "color": "white",
+                "money": 410
+            },
+            {
+                "playerId": "ninsun",
+                "color": "pink",
+                "money": 380
+            },
+            {
+                "playerId": "ishbi",
+                "color": "blue",
+                "money": 450
+            },
+            {
+                "playerId": "enheduanna",
+                "color": "yellow",
+                "money": 430
+            }
+        ],
+        "machineState": "NationAuction",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 0,
+                    "end": 1
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 1,
+                    "end": 2
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ishbi",
+                    "start": 2,
+                    "end": 3
+                },
+                {
+                    "type": "turn",
+                    "playerId": "enheduanna",
+                    "start": 3,
+                    "end": 4
+                },
+                {
+                    "type": "turn",
+                    "playerId": "gudea",
+                    "start": 4,
+                    "end": 5
+                },
+                {
+                    "type": "turn",
+                    "playerId": "ninsun",
+                    "start": 5,
+                    "end": 6
+                }
+            ],
+            "turnOrder": ["gudea", "ninsun", "ishbi", "enheduanna"],
+            "turnCounts": {
+                "ninsun": 2,
+                "gudea": 2,
+                "enheduanna": 1,
+                "ishbi": 1
+            }
+        },
+        "rounds": {
+            "series": []
+        },
+        "phases": {
+            "series": []
+        },
+        "land": {},
+        "prices": {
+            "hills": 100,
+            "forest": 82,
+            "savannah": 71,
+            "desert": 60
+        },
+        "kingdoms": [
+            {
+                "id": "elam",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "sumer",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "akkad",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "babylon",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "persia",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            },
+            {
+                "id": "urartu",
+                "active": false,
+                "treasury": 0,
+                "crews": []
+            }
+        ],
+        "nations": [
+            {
+                "id": "ashur",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "enheduanna"
+            },
+            {
+                "id": "barahshum",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "gudea"
+            },
+            {
+                "id": "calah",
+                "status": "independent",
+                "offers": [],
+                "ownerPlayerId": "ninsun"
+            },
+            {
+                "id": "der",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "eridu",
+                "status": "independent",
+                "offers": []
+            },
+            {
+                "id": "firstAkkadians",
+                "status": "independent",
+                "offers": []
+            }
+        ],
+        "waterworks": [],
+        "canals": [],
+        "cardsLeft": {
+            "1": 10,
+            "2": 8,
+            "3": 7,
+            "4": 5
+        },
+        "era": 1,
+        "nextCrewNumber": 1,
+        "primogeniture": {
+            "holderId": "gudea"
+        },
+        "division": {
+            "ashurPrice": 20,
+            "passesInRow": 0,
+            "auction": {
+                "nationId": "der",
+                "bidding": {
+                    "id": "nation-der",
+                    "type": "simple",
+                    "auctioneerId": "ninsun",
+                    "highBid": 120,
+                    "participants": [
+                        {
+                            "playerId": "gudea",
+                            "passed": false
+                        },
+                        {
+                            "playerId": "ninsun",
+                            "passed": false,
+                            "bid": 120
+                        }
+                    ]
+                }
+            }
+        },
+        "revolutions": [],
+        "endReasons": []
+    },
+    "actions": [
+        {
+            "id": "steer-0",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "OfferForNation",
+            "nationId": "der",
+            "amount": 115,
+            "createdAt": "2026-12-12T15:38:20.707Z",
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/3/offers/0"
+                }
+            ]
+        },
+        {
+            "id": "steer-1",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "OfferForNation",
+            "nationId": "der",
+            "amount": 120,
+            "createdAt": "2026-12-12T15:38:20.708Z",
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2052186724
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 335
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/3/offers/1"
+                }
+            ]
+        },
+        {
+            "id": "bot-2",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "ishbi",
+            "type": "PassNations",
+            "createdAt": "2026-12-12T15:38:20.709Z",
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "ishbi"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 256438044
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ishbi",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 0
+                }
+            ]
+        },
+        {
+            "id": "bot-3",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "enheduanna",
+            "type": "AcquireNation",
+            "nationId": "ashur",
+            "createdAt": "2026-12-12T15:38:20.710Z",
+            "metadata": {
+                "price": 20
+            },
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "enheduanna"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1544293222
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/3/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/enheduanna",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/0/ownerPlayerId"
+                },
+                {
+                    "op": "replace",
+                    "path": "/division/passesInRow",
+                    "value": 1
+                }
+            ]
+        },
+        {
+            "id": "bot-4",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "gudea",
+            "type": "AcquireNation",
+            "nationId": "barahshum",
+            "createdAt": "2026-12-12T15:38:20.710Z",
+            "metadata": {
+                "price": 40
+            },
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "gudea"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 305069375
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/0/money",
+                    "value": 450
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/4/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/gudea",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/1/ownerPlayerId"
+                }
+            ]
+        },
+        {
+            "id": "bot-5",
+            "gameId": "scenario-nation-auction",
+            "source": "user",
+            "playerId": "ninsun",
+            "type": "AcquireNation",
+            "nationId": "calah",
+            "createdAt": "2026-12-12T15:38:20.711Z",
+            "metadata": {
+                "price": 70
+            },
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/prng/invocations",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "ninsun"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1316910479
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 330
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/5/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/ninsun",
+                    "value": 1
+                },
+                {
+                    "op": "remove",
+                    "path": "/nations/2/ownerPlayerId"
+                }
+            ]
+        },
+        {
+            "id": "xbg1z7cets1nPj2H8lIrz",
+            "gameId": "scenario-nation-auction",
+            "source": "system",
+            "type": "SettleNation",
+            "createdAt": "2026-12-12T15:38:20.711Z",
+            "metadata": {
+                "kind": "auctionOpened",
+                "nationId": "der",
+                "bidderIds": ["gudea", "ninsun"],
+                "amount": 120
+            },
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "remove",
+                    "path": "/activePlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 426358219
+                },
+                {
+                    "op": "replace",
+                    "path": "/players/1/money",
+                    "value": 260
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "DividingNations"
+                },
+                {
+                    "op": "replace",
+                    "path": "/nations/3/offers",
+                    "value": [
+                        {
+                            "playerId": "gudea",
+                            "amount": 115
+                        },
+                        {
+                            "playerId": "ninsun",
+                            "amount": 120
+                        }
+                    ]
+                },
+                {
+                    "op": "remove",
+                    "path": "/division/auction"
+                }
+            ]
+        }
+    ]
+}

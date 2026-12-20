@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { lookupTitle, lookupTitles, type TitleLookup } from './titleLookup.js'
 import { enqueueTournamentTask } from '../competitions/tournamentTasks.js'
 import { messageLocale } from '@tabletop/email/i18n'
@@ -22,6 +23,7 @@ import {
     isOutOfTurnDeclaration,
     isUndoTargetAt,
     isStandingDeclaration,
+    movesPlay,
     isSameSimultaneousGroup,
     type CallVote,
     createCallGameAction,
@@ -60,6 +62,7 @@ import {
     gameUserIds,
     isListedPublicGame,
     isFollowableGame,
+    omitGameState,
     ownerMayDeleteGame,
     Game,
     GameAction,
@@ -183,7 +186,7 @@ import { RedisCacheService } from '../cache/cacheService.js'
 import { EnvService } from '../env/envService.js'
 import {
     createActionResultsRepresentation,
-    createGameRepresentation,
+    projectGameRepresentationAsync,
     createGameRepresentationEtag,
     historyProjection,
     createGameSyncRepresentation,
@@ -191,12 +194,14 @@ import {
     type ActionResultsRepresentation,
     type GameRepresentation,
     type GameSyncRepresentation,
+    type ProjectedGameRepresentation,
     type UndoResultsRepresentation
 } from './gameRepresentation.js'
 import {
     createGameNotification,
     publishActionResults,
-    publishUndoResults
+    publishUndoResults,
+    type PrecomputedProjectedActions
 } from './gameNotifications.js'
 
 import {
@@ -249,6 +254,9 @@ const NOTHING_CAPTURED: UndoneReplayCapture = { mode: 'redo', entriesByPlayer: n
 type GameEmailRecipient = User & { email: string }
 
 export class GameService {
+    // Tests instantiate GameService via Object.create(GameService.prototype) without running the constructor.
+    private inFlightProjections?: Map<string, Promise<ProjectedGameRepresentation>>
+
     constructor(
         private readonly gameStore: GameStore,
         private readonly userService: UserService,
@@ -958,24 +966,62 @@ export class GameService {
                 : undefined
         const projectedPrefix = cached?.actions ?? []
 
-        const representation = measureSync('projection.response.game', () =>
-            createGameRepresentation({
-                game,
-                actions: includeActions ? actions : [],
-                includeActions,
-                hostView,
-                runtime: definition.runtime,
-                visibility: definition.runtime.visibility,
-                user,
-                projectedPrefix
-            })
-        )
+        const runAndPersist = async (): Promise<ProjectedGameRepresentation> => {
+            const projected = await measure('projection.response.game', () =>
+                projectGameRepresentationAsync({
+                    game,
+                    actions: includeActions ? actions : [],
+                    includeActions,
+                    hostView,
+                    runtime: definition.runtime,
+                    visibility: definition.runtime.visibility,
+                    user,
+                    projectedPrefix
+                })
+            )
+            if (projected.historyFullyProjected) {
+                await cached?.save(projected.representation.actions.slice(projectedPrefix.length))
+            }
+            return projected
+        }
+        let result: ProjectedGameRepresentation
+        let isLeader = true
+        if (
+            projection === undefined ||
+            !includeActions ||
+            game.state === undefined ||
+            actions.length <= projectedPrefix.length
+        ) {
+            result = await runAndPersist()
+        } else {
+            const metadataDigest = createHash('sha256')
+                .update(JSON.stringify(omitGameState(game)))
+                .digest('base64url')
+            const flightKey = `${gameId}:${Visibility.perspectiveKey(projection.perspective)}:${definition.info.metadata.version}:${game.state.actionCount}:${game.state.actionChecksum}:${projectedPrefix.length}:${metadataDigest}`
+            const inFlight = (this.inFlightProjections ??= new Map())
+            const existing = inFlight.get(flightKey)
+            if (existing !== undefined) {
+                result = await existing
+                isLeader = false
+            } else {
+                const pending = runAndPersist()
+                inFlight.set(flightKey, pending)
+                try {
+                    result = await pending
+                } finally {
+                    inFlight.delete(flightKey)
+                }
+            }
+        }
+        const representation = isLeader
+            ? result.representation
+            : structuredClone(result.representation)
         if (projection !== undefined) {
             countTiming('projection.history.cached', projectedPrefix.length)
-            countTiming('projection.history.projected', actions.length - projectedPrefix.length)
+            if (isLeader) {
+                countTiming('projection.history.projected', actions.length - projectedPrefix.length)
+            }
         }
-        const projectedTail = representation.actions.slice(projectedPrefix.length)
-        if (!projectedTail.some(Visibility.isRedactedAction)) await cached?.save(projectedTail)
         if (!replay) return representation
         return {
             ...representation,
@@ -1844,10 +1890,14 @@ export class GameService {
                     gameUpdates.activePlayerIds = newState.activePlayerIds
                     gameUpdates.progress = reportGameProgress(definition.runtime, newState)
                     const lastPlayerAction = findLast(actions, (a) => a.playerId != undefined)
-                    if (lastPlayerAction) {
+                    if (lastPlayerAction && movesPlay(actions)) {
                         gameUpdates.lastActionPlayerId = lastPlayerAction.playerId
                     }
-                    if (newState.result && existingGame.vote?.kind === PlayerVoteKind.Call) {
+                    // A finished Tournament Game is final, so an Undo Vote cannot pass after it ends.
+                    if (
+                        newState.result &&
+                        (existingGame.vote?.kind === PlayerVoteKind.Call || existingGame.tournament)
+                    ) {
                         gameUpdates.vote = undefined
                     }
                     if (
@@ -1926,7 +1976,10 @@ export class GameService {
             updatedGame,
             actionResult,
             storedActions,
-            priorState
+            priorState,
+            precomputed: representation.perspective
+                ? { perspective: representation.perspective, actions: representation.actions }
+                : undefined
         })
         return representation
     }
@@ -1936,13 +1989,15 @@ export class GameService {
         updatedGame,
         actionResult,
         storedActions,
-        priorState
+        priorState,
+        precomputed
     }: {
         definition: GameDefinition
         updatedGame: Game
         actionResult: ActionCascadeResult
         storedActions: GameAction[]
         priorState: GameState
+        precomputed?: PrecomputedProjectedActions
     }): Promise<void> {
         await measure('projection.publish.action', () =>
             publishActionResults({
@@ -1956,7 +2011,8 @@ export class GameService {
                 projectedHistory: this.projectedHistory && {
                     cache: this.projectedHistory,
                     logicVersion: definition.info.metadata.version
-                }
+                },
+                precomputed
             })
         )
         await this.notifyGamePlayers(GameNotificationAction.Update, { game: updatedGame })
@@ -2270,10 +2326,11 @@ export class GameService {
             game,
             fields: { vote },
             validator: (existingGame) => {
-                // An Undo Vote's target was found in the history as it was read.
+                // An Undo Vote's target was found in the history as it was read. Any write since
+                // may have moved it, even one that moves no play on, like replacing a declaration.
                 if (
                     vote.kind === PlayerVoteKind.Undo &&
-                    existingGame.lastActionAt?.getTime() !== game.lastActionAt?.getTime()
+                    existingGame.updatedAt?.getTime() !== game.updatedAt?.getTime()
                 ) {
                     throw new GameUpdateCollisionError({ id: game.id })
                 }
@@ -3036,7 +3093,7 @@ export class GameService {
         const replayActions = [...retainedActions, ...processedRedoneActions]
         const actionReplay = {
             startIndex,
-            actions: replayActions.map((action) => structuredClone(action))
+            actions: replayActions
         }
         const undoResults = measureSync('projection.response.undo', () =>
             createUndoResultsRepresentation({
@@ -3058,7 +3115,13 @@ export class GameService {
                 redoneActions: processedRedoneActions,
                 runtime: definition.runtime,
                 visibility: definition.runtime.visibility,
-                notificationService: this.notificationService
+                notificationService: this.notificationService,
+                precomputed: undoResults.perspective
+                    ? {
+                          perspective: undoResults.perspective,
+                          actionReplay: undoResults.actionReplay
+                      }
+                    : undefined
             })
         )
         await this.notifyGamePlayers(GameNotificationAction.Update, {

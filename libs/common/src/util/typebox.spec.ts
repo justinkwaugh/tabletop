@@ -82,6 +82,13 @@ describe('jsonDateReviver', () => {
         expect(value).toEqual({ createdAt: 5, turns: 'none', moves: {} })
     })
 
+    it('leaves unparseable date strings untouched instead of producing Invalid Date', () => {
+        const value = { name: 'x', createdAt: 'not-a-date', turns: {}, moves: [] }
+        revive(value)
+        expect(value.createdAt).toBe('not-a-date')
+        expect(Value.Check(Schema, value)).toBe(false)
+    })
+
     it('refuses a schema with a Date inside a union', () => {
         expect(() =>
             jsonDateReviver(Type.Object({ at: Type.Union([DateType(), Type.Null()]) }))

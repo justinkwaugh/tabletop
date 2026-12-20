@@ -24,11 +24,12 @@ import {
     fabriekRevenue,
     isLocal,
     marketRow,
+    rTrainYetToRun,
     requireState1839,
     reservedHomeIds,
     type State1839
 } from '@tabletop/1839'
-import { getCompany, isBankrupt, placeReference } from '@tabletop/18xx'
+import { getCompany, isBankrupt, isObsoleteTrain, placeReference } from '@tabletop/18xx'
 import {
     moneyFormat,
     type MarketZone,
@@ -120,6 +121,18 @@ export const Presentation1839: TitlePresentation<State1839> = {
                       ]
                   }
     },
+    // The rules suggest turning an R train sideways until it has run a route, since one that
+    // has not outlasts its rusting until it does (§16.3.2.5).
+    // A rusted one is already marked obsolete, which says it goes after that run.
+    trainBadgeMark: (state, train) =>
+        rTrainYetToRun(requireState1839(state), train)
+            ? {
+                  label: 'not yet run',
+                  description: isObsoleteTrain(train)
+                      ? 'Not yet run'
+                      : 'Not yet run: if it rusts first, it stays until it has run a route'
+              }
+            : undefined,
     privatePurchaseHeading: 'Privates from players',
     privateStatus,
     // Its owner pays the bank ƒ100 at the start of each operating round (§14.2.3.4.1).

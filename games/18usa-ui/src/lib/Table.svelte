@@ -7,6 +7,7 @@
         ConversionRoundPanel,
         CorporateActionsPanel,
         GameTable,
+        MergerAutopassControl,
         OperatingActions,
         SelectionAuctionBidding,
         SelectionAuctionLots,
@@ -36,12 +37,15 @@
         )
 </script>
 
+{#snippet mergerAutopass()}<MergerAutopassControl {session} />{/snippet}
+
 <GameTable
     {session}
     {privateOperationDescription}
     {createRouteWorker}
     {historyDescription}
     additionalStockActions={session.stockPanels.menuOptions}
+    titleInstructions={{ shown: session.mergerAutopass.shown, content: mergerAutopass }}
 >
     {#snippet actions(_focusLocation, focusRoute)}
         {#if session.selectionAuction.active}

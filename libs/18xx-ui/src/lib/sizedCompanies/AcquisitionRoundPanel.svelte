@@ -5,6 +5,7 @@
     import type { SizedCompanySessionView } from '../session/sizedCompanySession.svelte.js'
     import { companyFinanceFacts, takeLoanAction } from './companyRoundFacts.js'
     import CompanyRoundPanel from './CompanyRoundPanel.svelte'
+    import BuyingPowerList from './BuyingPowerList.svelte'
     let {
         session,
         companyId,
@@ -116,10 +117,18 @@
                 <p class="payers">
                     {payers.length
                         ? `Paid by ${payers.map(name).join(' or ')}`
-                        : 'None of your companies could pay this'} · up to {money(sale.maximum)}
+                        : 'None of your companies could pay this'} · up to {money(
+                        sale.ownsTarget ? sale.limit : sale.maximum
+                    )}{#if sale.ownsTarget}, {sale.highBid
+                            ? `${money(increment)} over the high bid each time`
+                            : 'the minimum bid each time'} as {session.companyInitials(companyId)}’s
+                        president{/if}
                 </p>
             </div>
         {/if}
+        <BuyingPowerList {session} power={sale.power} />
+    {:else if offer}
+        <BuyingPowerList {session} power={offer.power} />
     {/if}
     {#if choice}
         <h3>{session.getPlayerName(choice.playerId)} buys it with</h3>

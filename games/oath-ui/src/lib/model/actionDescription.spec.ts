@@ -2727,6 +2727,35 @@ describe('R-10.13 — each counted warband takes the owner its own words name, e
             )
         })
 
+        it('Insect Swarm: the favor an enemy’s card added to the attacker’s plan follows the Campaign row', () => {
+            expect(
+                describeAction(
+                    action({
+                        type: ActionType.Campaign,
+                        playerId: 'p2',
+                        defender: { kind: 'player', playerId: 'p3' },
+                        targets: [{ kind: CampaignTargetKind.Relic, cardId: 'relic.grand-mask' }],
+                        attackDice: 7,
+                        plans: [{ cardId: 'denizen.nomad.horse-archers', powerIndex: 0 }],
+                        metadata: {
+                            supplySpent: 2,
+                            battle: {
+                                attackPool: 10,
+                                defensePool: 5,
+                                defense: 0,
+                                swords: 0,
+                                skullsKilled: 0,
+                                plansUsed: ['denizen.nomad.horse-archers'],
+                                planNotes: ['Insect Swarm: p2 burned 1 favor'],
+                                awaitingDefender: true
+                            }
+                        }
+                    }),
+                    nameOf
+                )
+            ).toMatch(/using Horse Archers; .*; burned 1 favor \(Insect Swarm\)$/)
+        })
+
         it('a battle plan’s gain follows the battle row that recorded it, in its owner’s colour', () => {
             const sacrifice = action({
                 type: ActionType.CampaignSacrifice,

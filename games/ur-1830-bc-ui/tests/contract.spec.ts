@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
 import {
+    ERAS,
+    ERA_DEFINITIONS,
+    UrRuntime,
+    isLimitedEra,
+    landHoldings,
+    landValue
+} from '@tabletop/ur-1830-bc'
+import { LAND_TYPE_NAME, MARKET_ORDER } from '../src/lib/utils/landTypes.js'
+import {
     actionCount,
     expectNoErrors,
     marked,
@@ -157,4 +166,176 @@ test.describe('with motion', () => {
         await page.waitForTimeout(100)
         await expect(page.locator('text.cost')).toHaveCount(0)
     })
+})
+
+async function watchAsNonActivePlayer(page: Page) {
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+}
+
+test('division: a waiting player sees the offers with nothing to press', async ({ page }) => {
+    await openScenario(page, 'Dividing the nations')
+    await watchAsNonActivePlayer(page)
+    const division = page.locator('.watching')
+    await expect(division.locator('tr', { hasText: 'Der' }).locator('.bid')).toHaveCount(1)
+    await expect(page.getByText('Ninsun may take Ashur or offer on a later nation')).toBeVisible()
+    await expect(division.getByRole('button')).toHaveCount(0)
+})
+
+test('nation auction: a waiting player sees the bidding with nothing to press', async ({
+    page
+}) => {
+    await openScenario(page, 'Nation auction')
+    await watchAsNonActivePlayer(page)
+    const division = page.locator('.watching')
+    await expect(page.getByText('Gudea bids for Der')).toBeVisible()
+    await expect(division.locator('tr.stage', { hasText: 'High bid' })).toBeVisible()
+    await expect(division.getByRole('button')).toHaveCount(0)
+})
+
+test('player cards: land by type in four squares, its value under the Land label', async ({
+    page
+}) => {
+    await openScenario(page, 'State turn mid game')
+    const state = UrRuntime.hydrator.hydrateState(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.gameState)))
+    )
+    const cards = page.locator('.players .seal')
+    await expect(cards).toHaveCount(state.players.length)
+    for (const [index, player] of state.players.entries()) {
+        const card = cards.nth(index)
+        const holdings = landHoldings(state, player.playerId)
+        const squares = card.getByRole('list', { name: 'Land held by type' }).getByRole('listitem')
+        await expect(squares).toHaveText(
+            MARKET_ORDER.map((type) => {
+                const count = holdings.find((holding) => holding.type === type)?.count
+                return `${count} ${LAND_TYPE_NAME[type]}`
+            })
+        )
+        if (holdings.some((holding) => holding.count > 0)) {
+            await expect(card.getByText(`${landValue(state, player.playerId)} SPL`)).toBeVisible()
+        }
+    }
+})
+
+test('cards left: a disc on each limited era gives the cards it has left', async ({ page }) => {
+    await openScenario(page, 'State turn mid game')
+    const state = UrRuntime.hydrator.hydrateState(
+        await page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.gameState)))
+    )
+    const stacks = ERAS.flatMap((era) =>
+        isLimitedEra(era) && state.cardsLeft[era] > 0
+            ? [{ left: state.cardsLeft[era], cards: ERA_DEFINITIONS[era].cards }]
+            : []
+    )
+    const discs = page.locator('g.cards-left')
+    await expect(discs.locator('text')).toHaveText(stacks.map(({ left }) => String(left)))
+    await expect(discs.locator('title')).toHaveText(
+        stacks.map(({ left, cards }) => `${left} of ${cards} cards left`)
+    )
+    await expect(page.getByRole('img', { name: 'Technology' }).getByText('unlimited')).toHaveCount(
+        1
+    )
+})
+
+const autopass = (page: Page) => page.getByRole('group', { name: 'Autopass' })
+const activePlayer = (page: Page) =>
+    page.evaluate(() => window.urSession.gameState.activePlayerIds.join())
+const myAutopass = (page: Page) =>
+    page.evaluate(() => JSON.parse(JSON.stringify(window.urSession.myAutopass ?? null)))
+
+// Ninsun opens Autopass on her turn, keeps the stops it offers and enables it.
+async function enableAutopass(page: Page) {
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    const stops = autopass(page).getByRole('group', { name: 'Autopass stops on its own when' })
+    for (const [name, on] of [
+        ['I am outbid for primogeniture', true],
+        ['A rival ties or takes a state I rule', true],
+        ['Another player sells land', false],
+        ['Barahshum is dissolved', false]
+    ] as const) {
+        await expect(stops.getByRole('checkbox', { name })).toBeChecked({ checked: on })
+    }
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+}
+
+test('autopass: enabled on your turn it passes, and stops when you are outbid', async ({
+    page
+}) => {
+    await openScenario(page, 'Settlement second round')
+    expect(await activePlayer(page)).toBe('ninsun')
+    await enableAutopass(page)
+    expect(await activePlayer(page)).toBe('ishbi')
+    await page.getByRole('button', { name: 'Bid', exact: true }).click()
+    await settle(page)
+    while ((await activePlayer(page)) !== 'ninsun') {
+        await page.getByRole('button', { name: 'Pass', exact: true }).click()
+        await settle(page)
+    }
+    await expect(autopass(page).getByText('Autopass stopped.')).toBeVisible()
+    await expect(autopass(page)).toContainText('Ishbi outbid you for primogeniture.')
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    // Told on that turn only.
+    await page.getByRole('button', { name: 'Pass', exact: true }).click()
+    await settle(page)
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+    expect(await page.evaluate(() => window.urSession.myPlayerId)).toBe('ninsun')
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    await expect(page.getByText('Autopass stopped.')).toHaveCount(0)
+})
+
+test('autopass: a waiting player sees it on and can stop it', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await enableAutopass(page)
+    await page.evaluate(() => window.urSession.setViewingAsNonActivePlayer(true))
+    await settle(page)
+    expect(await page.evaluate(() => window.urSession.myPlayerId)).toBe('ninsun')
+    await autopass(page).getByRole('button', { name: 'Stop autopass' }).click()
+    await settle(page)
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+})
+
+// Undo takes back the Enable with the pass it made at once. An autopass that passes on a
+// later turn and is undone there stops instead; the logic's own specs cover that.
+test('autopass: undoing Enable on your turn takes the autopass back', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await enableAutopass(page)
+    expect(await activePlayer(page)).toBe('ishbi')
+    await undoButton(page).click()
+    await settle(page)
+    expect(await activePlayer(page)).toBe('ninsun')
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByText('Autopass stopped.')).toHaveCount(0)
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+})
+
+test('autopass: enabled after buying, it starts on your next turn', async ({ page }) => {
+    await openScenario(page, 'Settlement second round')
+    await pressArea(page, 'buy')
+    expect(await activePlayer(page)).toBe('ninsun')
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    await expect(autopass(page).getByText('It starts on your next turn.')).toBeVisible()
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+    expect(await activePlayer(page)).toBe('ninsun')
+    // Stopping it names the declaration it withdraws, which is the latest action.
+    await autopass(page).getByRole('button', { name: 'Stop autopass' }).click()
+    await settle(page)
+    expect(await myAutopass(page)).toBeNull()
+    await expect(autopass(page).getByRole('button', { name: /^Autopass/ })).toBeVisible()
+    // And enabling it again replaces the withdrawal.
+    await autopass(page)
+        .getByRole('button', { name: /^Autopass/ })
+        .click()
+    await autopass(page).getByRole('button', { name: 'Enable autopass' }).click()
+    await settle(page)
+    await expect(autopass(page).getByRole('button', { name: 'Stop autopass' })).toBeVisible()
+    expect((await myAutopass(page))?.stops).toEqual(['outbid', 'monarchy'])
 })

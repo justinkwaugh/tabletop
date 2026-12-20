@@ -50,8 +50,8 @@ perspectiveKey = player:<playerId> | spectator
 Each list element is a gzipped JSON array of projected `GameAction` records. A record carries its
 canonical `index` and `id`, which is what the read validates; `recordFormat` is a constant in the
 store, bumped when the backend changes the shape of a projected record, since the logic version
-only tracks the title. Decoding goes through `Value.Convert` and `Value.Assert` against the
-`GameAction` schema, which revives the dates; a segment that does not decode ends the usable
+only tracks the title. Decoding runs async `gunzip`, revives dates with `jsonDateReviver`, and validates against a
+compiled `GameAction` array schema; a segment that does not decode ends the usable
 prefix.
 
 Every list carries a 24-hour TTL, refreshed by every load and append. Production Redis is Redis
@@ -68,9 +68,13 @@ small segment with `RPUSHX`, without reading, decompressing or recompressing the
 The cache holds derived data only. It is validated against the consistent read on every use, so it
 takes no write markers and is outside the cache-coherence contract: a stale, reordered, partial or
 evicted list costs projection work and never produces a wrong history. Only fully projected
-records are stored: a load whose projected tail contains a redacted record (an undo patch that
-could not be applied) stores nothing, so a later load after that Action is undone projects afresh
-instead of serving the redaction.
+records are stored: a load whose tail projection failed (an undo patch that could not be applied,
+so `projectActionHistory` redacts everything before it and reports `fullyProjected: false`) stores
+nothing, so a later load after that Action is undone projects afresh instead of serving the
+redaction. A record a visibility policy redacts, such as an Actor-protected Action seen by another
+Player, is fully projected and is stored like any other: it depends only on the Action and the
+Perspective. Napoleon's Triumph's `DeployArmy` puts one in every Player's history, which before
+this distinction left those histories uncached and projected in full on every load.
 
 Errors follow the other caches: a Redis transport failure on read is a miss and on write is
 logged; a protocol error on read propagates, since it signals a defect; writes never fail a load or
@@ -94,12 +98,18 @@ a committed Action.
     - a mismatch (Undo, reordered or lost append), an undecodable segment or more than 32 segments:
       replace the list with one segment holding all `M` records (`MULTI`: `DEL`, `RPUSH`,
       `EXPIRE`);
-    - a tail with a redacted record: store nothing.
+    - a failed tail projection: store nothing.
 
-The store is awaited before the response so a following load sees it; its compression runs on the
-request either way, and it adds one Redis round trip. Counters `projection.history.cached` and
-`projection.history.projected` record how many records each load took from the cache and
-projected.
+History projection yields to the event loop roughly every 8 ms between user-action cascades so
+long uncached loads do not starve concurrent requests (so `projection.response.game` spans those
+yields, excluding the Redis store). Concurrent loads for the same Game, Perspective, logic version,
+`actionCount`, `actionChecksum`, cached prefix length, and non-state Game metadata share one
+in-flight projection and its awaited store; followers receive a `structuredClone` of the
+representation. Canonical states and actions must remain unmutated while a `ProjectionCache` or
+async projection is in progress. The store is awaited before the response so a following load sees
+it; its compression runs on the request asynchronously, and it adds one Redis round trip. Counters
+`projection.history.cached` and `projection.history.projected` record how many records each load
+took from the cache and projected (followers skip `projection.history.projected`).
 
 One accepted difference from an uncached load: when the tail projection fails and redacts, an
 uncached load would also redact everything before the failing cascade, whereas the cached prefix

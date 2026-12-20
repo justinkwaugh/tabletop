@@ -5,10 +5,13 @@ import {
     TrackNetwork,
     companyAuctionHomeReservation,
     liftedPrivateBlocks,
+    replacedAt,
+    sameStationPosition,
     type CompanyAuctionState,
     type EighteenXXState,
     type HexReservation,
     type PrivateRules,
+    type StationPosition,
     type StationState,
     type TileFace
 } from '@tabletop/18xx'
@@ -414,16 +417,29 @@ export class MapModule {
         assertExists(location, 'Station placement requires a map location')
         const separateCities = location.face.nodes.filter((node) => node.kind === 'city').length > 1
         if (separateCities && selection.kind !== 'slot' && selection.kind !== 'node') return
-        const choice = this.stations.choices.find(
+        const inCity = this.stations.choices.filter(
             (choice) =>
                 choice.position.locationId === selection.locationId &&
                 (!separateCities ||
                     ((selection.kind === 'slot' || selection.kind === 'node') &&
                         choice.position.nodeId === selection.nodeId))
         )
+        const tappedSpace =
+            selection.kind === 'slot'
+                ? inCity.find((choice) => sameStationPosition(choice.position, selection))
+                : undefined
+        // A tap that names no space keeps any station a company may replace, as 1839's
+        // government's, unless replacing it is the only choice: replacing is the player's call.
+        const emptySpace = inCity.find((choice) => !this.replacesStation(choice.position))
+        const choice = tappedSpace ?? emptySpace ?? inCity[0]
         if (!choice) return
         this.stations.selectPosition(choice)
         void this.stations.confirm()
+    }
+    /** Whether a station placed there takes the place of a station already in the space. */
+    private replacesStation(position: StationPosition): boolean {
+        const { map } = this.view()
+        return this.session.state.stations.some((station) => replacedAt(map, station, position))
     }
     private overfullCityKeyOf(
         stations: StationState['stations'],

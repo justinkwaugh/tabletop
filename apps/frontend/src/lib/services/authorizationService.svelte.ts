@@ -173,7 +173,7 @@ export class AuthorizationService {
 
     private async navigateAs(user: User | undefined, path: string) {
         if (pageShowsLocaleOf(user)) {
-            await goto(path)
+            await goto(path, { invalidateAll: true })
         } else {
             window.location.assign(path)
         }

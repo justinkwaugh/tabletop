@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import type { TileSet, TrackRules } from '@tabletop/18xx'
+import {
+    RailwayMap,
+    createCityTileFace,
+    type EighteenXXState,
+    type TileSet,
+    type TrackRules
+} from '@tabletop/18xx'
 import {
     minimalPlayState,
     minimalRouteRules,
@@ -12,12 +18,12 @@ import {
     TestPlayerId,
     TestTrackHomeLocationId
 } from '@tabletop/18xx/testing'
-import { isMapSelectionValid } from '../maps/mapDrawing.js'
+import { isMapSelectionValid, type MapSelection } from '../maps/mapDrawing.js'
 import type { MapViewDefinition } from '../maps/stationPresentation.js'
-import { MapModule, type HomeOffer } from './mapModule.svelte.js'
-import { RoutesModule } from './routesModule.svelte.js'
-import { StationsModule } from './stationsModule.svelte.js'
-import { TrackModule } from './trackModule.svelte.js'
+import { MapModule, type HomeOffer, type MapSession } from './mapModule.svelte.js'
+import { RoutesModule, type RoutesSession } from './routesModule.svelte.js'
+import { StationsModule, type StationsSession } from './stationsModule.svelte.js'
+import { TrackModule, type TrackSession } from './trackModule.svelte.js'
 import { testSession } from './moduleTestSession.js'
 import { trackLessTwoCityHome } from './twoCityHomeBoard.js'
 
@@ -45,6 +51,35 @@ const noPlan = {
     stations: undefined,
     tap() {},
     clear() {}
+}
+
+type ModulesSession = MapSession & TrackSession & StationsSession & RoutesSession
+
+/** The map's modules over a session, with no title powers or auction homes. */
+function modules(session: ModulesSession, mapView: MapViewDefinition = view) {
+    const stations = new StationsModule(
+        session,
+        () => {},
+        () => false
+    )
+    const track = new TrackModule(
+        session,
+        () => mapView,
+        { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
+        { selectPrivateTile: () => {}, confirm: async () => {} },
+        () => {}
+    )
+    const routes = new RoutesModule(session, () => [])
+    const map = new MapModule(
+        session,
+        () => mapView,
+        track,
+        stations,
+        routes,
+        [noAuctionHomes],
+        noPlan
+    )
+    return { map, stations }
 }
 
 function table(
@@ -324,12 +359,12 @@ describe('MapModule', () => {
         expect(map.style).toBe('muted')
     })
 
-    it('gives a city click to a pending home choice before inspection', async () => {
+    function choosingHome(turn: Pick<EighteenXXState, 'machineState' | 'trackStep'>) {
         const home = { locationId: TestTrackHomeLocationId, nodeId: 'city' }
         const base = minimalPlayState()
         const state = {
             ...base,
-            machineState: 'OperatingSet',
+            ...turn,
             companies: base.companies.map((company) => ({
                 ...company,
                 floated: true,
@@ -366,29 +401,45 @@ describe('MapModule', () => {
             }
         }
         const { session, applied } = testSession(state, choosingRules, ['ChooseHomeStation'])
-        const stations = new StationsModule(
-            session,
-            () => {},
-            () => false
-        )
-        const track = new TrackModule(
-            session,
-            () => view,
-            { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
-            { selectPrivateTile: () => {}, confirm: async () => {} },
-            () => {}
-        )
-        const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(
-            session,
-            () => view,
-            track,
-            stations,
-            routes,
-            [noAuctionHomes],
-            noPlan
-        )
+        return { home, applied, ...modules(session) }
+    }
+
+    it('gives a city click to a pending home choice before inspection', async () => {
+        const { home, applied, map, stations } = choosingHome({ machineState: 'OperatingSet' })
         expect(stations.homeLocationIds).toEqual([TestTrackHomeLocationId])
+        map.select({ kind: 'slot', ...home, slot: 0 })
+        await Promise.resolve()
+        expect(applied).toMatchObject([
+            { type: 'ChooseHomeStation', companyId: TestCompanyId, ...home }
+        ])
+    })
+
+    // 1828's Erie chooses its Buffalo/Dunkirk city as soon as a tile goes there, mid track step.
+    it('gives a city click to a home choice that a lay opened in the track step', async () => {
+        const { home, applied, map } = choosingHome({
+            machineState: 'LayingTrack',
+            trackStep: {
+                companyId: TestCompanyId,
+                lays: [{ locationId: TestTrackHomeLocationId }],
+                completed: false
+            }
+        })
+        map.select({ kind: 'slot', ...home, slot: 0 })
+        await Promise.resolve()
+        expect(applied).toMatchObject([
+            { type: 'ChooseHomeStation', companyId: TestCompanyId, ...home }
+        ])
+    })
+
+    it('gives a city click to a home choice that another company’s lay opened', async () => {
+        const { home, applied, map } = choosingHome({
+            machineState: 'LayingTrack',
+            trackStep: {
+                companyId: 'OTHER',
+                lays: [{ locationId: TestTrackHomeLocationId }],
+                completed: false
+            }
+        })
         map.select({ kind: 'slot', ...home, slot: 0 })
         await Promise.resolve()
         expect(applied).toMatchObject([
@@ -493,28 +544,7 @@ describe('MapModule', () => {
             'PlacePrivateStation',
             'DeclinePrivateStation'
         ])
-        const stations = new StationsModule(
-            session,
-            () => {},
-            () => false
-        )
-        const track = new TrackModule(
-            session,
-            () => view,
-            { selection: undefined, trackPowerSelection: undefined, titlePower: undefined },
-            { selectPrivateTile: () => {}, confirm: async () => {} },
-            () => {}
-        )
-        const routes = new RoutesModule(session, () => [])
-        const map = new MapModule(
-            session,
-            () => view,
-            track,
-            stations,
-            routes,
-            [noAuctionHomes],
-            noPlan
-        )
+        const { map, stations } = modules(session)
         expect(stations.privateStationLocationIds).toEqual([TestTrackHomeLocationId])
         map.select({ kind: 'hex', locationId: TestTrackHomeLocationId })
         await Promise.resolve()
@@ -525,5 +555,63 @@ describe('MapModule', () => {
                 position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
             }
         ])
+    })
+    it('places a station in the space tapped, beside a station it may replace or in its place', async () => {
+        const cityId = '1,0'
+        const board = new RailwayMap(
+            {
+                ...minimalTrackMap.definition,
+                locations: minimalTrackMap.definition.locations.map((location) =>
+                    location.id === cityId
+                        ? { ...location, preprintedTile: createCityTileFace('green', [], 30, 2) }
+                        : location
+                )
+            },
+            { replaceableCompanyIds: ['NS'] }
+        )
+        const base = minimalPlayState()
+        const state = {
+            ...base,
+            machineState: 'PlacingStation',
+            companies: base.companies.map((company) => ({ ...company, floated: true })),
+            cash: [
+                ...base.cash,
+                { owner: { kind: 'company' as const, companyId: TestCompanyId }, amount: 100 }
+            ],
+            tileInventory: tileSet.createInventory(),
+            stationStep: { companyId: TestCompanyId, placedStationIds: [], completed: false },
+            usedPrivatePowerIds: [],
+            stations: [
+                {
+                    id: `${TestCompanyId}:station:1`,
+                    companyId: TestCompanyId,
+                    status: 'available' as const
+                },
+                {
+                    id: 'NS:1',
+                    companyId: 'NS',
+                    status: 'placed' as const,
+                    position: { locationId: cityId, nodeId: 'city', slot: 0 }
+                }
+            ]
+        }
+        const boardRules = {
+            ...rules,
+            stationRules: { ...rules.stationRules, map: board, allowsDisconnected: () => true }
+        }
+        const tap = async (selection: MapSelection) => {
+            const { session, applied } = testSession(state, boardRules, [
+                'PlaceStation',
+                'FinishStations'
+            ])
+            modules(session, { ...view, map: board }).map.select(selection)
+            await Promise.resolve()
+            return applied
+        }
+        const space = (slot: number) => ({ locationId: cityId, nodeId: 'city', slot })
+        const placed = (slot: number) => [{ type: 'PlaceStation', position: space(slot) }]
+        expect(await tap({ kind: 'slot', ...space(1) })).toMatchObject(placed(1))
+        expect(await tap({ kind: 'slot', ...space(0) })).toMatchObject(placed(0))
+        expect(await tap({ kind: 'hex', locationId: cityId })).toMatchObject(placed(1))
     })
 })

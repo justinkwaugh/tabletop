@@ -170,6 +170,13 @@ export const RTrainIds1839: readonly string[] = RankIds.map(
 export function isRTrain(definitionId: string): boolean {
     return RTrainIds1839.includes(definitionId)
 }
+/** An R train that has yet to run a route, which outlasts its rusting until it does (§16.3.2.5). */
+export function rTrainYetToRun(
+    state: { ranTrainIds: readonly string[] },
+    train: { id: string; definitionId: string }
+): boolean {
+    return isRTrain(train.definitionId) && !state.ranTrainIds.includes(train.id)
+}
 
 /** Off-boards pay their second value from light brown and their third from gray (§17). */
 export const revenueStage1839 = revenueStagesByPhase(Phases1839, 'yellow', [

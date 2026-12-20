@@ -87,11 +87,12 @@ function configureVisibility<T extends GameState>(
     return {
         state: {
             schema: visibility.state.schema,
-            project: (state, perspective, context) =>
+            project: (state, perspective, context, options) =>
                 visibility.state.project(
                     state,
                     perspective,
-                    normalizeContext(context, configurator)
+                    normalizeContext(context, configurator),
+                    options
                 ),
             guardForExecution: (state, perspective, context) =>
                 visibility.state.guardForExecution(

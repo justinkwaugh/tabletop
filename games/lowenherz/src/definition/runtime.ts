@@ -40,14 +40,15 @@ export const Definition = defineGame<LowenherzProjectedState, HydratedLowenherzG
                 project(
                     state: LowenherzGameState,
                     perspective: Visibility.Perspective,
-                    context?: Visibility.ProjectionContext
+                    context?: Visibility.ProjectionContext,
+                    options?: Visibility.ProjectOptions
                 ) {
                     const normalized = normalizeLowenherzState(state)
                     assert(
                         LowenherzGameStateValidator.Check(normalized),
                         'Cannot project invalid Lowenherz state'
                     )
-                    return stateProjector.project(normalized, perspective, context)
+                    return stateProjector.project(normalized, perspective, context, options)
                 },
                 guardForExecution<Value extends object>(
                     state: Value,

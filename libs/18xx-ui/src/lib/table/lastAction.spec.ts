@@ -1,7 +1,16 @@
 import { expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import type { DistributeEarnings, PlaceStation, RunTrains } from '@tabletop/18xx'
 import {
+    createOrdinaryShareCertificates,
+    type DistributeEarnings,
+    type FinancialState,
+    type PlaceStation,
+    type RespondToPurchaseOffer,
+    type RunTrains
+} from '@tabletop/18xx'
+import {
+    actionCredit,
+    companyActionPlayer,
     lastActionCredit,
     lastNotableStep,
     ledgerValue,
@@ -29,7 +38,7 @@ it('reads the last notable step as its action and the consequences generated aft
     expect(lastNotableStep([turn, finish, next], routine)).toEqual([])
 })
 
-it('credits the operating company only for its own actions in its turn', () => {
+it('credits the operating company only for its own actions in its turn, with the player who decided', () => {
     const turn = recorded('turn', 'StartOperatingTurn', ActionSource.System, 'R')
     const lay = recorded('lay', 'LayTile', ActionSource.User, 'R')
     const other = recorded('other', 'BuyShares', ActionSource.User, 'S')
@@ -40,7 +49,16 @@ it('credits the operating company only for its own actions in its turn', () => {
     const description = { text: 'Did something' }
     expect(operatingTurnCompany(actions, lay)).toBe('R')
     expect(operatingTurnCompany(actions, start)).toBeUndefined()
-    expect(lastActionCredit(actions, lay, description)).toEqual({ kind: 'company', companyId: 'R' })
+    expect(lastActionCredit(actions, lay, description)).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'alex'
+    })
+    const run = recorded('run', 'RunTrains', ActionSource.System, 'R')
+    expect(lastActionCredit([turn, run], run, description)).toEqual({
+        kind: 'company',
+        companyId: 'R'
+    })
     expect(lastActionCredit(actions, other, description)).toEqual({
         kind: 'player',
         playerId: 'alex'
@@ -50,6 +68,72 @@ it('credits the operating company only for its own actions in its turn', () => {
         kind: 'player',
         playerId: 'alex'
     })
+})
+
+it('credits what a player’s instruction did to that player', () => {
+    const turn = recorded('turn', 'StartOperatingTurn', ActionSource.System, 'R')
+    const autorun = Object.assign(recorded('run', 'RunTrains', ActionSource.System, 'R'), {
+        instructedBy: 'run-instruction:R@1'
+    })
+    const description = { text: 'Did something' }
+    expect(lastActionCredit([turn, autorun], autorun, description)).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'alex'
+    })
+    const autopass = Object.assign(recorded('pass', 'PassMerger', ActionSource.System, 'S'), {
+        instructedBy: 'merger-autopass@3'
+    })
+    expect(lastActionCredit([autopass], autopass, description)).toEqual({
+        kind: 'player',
+        playerId: 'alex'
+    })
+})
+
+it('credits an accepted offer to the buyer’s president who made it, not the seller who answered', () => {
+    const answer: RespondToPurchaseOffer = {
+        id: 'answer',
+        gameId: 'g',
+        type: 'RespondToPurchaseOffer',
+        source: ActionSource.User,
+        playerId: 'casey',
+        offerId: 'offer',
+        accept: true,
+        metadata: {
+            accepted: true,
+            offer: {
+                id: 'offer',
+                seller: { kind: 'player', playerId: 'casey' },
+                price: 40,
+                buyerPlayerId: 'blair',
+                sellerPlayerId: 'casey',
+                buyer: { kind: 'company', companyId: 'R' },
+                asset: { kind: 'company', companyId: 'P' }
+            }
+        }
+    }
+    expect(actionCredit(answer, { text: 'Bought P' }, 'R')).toEqual({
+        kind: 'company',
+        companyId: 'R',
+        playerId: 'blair'
+    })
+})
+
+it('answers for a company’s action with the player who decided it, else its president', () => {
+    const blair = { kind: 'player', playerId: 'blair' } as const
+    const state: FinancialState = {
+        bank: {},
+        companies: [{ id: 'R', kind: 'major' }],
+        cash: [],
+        certificatePools: [],
+        certificates: createOrdinaryShareCertificates('R', [{ owner: blair }], blair)
+    }
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R', playerId: 'alex' }, state)).toBe(
+        'alex'
+    )
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R' }, state)).toBe('blair')
+    const presidentless = { ...state, certificates: [] }
+    expect(companyActionPlayer({ kind: 'company', companyId: 'R' }, presidentless)).toBeUndefined()
 })
 
 it('reads a run’s revenue and a free station as what they were for, and a payout as it is', () => {
@@ -152,17 +236,57 @@ it('recaps a company floating, in its place among the turns', () => {
     ])
 })
 
-it('recaps nothing before the player has had a turn in this stock round', () => {
-    expect(turnRecap([buy('blair'), endTurn('blair')], 'alex', routine)).toEqual([])
-    const previousRound = [pass('alex'), startStockRound(), buy('blair'), endTurn('blair')]
-    expect(turnRecap(previousRound, 'alex', routine)).toEqual([])
+it("recaps the stock round so far on the player's first turn in it, not the operating round", () => {
+    const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
+    const blairBuys = buy('blair')
+    const actions = [
+        pass('alex'),
+        operating,
+        startStockRound(),
+        blairBuys,
+        endTurn('blair'),
+        pass('casey')
+    ]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([
+        { kind: 'decision', action: blairBuys },
+        { kind: 'passes', id: actions[5].id, playerIds: ['casey'] }
+    ])
 })
 
-it('recaps nothing before the player has had a turn in a stock round that interrupted operating', () => {
+it('recaps the stock round so far when it interrupted operating', () => {
     const interrupt = stockAction('InterruptOperatingTurn', undefined, automatic)
     const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
-    const previousRound = [pass('alex'), operating, interrupt, buy('blair'), endTurn('blair')]
-    expect(turnRecap(previousRound, 'alex', routine)).toEqual([])
+    const blairBuys = buy('blair')
+    const actions = [pass('alex'), operating, interrupt, blairBuys, endTurn('blair')]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([{ kind: 'decision', action: blairBuys }])
+})
+
+it('recaps the first stock round from the end of the opening round', () => {
+    const bid = stockAction('BidForChoice', 'alex')
+    const auctionEnd = stockAction('EndInitialAuction', undefined, {
+        ...automatic,
+        metadata: { roundEnd: { round: 'opening', playerNetWorth: {} } }
+    })
+    const blairBuys = buy('blair')
+    const actions = [
+        bid,
+        stockAction('BidForChoice', 'blair'),
+        auctionEnd,
+        blairBuys,
+        endTurn('blair')
+    ]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([{ kind: 'decision', action: blairBuys }])
+})
+
+it('recaps nothing on a first turn when no start of the stock round is recorded', () => {
+    const actions = [stockAction('BidForChoice', 'blair'), buy('blair'), endTurn('blair')]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([])
+})
+
+it('recaps nothing on a first turn when the player opens the stock round', () => {
+    const operating = stockAction('RunTrains', 'blair', { companyId: 'R', routes: [] })
+    const actions = [pass('alex'), operating, startStockRound()]
+    expect(turnRecap(actions, 'alex', routine)).toEqual([])
 })
 
 it('recaps nothing once the player has acted in their turn', () => {

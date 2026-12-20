@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/railheads-ui",
-    "version": "1.7.1",
+    "version": "1.7.2",
     "private": true,
     "type": "module",
     "prettier": "@tabletop/prettier-config",

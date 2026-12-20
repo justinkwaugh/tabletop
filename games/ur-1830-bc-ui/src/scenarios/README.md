@@ -4,6 +4,24 @@ Each file is a bot game played with real actions up to a position, written by
 `scripts/build-scenarios.mjs` (build the logic package first, then
 `node scripts/build-scenarios.mjs [slug]`). The actions come with it, so Undo and the history work.
 
+## Dividing the nations
+
+The opening division of a four-player game: Gudea has offered 115 SPL on Der, and Ninsun is to
+act with Ashur as the treaty nation.
+
+- As Ninsun, press Take for Ashur at its price, or Offer on a later nation and choose the amount.
+- Turn on Non-active view: the same table shows in the waiting panel with Gudea's offer on Der,
+  the line reads "Ninsun may take Ashur or offer on a later nation", and nothing can be pressed.
+
+## Nation auction
+
+Gudea and Ninsun both held offers on Der when its turn came, so it goes to auction; Ninsun bid
+120 and Gudea is to bid or withdraw.
+
+- As Gudea, raise the bid with the stepper and press Bid, or Withdraw.
+- Turn on Non-active view: the waiting panel shows the high bid and the two bidders, the line
+  reads "Gudea bids for Der", and there is no Bid or Withdraw.
+
 ## Settlement second round
 
 Round 2, the settlement phase, Ishbi to act with 157 SPL.

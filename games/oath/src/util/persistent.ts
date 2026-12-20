@@ -1,6 +1,12 @@
 import { HydratedOathGameState } from '../model/gameState.js'
 import { Banner, Suit } from '../model/oathEnums.js'
-import { BattlePlanSide, type CardPower, type PowerCost } from '../data/cardPowers.js'
+import {
+    BattlePlanSide,
+    NO_COST,
+    sumCosts,
+    type CardPower,
+    type PowerCost
+} from '../data/cardPowers.js'
 import type { CampaignParties } from './campaign.js'
 import type { CampaignTarget } from '../model/campaign.js'
 import { areEnemies, rulersOfSite, rulesSite, type ImperialScope } from './rule.js'
@@ -355,23 +361,32 @@ export function reasonPersistentForbidsCampaignTarget(
     )
 }
 
-/** Gleaming Armor, Insect Swarm */
+export interface ExtraPlanCost {
+    cardId: string
+    cost: PowerCost
+}
+
+/** Gleaming Armor, Insect Swarm — by the card that adds each. */
+export function extraBattlePlanCosts(
+    state: HydratedOathGameState,
+    userId: string,
+    parties: CampaignParties,
+    side: BattlePlanSide
+): ExtraPlanCost[] {
+    return persistentsInPlay(state, parties).flatMap(({ ctx, hooks }) => {
+        const extra = hooks.battlePlanExtraCost?.(ctx, userId, parties, side)
+        return extra ? [{ cardId: ctx.cardId, cost: { ...NO_COST, ...extra } }] : []
+    })
+}
+
+/** Gleaming Armor, Insect Swarm — summed. */
 export function extraBattlePlanCost(
     state: HydratedOathGameState,
     userId: string,
     parties: CampaignParties,
     side: BattlePlanSide
 ): PowerCost {
-    const total: PowerCost = { placeFavor: 0, burnFavor: 0, placeSecret: 0, burnSecret: 0 }
-    for (const { ctx, hooks } of persistentsInPlay(state, parties)) {
-        const extra = hooks.battlePlanExtraCost?.(ctx, userId, parties, side)
-        if (!extra) continue
-        total.placeFavor += extra.placeFavor ?? 0
-        total.burnFavor += extra.burnFavor ?? 0
-        total.placeSecret += extra.placeSecret ?? 0
-        total.burnSecret += extra.burnSecret ?? 0
-    }
-    return total
+    return sumCosts(extraBattlePlanCosts(state, userId, parties, side).map(({ cost }) => cost))
 }
 
 /** Sealing Ward and Circlet of Command are an adviser and a relic: the scope is passed for one rule. */

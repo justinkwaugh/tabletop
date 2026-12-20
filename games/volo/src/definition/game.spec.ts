@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { assert, GameResult, type AxialCoordinates, type GameAction } from '@tabletop/common'
+import {
+    assert,
+    GameResult,
+    sameCoordinates,
+    type AxialCoordinates,
+    type GameAction
+} from '@tabletop/common'
 import { FirstPlayer, firstPlayerFromConfig } from './config.js'
 import { MachineState } from './states.js'
 import { ActionType } from './actions.js'
@@ -592,6 +598,33 @@ describe('regions', () => {
         expect(kept.metadata).toEqual({
             removed: [{ id: birdIdsOf(BirdColor.Blue)[0], coords: at([0, -5]) }]
         })
+    })
+
+    it('records the way a cleared bird faced, once it has flown', () => {
+        const game = createGame()
+        let state = position(
+            game,
+            [...POCKET_WALL, [-3, -3], [5, 0]],
+            [
+                [0, -5],
+                [0, 5],
+                [-5, 0]
+            ]
+        )
+        state = fly(game, state, A, [[-3, -3]], NE, 2)
+        const cleared = state.board.birds.find((bird) => sameCoordinates(bird.coords, at([0, -5])))
+        assert(cleared, 'A blue bird stands where it is cleared from')
+        cleared.heading = 4
+        const result = engine.executeCanonicalAction({
+            game,
+            state,
+            action: keepAction(game, A, at([0, 5]))
+        })
+        const [kept] = result.processedActions
+        assert(isKeepRegion(kept), 'The action processed is the kept region')
+        expect(kept.metadata?.removed).toEqual([
+            { id: birdIdsOf(BirdColor.Blue)[0], coords: at([0, -5]), heading: 4 }
+        ])
     })
 
     it('makes the opponent the winner when the kept region leaves them one flock', () => {

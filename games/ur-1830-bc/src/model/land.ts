@@ -197,6 +197,24 @@ export function crownAfterGain(state: HydratedUrGameState, kingdomId: KingdomId,
     }
 }
 
+// The seats in turn after a player's, ending with their own.
+export function clockwiseFrom(state: HydratedUrGameState, playerId: string): string[] {
+    const start = state.seatOrder.indexOf(playerId)
+    return state.seatOrder.map(
+        (_, offset) => state.seatOrder[(start + 1 + offset) % state.seatOrder.length]
+    )
+}
+
+// The players, clockwise from a state's monarch, who hold as much land as them in it.
+export function rivalsOf(state: HydratedUrGameState, kingdomId: KingdomId): string[] {
+    const monarchId = state.kingdom(kingdomId).monarchId
+    if (monarchId === undefined) return []
+    const held = heldInKingdom(state, monarchId, kingdomId)
+    return clockwiseFrom(state, monarchId).filter(
+        (playerId) => playerId !== monarchId && heldInKingdom(state, playerId, kingdomId) >= held
+    )
+}
+
 // Monarchs: a monarch who comes to own less than another player hands the state to the player
 // with the most land, ties going to the first clockwise from the old monarch.
 export function crownAfterLoss(state: HydratedUrGameState, kingdomId: KingdomId) {
@@ -209,11 +227,9 @@ export function crownAfterLoss(state: HydratedUrGameState, kingdomId: KingdomId)
     }))
     const most = Math.max(...counts.map((count) => count.held))
     if (heldInKingdom(state, monarchId, kingdomId) >= most) return
-    const start = state.seatOrder.indexOf(monarchId)
-    const clockwise = state.seatOrder.map(
-        (_, offset) => state.seatOrder[(start + 1 + offset) % state.seatOrder.length]
+    const heir = clockwiseFrom(state, monarchId).find(
+        (playerId) => heldInKingdom(state, playerId, kingdomId) === most
     )
-    const heir = clockwise.find((playerId) => heldInKingdom(state, playerId, kingdomId) === most)
     assertExists(heir, 'Someone owns the most land')
     kingdom.monarchId = heir
 }
@@ -295,8 +311,23 @@ export function recordSales(state: HydratedUrGameState, playerId: string, hexIds
     }
 }
 
+export type LandHolding = { type: LandType; count: number; value: number }
+
+// What a player holds of each land type and what it would sell for, a city at its higher price.
+export function landHoldings(state: HydratedUrGameState, playerId: string): LandHolding[] {
+    const held = heldLand(state, playerId)
+    return LAND_TYPES.map((type) => {
+        const ofType = held.filter((hexId) => landType(hexId) === type)
+        return {
+            type,
+            count: ofType.length,
+            value: ofType.reduce((total, hexId) => total + salePrice(state, hexId), 0)
+        }
+    })
+}
+
 export function landValue(state: HydratedUrGameState, playerId: string): number {
-    return heldLand(state, playerId).reduce((total, hexId) => total + salePrice(state, hexId), 0)
+    return landHoldings(state, playerId).reduce((total, holding) => total + holding.value, 0)
 }
 
 export function firstAkkadianLand(): HexId[] {

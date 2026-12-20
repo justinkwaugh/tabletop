@@ -1,7 +1,6 @@
 import * as Type from 'typebox'
 import { Compile, type Validator } from 'typebox/compile'
-import * as Value from 'typebox/value'
-import { GameAction, withoutActionPatches } from '../engine/gameAction.js'
+import { GameAction, omitActionPatches } from '../engine/gameAction.js'
 import {
     protect,
     redaction,
@@ -9,9 +8,13 @@ import {
     type ProtectionOptions,
     type ReplacementRedaction
 } from './visibilitySchema.js'
-import type { Perspective, Projector, ProjectorOptions } from './valueProjector.js'
+import type {
+    Perspective,
+    Projector,
+    ProjectorOptions,
+    ProjectionContext
+} from './valueProjector.js'
 import type { PolicyExpression } from './policyExpression.js'
-import type { ProjectionContext } from './valueProjector.js'
 import { createProjectorWithRedactionAdapters } from './valueProjector.js'
 
 export type ActionSchemaRegistry = Readonly<Record<string, Type.TSchema>>
@@ -75,9 +78,10 @@ export function isRedactedAction(action: GameAction): boolean {
 }
 
 const redactedActionEnvelopeProperties = new Set(Object.keys(RedactedActionEnvelope.properties))
+const gameActionValidator = Compile(GameAction)
 
 export function redactActionRecord(value: unknown): GameAction {
-    if (!Value.Check(GameAction, value)) {
+    if (!gameActionValidator.Check(value)) {
         throw Error('Cannot redact a value that does not retain the GameAction contract')
     }
 
@@ -109,7 +113,7 @@ class SchemaActionProjector<Schemas extends ActionSchemaRegistry> implements Act
         if (Object.hasOwn(actionSchemas, RedactedActionType)) {
             throw Error(`Game Action registry cannot use reserved type "${RedactedActionType}"`)
         }
-        this.actionValidator = Compile(GameAction)
+        this.actionValidator = gameActionValidator
 
         const projectors: Record<string, Projector<Type.TSchema>> = {}
         for (const actionType in actionSchemas) {
@@ -128,7 +132,7 @@ class SchemaActionProjector<Schemas extends ActionSchemaRegistry> implements Act
         }
 
         const projected: unknown = projector.project(
-            withoutActionPatches(action),
+            omitActionPatches(action),
             perspective,
             context
         )

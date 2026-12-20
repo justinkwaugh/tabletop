@@ -78,7 +78,7 @@ function scribe(action: GameAction, nameOf: NameOf, omitted: boolean): string | 
         if (!metadata) return undefined
         const name = nation(metadata.nationId)
         if (metadata.kind === 'auctionOpened') {
-            return `${list((metadata.bidderIds ?? []).map(nameOf))} offered the same for ${name}: an auction`
+            return `${list((metadata.bidderIds ?? []).map(nameOf))} hold offers on ${name}: an auction`
         }
         return `${nameOf(metadata.playerId ?? '')} acquired ${name} for ${metadata.amount} SPL`
     }

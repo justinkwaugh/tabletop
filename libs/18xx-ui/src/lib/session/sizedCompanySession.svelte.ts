@@ -27,7 +27,8 @@ import {
     CorporateBuyBackModule,
     ShortSellingModule
 } from './sizedCompanyModules.svelte.js'
-import type { TitlePresentation } from './titlePresentation.js'
+import { MergerAutopassModule } from './mergerAutopassModule.svelte.js'
+import type { TitleFact, TitlePresentation } from './titlePresentation.js'
 import type { TitleStockPanels } from './titleStockPanels.svelte.js'
 
 /** The family mechanisms a title whose companies change size composes, as 1817 does. */
@@ -50,6 +51,7 @@ export type SizedCompanySessionView = EighteenXXSessionView & {
     readonly sizedCompanies: SizedCompanyMechanisms
     readonly conversions: ConversionRoundModule
     readonly acquisitions: AcquisitionRoundModule
+    readonly mergerAutopass: MergerAutopassModule
     readonly excess: CompanyExcessModule
     readonly shortSelling: ShortSellingModule
     readonly buyBacks: CorporateBuyBackModule
@@ -67,6 +69,7 @@ export class SizedCompanySession<
     readonly sizedCompanies: SizedCompanyMechanisms
     readonly conversions: ConversionRoundModule
     readonly acquisitions: AcquisitionRoundModule
+    readonly mergerAutopass: MergerAutopassModule
     readonly excess: CompanyExcessModule
     readonly shortSelling: ShortSellingModule
     readonly buyBacks: CorporateBuyBackModule
@@ -104,6 +107,10 @@ export class SizedCompanySession<
             this.moduleSession,
             mechanisms.acquisitionRounds
         )
+        this.mergerAutopass = new MergerAutopassModule(
+            this.moduleSession,
+            () => this.operatingOrder
+        )
         this.excess = new CompanyExcessModule(this.moduleSession, mechanisms.excess)
         this.shortSelling = new ShortSellingModule(this.moduleSession, mechanisms.shortSelling)
         this.buyBacks = new CorporateBuyBackModule(this.moduleSession, mechanisms.buyBacks)
@@ -124,6 +131,21 @@ export class SizedCompanySession<
                 available: () => this.shortSelling.options.length > 0
             }
         ])
+    }
+
+    /** While a company is on offer or for sale, what each company could pay for it. */
+    override companyCardFacts(companyId: string): readonly TitleFact[] {
+        const facts = super.companyCardFacts(companyId)
+        const buying = this.acquisitions.companyBuyingLimit(companyId)
+        if (!buying) return facts
+        return [
+            ...facts,
+            {
+                label: `For ${this.companyInitials(buying.targetId)}, could pay up to`,
+                value: this.presentation.money(buying.limit),
+                below: true
+            }
+        ]
     }
 
     override get mapLocationChoice(): MapLocationChoice | undefined {

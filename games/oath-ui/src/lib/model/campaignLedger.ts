@@ -85,6 +85,8 @@ type Pools = { attack: number; defense: number }
 const KILLED_ON_BOARD = /^killed (a|an|one|\d+) warbands? on (.+?)['’]s board$/
 const SACRIFICED = /^sacrificed (a|an|one|\d+) warbands? /
 const GAINED = /^(\S+) gained (.+)$/
+// Insect Swarm, Gleaming Armor — the cost an enemy's card added to a side's plans.
+const PAID_FOR_PLANS = /^(\S+) (?:burned|paid) \d+ (?:favor|secrets?)$/
 
 /**
  * The steps of the Campaign a closing step ends: from its declaration to that step; and, when a
@@ -431,7 +433,14 @@ function planLine(
             .map((note) => sideWords(note.text, seats, names))
         return said.length > 0 ? `${name}: ${said.join('; ')}` : name
     })
-    return items.length > 0 ? items.join('; ') : undefined
+    const paid = notes
+        .filter((note) => {
+            const payer = PAID_FOR_PLANS.exec(note.text)?.[1]
+            return payer !== undefined && seats.includes(payer)
+        })
+        .map((note) => `${sideWords(note.text, seats, names)} (${note.card})`)
+    const all = [...items, ...paid]
+    return all.length > 0 ? all.join('; ') : undefined
 }
 
 /** A note under a side's chip: a subject that is the side's own seat goes, the rest as History says it. */

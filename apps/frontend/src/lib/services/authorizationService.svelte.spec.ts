@@ -165,7 +165,7 @@ describe('AuthorizationService session lifecycle', () => {
 
         endSession()
         await signingOut
-        expect(goto).toHaveBeenCalledWith('/')
+        expect(goto).toHaveBeenCalledWith('/', { invalidateAll: true })
     })
 
     it.each([true, false])(

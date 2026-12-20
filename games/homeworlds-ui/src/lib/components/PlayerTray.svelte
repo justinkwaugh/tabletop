@@ -13,6 +13,7 @@
     import { FIGURE_SHIP, figureBounds } from '$lib/board/figure.js'
     import PieceFigure from './PieceFigure.svelte'
     import TurnToken from './TurnToken.svelte'
+    import EndToken from './EndToken.svelte'
     import { cardOutline, socketCentre, socketEdgeAt } from './cardOutline.js'
     import starsNear from '$lib/images/stars-near.webp'
     import starsFar from '$lib/images/stars-far.webp'
@@ -38,11 +39,6 @@
     // Each colour's row as tall as a Large ship, so the rows hold their places on every card.
     const ROW_HEIGHT = figureBounds([{ size: PyramidSize.Large, pose: SHIP }]).height * UNIT
 
-    const isWinner = $derived(
-        session.gameState.result !== undefined &&
-            session.gameState.winningPlayerIds.length === 1 &&
-            session.gameState.winningPlayerIds.includes(playerId)
-    )
     const starMap = $derived(session.gameState.starMap)
     const home = $derived(starMap.homeworldOf(playerId))
     const byKind = (a: number, b: number) =>
@@ -130,7 +126,6 @@
             style:margin-right="{width - socketEdgeAt(width, SOCKET, nameHeight - 1) - 12}px"
         >
             <span class="truncate">{session.getPlayerName(playerId)}</span>
-            {#if isWinner}<span class="ms-auto whitespace-nowrap">Winner</span>{/if}
         </div>
         <div class="home">
             <span class="caption">home</span>
@@ -192,6 +187,34 @@
             </svg>
         </span>
     {/if}
+    <!-- When the game is over, the winner token is put in the turn token's place on the winner's
+         card, or the draw token on both cards. -->
+    {#each [{ presence: session.winnerToken, kind: 'win' as const, label: 'Winner token' }, { presence: session.drawToken, kind: 'draw' as const, label: 'Draw token' }] as ending (ending.kind)}
+        {#if ending.presence.holds(playerId)}
+            <span
+                class="token"
+                role="img"
+                aria-label={ending.label}
+                {@attach ending.presence.at(playerId)}
+            >
+                <svg
+                    viewBox="{-TOKEN_RADIUS - 4} {-TOKEN_RADIUS - 4} {TOKEN_RADIUS * 2 +
+                        8} {TOKEN_RADIUS * 2 + 8}"
+                    width={TOKEN_RADIUS * 2 + 8}
+                    height={TOKEN_RADIUS * 2 + 8}
+                >
+                    <EndToken
+                        radius={TOKEN_RADIUS}
+                        uid="{uid}-{ending.kind}"
+                        kind={ending.kind}
+                        homes={session.gameState.players.map((player) =>
+                            session.homeStarsOf(player.playerId)
+                        )}
+                    />
+                </svg>
+            </span>
+        {/if}
+    {/each}
 </div>
 
 <style>

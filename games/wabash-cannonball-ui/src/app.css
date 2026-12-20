@@ -92,10 +92,10 @@
     --wc-on-development: #ffffff;
     --wc-on-railroad: #ffffff;
     --wc-on-co: #1f2a36;
-    --wc-railroad-pa: #9b2a24;
-    --wc-railroad-bo: #233f73;
-    --wc-railroad-nyc: #2d5a35;
-    --wc-railroad-co: #c9a227;
+    --wc-railroad-pa: #c92722;
+    --wc-railroad-bo: #1d3d9e;
+    --wc-railroad-nyc: #1e8545;
+    --wc-railroad-co: #f2d01a;
     --wc-railroad-wabash: #1d1d1d;
     /* Each railroad's engraving ink on its share certificate: its colour darkened towards the
        ink, the PA's red and the C&O's olive dark enough to keep ΔE 30 from the brown seat. */

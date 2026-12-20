@@ -224,7 +224,9 @@ describe('share goal range', () => {
                 exemption,
                 cash
             )
-            return module.shareGoalRange(module.buyChoices[0], 'ipo')
+            const { state } = module['session']
+            const ipo = state.certificatePools.filter((pool) => pool.id === 'ipo')
+            return module.shareGoalRange({ company: state.companies[0], pools: ipo }, 'ipo')
         }
         expect(range(0)).toEqual({ min: 1, max: 1 })
         expect(range(8)).toEqual({ min: 1, max: 6 })
@@ -300,6 +302,13 @@ describe('last stop', () => {
     })
 })
 
+describe('companies yet to float', () => {
+    it('drops a company the player cannot afford a share of', () => {
+        const { module } = harness(['SetStockInstruction'], {}, undefined, 0, undefined, 9)
+        expect(module.buyChoices).toEqual([])
+    })
+})
+
 describe('floated companies', () => {
     it('drops a floated company with no reachable share goal', () => {
         const { module } = harness()
@@ -311,6 +320,17 @@ describe('floated companies', () => {
             (certificate) => certificate.id !== 'R-1'
         )
         expect(exhausted.buyChoices).toEqual([])
+    })
+
+    it('omits a pool where the player cannot afford a share', () => {
+        const { module } = harness(['SetStockInstruction'], {}, undefined, 0, undefined, 7, 1)
+        module['session'].state.companies[0].floated = true
+        expect(
+            module.buyChoices.map((choice) => [
+                choice.company.id,
+                choice.pools.map((pool) => pool.id)
+            ])
+        ).toEqual([[TestCompanyId, ['market']]])
     })
 })
 

@@ -28,6 +28,7 @@ import type { TransferRules } from '../transfers/purchaseOffer.js'
 import type * as Type from 'typebox'
 import type { ExplorationPopulation, GameExploration, Visibility } from '@tabletop/common'
 import type { OperatingStepState } from '../operating/operatingSteps.js'
+import type { TitleDeclarations } from './eighteenXXGameExploration.js'
 import type { ReceivershipRules } from '../finance/receivership.js'
 import type { AccessRightRules } from '../rights/accessRights.js'
 import type { CorporateFinanceRules } from '../finance/corporateFinance.js'
@@ -65,6 +66,12 @@ export type EveryStateActions<State extends HydratedEighteenXXState = HydratedEi
     types(state: State, playerId: string): readonly string[]
     /** Where play goes once the Action has applied, from the machine state it was taken in. */
     next(action: HydratedAction, state: State, machineState: string): string
+    /**
+     * For Actions that declare a standing choice, as a merger autopass does: whether an Action is
+     * such a declaration, and the clearing of what they declared, which an exploration starts
+     * without.
+     */
+    declarations?: TitleDeclarations<State>
 }
 export interface EighteenXXTitleRules<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,

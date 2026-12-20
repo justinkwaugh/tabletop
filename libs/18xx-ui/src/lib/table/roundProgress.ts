@@ -27,6 +27,11 @@ export function startsStockRound(action: GameAction): boolean {
     return isStartStockRound(action) || isInterruptOperatingTurn(action)
 }
 
+/** Whether a stock round begins after the Action: one it starts, or the first, after the opening round. */
+export function beginsStockRound(action: GameAction): boolean {
+    return startsStockRound(action) || recordedRoundEnd(action)?.round === 'opening'
+}
+
 type ProgressTitleRound = Pick<
     TitleRound,
     'name' | 'abbreviation' | 'starts' | 'ends' | 'followsStockRound'

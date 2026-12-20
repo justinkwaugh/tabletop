@@ -6,6 +6,7 @@ import {
     TestPlayerId,
     TestTrackHomeLocationId,
     minimalPlayState,
+    minimalStationRules,
     minimalTrackMap,
     minimalTrackRules,
     minimalTrackTileSet,
@@ -54,7 +55,7 @@ function laying(
     const decisions = { selectPrivateTile: () => {}, confirm: async () => {} }
     const harness = testSession(
         state,
-        { trackRules: board.rules, privatePowerRules },
+        { trackRules: board.rules, privatePowerRules, stationRules: minimalStationRules },
         valid,
         availability
     )
@@ -90,7 +91,8 @@ function titleLaying() {
     }
     const rules = {
         trackRules: minimalTrackRules(minimalTrackTileSet),
-        privatePowerRules: noPrivateTrack
+        privatePowerRules: noPrivateTrack,
+        stationRules: minimalStationRules
     }
     const construction = new TrackConstruction({ ...state, trackStep }, rules.trackRules)
     const locationId = minimalTrackMap.definition.locations

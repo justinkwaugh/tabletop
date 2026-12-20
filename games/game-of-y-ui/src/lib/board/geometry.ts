@@ -381,10 +381,9 @@ export type BoardView = {
     readonly frame: Box
     readonly viewBox: string
     readonly woodBox: Box
-    // The lines joining neighbouring points as they are printed on the board, one filled path.
-    readonly lines: string
-    // A hex board's cells drawn as hexagons, printed alike.
-    readonly cells: string | undefined
+    // The lines joining neighbouring points as they are printed on the board, `width` wide in
+    // plan, one filled path; on a hex board with `cells`, the cells' hexagons printed alike.
+    printed(width: number, cells: boolean): string
     // How far the eye is, in board units: infinite for a straight projection.
     readonly distance: number
     center(point: string): Point
@@ -418,6 +417,7 @@ function makeBoardView(shape: BoardShape, tilt: number, distance = Infinity): Bo
             : labels
     const labels = carry(hex ? hexLabels(shape, tilt, false) : kadonLabels(tilt))
     const all = boxOf([...screen, ...slab])
+    const printed = new Map<string, string>()
     const frame = {
         x: all.x - FRAME_MARGIN,
         y: all.y - FRAME_MARGIN,
@@ -443,8 +443,16 @@ function makeBoardView(shape: BoardShape, tilt: number, distance = Infinity): Bo
         frame,
         viewBox: `${frame.x} ${frame.y} ${frame.width} ${frame.height}`,
         woodBox: boxOf(screen),
-        lines: linesOf(shape, project),
-        cells: hex ? hexCells(shape, project) : undefined,
+        printed: (width, cells) => {
+            const key = `${width}-${cells && hex}`
+            let path = printed.get(key)
+            if (path === undefined) {
+                path =
+                    cells && hex ? hexCells(shape, project, width) : linesOf(shape, project, width)
+                printed.set(key, path)
+            }
+            return path
+        },
         distance,
         center: (point) => project(plan(point)),
         project: (point) => project(point),
@@ -485,17 +493,15 @@ function slabOutline(outline: readonly Point[], lowered: (index: number) => Poin
     return [...far.map((index) => outline[index]), ...near.map(lowered)]
 }
 
-// How wide the lines are printed on the board.
-const PRINTED_LINE = 1.3
-
 // Lines as ink on the board's top: each a thin strip, and a round dot at each of `joints`, laid out
 // in plan and projected, so a line across the view shows thinner and a far one smaller.
 function inkOf(
     lines: readonly [Point, Point][],
     joints: readonly Point[],
-    project: (plan: Point) => Point
+    project: (plan: Point) => Point,
+    width: number
 ): string {
-    const half = PRINTED_LINE / 2
+    const half = width / 2
     // All wound one way, so where strips and dots overlap they fill rather than cancel.
     const polygon = (points: Point[]) => {
         const area = points.reduce((sum, p, index) => {
@@ -532,7 +538,7 @@ function inkOf(
 }
 
 // The lines joining neighbouring points, meeting in the points.
-function linesOf(shape: BoardShape, project: (plan: Point) => Point): string {
+function linesOf(shape: BoardShape, project: (plan: Point) => Point, width: number): string {
     const grid = gridOf(shape)
     const order = new Map(grid.points.map((point, index) => [point, index]))
     const lines = grid.points.flatMap((point) =>
@@ -544,12 +550,13 @@ function linesOf(shape: BoardShape, project: (plan: Point) => Point): string {
     return inkOf(
         lines,
         grid.points.map((point) => planOf(shape, point)),
-        project
+        project,
+        width
     )
 }
 
 // Every cell's hexagon, pointed at the top and bottom, each edge printed once.
-function hexCells(shape: BoardShape, project: (plan: Point) => Point): string {
+function hexCells(shape: BoardShape, project: (plan: Point) => Point, width: number): string {
     const corner = HEX_SPACING / Math.sqrt(3)
     const named = (p: Point) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`
     const edges = new Map<string, [Point, Point]>()
@@ -567,5 +574,5 @@ function hexCells(shape: BoardShape, project: (plan: Point) => Point): string {
             if (!edges.has(key)) edges.set(key, [from, to])
         })
     }
-    return inkOf([...edges.values()], [...corners.values()], project)
+    return inkOf([...edges.values()], [...corners.values()], project, width)
 }

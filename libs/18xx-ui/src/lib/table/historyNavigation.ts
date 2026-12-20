@@ -16,13 +16,17 @@ import {
     isSetPrivatePowerRequest,
     isDropPrivatePowerRequest,
     isStockInstructionAction,
-    isRunInstructionAction
+    isRunInstructionAction,
+    isMergerAutopassAction,
+    isMergerAutopassPass
 } from '@tabletop/18xx'
 
-function isUnshownAction(action: GameAction): boolean {
+/** Declarations and requests: bookkeeping the history shows no row for. */
+export function isUnshownAction(action: GameAction): boolean {
     return (
         isStockInstructionAction(action) ||
         isRunInstructionAction(action) ||
+        isMergerAutopassAction(action) ||
         isSetPrivatePowerRequest(action) ||
         isDropPrivatePowerRequest(action)
     )
@@ -50,7 +54,11 @@ export function isAutomaticStockDecision(action: GameAction): boolean {
 }
 
 function isGeneratedConsequence(action: GameAction): boolean {
-    return isCascadedSystemAction(action) && !isAutomaticStockDecision(action)
+    return (
+        isCascadedSystemAction(action) &&
+        !isAutomaticStockDecision(action) &&
+        !isMergerAutopassPass(action)
+    )
 }
 
 export function shouldContinueHistoryStep(action: GameAction, next?: GameAction): boolean {

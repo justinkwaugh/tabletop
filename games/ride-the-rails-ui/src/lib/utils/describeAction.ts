@@ -40,13 +40,12 @@ export function routeText(cityIds: readonly CityId[]): string {
     return cityIds.map(cityName).join(' → ')
 }
 
-/** A route by its two ends and how many cities it passes between them: "Kansas City → Pittsburgh,
- * via 2 cities". A route of one link is its two cities. */
+/** A route by its two ends and how many cities it has in all, both ends counted (the fare is $1
+ * a city): "Kansas City → Pittsburgh, 4 cities". A route of one link is its two cities. */
 export function routeSummary(cityIds: readonly CityId[]): string {
-    const between = cityIds.length - 2
-    if (between <= 0) return routeText(cityIds)
+    if (cityIds.length <= 2) return routeText(cityIds)
     const ends = routeText([cityIds[0], cityIds[cityIds.length - 1]])
-    return `${ends}, via ${between} ${between === 1 ? 'city' : 'cities'}`
+    return `${ends}, ${cityIds.length} cities`
 }
 
 function hexName(hexId: HexId): string {

@@ -1,6 +1,5 @@
-import jsonpatch from 'fast-json-patch'
 import { ActionSource, type GameAction, withoutActionPatches } from '../engine/gameAction.js'
-import { createPatch } from '../engine/statePatch.js'
+import { applyPatchImmutable, createPatch } from '../engine/statePatch.js'
 import { isCallGameAction } from '../engine/callGame.js'
 import type {
     ActionCascadeResult,
@@ -13,7 +12,14 @@ import type { Game } from '../model/game.js'
 import type { GameState } from '../model/gameState.js'
 import { assert, assertExists } from '../../util/assertions.js'
 import { redactActionRecord, type ActionProjector } from './actionProjector.js'
-import type { Perspective, ProjectionContext, ValueProjector } from './valueProjector.js'
+import {
+    createProjectionCache,
+    type Perspective,
+    type ProjectionContext,
+    type ValueProjector
+} from './valueProjector.js'
+
+const DEFAULT_YIELD_AFTER_MS = 8
 
 export interface GameVisibility<
     State extends GameState = GameState,
@@ -40,6 +46,7 @@ export interface VisibleActionHistory<ProjectedState extends GameState = GameSta
     readonly startIndex: number
     readonly currentState: ProjectedState
     readonly actions: readonly GameAction[]
+    readonly fullyProjected?: false
 }
 
 export interface ActionCascadeProjectionOptions<
@@ -78,22 +85,44 @@ export interface ActionHistoryProjectionOptions<
     readonly actions: readonly GameAction[]
 }
 
+export interface AsyncActionHistoryProjectionOptions<
+    State extends GameState = GameState,
+    ProjectedState extends GameState = GameState
+> extends ActionHistoryProjectionOptions<State, ProjectedState> {
+    readonly yieldAfterMs?: number
+}
+
 export function projectActionCascade<State extends GameState, ProjectedState extends GameState>(
     actionCascade: CanonicalActionCascade<State>,
     options: ActionCascadeProjectionOptions<State, ProjectedState>
 ): VisibleActionCascade {
     const context = projectionContext(options)
-    return projectCascade(actionCascade, options, context, (state) =>
-        options.visibility.state.project(state, options.perspective, context)
-    )
+    const projectOptions = { cache: createProjectionCache() }
+    const jsonCache = new WeakMap<object, string>()
+    return {
+        actions: projectCascade(
+            actionCascade,
+            options,
+            context,
+            (state) =>
+                options.visibility.state.project(
+                    state,
+                    options.perspective,
+                    context,
+                    projectOptions
+                ),
+            jsonCache
+        ).actions
+    }
 }
 
 function projectCascade<State extends GameState, ProjectedState extends GameState>(
     actionCascade: CanonicalActionCascade<State>,
     options: ActionCascadeProjectionOptions<State, ProjectedState>,
     context: ProjectionContext | undefined,
-    projectState: (state: State) => ProjectedState
-): VisibleActionCascade {
+    projectState: (state: State) => ProjectedState,
+    jsonCache: WeakMap<object, string>
+): { readonly actions: readonly GameAction[]; readonly finalState: ProjectedState } {
     const before = projectState(actionCascade.before)
     const transitions: CanonicalActionTransition<ProjectedState>[] = []
     let previous = before
@@ -102,18 +131,28 @@ function projectCascade<State extends GameState, ProjectedState extends GameStat
         const action = isCallGameAction(transition.action)
             ? withoutActionPatches(transition.action)
             : options.visibility.actions.project(transition.action, options.perspective, context)
-        action.forwardPatch = createPatch(previous, after)
-        action.undoPatch = createPatch(after, previous)
+        action.forwardPatch = createPatch(previous, after, jsonCache)
+        action.undoPatch = createPatch(after, previous, jsonCache)
         transitions.push({ action, after })
         previous = after
     }
 
-    return { actions: transitions.map(({ action }) => action) }
+    return { actions: transitions.map(({ action }) => action), finalState: previous }
 }
 
-export function projectActionHistory<State extends GameState, ProjectedState extends GameState>(
+interface OrderedAction {
+    readonly action: GameAction
+    readonly index: number
+}
+
+interface HistoryProjectionRunner<ProjectedState extends GameState> {
+    step(): boolean
+    finish(): VisibleActionHistory<ProjectedState>
+}
+
+function createHistoryProjectionRunner<State extends GameState, ProjectedState extends GameState>(
     options: ActionHistoryProjectionOptions<State, ProjectedState>
-): VisibleActionHistory<ProjectedState> {
+): HistoryProjectionRunner<ProjectedState> {
     const startIndex = options.startIndex ?? 0
     assert(
         Number.isInteger(startIndex) && startIndex >= 0,
@@ -124,7 +163,7 @@ export function projectActionHistory<State extends GameState, ProjectedState ext
         `Canonical Action History segment starts at ${startIndex} with ${options.actions.length} Actions but current state has Action count ${options.currentState.actionCount}`
     )
 
-    const indexedActions = options.actions.map((action) => {
+    const indexedActions: OrderedAction[] = options.actions.map((action) => {
         const index = action.index
         assertExists(index, `Canonical Action ${action.id} has no index`)
         return { action, index }
@@ -140,21 +179,31 @@ export function projectActionHistory<State extends GameState, ProjectedState ext
     }
 
     const context = projectionContext(options)
+    const projectOptions = { cache: createProjectionCache() }
+    const jsonCache = new WeakMap<object, string>()
     const projectedStates = new WeakMap<State, ProjectedState>()
     const projectStateOnce = (state: State) => {
         let projected = projectedStates.get(state)
         if (projected === undefined) {
-            projected = options.visibility.state.project(state, options.perspective, context)
+            projected = options.visibility.state.project(
+                state,
+                options.perspective,
+                context,
+                projectOptions
+            )
             projectedStates.set(state, projected)
         }
         return projected
     }
-    let before = structuredClone(options.currentState)
+
+    let before = options.currentState
     const currentState = projectStateOnce(before)
     const projectedCascades: (readonly GameAction[])[] = []
     let end = orderedActions.length
+    let failed = false
 
-    while (end > 0) {
+    const step = (): boolean => {
+        if (end <= 0 || failed) return false
         let start = end - 1
         while (start > 0 && orderedActions[start].action.source !== ActionSource.User) start -= 1
         const reversedTransitions: CanonicalActionTransition<State>[] = []
@@ -163,7 +212,7 @@ export function projectActionHistory<State extends GameState, ProjectedState ext
                 const action = orderedActions[index].action
                 reversedTransitions.push({ action, after: before })
                 assertExists(action.undoPatch, `Canonical Action ${action.id} has no undo patch`)
-                before = jsonpatch.applyPatch(structuredClone(before), action.undoPatch).newDocument
+                before = applyPatchImmutable(before, action.undoPatch)
                 assert(
                     before.actionCount === startIndex + index,
                     'Historical Action count mismatch'
@@ -174,19 +223,66 @@ export function projectActionHistory<State extends GameState, ProjectedState ext
                     { before, transitions: reversedTransitions.toReversed() },
                     options,
                     context,
-                    projectStateOnce
+                    projectStateOnce,
+                    jsonCache
                 ).actions
             )
         } catch {
             projectedCascades.push(
                 orderedActions.slice(0, end).map(({ action }) => redactActionRecord(action))
             )
-            break
+            failed = true
+            return false
         }
         end = start
+        return end > 0
     }
 
-    return { startIndex, currentState, actions: projectedCascades.toReversed().flat() }
+    const finish = (): VisibleActionHistory<ProjectedState> => ({
+        startIndex,
+        currentState,
+        actions: projectedCascades.toReversed().flat(),
+        ...(failed ? { fullyProjected: false as const } : {})
+    })
+
+    return { step, finish }
+}
+
+function yieldToEventLoop(): Promise<void> {
+    const immediate: unknown = Reflect.get(globalThis, 'setImmediate')
+    if (typeof immediate === 'function') {
+        return new Promise((resolve) => {
+            immediate(resolve)
+        })
+    }
+    return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+export function projectActionHistory<State extends GameState, ProjectedState extends GameState>(
+    options: ActionHistoryProjectionOptions<State, ProjectedState>
+): VisibleActionHistory<ProjectedState> {
+    const runner = createHistoryProjectionRunner(options)
+    while (runner.step()) continue
+    return runner.finish()
+}
+
+export async function projectActionHistoryAsync<
+    State extends GameState,
+    ProjectedState extends GameState
+>(
+    options: AsyncActionHistoryProjectionOptions<State, ProjectedState>
+): Promise<VisibleActionHistory<ProjectedState>> {
+    const yieldAfterMs = options.yieldAfterMs ?? DEFAULT_YIELD_AFTER_MS
+    let sliceStart = performance.now()
+    const runner = createHistoryProjectionRunner(options)
+    while (true) {
+        if (performance.now() - sliceStart >= yieldAfterMs) {
+            await yieldToEventLoop()
+            sliceStart = performance.now()
+        }
+        if (!runner.step()) break
+    }
+    return runner.finish()
 }
 
 export function projectActionResult<State extends GameState>(
@@ -213,20 +309,28 @@ export function projectActionResult<State extends GameState, ProjectedState exte
         }
     }
 
-    const visibleActionCascade = projectActionCascade(result.actionCascade, {
-        visibility,
-        perspective,
-        game: options.game,
-        replay: options.replay
-    })
+    const context = projectionContext(options)
+    const projectOptions = { cache: createProjectionCache() }
+    const projectState = (state: State) =>
+        visibility.state.project(state, perspective, context, projectOptions)
+    const projectedCascade = projectCascade(
+        result.actionCascade,
+        { visibility, perspective, game: options.game, replay: options.replay },
+        context,
+        projectState,
+        new WeakMap<object, string>()
+    )
+    const lastTransition = result.actionCascade.transitions.at(-1)
+    const finalCanonical =
+        lastTransition !== undefined ? lastTransition.after : result.actionCascade.before
+    const updatedState =
+        result.updatedState === finalCanonical
+            ? projectedCascade.finalState
+            : projectState(result.updatedState)
 
     return {
-        processedActions: [...visibleActionCascade.actions],
-        updatedState: visibility.state.project(
-            result.updatedState,
-            perspective,
-            projectionContext(options)
-        ),
+        processedActions: [...projectedCascade.actions],
+        updatedState,
         indexOffset: result.indexOffset
     }
 }
@@ -235,5 +339,7 @@ function projectionContext(
     options: Pick<ActionCascadeProjectionOptions, 'game' | 'replay'>
 ): ProjectionContext | undefined {
     const game = options.game ?? options.replay?.game
-    return game === undefined ? undefined : { config: game.config }
+    return game === undefined
+        ? undefined
+        : { config: Object.isFrozen(game.config) ? game.config : Object.freeze({ ...game.config }) }
 }

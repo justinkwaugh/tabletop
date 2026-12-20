@@ -25,6 +25,7 @@ import {
     Revolt,
     SkipEridu
 } from '../actions/development.js'
+import { SetAutopass } from '../actions/autopass.js'
 import { DistributeWater, UseHarvest } from '../actions/rain.js'
 import { ActionType } from './actions.js'
 
@@ -40,6 +41,7 @@ export const UrApiActions = {
     [ActionType.BidPrimogeniture]: BidPrimogeniture,
     [ActionType.PassSettlement]: PassSettlement,
     [ActionType.EndSettlementTurn]: EndSettlementTurn,
+    [ActionType.SetAutopass]: SetAutopass,
     [ActionType.DigCanal]: DigCanal,
     [ActionType.SkipEridu]: SkipEridu,
     [ActionType.DissolveBarahshum]: DissolveBarahshum,

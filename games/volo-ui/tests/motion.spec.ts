@@ -68,9 +68,10 @@ test('a held line hovers, and settles back when let go', async ({ page }) => {
     await openScenario(page, 'Line of three')
     await press(page, 'hold J6')
     await press(page, 'hold the line to L6')
-    await expect.poll(async () => (await lifts(page))['let go of J6']).toBeGreaterThan(5)
+    // J6 is already up when the line is held; L6 rises from then.
+    await expect.poll(async () => (await lifts(page))['let go of L6']).toBeGreaterThan(5)
     const held = await lifts(page)
-    expect(held['let go of L6']).toBeGreaterThan(5)
+    expect(held['let go of J6']).toBeGreaterThan(5)
     expect(held['hold D2']).toBe(0)
     await press(page, 'let go of J6')
     await expect.poll(async () => (await lifts(page))['hold J6']).toBe(0)
@@ -127,7 +128,12 @@ test('after each step every bird not held stands at rest', async ({ page }) => {
     await page.evaluate(() => void window.voloSession.history.goToEnd())
     await settle(page)
     const rest = await page.evaluate(() =>
-        [...document.querySelectorAll('svg.volo-board .bird g, svg.volo-board .piece-shadow g')]
+        // A turning look's group is hidden at rest.
+        [
+            ...document.querySelectorAll(
+                'svg.volo-board .bird g:not(.turning), svg.volo-board .piece-shadow g:not(.turning)'
+            )
+        ]
             .map(
                 (node) =>
                     `${node.getAttribute('transform') ?? ''}${node.getAttribute('style') ?? ''}`

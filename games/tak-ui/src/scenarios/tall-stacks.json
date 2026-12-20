@@ -1,0 +1,235 @@
+{
+ "game": {
+  "id": "scenario-tall-stacks",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "tak",
+  "deleted": false,
+  "name": "Tall stacks",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "player-1",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "player-2",
+    "name": "Bob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "size": "6",
+   "komi": "2",
+   "whitePlayer": "Random",
+   "takWarning": false
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3466773346,
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "createdAt": "2026-12-08T23:47:59.502Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-08T23:47:59.502Z"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "V-uxsrArvB9JrBaa_xDyS",
+  "gameId": "scenario-tall-stacks",
+  "seed": 3466773346,
+  "prng": {
+   "seed": 3466773346,
+   "invocations": 1
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8631af3c6a45960c175bfdd6c6a676e641eaf769cd21a8d4cf4a1bc223c84aa6",
+   "invocations": 0
+  },
+  "masterSeed": "87542ce2247b3e0d10b98871f7340e48",
+  "activePlayerIds": [
+   "player-1"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "player-1",
+    "color": "white"
+   },
+   {
+    "playerId": "player-2",
+    "color": "black"
+   }
+  ],
+  "machineState": "TakingTurn",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "player-1",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "player-1",
+    "player-2"
+   ],
+   "turnCounts": {
+    "player-1": 0,
+    "player-2": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "board": {
+   "size": 6,
+   "stacks": [
+    {
+     "coords": {
+      "col": 2,
+      "row": 2
+     },
+     "pieces": [
+      0,
+      31,
+      1,
+      32,
+      2,
+      33,
+      3,
+      4,
+      34,
+      5,
+      35,
+      6
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 2
+     },
+     "pieces": [
+      36,
+      7,
+      37,
+      8,
+      38,
+      39,
+      9,
+      10,
+      40,
+      11,
+      41,
+      12,
+      42
+     ]
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 3
+     },
+     "pieces": [
+      13
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 3
+     },
+     "pieces": [
+      43
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 2
+     },
+     "pieces": [
+      44,
+      45
+     ]
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 2
+     },
+     "pieces": [
+      14,
+      15,
+      16,
+      17
+     ],
+     "wall": true
+    },
+    {
+     "coords": {
+      "col": 2,
+      "row": 1
+     },
+     "pieces": [
+      46,
+      18,
+      47,
+      19,
+      48,
+      20,
+      49,
+      21,
+      50,
+      30
+     ]
+    },
+    {
+     "coords": {
+      "col": 3,
+      "row": 1
+     },
+     "pieces": [
+      22
+     ]
+    },
+    {
+     "coords": {
+      "col": 1,
+      "row": 3
+     },
+     "pieces": [
+      51
+     ]
+    },
+    {
+     "coords": {
+      "col": 4,
+      "row": 3
+     },
+     "pieces": [
+      23
+     ],
+     "wall": true
+    },
+    {
+     "coords": {
+      "col": 5,
+      "row": 0
+     },
+     "pieces": [
+      52
+     ]
+    }
+   ]
+  }
+ },
+ "actions": []
+}

@@ -33,9 +33,15 @@ export const NapoleonsTriumphRuntime = {
             project(
                 state: NapoleonsTriumphGameState,
                 perspective: Visibility.Perspective,
-                context?: Visibility.ProjectionContext
+                context?: Visibility.ProjectionContext,
+                options?: Visibility.ProjectOptions
             ) {
-                return stateProjector.project(withArmyDisplays(state), perspective, context)
+                return stateProjector.project(
+                    withArmyDisplays(state),
+                    perspective,
+                    context,
+                    options
+                )
             },
             guardForExecution<Value extends object>(
                 state: Value,

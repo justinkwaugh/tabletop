@@ -142,7 +142,8 @@ describe('setup', () => {
     it.each([
         [ZertzSetup.Standard, 37, captured(6, 8, 10)],
         [ZertzSetup.Blitz, 37, captured(5, 7, 9)],
-        [ZertzSetup.Tournament, 48, captured(6, 8, 10)]
+        [ZertzSetup.Tournament, 48, captured(6, 8, 10)],
+        [ZertzSetup.Plus24, 61, captured(6, 8, 10)]
     ])('%s starts with %i rings and its pool', (setup, rings, pool) => {
         const state = start(createGame(setup))
         expect(state.setup).toBe(setup)
@@ -401,7 +402,8 @@ describe('end of game', () => {
         [ZertzSetup.Standard, captured(3, 0, 0), true],
         [ZertzSetup.Standard, captured(2, 0, 0), false],
         [ZertzSetup.Blitz, captured(2, 0, 0), true],
-        [ZertzSetup.Tournament, captured(3, 0, 0), true]
+        [ZertzSetup.Tournament, captured(3, 0, 0), true],
+        [ZertzSetup.Plus24, captured(3, 0, 0), true]
     ])('%s: capturing a white with %o already captured wins: %s', (setup, before, wins) => {
         const game = createGame(setup)
         const state = withPosition(

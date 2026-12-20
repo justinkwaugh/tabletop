@@ -137,6 +137,7 @@ import type {
     MarketMarker,
     TitlePrivateAction,
     PrivateTokenPresentation,
+    TitleFact,
     TitleOperatingStep,
     TitlePresentation
 } from './titlePresentation.js'
@@ -1353,6 +1354,10 @@ export class EighteenXXSession<
     }
     companyInitials(companyId: string) {
         return this.companyNameVariants(companyId).initials
+    }
+    /** The facts a company's card shows with its figures: the title's, and any of the round's. */
+    companyCardFacts(companyId: string): readonly TitleFact[] {
+        return this.presentation.companyFacts?.(this.gameState, companyId) ?? []
     }
     companyFullName(companyId: string) {
         return this.companyNameVariants(companyId).full

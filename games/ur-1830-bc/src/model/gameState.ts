@@ -21,6 +21,7 @@ import { NationId } from '../components/nations.js'
 import { PRICE_TRACK } from '../components/prices.js'
 import { MachineState } from '../definition/states.js'
 import { HydratedUrPlayerState, UrPlayerState } from './playerState.js'
+import { Autopass } from './autopassState.js'
 
 export type LandMarker = Type.Static<typeof LandMarker>
 export const LandMarker = Type.Object({
@@ -108,7 +109,11 @@ export const Settlement = Type.Object({
     turn: Type.Object({
         bought: Type.Boolean(),
         acted: Type.Boolean()
-    })
+    }),
+    // Selling actions taken this phase, which an autopass watching for sales compares against.
+    saleCount: Type.Optional(Type.Integer({ minimum: 0 })),
+    // Players passing their turns for the rest of the phase.
+    autopass: Type.Optional(Type.Array(Autopass))
 })
 
 export enum RequestKind {

@@ -1,4 +1,5 @@
 import { DefaultStateLogger, Visibility, type GameRuntime } from '@tabletop/common'
+import { stopUndoneAutopass } from '../stateHandlers/settlement.js'
 import { UrGameState, UrGameStateValidator, type HydratedUrGameState } from '../model/gameState.js'
 import { UrActionSchemas } from './actionSchemas.js'
 import { UrApiActions } from './apiActions.js'
@@ -22,6 +23,7 @@ export const UrRuntime = {
     scoring: new UrScoring(),
     progression: new UrProgression(),
     stateLogger: new DefaultStateLogger(),
+    stopUndoneDeclaration: stopUndoneAutopass,
     visibility: {
         state: Visibility.createProjector(UrGameState),
         actions: Visibility.createActionProjector(UrActionSchemas)

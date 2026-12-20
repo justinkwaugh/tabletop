@@ -1,0 +1,498 @@
+{
+ "game": {
+  "id": "scenario-ketchup-payday-in-kind",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "food-chain-magnate",
+  "deleted": false,
+  "name": "Ketchup: salaries in food and drink",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "flo",
+    "name": "Flo",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "mel",
+    "name": "Mel",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "vera",
+    "name": "Vera",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "alice",
+    "name": "Alice",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "newDistricts": true,
+   "lobbyists": true,
+   "newMilestones": true,
+   "coffee": true,
+   "kimchi": true,
+   "sushi": true,
+   "noodles": true,
+   "ketchup": true,
+   "fryChefs": true,
+   "nightShift": true,
+   "massMarketeers": true,
+   "ruralMarketeers": true,
+   "gourmetCritics": true,
+   "movieStars": true,
+   "reservePrices": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 11,
+  "activePlayerIds": [
+   "alice"
+  ],
+  "createdAt": "2026-12-17T20:11:05.401Z",
+  "storage": "remote",
+  "category": "standard"
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "HAXUVP4W5RVBQsu_EJHXP",
+  "gameId": "scenario-ketchup-payday-in-kind",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 293
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 0
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "alice"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "flo",
+    "color": "red",
+    "cash": 0,
+    "employees": [
+     {
+      "id": "marketing-trainee#5",
+      "type": "marketing-trainee"
+     }
+    ],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {
+     "ceo": 1
+    },
+    "hired": [
+     "marketing-trainee#5"
+    ],
+    "reserve": 20
+   },
+   {
+    "playerId": "mel",
+    "color": "orange",
+    "cash": 0,
+    "employees": [
+     {
+      "id": "pricing-manager#6",
+      "type": "pricing-manager"
+     }
+    ],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {
+     "ceo": 1
+    },
+    "hired": [
+     "pricing-manager#6"
+    ],
+    "reserve": 10
+   },
+   {
+    "playerId": "vera",
+    "color": "green",
+    "cash": 0,
+    "employees": [
+     {
+      "id": "management-trainee#7",
+      "type": "management-trainee"
+     }
+    ],
+    "working": [],
+    "goods": {
+     "burger": 0,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 0,
+     "coffee": 0,
+     "kimchi": 0,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [],
+    "previousWorking": [],
+    "recruits": {
+     "ceo": 1
+    },
+    "hired": [
+     "management-trainee#7"
+    ],
+    "reserve": 5
+   },
+   {
+    "playerId": "alice",
+    "color": "purple",
+    "cash": 15,
+    "employees": [
+     {
+      "id": "burger-cook#1",
+      "type": "burger-cook"
+     },
+     {
+      "id": "campaign-manager#2",
+      "type": "campaign-manager"
+     },
+     {
+      "id": "cart-operator#3",
+      "type": "cart-operator"
+     },
+     {
+      "id": "management-trainee#4",
+      "type": "management-trainee"
+     }
+    ],
+    "working": [],
+    "goods": {
+     "burger": 1,
+     "pizza": 0,
+     "soda": 0,
+     "lemonade": 0,
+     "beer": 2,
+     "coffee": 0,
+     "kimchi": 1,
+     "sushi": 0,
+     "noodles": 0
+    },
+    "milestones": [
+     "first-beer-sold"
+    ],
+    "previousWorking": [],
+    "recruits": {
+     "ceo": 1
+    },
+    "hired": [
+     "management-trainee#4"
+    ],
+    "reserve": 5
+   }
+  ],
+  "machineState": "Payday",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "alice",
+    "flo",
+    "mel",
+    "vera"
+   ],
+   "turnCounts": {
+    "flo": 3,
+    "mel": 4,
+    "vera": 3,
+    "alice": 3
+   }
+  },
+  "rounds": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1
+    }
+   ]
+  },
+  "phases": {
+   "series": [
+    {
+     "type": "phase",
+     "start": 0,
+     "name": "payday"
+    }
+   ]
+  },
+  "tiles": [
+   {
+    "tileId": 20,
+    "rotation": 0,
+    "column": 0,
+    "row": 0
+   },
+   {
+    "tileId": 3,
+    "rotation": 2,
+    "column": 1,
+    "row": 0
+   },
+   {
+    "tileId": 19,
+    "rotation": 2,
+    "column": 2,
+    "row": 0
+   },
+   {
+    "tileId": 4,
+    "rotation": 0,
+    "column": 3,
+    "row": 0
+   },
+   {
+    "tileId": 11,
+    "rotation": 1,
+    "column": 0,
+    "row": 1
+   },
+   {
+    "tileId": 18,
+    "rotation": 3,
+    "column": 1,
+    "row": 1
+   },
+   {
+    "tileId": 26,
+    "rotation": 1,
+    "column": 2,
+    "row": 1
+   },
+   {
+    "tileId": 16,
+    "rotation": 3,
+    "column": 3,
+    "row": 1
+   },
+   {
+    "tileId": 17,
+    "rotation": 2,
+    "column": 0,
+    "row": 2
+   },
+   {
+    "tileId": 23,
+    "rotation": 2,
+    "column": 1,
+    "row": 2
+   },
+   {
+    "tileId": 22,
+    "rotation": 0,
+    "column": 2,
+    "row": 2
+   },
+   {
+    "tileId": 6,
+    "rotation": 1,
+    "column": 3,
+    "row": 2
+   },
+   {
+    "tileId": 24,
+    "rotation": 1,
+    "column": 0,
+    "row": 3
+   },
+   {
+    "tileId": 13,
+    "rotation": 2,
+    "column": 1,
+    "row": 3
+   },
+   {
+    "tileId": 12,
+    "rotation": 3,
+    "column": 2,
+    "row": 3
+   },
+   {
+    "tileId": 14,
+    "rotation": 0,
+    "column": 3,
+    "row": 3
+   }
+  ],
+  "restaurants": [
+   {
+    "id": "vera/1",
+    "playerId": "vera",
+    "cell": {
+     "x": 16,
+     "y": 18
+    },
+    "entrance": {
+     "x": 16,
+     "y": 18
+    },
+    "open": true
+   },
+   {
+    "id": "alice/1",
+    "playerId": "alice",
+    "cell": {
+     "x": 18,
+     "y": 0
+    },
+    "entrance": {
+     "x": 19,
+     "y": 1
+    },
+    "open": true
+   },
+   {
+    "id": "flo/1",
+    "playerId": "flo",
+    "cell": {
+     "x": 13,
+     "y": 13
+    },
+    "entrance": {
+     "x": 13,
+     "y": 13
+    },
+    "open": true
+   },
+   {
+    "id": "mel/1",
+    "playerId": "mel",
+    "cell": {
+     "x": 15,
+     "y": 5
+    },
+    "entrance": {
+     "x": 15,
+     "y": 6
+    },
+    "open": true
+   }
+  ],
+  "houses": [],
+  "gardens": [],
+  "campaigns": [],
+  "coffeeShops": [],
+  "coffeeShopBuilders": [],
+  "offramps": [],
+  "pizzaRadios": [],
+  "parks": [],
+  "roads": [],
+  "roadworks": [],
+  "spareTiles": [
+   25,
+   9,
+   7,
+   1,
+   8,
+   5,
+   15,
+   2,
+   10,
+   21
+  ],
+  "demand": {},
+  "marketedBy": {},
+  "supply": {
+   "management-trainee": 16,
+   "junior-vice-president": 12,
+   "vice-president": 6,
+   "senior-vice-president": 6,
+   "executive-vice-president": 2,
+   "recruiting-girl": 12,
+   "recruiting-manager": 6,
+   "hr-director": 2,
+   "trainer": 12,
+   "coach": 6,
+   "guru": 2,
+   "waitress": 12,
+   "new-business-developer": 6,
+   "local-manager": 6,
+   "regional-manager": 2,
+   "cfo": 2,
+   "pricing-manager": 11,
+   "luxuries-manager": 3,
+   "discount-manager": 6,
+   "errand-boy": 12,
+   "cart-operator": 5,
+   "truck-driver": 6,
+   "zeppelin-pilot": 2,
+   "marketing-trainee": 11,
+   "campaign-manager": 5,
+   "brand-manager": 6,
+   "brand-director": 2,
+   "kitchen-trainee": 12,
+   "burger-cook": 5,
+   "burger-chef": 2,
+   "pizza-cook": 6,
+   "pizza-chef": 2,
+   "barista-trainee": 12,
+   "barista": 6,
+   "lead-barista": 2,
+   "kimchi-master": 2,
+   "sushi-cook": 6,
+   "sushi-chef": 2,
+   "noodle-cook": 6,
+   "noodle-chef": 2,
+   "fry-chef": 6,
+   "night-shift-manager": 2,
+   "mass-marketeer": 6,
+   "rural-marketeer": 6,
+   "gourmet-food-critic": 6,
+   "lobbyist": 6,
+   "b-movie-star": 1,
+   "c-movie-star": 1
+  },
+  "employeesMade": 7,
+  "bank": 185,
+  "bankBreaks": 0,
+  "bankrupt": [],
+  "milestonesReached": [],
+  "milestonesClosed": [
+   "first-beer-sold"
+  ]
+ },
+ "actions": []
+}

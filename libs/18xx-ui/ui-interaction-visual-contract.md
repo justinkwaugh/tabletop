@@ -429,8 +429,10 @@ Enable button. Selecting Autobuy extends the same line, wrapping only when the p
 with a chevron and a bordered tray that reads as one clause: a single company
 token that opens a popover list of companies and shows a "?" until one is
 chosen, then "from" and a preferred pool segment listing only pools the title's
-purchase rules let the player buy from (or the pool's name when the company's
-shares sit in one pool), "until" and a Float / I own goal segment with a
+purchase rules let the player buy from and where current cash and the ownership
+ceiling leave the player able to buy at least one share, all of one certificate size
+(or the pool's name when
+only one pool qualifies), "until" and a Float / I own goal segment with a
 share stepper bounded to one more than the player holds up to the smaller of
 the ordinary ownership ceiling and what the player could buy by spending
 current cash on the preferred pool while it holds shares, or otherwise on the
@@ -472,7 +474,7 @@ keeping its position snapshot, so a different change it had not yet reported
 stops it again at once. After Undo takes back a turn the instruction played, the reason
 is "its turn was undone" and the link is "Resume". The goal
 segment offers Float only for a company that has not floated, and Autobuy omits a
-floated company with no reachable share goal.
+company, floated or not, with no such pool.
 
 The toggle's selected kind, company, pool, goal, count, then-pass and ignored-stop values are
 local component UI state. They are not staged selections: they are never
@@ -556,6 +558,32 @@ While any Run Instruction is declared, the session solves before it submits ever
 attaches the runs its effects need (see `research/18xx/run-instructions-design.md`). The session
 is busy while it solves, so the table disables its controls and holds incoming updates until the
 Action is submitted.
+
+### Merger autopass
+
+1817 and 18USA add two rows to the instruction bar after Autorun, Mergers and then Sales, during
+the merger and acquisition rounds only, for a live seated player who may declare the autopass,
+and while one is declared for them. History
+hides them with the rest of the bar, and ordinary local hotseat play leaves them out unless the
+client is viewing as a non-active player. Each row is a pill like Autorun's: an uppercase label
+as wide as "Mergers", muted until any of its choices is on, a token for each railway the viewer
+presides in operating order, a thin divider, and one chip for the choices about other players'
+companies: Trades in Mergers (pass on every converted company's shares) and Bids in Sales (pass
+in every acquisition auction). A company token in Mergers passes its turn to convert or merge; in
+Sales it keeps the company off the market. Tokens and chips are styled as Autorun's tokens, an on
+chip in the text color with a green outline. Each press declares the whole choice at once,
+leaving out companies the viewer no longer presides, and the token or chip changes when the
+declaration lands; controls disable while the session is busy. Turning off the last choice
+cancels the autopass. A "?" after each pill explains its row and that the choices last until
+the acquisition round ends.
+
+The autopass stops passing one choice and hands it back when Trades could cost the viewer a
+presidency, or when they undo one of its passes. The row of that choice then shows "› <choice>
+autopass stopped: <reason>" in the stop notice style, with an underlined "Resume" that turns the
+choice back on unless the threatened decision still waits on them. Changing any choice clears
+the notice. An autopass declared before these choices existed shows every choice on; once it
+stops, every choice shows off, its notice sits in the Mergers row, and Resume turns every choice
+back on.
 
 ### Live maps in finance examples
 
@@ -1129,6 +1157,13 @@ president offers the company for sale (the button giving its opening bid) or kee
 While it is auctioned the panel names how it came up for sale and the high bid; the bidder
 stages an amount with the shared bid control, starting at the minimum and limited to what
 their companies could pay, with the companies that could pay it named, and bids or passes.
+The president of the company for sale may bid only the minimum, so their line gives what
+their companies could pay and that they bid the minimum each time, or the increment over the
+high bid once there is one. Below it every player sees who can buy: each bidder's place in
+the bidding, the tokens of their companies that could pay the minimum, and the most any could
+pay, the president's row adding the same rule on a line of its own; Every company lists what
+each could pay. While a company is on offer or for sale, each company card that could pay
+for it notes beneath its figures what it could pay for that company.
 The staged amount resets when the bidding changes. The winner chooses the paying company
 from a card for each that could. The buyer's card then heads the panel, noting what it paid
 and the loans it took on and repaid, and it takes loans, repays loans it took on, and
@@ -2117,7 +2152,7 @@ Ordinary station placement automatically selects the cheapest available token wi
 
 Station placement masks map hexes without legal placements. Clicking anywhere on a valid single-city hex submits PlaceStation directly; interchangeable slots use the first legal slot. Hexes containing multiple separate cities require a city/slot click, even when only one city is eligible. No location dropdown or confirmation stage is shown; committed placement is undone through action history.
 
-A pending home choice (a title's homeChoice hook, before the company's operating turn) uses the same placement mask and focus with the offered hexes as the legal set. The action panel only prompts "[company]: choose a highlighted city on the map for its home station." A city or slot click on an offered city submits ChooseHomeStation directly, as does any click on a hex with only one offered city; other clicks do nothing. The home choice takes precedence over station placement and inspection while pending. There is no confirmation stage; a committed choice is undone through action history.
+A pending home choice (a title's homeChoice hook, before the company's operating turn, or opened by a lay in a track step, as 1828's Erie once a tile reaches Buffalo/Dunkirk) uses the same placement mask and focus with the offered hexes as the legal set. The action panel only prompts "[company]: choose a highlighted city on the map for its home station." A city or slot click on an offered city submits ChooseHomeStation directly, as does any click on a hex with only one offered city; other clicks do nothing. The home choice takes precedence over track choices, station placement and inspection while pending; a track step it interrupts shows no track choices until the choice is made. There is no confirmation stage; a committed choice is undone through action history.
 
 Company auctions (a title's `stockRules.companyAuction`, such as 1817) replace Start with an Auction stock menu. It lists the auctionable companies as tokens; choosing one is a manual stage that offers home cities with the same placement mask and focus as a pending home choice. A click on an offered city, or anywhere on a hex with one offered city, records the home as a second manual stage; the home choice takes precedence over private stations, station placement and inspection, but follows a pending homeChoice. The opening-bid control then appears. Its amount is derived as the lowest bid the player can make and form a company with, and becomes a manual selection only when the player changes it; there is no auto-sourced stage. Choosing the selected company again clears the company, home and bid; there is no Back. Undo unwinds the bid, the home and the company in that order before game history. Changing stock menu clears all three. Bid submits AuctionCompany directly.
 
@@ -2735,10 +2770,11 @@ When a stock-round turn comes back to the viewer, the top of the current action 
 stock turn, in the history panel's wording, one line each with the player's dot. A run
 of passes folds into one line ("Casey and Drew passed"). Decisions made by standing
 instructions read the same as any other. It shows only with the turn signal above, so
-never in History View, exploration, after the game ends or for spectators. It is absent
-before the viewer's first turn in the stock round, so it never reaches back into an
-auction or operating round, and it goes away once the viewer acts in the turn. An
-answer the viewer gave off turn, such as a purchase response, does not shorten it.
+never in History View, exploration, after the game ends or for spectators. On the
+viewer's first turn in a stock round it starts where the round began, so it never reaches
+back into an auction or operating round, and is absent when no start of the round is
+recorded. It goes away once the viewer acts in the turn. An answer the viewer gave off
+turn, such as a purchase response, does not shorten it.
 A company that floated since then has its own line, its token beside the history
 panel's flotation text with company names in their history abbreviations.
 
@@ -3211,7 +3247,18 @@ These interactions came with 1822 and are available to any title whose rules sel
   boxes, or their reserved bids in an opening auction, the same figure the auction panel calls
   Reserved. A player with none shows no line. Companies never bid, so they have none.
 - **Bid boxes on the board.** A title may draw its boxes as a board panel: every box and bid,
-  with no controls.
+  with no bidding controls.
+- **What is still to come.** Beside each kind of box, **N more in the stack** lists the stack in
+  the order its lots will enter the boxes, under the heading, and hides it when pressed again; in
+  the action panel and on the board alike, where the panel, list included, scales as a whole to
+  fit its area and keeps its layout at every screen width. A title that deals each box from its
+  own stack lists each apart, and names the lots taken out during setup beneath them.
+- **Upcoming tokens.** A title may give a panel of its boxes each lot's small mark, as its
+  token. The panel then lines each stack up under its row of boxes, labelled Upcoming, as players
+  lay a stack's tokens out by the board: one mark per lot in the order the stack deals them,
+  wrapping under the first mark. A mark names its lot on hover; on touch, **N more in the
+  stack** names them all. A stack per box lines up apart, labelled with its box; an empty stack
+  shows nothing.
 - **Printed connections.** A layout may print a track as a spike from its hex side, also one
   that runs from side to side, which is spiked at its first side pointing toward the hex's
   middle; or leave it undrawn where the
@@ -3377,7 +3424,10 @@ its own beyond the Undo popover's open state (`undoOpen`).
 
 `TableHeader` owns the header buttons and their hold/click triggers; `UndoPopover` and
 `ReplayPopover` own their respective panels (rendered outside `<header>`, matching
-`RestartTurnConfirm`, and styled through the shared `actionListPopover.css`). Only the
+`RestartTurnConfirm`). `UndoPopover` is the shared `UndoList` of
+`@tabletop/frontend-components` with the 18xx row and wording, coloured like
+`RestartTurnConfirm` through `headerPopoverTheme.css`; `ReplayPopover` is styled through
+`actionListPopover.css`. Only the
 header offers them: Undo buttons inside action panels have no Undo popover, Redo, or Replay
 beside them. Per ADR 0004, no host-bridge changes are required, and each 18xx title adopts
 these changes when its UI Artifact is republished.

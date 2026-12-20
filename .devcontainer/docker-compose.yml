@@ -38,6 +38,10 @@ services:
 
         # Overrides default command so things don't shut down after the process ends.
         command: sleep infinity
+        # Runs Docker's tini as PID 1 to reap orphaned processes. `sleep` never waits on them, so
+        # exited Chrome, WebKit, git and shell children piled up as zombies (35k of them), until
+        # `ps -e` overflowed tools such as tools/webkit-probe.
+        init: true
 
         networks:
             - backend

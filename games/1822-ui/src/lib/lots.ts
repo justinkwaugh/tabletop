@@ -1,5 +1,6 @@
 import {
     BidBoxIds1822,
+    ConcessionIds1822,
     LocalTrainId,
     LondonLocationId,
     TrainDepot1822,
@@ -13,10 +14,11 @@ import {
     major1822,
     minor1822,
     private1822,
+    PrivateIds1822,
     type LotKind1822,
     type State1822
 } from '@tabletop/1822'
-import { placeReference } from '@tabletop/18xx'
+import { lotInBox, placeReference } from '@tabletop/18xx'
 import type { BidBoxGroup } from '@tabletop/18xx-ui'
 import { assertExists } from '@tabletop/common'
 
@@ -28,7 +30,7 @@ const KindLabels: Readonly<Record<LotKind1822, string>> = {
 
 type LotState = Pick<
     State1822,
-    'bidBoxes' | 'removedPrivateIds' | 'removedCompanyIds' | 'trainInventory'
+    'bidBoxes' | 'companies' | 'removedPrivateIds' | 'removedCompanyIds' | 'trainInventory'
 >
 
 /**
@@ -73,6 +75,37 @@ export function bidBoxGroups(state: LotState): BidBoxGroup[] {
         const boxStacks = boxIds.map((boxId) => boxStack1822(bidBoxes, boxId).lotIds)
         return { ...group, upcoming: boxStacks.flat(), boxStacks }
     })
+}
+
+const CardIds: Readonly<Record<'private' | 'concession', readonly string[]>> = {
+    private: PrivateIds1822,
+    concession: ConcessionIds1822
+}
+
+/**
+ * Privates, then concessions, each in the order they come out: those bought, the boxes, then the
+ * stack, one from each 1822+ private stack in turn (§4.9.1, §2.1.7).
+ */
+export function privateCardOrder1822(state: LotState): string[] {
+    const groups = bidBoxGroups(state)
+    const inGame = new Set(state.companies.map((company) => company.id))
+    return (['private', 'concession'] as const).flatMap((kind) => {
+        const group = groups.find((entry) => entry.id === kind)
+        assertExists(group, `The ${kind} boxes have their group`)
+        const boxed = group.boxIds.flatMap((boxId) => lotInBox(state.bidBoxes, boxId) ?? [])
+        const dealt = [...boxed, ...(group.boxStacks ? inTurn(group.boxStacks) : group.upcoming)]
+        const bought = CardIds[kind].filter(
+            (id) => inGame.has(id) && !dealt.includes(id) && !group.removed?.includes(id)
+        )
+        return [...bought, ...dealt]
+    })
+}
+
+function inTurn(stacks: readonly (readonly string[])[]): string[] {
+    const depth = Math.max(0, ...stacks.map((stack) => stack.length))
+    return Array.from({ length: depth }, (_, index) =>
+        stacks.flatMap((stack) => stack[index] ?? [])
+    ).flat()
 }
 
 /** Each stack of certificates still to come, as P17 moves one within its own (Table 3). */

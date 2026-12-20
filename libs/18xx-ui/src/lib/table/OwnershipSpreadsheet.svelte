@@ -989,6 +989,7 @@
                 color={trainColors[train.definitionId]}
                 obsolete={isObsoleteTrain(train)}
                 tokens={session.presentation.trainTokens?.(session.gameState, train)}
+                mark={session.presentation.trainBadgeMark?.(session.gameState, train)}
             />
         {:else}<span class="empty">—</span>{/each}
     </span>

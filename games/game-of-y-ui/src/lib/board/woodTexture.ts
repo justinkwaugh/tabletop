@@ -1,5 +1,5 @@
-// The board as a slab of kaya, the wood of fine go boards: on top, straight close grain running
-// away from the viewer (masame); down the edge, growth rings wandering top to bottom. Only
+// The board as a slab of kaya, the wood of fine go boards: on top, straight grain running away
+// from the viewer (masame); down the edge, growth rings wandering top to bottom. Only
 // scripts/render-looks.mjs runs this, through the /looks page; rerun it after changing the grain.
 import { riseOf, type Box } from './geometry.js'
 import { clamp, linear, srgb, type Bitmap, type Rgb } from './light.js'
@@ -17,13 +17,28 @@ export type Grain = {
     fibre: number
 }
 
-export const TOP_GRAIN: Grain = {
-    light: '#ebc681',
-    mid: '#e0b46b',
-    dark: '#c99550',
-    lines: 0.45,
-    figure: 0.35,
-    fibre: 0.25
+// The top's grain also says how far apart its rings run and how far they wander, in board units,
+// and how closely its fibres pack across and how long they run.
+export type TopGrain = Grain & {
+    pitch: number
+    drift: number
+    fibreAcross: number
+    fibreAlong: number
+}
+
+// After the kaya of OGS's boards: warm, its rings sparse and wispy over broad soft patches rather
+// than close even lines, which on a large screen tired the eye.
+export const TOP_GRAIN: TopGrain = {
+    light: '#e6b974',
+    mid: '#dcab64',
+    dark: '#c38d48',
+    lines: 0.34,
+    figure: 0.45,
+    fibre: 0.22,
+    pitch: 6.5,
+    drift: 10,
+    fibreAcross: 0.22,
+    fibreAlong: 0.008
 }
 
 export const EDGE_GRAIN: Grain = {
@@ -96,7 +111,7 @@ function paint(box: Box, pixels: number, shade: (x: number, y: number) => number
 export function renderTop(
     box: Box,
     tilt: number,
-    grain = TOP_GRAIN,
+    grain: TopGrain = TOP_GRAIN,
     pixels = WOOD_PIXELS,
     distance = Infinity
 ): Bitmap {
@@ -113,12 +128,12 @@ export function renderTop(
                 ? (screenY * distance) / (tilt * distance + screenY * rise)
                 : screenY / tilt
             const x = near ? (screenX * (distance - y * rise)) / distance : screenX
-            const drift = (figure(x * 0.01, y * 0.002) - 0.5) * 6
+            const drift = (figure(x * 0.01, y * 0.002) - 0.5) * grain.drift
             return (
                 0.12 +
-                ring(x + drift, y, 4.2) * grain.lines +
+                ring(x + drift, y, grain.pitch) * grain.lines +
                 figure(x * 0.006, y * 0.0015) * grain.figure +
-                (fibre(x * 0.9, y * 0.03) - 0.5) * grain.fibre
+                (fibre(x * grain.fibreAcross, y * grain.fibreAlong) - 0.5) * grain.fibre
             )
         },
         grain

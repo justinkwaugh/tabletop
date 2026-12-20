@@ -14,6 +14,7 @@
         type UrGameState
     } from '@tabletop/ur-1830-bc'
     import { BOARD_TERRAIN } from '$lib/utils/boardArt.js'
+    import { LAND_TYPE_NAME } from '$lib/utils/landTypes.js'
 
     // The land price bar down the board's right edge, ochre above and red in the intervention
     // zone: the price, then the box a marker stands in. The four colonization spaces are the
@@ -41,13 +42,6 @@
             MARKER_ROOM.right - markerSize - spread * (count - 1)
         )
         return Array.from({ length: count }, (_, index) => start + index * spread)
-    }
-
-    const NAME: Record<LandType, string> = {
-        hills: 'Hills',
-        forest: 'Forest',
-        savannah: 'Savannah',
-        desert: 'Desert'
     }
 
     const OCHRE = '#efe0bf'
@@ -132,7 +126,7 @@
                 stroke="#2b2420"
                 stroke-width="2"
             >
-                <title>{NAME[type]} price</title>
+                <title>{LAND_TYPE_NAME[type]} price</title>
             </rect>
         {/each}
     {/each}

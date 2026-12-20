@@ -399,6 +399,73 @@ describe('Shared runtime caching and retirement', () => {
         expect(retainedTbTag).toBe(tbV1Tag)
     })
 
+    it('hands a title the exports of a shared runtime as plain values its interop does not wrap in getters', async () => {
+        const f = await fixture()
+        await writeSharedRuntime(
+            f.directory,
+            'typebox',
+            TB_V1,
+            `
+            const IsObject = (value) => typeof value === 'object' && value !== null;
+            Object.defineProperty(exports, 'IsObject', { get: () => IsObject, enumerable: true });
+            `
+        )
+        const dir = path.join(f.directory, 'alpha', 'logic', '1.0.0')
+        await mkdir(dir, { recursive: true })
+        await writeFile(
+            path.join(dir, 'runtimes.json'),
+            JSON.stringify({ runtimes: [{ name: 'typebox', hash: TB_V1 }] }),
+            'utf8'
+        )
+        await writeFile(
+            path.join(dir, 'index.cjs'),
+            `
+            var __copyProps = (to, from, except, desc) => {
+                for (const key of Object.getOwnPropertyNames(from)) {
+                    if (!Object.prototype.hasOwnProperty.call(to, key) && key !== except)
+                        Object.defineProperty(to, key, {
+                            get: ((k) => from[k]).bind(null, key),
+                            enumerable: !(desc = Object.getOwnPropertyDescriptor(from, key)) || desc.enumerable
+                        });
+                }
+                return to;
+            };
+            var __toESM = (mod, isNodeMode, target) => (target = mod != null ? Object.create(Object.getPrototypeOf(mod)) : {}, __copyProps(isNodeMode || !mod || !mod.__esModule || !Object.prototype.hasOwnProperty.call(mod, 'default') ? Object.defineProperty(target, 'default', { value: mod, enumerable: true }) : target, mod));
+            const Type = __toESM(require('@tabletop/runtime/typebox/${TB_V1}'), 1);
+            const accessors = Object.getOwnPropertyNames(Type).filter((key) => Object.getOwnPropertyDescriptor(Type, key).get);
+            exports.Definition = {
+                info: {
+                    id: 'alpha',
+                    metadata: {
+                        name: 'alpha',
+                        designer: 'Test',
+                        description: JSON.stringify({ accessors, isObject: Type.IsObject({}) }),
+                        year: '2026',
+                        minPlayers: 2,
+                        maxPlayers: 2,
+                        defaultPlayerCount: 2,
+                        version: '1.0.0',
+                        beta: false
+                    }
+                },
+                runtime: { apiActions: {} }
+            };
+            `,
+            'utf8'
+        )
+        await f.publish({
+            frontend: { version: '1.0.0' },
+            games: [
+                { gameId: 'alpha', packageId: 'alpha', logicVersion: '1.0.0', uiVersion: '1.0.0' }
+            ]
+        })
+
+        const library = new LibraryService(RedisCacheService.prototype, f.options)
+        const description = (await library.getTitle('alpha'))?.info.metadata.description ?? ''
+
+        expect(JSON.parse(description)).toEqual({ accessors: [], isObject: true })
+    })
+
     it('prunes newly loaded runtimes when a pending activation fails and rejects malformed manifests', async () => {
         const f = await fixture()
         await writeSharedRuntime(

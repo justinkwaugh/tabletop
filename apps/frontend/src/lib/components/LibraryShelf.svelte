@@ -3,18 +3,17 @@
     import { UsersOutline } from 'flowbite-svelte-icons'
     import LibraryTile from '$lib/components/LibraryTile.svelte'
     import SeriesCoverCycle from '$lib/components/SeriesCoverCycle.svelte'
-    import { getLoginModal } from '$lib/stores/loginModal'
     import { m } from '$lib/paraglide/messages'
     import {
         playerCountText,
         seriesShelfUrl,
         titleMaturityLabel,
+        titleUrl,
         type LibraryShelfItem
     } from '$lib/utils/libraryTitles'
 
     let { id, items, signedIn }: { id?: string; items: LibraryShelfItem[]; signedIn: boolean } =
         $props()
-    const openLoginModal = getLoginModal()
 </script>
 
 <ul {id} class="game-shelf">
@@ -22,7 +21,7 @@
         <li>
             {#if item.kind === 'series'}
                 <LibraryTile
-                    action={{ href: seriesShelfUrl(item.series, signedIn) }}
+                    href={seriesShelfUrl(item.series, signedIn)}
                     label={m.library_shelf_view_series({
                         name: item.series.name,
                         count: item.titles.length
@@ -40,17 +39,13 @@
                 {@const title = item.title}
                 {@const maturityLabel = titleMaturityLabel(title.metadata)}
                 <LibraryTile
-                    action={signedIn
-                        ? { href: `/library/${title.id}` }
-                        : { onclick: openLoginModal }}
-                    label={!signedIn
-                        ? m.library_shelf_sign_in_to_play({ name: title.metadata.name })
-                        : maturityLabel
-                          ? m.library_shelf_view_title_with_maturity({
-                                name: title.metadata.name,
-                                maturity: maturityLabel
-                            })
-                          : m.library_shelf_view_title({ name: title.metadata.name })}
+                    href={titleUrl(title)}
+                    label={maturityLabel
+                        ? m.library_shelf_view_title_with_maturity({
+                              name: title.metadata.name,
+                              maturity: maturityLabel
+                          })
+                        : m.library_shelf_view_title({ name: title.metadata.name })}
                     name={title.metadata.name}
                 >
                     {#snippet cover()}
