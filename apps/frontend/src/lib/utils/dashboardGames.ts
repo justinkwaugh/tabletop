@@ -47,6 +47,14 @@ export function isWaitingOnUser(game: Game, userId?: string): boolean {
     return awaitedFromUser(game, userId) !== undefined
 }
 
+export function anyGameAwaitsUser(games: Game[], userId?: string): boolean {
+    return games.some(
+        (game) =>
+            game.category !== GameCategory.Exploration &&
+            awaitedFromUserNonHotseat(game, userId) !== undefined
+    )
+}
+
 export function otherTurnGames(games: Game[], currentGameId: string, userId?: string): Game[] {
     return games.filter(
         (game) =>

@@ -60,6 +60,7 @@ import {
     airplaneSites,
     availableEmployees,
     campaignTile,
+    draftLowersPrices,
     draftPrice,
     draftTraining,
     takesTraining,
@@ -112,7 +113,7 @@ import {
     noGoods,
     offrampSites,
     openPositions,
-    openSlots,
+    openSlotsAmong,
     parkCells,
     parkSites,
     parkTilesLeft,
@@ -141,7 +142,7 @@ import {
     trainingTargets,
     trainingsLeft,
     unitPrice,
-    waitresses,
+    waitressesAmong,
     waitressesPossible,
     unspent,
     uses,
@@ -178,7 +179,7 @@ import { chainOf, type Chain } from '../utils/chains.js'
 import { tell } from '../utils/describe.js'
 import { dinnerQuiet } from '../utils/dinnerSummary.js'
 import { planAfterPress, planSite, sitePlan, type RoutePlan } from '../utils/drinkRoutes.js'
-import type { Span } from '../utils/staff.js'
+import { exactly, type Span } from '../utils/staff.js'
 import {
     MARGIN,
     SQUARE,
@@ -191,7 +192,7 @@ import {
     type OutOfTown,
     type OutOfTownLayout
 } from '../utils/geometry.js'
-import { capacityToday, workdayOf } from '../utils/today.js'
+import { capacityToday, priceNotes, workdayOf, type PriceNote } from '../utils/today.js'
 import { reserveView, type ReserveView } from '../utils/reserve.js'
 import { turnRestart, type TurnRestart } from '../utils/turnRestart.js'
 import {
@@ -2124,54 +2125,66 @@ export class FoodChainGameSession extends GameSession<
         this.send(action)
     }
 
-    private faceDownStructureOf(player: HydratedFoodChainPlayerState): string[] {
-        return this.restructuring ? this.structure : (player.structure ?? [])
+    private ownFaceDownStructure(playerId: string): string[] | undefined {
+        if (playerId !== this.myPlayerId) return undefined
+        return this.restructuring
+            ? this.structure
+            : this.gameState.getPlayerState(playerId).structure
+    }
+
+    workersOf(playerId: string): Employee[] | undefined {
+        const player = this.gameState.getPlayerState(playerId)
+        if (this.structuresOpen) return player.workers()
+        return this.ownFaceDownStructure(playerId)?.map((id) => player.employee(id))
     }
 
     priceOf(playerId: string): PriceRange {
         const player = this.gameState.getPlayerState(playerId)
-        if (!this.structuresOpen && playerId !== this.myPlayerId) {
-            return priceRange(this.gameState, player, this.rules)
-        }
-        const price = this.structuresOpen
-            ? unitPrice(this.gameState, player)
-            : draftPrice(this.gameState, player, this.faceDownStructureOf(player), this.rules)
-        return { low: price, high: price }
+        if (this.structuresOpen) return exactly(unitPrice(this.gameState, player))
+        const structure = this.ownFaceDownStructure(playerId)
+        return structure
+            ? exactly(draftPrice(this.gameState, player, structure, this.rules))
+            : priceRange(this.gameState, player, this.rules)
+    }
+
+    priceNotesOf(playerId: string): PriceNote[] {
+        const player = this.gameState.getPlayerState(playerId)
+        const workers = this.workersOf(playerId)
+        if (!workers) return []
+        const lowered = this.structuresOpen
+            ? player.has(MilestoneId.FirstToLowerPrices)
+            : draftLowersPrices(this.gameState, player, workers, this.rules)
+        return priceNotes(workers, lowered)
     }
 
     waitressesOf(playerId: string): Span {
-        const player = this.gameState.getPlayerState(playerId)
-        if (!this.structuresOpen && playerId !== this.myPlayerId) {
-            return { low: 0, high: waitressesPossible(this.gameState, player) }
+        const workers = this.workersOf(playerId)
+        if (workers) return exactly(waitressesAmong(workers))
+        return {
+            low: 0,
+            high: waitressesPossible(this.gameState, this.gameState.getPlayerState(playerId))
         }
-        const count = this.structuresOpen
-            ? waitresses(player)
-            : this.faceDownStructureOf(player).filter(
-                  (id) => player.employee(id).type === EmployeeType.Waitress
-              ).length
-        return { low: count, high: count }
     }
 
     makingOf(playerId: string): Making | undefined {
         const player = this.gameState.getPlayerState(playerId)
-        if (!this.structuresOpen && playerId !== this.myPlayerId) {
-            return { atMost: capacityPossible(this.gameState, this.board, player, this.rules) }
-        }
-        if (!this.structuresOpen) {
-            const working = this.faceDownStructureOf(player).map((id) => player.employee(id).type)
+        if (this.structuresOpen) {
+            const workday = workdayOf(this.gameState, playerId)
+            if (!workday || workday === 'done') return undefined
             return {
-                capacity: capacityOf(this.gameState, this.board, player, working, this.rules)
+                capacity: capacityToday(this.gameState, this.board, player, workday, this.rules)
             }
         }
-        const workday = workdayOf(this.gameState, playerId)
-        if (!workday || workday === 'done') return undefined
-        return {
-            capacity: capacityToday(this.gameState, this.board, player, workday, this.rules)
+        const workers = this.workersOf(playerId)
+        if (!workers) {
+            return { atMost: capacityPossible(this.gameState, this.board, player, this.rules) }
         }
+        const working = workers.map((employee) => employee.type)
+        return { capacity: capacityOf(this.gameState, this.board, player, working, this.rules) }
     }
 
-    openSlotsOf(playerId: string): number {
-        return openSlots(this.gameState, this.gameState.getPlayerState(playerId))
+    openSlotsOf(playerId: string, workers: readonly Employee[]): number {
+        return openSlotsAmong(this.gameState, this.gameState.getPlayerState(playerId), workers)
     }
 
     structuresOpen = $derived(this.gameState.machineState !== MachineState.Restructuring)

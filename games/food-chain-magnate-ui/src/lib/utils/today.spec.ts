@@ -4,7 +4,8 @@ import {
     EmployeeType,
     FOODS,
     MachineState,
-    MilestoneId,
+    draftLowersPrices,
+    draftPrice,
     rulesOf,
     unitPrice
 } from '@tabletop/food-chain-magnate'
@@ -42,7 +43,7 @@ describe('where a chain stands in the working day', () => {
 describe('what moves a price', () => {
     it('is nothing for a chain with no pricing staff', () => {
         const { state, first } = table()
-        expect(priceNotes(state.getPlayerState(first))).toEqual([])
+        expect(priceNotes(state.getPlayerState(first).workers(), false)).toEqual([])
     })
 
     it('sums the staff of one kind and names each kind', () => {
@@ -55,7 +56,7 @@ describe('what moves a price', () => {
             EmployeeType.DiscountManager,
             EmployeeType.LuxuriesManager
         )
-        expect(priceNotes(state.getPlayerState(first))).toEqual([
+        expect(priceNotes(state.getPlayerState(first).workers(), false)).toEqual([
             { label: 'pricing', amount: -2 },
             { label: 'discount', amount: -3 },
             { label: 'luxury', amount: 10 }
@@ -66,7 +67,7 @@ describe('what moves a price', () => {
         const { state, first } = table()
         const player = state.getPlayerState(first)
         staff(state, first, EmployeeType.PricingManager, EmployeeType.NightShiftManager)
-        const notes = priceNotes(player)
+        const notes = priceNotes(player.workers(), false)
 
         expect(notes).toEqual([{ label: 'pricing', amount: -2 }])
         expect(state.basePrice() + notes[0].amount).toBe(unitPrice(state, player))
@@ -77,14 +78,27 @@ describe('what moves a price', () => {
         const player = state.getPlayerState(first)
         staff(state, first, EmployeeType.LuxuriesManager)
         player.working = []
-        expect(priceNotes(player)).toEqual([])
+        expect(priceNotes(player.workers(), false)).toEqual([])
     })
 
     it('adds the lower-prices milestone', () => {
+        expect(priceNotes([], true)).toEqual([{ label: 'milestone', amount: -1 }])
+    })
+
+    it('adds up to the price of a face-down chart that takes the lower-prices milestone', () => {
         const { state, first } = table()
         const player = state.getPlayerState(first)
-        player.milestones.push(MilestoneId.FirstToLowerPrices)
-        expect(priceNotes(player)).toEqual([{ label: 'milestone', amount: -1 }])
+        staff(state, first, EmployeeType.PricingManager)
+        const workers = player.workers()
+        const lowered = draftLowersPrices(state, player, workers, rulesOf({}))
+        const notes = priceNotes(workers, lowered)
+
+        expect(notes).toEqual([
+            { label: 'pricing', amount: -1 },
+            { label: 'milestone', amount: -1 }
+        ])
+        const total = notes.reduce((sum, note) => sum + note.amount, state.basePrice())
+        expect(total).toBe(draftPrice(state, player, player.working, rulesOf({})))
     })
 })
 
