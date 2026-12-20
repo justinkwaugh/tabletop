@@ -11,7 +11,7 @@ Königrufen and Doppelkopf are the first executable consumers. Doppelkopf was fo
 from Königrufen, so their agreement is weak evidence of a family-wide invariant,
 and their differences do not exhaust the family's variation.
 
-The catalog covers trick-taking, climbing, and shedding games in depth, plus modern
+The catalog covers trick-taking, climbing, and matching games in depth, plus modern
 designer games (§2.4) as evidence only: no code, names, card names or art from a
 commercial game may enter the repository. Rummy and fishing games are deferred: do
 not design for them yet, but do not close them off where an open shape costs nothing.

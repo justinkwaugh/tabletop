@@ -38,16 +38,18 @@ directly. Section numbers (`§`, `Law`, `第…条`) refer to those documents.
 **Family boundaries used here.** The families are distinguished by what one _play_
 is and how a play sequence ends, not by the hand's goal:
 
-| Family         | Play unit                                                     | A "trick" or round ends when                              | Typical goal                     |
-| -------------- | ------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------- |
-| Trick-taking   | One card per player per trick (several cards: Sheng Ji, §3.9) | Every player has contributed once (exceptions in §3.10)   | Win tricks, card points or avoid |
-| Climbing       | A card or a typed combination that beats the last play        | All other active players pass in succession               | Go out first (or win points)     |
-| Shedding/match | A card that matches the top of a pile (rank/suit/colour)      | Never: one continuous pile; draw when unable or unwilling | Go out first                     |
+| Family       | Play unit                                                     | A "trick" or round ends when                              | Typical goal                     |
+| ------------ | ------------------------------------------------------------- | --------------------------------------------------------- | -------------------------------- |
+| Trick-taking | One card per player per trick (several cards: Sheng Ji, §3.9) | Every player has contributed once (exceptions in §3.10)   | Win tricks, card points or avoid |
+| Climbing     | A card or a typed combination that beats the last play        | All other active players pass in succession               | Go out first (or win points)     |
+| Matching     | A card that matches the top of a pile (rank/suit/colour)      | Never: one continuous pile; draw when unable or unwilling | Go out first                     |
 
 Pagat files climbing games under "Shedding and Accumulation Games" because their
 goal is to go out ([P-GD], [P-DDZ]). This catalog keeps climbing separate because
 its _mechanics_ (typed combinations, multi-round tricks closed by passes) differ
-far more from Crazy Eights than its goal does.
+far more from Crazy Eights than its goal does. **Shedding** (getting rid of one's
+cards first) is therefore a goal here, not a family: climbing and matching games
+usually share it, and the glossary calls it Going Out.
 
 **Naming note.** "Ladder climbing" (BoardGameGeek's mechanic name, common in reviews of
 designer games such as Scout) and "climbing" (Pagat's family name) are the same family;
@@ -422,7 +424,7 @@ version for 4 or 6 · **OOT** —. Sources: [P-ZSY].
 trick winners keep the cards; last player's hand and tricks go to the first out;
 target 500/1000 ([P-ZF]). With Tichu, it shows climbing rounds that _collect_ cards.
 
-### 2.3 Shedding and climbing hybrids
+### 2.3 Climbing hybrids and matching games
 
 **Guan Dan (掼蛋)** — **Pl** 4 · **Deck** 108 · **Deal** players draw one card at
 a time, counter-clockwise, 27 each; first hand: a cut-and-turned card picks the first
@@ -671,7 +673,7 @@ would-be winner leads; another optional card strips special powers from the tric
 **Score** exact bid bonus with capture bonuses for particular cards, else a loss ·
 **Hidden** hands; bids until the reveal. Sources: [RP-SK].
 
-#### Climbing and shedding
+#### Climbing
 
 **Of What's Left** — **Pl** 3–4 · **Deck** 2–13 in 3 or 4 suits, plus one wild and
 one optional special card dealt to each player · **Unit** single, set of any length,
@@ -851,7 +853,7 @@ sometimes with cards set aside.
   at several tables ([WBF Law 6], [DDZ-R]).
 
 **Lacking.** Nothing lacks a deal. Drawing _during_ play is **not** specific to
-shedding games: the two-player trick-and-draw games (Schnapsen, Bezique, German
+matching games: the two-player trick-and-draw games (Schnapsen, Bezique, German
 Whist) refill hands from a stock after every trick, Potato Man's two-player game
 draws from personal piles after every card, Hanabi draws after each play or discard,
 and Hachi Train draws on a pass. §3.19 covers drawing and cycling decks; Rummy draws
@@ -1048,7 +1050,7 @@ entry.
 
 | Rule                                  | Titles                                                                                                   |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| None                                  | Hearts, all climbing and shedding titles (high cards and bombs replace trump)                            |
+| None                                  | Hearts, all climbing and matching titles (high cards and bombs replace trump)                            |
 | Fixed suit or class                   | Spades (♠), Königrufen and Tarot (Tarock), Sheepshead (Q, J, ♦), Doppelkopf normal game                  |
 | Turned card                           | Whist, Oh Hell; Euchre/Belote as basis for bidding                                                       |
 | Chosen by the contract                | Bridge strain, Skat suit/Grand/Null, Jass suit/Obenabe/Undenufe, Schafkopf Solo, Doppelkopf solos        |
@@ -1331,12 +1333,12 @@ declaration (or a chosen role, side or value) in the play payload; a "turn-flow
 effect" result from playing a card
 (skip, reverse, lead-to, draw-penalty stack); a wish/constraint that persists
 until fulfilled (Tichu Mah Jong; Crazy Eights/Uno named suit). These belong to
-the title or a small climbing/shedding module, not to the core trick engine.
+the title or a small climbing or matching procedure, not to the core trick engine.
 
 ### 3.13 End of hand
 
 **Common.** A hand ends when tricks run out (trick-taking) or someone goes out
-(climbing, shedding).
+(climbing, matching).
 
 **Variations.** Early end: K negative game failed ([K] `isHandOver`), Skat Null
 lost, K Valat/Tout failed (variable, [OÖT] says Valat doesn't end the game),
@@ -1772,7 +1774,7 @@ already cover; the plan's slices now admit each of these (without building them)
 | 12 Chip Trick       | Cards (public colour), Zones (public subset, public attribute), Seats (dummy), Result         | Trick (no follow; disposal back into hands; after-trick redistribution)                                                                | Redistribution order, 21 scoring         | Played cards returning to hands; **partly known hands**; public attribute of a hidden card             |
 | Luz                 | Cards (public colour), Zones (all-but-owner, fixed order), Transfer (pass whole hand), Result | Trick (play by position); BidT (range bid)                                                                                             | Range scoring                            | **Hands visible to all but their owner**; **fixed-order hands**; play by position                      |
 
-#### Climbing and shedding designer games
+#### Climbing designer games
 
 | Game            | Base                                                                                       | Procedure (hooks)                                                                   | Title                         | Not yet planned                                                         |
 | --------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
@@ -1977,7 +1979,7 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
 - **[DDZ-R]** 国家体育总局棋牌运动管理中心, 竞技二打一扑克竞赛规则, [copy linked from Pagat](https://www.pagat.com/docs/landlord412005.doc). **[P-DDZ]** [Pagat: Dou Dizhu](https://www.pagat.com/climbing/doudizhu.html).
 - **[P-B2]** [Pagat: Big Two](https://www.pagat.com/climbing/bigtwo.html). **[P-Pr]** [Pagat: President](https://www.pagat.com/climbing/president.html). **[P-ZSY]** [Pagat: Zheng Shangyou](https://www.pagat.com/climbing/shangyou.html). **[P-ZF]** [Pagat: Zheng Fen](https://www.pagat.com/climbing/zhengfen.html).
 
-**Shedding and hybrids**
+**Climbing hybrids and matching**
 
 - **[GD-R]** 国家体育总局棋牌运动管理中心 审定, 《竞技掼蛋竞赛规则（试行）》, 2022-09-08, [reproduced by Gansu Qiyuan](http://www.gansuqiyuan.com/show/id/1320.html). **[P-GD]** [Pagat: Guan Dan](https://www.pagat.com/climbing/guan_dan.html).
 - **[PUB-R5]** [BoardGameGeek geeklist "Chinese climbing card games", Dalian Red 5 entry](https://boardgamegeek.com/geeklist/295046/chinese-climbing-card-games?itemid=12032374#12032374) (BGG refused automated access; read from a copy pasted by the user).

@@ -254,7 +254,7 @@ animation (V2). Interrupted deals (Belote, Tractor) are a recorded intentional l
 the schedule can name its interruption points, but implementing them waits for a
 consumer [F §3.2, §5.3 risk 4]. Seats include **two-player tables** and a dummy seat
 played by another player. Drawing during play is part of this slice's shape, not a
-shedding-only extra: draw from a stock with an order hook (winner first), a face-up
+matching-only extra: draw from a stock with an order hook (winner first), a face-up
 top card, closing the stock, and reshuffling a discard pile with the protected PRNG
 (Schnapsen, German Whist, Hanabi, Crazy Eights). Build drawing when its first
 consumer arrives; Königrufen and Hearts don't draw [F §3.19].
