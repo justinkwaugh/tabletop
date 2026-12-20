@@ -25,7 +25,7 @@ The libraries supply moves (Actions) and flow (Machine State Handlers), as
    visibility of zones and cards, shuffling, dealing, drawing and reshuffling,
    simultaneous choices, transfers between players, seats, sides and results.
 2. **Ready-made procedures**: trick play, exchanges, bidding, announcements, hand
-   results, online-play System Actions, and later the climbing round.
+   results, online-play System Actions, and later the Climb.
 
 Procedures are **optional**. A title may use one as is, adjust it through hooks,
 wrap its handlers, run its own states between its steps, or skip it entirely and
@@ -37,7 +37,7 @@ choose their steps. Never make a base-layer part depend on a procedure.
 **Every title names its own moves**, even when the library implements them, for
 thematic reasons. Library internals, docs and tests use generic names from the
 [Card Game Family glossary](../../libs/card-games/CONTEXT.md) (Contribution, Trick,
-Climbing Round, Zone, Target); the layering is recorded in
+Climb, Round, Zone, Target); the layering is recorded in
 [ADR 0001](../../libs/card-games/docs/adr/0001-layered-library-with-title-named-moves.md).
 
 Rules in the catalog are evidence for requirements, not implementation templates.
@@ -47,7 +47,7 @@ hidden-information policies) where its semantics actually match.
 
 ## Boundaries the catalog already settles
 
-- Keep trick play and the climbing round separate procedures. Share the base layer
+- Keep trick play and the Climb separate procedures. Share the base layer
   and the record envelope, not one universal "play".
 - A trick play is a **contribution** that may hold more than one card and a declared
   payload, even when every current consumer plays one card.

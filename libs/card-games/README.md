@@ -10,7 +10,7 @@ The library supplies Actions and Machine State Handlers in two layers
 - a **Base Layer** any card game can use: Cards and Decks, Zones and their Visibility,
   Dealing, drawing, Transfers, simultaneous choices, Seats, Sides and results;
 - optional **Procedures**: trick play, Exchanges, bidding and Announcements, scoring,
-  online-play System Actions, and later the Climbing Round.
+  online-play System Actions, and later the Climb.
 
 Titles name their own Actions, choose which Procedures to use, and own their Contracts,
 scoring formulas and special cards. The vocabulary is in [CONTEXT.md](CONTEXT.md); every

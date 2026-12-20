@@ -38,7 +38,7 @@ versus later.
    ledger.
 2. **Ready-made procedures** on top: trick play, exchanges, bidding (auctions and
    bidding for tricks), announcements, hand results, online-play System Actions, and
-   later the climbing round. A title may use a procedure as is, adjust it through
+   later the Climb. A title may use a procedure as is, adjust it through
    hooks, wrap its handlers, run its own states between its steps, or skip it and
    write its own moves on the base layer.
 
@@ -172,7 +172,7 @@ needs to copy code from Königrufen, the libraries are missing something.
 show a gap. Add `libs/card-games/CONTEXT.md` with the terms the catalog
 needs kept apart: card definition vs card instance (with optional orientation or
 face state); zone (hand, talon, draw and discard piles, face-up row, public area);
-contribution vs play; trick vs climbing round; deal vs hand vs match; side vs seat;
+contribution vs play; trick vs Climb; Round vs Dealing vs Hand vs Match; side vs seat;
 declarer; target (a bid for tricks); reveal; base layer vs procedure; title move vs
 library operation [F §1, §5]. Define the title-rules shape (the card-game
 counterpart of `EighteenXXTitleRules`) only as far as the first slices need it.
@@ -385,7 +385,7 @@ fixtures.
 
 **Depends on:** C4.
 
-## C8. Hand results, score ledger and match progress
+## C8. Round results, score ledger and match progress
 
 **Outcome:** results recorded once in history and totalled everywhere.
 
