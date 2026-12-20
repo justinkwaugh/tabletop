@@ -49,6 +49,12 @@ goal is to go out ([P-GD], [P-DDZ]). This catalog keeps climbing separate becaus
 its _mechanics_ (typed combinations, multi-round tricks closed by passes) differ
 far more from Crazy Eights than its goal does.
 
+**Naming note.** "Ladder climbing" (BoardGameGeek's mechanic name, common in reviews of
+designer games such as Scout) and "climbing" (Pagat's family name) are the same family;
+no source found distinguishes them. One sequence of plays closed by passes is a
+**Climb** in the [Card Game Family glossary](../../libs/card-games/CONTEXT.md), though
+rulebooks often call it a trick.
+
 **Where Guan Dan and Dalian Red 5 sit.** Both are **climbing games by mechanism**
 with a shedding objective. Neither is a matching game like Crazy Eights.
 
