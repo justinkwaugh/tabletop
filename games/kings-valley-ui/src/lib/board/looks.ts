@@ -78,12 +78,27 @@ function standing(upright: boolean): string {
     return upright ? '-upright' : ''
 }
 
+// The grounds a half turn changes, which have pictures of their own for the board turned. The hex
+// Trident's three forks point other ways turned round; every other ground is the same turned.
+export function turnsWithBoard(shape: CellShape, style: BoardStyle): boolean {
+    return shape === CellShape.Hex && style === 'trident'
+}
+
+function turning(turned: boolean): string {
+    return turned ? '-turned' : ''
+}
+
 export function boardTopLook(
     view: BoardView,
     style: BoardStyle,
     pictures: Record<string, string> = {}
 ): string {
-    const name = `board-top-${style}-${boardKind(view.layout)}${standing(view.upright)}`
+    const name = boardPictureName(
+        boardKind(view.layout),
+        style,
+        view.upright,
+        view.turned && turnsWithBoard(view.shape, style)
+    )
     return view.flat && `${name}-flat` in pictures ? `${name}-flat` : name
 }
 
@@ -94,11 +109,12 @@ export function boardShadowLook(view: BoardView): string {
 export function boardPictureName(
     kind: string,
     style: BoardStyle | undefined,
-    upright: boolean
+    upright: boolean,
+    turned = false
 ): string {
     return style === undefined
         ? `board-shadow-${kind}${standing(upright)}`
-        : `board-top-${style}-${kind}${standing(upright)}`
+        : `board-top-${style}-${kind}${standing(upright)}${turning(turned)}`
 }
 
 export type WeaponKind = 'hammer' | 'sword'

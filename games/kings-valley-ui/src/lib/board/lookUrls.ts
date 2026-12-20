@@ -13,8 +13,12 @@ import boardTopThroneSquare7 from '../images/looks/board-top-throne-square-7.web
 import boardTopThroneSquare7Flat from '../images/looks/board-top-throne-square-7-flat.webp'
 import boardTopTridentHex5 from '../images/looks/board-top-trident-hex-5.webp'
 import boardTopTridentHex5Flat from '../images/looks/board-top-trident-hex-5-flat.webp'
+import boardTopTridentHex5Turned from '../images/looks/board-top-trident-hex-5-turned.webp'
+import boardTopTridentHex5TurnedFlat from '../images/looks/board-top-trident-hex-5-turned-flat.webp'
 import boardTopTridentHex5Upright from '../images/looks/board-top-trident-hex-5-upright.webp'
 import boardTopTridentHex5UprightFlat from '../images/looks/board-top-trident-hex-5-upright-flat.webp'
+import boardTopTridentHex5UprightTurned from '../images/looks/board-top-trident-hex-5-upright-turned.webp'
+import boardTopTridentHex5UprightTurnedFlat from '../images/looks/board-top-trident-hex-5-upright-turned-flat.webp'
 import boardTopTridentSquare5 from '../images/looks/board-top-trident-square-5.webp'
 import boardTopTridentSquare5Flat from '../images/looks/board-top-trident-square-5-flat.webp'
 import boardTopTridentSquare7 from '../images/looks/board-top-trident-square-7.webp'
@@ -39,8 +43,12 @@ export const LOOK_URLS: Record<string, string> = {
     'board-top-throne-square-7-flat': boardTopThroneSquare7Flat,
     'board-top-trident-hex-5': boardTopTridentHex5,
     'board-top-trident-hex-5-flat': boardTopTridentHex5Flat,
+    'board-top-trident-hex-5-turned': boardTopTridentHex5Turned,
+    'board-top-trident-hex-5-turned-flat': boardTopTridentHex5TurnedFlat,
     'board-top-trident-hex-5-upright': boardTopTridentHex5Upright,
     'board-top-trident-hex-5-upright-flat': boardTopTridentHex5UprightFlat,
+    'board-top-trident-hex-5-upright-turned': boardTopTridentHex5UprightTurned,
+    'board-top-trident-hex-5-upright-turned-flat': boardTopTridentHex5UprightTurnedFlat,
     'board-top-trident-square-5': boardTopTridentSquare5,
     'board-top-trident-square-5-flat': boardTopTridentSquare5Flat,
     'board-top-trident-square-7': boardTopTridentSquare7,

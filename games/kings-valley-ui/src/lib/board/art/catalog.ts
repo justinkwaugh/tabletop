@@ -22,6 +22,7 @@ import { BOULDERS } from './boulders.js'
 import {
     BOARD_KINDS,
     boardPictureName,
+    turnsWithBoard,
     weaponPictureName,
     TABLE_PICTURES,
     FACING_VIEWER,
@@ -299,19 +300,22 @@ export function* boardLooks(only?: BoardStyle): Generator<Look> {
     for (const { key, layout, shape } of BOARD_KINDS) {
         const geometry = geometryOf(layout)
         for (const upright of shape === CellShape.Hex ? [false, true] : [false]) {
-            const turnDegrees = planTurn(upright, false)
             // Preview: a style asked for by name is drawn on every board, the Labyrinths' too.
             for (const style of BOARD_STYLES) {
                 if (only !== undefined && style !== only) continue
                 const draw = BOARD_TOPS[style]
-                const name = boardPictureName(key, style, upright)
-                yield { name, draw: () => draw(geometry, boardScale, turnDegrees, true) }
-                yield {
-                    name: `${name}-flat`,
-                    draw: () => draw(geometry, boardScale, turnDegrees, false)
+                for (const turned of turnsWithBoard(shape, style) ? [false, true] : [false]) {
+                    const turnDegrees = planTurn(upright, turned)
+                    const name = boardPictureName(key, style, upright, turned)
+                    yield { name, draw: () => draw(geometry, boardScale, turnDegrees, true) }
+                    yield {
+                        name: `${name}-flat`,
+                        draw: () => draw(geometry, boardScale, turnDegrees, false)
+                    }
                 }
             }
             if (only === undefined || only === 'throne') {
+                const turnDegrees = planTurn(upright, false)
                 yield {
                     name: boardPictureName(key, undefined, upright),
                     draw: () => drawBoardShadow(geometry, boardScale / 4, turnDegrees)
