@@ -17,6 +17,7 @@ import { Banner } from '../model/oathEnums.js'
 import { ChronicleStep } from '../model/chronicle.js'
 import { TOP_CRADLE_SLOT } from '../data/mapSlots.js'
 import { SetupChoice } from '../actions/setupChoice.js'
+import { firstFreeBoard } from './boardChoice.js'
 import { ResolveWake, type WakeFavorStep } from '../actions/resolveWake.js'
 import { EndActPhase } from '../actions/endActPhase.js'
 import { CompleteRest } from '../actions/completeRest.js'
@@ -191,7 +192,8 @@ function peoplesFavorSteps(state: OathProjectedState, playerId: string): WakeFav
 }
 
 /**
- * The shortest legal step of the seat on the clock: the first setup choice offered; a Wake, an Act
+ * The shortest legal step of the seat on the clock: the first board in the box (R-1.9); the first
+ * setup choice offered; a Wake, an Act
  * Phase with no action (R-4.2) and a Rest (R-4.3); the end die (R-3.3); a chronicle step's
  * plainest answer, or `story` written.
  */
@@ -199,6 +201,8 @@ export function shortestStep(state: OathProjectedState, story?: string): GameAct
     const [playerId] = state.activePlayerIds
     assertExists(playerId, `Nobody is on the clock in ${state.machineState}`)
     switch (state.machineState) {
+        case MachineState.ChooseBoard:
+            return firstFreeBoard(state, playerId)
         case MachineState.Setup: {
             const hydrated = new HydratedOathGameState(structuredClone(state))
             const hand = hydrated.getPlayerState(playerId).knownHand()

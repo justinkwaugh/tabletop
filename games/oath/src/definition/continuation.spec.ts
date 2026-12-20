@@ -38,6 +38,8 @@ import { IMPERIAL_WARBANDS } from '../model/warbandCounts.js'
 import { mapSlotsFor, TOP_CRADLE_SLOT } from '../data/mapSlots.js'
 import { GRAND_SCEPTER_ID } from '../data/relics.js'
 import { SetupChoice, reasonCannotSetupChoice } from '../actions/setupChoice.js'
+import { ChooseBoard } from '../actions/chooseBoard.js'
+import { reasonCannotChooseBoard } from '../util/boardChoice.js'
 import { CURRENT_OATH_REVISION, OathRevision } from '../util/revision.js'
 import GAME_TWO_FINISHED from './tests/chronicle-game-2-finished.json'
 import '../powers/index.js'
@@ -247,8 +249,14 @@ describe('The Law’s example — game 3 opens on the world game 2 saved', () =>
         expect(state.worldDeckVisions).toBe(5)
     })
 
-    it('R-1.7-H1, R-1.9-H1: Dana the Chancellor as game 1’s winner; Rhys keeps red and Ann yellow, both Exiles', () => {
-        const state = open()
+    it('R-1.7-H1, R-1.9: Dana the Chancellor as game 1’s winner; Ann then Rhys choose, both Exiles', () => {
+        const opening = open()
+        expect(opening.openingSeats).toEqual({
+            chancellor: { playerId: idOf(DANA), chosen: OpeningChancellor.Winner },
+            boards: []
+        })
+        expect(opening.boardChoice?.waiting).toEqual([idOf(ANN), idOf(RHYS)])
+        const state = choose(opening, [DANA, RHYS, ANN], Color.Yellow, Color.Red)
         const seat = (person: Person) => {
             const player = hydrated(state).getPlayerState(idOf(person))
             return { color: player.color, status: player.status }
@@ -256,13 +264,6 @@ describe('The Law’s example — game 3 opens on the world game 2 saved', () =>
         expect(seat(DANA)).toEqual({ color: Color.Purple, status: PlayerStatus.Chancellor })
         expect(seat(RHYS)).toEqual({ color: Color.Red, status: PlayerStatus.Exile })
         expect(seat(ANN)).toEqual({ color: Color.Yellow, status: PlayerStatus.Exile })
-        expect(state.openingSeats).toEqual({
-            chancellor: { playerId: idOf(DANA), chosen: OpeningChancellor.Winner },
-            boards: [
-                { playerId: idOf(ANN), color: Color.Yellow, side: BoardSide.Exile, kept: true },
-                { playerId: idOf(RHYS), color: Color.Red, side: BoardSide.Exile, kept: true }
-            ]
-        })
         expect(state.boxedCitizenColors).toBeUndefined()
         // R-1.11, R-1.15
         const tokens = (person: Person) => {
@@ -292,7 +293,7 @@ describe('The Law’s example — game 3 opens on the world game 2 saved', () =>
         expect(state.boxIds).toEqual([])
         expect(state.dispossessedCount).toBe(12)
         expect(vault.dispossessed).toEqual(vaultOf(previous).dispossessed)
-        expect(state.machineState).toBe(MachineState.Setup)
+        expect(state.machineState).toBe(MachineState.ChooseBoard)
         expect(state.oathRevision).toBe(CURRENT_OATH_REVISION)
         expect(state.round).toBe(1)
         // Knowledge is not carried: what anyone saw starts empty, but for what this game's setup
@@ -366,7 +367,10 @@ describe('through the platform, as Continue opens it', () => {
         const opening = { fraction: 0, label: 'Round 1 of 8' }
         expect(startedGame.progress).toEqual(opening)
         let state = initialState
-        while (state.machineState === MachineState.Setup) {
+        while (
+            state.machineState === MachineState.ChooseBoard ||
+            state.machineState === MachineState.Setup
+        ) {
             expect(reportGameProgress(Definition.runtime, state)).toEqual(opening)
             state = playPassiveMove(game, state)
         }
@@ -378,10 +382,11 @@ describe('through the platform, as Continue opens it', () => {
         const state = open([ANN, RHYS, DANA])
         expect(state.openingSeats?.chancellor.playerId).toBe(idOf(DANA))
         const colors = Object.fromEntries(state.players.map((p) => [p.playerId, p.color]))
+        // R-1.9 — the other two are still to choose.
         expect(colors).toEqual({
             [idOf(DANA)]: Color.Purple,
-            [idOf(RHYS)]: Color.Red,
-            [idOf(ANN)]: Color.Yellow
+            [idOf(RHYS)]: Color.Gray,
+            [idOf(ANN)]: Color.Gray
         })
         expect(openingCensus(hydrated(state))).toEqual([])
     })
@@ -400,12 +405,8 @@ describe('through the platform, as Continue opens it', () => {
             playerId: idOf(DANA),
             chosen: OpeningChancellor.Winner
         })
-        expect(state.openingSeats?.boards.map((b) => [b.playerId, b.color, b.kept])).toEqual(
-            expect.arrayContaining([
-                [idOf(RHYS), Color.Red, true],
-                [idOf(ANN), Color.Yellow, true]
-            ])
-        )
+        // R-1.9 — the other two, matched by name, choose their boards.
+        expect(state.boardChoice?.waiting).toEqual(expect.arrayContaining([idOf(RHYS), idOf(ANN)]))
         expect(openingCensus(hydrated(state))).toEqual([])
     })
 
@@ -535,8 +536,8 @@ describe('the pinned finished state', () => {
 })
 
 // ---------------------------------------------------------------------------------------------
-// The seats and boards (R-1.7-H1, R-1.9-H1): game 2's world, with the people and statuses of each
-// scene. Colours dealt at random are pinned by the seed each scene names.
+// The seats and boards (R-1.7-H1, R-1.9): game 2's world, with the people and statuses of each
+// scene, and each board chosen as the scene names.
 
 interface SeatScene {
     /** The finished game's seats, in its order: id, colour, status. */
@@ -586,12 +587,34 @@ const opened = (scene: SeatScene, at: Person[], seed = SEED) =>
         scene.seats.map(([id]) => ({ name: id, userId: `u-${id}` }))
     )
 const g3 = (name: string) => `g3-${name.toLowerCase()}`
-const boardsOf = (state: OathProjectedState) =>
-    state.openingSeats?.boards.map(
-        (b) => `${b.playerId} ${b.color} ${b.side} ${b.kept ? 'kept' : 'dealt'}`
-    )
+/** R-1.9 — the boards still in the box, as "color side". */
+const freeOf = (state: OathProjectedState) =>
+    state.boardChoice?.free.map((board) => `${board.color} ${board.side}`)
 
-describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens', () => {
+/** R-1.9 — the next seat on the clock takes each colour in turn, through the engine. */
+function choose(state: OathProjectedState, at: readonly Person[], ...colors: Color[]) {
+    let current = state
+    for (const color of colors) {
+        const [playerId] = current.activePlayerIds
+        current = engine.runNext(
+            buildAction(ChooseBoard, { gameId: current.gameId, playerId, color }),
+            current,
+            nextGame(at)
+        ).updatedState
+    }
+    return current
+}
+
+/** Each non-Chancellor's colour, side and R-1.15 warbands, in turn order. */
+const seatsOf = (state: OathProjectedState) => {
+    const s = hydrated(state)
+    return state.turnManager.turnOrder.slice(1).map((id) => {
+        const player = s.getPlayerState(id)
+        return `${id} ${player.color} ${player.status} ${JSON.stringify(player.warbandsOnBoard)}`
+    })
+}
+
+describe('R-1.7-H1, R-1.9 — the seats and boards as a continued game opens', () => {
     /** Game 1: Rhys the Chancellor; Dana won as Usurper; Ann accepted Citizenship. */
     const GAME_ONE: SeatScene = {
         seats: [
@@ -603,33 +626,6 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
         gameNumber: 1
     }
 
-    it('game 2 from game 1: Dana the Chancellor as its winner; Ann keeps blue on its Citizen side; Rhys is dealt red', () => {
-        const state = opened(GAME_ONE, people('dana', 'rhys', 'ann'), GAME_TWO_SEED)
-        expect(state.openingSeats?.chancellor).toEqual({
-            playerId: g3('dana'),
-            chosen: OpeningChancellor.Winner
-        })
-        // The game they won is the record's last entry, which History names.
-        expect(state.chronicleRecord?.map((entry) => entry.gameNumber)).toEqual([1])
-        expect(boardsOf(state)).toEqual(
-            expect.arrayContaining([
-                `${g3('ann')} blue citizen kept`,
-                `${g3('rhys')} red exile dealt`
-            ])
-        )
-        // R-1.15 — a Citizen: their own 14 in the bank, 3 purple warbands on the board.
-        const ann = hydrated(state).getPlayerState(g3('ann'))
-        expect(ann.status).toBe(PlayerStatus.Citizen)
-        expect(ann.warbandsInPersonalBank).toEqual({ [g3('ann')]: 14 })
-        expect(ann.warbandsOnBoard).toEqual({ [IMPERIAL_WARBANDS]: 3 })
-        expect([ann.favor, ann.secrets]).toEqual([1, 1])
-        // R-1.12 then R-1.15: 24 less 3 on Dana's board, 5 at the sites, 3 on Ann's.
-        expect(
-            hydrated(state).getPlayerState(g3('dana')).warbandsInPersonalBank[IMPERIAL_WARBANDS]
-        ).toBe(13)
-        expect(openingCensus(hydrated(state))).toEqual([])
-    })
-
     /** Game 2: Dana the Chancellor, Ann (blue) a Citizen who won as Successor, Rhys red. */
     const GAME_TWO: SeatScene = {
         seats: [
@@ -640,22 +636,130 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
         winner: 'ann',
         gameNumber: 2
     }
+    const BEA_JOINS = people('ann', 'dana', 'bea')
 
-    it('game 3 from game 2, Rhys gone and Bea new: Ann the Chancellor; Dana dealt blue, a Citizen; Bea dealt yellow', () => {
-        const state = opened(GAME_TWO, people('ann', 'dana', 'bea'), GAME_THREE_SEED)
-        expect(state.openingSeats?.chancellor).toEqual({
-            playerId: g3('ann'),
-            chosen: OpeningChancellor.Winner
+    it('game 3 from game 2: Ann the Chancellor; Dana, the last Chancellor, chooses first and takes blue on its Citizen side', () => {
+        const opening = opened(GAME_TWO, BEA_JOINS, GAME_THREE_SEED)
+        expect(opening.openingSeats).toEqual({
+            chancellor: { playerId: g3('ann'), chosen: OpeningChancellor.Winner },
+            boards: []
         })
-        expect(state.chronicleRecord?.map((entry) => entry.gameNumber)).toEqual([1, 2])
-        expect(state.turnManager.turnOrder).toEqual([g3('ann'), g3('dana'), g3('bea')])
-        expect(boardsOf(state)).toEqual([
-            `${g3('dana')} blue citizen dealt`,
-            `${g3('bea')} yellow exile dealt`
+        expect(opening.chronicleRecord?.map((entry) => entry.gameNumber)).toEqual([1, 2])
+        expect(opening.turnManager.turnOrder).toEqual([g3('ann'), g3('dana'), g3('bea')])
+        const state = choose(opening, BEA_JOINS, Color.Blue, Color.Yellow)
+        expect(seatsOf(state)).toEqual([
+            `${g3('dana')} blue citizen {"imperial":3}`,
+            `${g3('bea')} yellow exile {"${g3('bea')}":3}`
         ])
-        expect(hydrated(state).getPlayerState(g3('dana')).status).toBe(PlayerStatus.Citizen)
+        // R-1.15 — a Citizen: their own 14 in the bank, 3 purple warbands on the board.
+        const dana = hydrated(state).getPlayerState(g3('dana'))
+        expect(dana.warbandsInPersonalBank).toEqual({ [g3('dana')]: 14 })
+        expect([dana.favor, dana.secrets]).toEqual([1, 1])
+        // R-1.12 then R-1.15: 24 less 3 on Ann's board, 5 at the sites, 3 on Dana's.
+        expect(
+            hydrated(state).getPlayerState(g3('ann')).warbandsInPersonalBank[IMPERIAL_WARBANDS]
+        ).toBe(13)
         expect(state.boxedCitizenColors).toBeUndefined()
+        expect(state.boardChoice).toBeUndefined()
+        // R-1.23 — setup goes on in turn order, from the Chancellor.
+        expect(state.machineState).toBe(MachineState.Setup)
+        expect(state.activePlayerIds).toEqual([g3('ann')])
         expect(openingCensus(hydrated(state))).toEqual([])
+    })
+
+    it('until they choose, each other seat is grey, with no warbands on its board, and the Chancellor’s setup waits', () => {
+        const state = opened(GAME_TWO, BEA_JOINS, GAME_THREE_SEED)
+        expect(state.machineState).toBe(MachineState.ChooseBoard)
+        expect(state.activePlayerIds).toEqual([g3('dana')])
+        expect(seatsOf(state)).toEqual([
+            `${g3('dana')} gray exile {}`,
+            `${g3('bea')} gray exile {}`
+        ])
+        expect(hydrated(state).getPlayerState(g3('dana')).warbandsInPersonalBank).toEqual({
+            [g3('dana')]: 14
+        })
+        // R-1.12 is placed: the Chancellor's 3 on the board, 5 at the sites.
+        expect(
+            hydrated(state).getPlayerState(g3('ann')).warbandsInPersonalBank[IMPERIAL_WARBANDS]
+        ).toBe(16)
+        expect(state.boardChoice?.waiting).toEqual([g3('dana'), g3('bea')])
+        expect(openingCensus(hydrated(state))).toEqual([])
+    })
+
+    it('in turn order, each from the boards still in the box, each on its saved side', () => {
+        const opening = opened(GAME_TWO, BEA_JOINS, GAME_THREE_SEED)
+        const every = ['white exile', 'yellow exile', 'blue citizen', 'red exile', 'black exile']
+        expect(freeOf(opening)).toEqual(every)
+        const s = hydrated(opening)
+        // Bea is second; the Chancellor chooses no board; purple is not in the box.
+        expect(reasonCannotChooseBoard(s, g3('bea'), Color.Red)).toMatch(/turn order/)
+        expect(reasonCannotChooseBoard(s, g3('ann'), Color.Red)).toMatch(/turn order/)
+        expect(reasonCannotChooseBoard(s, g3('dana'), Color.Purple)).toMatch(/not in the box/)
+        expect(() => choose(opening, BEA_JOINS, Color.Purple)).toThrow()
+        const after = choose(opening, BEA_JOINS, Color.Blue)
+        expect(after.activePlayerIds).toEqual([g3('bea')])
+        expect(freeOf(after)).toEqual(every.filter((board) => board !== 'blue citizen'))
+        expect(reasonCannotChooseBoard(hydrated(after), g3('bea'), Color.Blue)).toMatch(
+            /not in the box/
+        )
+        expect(reasonCannotChooseBoard(hydrated(after), g3('dana'), Color.Red)).toMatch(
+            /turn order/
+        )
+        expect(() => choose(after, BEA_JOINS, Color.Blue)).toThrow()
+        // The action's record names the side the board was taken on, for the History.
+        const taken = engine.runNext(
+            buildAction(ChooseBoard, {
+                gameId: after.gameId,
+                playerId: g3('bea'),
+                color: Color.Red
+            }),
+            after,
+            nextGame(BEA_JOINS)
+        ).processedActions[0]
+        expect((taken as ChooseBoard).metadata).toEqual({ side: BoardSide.Exile })
+    })
+
+    it('the Citizen boards no one takes stay in the box on that side', () => {
+        const opening = opened(GAME_TWO, BEA_JOINS, GAME_THREE_SEED)
+        const half = choose(opening, BEA_JOINS, Color.Red)
+        // Not settled until the last seat has chosen.
+        expect(half.boxedCitizenColors).toBeUndefined()
+        const state = choose(half, BEA_JOINS, Color.White)
+        expect(state.boxedCitizenColors).toEqual([Color.Blue])
+        expect(seatsOf(state).map((seat) => seat.split(' ').slice(1, 3).join(' '))).toEqual([
+            'red exile',
+            'white exile'
+        ])
+    })
+
+    it('a Citizen board already in the box is offered on its Citizen side, and makes its taker a Citizen', () => {
+        const scene = { ...GAME_TWO, boxed: [Color.White] }
+        const opening = opened(scene, BEA_JOINS, GAME_THREE_SEED)
+        expect(freeOf(opening)).toEqual([
+            'white citizen',
+            'yellow exile',
+            'blue citizen',
+            'red exile',
+            'black exile'
+        ])
+        const state = choose(opening, BEA_JOINS, Color.Red, Color.White)
+        expect(hydrated(state).getPlayerState(g3('bea')).status).toBe(PlayerStatus.Citizen)
+        expect(state.boxedCitizenColors).toEqual([Color.Blue])
+    })
+
+    it('a returning player keeps nothing: the first to choose may take the colour another played', () => {
+        // The Law's example: Dana the Chancellor; Ann chooses first, and takes Rhys's red.
+        const at = [DANA, RHYS, ANN]
+        const opening = open(at)
+        expect(opening.turnManager.turnOrder).toEqual([idOf(DANA), idOf(ANN), idOf(RHYS)])
+        const state = choose(opening, at, Color.Red, Color.Yellow)
+        expect(seatsOf(state)).toEqual([
+            `${idOf(ANN)} red exile {"${idOf(ANN)}":3}`,
+            `${idOf(RHYS)} yellow exile {"${idOf(RHYS)}":3}`
+        ])
+        // ...or take their own back, while it is free.
+        const own = choose(opening, at, Color.Yellow, Color.Red)
+        expect(seatsOf(own).map((seat) => seat.split(' ')[1])).toEqual(['yellow', 'red'])
     })
 
     it('the winner absent, two Citizens returning: the Chancellor is drawn between them', () => {
@@ -696,23 +800,19 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
         expect(chancellors.size).toBeGreaterThan(1)
     })
 
-    it('a winner who was a Citizen or an Exile is Chancellor; their colour is a free board on its saved side', () => {
-        // Game 1's Dana, an Exile Usurper: red is free, on its Exile side.
-        const fromExile = opened(GAME_ONE, people('dana', 'ann', 'bea'))
-        expect(fromExile.openingSeats?.chancellor.playerId).toBe(g3('dana'))
-        expect(fromExile.openingSeats?.boards.find((b) => b.playerId === g3('ann'))).toMatchObject({
-            color: Color.Blue,
-            side: BoardSide.Citizen,
-            kept: true
-        })
-        // Game 2's Ann, a Citizen: blue is free, on its Citizen side; nobody takes it, so it is boxed.
-        const fromCitizen = opened(GAME_TWO, people('ann', 'rhys', 'bea'), BOX_BLUE_SEED)
-        expect(fromCitizen.openingSeats?.chancellor.playerId).toBe(g3('ann'))
-        expect(fromCitizen.openingSeats?.boards.map((b) => b.color)).not.toContain(Color.Blue)
-        expect(fromCitizen.boxedCitizenColors).toEqual([Color.Blue])
+    it('a winner who was an Exile is Chancellor: their colour is in the box on its Exile side', () => {
+        const state = opened(GAME_ONE, people('dana', 'ann', 'bea'))
+        expect(state.openingSeats?.chancellor.playerId).toBe(g3('dana'))
+        expect(freeOf(state)).toEqual([
+            'white exile',
+            'yellow exile',
+            'blue citizen',
+            'red exile',
+            'black exile'
+        ])
     })
 
-    it('a Citizen who refused the winner’s offer was flipped to Exile (R-8.2): their board is kept on its Exile side', () => {
+    it('a Citizen who refused the winner’s offer was flipped to Exile (R-8.2): their board is offered on its Exile side', () => {
         const scene: SeatScene = {
             seats: [
                 ['dana', Color.Red, PlayerStatus.Exile],
@@ -722,44 +822,34 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
             winner: 'dana'
         }
         const state = opened(scene, people('dana', 'rhys', 'ann'))
-        expect(state.openingSeats?.boards.find((b) => b.playerId === g3('ann'))).toMatchObject({
-            color: Color.Blue,
-            side: BoardSide.Exile,
-            kept: true
-        })
+        expect(freeOf(state)).toContain('blue exile')
     })
 
     it('six seats: the Chancellor and five boards, every colour taken', () => {
-        const state = opened(GAME_TWO, people('ann', 'dana', 'rhys', 'bea', 'eli', 'fay'))
-        const boards = state.openingSeats?.boards ?? []
-        expect(boards).toHaveLength(5)
-        expect(new Set(boards.map((b) => b.color))).toEqual(
-            new Set([Color.White, Color.Yellow, Color.Blue, Color.Red, Color.Black])
+        const at = people('ann', 'dana', 'rhys', 'bea', 'eli', 'fay')
+        const opening = opened(GAME_TWO, at)
+        expect(opening.boardChoice?.waiting).toHaveLength(5)
+        const state = choose(
+            opening,
+            at,
+            Color.Black,
+            Color.Red,
+            Color.White,
+            Color.Blue,
+            Color.Yellow
         )
-        expect(boards.find((b) => b.playerId === g3('rhys'))).toMatchObject({
-            color: Color.Red,
-            kept: true
-        })
-        expect(boards.find((b) => b.color === Color.Blue)?.side).toBe(BoardSide.Citizen)
+        const colors = state.turnManager.turnOrder
+            .slice(1)
+            .map((id) => hydrated(state).getPlayerState(id).color)
+        expect(colors).toEqual([Color.Black, Color.Red, Color.White, Color.Blue, Color.Yellow])
+        const blue = state.turnManager.turnOrder[4]
+        expect(hydrated(state).getPlayerState(blue).status).toBe(PlayerStatus.Citizen)
         expect(state.boxedCitizenColors).toBeUndefined()
+        expect(state.machineState).toBe(MachineState.Setup)
         expect(openingCensus(hydrated(state))).toEqual([])
     })
 
-    it('a Citizen board in the box, dealt to a newcomer, makes them a Citizen', () => {
-        const scene = { ...GAME_TWO, boxed: [Color.White] }
-        const state = opened(scene, people('ann', 'dana', 'bea'), BOXED_WHITE_SEED)
-        const bea = state.openingSeats?.boards.find((b) => b.playerId === g3('bea'))
-        expect(bea).toEqual({
-            playerId: g3('bea'),
-            color: Color.White,
-            side: BoardSide.Citizen,
-            kept: false
-        })
-        expect(hydrated(state).getPlayerState(g3('bea')).status).toBe(PlayerStatus.Citizen)
-        expect(state.boxedCitizenColors).toEqual([Color.Blue])
-    })
-
-    it('R-9.3 — the Imperial bank runs short of the Citizens’ purple warbands: the last takes what is left', () => {
+    it('R-9.3 — the Imperial bank runs short of the Citizens’ purple warbands: the last to choose takes what is left', () => {
         // Every slot faceup with a denizen, and every board in the box on its Citizen side.
         const previous = sceneOf({
             ...GAME_TWO,
@@ -772,11 +862,21 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
             delete vault.siteFacedown[slotId]
             previous.denizensBySite[slotId] = [moved[i]]
         }
-        const state = open(
-            people('ann', 'dana', 'rhys', 'bea', 'eli', 'fay'),
+        const at = people('ann', 'dana', 'rhys', 'bea', 'eli', 'fay')
+        const opening = open(
+            at,
             previous,
             SEED,
             GAME_TWO.seats.map(([id]) => ({ name: id, userId: `u-${id}` }))
+        )
+        const state = choose(
+            opening,
+            at,
+            Color.White,
+            Color.Yellow,
+            Color.Blue,
+            Color.Red,
+            Color.Black
         )
         const s = hydrated(state)
         // 24, less 3 on Ann's board, 2 at the top Cradle site and 1 at each of the other six.
@@ -789,11 +889,59 @@ describe('R-1.7-H1, R-1.9-H1 — the seats and boards as a continued game opens'
     })
 })
 
-// Seeds pinning the colours each scene names (found by trying seeds in order).
-const GAME_TWO_SEED = '00000000000000000000000000000002'
+describe('before the chosen-boards revision (R-1.9-H1, retired)', () => {
+    it('the chosen-boards revision is 37, and current', () => {
+        expect(OathRevision.ChosenBoards).toBe(37)
+        expect(CURRENT_OATH_REVISION).toBe(OathRevision.ChosenBoards)
+        expect(open().oathRevision).toBe(OathRevision.ChosenBoards)
+    })
+
+    it('a game stored with its boards dealt opens at its setup, and no board can be chosen', () => {
+        // A continued game as the older initializer stored it: boards dealt, setup waiting.
+        const at = [DANA, RHYS, ANN]
+        const dealt = choose(open(at), at, Color.Yellow, Color.Red)
+        dealt.oathRevision = OathRevision.EngineFixes31
+        dealt.openingSeats = {
+            chancellor: { playerId: idOf(DANA), chosen: OpeningChancellor.Winner },
+            boards: [
+                { playerId: idOf(ANN), color: Color.Yellow, side: BoardSide.Exile, kept: true },
+                { playerId: idOf(RHYS), color: Color.Red, side: BoardSide.Exile, kept: true }
+            ]
+        }
+        expect(() =>
+            new GameEngine(Definition.runtime).validateCanonicalState(dealt as never)
+        ).not.toThrow()
+        expect(reasonCannotChooseBoard(hydrated(dealt), idOf(DANA), Color.Blue)).toMatch(
+            /no board is being chosen/
+        )
+        const hand = hydrated(dealt).getPlayerState(idOf(DANA)).knownHand()
+        const next = engine.runNext(
+            buildAction(SetupChoice, {
+                gameId: dealt.gameId,
+                playerId: idOf(DANA),
+                siteId: TOP_CRADLE_SLOT,
+                adviserCardId: hand[0],
+                discardOrder: [hand[1], hand[2]]
+            }),
+            dealt,
+            nextGame(at)
+        ).updatedState
+        expect(next.activePlayerIds).toEqual([idOf(ANN)])
+        expect(next.oathRevision).toBe(OathRevision.EngineFixes31)
+        expect(next.openingSeats).toEqual(dealt.openingSeats)
+    })
+
+    it('a board choice is refused in a state below the revision, even one holding the box', () => {
+        const state = open()
+        state.oathRevision = OathRevision.EngineFixes31
+        expect(reasonCannotChooseBoard(hydrated(state), idOf(ANN), Color.Red)).toMatch(
+            /no board is being chosen/
+        )
+    })
+})
+
+// A seed pinning the turn order Ann, Dana, Bea (found by trying seeds in order).
 const GAME_THREE_SEED = '0000000000000000000000000000003f'
-const BOX_BLUE_SEED = '00000000000000000000000000000001'
-const BOXED_WHITE_SEED = '00000000000000000000000000000001'
 
 // ---------------------------------------------------------------------------------------------
 
@@ -834,7 +982,12 @@ describe('R-1.19 to R-1.22, read as written — a continued game’s setup reach
     })
 
     it('R-1.23: Ann may keep the Vision as their facedown adviser, or discard it', () => {
-        const state = open([DANA, RHYS, ANN], shortWorld())
+        const state = choose(
+            open([DANA, RHYS, ANN], shortWorld()),
+            [DANA, RHYS, ANN],
+            Color.Yellow,
+            Color.Red
+        )
         const game = nextGame([DANA, RHYS, ANN])
         const dana = hydrated(state).getPlayerState(idOf(DANA)).knownHand()
         let current = engine.runNext(
@@ -890,6 +1043,7 @@ describe('hidden information at open (R-9.4)', () => {
         const state = open()
         const publicOf = (view: OathProjectedState) => ({
             openingSeats: view.openingSeats,
+            boardChoice: view.boardChoice,
             chronicleRecord: view.chronicleRecord,
             table: view.table,
             map: view.map,
@@ -906,6 +1060,7 @@ describe('hidden information at open (R-9.4)', () => {
         const [first, ...rest] = views(state).map(publicOf)
         for (const view of rest) expect(view).toEqual(first)
         expect(first.openingSeats).toEqual(state.openingSeats)
+        expect(first.boardChoice).toEqual(state.boardChoice)
     })
 
     it('no served view holds the vault or a carried hidden card', () => {
@@ -984,7 +1139,7 @@ describe('undo at open (R-X.3)', () => {
     it('the opening has nothing to undo; the first setup choice undoes as a first game’s does', () => {
         const state = open()
         expect(state.actionCount).toBe(0)
-        const choose = (from: OathProjectedState, game: Game, playerId: string) => {
+        const keep = (from: OathProjectedState, game: Game, playerId: string) => {
             const hand = hydrated(from).getPlayerState(playerId).knownHand()
             return engine.runNext(
                 buildAction(SetupChoice, {
@@ -998,10 +1153,11 @@ describe('undo at open (R-X.3)', () => {
                 game
             )
         }
-        const continued = choose(state, nextGame([DANA, RHYS, ANN]), idOf(DANA))
+        const chosen = choose(state, [DANA, RHYS, ANN], Color.Yellow, Color.Red)
+        const continued = keep(chosen, nextGame([DANA, RHYS, ANN]), idOf(DANA))
         const firstGame = testGame(seatIds(3), { status: GameStatus.WaitingToStart })
         const first = engine.startGame(firstGame, { masterSeed: SEED })
-        const firstChoice = choose(
+        const firstChoice = keep(
             first.initialState,
             first.startedGame,
             first.initialState.turnManager.turnOrder[0]
@@ -1015,5 +1171,27 @@ describe('undo at open (R-X.3)', () => {
         expect(continued.processedActions[0].revealsInfo).toBe(
             firstChoice.processedActions[0].revealsInfo
         )
+    })
+})
+
+describe('a first game (R-1.9: every board on its Exile side)', () => {
+    it('is unchanged: setup opens at once, each other seat already on its own Exile colour with its 3 warbands', () => {
+        const first = engine.startGame(
+            testGame(seatIds(4), { status: GameStatus.WaitingToStart }),
+            {
+                masterSeed: SEED
+            }
+        ).initialState
+        expect(first.machineState).toBe(MachineState.Setup)
+        expect(first.boardChoice).toBeUndefined()
+        expect(first.openingSeats).toBeUndefined()
+        const s = hydrated(first)
+        const others = first.turnManager.turnOrder.slice(1).map((id) => s.getPlayerState(id))
+        expect(new Set(others.map((p) => p.color)).size).toBe(3)
+        for (const player of others) {
+            expect(player.status).toBe(PlayerStatus.Exile)
+            expect(player.color).not.toBe(Color.Gray)
+            expect(player.warbandsOnBoard).toEqual({ [player.playerId]: 3 })
+        }
     })
 })

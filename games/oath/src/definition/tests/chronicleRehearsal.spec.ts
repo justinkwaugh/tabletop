@@ -84,6 +84,7 @@ const choicesOf = (play: LocalPlay, from = 0) =>
 function publicOf(view: OathProjectedState) {
     return {
         openingSeats: view.openingSeats,
+        boardChoice: view.boardChoice,
         chronicleRecord: view.chronicleRecord,
         table: view.table,
         map: view.map,
@@ -246,38 +247,25 @@ describe('scene A — "The long table": three seats play to a win, Continue, and
             })
         })
 
-        describe('game 2 opens per R-1.7-H1 and R-1.9-H1 on the world game 1 saved', () => {
-            it('Dana is Chancellor as game 1’s winner, first in turn order; Ann and Rhys keep their boards; Bea is dealt a free one, all Exile side up', () => {
+        describe('game 2 opens per R-1.7-H1 and R-1.9 on the world game 1 saved', () => {
+            it('Dana is Chancellor as game 1’s winner, first in turn order; the others choose their boards, all Exile side up', () => {
                 const { state } = two
                 expect(state.openingSeats).toEqual({
                     chancellor: { playerId: g2('Dana'), chosen: OpeningChancellor.Winner },
-                    boards: [
-                        {
-                            playerId: g2('Ann'),
-                            color: Color.White,
-                            side: BoardSide.Exile,
-                            kept: true
-                        },
-                        {
-                            playerId: g2('Rhys'),
-                            color: Color.Red,
-                            side: BoardSide.Exile,
-                            kept: true
-                        },
-                        {
-                            playerId: g2('Bea'),
-                            color: Color.Black,
-                            side: BoardSide.Exile,
-                            kept: false
-                        }
-                    ]
+                    boards: []
                 })
                 expect(state.turnManager.turnOrder[0]).toBe(g2('Dana'))
+                expect(state.machineState).toBe(MachineState.ChooseBoard)
+                expect(state.boardChoice).toEqual({
+                    free: [Color.White, Color.Yellow, Color.Blue, Color.Red, Color.Black].map(
+                        (color) => ({ color, side: BoardSide.Exile })
+                    ),
+                    waiting: state.turnManager.turnOrder.slice(1)
+                })
                 const gameOneColors = one.finished.state.players.map((player) => player.color)
                 expect(gameOneColors).toEqual(
                     expect.arrayContaining([Color.Purple, Color.White, Color.Red])
                 )
-                expect(gameOneColors).not.toContain(Color.Black)
                 expect(state.boxedCitizenColors).toBeUndefined()
             })
 
@@ -319,24 +307,28 @@ describe('scene A — "The long table": three seats play to a win, Continue, and
                 expect(openingCensus(hydrated(state))).toEqual([])
             })
 
-            it('every seat makes its setup choice, and Dana’s turn begins', () => {
+            it('every other seat chooses its board, every seat makes its setup choice, and Dana’s turn begins', () => {
                 expect(set.state.machineState).toBe(MachineState.WakePhase)
                 expect(set.state.activePlayerIds).toEqual([g2('Dana')])
-                expect(typesOf(set)).toEqual(Array(4).fill(ActionType.SetupChoice))
+                expect(typesOf(set)).toEqual([
+                    ...Array(3).fill(ActionType.ChooseBoard),
+                    ...Array(4).fill(ActionType.SetupChoice)
+                ])
+                expect(set.state.boardChoice).toBeUndefined()
             })
         })
 
-        it('one account: Rhys’s seat taken over under the name Bea is that seat renamed, and keeps Rhys’s board', async () => {
+        it('one account: Rhys’s seat taken over under the name Bea is that seat renamed; Dana is still Chancellor, and Bea chooses a board', async () => {
             const renamed: LocalGameStore = new Map([
                 [GAME_ONE, structuredClone(store.get(GAME_ONE))!]
             ])
             const { state } = await continueGameOne(renamed, GAME_ONE, rhysRenamedBea)
-            expect(state.openingSeats?.boards).toEqual([
-                { playerId: g2('Bea'), color: Color.Red, side: BoardSide.Exile, kept: true },
-                { playerId: g2('Ann'), color: Color.White, side: BoardSide.Exile, kept: true }
-            ])
-            expect(state.players.map((player) => player.color).sort()).toEqual(
-                [Color.Purple, Color.Red, Color.White].sort()
+            expect(state.openingSeats?.chancellor).toEqual({
+                playerId: g2('Dana'),
+                chosen: OpeningChancellor.Winner
+            })
+            expect(state.boardChoice?.waiting).toEqual(
+                expect.arrayContaining([g2('Bea'), g2('Ann')])
             )
         })
 
@@ -424,8 +416,14 @@ describe('scene A — "The long table": three seats play to a win, Continue, and
                 expect(two.state.actionCount).toBe(0)
                 expect(latestPlayerUndoTarget(two.actions, g2('Dana'))).toBeUndefined()
                 const firstChoice = (play: LocalPlay) => {
-                    const chosen = playUntil(play, (state) => state.actionCount > 0)
-                    const [action] = chosen.actions
+                    // R-1.9 — a continued game's boards are chosen first; then the setup choices.
+                    const boards = playUntil(
+                        play,
+                        (state) => state.machineState !== MachineState.ChooseBoard
+                    )
+                    const from = boards.state.actionCount ?? 0
+                    const chosen = playUntil(boards, (state) => (state.actionCount ?? 0) > from)
+                    const action = chosen.actions[chosen.actions.length - 1]
                     return [
                         action.type,
                         action.revealsInfo,
@@ -439,6 +437,16 @@ describe('scene A — "The long table": three seats play to a win, Continue, and
                 )
                 expect(firstChoice(two)).toEqual(firstChoice(firstGame))
                 expect(firstChoice(two)[0]).toBe(ActionType.SetupChoice)
+            })
+
+            it('a board choice reveals nothing, so its chooser may undo it (R-1.9)', () => {
+                const chosen = playUntil(two, (state) => state.actionCount > 0)
+                const [action] = chosen.actions
+                expect(action.type).toBe(ActionType.ChooseBoard)
+                expect(action.revealsInfo).toBe(false)
+                expect(latestPlayerUndoTarget(chosen.actions, action.playerId ?? '')?.type).toBe(
+                    ActionType.ChooseBoard
+                )
             })
 
             it('Dana’s Search cannot be undone once a card is drawn', () => {
@@ -532,15 +540,14 @@ describe('scene B — the pinned finished game 2 (an edifice and a ruin on its m
         expect(openingCensus(hydrated(state))).toEqual([])
     })
 
-    it('Dana is Chancellor; Ann keeps yellow and Rhys red; Bea is dealt a free colour; all Exile side up', () => {
+    it('Dana is Chancellor; Bea, Ann and Rhys choose from every board, all Exile side up', () => {
         expect(three.state.openingSeats).toEqual({
             chancellor: { playerId: g3('Dana'), chosen: OpeningChancellor.Winner },
-            boards: [
-                { playerId: g3('Bea'), color: Color.White, side: BoardSide.Exile, kept: false },
-                { playerId: g3('Ann'), color: Color.Yellow, side: BoardSide.Exile, kept: true },
-                { playerId: g3('Rhys'), color: Color.Red, side: BoardSide.Exile, kept: true }
-            ]
+            boards: []
         })
+        expect(three.state.boardChoice?.free.map((board) => board.side)).toEqual(
+            Array(5).fill(BoardSide.Exile)
+        )
         // R-1.22's marker is not reached here: no Vision came to a setup hand.
         expect(three.state.visionsDrawn).toBe(0)
     })

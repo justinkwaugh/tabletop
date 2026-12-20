@@ -1,6 +1,8 @@
 import { assertExists } from '@tabletop/common'
 
 export enum MachineState {
+    /** R-1.9 — from the chosen-boards revision, a continued game's boards are chosen first. */
+    ChooseBoard = 'ChooseBoard',
     /** R-1.19 through R-1.23.3. */
     Setup = 'Setup',
     /** R-4.1. */
