@@ -286,5 +286,9 @@
     {
         "gameId": "coiffeur-jass",
         "packageId": "coiffeur-jass"
+    },
+    {
+        "gameId": "ponte-del-diavolo",
+        "packageId": "ponte-del-diavolo"
     }
 ]
