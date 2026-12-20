@@ -62,7 +62,27 @@ const POOF = { puffs: 10, rising: 1, grit: 5, spread: 0.45, opacity: 0.7 }
 const SKID = { longer: 1.2, cells: 0.7, share: 0.45, lean: 7 }
 const SPRAY = { perCell: 40, mist: 10, burst: 22, flight: 0.34, lift: 12, reach: 0.4, puffs: 14 }
 const TURN = { least: 0.06, half: 0.16, lift: 1.6 }
-const PUSH = { time: 0.5, shake: 0.9 }
+// A pillar stone is heavy: it strains where it stands before it gives, goes in two heaves with
+// a catch between, and lands with a thud that jolts what stands near.
+const PUSH = {
+    strain: 0.18,
+    first: 0.24,
+    share: 0.58,
+    caught: 0.06,
+    second: 0.22,
+    rate: 16,
+    shake: 1.5,
+    straining: 1.1,
+    lean: 3.5,
+    rise: 1.2,
+    thud: 0.9,
+    settle: 0.45,
+    reach: 1.6,
+    jolt: 1.6,
+    trail: 10,
+    ring: 12,
+    grit: 6
+}
 const KNOCK = {
     angle: 32,
     recoil: 0.45,
@@ -317,18 +337,19 @@ export class BoardAnimator implements MoveInterrupter {
                 : (impact?.heading.y ?? 0) < 0
                   ? 'behind'
                   : 'front'
-        this.particles =
-            slide && motion && impact
-                ? this.particlesOf(
-                      view,
-                      slide.key,
-                      slide.from,
-                      slide.to,
-                      motion,
-                      impact.at,
-                      dustLayer
-                  )
-                : []
+        this.particles = push
+            ? this.pushParticlesOf(view, push.key, push.from, push.to)
+            : slide && motion && impact
+              ? this.particlesOf(
+                    view,
+                    slide.key,
+                    slide.from,
+                    slide.to,
+                    motion,
+                    impact.at,
+                    dustLayer
+                )
+              : []
         this.impactAfter =
             slide && impact?.blocker !== undefined
                 ? impact.farther
@@ -376,7 +397,7 @@ export class BoardAnimator implements MoveInterrupter {
                     turned
                 )
             } else if (run === push) {
-                landed = this.grind(run.key, delta, timeline, touched)
+                landed = this.grind(run.key, from, run, delta, view, timeline, touched)
             } else {
                 this.glide(run.key, delta, timeline, touched)
             }
@@ -668,35 +689,15 @@ export class BoardAnimator implements MoveInterrupter {
         struck: Point,
         dustLayer: Particle['layer']
     ): Particle[] {
-        const cells = view.geometry.cells
-        const a = cells[from]
-        const b = cells[to]
         const start = view.centre(from)
         const end = view.centre(to)
         const distance = this.cellsBetween(from, to)
-        const heading = view.heading(from, to)
-        const across = { x: -heading.y, y: heading.x }
-        const step = (p: Point, u: number, v: number) => ({
-            x: p.x + (heading.x * u + across.x * v) * CELL,
-            y: p.y + (heading.y * u + across.y * v) * CELL * view.tilt
-        })
+        const step = BoardAnimator.stepper(view, from, to)
         const baseAt = (along: number) => ({
             x: start.x + (end.x - start.x) * along,
             y: start.y + (end.y - start.y) * along
         })
-        const wet = (along: number) => {
-            const p = { x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along }
-            let nearest = 0
-            let best = Infinity
-            cells.forEach((c, cell) => {
-                const d = Math.hypot(c.x - p.x, c.y - p.y)
-                if (d < best) {
-                    best = d
-                    nearest = cell
-                }
-            })
-            return view.grounds[nearest] < 0
-        }
+        const wet = BoardAnimator.wetter(view, from, to)
         const particles: Particle[] = []
         const add = (
             kind: Particle['kind'],
@@ -845,6 +846,144 @@ export class BoardAnimator implements MoveInterrupter {
                     0.7 + 0.7 * speed
                 )
             }
+        }
+        return particles
+    }
+
+    // A point `u` cells on along the way from `from` to `to` and `v` cells across it, from `p`, as
+    // the screen shows the board's plane.
+    private static stepper(view: BoardView, from: Cell, to: Cell) {
+        const heading = view.heading(from, to)
+        const across = { x: -heading.y, y: heading.x }
+        return (p: Point, u: number, v: number): Point => ({
+            x: p.x + (heading.x * u + across.x * v) * CELL,
+            y: p.y + (heading.y * u + across.y * v) * CELL * view.tilt
+        })
+    }
+
+    // Whether the ground is water at a share of the way from `from` to `to`.
+    private static wetter(view: BoardView, from: Cell, to: Cell) {
+        const cells = view.geometry.cells
+        const a = cells[from]
+        const b = cells[to]
+        return (along: number) => {
+            const p = { x: a.x + (b.x - a.x) * along, y: a.y + (b.y - a.y) * along }
+            let nearest = 0
+            let best = Infinity
+            cells.forEach((c, cell) => {
+                const d = Math.hypot(c.x - p.x, c.y - p.y)
+                if (d < best) {
+                    best = d
+                    nearest = cell
+                }
+            })
+            return view.grounds[nearest] < 0
+        }
+    }
+
+    // The share of a push's time, from when it gives, at each share of its way: two heaves with
+    // a catch between.
+    private static pushTimeAt(along: number): number {
+        const time = PUSH.first + PUSH.caught + PUSH.second
+        if (along <= PUSH.share) return (PUSH.first * along) / PUSH.share / time
+        return (
+            (PUSH.first + PUSH.caught + (PUSH.second * (along - PUSH.share)) / (1 - PUSH.share)) /
+            time
+        )
+    }
+
+    // Grit kicked up as a pillar gives, dust ploughed up at its foot or a wake in the water as it
+    // goes, and a ring of dust or a splash as it lands.
+    private pushParticlesOf(view: BoardView, key: string, from: Cell, to: Cell): Particle[] {
+        const start = view.centre(from)
+        const end = view.centre(to)
+        const step = BoardAnimator.stepper(view, from, to)
+        const wet = BoardAnimator.wetter(view, from, to)
+        const distance = this.cellsBetween(from, to)
+        const baseAt = (along: number) => ({
+            x: start.x + (end.x - start.x) * along,
+            y: start.y + (end.y - start.y) * along
+        })
+        const random = BoardAnimator.random
+        const particles: Particle[] = []
+        const add = (
+            kind: Particle['kind'],
+            along: number,
+            from: Point,
+            to: Point,
+            rise: number,
+            flight: number,
+            size: number
+        ) => {
+            particles.push({
+                key: `${kind}-${key}-${particles.length}`,
+                kind,
+                along,
+                from,
+                to,
+                rise,
+                flight,
+                size,
+                layer: (from.y + to.y) / 2 < baseAt(along).y ? 'behind' : 'front'
+            })
+        }
+        for (let i = 0; i < PUSH.grit; i++) {
+            const side = i % 2 === 0 ? 1 : -1
+            const origin = step(start, -0.26, side * 0.2 * random(i, 40))
+            const kind = wet(0) ? 'drop' : 'grit'
+            add(
+                kind,
+                0,
+                origin,
+                step(origin, -0.12 - 0.2 * random(i, 41), side * (0.08 + 0.25 * random(i, 42))),
+                3 + 6 * random(i, 43),
+                0.24 + 0.12 * random(i, 44),
+                0.6 + 0.5 * random(i, 45)
+            )
+        }
+        const trail = Math.round(distance * PUSH.trail)
+        for (let i = 0; i < trail; i++) {
+            const along = (i + 0.5) / trail
+            const side = i % 2 === 0 ? 1 : -1
+            const origin = step(baseAt(along), 0.12, side * 0.3)
+            if (wet(along)) {
+                add(
+                    'drop',
+                    along,
+                    origin,
+                    step(origin, 0.1 * random(i, 46), side * (0.15 + 0.2 * random(i, 47))),
+                    5 + 6 * random(i, 48),
+                    0.3,
+                    0.7 + 0.6 * random(i, 49)
+                )
+                if (i % 3 === 0) {
+                    add('mist', along, origin, step(origin, 0, side * 0.15), 5, 0.55, 1)
+                }
+                continue
+            }
+            add(
+                'dust',
+                along,
+                origin,
+                step(origin, -0.06, side * (0.1 + 0.12 * random(i, 50))),
+                2 + 3 * random(i, 51),
+                0.6 + 0.3 * random(i, 52),
+                0.8 + 0.5 * random(i, 53)
+            )
+        }
+        for (let i = 0; i < PUSH.ring; i++) {
+            const round = (2 * Math.PI * (i + random(i, 54) * 0.5)) / PUSH.ring
+            const origin = step(end, Math.cos(round) * 0.24, Math.sin(round) * 0.24)
+            const out = 0.14 + 0.16 * random(i, 55)
+            const reach = step(origin, Math.cos(round) * out, Math.sin(round) * out)
+            if (!wet(1)) {
+                add('poof', 1, origin, reach, 1 + 3 * random(i, 58), 0.6 + 0.3 * random(i, 59), 1)
+                continue
+            }
+            // Thrown up from either side of the stone, not across its face.
+            if (Math.abs(Math.sin(round)) < 0.5) continue
+            add('drop', 1, origin, reach, 10 + 8 * random(i, 56), 0.4, 0.9 + 0.5 * random(i, 57))
+            add('mist', 1, origin, step(origin, 0, Math.sin(round) * 0.2), 7, 0.6, 1.1)
         }
         return particles
     }
@@ -1034,22 +1173,104 @@ export class BoardAnimator implements MoveInterrupter {
         BoardAnimator.rock(tipping, 'degrees', away.y * tip, at, timeline)
     }
 
-    private grind(key: string, delta: Point, timeline: Timeline, touched: Set<SVGElement>): number {
+    // Straining in place, giving, heaving on in two goes as it grinds and leans on its way, and
+    // landing with a thud that rocks it back upright and jolts whatever stands near.
+    private grind(
+        key: string,
+        from: HydratedKingsValleyGameState,
+        run: { from: Cell; to: Cell },
+        delta: Point,
+        view: BoardView,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ): number {
         const { piece, body } = this.nodesOf(key, touched)
-        timeline.to(piece, { x: delta.x, y: delta.y, duration: PUSH.time, ease: 'power1.inOut' }, 0)
+        const gives = PUSH.strain
+        const caught = gives + PUSH.first
+        const resumes = caught + PUSH.caught
+        const lands = resumes + PUSH.second
+        const heading = view.heading(run.from, run.to)
+        const h = { x: heading.x, y: heading.y * view.tilt }
+        timeline.to(
+            piece,
+            {
+                x: delta.x * PUSH.share,
+                y: delta.y * PUSH.share,
+                duration: PUSH.first,
+                ease: 'power2.inOut'
+            },
+            gives
+        )
+        timeline.to(
+            piece,
+            { x: delta.x, y: delta.y, duration: PUSH.second, ease: 'power2.inOut' },
+            resumes
+        )
+        const shakeAt = (t: number) => {
+            if (t < gives) return PUSH.straining * (t / gives)
+            if (t < caught) return PUSH.shake * Math.sin((Math.PI * (t - gives)) / PUSH.first)
+            if (t < resumes) return PUSH.straining * 0.5
+            if (t < lands) return PUSH.shake * Math.sin((Math.PI * (t - resumes)) / PUSH.second)
+            return 0
+        }
         const grinding = {
             at: 0,
-            get u() {
+            get t() {
                 return this.at
             },
-            set u(u: number) {
-                this.at = u
-                body.x = Math.sin(u * Math.PI * 14) * PUSH.shake * Math.sin(u * Math.PI)
+            set t(t: number) {
+                this.at = t
+                const shake = shakeAt(t) * Math.sin(2 * Math.PI * PUSH.rate * t)
+                body.x = h.x * shake - h.y * shake * 0.5
+                body.y = h.y * shake + h.x * shake * 0.3
             }
         }
         this.tweened.add(grinding)
-        timeline.to(grinding, { u: 1, duration: PUSH.time, ease: 'none' }, 0)
-        return PUSH.time
+        timeline.to(grinding, { t: lands, duration: lands, ease: 'none' }, 0)
+        const lean = h.x * PUSH.lean
+        timeline.to(body, { angle: lean, duration: gives, ease: 'power1.in' }, 0)
+        timeline.to(body, { angle: lean * 0.4, duration: PUSH.caught, ease: 'power1.out' }, caught)
+        timeline.to(body, { angle: lean, duration: PUSH.second * 0.5, ease: 'power1.in' }, resumes)
+        timeline.to(body, { angle: 0, duration: PUSH.settle, ease: 'elastic.out(1, 0.4)' }, lands)
+        timeline.to(
+            body,
+            { y: -PUSH.rise, duration: PUSH.second * 0.3, ease: 'power1.out' },
+            lands - PUSH.second * 0.3
+        )
+        timeline.to(body, { y: PUSH.thud, duration: 0.05, ease: 'power3.in' }, lands)
+        timeline.to(body, { y: 0, duration: 0.2, ease: 'power2.out' }, lands + 0.05)
+        this.throw(gives, lands - gives, BoardAnimator.pushTimeAt, timeline, touched)
+        this.jolt(key, from, run.to, view, lands, timeline, touched)
+        return lands + 0.1
+    }
+
+    // Each thing standing within reach of where a pillar lands hops, the nearer the higher.
+    private jolt(
+        pushed: string,
+        state: HydratedKingsValleyGameState,
+        landing: Cell,
+        view: BoardView,
+        at: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        const cells = view.geometry.cells
+        const standing = [
+            ...state.board.pieces.map((piece) => ({ key: pieceKey(piece), cell: piece.cell })),
+            ...state.board.pillars.map((pillar) => ({ key: pillarKey(pillar), cell: pillar.cell })),
+            ...[...view.geometry.fixedPillars].map((cell) => ({ key: `fixed-${cell}`, cell }))
+        ]
+        for (const { key, cell } of standing) {
+            if (key === pushed || !this.nodes.has(key)) continue
+            const a = cells[cell]
+            const b = cells[landing]
+            const near = 1 - Math.hypot(a.x - b.x, a.y - b.y) / PUSH.reach
+            if (near <= 0) continue
+            const { body } = this.nodesOf(key, touched)
+            const when = at + 0.03 * (1 - near)
+            timeline.to(body, { y: -PUSH.jolt * near, duration: 0.05, ease: 'power2.out' }, when)
+            timeline.to(body, { y: 0, duration: 0.28, ease: 'bounce.out' }, when + 0.05)
+        }
     }
 
     private glide(key: string, delta: Point, timeline: Timeline, touched: Set<SVGElement>) {
