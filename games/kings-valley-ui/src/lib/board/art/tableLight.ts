@@ -1,0 +1,80 @@
+// The picture repeats edge to edge, so every noise in it repeats over the tile. Only the /looks
+// page runs this.
+import {
+    clamp,
+    drawTile,
+    linear,
+    mix,
+    random,
+    tiledFractal,
+    wrap,
+    type Raster,
+    type Rgb
+} from './noise.js'
+
+const COLOR = {
+    stone: linear('#5c3229'),
+    deep: linear('#3e211c'),
+    pale: linear('#7a4838'),
+    grout: linear('#1e120f')
+}
+
+const COURSES = [0, 0.3, 0.52, 0.8, 1]
+// As parts of the tile.
+const GROUT = 2.5 / 1024
+const CHAMFER = 10 / 1024
+
+const mottle = tiledFractal(41, 4, 4, 5)
+const pits = tiledFractal(42, 96, 96, 2)
+const grain = tiledFractal(43, 256, 256, 1)
+const bedding = tiledFractal(44, 2, 2, 3)
+
+const courses = COURSES.slice(0, -1).map((top, row) => {
+    const count = 2 + Math.floor(random(45, row) * 2)
+    const start = random(46, row)
+    const joints = Array.from({ length: count }, (_, k) =>
+        wrap(start + k / count + (random(47, row, k) - 0.5) * 0.15, 1)
+    ).toSorted((a, b) => a - b)
+    return { top, bottom: COURSES[row + 1], joints }
+})
+
+function shade(t: number): Rgb {
+    return t < 0.5
+        ? mix(COLOR.deep, COLOR.stone, clamp(t * 2))
+        : mix(COLOR.stone, COLOR.pale, clamp((t - 0.5) * 2))
+}
+
+function stoneAt(x: number, y: number): Rgb {
+    const row = Math.max(
+        0,
+        courses.findIndex((course) => y < course.bottom)
+    )
+    const { top, bottom, joints } = courses[row]
+    const slab = wrap(joints.filter((joint) => joint <= x).length - 1, joints.length)
+    const toLeft = wrap(x - joints[slab], 1)
+    const toRight = wrap(joints[(slab + 1) % joints.length] - x, 1)
+    const toTop = y - top
+    const toBottom = bottom - y
+    const tone = random(48, row, slab)
+    const slant = random(49, row, slab) * Math.PI
+    const along = x * Math.cos(slant) + y * Math.sin(slant)
+    const bed = 0.5 + 0.5 * Math.sin((along * 40 + bedding(x, y) * 6) * Math.PI)
+    const color = shade(
+        0.5 +
+            (mottle(x, y) - 0.5) * 0.8 +
+            (tone - 0.5) * 0.45 +
+            (pits(x, y) - 0.5) * 0.25 +
+            (grain(x, y) - 0.5) * 0.15 +
+            (bed - 0.5) * 0.08
+    )
+    const edge = Math.min(toLeft, toRight, toTop, toBottom)
+    if (edge < GROUT) return mix(color, COLOR.grout, 0.92)
+    if (edge >= CHAMFER) return color
+    const depth = (CHAMFER - edge) / (CHAMFER - GROUT)
+    const lit = edge === toTop || edge === toLeft
+    return mix(color, lit ? COLOR.pale : COLOR.grout, 0.6 * depth)
+}
+
+export function drawTable(pixels: number, supersample = 2): Raster {
+    return drawTile(pixels, supersample, stoneAt)
+}

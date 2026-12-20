@@ -1,0 +1,108 @@
+// Only the /looks page runs this.
+import type { Geometry } from '@tabletop/kings-valley'
+import {
+    clamp,
+    mix,
+    normalize,
+    rasterOf,
+    scale,
+    smoothstep,
+    type Raster,
+    type Rgb,
+    type Vec
+} from './noise.js'
+import { BOARD_SKY, SUN, sunOn, WHITE } from './light.js'
+import { Floor } from './boardLight.js'
+import { turnPoint } from '../view.js'
+
+export type Water = {
+    // In cell widths.
+    level: number
+    tint: Rgb
+    density: number
+}
+
+export type Ground = {
+    height: number
+    color: Rgb
+    // 0 for matte; up to 1 for glass, which mirrors the sky and catches the sun.
+    gloss?: number
+    water?: Water
+}
+
+export type Painter = {
+    ground(x: number, y: number): Ground
+    ripple?(x: number, y: number): number
+}
+
+export function shade(color: Rgb, n: Vec): Rgb {
+    const facing = n.x * SUN.x + n.y * SUN.y + n.z * SUN.z
+    const s = facing / SUN.z - 1
+    return s >= 0
+        ? mix(color, WHITE, Math.min(0.4, s * 0.5))
+        : mix(color, scale(color, 0.35), Math.min(1, -s * 1.2))
+}
+
+export function normalOf(
+    height: (x: number, y: number) => number,
+    x: number,
+    y: number,
+    e: number
+): Vec {
+    const dx = (height(x + e, y) - height(x - e, y)) / (2 * e)
+    const dy = (height(x, y + e) - height(x, y - e)) / (2 * e)
+    return normalize({ x: -dx, y: dy, z: 1 })
+}
+
+function polish(color: Rgb, n: Vec, gloss: number): Rgb {
+    const tipped = clamp(n.y * 6 + 0.35)
+    let lit = mix(color, BOARD_SKY, gloss * (0.015 + 0.2 * tipped * tipped))
+    lit = mix(lit, WHITE, clamp(sunOn(n) ** 90 * gloss * 1.6))
+    return lit
+}
+
+export function paintBoard(
+    geometry: Geometry,
+    pixels: number,
+    painter: Painter,
+    turnDegrees = 0
+): Raster {
+    const floor = new Floor(geometry)
+    const { left, right, bottom, top } = floor.bounds(turnDegrees)
+    const width = Math.round((right - left) * pixels)
+    const height = Math.round((top - bottom) * pixels)
+    const e = 0.5 / pixels
+    const plan = (x: number, y: number) => turnPoint({ x, y }, -turnDegrees)
+    const groundAt = (x: number, y: number) => {
+        const p = plan(x, y)
+        return painter.ground(p.x, p.y)
+    }
+    const heightAt = (x: number, y: number) => groundAt(x, y).height
+    const rippleAt = (x: number, y: number) => {
+        const p = plan(x, y)
+        return painter.ripple?.(p.x, p.y) ?? 0
+    }
+    return rasterOf(width, height, 0, 0, (i, j) => {
+        const x = left + (i + 0.5) / pixels
+        const y = top - (j + 0.5) / pixels
+        const p = plan(x, y)
+        const cover = clamp(-floor.edge(p.x, p.y) * pixels + 0.5)
+        if (cover === 0) return [[0, 0, 0], 0]
+        const ground = groundAt(x, y)
+        const n = normalOf(heightAt, x, y, e)
+        let color = shade(ground.color, n)
+        if (ground.gloss) color = polish(color, n, ground.gloss)
+        const water = ground.water
+        if (water !== undefined && ground.height < water.level) {
+            const depth = water.level - ground.height
+            const murk = 1 - Math.exp(-depth * water.density)
+            color = mix(scale(color, 0.8), water.tint, murk)
+            const face = normalOf(rippleAt, x, y, 0.004)
+            const tipped = clamp(face.y * 8 + 0.5)
+            color = mix(color, BOARD_SKY, (0.03 + 0.15 * tipped * tipped) * (0.3 + 0.7 * murk))
+            color = mix(color, WHITE, clamp(sunOn(face) ** 600 * 0.9))
+            color = mix(color, scale(color, 0.7), smoothstep(0.003, 0, depth) * 0.5)
+        }
+        return [color, cover]
+    })
+}

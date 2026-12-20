@@ -290,5 +290,9 @@
     {
         "gameId": "ponte-del-diavolo",
         "packageId": "ponte-del-diavolo"
+    },
+    {
+        "gameId": "kings-valley",
+        "packageId": "kings-valley"
     }
 ]
