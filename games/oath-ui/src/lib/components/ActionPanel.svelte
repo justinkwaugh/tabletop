@@ -24,6 +24,7 @@
     import QuestionPanel from '$lib/components/QuestionPanel.svelte'
     import OathkeeperPanel from '$lib/components/OathkeeperPanel.svelte'
     import SetupPanel from '$lib/components/SetupPanel.svelte'
+    import BoardChoicePanel from '$lib/components/BoardChoicePanel.svelte'
     import WakePanel from '$lib/components/WakePanel.svelte'
     import RestPanel from '$lib/components/RestPanel.svelte'
     import EndOfRoundPanel from '$lib/components/EndOfRoundPanel.svelte'
@@ -179,6 +180,8 @@
         <CampaignBattlePanel />
     {:else if gameState.machineState === MachineState.Searching}
         <SearchPanel />
+    {:else if gameState.machineState === MachineState.ChooseBoard}
+        <BoardChoicePanel />
     {:else if gameState.machineState === MachineState.Setup}
         <SetupPanel />
     {:else if gameState.machineState === MachineState.WakePhase}

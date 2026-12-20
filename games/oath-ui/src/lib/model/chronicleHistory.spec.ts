@@ -43,6 +43,7 @@ import {
     LONGBOWS,
     gameOneAt,
     gameOneVisionWon,
+    gameThreeBoardsChosen,
     gameThreeContinued,
     gameThreeOpen,
     gameTwoAt,
@@ -289,13 +290,38 @@ const openingLines = (state: OathProjectedState, viewerId?: string) =>
         return row.text
     })
 
-describe('R-1.7-H1, R-1.9-H1 — how a continued game’s seats were settled', () => {
-    it('game 3 opens: Ann the Chancellor as game 2’s winner, then Dana and Bea in turn order', () => {
+describe('R-1.7-H1, R-1.9 — how a continued game’s seats were settled', () => {
+    it('game 3 opens: Ann the Chancellor as game 2’s winner; Dana and Bea choose their boards', () => {
         expect(openingLines(gameThreeContinued().state)).toEqual([
+            'ann is the Chancellor, as the winner of Age II.'
+        ])
+        // R-1.9 — each board is its chooser's own action, in turn order, on its saved side.
+        expect(lines(gameThreeBoardsChosen()).filter((line) => line.includes('board'))).toEqual([
+            'dana chose the blue board, Citizen side up.',
+            'bea chose the yellow board, Exile side up.'
+        ])
+        expect(openingLines(gameThreeBoardsChosen().state)).toEqual([
+            'ann is the Chancellor, as the winner of Age II.'
+        ])
+    })
+
+    it('before the chosen-boards revision (R-1.9-H1, retired) a stored game still reads kept and dealt', () => {
+        const state = structuredClone(gameThreeContinued().state)
+        state.openingSeats = {
+            chancellor: { playerId: 'ann', chosen: OpeningChancellor.Winner },
+            boards: [
+                { playerId: 'dana', color: Color.Blue, side: BoardSide.Citizen, kept: false },
+                { playerId: 'bea', color: Color.Yellow, side: BoardSide.Exile, kept: false }
+            ]
+        }
+        expect(openingLines(state)).toEqual([
             'ann is the Chancellor, as the winner of Age II.',
             'dana was dealt the blue board, Citizen side up.',
             'bea was dealt the yellow board, Exile side up.'
         ])
+        expect(openingLines(state, 'dana')[1]).toBe(
+            'dana were dealt the blue board, Citizen side up.'
+        )
     })
 
     it('the winner’s Age is the game before this one, read from the record, also once this game’s own entry is written', () => {
@@ -338,9 +364,6 @@ describe('R-1.7-H1, R-1.9-H1 — how a continued game’s seats were settled', (
         const state = gameThreeContinued().state
         expect(openingLines(state, 'ann')[0]).toBe(
             'ann are the Chancellor, as the winner of Age II.'
-        )
-        expect(openingLines(state, 'dana')[1]).toBe(
-            'dana were dealt the blue board, Citizen side up.'
         )
         const citizen = structuredClone(state)
         citizen.openingSeats = {

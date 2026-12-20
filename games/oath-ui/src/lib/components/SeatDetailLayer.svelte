@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { CardKind, PlayerStatus, otherPartyOf } from '@tabletop/oath'
+    import { CardKind, PlayerStatus, isChoosingBoard, otherPartyOf } from '@tabletop/oath'
     import { PlayerName } from '@tabletop/frontend-components'
     import CardImage from '$lib/components/CardImage.svelte'
     import CardWarbands from '$lib/components/CardWarbands.svelte'
@@ -105,10 +105,13 @@
                     <dt>supply</dt>
                 </div>
                 <div>
-                    <img
-                        src={warbandImage(gameSession.warbandColor(facts.warbands.owner))}
-                        alt=""
-                    />
+                    <!-- R-1.9 — a seat still choosing its board has no warband colour yet. -->
+                    {#if !isChoosingBoard(gameSession.gameState, facts.warbands.owner)}
+                        <img
+                            src={warbandImage(gameSession.warbandColor(facts.warbands.owner))}
+                            alt=""
+                        />
+                    {/if}
                     <dd>{facts.warbands.onBoard}</dd>
                     <dt>warbands, bank {facts.warbands.inBank}</dt>
                 </div>

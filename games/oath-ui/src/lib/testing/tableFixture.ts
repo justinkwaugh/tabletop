@@ -141,6 +141,8 @@ import {
 import {
     gameOneAt,
     gameThreeContinued,
+    gameThreeDanaChose,
+    gameThreeBoardsChosen,
     gameThreeOpen,
     gameThreeOpenSameNames,
     gameTwoAt
@@ -448,6 +450,8 @@ export type TableName =
     | 'chronicleRecord'
     | 'chronicleSameNames'
     | 'chronicleOpen'
+    | 'chronicleBoardNext'
+    | 'chronicleBoardsChosen'
     | 'rehearsalResult'
     | 'rehearsalOpen'
     | 'rehearsalSearch'
@@ -6214,6 +6218,8 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     chronicleRecord: () => gameThreeOpen(),
     chronicleSameNames: () => gameThreeOpenSameNames(),
     chronicleOpen: () => gameThreeContinued(),
+    chronicleBoardNext: () => gameThreeDanaChose(),
+    chronicleBoardsChosen: () => gameThreeBoardsChosen(),
     rehearsalResult,
     rehearsalOpen,
     rehearsalSearch,

@@ -34,6 +34,9 @@ type Step = { phase: Phase } | { resumes: MachineState }
 
 function stepOf(state: HydratedOathGameState, at: MachineState): Step {
     switch (at) {
+        case MachineState.ChooseBoard:
+            // R-1.9 — choosing the boards is the first step of setup.
+            return { phase: MachineState.Setup }
         case MachineState.Setup:
         case MachineState.WakePhase:
         case MachineState.ActPhase:

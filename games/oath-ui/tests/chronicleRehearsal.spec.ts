@@ -28,6 +28,14 @@ async function noOverflow(page: Page, width: number) {
     )
 }
 
+/** The History's board choices, newest first, as they read in order. */
+async function expectChoices(page: Page, choices: readonly string[]) {
+    const text = await history(page).innerText()
+    const at = choices.map((words) => text.indexOf(words))
+    for (const index of at) expect(index).toBeGreaterThan(-1)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+}
+
 /** On a phone every shown button in the panel is 44 px tall. */
 async function phoneButtons(page: Page) {
     const heights = await panel(page)
@@ -60,19 +68,19 @@ for (const viewport of [
             await shot(page, 'result-history')
         })
 
-        test('game 2 opens: the record row, the Chancellor, a kept or dealt row per seat, the seats in their colours', async ({
+        test('game 2 opens: the record row, the Chancellor, a board chosen per seat, the seats in their colours', async ({
             page
         }) => {
             await openTable(page, 'rehearsalOpen')
             await openTab(page, 'History')
             const rows = history(page).locator('[data-opening-row]')
-            // Newest first: the boards in reverse turn order, then the Chancellor. The seat on the
-            // clock is Dana's, whose chip reads "You".
-            await expect(rows).toHaveText([
-                /Bea\s*was dealt the black board, Exile side up\.$/,
-                /Rhys\s*kept the red board, Exile side up\.$/,
-                /Ann\s*kept the white board, Exile side up\.$/,
-                /you\s*are the Chancellor, as the winner of Age I\.$/i
+            // The seat on the clock is Dana's, whose chip reads "You".
+            await expect(rows).toHaveText([/you\s*are the Chancellor, as the winner of Age I\.$/i])
+            // R-1.9 — each other seat chose a board, in turn order; newest first.
+            await expectChoices(page, [
+                'Bea chose the blue board, Exile side up.',
+                'Rhys chose the yellow board, Exile side up.',
+                'Ann chose the white board, Exile side up.'
             ])
             await expect(page.locator('[data-record-row]')).toHaveCount(1)
             await expect(rows.locator('button')).toHaveCount(0)
@@ -110,16 +118,19 @@ for (const viewport of [
             await shot(page, 'search')
         })
 
-        test('game 3 from the pinned game: Dana the Chancellor; Bea dealt white; Ann and Rhys keep theirs', async ({
+        test('game 3 from the pinned game: Dana the Chancellor; Rhys, Ann and Bea choose their boards', async ({
             page
         }) => {
             await openTable(page, 'rehearsalPinnedOpen')
             await openTab(page, 'History')
             await expect(history(page).locator('[data-opening-row]')).toHaveText([
-                /Rhys\s*kept the red board, Exile side up\.$/,
-                /Ann\s*kept the yellow board, Exile side up\.$/,
-                /Bea\s*was dealt the white board, Exile side up\.$/,
                 /you\s*are the Chancellor, as the winner of Age I\.$/i
+            ])
+            // R-1.9 — each other seat chose a board, in turn order; newest first.
+            await expectChoices(page, [
+                'Rhys chose the blue board, Exile side up.',
+                'Ann chose the yellow board, Exile side up.',
+                'Bea chose the white board, Exile side up.'
             ])
             await noOverflow(page, viewport.width)
             await shot(page, 'pinned-history')

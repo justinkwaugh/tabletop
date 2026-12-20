@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { Color } from '@tabletop/common'
 import {
     ActionType,
+    BoardSide,
+    MachineState,
     CHRONICLE_STORY_LIMIT,
     ChronicleStep,
     HydratedOathGameState,
@@ -25,6 +28,9 @@ import {
     RHYS,
     SALT_THE_EARTH,
     gameOneAt,
+    gameThreeBoardsChosen,
+    gameThreeContinued,
+    gameThreeDanaChose,
     gameTwoAt,
     gameTwoSaltedAtBuild
 } from '$lib/testing/chronicleTables.js'
@@ -162,6 +168,39 @@ describe('each step’s offer, on the chooser’s served view and on the full st
         expect(session.chronicleSuit.suits).toEqual([])
         expect(session.healStack.suits).toEqual([])
         expect(session.mapPick).toBeUndefined()
+    })
+})
+
+describe('R-1.9 — a continued game’s board pick', () => {
+    it('offers the boxed boards on their saved sides; a board not in the box cannot be picked', async () => {
+        const session = await openSessionOn(gameThreeContinued())
+        expect(session.gameState.machineState).toBe(MachineState.ChooseBoard)
+        const boards = session.boardPick.boards
+        expect(boards.map((board) => board.color)).toEqual(
+            session.gameState.boardChoice?.free.map((board) => board.color)
+        )
+        expect(boards.find((board) => board.color === Color.Blue)?.side).toBe(BoardSide.Citizen)
+        session.boardPick.pick(Color.Purple)
+        expect(session.boardPick.picked).toBeUndefined()
+        session.boardPick.pick(Color.Blue)
+        expect(session.boardPick.picked?.color).toBe(Color.Blue)
+    })
+
+    it('a board taken leaves the box, and none is offered once every board is chosen', async () => {
+        const next = await openSessionOn(gameThreeDanaChose())
+        expect(next.boardPick.boards.map((board) => board.color)).not.toContain(Color.Blue)
+        expect(next.boardPick.boards.length).toBeGreaterThan(0)
+        const done = await openSessionOn(gameThreeBoardsChosen())
+        expect(done.gameState.machineState).toBe(MachineState.Setup)
+        expect(done.boardPick.boards).toEqual([])
+    })
+
+    it('Confirm sends the pick as the chooser’s own ChooseBoard', async () => {
+        const session = await openSessionOn(gameThreeContinued())
+        const chooseBoard = vi.spyOn(session, 'chooseBoard').mockResolvedValue()
+        session.boardPick.pick(Color.Blue)
+        await session.boardPick.confirm()
+        expect(chooseBoard).toHaveBeenCalledWith(Color.Blue)
     })
 })
 
