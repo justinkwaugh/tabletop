@@ -146,9 +146,6 @@
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
 
-    const recentIsDragon = $derived(
-        recent.playerId !== undefined && session.sideOf(recent.playerId) === Color.Black
-    )
     const recentTo = $derived(recent.to === undefined ? '' : cellsPath(view, [recent.to], 0.04))
     const recentFrom = $derived(
         recent.from === undefined ? '' : cellsPath(view, [recent.from], 0.04)
@@ -532,7 +529,7 @@
                 class="still"
             ></image>
 
-            <g class="last-turn" class:dragon={recentIsDragon}>
+            <g class="last-turn">
                 <path d={recentFrom} class="recent from fill"></path>
                 <path d={recentFromDashes} class="recent from under"></path>
                 <path d={recentFromDashes} class="recent from over"></path>
@@ -552,7 +549,7 @@
                 {/each}
             {/if}
 
-            <g class="marks" class:dragon={moverIsDragon}>
+            <g class="marks">
                 <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.markSet}>
                     {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
                     {@render relief(
@@ -671,10 +668,6 @@
         stroke-linejoin: round;
     }
 
-    .last-turn.dragon {
-        --kv-recent: #c3cad2;
-    }
-
     .recent.under {
         fill: none;
         stroke: rgb(0 0 0 / 0.6);
@@ -711,15 +704,9 @@
         text-anchor: middle;
     }
 
+    /* Both sides' in steel: the Stag's gold would sink into its gilt helms, the Dragon's crimson
+       into its helms' crimson rims, and the pennants carry the side. */
     .marks {
-        --face: #d0a33e;
-        --lit: #fbe6a6;
-        --shaded: #523809;
-    }
-
-    /* The Dragon's in steel: crimson would run into the crimson rims of its helms, and hide
-       its king among them. */
-    .marks.dragon {
         --face: #aeb6bf;
         --lit: #f2f5f8;
         --shaded: #2b3138;
