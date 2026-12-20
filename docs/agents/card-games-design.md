@@ -35,8 +35,10 @@ titles add `titleActions` and `titleStateHandlers`, wrap `decisionHandlers` and
 choose their steps. Never make a base-layer part depend on a procedure.
 
 **Every title names its own moves**, even when the library implements them, for
-thematic reasons. Library internals, docs and tests use generic names (contribution,
-trick, round, zone, target).
+thematic reasons. Library internals, docs and tests use generic names from the
+[Card Game Family glossary](../../libs/card-games/CONTEXT.md) (Contribution, Trick,
+Climbing Round, Zone, Target); the layering is recorded in
+[ADR 0001](../../libs/card-games/docs/adr/0001-layered-library-with-title-named-moves.md).
 
 Rules in the catalog are evidence for requirements, not implementation templates.
 Design every asset for this repository's architecture, domain model, runtime, UI
