@@ -182,3 +182,25 @@ test('the Labyrinths share a ground of their own, with boulders for pillars at t
     await expect(top('trident')).toHaveCount(1)
     await expect(page.locator('[data-look^="boulder-"]')).toHaveCount(4)
 })
+
+test.describe('on a phone held sideways', () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+
+    test('the view menu shows every option within the side panel', async ({ page }) => {
+        await openScenario(page, 'Hex valley')
+        await page.getByRole('button', { name: 'View options' }).click()
+        const items = page
+            .getByRole('menu')
+            .getByRole('menuitemcheckbox')
+            .or(page.getByRole('menuitem'))
+        await expect(items).toHaveCount(5)
+        const reached = await items.evaluateAll((nodes) =>
+            nodes.map((node) => {
+                const r = node.getBoundingClientRect()
+                const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+                return hit !== null && node.contains(hit)
+            })
+        )
+        expect(reached).toEqual([true, true, true, true, true])
+    })
+})

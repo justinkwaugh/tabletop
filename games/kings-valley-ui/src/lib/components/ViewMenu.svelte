@@ -4,7 +4,11 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { BOARD_STYLE_NAMES } from '$lib/board/looks.js'
 
-    // Open until a tap elsewhere or Escape, so several choices can be changed in one go.
+    // Open until a tap elsewhere or Escape, so several choices can be changed in one go. Under the
+    // board it opens upward; beside it, from the top of a panel that scrolls and so clips anything
+    // drawn outside it, downward.
+    let { drop = 'up' }: { drop?: 'up' | 'down' } = $props()
+
     const session = getGameSession()
 
     type Icon = 'coordinates' | 'turn' | 'upright' | 'flat'
@@ -119,7 +123,7 @@
         </svg>
     </button>
     {#if open}
-        <div class="list" role="menu">
+        <div class="list" class:down={drop === 'down'} role="menu">
             {#each switches as choice (choice.label)}
                 {#if choice.shown()}
                     <button
@@ -193,6 +197,11 @@
         font-size: 14px;
         letter-spacing: 0.02em;
         white-space: nowrap;
+    }
+
+    .list.down {
+        top: calc(100% + 6px);
+        bottom: auto;
     }
 
     .list button {

@@ -86,14 +86,16 @@
     <ViewMenu />
 {/snippet}
 
+<!-- The menu heads the panel and opens down over it: the panel scrolls, so it clips anything
+     drawn outside it, and below the action card there is too little room. -->
 {#snippet beside()}
+    <div class="side-toggles flex justify-end">
+        <ViewMenu drop="down" />
+    </div>
     <div class="beside-header">
         <Header />
     </div>
     <ActionCard />
-    <div class="side-toggles flex flex-wrap justify-center gap-1.5">
-        {@render toggles()}
-    </div>
 {/snippet}
 
 <div class="kv-table" class:trident={session.boardStyle === 'trident'}>
