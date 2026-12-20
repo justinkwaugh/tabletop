@@ -24,6 +24,7 @@
     import LoginPanel, { loginViewTitles, type LoginView } from '$lib/components/LoginPanel.svelte'
     import AuthModal from '$lib/components/AuthModal.svelte'
     import BugReportModal from '$lib/components/BugReportModal.svelte'
+    import TurnFavicon from '$lib/components/TurnFavicon.svelte'
     import CallGameModal from '$lib/components/CallGameModal.svelte'
     import ReportContentModal from '$lib/components/ReportContentModal.svelte'
     import { contentReport } from '$lib/stores/contentReport.svelte'
@@ -920,6 +921,7 @@
         </div>
     </Alert>
 </Modal>
+<TurnFavicon />
 {@render children()}
 
 <style>

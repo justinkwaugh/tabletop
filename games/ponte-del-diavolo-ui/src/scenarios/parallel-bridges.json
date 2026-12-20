@@ -1,0 +1,168 @@
+{
+    "game": {
+        "id": "scenario-parallel-bridges",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "ponte-del-diavolo",
+        "deleted": false,
+        "name": "Parallel bridges",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "size": "Ten",
+            "pieRule": true,
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 4061063807,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-04T00:42:22.047Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T00:42:22.047Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "6zoxTzRPk-qn64PXIibak",
+        "gameId": "scenario-parallel-bridges",
+        "seed": 4061063807,
+        "prng": {
+            "seed": 4061063807,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "8996a38c4e7d88eda71a9b62392c5a29246782fa1a6826e83c6a7ee77ea4b0aa",
+            "invocations": 0
+        },
+        "masterSeed": "a4df0b58c7e91ce865a832a8f9362460",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "red"
+            }
+        ],
+        "machineState": "Building",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 4,
+                "player-2": 4
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "size": "Ten",
+            "tiles": [
+                {
+                    "id": 0,
+                    "square": "D3",
+                    "color": "white"
+                },
+                {
+                    "id": 1,
+                    "square": "E5",
+                    "color": "white"
+                },
+                {
+                    "id": 2,
+                    "square": "G8",
+                    "color": "red"
+                },
+                {
+                    "id": 3,
+                    "square": "G9",
+                    "color": "red"
+                },
+                {
+                    "id": 4,
+                    "square": "I7",
+                    "color": "red"
+                },
+                {
+                    "id": 5,
+                    "square": "J7",
+                    "color": "red"
+                },
+                {
+                    "id": 6,
+                    "square": "E3",
+                    "color": "white"
+                },
+                {
+                    "id": 7,
+                    "square": "F5",
+                    "color": "white"
+                },
+                {
+                    "id": 8,
+                    "square": "B8",
+                    "color": "red"
+                },
+                {
+                    "id": 9,
+                    "square": "B9",
+                    "color": "red"
+                },
+                {
+                    "id": 10,
+                    "square": "D5",
+                    "color": "white"
+                },
+                {
+                    "id": 11,
+                    "square": "H2",
+                    "color": "white"
+                },
+                {
+                    "id": 12,
+                    "square": "I9",
+                    "color": "red"
+                },
+                {
+                    "id": 13,
+                    "square": "I10",
+                    "color": "red"
+                }
+            ],
+            "bridges": [
+                {
+                    "id": 0,
+                    "ends": ["D3", "E5"]
+                }
+            ]
+        },
+        "swapped": false,
+        "lightPassed": false
+    },
+    "actions": []
+}

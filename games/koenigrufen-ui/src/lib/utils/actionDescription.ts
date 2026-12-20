@@ -32,8 +32,26 @@ import { cardLabel, StandardStyle, SuitSymbols, type CardStyle } from './cardSty
 
 export type Names = { name: (playerId: string) => string }
 
-function cards(cardIds: readonly string[], style: CardStyle): string {
-    return cardIds.map((cardId) => cardLabel(cardId, style)).join(' ')
+// A description in pieces, so the cards and Kings in it can be drawn as chips.
+export type DescriptionPart = string | { card: string } | { king: CalledKing }
+export type Description = readonly DescriptionPart[]
+
+// A description as plain text, its cards and Kings written as their labels.
+export function descriptionText(description: Description, style: CardStyle): string {
+    return description
+        .map((part) => {
+            if (typeof part === 'string') {
+                return part
+            }
+            return 'card' in part ? cardLabel(part.card, style) : calledKingName(part.king)
+        })
+        .join('')
+}
+
+function cards(cardIds: readonly string[]): DescriptionPart[] {
+    return cardIds.flatMap((card, index): DescriptionPart[] =>
+        index === 0 ? [{ card }] : [' ', { card }]
+    )
 }
 
 // Short, like the cards: K♠, or the fourth king (the one not in the caller's hand).
@@ -83,64 +101,83 @@ export function describeAction(
     names: Names,
     style: CardStyle
 ): string | undefined {
+    const description = describeActionParts(action, names)
+    return description === undefined ? undefined : descriptionText(description, style)
+}
+
+// Describes an Action from its input and metadata alone, in pieces.
+export function describeActionParts(action: GameAction, names: Names): Description | undefined {
     const who = action.playerId ? names.name(action.playerId) : ''
     switch (true) {
         case isDealHand(action):
             return action.metadata
-                ? `${names.name(action.metadata.dealerId)} dealt hand ${action.metadata.deal}`
+                ? [`${names.name(action.metadata.dealerId)} dealt hand ${action.metadata.deal}`]
                 : undefined
         case isSayMeinSpiel(action):
-            return `${who} said “Mein Spiel”`
+            return [`${who} said “Mein Spiel”`]
         case isBid(action):
-            return `${who} bid ${bidName(action)}`
+            return [`${who} bid ${bidName(action)}`]
         case isPass(action):
-            return `${who} passed`
+            return [`${who} passed`]
         case isChooseContract(action):
-            return `${who} named ${bidName(action)}`
+            return [`${who} named ${bidName(action)}`]
         case isCallKing(action):
-            return `${who} called ${calledKingName(action.king)}`
+            return [`${who} called `, { king: action.king }]
         case isRevealTalon(action):
             return action.metadata
-                ? `The talon was turned up: ${action.metadata.halves.map((half) => cards(half, style)).join(' | ')}`
-                : 'The talon was turned up'
+                ? [
+                      'The talon was turned up: ',
+                      ...action.metadata.halves.flatMap((half, index) => [
+                          ...(index === 0 ? [] : [' | ']),
+                          ...cards(half)
+                      ])
+                  ]
+                : ['The talon was turned up']
         case isChooseTalonHalf(action):
-            return `${who} took ${cards(action.cardIds, style)}`
+            return [`${who} took `, ...cards(action.cardIds)]
         case isGiveUp(action):
-            return `${who} gave up with the called King in the talon`
+            return [`${who} gave up with the called King in the talon`]
         case isPickUpTalon(action):
-            return 'Declarer took the whole talon'
+            return ['Declarer took the whole talon']
         case isLayAway(action): {
             const shown = action.metadata?.shown ?? []
             const count = action.cardIds?.length
             const laid = count === undefined ? 'cards' : `${count} cards`
             return shown.length > 0
-                ? `${who} laid away ${laid}, showing ${cards(shown, style)}`
-                : `${who} laid away ${laid}`
+                ? [`${who} laid away ${laid}, showing `, ...cards(shown)]
+                : [`${who} laid away ${laid}`]
         }
         case isAnnounce(action): {
             const said = announcedItems(action, names)
             if (said.length > 0) {
-                return `${who} announced ${said.join(', ')}`
+                return [`${who} announced ${said.join(', ')}`]
             }
-            return action.source === ActionSource.System
-                ? `${who} had nothing to announce`
-                : `${who} passed`
+            return [
+                action.source === ActionSource.System
+                    ? `${who} had nothing to announce`
+                    : `${who} passed`
+            ]
         }
         case isPlayCard(action): {
             const winner = action.metadata?.trickWinnerId
-            const played = `${who} played ${cardLabel(action.cardId, style)}`
-            return winner ? `${played}; ${names.name(winner)} won the trick` : played
+            const played: DescriptionPart[] = [`${who} played `, { card: action.cardId }]
+            return winner ? [...played, `; ${names.name(winner)} won the trick`] : played
         }
         case isGiveTalonCard(action):
             return action.metadata
-                ? `${names.name(action.metadata.playerId)} took the talon card ${cardLabel(action.metadata.cardId, style)}`
-                : 'A talon card was taken'
+                ? [
+                      `${names.name(action.metadata.playerId)} took the talon card `,
+                      { card: action.metadata.cardId }
+                  ]
+                : ['A talon card was taken']
         case isEndHand(action):
             return action.metadata
-                ? `${describeHandResult(action.metadata, names)} (${describeScoreChanges(action.metadata, names)})`
+                ? [
+                      `${describeHandResult(action.metadata, names)} (${describeScoreChanges(action.metadata, names)})`
+                  ]
                 : undefined
         case isCallGameAction(action):
-            return gameCallDescription(action.call, names.name)
+            return [gameCallDescription(action.call, names.name)]
         default:
             return undefined
     }
@@ -149,17 +186,13 @@ export function describeAction(
 // The History Step that led to these actions' end: the latest User Action and the System Actions it
 // set off, or a called game's ending, each described in order. Before any User Action, the System
 // Actions that set up the game.
-export function describeStep(
-    actions: readonly GameAction[],
-    names: Names,
-    style: CardStyle
-): string[] {
+export function describeStep(actions: readonly GameAction[], names: Names): Description[] {
     const start = Math.max(
         0,
         actions.findLastIndex((action) => !isCascadedSystemAction(action))
     )
     return actions.slice(start).flatMap((action) => {
-        const description = describeAction(action, names, style)
+        const description = describeActionParts(action, names)
         return description === undefined ? [] : [description]
     })
 }
