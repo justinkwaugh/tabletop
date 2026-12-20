@@ -28,6 +28,10 @@ For new games or structural changes to game actions, state handlers, game state,
 
 Before designing or changing any 18xx model, Action, state/handler, logical or visual component, or other reusable functionality, follow `docs/agents/18xx-design.md`. Consider the functionality across all researched titles; TOP and Shikoku 1889 are the first implementation consumers.
 
+### Card-games design
+
+Before designing or changing anything in the card-games family libraries, or a card game's use of them, follow `docs/agents/card-games-design.md`. Consider the functionality across all titles in `research/card-games/family-catalog.md`; Königrufen and Doppelkopf are the first implementation consumers.
+
 ### Staged interactions
 
 For multi-step action selection, auto-selection, or `Undo` behavior, and before adding any `Back` control, read `docs/user-interactions.md`.
