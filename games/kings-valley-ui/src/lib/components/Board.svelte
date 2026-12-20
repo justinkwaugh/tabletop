@@ -35,6 +35,8 @@
         BoardAnimator,
         pieceKey,
         pillarKey,
+        CROWN,
+        type Crowned,
         type Particle
     } from '$lib/animators/boardAnimator.svelte.js'
     import { lastTurn } from '$lib/history/lastTurn.js'
@@ -48,6 +50,12 @@
         throne: ['#2a2627', '#0f0d0e']
     }
     const animator = new BoardAnimator(session)
+    // The light a king raises in the valley: his side's gold for the Stag, fire for the Dragon,
+    // each from its brightest to its deepest.
+    const GLORY = {
+        stag: ['#fff6d6', '#f2c14e', '#c98a1a'],
+        dragon: ['#fff0c8', '#ff9a3c', '#d23a12']
+    }
 
     const view = $derived(session.view)
     const board = $derived(session.gameState.board)
@@ -309,6 +317,65 @@
     </g>
 {/snippet}
 
+{#snippet glory(crowned: Crowned, layer: 'ground' | 'behind' | 'front')}
+    {@const at = view.centre(geometry.valley)}
+    {@const side = crowned.dragon ? 'dragon' : 'stag'}
+    {@const [bright, , deep] = GLORY[side]}
+    <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
+        {#if layer === 'ground'}
+            <g {@attach animator.glory('pool')} opacity="0">
+                <ellipse
+                    rx={0.85 * CELL}
+                    ry={0.85 * CELL * view.tilt}
+                    fill="url(#kv-glory-{side}-pool)"
+                ></ellipse>
+            </g>
+            {#each [0, 1] as i (i)}
+                <g {@attach animator.glory(`ring-${i}`)} opacity="0">
+                    <ellipse
+                        rx={1.6 * CELL}
+                        ry={1.6 * CELL * view.tilt}
+                        fill="none"
+                        stroke={deep}
+                        stroke-width="3.5"
+                    ></ellipse>
+                    <ellipse
+                        rx={1.6 * CELL}
+                        ry={1.6 * CELL * view.tilt}
+                        fill="none"
+                        stroke={bright}
+                        stroke-width="1.2"
+                    ></ellipse>
+                </g>
+            {/each}
+        {:else}
+            {#if layer === 'behind'}
+                <g transform="translate(0 {round(-view.lift(0.75))})">
+                    <g {@attach animator.glory('halo')} opacity="0">
+                        <circle r={0.85 * CELL} fill="url(#kv-glory-{side}-halo)"></circle>
+                    </g>
+                </g>
+            {/if}
+            {@const rx = (view.flat ? CROWN.above : CROWN.reach) * CELL}
+            {@const ry = rx * view.tilt}
+            {@const arc = `M${-rx} 0 A${rx} ${round(ry)} 0 0 ${layer === 'behind' ? 1 : 0} ${rx} 0`}
+            <g transform="translate(0 {round(-view.lift(CROWN.height))})">
+                <g {@attach animator.glory(`crown-${layer}`)} opacity="0">
+                    <path d={arc} fill="none" stroke={deep} stroke-width="3.2"></path>
+                    <path d={arc} fill="none" stroke={bright} stroke-width="1.3"></path>
+                </g>
+            </g>
+            {#each animator.sparks as spark (spark.key)}
+                {#if spark.behind === (layer === 'behind')}
+                    <g {@attach animator.glory(spark.key)} opacity="0">
+                        <circle r={0.11 * CELL} fill="url(#kv-glory-{side}-spark)"></circle>
+                    </g>
+                {/if}
+            {/each}
+        {/if}
+    </g>
+{/snippet}
+
 {#snippet relief(d: string, kind: 'line' | 'solid', lift = 1)}
     <path {d} class="cast {kind}" transform="translate({1.2 * lift} {1.8 * lift})"></path>
     <path {d} class="shade {kind}" transform="translate(0.6 0.9)"></path>
@@ -409,11 +476,23 @@
                 <stop offset="0" stop-color="#f2f7f5" stop-opacity="0.85"></stop>
                 <stop offset="1" stop-color="#f2f7f5" stop-opacity="0"></stop>
             </radialGradient>
-            <radialGradient id="kv-flare">
-                <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9"></stop>
-                <stop offset="0.45" stop-color="#e8b84a" stop-opacity="0.45"></stop>
-                <stop offset="1" stop-color="#e8b84a" stop-opacity="0"></stop>
-            </radialGradient>
+            {#each Object.entries(GLORY) as [side, [bright, mid, deep]] (side)}
+                <radialGradient id="kv-glory-{side}-pool">
+                    <stop offset="0" stop-color={bright} stop-opacity="0.9"></stop>
+                    <stop offset="0.4" stop-color={mid} stop-opacity="0.55"></stop>
+                    <stop offset="1" stop-color={deep} stop-opacity="0"></stop>
+                </radialGradient>
+                <radialGradient id="kv-glory-{side}-halo">
+                    <stop offset="0" stop-color={bright} stop-opacity="0.95"></stop>
+                    <stop offset="0.35" stop-color={mid} stop-opacity="0.6"></stop>
+                    <stop offset="1" stop-color={deep} stop-opacity="0"></stop>
+                </radialGradient>
+                <radialGradient id="kv-glory-{side}-spark">
+                    <stop offset="0" stop-color="#fff"></stop>
+                    <stop offset="0.35" stop-color={bright}></stop>
+                    <stop offset="1" stop-color={mid} stop-opacity="0"></stop>
+                </radialGradient>
+            {/each}
             <linearGradient id="kv-face" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0" stop-color={faceColors[0]}></stop>
                 <stop offset="1" stop-color={faceColors[1]}></stop>
@@ -503,11 +582,21 @@
                 {/if}
             {/each}
 
+            {#if animator.crowned}
+                {@render glory(animator.crowned, 'ground')}
+            {/if}
+
             {#each standing as item (item.key)}
+                {#if item.key === animator.crowned?.key}
+                    {@render glory(animator.crowned, 'behind')}
+                {/if}
                 {#if item.kind === 'pennant'}
                     {@render pennant(item.cell)}
                 {:else}
                     {@render thing(item)}
+                {/if}
+                {#if item.key === animator.crowned?.key}
+                    {@render glory(animator.crowned, 'front')}
                 {/if}
                 {#if item.key === animator.impactAfter}
                     {#each animator.particles as particle (particle.key)}
@@ -530,15 +619,6 @@
                     {@render thrown(particle)}
                 {/if}
             {/each}
-            {#if animator.crowning}
-                {@const at = view.centre(geometry.valley)}
-                <g transform="translate({round(at.x)} {round(at.y)})" class="piece">
-                    <g {@attach animator.flare} opacity="0">
-                        <ellipse rx={1.1 * CELL} ry={1.1 * CELL * view.tilt} fill="url(#kv-flare)"
-                        ></ellipse>
-                    </g>
-                </g>
-            {/if}
 
             <g class="targets">
                 {#each clickable as cell (cell)}

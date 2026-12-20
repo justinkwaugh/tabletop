@@ -91,12 +91,37 @@ const KNOCK = {
     crest: 0.92,
     drawn: 0.25
 }
-const CROWNING = { time: 0.9 }
+// A king come to rest in the valley rises off it, lit from behind, as a ring of light comes down
+// over his crest, light spreads over the ground round him and sparks drift up; he settles back as
+// the ring flares and goes. Heights are in cells.
+const CROWNING = {
+    rise: 0.2,
+    descent: 0.6,
+    swell: 0.04,
+    up: 0.45,
+    hold: 0.4,
+    down: 0.22,
+    fade: 0.5,
+    rings: [0, 0.2],
+    ring: 1.1,
+    sparks: 24,
+    spread: 0.9
+}
+// Where the ring of light hangs over a king come to rest in the valley at the height of his rise,
+// and how far it reaches round, in cells; seen from straight above, round the whole of him.
+export const CROWN = { height: 1.05, reach: 0.34, above: 0.55 }
 const STRUGGLE = { time: 0.42, swing: 2.2 }
 // Steps without an action finish within the 0.2 s actionless budget.
 const QUICK = 0.18
 // The motion waits for the board to draw what it moves, but never longer than this.
 const DRAW_WAIT = 0.01
+
+// One mote of the light a crowned king raises: where round his foot it starts, as an angle in the
+// board's plane, and whether it starts behind him.
+export type Spark = { key: string; angle: number; behind: boolean }
+
+// The king come to rest in the valley, by key, and whether he is the Dragon's.
+export type Crowned = { key: string; dragon: boolean }
 
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedKingsValleyGameState, AnimationContext>
@@ -167,16 +192,20 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Map<string, number>()
     })
-    crowning: boolean = $derived.by(() => {
+    crowned: Crowned | undefined = $derived.by(() => {
         void this.session.gameState
-        return false
+        return undefined
+    })
+    readonly sparks: readonly Spark[] = Array.from({ length: CROWNING.sparks }, (_, i) => {
+        const angle = ((i + 0.6 * BoardAnimator.random(i, 71)) / CROWNING.sparks) * 2 * Math.PI
+        return { key: `spark-${i}`, angle, behind: Math.sin(angle) < 0 }
     })
 
     private readonly nodes = new Map<string, { piece?: SVGGElement; body?: SVGGElement }>()
     private readonly particleNodes = new Map<string, SVGGElement>()
     private readonly markNodes = new Set<SVGElement>()
     private readonly markSetNodes = new Set<SVGElement>()
-    private flareNode: SVGGElement | undefined
+    private readonly gloryNodes = new Map<string, SVGGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
     private landMove: (() => void) | undefined
@@ -237,10 +266,12 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    flare: Attachment<SVGGElement> = (element) => {
-        this.flareNode = element
-        return () => {
-            if (this.flareNode === element) this.flareNode = undefined
+    glory(part: string): Attachment<SVGGElement> {
+        return (element) => {
+            this.gloryNodes.set(part, element)
+            return () => {
+                if (this.gloryNodes.get(part) === element) this.gloryNodes.delete(part)
+            }
         }
     }
 
@@ -289,7 +320,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.depths = new Map()
         this.particles = []
         this.impactAfter = undefined
-        this.crowning = false
+        this.crowned = undefined
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
@@ -356,7 +387,12 @@ export class BoardAnimator implements MoveInterrupter {
                     ? impact.blocker
                     : slide.key
                 : undefined
-        this.crowning = ending?.reason === EndReason.Valley
+        const crowning =
+            ending?.reason === EndReason.Valley ? to.sideOf(ending.winnerId) : undefined
+        this.crowned =
+            crowning === undefined
+                ? undefined
+                : { key: pieceKey(to.board.kingOf(crowning)), dragon: crowning === Color.Black }
         const drawing = performance.now()
         await tick()
         // The context's timelines run from the moment it is made, just before this listener.
@@ -407,7 +443,7 @@ export class BoardAnimator implements MoveInterrupter {
                 ending.reason === EndReason.Trapped
                     ? to.board.kingOf(otherSide(to.sideOf(ending.winnerId)))
                     : undefined
-            if (ending.reason === EndReason.Valley) this.crown(landed, timeline, touched)
+            if (this.crowned) this.crown(this.crowned.key, view, landed, timeline, touched)
             if (loser) this.struggle(pieceKey(loser), landed, timeline, touched)
         }
 
@@ -427,7 +463,7 @@ export class BoardAnimator implements MoveInterrupter {
                 this.depths = new Map()
                 this.particles = []
                 this.impactAfter = undefined
-                this.crowning = false
+                this.crowned = undefined
                 return
             }
             this.rest(to)
@@ -1265,28 +1301,147 @@ export class BoardAnimator implements MoveInterrupter {
         timeline.to(piece, { x: delta.x, y: delta.y, duration: QUICK, ease: 'power1.inOut' }, 0)
     }
 
-    private crown(at: number, timeline: Timeline, touched: Set<SVGElement>) {
-        const node = this.flareNode
-        if (node === undefined) return
-        touched.add(node)
-        this.tweened.add(node).add(poseOf(node))
-        timeline.fromTo(
-            node,
-            { opacity: 0 },
-            { opacity: 1, duration: 0.12, immediateRender: true },
-            at
-        )
-        timeline.fromTo(
-            poseOf(node),
-            { scale: 0.4 },
-            { scale: 1.15, duration: CROWNING.time, ease: 'power2.out', immediateRender: true },
-            at
-        )
-        timeline.to(
-            node,
-            { opacity: 0, duration: CROWNING.time * 0.6, ease: 'power1.in' },
-            at + CROWNING.time * 0.4
-        )
+    private crown(
+        key: string,
+        view: BoardView,
+        at: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        const { up, hold, down, fade } = CROWNING
+        const settled = at + up + hold + down
+        const glory = (part: string) => {
+            const node = this.gloryNodes.get(part)
+            if (node === undefined) return undefined
+            touched.add(node)
+            this.tweened.add(node).add(poseOf(node))
+            return { node, pose: poseOf(node) }
+        }
+        const show = (node: SVGGElement, opacity: number, from: number, until: number) => {
+            timeline.fromTo(
+                node,
+                { opacity: 0 },
+                { opacity, duration: 0.15, ease: 'power1.out', immediateRender: true },
+                from
+            )
+            timeline.to(node, { opacity: 0, duration: fade, ease: 'power1.in' }, until)
+        }
+
+        if (this.nodes.has(key)) {
+            const { body } = this.nodesOf(key, touched)
+            const swell = 1 + CROWNING.swell * (view.flat ? 2 : 1)
+            timeline.to(
+                body,
+                { y: -view.lift(CROWNING.rise), scale: swell, duration: up, ease: 'power2.out' },
+                at
+            )
+            timeline.to(body, { y: 0, scale: 1, duration: down, ease: 'power2.in' }, at + up + hold)
+        }
+
+        const pool = glory('pool')
+        if (pool) {
+            show(pool.node, 1, at, settled)
+            timeline.fromTo(
+                pool.pose,
+                { scale: 0.4 },
+                { scale: 1, duration: up, ease: 'power2.out', immediateRender: true },
+                at
+            )
+        }
+        CROWNING.rings.forEach((delay, i) => {
+            const ring = glory(`ring-${i}`)
+            if (ring === undefined) return
+            const time = CROWNING.ring
+            timeline.fromTo(
+                ring.pose,
+                { scale: 0.25 },
+                { scale: 1 - 0.2 * i, duration: time, ease: 'power2.out', immediateRender: true },
+                at + delay
+            )
+            timeline.fromTo(
+                ring.node,
+                { opacity: 0.95 },
+                { opacity: 0, duration: time, ease: 'power1.in', immediateRender: true },
+                at + delay
+            )
+        })
+        const halo = glory('halo')
+        if (halo) {
+            show(halo.node, 1, at, settled - 0.1)
+            timeline.fromTo(
+                halo.pose,
+                { scale: 0.5 },
+                { scale: 1, duration: up + 0.1, ease: 'power2.out', immediateRender: true },
+                at
+            )
+        }
+        for (const part of ['crown-behind', 'crown-front']) {
+            const crown = glory(part)
+            if (crown === undefined) continue
+            timeline.fromTo(
+                crown.pose,
+                { y: -view.lift(CROWNING.descent), scale: view.flat ? 1.5 : 0.8 },
+                { y: 0, scale: 1, duration: up + 0.05, ease: 'power2.out', immediateRender: true },
+                at
+            )
+            timeline.fromTo(
+                crown.node,
+                { opacity: 0 },
+                { opacity: 1, duration: 0.2, ease: 'power1.out', immediateRender: true },
+                at
+            )
+            timeline.to(
+                crown.pose,
+                { scale: 1.5, duration: fade, ease: 'power1.out' },
+                at + up + hold
+            )
+            timeline.to(
+                crown.node,
+                { opacity: 0, duration: fade, ease: 'power1.in' },
+                at + up + hold
+            )
+        }
+
+        this.sparks.forEach((spark, i) => {
+            const mote = glory(spark.key)
+            if (mote === undefined) return
+            const random = (salt: number) => BoardAnimator.random(i, salt)
+            const near = 0.22 + 0.15 * random(72)
+            const far = near + 0.25 + 0.25 * random(73) + (view.flat ? 0.3 : 0)
+            const ground = (reach: number) => ({
+                x: reach * Math.cos(spark.angle) * CELL,
+                y: reach * Math.sin(spark.angle) * CELL * view.tilt
+            })
+            const from = ground(near)
+            const to = ground(far)
+            const when = at + 0.05 + CROWNING.spread * random(74)
+            const flight = 0.8 + 0.4 * random(75)
+            const size = 0.7 + 0.6 * random(76)
+            timeline.fromTo(
+                mote.pose,
+                { x: from.x, y: from.y, scale: size },
+                {
+                    x: to.x,
+                    y: to.y - view.lift(1 + random(77)),
+                    scale: size * 0.5,
+                    duration: flight,
+                    ease: 'power1.out',
+                    immediateRender: true
+                },
+                when
+            )
+            timeline.fromTo(
+                mote.node,
+                { opacity: 0 },
+                { opacity: 1, duration: 0.08, immediateRender: true },
+                when
+            )
+            timeline.to(
+                mote.node,
+                { opacity: 0, duration: flight * 0.6, ease: 'power1.in' },
+                when + flight * 0.4
+            )
+        })
     }
 
     private struggle(key: string, at: number, timeline: Timeline, touched: Set<SVGElement>) {
