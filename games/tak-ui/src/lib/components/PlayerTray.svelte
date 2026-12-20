@@ -148,11 +148,17 @@
     }
 
     /* Cut short with an ellipsis, which clips at the box: the room either side keeps the outline
-       round the first and last letters whole. */
+       round the first and last letters whole, and the room below the descenders and the shade
+       under them, which reach past the line. Smaller on a phone's narrow card, leaving room for
+       a longer name. */
     .name {
         padding-inline: 4px;
         margin-inline: -4px;
-        font-size: 24px;
+        padding-block-end: 0.25em;
+        margin-block-end: -0.25em;
+        font-size: clamp(18px, 7.5cqi, 24px);
+        /* The outline's 3px at full size, thinner as the name shrinks. */
+        -webkit-text-stroke-width: 0.125em;
         letter-spacing: 0.02em;
         line-height: 1.3;
     }
