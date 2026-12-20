@@ -40,13 +40,13 @@ export const sheet: LookSheet = {
             sheetX: 7.84,
             sheetY: 10.325
         },
-        column: { x: -0.275, y: -0.81, width: 0.55, height: 1.01, sheetX: 9.07, sheetY: 1.92 },
+        column: { x: -0.275, y: -0.81, width: 0.55, height: 1.01, sheetX: 8.97, sheetY: 1.92 },
         'king-dark-0': {
             x: -0.565,
             y: -0.95,
             width: 1.02,
             height: 1.205,
-            sheetX: 4.775,
+            sheetX: 3.76,
             sheetY: 1.92
         },
         'king-dark-135': {
@@ -54,7 +54,7 @@ export const sheet: LookSheet = {
             y: -0.775,
             width: 1.01,
             height: 1.03,
-            sheetX: 8,
+            sheetX: 7.9,
             sheetY: 1.92
         },
         'king-dark-180': {
@@ -62,7 +62,7 @@ export const sheet: LookSheet = {
             y: -0.95,
             width: 1.015,
             height: 1.205,
-            sheetX: 5.855,
+            sheetX: 4.84,
             sheetY: 1.92
         },
         'king-dark-225': {
@@ -94,7 +94,7 @@ export const sheet: LookSheet = {
             y: -0.775,
             width: 1.01,
             height: 1.03,
-            sheetX: 6.93,
+            sheetX: 6.83,
             sheetY: 1.92
         },
         'king-dark-90': {
@@ -166,7 +166,7 @@ export const sheet: LookSheet = {
             y: -0.99,
             width: 1.755,
             height: 1.245,
-            sheetX: 2.96,
+            sheetX: 1.945,
             sheetY: 1.92
         },
         'soldier-1-dark-0': {
@@ -937,6 +937,6 @@ export const sheet: LookSheet = {
             sheetX: 2.93,
             sheetY: 4.46
         },
-        thicket: { x: -0.485, y: -0.95, width: 0.955, height: 1.305, sheetX: 1.945, sheetY: 1.92 }
+        thicket: { x: -0.435, y: -0.855, width: 0.855, height: 1.175, sheetX: 5.915, sheetY: 1.92 }
     }
 }
