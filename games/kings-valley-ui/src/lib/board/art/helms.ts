@@ -4,9 +4,9 @@
 // are bright steel, angular, the plate drawn to a jutting prow and rimmed in gold, a broad comb
 // over the skull; its king's helm carries antlers. The dragon side's are gunmetal and streamlined,
 // fluted over the crown and ribbed down the sides, the plate edged in crimson; its king's helm
-// bears a flame and spreads dragon wings. Every helm is weathered. The Labyrinths' pillars in the
-// throne room are columns of black marble and gold or swords fused by a dragon's fire; at the
-// Trident they are boulders (boulders.ts).
+// bears a flame, spreads dragon wings and runs crimson along its flutes. Every helm is
+// weathered. The Labyrinths' pillars in the throne room are columns of black marble and gold or
+// swords fused by a dragon's fire; at the Trident they are boulders (boulders.ts).
 //
 // Piece space is in cell widths: x to the right on screen, y towards the viewer, z up. Only the
 // /looks page runs this; `pnpm run render-looks` saves what it draws.
@@ -840,13 +840,24 @@ function sleekHelm(p: Vec, helm: CloseHelm, king: boolean): Hit[] {
         { x: Math.sign(p.x || 1) * half * 0.93, y: hubAt.y, z: hubAt.z },
         { x: 0.018, y: 0.032, z: 0.032 }
     )
+    const flutes = flutedCrown(p, helm, king)
+    // The king's flutes crimson out to their points, wherever they stand at all, so that he is
+    // known by them from behind.
+    const red = king ? clamp((shell - flutes + 0.0009) / 0.0008) : 0
     shell = smin(shell, radiatingRibs(p, helm, hubAt, SLEEK_RIBS), 0.004)
-    shell = smin(shell, flutedCrown(p, helm, king), 0.003)
+    shell = smin(shell, flutes, 0.003)
     const slots = breathingSlots(p, helm)
     const cut = Math.min(sight, slots)
     const rim = Math.max(Math.abs(p.z - 0.03) - 0.024, foot - 0.014)
+    const surface = Math.max(shell, -cut)
     const face = rough(
-        hit(Math.max(shell, -cut), opened(shell, cut, hollow) ? SHADOW : PLATE),
+        opened(shell, cut, hollow)
+            ? hit(surface, SHADOW)
+            : red > 0.5
+              ? { ...hit(surface, TRIM), blend: { material: PLATE, by: 1 - red } }
+              : red > 0
+                ? { ...hit(surface, PLATE), blend: { material: TRIM, by: red } }
+                : hit(surface, PLATE),
         p,
         0.0006
     )

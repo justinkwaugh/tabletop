@@ -455,10 +455,8 @@
                 <path d={recentFrom} class="recent from fill"></path>
                 <path d={recentFromDashes} class="recent from under"></path>
                 <path d={recentFromDashes} class="recent from over"></path>
-                <path d={recentFromDashes} class="recent from lit"></path>
                 <path d={recentTo} class="recent to under"></path>
                 <path d={recentTo} class="recent to over"></path>
-                <path d={recentTo} class="recent to lit"></path>
             </g>
 
             {#if session.showCoordinates}
@@ -591,21 +589,9 @@
         stroke-linejoin: round;
     }
 
-    /* The Dragon's red would sink into the throne room's red tiles, so a pale line runs down
-       the middle of it, as the light catches the edge of its rings. */
+    /* In the steel of the Dragon's rings, as the Stag's is in their gold. */
     .last-turn.dragon {
-        --kv-recent: #e2402f;
-    }
-
-    .recent.lit {
-        display: none;
-    }
-
-    .last-turn.dragon .recent.lit {
-        display: inline;
-        fill: none;
-        stroke: #ff8a78;
-        stroke-width: 0.4;
+        --kv-recent: #c3cad2;
     }
 
     .recent.under {
@@ -650,10 +636,12 @@
         --shaded: #523809;
     }
 
+    /* The Dragon's in steel: crimson would run into the crimson rims of its helms, and hide
+       its king among them. */
     .marks.dragon {
-        --face: #b5262b;
-        --lit: #ff8a78;
-        --shaded: #3d0709;
+        --face: #aeb6bf;
+        --lit: #f2f5f8;
+        --shaded: #2b3138;
     }
 
     .marks path {
