@@ -46,8 +46,10 @@ export class HydratedChooseBoard
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
-        this.revealsInfo = false
-        this.metadata = { side: chooseBoard(state, this.playerId, this.color) }
+        const { side, dealt } = chooseBoard(state, this.playerId, this.color)
+        // R-X.3 — the last choice deals the setup hands (R-1.20), so Undo stops there.
+        this.revealsInfo = dealt
+        this.metadata = { side }
     }
 
     /** Whether the choice waits on this player. */

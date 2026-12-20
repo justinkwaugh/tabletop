@@ -237,7 +237,8 @@ export class OathGameInitializer
         initial.dispossessedCount = vault.dispossessed.length
         // R-8.8 — every Vision is in the rebuilt deck.
         initial.worldDeckVisions = vault.worldDeck.filter(isVision).length
-        applySetupDeal(initial, resolveSetupDeal(vault, turnOrder))
+        // R-1.19 to R-1.22 follow R-1.9: the piles and hands are dealt once the last board is
+        // chosen (`chooseBoard`), so no one sees a card before choosing.
         teachReliquaryToScepterHolder(initial)
         initial.oathRevision = CURRENT_OATH_REVISION
         initial.table = tableRecordOf(game)

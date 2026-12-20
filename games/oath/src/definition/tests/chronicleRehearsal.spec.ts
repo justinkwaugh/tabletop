@@ -283,9 +283,11 @@ describe('scene A — "The long table": three seats play to a win, Continue, and
                     state.reliquary.map((slot) => vaultOf(state).relicFacedown[slot.slotId])
                 ).toEqual(relics.slice(0, 4))
                 expect(vaultOf(state).relicDeck).toEqual(relics.slice(4))
-                // R-1.19, R-1.20 — three to each pile and three to each of four hands, from the bottom.
+                // R-1.19, R-1.20 — after the boards (R-1.9): three to each pile and three to each of
+                // four hands, from the bottom. Nothing is dealt while the boards are chosen.
                 const world = vaultOf(before).worldDeck
-                expect(vaultOf(state).worldDeck).toEqual(world.slice(0, world.length - 15))
+                expect(vaultOf(state).worldDeck).toEqual(world)
+                expect(vaultOf(set.state).worldDeck).toEqual(world.slice(0, world.length - 15))
             })
 
             it('the record copied unchanged; the table is game 2’s own; the census holds at open', () => {

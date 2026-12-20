@@ -3,7 +3,7 @@ import { HydratedOathGameState } from '../model/gameState.js'
 import { BoardSide, type BoardChoice } from '../model/chronicle.js'
 import { MachineState } from '../definition/states.js'
 import { OathRevision, isAtLeastOathRevision } from './revision.js'
-import { takeChosenBoard } from './setup.js'
+import { applySetupDeal, resolveSetupDeal, takeChosenBoard } from './setup.js'
 
 // R-1.9 — "Each player except the Chancellor, in turn order, chooses any Exile or Citizen board on
 // its Chronicled side": a continued game's choice, from the chosen-boards revision.
@@ -42,13 +42,15 @@ export function reasonCannotChooseBoard(
 
 /**
  * R-1.9 — the player takes the board, on its saved side (R-1.15 places its warbands). Once the last
- * has chosen, the Citizen boards no one took stay in the box on that side (R-8.2 reads them).
+ * has chosen, the Citizen boards no one took stay in the box on that side (R-8.2 reads them), and
+ * setup goes on in the Law's order: R-1.19 to R-1.22 deal the piles and hands from the vault, so
+ * `dealt` says the choice revealed cards.
  */
 export function chooseBoard(
     state: HydratedOathGameState,
     playerId: string,
     color: Color
-): BoardSide {
+): { side: BoardSide; dealt: boolean } {
     const choice: BoardChoice | undefined = state.boardChoice
     const reason = reasonCannotChooseBoard(state, playerId, color)
     if (reason || !choice) throw Error(reason)
@@ -63,6 +65,8 @@ export function chooseBoard(
             .map((free) => free.color)
         if (boxed.length > 0) state.boxedCitizenColors = boxed
         delete state.boardChoice
+        applySetupDeal(state, resolveSetupDeal(state.requireVault(), state.turnManager.turnOrder))
+        return { side: board.side, dealt: true }
     }
-    return board.side
+    return { side: board.side, dealt: false }
 }

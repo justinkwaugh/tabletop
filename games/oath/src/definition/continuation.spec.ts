@@ -225,8 +225,19 @@ describe('The Law’s example — game 3 opens on the world game 2 saved', () =>
         expect(hydrated(state).getPlayerState(idOf(DANA)).relicIds).toEqual([GRAND_SCEPTER_ID])
     })
 
-    it('R-1.19 to R-1.22: three to the piles and three to each hand from the bottom; 41 left; no Vision drawn', () => {
-        const state = open()
+    it('R-1.19 to R-1.22, after R-1.9: three to the piles and three to each hand from the bottom; 41 left; no Vision drawn', () => {
+        // Nothing is dealt until the last board is chosen.
+        const opening = open()
+        expect(vaultOf(opening).worldDeck).toHaveLength(41 + 12)
+        expect(opening.discardPileCounts).toEqual({
+            [Region.Cradle]: 0,
+            [Region.Provinces]: 0,
+            [Region.Hinterland]: 0
+        })
+        for (const player of opening.players) expect(player.handCount).toBe(0)
+        const half = choose(opening, [DANA, RHYS, ANN], Color.Yellow)
+        expect(vaultOf(half).worldDeck).toHaveLength(41 + 12)
+        const state = choose(half, [DANA, RHYS, ANN], Color.Red)
         const vault = vaultOf(state)
         expect(vault.discardPiles).toEqual({
             [Region.Cradle]: [den('beast.errand-boy')],
@@ -473,7 +484,9 @@ describe('through the platform, as Continue opens it', () => {
         const first = start()
         first.players[0].favor = 99
         expect(start().players[0].favor).not.toBe(99)
-        expect(vaultOf(start()).worldDeck).toHaveLength(41)
+        expect(
+            vaultOf(choose(start(), [DANA, RHYS, ANN], Color.Yellow, Color.Red)).worldDeck
+        ).toHaveLength(41)
     })
 })
 
@@ -706,6 +719,18 @@ describe('R-1.7-H1, R-1.9 — the seats and boards as a continued game opens', (
             /turn order/
         )
         expect(() => choose(after, BEA_JOINS, Color.Blue)).toThrow()
+        // R-X.3 — the first choice reveals nothing; the last deals the hands, so Undo stops there.
+        expect(
+            engine.runNext(
+                buildAction(ChooseBoard, {
+                    gameId: opening.gameId,
+                    playerId: g3('dana'),
+                    color: Color.Blue
+                }),
+                opening,
+                nextGame(BEA_JOINS)
+            ).processedActions[0].revealsInfo
+        ).toBe(false)
         // The action's record names the side the board was taken on, for the History.
         const taken = engine.runNext(
             buildAction(ChooseBoard, {
@@ -717,6 +742,7 @@ describe('R-1.7-H1, R-1.9 — the seats and boards as a continued game opens', (
             nextGame(BEA_JOINS)
         ).processedActions[0]
         expect((taken as ChooseBoard).metadata).toEqual({ side: BoardSide.Exile })
+        expect(taken.revealsInfo).toBe(true)
     })
 
     it('the Citizen boards no one takes stay in the box on that side', () => {
@@ -972,7 +998,12 @@ describe('R-1.19 to R-1.22, read as written — a continued game’s setup reach
     }
 
     it('Ann’s third card is the Vision: Visions Drawn advances, the deck counts four', () => {
-        const state = open([DANA, RHYS, ANN], shortWorld())
+        const state = choose(
+            open([DANA, RHYS, ANN], shortWorld()),
+            [DANA, RHYS, ANN],
+            Color.Yellow,
+            Color.Red
+        )
         const s = hydrated(state)
         expect(vaultOf(state).worldDeck).toHaveLength(38 - 12)
         expect(s.getPlayerState(idOf(ANN)).knownHand()).toContain('vision.sanctuary')
@@ -1085,7 +1116,7 @@ describe('hidden information at open (R-9.4)', () => {
     })
 
     it('the setup choice’s check runs on each seat’s projected state', () => {
-        const state = open()
+        const state = choose(open(), [DANA, RHYS, ANN], Color.Yellow, Color.Red)
         const dana = served(state, { kind: 'player', playerId: idOf(DANA) })
         const own = hydrated(dana)
         const hand = own.getPlayerState(idOf(DANA)).knownHand()
@@ -1104,7 +1135,12 @@ describe('hidden information at open (R-9.4)', () => {
     it('an exploration from a seat’s view deals only what that seat cannot see, each suit to the count the record gives', () => {
         const previous = finished()
         previous.chronicleRecord = gameTwoRecord(previous)
-        const state = open([DANA, RHYS, ANN], previous)
+        const state = choose(
+            open([DANA, RHYS, ANN], previous),
+            [DANA, RHYS, ANN],
+            Color.Yellow,
+            Color.Red
+        )
         const view = served(state, { kind: 'player', playerId: idOf(ANN) })
         const explored = new OathGameExploration().createFromProjectedState({
             state: view,
