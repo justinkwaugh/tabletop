@@ -24,16 +24,28 @@ import {
     canRaiseMoney,
     crewShortfall,
     forecastWith,
+    idleCrews,
     invasionForecast,
     invasionRisk,
     laterNationIds,
     minimumOffer,
     nationController,
     needsCrew,
+    pendingFrame,
+    pendingHarvest,
     placementBlock,
-    turnKingdomId
+    removableWaterworks,
+    turnKingdomId,
+    usableWater,
+    waterTargets
 } from '@tabletop/ur-1830-bc'
-import { SEATS, botAction, engine, masterSeed } from '@tabletop/ur-1830-bc/testing'
+import {
+    SEATS,
+    botAction,
+    engine,
+    masterSeed,
+    strategistAction
+} from '@tabletop/ur-1830-bc/testing'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
 
@@ -59,9 +71,15 @@ function newGame(slug, count) {
 // Plays bots until `stop` holds for the state, at or after the given round.
 const only = process.argv[2]
 
-// `steer` may choose an action in place of the bot's, to bring about a rare position.
-function play(slug, { count = 4, round = 1, stop, botSeed = 7, steer = () => undefined }) {
+// `steer` may choose an action in place of the bot's, to bring about a rare position. The
+// strategist plays a believable game, for positions to show; the random bot reaches odd corners.
+function play(
+    slug,
+    { count = 4, round = 1, stop, botSeed = 7, steer = () => undefined, bot = strategistAction }
+) {
     if (only && only !== slug) return
+    // BOT_SEED tries another game when a position is not reached.
+    if (process.env.BOT_SEED) botSeed = Number(process.env.BOT_SEED)
     const game = newGame(slug, count)
     let state = engine.startGame(game, { masterSeed }).initialState
     const random = new Prng({ seed: botSeed, invocations: 0 })
@@ -72,7 +90,7 @@ function play(slug, { count = 4, round = 1, stop, botSeed = 7, steer = () => und
         const [playerId] = state.activePlayerIds
         const action =
             steer(state, playerId) ??
-            botAction(UrRuntime.hydrator.hydrateState(structuredClone(state)), playerId, random)
+            bot(UrRuntime.hydrator.hydrateState(structuredClone(state)), playerId, random)
         const result = engine.executeCanonicalAction({ game, state, action })
         state = result.updatedState
         actions.push(...result.processedActions)
@@ -205,12 +223,41 @@ play('nation-auction', {
 play('settlement-second-round', { round: 2, stop: at(MachineState.Settlement) })
 play('state-turn-mid-game', {
     round: 8,
-    stop: (state) =>
-        state.machineState === MachineState.StateTurn &&
-        state.kingdoms.some((kingdom) => kingdom.crews.length > 0 && kingdom.treasury > 100)
+    stop: (state) => {
+        if (state.machineState !== MachineState.StateTurn || state.development?.request)
+            return false
+        const hydrated = hydrate(state)
+        const kingdomId = turnKingdomId(hydrated)
+        return (
+            idleCrews(hydrated, kingdomId).length > 0 && hydrated.kingdom(kingdomId).treasury > 100
+        )
+    }
 })
-play('water-to-distribute', { round: 8, stop: at(MachineState.DistributingWater) })
-play('harvest-to-use', { round: 8, stop: at(MachineState.ChoosingHarvestUse) })
+// Enough water and places to send it for a real choice.
+play('water-to-distribute', {
+    round: 8,
+    stop: (state) => {
+        if (state.machineState !== MachineState.DistributingWater) return false
+        const hydrated = hydrate(state)
+        const { frame } = pendingFrame(hydrated)
+        const targets = waterTargets(hydrated, frame)
+        return (
+            usableWater(hydrated, frame) >= 3 &&
+            targets.lands.length + targets.pumps.length >= 4 &&
+            targets.pumps.length > 0
+        )
+    }
+})
+// A harvest whose monarch has more than one waterwork to give up if it is stored.
+play('harvest-to-use', {
+    round: 8,
+    stop: (state) => {
+        if (state.machineState !== MachineState.ChoosingHarvestUse) return false
+        const hydrated = hydrate(state)
+        const harvest = pendingHarvest(hydrated)
+        return harvest.amount > 0 && removableWaterworks(hydrated, harvest.kingdomId).length > 1
+    }
+})
 play('game-end', { botSeed: 11, stop: (state) => state.result !== undefined })
 play('assimilation', { round: 8, stop: (state) => canAssimilateCalah(state, { asking: true }) })
 // The first state that can afford Calah assimilates it at the top price, which its owner accepts.
@@ -238,5 +285,6 @@ play('calah', {
     }
 })
 play('invasion-within-reach', { botSeed: 11, round: 8, stop: invasionWithinReach })
-play('risky-sites', { botSeed: 4, stop: riskySites })
-play('raising-money-for-a-crew', { botSeed: 3, stop: crewMoneyShort })
+// The strategist never leaves this mix of sites open; the random bot does.
+play('risky-sites', { botSeed: 4, stop: riskySites, bot: botAction })
+play('raising-money-for-a-crew', { botSeed: 1, stop: crewMoneyShort })
