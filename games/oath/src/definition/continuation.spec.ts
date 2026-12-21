@@ -38,7 +38,7 @@ import { IMPERIAL_WARBANDS } from '../model/warbandCounts.js'
 import { mapSlotsFor, TOP_CRADLE_SLOT } from '../data/mapSlots.js'
 import { GRAND_SCEPTER_ID } from '../data/relics.js'
 import { SetupChoice, reasonCannotSetupChoice } from '../actions/setupChoice.js'
-import { ChooseBoard } from '../actions/chooseBoard.js'
+import { ChooseBoard, HydratedChooseBoard } from '../actions/chooseBoard.js'
 import { reasonCannotChooseBoard } from '../util/boardChoice.js'
 import { CURRENT_OATH_REVISION, OathRevision } from '../util/revision.js'
 import GAME_TWO_FINISHED from './tests/chronicle-game-2-finished.json'
@@ -1092,6 +1092,27 @@ describe('hidden information at open (R-9.4)', () => {
         for (const view of rest) expect(view).toEqual(first)
         expect(first.openingSeats).toEqual(state.openingSeats)
         expect(first.boardChoice).toEqual(state.boardChoice)
+    })
+
+    it('R-1.9 — the board offer reads only a seat’s own served view, the same as the host’s', () => {
+        const state = open()
+        const host = hydrated(state)
+        const colors = state.boardChoice?.free.map((board) => board.color) ?? []
+        expect(colors.length).toBeGreaterThan(0)
+        // The state handler's offer is `canDoChooseBoard`, on the context's own (served) state.
+        const offer = (game: HydratedOathGameState, playerId: string) => ({
+            offered: HydratedChooseBoard.canDoChooseBoard(game, playerId),
+            reasons: [undefined, ...colors].map((color) =>
+                reasonCannotChooseBoard(game, playerId, color)
+            )
+        })
+        for (const playerId of SEATS) {
+            const view = hydrated(served(state, { kind: 'player', playerId }))
+            // The served view holds no vault: a read of it would throw here.
+            expect(view.vault).toBeUndefined()
+            expect(offer(view, playerId)).toEqual(offer(host, playerId))
+        }
+        expect(offer(host, state.activePlayerIds[0]).offered).toBe(true)
     })
 
     it('no served view holds the vault or a carried hidden card', () => {
