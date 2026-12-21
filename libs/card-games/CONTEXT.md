@@ -89,8 +89,10 @@ pickup.
 ## Play
 
 **Trick**:
-One Contribution from each taking-part Seat in turn, resolved to its winner or placings,
-after which its Cards go where the rules send them.
+A unit of trick play: by default one Contribution from each taking-part Seat in turn,
+resolved to a winner. A title may let a Seat contribute twice, close the Trick before every
+Seat has played, rank places or give the Trick to nobody, and sends its Cards where its
+rules say.
 
 **Contribution**:
 What one Seat adds to a Trick on its turn: usually one Card, but possibly several Cards or a
@@ -102,8 +104,8 @@ The first Contribution to a Trick or the first Play of a Climb, and the Seat tha
 makes it.
 
 **Climb**:
-A sequence of Plays, each beating the last, that ends when every other Seat still in passes
-in succession.
+A sequence of Plays, each beating the last. By default it ends when every other Seat still
+in passes in succession; a title may instead end it by what has been played.
 _Avoid_: Trick, round (for a climb)
 
 **Play**:

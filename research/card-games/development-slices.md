@@ -98,8 +98,8 @@ title supply a zone's policy but mustn't pretend such policies are optimistic-sa
 
 **Package shape** follows `libs/18xx` (TypeScript, `esm` output, Vitest, `testing`
 and `scenarios` exports) and `libs/18xx-ui` (Svelte package). The logic library has
-no DOM dependency. A playground app, like `apps/18xx-playground`, shows library
-components without a Game Session.
+no DOM dependency. Library components show in the consuming titles' dev harnesses,
+not a playground app.
 
 ## Family-wide checks throughout the slices
 
@@ -176,8 +176,8 @@ contribution vs play; trick vs Climb; Round vs Dealing vs Hand vs Match; side vs
 declarer; target (a bid for tricks); reveal; base layer vs procedure; title move vs
 library operation [F §1, §5]. Define the title-rules shape (the card-game
 counterpart of `EighteenXXTitleRules`) only as far as the first slices need it.
-Scaffold both packages and the playground with build, check, test and lint scripts
-wired into the workspace.
+Scaffold the two packages with build, check, test and lint scripts wired into the
+workspace.
 
 **Acceptance:** packages build and test empty; `AGENTS.md` routes card-game work to
 the rule; `CONTEXT.md` defines every term later slices use; the layering and naming
@@ -432,12 +432,11 @@ claimer's cards as an Undo barrier.
 (packs and preferences stay with the title). The hand: one overlapping row that
 opens the focused card, legal and dimmed states, staged picks, drag or two-click to
 play, with the sort key supplied by the title. `handSpacing.ts` and `dragToPlay.ts`
-are byte-identical in both UIs today [F §4]. Shown in the playground with 1- to
-27-card hands. Leave room for fixed-order hands with insert positions, cards shown
+are byte-identical in both UIs today [F §4]. Specs cover hands of 1 to 27 cards. Leave room for fixed-order hands with insert positions, cards shown
 either way up, and hands held facing outward (backs or colours only) [F §3.20].
 
 **Acceptance:** Königrufen's hand runs on the library component with its visual
-contract unchanged. The playground shows the hand without a Game Session.
+contract unchanged.
 
 **Depends on:** 0, C1.
 
@@ -457,8 +456,8 @@ two UIs by 30–140 diff lines, so this slice reconciles them, not copies one
 [F §4, §3.16].
 
 **Acceptance:** Königrufen's deal and trick animations run on the library, within
-the animation skill's budgets, and its visual contract is unchanged. The playground
-shows 2-, 3-, 4- and 5-seat tables.
+the animation skill's budgets, and its visual contract is unchanged. Specs cover 2-,
+3-, 4- and 5-seat table layouts.
 
 **Depends on:** V1, C3, C4.
 
