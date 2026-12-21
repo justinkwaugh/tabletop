@@ -353,7 +353,7 @@ export function hospitalPlacedWords(placed: readonly HeldForHospital[]): string[
     )
 }
 
-const VOW_OF_RENEWAL = 'denizen.discord.vow-of-renewal'
+export const VOW_OF_RENEWAL = 'denizen.discord.vow-of-renewal'
 
 /** Vow of Renewal — who took the favor an action burned, recorded by every action that can burn it. */
 export function recordedBurnedFavorTaken(action: GameAction): readonly BurnedFavorTaken[] {

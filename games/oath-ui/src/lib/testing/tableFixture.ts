@@ -231,6 +231,8 @@ export type TableName =
     | 'campaignLedgerLost'
     | 'campaignLedgerHospital'
     | 'campaignLedgerHospitalLost'
+    | 'campaignLedgerVowDefender'
+    | 'campaignLedgerVowAttacker'
     | 'observatory'
     | 'cardOpensSearch'
     | 'cardChangesSearch'
@@ -5996,6 +5998,8 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     campaignLedgerLost: () => campaignLedgerTable({ sacrifice: 0 }),
     campaignLedgerHospital: () => campaignLedgerTable({ hospital: 'Rhys' }),
     campaignLedgerHospitalLost: () => campaignLedgerTable({ sacrifice: 0, hospital: 'Dana' }),
+    campaignLedgerVowDefender: () => campaignLedgerTable({ vow: 'Rhys' }),
+    campaignLedgerVowAttacker: () => campaignLedgerTable({ vow: 'Dana' }),
     observatory: observatoryTable,
     cardOpensSearch: () => mushroomsTable(1),
     cardChangesSearch: () => mushroomsTable(2),
