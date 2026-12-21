@@ -155,7 +155,7 @@ which order the Receivership panel, share issues and station placement themselve
     Manual.
 11. Replay the recorded finished game: it reaches phase IV and the reference final values,
     history uses canonical replay and Undo patches, and every mutation control is disabled
-    at the end and in history. Automated (`apps/18xx-playground` finished-game spec).
+    at the end and in history. Automated (the finished-game spec).
 12. Open the **Steamboat on green Wheeling** and **Steamboat in Holland** scenarios. On
     green Wheeling and Toledo the port icons and tokens clear the cities and revenues;
     the Steamboat's one token shows +40 in Wheeling or Holland; Meat Packing's token

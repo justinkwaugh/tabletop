@@ -11,11 +11,6 @@
             "types": "./dist/index.d.ts",
             "svelte": "./dist/index.js",
             "import": "./dist/index.js"
-        },
-        "./playground": {
-            "types": "./dist/playground.d.ts",
-            "svelte": "./dist/playground.js",
-            "import": "./dist/playground.js"
         }
     },
     "files": [
@@ -31,7 +26,8 @@
         "bundle": "svelte-kit sync && rimraf bundle && rolldown -c ./rolldown.config.ts",
         "stage-ui": "node ../../tools/deploy/scripts/stage-ui.mjs",
         "dev": "vite dev",
-        "lint": "eslint ."
+        "lint": "eslint .",
+        "test": "vitest run"
     },
     "peerDependencies": {
         "@sveltejs/kit": "^2.48.4",

@@ -43,9 +43,9 @@ city belongs where. Optional path controls and annotation positions solve dense
 layouts without modifying the logical definition. Single two-edge towns receive a
 continuous curve, split into identifiable logical paths at the town.
 
-`revenuePositionsByOrientation` and `revenuePositionsByRotation` can override
-individual revenue positions while keeping automatic placement elsewhere.
-Orientation hints take precedence over rotation hints, then base revenue hints.
+`revenuePositionsByRotation` can override individual revenue positions while
+keeping automatic placement elsewhere. Rotation hints take precedence over base
+revenue hints.
 These hints use the same canonical coordinates as other layout positions.
 Revenues are placed before automatic labels. Circular revenues use corners, with
 more clearance for cities containing three or more slots in either orientation.
@@ -118,23 +118,14 @@ not implementation or tests.
 
 ## Running and checking
 
-The gallery is a separate app at
-[`apps/18xx-playground`](../../apps/18xx-playground/README.md). It owns title imports,
-collections, routes, and title integration/browser tests. Shared libraries have
-no game dependencies, including development dependencies. The app consumes the
-library's public exports; no game or app source enters the library build.
+Shared libraries have no game dependencies, including development dependencies.
+Title UIs consume the library's public exports; no game source enters the library build.
 
 ```sh
 pnpm --filter @tabletop/18xx-ui check
 pnpm --filter @tabletop/18xx-ui test
 pnpm --filter @tabletop/18xx-ui build
-pnpm --filter @tabletop/18xx-playground dev
-pnpm --filter @tabletop/18xx-playground test
 ```
 
-The gallery runs at port 4188. `/` provides standalone catalog inspection;
-`/specimens` shows all six rotations and board-overlay composition. The development
-host and title fixtures belong to the app, outside the shared library package.
-Browser checks use Playwright Chromium; unit checks cover endpoint geometry and
-filter semantics. Visual review is required alongside geometry tests: screenshots
+Unit checks cover endpoint geometry and filter semantics. Visual review is required alongside geometry tests: screenshots
 alone do not establish logical connectivity.

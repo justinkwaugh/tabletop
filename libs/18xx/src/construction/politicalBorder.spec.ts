@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { RailwayMap } from '../map/map.js'
 import {
-    TestTrackHomeLocationId,
+    TestCompanyId,
+    minimalConstructionState,
     minimalTrackMap,
     minimalTrackRules
-} from '../testing/minimalTrack.js'
-import { TestCompanyId, minimalRailwayState } from '../testing/minimalState.js'
-import type { ConstructionState, TrackRequest, TrackRules } from './trackConstruction.js'
+} from '../testing/index.js'
+import type { TrackRequest, TrackRules } from './trackConstruction.js'
 import { TrackConstruction } from './trackConstruction.js'
 import { TileEdges } from '../tiles/topology.js'
 
@@ -23,23 +23,11 @@ const borderedMap = new RailwayMap({
 })
 
 function construction(rules: Partial<TrackRules> = {}) {
-    const state: ConstructionState = {
-        ...minimalRailwayState(),
-        cash: [
-            { owner: { kind: 'bank' }, amount: 'unlimited' },
-            { owner: { kind: 'company', companyId: TestCompanyId }, amount: 100 }
-        ],
-        stations: [
-            {
-                id: 'home',
-                companyId: TestCompanyId,
-                status: 'placed',
-                position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
-            }
-        ],
-        trackStep: { companyId: TestCompanyId, lays: [], completed: false }
-    }
-    return new TrackConstruction(state, { ...minimalTrackRules(), map: borderedMap, ...rules })
+    return new TrackConstruction(minimalConstructionState(), {
+        ...minimalTrackRules(),
+        map: borderedMap,
+        ...rules
+    })
 }
 
 // A straight from the home city's side runs on to the border; rotated, a gentle curve turns

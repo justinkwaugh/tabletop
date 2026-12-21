@@ -85,9 +85,7 @@ The library's annotations do not intercept pointer input. A whole-tile SVG expos
 an accessible name; the group artwork relies on its containing SVG/host for naming.
 Optional inventory counts appear beside cards and in inspection details. The host
 supplies counts; filtering, rotating, and browsing never consume or return pieces.
-The separate `apps/18xx-playground` development app selects complete TOP, standard
-1889, or beginner 1889 sets. It owns game imports and title integration/browser
-tests; this shared package has no game dependencies or imports.
+This shared package has no game dependencies or imports; title UIs supply their sets.
 
 ## Verification scenarios
 
@@ -2439,7 +2437,7 @@ Private train powers use the same colored train-and-price buttons as ordinary tr
 
 Private tile powers reuse the ordinary map mask, focus, staged tile picker, rotation, cost chip, cancel and accept controls. A sole power is auto-selected; multiple powers require a manual choice. The selected private's construction terms supply legal locations, definitions, payer and connectivity, and acceptance submits LayPrivateTile rather than an ordinary track action. Private construction takes precedence over normal route/station interaction while active. Cancel clears the tile preview; Undo clears manual tile/power selection before reverting a committed action and skips auto-selected power stages. 1889's Mitsubishi Ferry prompt is “Place the port tile”; Ehime Railway uses “Place a tile in Ohzu”, both in sentence case. Committing or undoing retains the existing session reset and map animation lifecycle.
 
-The OR strip exposes optional Buy privates (Buy Hunslet in TOP) and Use privates buttons only when their actions are available. At panel widths from 481px to 720px, two available buttons collapse into a Privates popover with the same choices; a sole available action stays direct. At 480px or less the steps take the full width and the available buttons move, uncollapsed, to a row of their own centred beneath them; the row is absent when no private action is available, and an open popover closes when its button is hidden. At 420px or less step labels tighten their letter-spacing so every label fits at 320px. Verification is automated in the playground's table spec, which crosses 480px with the popover open. The popover closes on selection, outside click, or Escape. Use privates is a manual session selection sharing the purchase chooser's lifetime and Undo handling. It reveals the existing private-power controls and suppresses the ordinary OR action prompt until dismissed; required private-power windows remain visible independently.
+The OR strip exposes optional Buy privates (Buy Hunslet in TOP) and Use privates buttons only when their actions are available. At panel widths from 481px to 720px, two available buttons collapse into a Privates popover with the same choices; a sole available action stays direct. At 480px or less the steps take the full width and the available buttons move, uncollapsed, to a row of their own centred beneath them; the row is absent when no private action is available, and an open popover closes when its button is hidden. At 420px or less step labels tighten their letter-spacing so every label fits at 320px. Verification is manual, crossing 480px with the popover open. The popover closes on selection, outside click, or Escape. Use privates is a manual session selection sharing the purchase chooser's lifetime and Undo handling. It reveals the existing private-power controls and suppresses the ordinary OR action prompt until dismissed; required private-power windows remain visible independently.
 
 ### Operating income projection
 
@@ -2665,8 +2663,7 @@ fling included; a swipe that starts with it at its edge moves the table instead,
 ways, until the finger lifts (`chainSidewaysScroll`). This holds whenever its content is
 wider than it; content that fits leaves touch native. The operating-order chips'
 `overscroll-behavior-x: contain` still keeps trackpad and wheel scrolling inside them.
-Verification: `tests/table.spec.ts` in the 18xx playground (sheet tab on a phone); a
-real iPhone swipe is manual.
+Verification is manual, including a real iPhone swipe.
 
 Below 1024px the stacked view tabs and the sidebar tabs are the two panes of one
 `TabWorkspace`; the sidebar is its fixed pane. Neither pane splits or drags tabs,
@@ -2928,8 +2925,8 @@ live map. A run with no routes has nothing to show and is not a control, here or
 A line gives everything the grouped history's entry does, with table-wide events called out
 below it; a System Action that nothing describes has no line. Both histories and the Log read
 one `TableHistory`, which replays the recorded states once for each displayed state, while
-History is open or Log is showing. Verification: `historyLines.spec.ts`, `privateCardAuction.svelte.spec.ts`,
-`tableLayouts.svelte.spec.ts`, and `pane-preferences.spec.ts` in the 18xx playground.
+History is open or Log is showing. Verification: `historyLines.spec.ts`, `privateCardAuction.svelte.spec.ts`
+and `tableLayouts.svelte.spec.ts`.
 
 Stats is an optional tab charting each player's wealth: one point for the starting
 cash, then one at the end of each finished round (opening, stock, operating and the
@@ -3434,16 +3431,15 @@ these changes when its UI Artifact is republished.
 
 ### Verification scenarios
 
-`apps/18xx-playground/tests/stockMenu.spec.ts` sells a share, undoes and redoes it, and
-checks that Undo keeps its place while disabled. `apps/18xx-playground/tests/replay.spec.ts`
-verifies multi-action Undo followed by a different Action, the repurposed `Replay` button
-and popover (click, long press, right-click, and `ArrowDown`), prefix replay through a
-chosen step, blocked/disabled states, clear, the Redo list (long press on `Redo`, skipping a
-step, and redoing through a step), and the `Undo actions` popover (long press,
-right-click, `ArrowDown`, `Escape`, outside press, closing on second click/Enter without
-undoing, local-selection gating, multi-player actor dot and name, and multi-action undo).
-`tableHeaderWidth.spec.ts` covers the header's width with both buttons. Redo/Replay with
-Restart turn showing on a phone-width header is checked by hand.
+Checked by hand: selling a share, undoing and redoing it, with Undo keeping its place while
+disabled; multi-action Undo followed by a different Action; the repurposed `Replay` button and
+popover (click, long press, right-click, and `ArrowDown`), prefix replay through a chosen
+step, blocked/disabled states, clear; the Redo list (long press on `Redo`, skipping a step,
+and redoing through a step); the `Undo actions` popover (long press, right-click,
+`ArrowDown`, `Escape`, outside press, closing on second click/Enter without undoing,
+local-selection gating, multi-player actor dot and name, and multi-action undo); the
+header's width with both buttons, and Redo/Replay with Restart turn showing on a phone-width
+header.
 
 ## Restart turn
 

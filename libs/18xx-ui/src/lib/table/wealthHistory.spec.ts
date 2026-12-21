@@ -6,6 +6,7 @@ import {
     interrupt,
     mergerRoundEnd,
     mergerRoundStart,
+    openingEnd,
     operatingRoundStart,
     operatingTurnEnd,
     resume,
@@ -63,5 +64,46 @@ it('marks the end of each round of the title’s own that recorded its net worth
         'OR 1.1',
         'MR 1.1',
         'OR 1.2'
+    ])
+})
+
+it('ends the round the game ended in at the final wealth', () => {
+    const round = { number: 1, roundNumber: 1 }
+    const points = wealthHistory(
+        [
+            stockRoundEnd('sr1', { alex: 400, blake: 400 }),
+            operatingRoundStart('or1', round, { alex: 400, blake: 400 }),
+            operatingTurnEnd('finish', round, { alex: 450, blake: 420 })
+        ],
+        {
+            players,
+            finalWealth: [
+                { playerId: 'alex', items: [], total: 460 },
+                { playerId: 'blake', items: [], total: 430 }
+            ]
+        },
+        { startingCash: 400 }
+    )
+    expect(points.map(({ label, wealth }) => ({ label, wealth }))).toEqual([
+        { label: 'Start', wealth: { alex: 400, blake: 400 } },
+        { label: 'SR 1', wealth: { alex: 400, blake: 400 } },
+        { label: 'OR 1.1', wealth: { alex: 460, blake: 430 } }
+    ])
+})
+
+it('charts operating rounds held before the first stock round as part of the opening', () => {
+    const round = { number: 1, roundNumber: 1 }
+    const points = wealthHistory(
+        [
+            operatingRoundStart('opening-or', round, { alex: 400, blake: 400 }),
+            operatingTurnEnd('opening-finish', round, { alex: 410, blake: 400 }),
+            openingEnd('draft', { alex: 380, blake: 420 })
+        ],
+        { players, finalWealth: undefined },
+        { startingCash: 400, openingRound: { name: 'Draft', abbreviation: 'Draft' } }
+    )
+    expect(points.map(({ label, wealth }) => ({ label, wealth }))).toEqual([
+        { label: 'Start', wealth: { alex: 400, blake: 400 } },
+        { label: 'Draft', wealth: { alex: 380, blake: 420 } }
     ])
 })

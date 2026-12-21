@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { evaluatePresidency, applyPresidencyChange } from './presidency.js'
+import { evaluatePresidency, applyPresidencyChange, playersAfterPresident } from './presidency.js'
+import { giveCertificate, pricedStockState } from '../testing/index.js'
 import {
     presidentOf,
     sharesOwned,
@@ -58,4 +59,12 @@ it('exchanges unequal denominations for a four-unit presidency without changing 
 it('keeps an incumbent tied with a corporate investor', () => {
     const state = example()
     expect(evaluatePresidency(state, 'rail', [next, previous])).toEqual({})
+})
+it('lists the players after the president in turn order, the president last', () => {
+    const state = pricedStockState()
+    const order = ['blair', 'alex', 'casey']
+    const players = (ids: string[]) => ids.map((playerId) => ({ kind: 'player', playerId }))
+    expect(playersAfterPresident(state, 'R', order)).toEqual(players(['casey', 'blair', 'alex']))
+    giveCertificate(state, 'R:president', { kind: 'bank' }, 'ipo')
+    expect(playersAfterPresident(state, 'R', order)).toEqual(players(order))
 })

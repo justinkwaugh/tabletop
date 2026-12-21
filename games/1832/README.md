@@ -2,8 +2,7 @@
 
 `@tabletop/1832` is the deterministic logic package for 1832: The South, for two to seven
 players. It depends on `@tabletop/18xx` and `@tabletop/common`; its companion Game Client
-package is `@tabletop/1832-ui`. The title is hosted only by the
-[18xx Playground](../../apps/18xx-playground/README.md).
+package is `@tabletop/1832-ui`.
 
 ## Rule evidence
 

@@ -8,16 +8,16 @@ import { StandardTileCatalog } from '../tiles/standardCatalog.js'
 import { unpaidTerrainCost } from '../construction/trackCosts.js'
 import {
     TrackConstruction,
-    type ConstructionState,
     type TrackRequest,
     type TrackRules
 } from '../construction/trackConstruction.js'
 import {
-    TestTrackHomeLocationId,
+    TestCompanyId,
+    minimalConstructionState,
+    minimalRailwayState,
     minimalTrackMap,
     minimalTrackRules
-} from '../testing/minimalTrack.js'
-import { TestCompanyId, minimalRailwayState } from '../testing/minimalState.js'
+} from '../testing/index.js'
 
 // A smaller board printed for a variant, as 1880 Romania's two-player boards: some of the map's
 // hexes, other terrain, no political border, and red hexes the full map lacks.
@@ -90,22 +90,9 @@ const tileSet = new TileSet(
 )
 
 function construction(variantId?: string, rules: Partial<TrackRules> = {}) {
-    const state: ConstructionState = {
-        ...minimalRailwayState(),
-        tileInventory: tileSet.createInventory([], variantId),
-        cash: [
-            { owner: { kind: 'bank' }, amount: 'unlimited' },
-            { owner: { kind: 'company', companyId: TestCompanyId }, amount: 100 }
-        ],
-        stations: [
-            {
-                id: 'home',
-                companyId: TestCompanyId,
-                status: 'placed',
-                position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
-            }
-        ],
-        trackStep: { companyId: TestCompanyId, lays: [], completed: false }
+    const state = {
+        ...minimalConstructionState(),
+        tileInventory: tileSet.createInventory([], variantId)
     }
     return new TrackConstruction(state, {
         ...minimalTrackRules(tileSet),
