@@ -1,12 +1,4 @@
-import {
-    APIError,
-    type AuthorizationService,
-    type NotificationEvent,
-    NotificationChannel,
-    TabletopApi,
-    isDataEvent,
-    isDiscontinuityEvent
-} from '@tabletop/frontend-components'
+import { APIError, type AuthorizationService, TabletopApi } from '@tabletop/frontend-components'
 import {
     Game,
     GameNotificationAction,
@@ -19,6 +11,7 @@ import {
 import * as Value from 'typebox/value'
 import { SvelteMap } from 'svelte/reactivity'
 import type { NotificationService } from './notificationService.svelte'
+import { UserSyncState } from './userSyncState.svelte'
 import { compareFollowedGames } from '$lib/utils/dashboardGames'
 import { isNewerGame } from '$lib/utils/gameUpdates'
 import { m } from '$lib/paraglide/messages'
@@ -28,36 +21,43 @@ export function followFailureMessage(error: unknown): string {
 }
 
 export class FollowedGames {
-    private readonly gamesById: Map<string, Game> = new SvelteMap()
-    // A reload leaves a game alone if it changed here after the reload started, or while a
-    // follow or unfollow request for it is outstanding, since the server may not have it yet.
-    private readonly changedAt = new Map<string, number>()
+    private readonly sync: UserSyncState
+    private readonly byId: Map<string, Game> = new SvelteMap()
     // The change number of the latest follow or unfollow of each game. Only that one may roll back.
     private readonly intents = new Map<string, number>()
     // Requests for one game are sent one at a time so the server applies them in order.
     private readonly requests = new Map<string, Promise<void>>()
-    private changes = 0
-    private inFlight: { userId: string; promise: Promise<void> } | undefined
 
-    loading = $state(false)
-    loaded = $state(false)
-
-    games: Game[] = $derived([...this.gamesById.values()].toSorted(compareFollowedGames))
+    games: Game[] = $derived([...this.byId.values()].toSorted(compareFollowedGames))
 
     constructor(
-        private readonly authorizationService: Pick<AuthorizationService, 'getSessionUser'>,
+        authorizationService: Pick<AuthorizationService, 'getSessionUser'>,
         notificationService: Pick<NotificationService, 'addListener'>,
         private readonly api: Pick<TabletopApi, 'getFollowedGames' | 'followGame' | 'unfollowGame'>
     ) {
-        notificationService.addListener(this.onEvent)
+        this.sync = new UserSyncState(authorizationService)
+        this.sync.listen(notificationService, {
+            onData: (notification) => {
+                if (isGameNotification(notification)) this.receiveGame(notification)
+            },
+            onDiscontinuity: () => this.load()
+        })
+    }
+
+    get loading(): boolean {
+        return this.sync.loading
+    }
+
+    get loaded(): boolean {
+        return this.sync.loaded
     }
 
     isFollowing(gameId: string): boolean {
-        return this.gamesById.has(gameId)
+        return this.byId.has(gameId)
     }
 
     canToggle(game: Game): boolean {
-        const userId = this.sessionUserId()
+        const userId = this.sync.sessionUserId()
         return (
             this.loaded &&
             userId !== undefined &&
@@ -66,19 +66,11 @@ export class FollowedGames {
     }
 
     async load(): Promise<void> {
-        const userId = this.sessionUserId()
-        if (userId === undefined) return
-        if (this.inFlight?.userId !== userId) {
-            const promise = this.fetch(userId).finally(() => {
-                if (this.inFlight?.promise === promise) this.inFlight = undefined
-            })
-            this.inFlight = { userId, promise }
-        }
-        return this.inFlight.promise
+        await this.sync.load((startedAt, isCurrentUser) => this.fetch(startedAt, isCurrentUser))
     }
 
     async loadOnce(): Promise<void> {
-        if (!this.loaded) await this.load()
+        await this.sync.loadOnce((startedAt, isCurrentUser) => this.fetch(startedAt, isCurrentUser))
     }
 
     async toggle(game: Game): Promise<void> {
@@ -95,15 +87,15 @@ export class FollowedGames {
             intent,
             () => this.api.followGame(game.id),
             () => {
-                this.gamesById.delete(game.id)
+                this.byId.delete(game.id)
             }
         )
     }
 
     async unfollow(gameId: string): Promise<void> {
-        const held = this.gamesById.get(gameId)
+        const held = this.byId.get(gameId)
         const intent = this.markIntent(gameId)
-        this.gamesById.delete(gameId)
+        this.byId.delete(gameId)
         await this.send(
             gameId,
             intent,
@@ -115,12 +107,39 @@ export class FollowedGames {
     }
 
     clear() {
-        this.gamesById.clear()
-        this.changedAt.clear()
+        this.sync.clear()
+        this.byId.clear()
         this.intents.clear()
         this.requests.clear()
-        this.inFlight = undefined
-        this.loaded = false
+    }
+
+    private async fetch(startedAt: number, isCurrentUser: () => boolean): Promise<void> {
+        const games = await this.api.getFollowedGames()
+        if (!isCurrentUser()) return
+        const listed = new Set(games.map((game) => game.id))
+        for (const id of [...this.byId.keys()]) {
+            if (!listed.has(id) && !this.changedLocally(id, startedAt)) {
+                this.byId.delete(id)
+            }
+        }
+        for (const game of games) {
+            if (!this.changedLocally(game.id, startedAt)) this.keepLatest(game)
+        }
+    }
+
+    private receiveGame(notification: GameNotification) {
+        if (!this.byId.has(notification.data.game.id)) return
+        const game = Value.Convert(Game, notification.data.game)
+        Value.Assert(Game, game)
+        if (notification.action === GameNotificationAction.Delete || this.isSeated(game)) {
+            this.sync.markChanged(game.id)
+            this.byId.delete(game.id)
+        } else if (
+            notification.action === GameNotificationAction.Create ||
+            notification.action === GameNotificationAction.Update
+        ) {
+            this.keepLatest(game)
+        }
     }
 
     private async send(
@@ -142,83 +161,29 @@ export class FollowedGames {
             throw error
         } finally {
             if (this.requests.get(gameId) === settled) this.requests.delete(gameId)
-            this.markChanged(gameId)
+            this.sync.markChanged(gameId)
         }
-    }
-
-    private async fetch(userId: string): Promise<void> {
-        const startedAt = this.changes
-        this.loading = true
-        try {
-            const games = await this.api.getFollowedGames()
-            if (this.sessionUserId() !== userId) return
-            const listed = new Set(games.map((game) => game.id))
-            for (const id of [...this.gamesById.keys()]) {
-                if (!listed.has(id) && !this.changedLocally(id, startedAt))
-                    this.gamesById.delete(id)
-            }
-            for (const game of games) {
-                if (!this.changedLocally(game.id, startedAt)) this.keepLatest(game)
-            }
-            this.loaded = true
-        } finally {
-            this.loading = false
-        }
-    }
-
-    private onEvent = async (event: NotificationEvent) => {
-        if (isDataEvent(event)) {
-            if (isGameNotification(event.notification)) this.receive(event.notification)
-        } else if (
-            isDiscontinuityEvent(event) &&
-            event.channel === NotificationChannel.User &&
-            this.loaded
-        ) {
-            await this.load()
-        }
-    }
-
-    private receive(notification: GameNotification) {
-        if (!this.gamesById.has(notification.data.game.id)) return
-        const game = Value.Convert(Game, notification.data.game)
-        Value.Assert(Game, game)
-        if (notification.action === GameNotificationAction.Delete || this.isSeated(game)) {
-            this.markChanged(game.id)
-            this.gamesById.delete(game.id)
-        } else if (
-            notification.action === GameNotificationAction.Create ||
-            notification.action === GameNotificationAction.Update
-        ) {
-            this.keepLatest(game)
-        }
-    }
-
-    private isSeated(game: Game): boolean {
-        const userId = this.sessionUserId()
-        return userId !== undefined && gameUserIds(game).includes(userId)
-    }
-
-    private sessionUserId(): string | undefined {
-        return this.authorizationService.getSessionUser()?.id
-    }
-
-    private markChanged(gameId: string): number {
-        this.changedAt.set(gameId, ++this.changes)
-        return this.changes
-    }
-
-    private markIntent(gameId: string): number {
-        const change = this.markChanged(gameId)
-        this.intents.set(gameId, change)
-        return change
-    }
-
-    private changedLocally(gameId: string, since: number): boolean {
-        return this.requests.has(gameId) || (this.changedAt.get(gameId) ?? 0) > since
     }
 
     private keepLatest(game: Game) {
-        const held = this.gamesById.get(game.id)
-        if (!held || !isNewerGame(held, game)) this.gamesById.set(game.id, game)
+        const held = this.byId.get(game.id)
+        if (!held || !isNewerGame(held, game)) this.byId.set(game.id, game)
+    }
+
+    // A reload leaves a game alone while a follow or unfollow request for it is outstanding,
+    // since the server may not have it yet.
+    private changedLocally(gameId: string, since: number): boolean {
+        return this.requests.has(gameId) || this.sync.changedSince(gameId, since)
+    }
+
+    private isSeated(game: Game): boolean {
+        const userId = this.sync.sessionUserId()
+        return userId !== undefined && gameUserIds(game).includes(userId)
+    }
+
+    private markIntent(gameId: string): number {
+        const change = this.sync.markChanged(gameId)
+        this.intents.set(gameId, change)
+        return change
     }
 }

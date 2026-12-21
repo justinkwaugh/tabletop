@@ -21,6 +21,7 @@
     } from 'flowbite-svelte'
     import darkLogo from '$lib/components/images/dark-logo.png'
     import { afterNavigate, goto, onNavigate, replaceState } from '$app/navigation'
+    import { page } from '$app/state'
     import LoginPanel, { loginViewTitles, type LoginView } from '$lib/components/LoginPanel.svelte'
     import AuthModal from '$lib/components/AuthModal.svelte'
     import BugReportModal from '$lib/components/BugReportModal.svelte'
@@ -140,6 +141,10 @@
         return siteGameService.cachedGame(session.primaryGame.id) ?? session.primaryGame
     })
     const followedGames = getSiteContext().followedGames
+    const unreadChats = getSiteContext().unreadChats
+    const showDashboardUnreadBadge = $derived(
+        unreadChats.hasUnreadGames && page.url.pathname !== '/dashboard'
+    )
     let followableGame = $derived.by(() => {
         const game = gameService.currentGameSession?.primaryGame
         return game && followedGames.canToggle(game) ? game : undefined
@@ -151,6 +156,13 @@
         if (gameService.currentGameSession && sessionUser) {
             followedGames.loadOnce().catch((error) => {
                 console.error('Error loading followed games', error)
+            })
+        }
+    })
+    $effect(() => {
+        if (sessionUser?.status === UserStatus.Active) {
+            unreadChats.loadOnce().catch((error) => {
+                console.error('Error loading unread chats', error)
             })
         }
     })
@@ -584,11 +596,18 @@
                             <Button
                                 size="xs"
                                 color="blue"
-                                class="{showPwaRefresh || canInstallPwa ? 'me-1' : 'me-4'} h-[30px]"
+                                class="{showPwaRefresh || canInstallPwa
+                                    ? 'me-1'
+                                    : 'me-4'} relative h-[30px]"
                                 onclick={gotoDashboard}
                                 ><span class="my-games-label">{m.nav_my_games()}</span><span
                                     class="games-label">{m.nav_games()}</span
-                                ></Button
+                                >{#if showDashboardUnreadBadge}<span
+                                        class="pointer-events-none absolute -top-1 -end-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-gray-800"
+                                        aria-hidden="true"
+                                    ></span><span class="sr-only">
+                                        ({m.nav_unread_chat()})</span
+                                    >{/if}</Button
                             >
                             {#if showPwaRefresh}
                                 <button

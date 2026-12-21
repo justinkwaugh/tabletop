@@ -12,7 +12,7 @@
     import { m } from '$lib/paraglide/messages'
     import RichMessage from '$lib/components/RichMessage.svelte'
 
-    const { gameService, followedGames, authorizationService } = getAppContext()
+    const { gameService, followedGames, unreadChats, authorizationService } = getAppContext()
     const TABS = [
         { id: 'current', label: m.dashboard_tab_current },
         { id: 'following', label: m.dashboard_tab_following },
@@ -27,6 +27,12 @@
     const games = $derived(
         currentDashboardGames(gameService.activeGames, gameService.waitingGames, userId)
     )
+
+    function hasTabUnreadChat(choice: Tab): boolean {
+        if (choice === 'current') return unreadChats.hasUnreadCurrent
+        if (choice === 'history') return unreadChats.hasUnreadHistory
+        return false
+    }
 
     function unfollow(game: Game) {
         followedGames.unfollow(game.id).catch((error) => toast.error(followFailureMessage(error)))
@@ -75,6 +81,8 @@
                         >{:else if choice.id === 'following' && followedGames.loaded}<span
                             class="count">{followedGames.games.length}</span
                         >{/if}
+                    {#if hasTabUnreadChat(choice.id)}<span class="unread-dot" aria-hidden="true"
+                        ></span><span class="sr-only"> ({m.dashboard_tab_unread_chat()})</span>{/if}
                 </button>
             {/each}
         </div>
@@ -191,6 +199,10 @@
         margin-left: 6px;
         font-size: 12px;
         color: var(--color-gray-400);
+    }
+    .collection-tab .unread-dot {
+        margin-left: 6px;
+        vertical-align: middle;
     }
     @media (width < 640px) {
         .count {

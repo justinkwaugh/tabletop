@@ -1,4 +1,4 @@
-import type { Game, GameChat, GameChatMessage, Player } from '@tabletop/common'
+import type { GameChat, GameChatAvailability, GameChatMessage, Player } from '@tabletop/common'
 
 export type ChatAuthor = { kind: 'player'; player: Player } | { kind: 'admin' }
 
@@ -26,7 +26,7 @@ export type ChatGameOptions = {
 export type ChatService = {
     currentGameChat: GameChat | undefined
     hasUnreadMessages: boolean
-    isAvailable?(game: Pick<Game, 'hotseat'>): boolean
+    isAvailable?(game: GameChatAvailability): boolean
     setGameId(gameId: string, options?: ChatGameOptions): void
     sendGameChatMessage(gameChatMessage: GameChatMessage, gameId: string): Promise<void>
     setGameChatBookmark(lastReadTimestamp: Date): Promise<void>

@@ -22,6 +22,7 @@
     "nav_follow_game": "Follow this game",
     "nav_following_game": "Following",
     "nav_my_games": "My Games",
+    "nav_unread_chat": "Unread chat",
     "nav_games": "Games",
     "nav_refresh_to_update": "Refresh to update",
     "nav_install_app": "Install BoardTogether",
@@ -242,6 +243,9 @@
     "dashboard_history_load_failed": "History couldn’t load.",
     "dashboard_history_loading": "Loading history…",
     "dashboard_history_empty": "Your finished games will appear here.",
+    "dashboard_tab_unread_chat": "has unread chat",
+    "dashboard_history_unread_chat": "Unread Chat",
+    "dashboard_history_completed_games": "Completed Games",
     "dashboard_history_load_more": "Load more games",
     "dashboard_history_all_shown": [
         {
@@ -464,6 +468,7 @@
     "auth_join": "Join",
     "games_card_answer_request": "Answer Request",
     "games_card_your_turn": "Your Turn",
+    "games_card_unread_chat": "Unread chat",
     "games_card_take_your_turn": "Take Your Turn",
     "games_card_result_winner": "Winner",
     "games_card_result_tied": "Tied",

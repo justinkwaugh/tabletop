@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Card, Hr, Button, Modal, Spinner, type ButtonProps } from 'flowbite-svelte'
+    import { AnnotationSolid } from 'flowbite-svelte-icons'
     import {
         Game,
         GameStatus,
@@ -80,7 +81,8 @@
         class?: string
     } = $props()
 
-    let { libraryService, authorizationService, gameService } = getAppContext()
+    let { libraryService, authorizationService, gameService, unreadChats } = getAppContext()
+    let hasUnreadChat = $derived(unreadChats.hasUnread(game.id))
     let titlesById = $derived(libraryService.titlesById)
     let title = $derived.by(() => titlesById[game.typeId])
     let loading = $derived(libraryService.loading)
@@ -403,7 +405,7 @@
 >
     <div class="flex flex-col">
         <div class="flex flex-row">
-            <div class="shrink-0">
+            <div class="relative shrink-0">
                 {#if title}
                     <img
                         class="h-[80px] w-[80px] object-contain"
@@ -417,6 +419,15 @@
                     ></div>
                 {:else}
                     <div class="h-[80px] w-[80px]"></div>
+                {/if}
+                {#if hasUnreadChat}
+                    <span
+                        class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow-sm ring-2 ring-gray-800"
+                        title={m.games_card_unread_chat()}
+                    >
+                        <AnnotationSolid class="h-3 w-3" aria-hidden="true" />
+                        <span class="sr-only">{m.games_card_unread_chat()}</span>
+                    </span>
                 {/if}
             </div>
             <div class="min-w-0 pl-4 pr-2 py-0 w-full">

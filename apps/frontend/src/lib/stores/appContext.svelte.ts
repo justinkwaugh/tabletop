@@ -10,6 +10,7 @@ import { AuthorizationService } from '$lib/services/authorizationService.svelte'
 import { NotificationService } from '$lib/services/notificationService.svelte'
 import { GameService } from '$lib/services/gameService.svelte'
 import { FollowedGames } from '$lib/services/followedGames.svelte'
+import { UnreadChats } from '$lib/services/unreadChats.svelte'
 import TimeDifferenceNote from '$lib/components/TimeDifferenceNote.svelte'
 import { LibraryService } from '$lib/services/libraryService.svelte'
 import { ManifestService } from '$lib/services/manifestService'
@@ -43,6 +44,7 @@ const authorizationService = new AuthorizationService(
     () => {
         gameService.clear()
         followedGames.clear()
+        unreadChats.clear()
     },
     (user) =>
         carryDeviceLocaleToAccount(
@@ -68,7 +70,14 @@ const notificationService = new NotificationService(
     api,
     !!PUBLIC_REALTIME_RELAY_HOST
 )
-const chatService = new ChatService(authorizationService, notificationService, api)
+const unreadChats = new UnreadChats(authorizationService, notificationService, api)
+const chatService = new ChatService(
+    authorizationService,
+    notificationService,
+    api,
+    (gameId, readAt) => unreadChats.markReadLocally(gameId, readAt),
+    (gameId) => unreadChats.hasUnread(gameId)
+)
 const gameService = new GameService(libraryService, authorizationService, notificationService, api)
 const followedGames = new FollowedGames(authorizationService, notificationService, api)
 const userPreferencesEditor = new UserPreferencesEditor(
@@ -84,6 +93,7 @@ const appContext: AppContext & {
     notificationService: NotificationService
     gameService: GameService
     followedGames: FollowedGames
+    unreadChats: UnreadChats
     userPreferencesEditor: UserPreferencesEditor
 } = {
     catalogService: new CatalogService(api),
@@ -93,6 +103,7 @@ const appContext: AppContext & {
     notificationService,
     gameService,
     followedGames,
+    unreadChats,
     chatService: chatService,
     visibilityService,
     userPreferencesEditor,

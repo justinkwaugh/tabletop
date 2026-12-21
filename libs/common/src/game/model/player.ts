@@ -18,13 +18,17 @@ export const Player = Type.Object({
 
 const DELETED_PLAYER_NAME = /^Deleted player \d+$/
 
+export function isDeletedPlayerSeat(player: Pick<Player, 'name'>): boolean {
+    return DELETED_PLAYER_NAME.test(player.name)
+}
+
 export function playersWithRenamedSeat(
     players: readonly Player[],
     userId: string,
     name: string
 ): Player[] | undefined {
     const seat = players.find((player) => player.userId === userId)
-    if (!seat || seat.name === name || DELETED_PLAYER_NAME.test(seat.name)) return undefined
+    if (!seat || seat.name === name || isDeletedPlayerSeat(seat)) return undefined
     return players.map((player) => (player === seat ? { ...player, name } : player))
 }
 
@@ -34,8 +38,8 @@ export function playersWithDeletedAccount(
     userId: string
 ): Player[] | undefined {
     const seat = players.find((player) => player.userId === userId)
-    if (!seat || DELETED_PLAYER_NAME.test(seat.name)) return undefined
-    const number = players.filter((player) => DELETED_PLAYER_NAME.test(player.name)).length + 1
+    if (!seat || isDeletedPlayerSeat(seat)) return undefined
+    const number = players.filter((player) => isDeletedPlayerSeat(player)).length + 1
     return players.map((player) =>
         player === seat ? { ...player, name: `Deleted player ${number}` } : player
     )

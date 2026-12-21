@@ -182,3 +182,11 @@
         gap: 28px;
     }
 }
+
+.unread-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-red-500);
+}

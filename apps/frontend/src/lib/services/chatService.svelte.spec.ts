@@ -8,7 +8,10 @@ import {
 } from '@tabletop/frontend-components'
 import {
     NotificationCategory,
+    GameCategory,
     GameNotificationAction,
+    GameStatus,
+    GameStorage,
     Role,
     UserStatus,
     type Bookmark,
@@ -204,4 +207,96 @@ it('reloads instead of announcing a redaction of a message it never received', a
 
     expect(listener).not.toHaveBeenCalled()
     expect(getChat).toHaveBeenCalledTimes(2)
+})
+
+it('reports game conversation availability from shared eligibility rules', () => {
+    const { service } = fixture()
+    const base = {
+        hotseat: false,
+        deleted: false,
+        storage: GameStorage.Remote,
+        category: GameCategory.Standard,
+        status: GameStatus.Started
+    }
+    expect(service.isAvailable(base)).toBe(true)
+    expect(service.isAvailable({ ...base, status: GameStatus.Finished })).toBe(true)
+    expect(service.isAvailable({ ...base, hotseat: true })).toBe(false)
+    expect(service.isAvailable({ ...base, category: GameCategory.Exploration })).toBe(false)
+    expect(service.isAvailable({ ...base, status: GameStatus.WaitingForPlayers })).toBe(false)
+})
+
+it('marks the maximum message timestamp as read and notifies the read callback with the read timestamp', async () => {
+    let listener: NotificationListener | undefined
+    const api = new TabletopApi()
+    const newer = new Date(2000)
+    const older = new Date(1000)
+    vi.spyOn(api, 'getGameChat').mockResolvedValue({
+        id: 'chat',
+        gameId: 'game',
+        checksum: 0,
+        messages: [
+            { id: 'm1', userId: 'user', timestamp: newer, text: 'newer' },
+            { id: 'm2', userId: 'user', timestamp: older, text: 'older' }
+        ]
+    })
+    vi.spyOn(api, 'getGameChatBookmark').mockResolvedValue({
+        id: 'bookmark',
+        lastReadTimestamp: new Date(0)
+    })
+    const setBookmark = vi.spyOn(api, 'setGameChatBookmark').mockResolvedValue()
+    const onChatRead = vi.fn()
+    const service = new ChatService(
+        { getSessionUser: () => user },
+        {
+            addListener: (value: NotificationListener) => {
+                listener = value
+            },
+            isUserChannelReady: () => true
+        },
+        api,
+        onChatRead
+    )
+
+    service.setGameId('game')
+    await vi.waitFor(() => expect(service.currentGameChat?.messages).toHaveLength(2))
+    await service.markLatestRead()
+
+    expect(setBookmark).toHaveBeenCalledWith(newer, 'game')
+    expect(onChatRead).toHaveBeenCalledWith('game', newer)
+    expect(listener).toBeDefined()
+})
+
+it('still syncs the bookmark with the server when a game is marked unread despite an up-to-date local bookmark', async () => {
+    const api = new TabletopApi()
+    const readAt = new Date(5000)
+    const olderMessage = new Date(4000)
+    vi.spyOn(api, 'getGameChat').mockResolvedValue({
+        id: 'chat',
+        gameId: 'game',
+        checksum: 0,
+        messages: [{ id: 'm1', userId: 'other', timestamp: olderMessage, text: 'skewed' }]
+    })
+    vi.spyOn(api, 'getGameChatBookmark').mockResolvedValue({
+        id: 'bookmark',
+        lastReadTimestamp: readAt
+    })
+    const setBookmark = vi.spyOn(api, 'setGameChatBookmark').mockResolvedValue()
+    const onChatRead = vi.fn()
+    const service = new ChatService(
+        { getSessionUser: () => user },
+        {
+            addListener: () => {},
+            isUserChannelReady: () => true
+        },
+        api,
+        onChatRead,
+        (gameId) => gameId === 'game'
+    )
+
+    service.setGameId('game')
+    await vi.waitFor(() => expect(service.currentGameChat?.messages).toHaveLength(1))
+    await service.markLatestRead()
+
+    expect(setBookmark).toHaveBeenCalledWith(readAt, 'game')
+    expect(onChatRead).toHaveBeenCalledWith('game', readAt)
 })

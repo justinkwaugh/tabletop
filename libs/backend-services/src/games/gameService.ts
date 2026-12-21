@@ -180,6 +180,7 @@ import {
 } from '../persistence/stores/gameStore.js'
 import type { ReplayPlayerUpdate } from './replayLedger.js'
 import type { GameFollowStore } from '../persistence/stores/gameFollowStore.js'
+import type { ChatStore } from '../persistence/stores/chatStore.js'
 import { UpdateValidationResult } from '../persistence/stores/validator.js'
 import { Retryable } from 'typescript-retry-decorator'
 import { RedisCacheService } from '../cache/cacheService.js'
@@ -269,7 +270,11 @@ export class GameService {
             GameFollowStore,
             'findFollowerIds' | 'removeFollow' | 'deleteFollowsForGame'
         >,
-        private readonly projectedHistory?: ProjectedHistoryCache
+        private readonly projectedHistory?: ProjectedHistoryCache,
+        private readonly unreadChats?: Pick<
+            ChatStore,
+            'removeUnreadChatGamesForUser' | 'deleteUnreadChatsForGame'
+        >
     ) {}
 
     getTitle(titleId: string): GameDefinition | undefined {
@@ -613,6 +618,7 @@ export class GameService {
         await this.notifyGamePlayers(GameNotificationAction.Update, { game }, [formerUserId])
         const newUserId = game.players.find((player) => player.id === playerId)?.userId
         if (newUserId) await this.stopFollowingSeatedGame(newUserId, game)
+        await this.forgetFormerSeatUnreadChat(formerUserId, game)
         if (game.activePlayerIds?.includes(playerId))
             await this.scheduleTurnNotifications(game, [playerId], FIRST_TURN_REMINDER_INDEX)
     }
@@ -800,6 +806,7 @@ export class GameService {
         })
         await this.notifyGameAudience(GameNotificationAction.Delete, { game })
         await this.forgetGameFollows(game)
+        await this.forgetGameUnreadChats(game)
     }
 
     async forkGame({
@@ -3455,6 +3462,31 @@ export class GameService {
             await this.gameFollows.deleteFollowsForGame(game.id)
         } catch (error) {
             console.error('Deleting game follows failed', { gameId: game.id, error })
+        }
+    }
+
+    private async forgetFormerSeatUnreadChat(userId: string, game: Game): Promise<void> {
+        await this.runUnreadChatCleanup('Removing former seat unread chat', game.id, (store) =>
+            store.removeUnreadChatGamesForUser(userId, [game.id])
+        )
+    }
+
+    private async forgetGameUnreadChats(game: Game): Promise<void> {
+        await this.runUnreadChatCleanup('Deleting game unread chats', game.id, (store) =>
+            store.deleteUnreadChatsForGame(game.id)
+        )
+    }
+
+    private async runUnreadChatCleanup(
+        label: string,
+        gameId: string,
+        cleanup: (store: NonNullable<GameService['unreadChats']>) => Promise<void>
+    ): Promise<void> {
+        if (!this.unreadChats) return
+        try {
+            await cleanup(this.unreadChats)
+        } catch (error) {
+            console.error(`${label} failed`, { gameId, error })
         }
     }
 

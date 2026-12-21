@@ -242,6 +242,7 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
         gameChanges: lobbyPostQueue
     })
     const gameFollowStore = new FirestoreGameFollowStore(redisCacheService, fastify.firestore)
+    const chatStore = new FirestoreChatStore(redisCacheService, fastify.firestore)
     const gameService = new GameService(
         gameStore,
         userService,
@@ -251,7 +252,8 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
         redisCacheService,
         availableTitles,
         gameFollowStore,
-        new ProjectedHistoryCache(redisService.client)
+        new ProjectedHistoryCache(redisService.client),
+        chatStore
     )
     fastify.decorate('gameFollowService', new GameFollowService(gameStore, gameFollowStore))
 
@@ -352,10 +354,7 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
             : undefined
     )
 
-    const chatService = new ChatService(
-        gameService,
-        new FirestoreChatStore(redisCacheService, fastify.firestore)
-    )
+    const chatService = new ChatService(gameService, chatStore, gameStore, notificationService)
 
     fastify.decorate('taskService', taskService)
     const tournamentStore = new FirestoreTournamentStore(redisCacheService, fastify.firestore)
@@ -383,6 +382,7 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
         tokens: tokenService,
         preferences: userStore,
         follows: gameFollowStore,
+        unreadChats: chatStore,
         subscriptions: notificationStore
     }
     fastify.decorate(

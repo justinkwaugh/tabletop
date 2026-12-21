@@ -26,6 +26,7 @@ import {
     GameAction,
     GameChat,
     GameChatMessage,
+    UnreadChatSummary,
     GameState,
     GameSyncStatus,
     GameValidator,
@@ -1313,6 +1314,23 @@ export class TabletopApi {
             .unauthorized(this.on401)
             .badRequest(this.handleError)
             .json<void>()
+    }
+
+    async getUnreadChatSummary(): Promise<UnreadChatSummary> {
+        const response = await this.wretch
+            .get('/chat/unread')
+            .unauthorized(this.on401)
+            .badRequest(this.handleError)
+            .json<{ status: string; payload: UnreadChatSummary }>()
+
+        const converted = Value.Convert(UnreadChatSummary, response.payload) as UnreadChatSummary
+        return {
+            active: converted.active,
+            finished: converted.finished.map((entry) => ({
+                game: this.validateGame(entry.game),
+                timestamp: entry.timestamp
+            }))
+        }
     }
 
     async getSseToken(): Promise<string> {

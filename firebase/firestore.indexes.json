@@ -232,6 +232,16 @@
             "indexes": []
         },
         {
+            "collectionGroup": "unreadChats",
+            "fieldPath": "games",
+            "indexes": []
+        },
+        {
+            "collectionGroup": "unreadChats",
+            "fieldPath": "userId",
+            "indexes": []
+        },
+        {
             "collectionGroup": "sessions",
             "fieldPath": "expiresAt",
             "ttl": true,

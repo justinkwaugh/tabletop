@@ -13,10 +13,11 @@ import {
 import {
     Notification,
     NotificationCategory,
-    type Game,
+    type GameChatAvailability,
     GameChat,
     GameChatMessage,
     addToChecksum,
+    isGameChatEligible,
     redactionChecksumValue,
     GameChatNotification,
     GameNotificationAction
@@ -24,6 +25,16 @@ import {
 import * as Value from 'typebox/value'
 import { NotificationService } from './notificationService.svelte'
 import { contentReport } from '$lib/stores/contentReport.svelte'
+
+function latestMessageTimestamp(messages: readonly GameChatMessage[]): Date {
+    let latest = messages[0].timestamp
+    for (const message of messages) {
+        if (message.timestamp.getTime() > latest.getTime()) {
+            latest = message.timestamp
+        }
+    }
+    return latest
+}
 
 export class ChatService {
     private loading = $state(false)
@@ -59,13 +70,15 @@ export class ChatService {
             NotificationService,
             'addListener' | 'isUserChannelReady'
         >,
-        private readonly api: TabletopApi
+        private readonly api: TabletopApi,
+        private readonly onChatRead?: (gameId: string, readAt?: Date) => void,
+        private readonly hasUnreadChat?: (gameId: string) => boolean
     ) {
         notificationService.addListener(this.NotificationListener)
     }
 
-    isAvailable(game: Pick<Game, 'hotseat'>): boolean {
-        return !game.hotseat
+    isAvailable(game: GameChatAvailability): boolean {
+        return isGameChatEligible(game)
     }
 
     isLoading(): boolean {
@@ -174,6 +187,12 @@ export class ChatService {
             this.currentGameChat.messages.sort(
                 (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
             )
+            if (
+                !this.lastReadTimestamp ||
+                message.timestamp.getTime() > this.lastReadTimestamp.getTime()
+            ) {
+                this.lastReadTimestamp = message.timestamp
+            }
 
             const expectedChecksum = addToChecksum(
                 originalChecksum,
@@ -190,6 +209,7 @@ export class ChatService {
             } else {
                 this.currentGameChat.checksum = checksum
             }
+            this.notifyIfRead(gameId)
         } catch (error) {
             console.error('Failed to send game chat message', error)
             const messageIndex = this.currentGameChat.messages.findIndex(
@@ -205,29 +225,43 @@ export class ChatService {
             return
         }
 
-        if (
+        const gameId = this.currentGameChat.gameId
+        const effectiveTimestamp =
             this.lastReadTimestamp &&
             lastReadTimestamp.getTime() <= this.lastReadTimestamp.getTime()
-        ) {
+                ? this.lastReadTimestamp
+                : lastReadTimestamp
+        const isAlreadyCaughtUp =
+            this.lastReadTimestamp !== undefined &&
+            lastReadTimestamp.getTime() <= this.lastReadTimestamp.getTime()
+
+        if (isAlreadyCaughtUp && !this.hasUnreadChat?.(gameId)) {
+            this.notifyIfRead(gameId)
             return
         }
 
         try {
-            await this.api.setGameChatBookmark(lastReadTimestamp, this.currentGameChat.gameId)
-            this.lastReadTimestamp = lastReadTimestamp
+            await this.api.setGameChatBookmark(effectiveTimestamp, gameId)
+            this.lastReadTimestamp = effectiveTimestamp
+            this.notifyIfRead(gameId)
         } catch (error) {
             console.error('Failed to set game chat bookmark', error)
         }
     }
 
     async markLatestRead(): Promise<void> {
-        if (!this.currentGameChat || this.currentGameChat.messages.length === 0) {
+        const messages = this.currentGameChat?.messages
+        if (!messages || messages.length === 0) {
             return
         }
 
-        await this.setGameChatBookmark(
-            this.currentGameChat.messages[this.currentGameChat.messages.length - 1].timestamp
-        )
+        await this.setGameChatBookmark(latestMessageTimestamp(messages))
+    }
+
+    private notifyIfRead(gameId: string) {
+        if (!this.hasUnreadMessages) {
+            this.onChatRead?.(gameId, this.lastReadTimestamp)
+        }
     }
 
     private NotificationListener = async (event: NotificationEvent) => {
