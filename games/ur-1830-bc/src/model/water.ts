@@ -91,8 +91,20 @@ function reach(waterwork: Waterwork): number {
 // Dividing the water: a reservoir pumps one step along a canal; a pump distributes along canals
 // up to its reach, never into or across a river, never past another pump, and never to a pump
 // the water has already been at.
+// Pumps that could put none of the water to use are left out, and so is land that water already
+// sent on to other pumps needs.
 export function waterTargets(state: HydratedUrGameState, frame: WaterFrame): WaterTargets {
-    return targetsFrom(state, frame, (hexId) => isIrrigated(state, hexId))
+    const irrigated = (hexId: HexId) => isIrrigated(state, hexId)
+    const targets = targetsFrom(state, frame, irrigated)
+    const visited = visitedBeyond(state, frame)
+    const held = reserved(state, frame)
+    const pumps = targets.pumps.filter(
+        (hexId) => usableBeside(state, [{ hexId, amount: Infinity, visited }], held, irrigated) > 0
+    )
+    const lands = targets.lands.filter(
+        (land) => usableBy(state, held, (hexId) => hexId === land || irrigated(hexId)) >= owed(held)
+    )
+    return { ...targets, lands, pumps }
 }
 
 // Where a waterwork's water can go, given which land is already irrigated this season.
@@ -135,6 +147,176 @@ export function targetsFrom(
     }
     const ownLand = state.ownerOf(frame.hexId) !== undefined && !irrigated(frame.hexId)
     return { ...(ownLand ? { own: frame.hexId } : {}), lands, pumps }
+}
+
+// The pumps water has been at once it leaves a waterwork: a pump adds itself.
+function visitedBeyond(
+    state: HydratedUrGameState,
+    frame: Pick<WaterFrame, 'hexId' | 'visited'>
+): HexId[] {
+    const waterwork = state.waterworkAt(frame.hexId)
+    return waterwork?.kind === WaterworkKind.Pump ? [...frame.visited, frame.hexId] : frame.visited
+}
+
+// Water held at a waterwork, never to go back to a pump in `visited`.
+type Source = { hexId: HexId; amount: number; visited: readonly HexId[] }
+
+// The most water the given waterworks, each holding up to its amount, can put to use: a maximum
+// flow in which each land takes one water and a pump passes on any amount, never to a pump its
+// source's water has been at. A flow splits into simple paths, so no water passes the same pump
+// twice. Every augmenting path ends on a land's single unit, so each adds one water and the
+// search runs at most once per land.
+function usableBy(
+    state: HydratedUrGameState,
+    sources: readonly Source[],
+    irrigated: (hexId: HexId) => boolean
+): number {
+    const index = new Map<string, number>()
+    const node = (key: string) => {
+        let at = index.get(key)
+        if (at === undefined) {
+            at = index.size
+            index.set(key, at)
+            adjacency.push([])
+        }
+        return at
+    }
+    const adjacency: number[][] = []
+    const head: number[] = []
+    const capacity: number[] = []
+    const edge = (from: number, to: number, amount: number) => {
+        adjacency[from].push(head.length)
+        head.push(to)
+        capacity.push(amount)
+        adjacency[to].push(head.length)
+        head.push(from)
+        capacity.push(0)
+    }
+    const source = node('source')
+    const sink = node('sink')
+    const lands = new Set<HexId>()
+    const land = (hexId: HexId) => {
+        const at = node(`land:${hexId}`)
+        if (!lands.has(hexId)) {
+            lands.add(hexId)
+            edge(at, sink, 1)
+        }
+        return at
+    }
+    // A waterwork is one node for each set of pumps the water reaching it may not go back to.
+    const explored = new Set<string>()
+    const queue: { key: string; hexId: HexId; visited: readonly HexId[] }[] = []
+    const waterwork = (hexId: HexId, visited: readonly HexId[]) => {
+        const key = `waterwork:${hexId}:${visited.join(',')}`
+        const at = node(key)
+        if (!explored.has(key)) {
+            explored.add(key)
+            queue.push({ key, hexId, visited })
+        }
+        return at
+    }
+    let limit = 0
+    for (const entry of sources) {
+        if (entry.amount <= 0) continue
+        edge(source, waterwork(entry.hexId, entry.visited), entry.amount)
+        limit += entry.amount
+    }
+    while (queue.length > 0) {
+        const { key, hexId, visited } = queue.shift()!
+        const from = node(key)
+        const targets = targetsFrom(state, { hexId, visited: [...visited] }, irrigated)
+        for (const target of targets.own ? [targets.own, ...targets.lands] : targets.lands) {
+            edge(from, land(target), 1)
+        }
+        for (const pump of targets.pumps) edge(from, waterwork(pump, visited), Infinity)
+    }
+
+    let flow = 0
+    while (flow < limit) {
+        const via = new Array<number>(index.size).fill(-1)
+        const seen = new Set([source])
+        const frontier = [source]
+        while (frontier.length > 0 && !seen.has(sink)) {
+            const at = frontier.shift()!
+            for (const id of adjacency[at]) {
+                if (capacity[id] <= 0 || seen.has(head[id])) continue
+                seen.add(head[id])
+                via[head[id]] = id
+                frontier.push(head[id])
+            }
+        }
+        if (!seen.has(sink)) break
+        for (let at = sink; at !== source; at = head[via[at] ^ 1]) {
+            capacity[via[at]] -= 1
+            capacity[via[at] ^ 1] += 1
+        }
+        flow += 1
+    }
+    return flow
+}
+
+// Water already sent on to pumps still to divide it: those pumps are owed the land it was sent
+// for, so the waterwork dividing now may not take it. Water given back to a waterwork this water
+// came through is not owed anything: it is divided again after.
+function reserved(state: HydratedUrGameState, frame: WaterFrame): Source[] {
+    const frames = rainOf(state).frames
+    const ancestors = new Set<string>()
+    for (let id = frame.parentId; id !== undefined;) {
+        ancestors.add(id)
+        id = frames.find((candidate) => candidate.id === id)?.parentId
+    }
+    return frames
+        .filter(
+            (other) =>
+                other !== frame && !ancestors.has(other.id) && !other.decided && other.amount > 0
+        )
+        .map((other) => ({
+            hexId: other.hexId,
+            amount: other.amount,
+            visited: visitedBeyond(state, other)
+        }))
+}
+
+const owed = (sources: readonly Source[]) =>
+    sources.reduce((total, entry) => total + entry.amount, 0)
+
+// What the given water can use with the reserved water using all of its own first: a maximum
+// flow found from one that already places the reserved water still places it all.
+function usableBeside(
+    state: HydratedUrGameState,
+    sources: readonly Source[],
+    held: readonly Source[],
+    irrigated: (hexId: HexId) => boolean
+): number {
+    return Math.max(0, usableBy(state, [...sources, ...held], irrigated) - owed(held))
+}
+
+// The water a waterwork can put to use now: the rest goes back to the waterwork that sent it, or
+// for a reservoir on down the river.
+export function usableWater(state: HydratedUrGameState, frame: WaterFrame): number {
+    return usableBeside(
+        state,
+        [{ hexId: frame.hexId, amount: frame.amount, visited: visitedBeyond(state, frame) }],
+        reserved(state, frame),
+        (hexId) => isIrrigated(state, hexId)
+    )
+}
+
+// How much more water a pump in reach could use on top of an allocation being made.
+export function pumpRoom(
+    state: HydratedUrGameState,
+    frame: WaterFrame,
+    allocation: WaterAllocation,
+    hexId: HexId
+): number {
+    const irrigated = (target: HexId) =>
+        isIrrigated(state, target) || allocation.irrigate.includes(target)
+    const visited = visitedBeyond(state, frame)
+    const sent = allocated({ irrigate: [], forward: allocation.forward })
+    const others = allocation.forward.filter((entry) => entry.hexId !== hexId)
+    // Augmenting a flow never takes water back from a source, so the others keep theirs.
+    const sources = [...others, { hexId, amount: Infinity }].map((entry) => ({ ...entry, visited }))
+    return Math.max(0, usableBeside(state, sources, reserved(state, frame), irrigated) - sent)
 }
 
 // The canals water can run along with the waterworks built so far: a reservoir's own canals
@@ -226,29 +408,52 @@ export function allocationProblem(
     if (targets.own && frame.amount > 0 && !allocation.irrigate.includes(targets.own)) {
         return 'A pump must irrigate its own land'
     }
-    const required =
-        targets.pumps.length > 0 ? frame.amount : Math.min(frame.amount, irrigable.length)
-    if (total !== required) return 'All the water that can be used must be used'
+    const irrigated = (hexId: HexId) =>
+        isIrrigated(state, hexId) || allocation.irrigate.includes(hexId)
+    const held = reserved(state, frame)
+    if (usableBy(state, held, irrigated) < owed(held)) {
+        return 'Water already sent on needs that land'
+    }
+    // Water a pump cannot use would only come straight back, so it is never sent.
+    const sent = total - allocation.irrigate.length
+    const visited = visitedBeyond(state, frame)
+    const forward = allocation.forward.map((entry) => ({ ...entry, visited }))
+    if (usableBeside(state, forward, held, irrigated) < sent) {
+        return allocation.forward.length === 1
+            ? 'More water than that pump can use'
+            : 'More water than those pumps can use'
+    }
+    if (total !== usableWater(state, frame)) return 'All the water that can be used must be used'
     return undefined
 }
 
-// The allocation when the monarch has no choice to make, if there is one.
+// The allocation when the monarch has no choice to make, if there is one: no water can be used,
+// a pump's single water goes to its own land, one pump is the only way on, or everything in reach
+// can be watered at once with nothing shared between the land and the pumps.
 export function forcedAllocation(
     state: HydratedUrGameState,
     frame: WaterFrame
 ): WaterAllocation | undefined {
+    const usable = usableWater(state, frame)
+    if (usable === 0) return { irrigate: [], forward: [] }
     const targets = waterTargets(state, frame)
     const irrigable = targets.own ? [targets.own, ...targets.lands] : targets.lands
-    if (targets.pumps.length === 0) {
-        if (irrigable.length <= frame.amount) return { irrigate: irrigable, forward: [] }
-        if (targets.own && frame.amount === 1) return { irrigate: [targets.own], forward: [] }
-        return undefined
-    }
-    if (irrigable.length === 0 && targets.pumps.length === 1) {
-        return { irrigate: [], forward: [{ hexId: targets.pumps[0], amount: frame.amount }] }
-    }
     if (targets.own && frame.amount === 1) return { irrigate: [targets.own], forward: [] }
-    return undefined
+    if (irrigable.length === 0 && targets.pumps.length === 1) {
+        return { irrigate: [], forward: [{ hexId: targets.pumps[0], amount: usable }] }
+    }
+    const visited = visitedBeyond(state, frame)
+    const held = reserved(state, frame)
+    const irrigated = (hexId: HexId) => isIrrigated(state, hexId)
+    const forward = targets.pumps.map((hexId) => ({
+        hexId,
+        amount: usableBeside(state, [{ hexId, amount: Infinity, visited }], held, irrigated)
+    }))
+    const everything = { irrigate: irrigable, forward: forward.filter((entry) => entry.amount > 0) }
+    const fits =
+        allocated(everything) === usable &&
+        allocationProblem(state, frame, everything) === undefined
+    return fits ? everything : undefined
 }
 
 export function applyAllocation(
@@ -264,8 +469,7 @@ export function applyAllocation(
     }
     frame.amount -= allocated(allocation)
     frame.decided = true
-    const visited =
-        waterwork.kind === WaterworkKind.Pump ? [...frame.visited, frame.hexId] : frame.visited
+    const visited = visitedBeyond(state, frame)
     for (const entry of allocation.forward.toReversed()) {
         rain.frames.push({
             id: `${frame.id}>${entry.hexId}`,

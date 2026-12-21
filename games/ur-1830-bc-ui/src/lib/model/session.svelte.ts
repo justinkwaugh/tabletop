@@ -1,5 +1,5 @@
 import { GameSession, undoableStagedSelection } from '@tabletop/frontend-components'
-import { assertExists, type GameAction } from '@tabletop/common'
+import { RecordedHistory, assertExists, type GameAction } from '@tabletop/common'
 import {
     AcquireNation,
     AnswerRequest,
@@ -81,9 +81,12 @@ import {
     treatyNationId,
     treatyPrice,
     waterTargets,
+    usableWater,
+    pumpRoom,
     type DiggingBudget,
     Terrain,
     type HexId,
+    type CanalId,
     type KingdomId,
     type UrGameState,
     type WaterFrame,
@@ -106,7 +109,7 @@ import {
     UrStageOrder,
     type UrSelection
 } from './selection.js'
-import { tracedAreas } from '../utils/trace.js'
+import { tracedAreas, tracedCanals } from '../utils/trace.js'
 import { describeAction } from '../utils/describe.js'
 
 type SessionOptions = ConstructorParameters<typeof GameSession<UrGameState, HydratedUrGameState>>[0]
@@ -159,7 +162,21 @@ export type WaterPlan = {
     irrigate: HexId[]
     forward: { hexId: HexId; amount: number }[]
     placed: number
+    // The water that can be used here; the rest goes back the way it came.
+    usable: number
+    // The pumps that could use more water on top of what is placed.
+    room: Map<HexId, number>
     problem?: string
+}
+
+// A moment of the history: its actions, the position just after them, and where they happened.
+export type HistoryMap = {
+    actions: GameAction[]
+    state: HydratedUrGameState
+    trace: HexId[]
+    canals: CanalId[]
+    // The state whose turn it was, for its waterworks' colour.
+    kingdomId?: KingdomId
 }
 
 export type Spotlight = { kingdomId: KingdomId } | { nationId: NationId }
@@ -647,8 +664,24 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         }
         const forward = [...counts].map(([hexId, amount]) => ({ hexId, amount }))
         const placed = irrigate.length + forward.reduce((total, entry) => total + entry.amount, 0)
+        const usable = usableWater(this.gameState, frame)
+        const room = new Map(
+            targets.pumps.map((hexId) => [
+                hexId,
+                pumpRoom(this.gameState, frame, { irrigate, forward }, hexId)
+            ])
+        )
         const problem = allocationProblem(this.gameState, frame, { irrigate, forward })
-        return { frame, targets, irrigate, forward, placed, ...(problem ? { problem } : {}) }
+        return {
+            frame,
+            targets,
+            irrigate,
+            forward,
+            placed,
+            usable,
+            room,
+            ...(problem ? { problem } : {})
+        }
     })
 
     waterDeciderId = $derived(
@@ -709,10 +742,45 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         return undefined
     })
 
-    // The areas that step happened in, outlined on the map.
+    // The areas that step happened in, outlined on the map, and the canals it dug, lit.
     historyTrace: HexId[] = $derived(
         this.historyStep ? [...new Set(tracedAreas(this.historyStep.action))] : []
     )
+    historyCanals: CanalId[] = $derived(
+        this.historyStep ? tracedCanals(this.historyStep.action) : []
+    )
+
+    // A moment of the history shown as the map stood just after it, opened from the history
+    // panel. Opened on the position on screen, and gone as soon as another is shown.
+    private historyMapOpened = $state.raw<{ shown: HydratedUrGameState; map: HistoryMap }>()
+
+    historyMap: HistoryMap | undefined = $derived(
+        this.historyMapOpened?.shown === this.gameState ? this.historyMapOpened.map : undefined
+    )
+
+    showsOnMap(action: GameAction): boolean {
+        return tracedAreas(action).length > 0 || tracedCanals(action).length > 0
+    }
+
+    showHistoryMap(actions: GameAction[], kingdomId?: KingdomId) {
+        const last = actions.at(-1)
+        assertExists(last, 'A history step has its actions')
+        const recorded = new RecordedHistory(this.gameState.dehydrate(), this.actions)
+        this.historyMapOpened = {
+            shown: this.gameState,
+            map: {
+                actions,
+                state: this.runtime.hydrator.hydrateState(recorded.after(last.id)),
+                trace: [...new Set(actions.flatMap(tracedAreas))],
+                canals: actions.flatMap(tracedCanals),
+                ...(kingdomId ? { kingdomId } : {})
+            }
+        }
+    }
+
+    closeHistoryMap() {
+        this.historyMapOpened = undefined
+    }
 
     marks: Map<HexId, HexMark> = $derived.by(() => {
         const marks = new Map<HexId, HexMark>()
@@ -721,18 +789,21 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
             for (const hexId of hexIds) marks.set(hexId, mark)
         }
         if (this.waterPlan) {
-            const { targets, frame, placed, forward } = this.waterPlan
-            // Once all the water is placed, only what holds some can be pressed, to take it back.
-            const full = placed >= frame.amount
+            const { targets, placed, usable, forward, room } = this.waterPlan
+            // Once all the water that can be used is placed, only what holds some can be pressed,
+            // to take it back; so too a pump that can use no more.
+            const full = placed >= usable
             if (!full) {
                 set(targets.lands, HexMark.Irrigate)
-                set(targets.pumps, HexMark.Pump)
-            } else {
                 set(
-                    forward.map((entry) => entry.hexId),
+                    targets.pumps.filter((hexId) => (room.get(hexId) ?? 0) > 0),
                     HexMark.Pump
                 )
             }
+            set(
+                forward.map((entry) => entry.hexId),
+                HexMark.Pump
+            )
             set(this.waterPlan.irrigate, HexMark.Watered)
             if (targets.own && this.waterPlan.irrigate.includes(targets.own)) {
                 marks.set(targets.own, HexMark.OwnLand)
@@ -772,8 +843,9 @@ export class UrGameSession extends GameSession<UrGameState, HydratedUrGameState>
         const mark = this.marks.get(hexId)
         if (mark === undefined) return
         if (this.waterPlan) {
-            const full = this.waterPlan.placed >= this.waterPlan.frame.amount
-            if (mark === HexMark.Watered || (mark === HexMark.Pump && full)) {
+            const full = this.waterPlan.placed >= this.waterPlan.usable
+            const pumpFull = full || (this.waterPlan.room.get(hexId) ?? 0) === 0
+            if (mark === HexMark.Watered || (mark === HexMark.Pump && pumpFull)) {
                 // Takes back the land, or one of the units sent to the pump.
                 const index = this.picks.lastIndexOf(hexId)
                 this.selection = withPicks(

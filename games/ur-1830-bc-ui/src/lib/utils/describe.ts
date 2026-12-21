@@ -38,7 +38,8 @@ import {
     type KingdomId,
     type NationId
 } from '@tabletop/ur-1830-bc'
-import { areaName, areaNames, statesOf } from './areas.js'
+import { areaName, areaNames } from './areas.js'
+import { tracedCanals } from './trace.js'
 
 type NameOf = (playerId: string) => string
 
@@ -78,9 +79,13 @@ function scribe(action: GameAction, nameOf: NameOf, omitted: boolean): string | 
         if (!metadata) return undefined
         const name = nation(metadata.nationId)
         if (metadata.kind === 'auctionOpened') {
-            return `${list((metadata.bidderIds ?? []).map(nameOf))} hold offers on ${name}: an auction`
+            return metadata.bidderIds
+                ? `${list(metadata.bidderIds.map(nameOf))} had offered for ${name}, so it went to auction`
+                : `${name} went to auction`
         }
-        return `${nameOf(metadata.playerId ?? '')} acquired ${name} for ${metadata.amount} SPL`
+        return metadata.playerId
+            ? `${nameOf(metadata.playerId)} acquired ${name} for ${metadata.amount} SPL`
+            : undefined
     }
     if (isEndPassRound(action)) {
         const metadata = action.metadata
@@ -139,8 +144,12 @@ function scribe(action: GameAction, nameOf: NameOf, omitted: boolean): string | 
             : undefined
     }
     if (isDigCanal(action)) {
-        const canals = action.metadata?.canals.length ?? action.path.length - 1
-        return `${subject}dug ${canals} canal${canals === 1 ? '' : 's'} in ${statesOf(action.path)}`
+        const canals = tracedCanals(action).length
+        const from = areaName(action.path[0])
+        const to = areaName(action.path[action.path.length - 1])
+        return canals === 1
+            ? `${subject}dug a canal between ${from} and ${to}`
+            : `${subject}dug ${canals} canals from ${from} to ${to}`
     }
     if (isSkipEridu(action)) return `${subject}left Eridu's diggers idle`
     if (isDissolveBarahshum(action))

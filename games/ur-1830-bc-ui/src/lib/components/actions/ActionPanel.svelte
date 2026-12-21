@@ -497,7 +497,9 @@
                 ? ' The pump waters its own land first.'
                 : ''} Choose the areas to irrigate{plan.targets.pumps.length > 0
                 ? ', and press a pump once for each unit it lifts on'
-                : ''}. Placed {plan.placed} of {plan.frame.amount}.
+                : ''}. Placed {plan.placed} of {plan.usable}.{plan.usable < plan.frame.amount
+                ? ` Only ${plan.usable} can be used; the rest ${plan.frame.parentId === undefined ? 'flows on down the river' : 'goes back'}.`
+                : ''}
         </p>
         {#if plan.problem}
             <p class="line problem">{plan.problem}</p>

@@ -1,6 +1,8 @@
 import type { GameAction } from '@tabletop/common'
 import {
     isAnswerRequest,
+    isCollectHarvests,
+    isUseHarvest,
     isDigCanal,
     isDissolveBarahshum,
     isEndSettlementTurn,
@@ -41,6 +43,8 @@ export type HistoryBlock =
     | { kind: 'state'; id: string; kingdomId: KingdomId; monarchId?: string; lines: HistoryLine[] }
     // Eridu's diggers, before the states take their turns.
     | { kind: 'eridu'; id: string; lines: HistoryLine[] }
+    // The harvest and what each state's monarch did with it, drawn as one table.
+    | { kind: 'harvest'; id: string; actions: GameAction[] }
 
 export type HistoryPhaseChapter = { id: string; phase: HistoryPhase; blocks: HistoryBlock[] }
 export type HistoryRound = { id: string; round: number; phases: HistoryPhaseChapter[] }
@@ -53,6 +57,7 @@ type Draft =
     | { kind: 'player'; playerId: string; actions: GameAction[]; closed: boolean }
     | { kind: 'state'; kingdomId: KingdomId; actions: GameAction[] }
     | { kind: 'eridu'; actions: GameAction[] }
+    | { kind: 'harvest'; actions: GameAction[] }
 
 type DraftPhase = { phase: HistoryPhase; drafts: Draft[] }
 type DraftRound = { round: number; phases: DraftPhase[] }
@@ -120,9 +125,14 @@ export function historyChapters(actions: readonly GameAction[], nameOf: NameOf):
 
         const playerId = action.playerId
         const current = phase().phase
-        if (isPassNations(action) || isPassSettlement(action)) addPass(action)
+        const previous = last()
+        // The rains are the phase's heading; the water's course is drawn on the board.
+        if (isFlowWater(action)) continue
+        if (isCollectHarvests(action)) phase().drafts.push({ kind: 'harvest', actions: [action] })
+        else if (isUseHarvest(action) && previous?.kind === 'harvest') {
+            previous.actions.push(action)
+        } else if (isPassNations(action) || isPassSettlement(action)) addPass(action)
         else if (isEndSettlementTurn(action)) {
-            const previous = last()
             if (previous?.kind === 'player') previous.closed = true
         } else if (current === HistoryPhase.Development && playerId) {
             const eridu = (isDigCanal(action) && action.crewId === undefined) || isSkipEridu(action)
@@ -160,6 +170,8 @@ function written(draft: Draft, nameOf: NameOf): HistoryBlock | undefined {
         })
 
     switch (draft.kind) {
+        case 'harvest':
+            return { kind: 'harvest', id, actions: draft.actions }
         case 'event':
         case 'eridu': {
             const written = lines()

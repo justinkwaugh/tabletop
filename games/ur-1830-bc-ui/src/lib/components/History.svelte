@@ -1,17 +1,14 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import type { GameAction } from '@tabletop/common'
-    import { KINGDOMS } from '@tabletop/ur-1830-bc'
+    import { KINGDOMS, type KingdomId } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import {
-        HistoryPhase,
-        historyChapters,
-        type HistoryBlock,
-        type HistoryLine
-    } from '$lib/utils/historyChapters.js'
+    import { HistoryPhase, historyChapters, type HistoryLine } from '$lib/utils/historyChapters.js'
     import { stateShape } from '$lib/utils/stateShape.js'
     import { StateColor, StateInk } from '$lib/utils/palette.js'
-    import OwnershipMarker from './board/OwnershipMarker.svelte'
+    import Entry from './history/Entry.svelte'
+    import Harvest from './history/Harvest.svelte'
+    import ToMap from './history/ToMap.svelte'
+    import Who from './history/Who.svelte'
 
     const session = getGameSession()
 
@@ -29,10 +26,6 @@
 
     const shownId = $derived(session.isViewingHistory ? session.currentAction?.id : undefined)
 
-    async function jumpTo(action: GameAction) {
-        if (action.index !== undefined) await session.history.goToActionIndex(action.index)
-    }
-
     const openAtEnd: Attachment<HTMLElement> = (node) => {
         void session.actions.length
         let scroller = node.parentElement
@@ -43,38 +36,26 @@
     }
 
     const isShown = (lines: HistoryLine[]) => lines.some((line) => line.action.id === shownId)
-
-    type Ledgered = Extract<HistoryBlock, { kind: 'player' | 'passes' }>
-    type Run = { id: string; ledger: Ledgered[] } | { id: string; block: HistoryBlock }
-
-    // Players' turns and passes one after another share a ledger, its names in one column.
-    function runs(blocks: HistoryBlock[]): Run[] {
-        const result: Run[] = []
-        for (const block of blocks) {
-            const previous = result.at(-1)
-            if (block.kind === 'player' || block.kind === 'passes') {
-                if (previous && 'ledger' in previous) previous.ledger.push(block)
-                else result.push({ id: block.id, ledger: [block] })
-            } else result.push({ id: block.id, block })
-        }
-        return result
-    }
 </script>
 
-{#snippet marker(playerId: string)}
-    <svg viewBox="-12 -12 24 24" class="marker" aria-hidden="true">
-        <OwnershipMarker x={0} y={0} size={22} color={session.colors.getPlayerColor(playerId)} />
-    </svg>
-{/snippet}
-
-{#snippet lines(entries: HistoryLine[])}
+<!-- A step that happened on the map opens the map as it stood just after it. -->
+{#snippet lines(entries: HistoryLine[], kingdomId?: KingdomId)}
     {#each entries as line (line.action.id)}
-        <button
-            type="button"
-            class="line"
-            class:shown={line.action.id === shownId}
-            onclick={() => jumpTo(line.action)}>{line.text}</button
-        >
+        {#if session.showsOnMap(line.action)}
+            <button
+                type="button"
+                class="line mapped"
+                class:shown={line.action.id === shownId}
+                title="Show the map after this step"
+                onclick={() => session.showHistoryMap([line.action], kingdomId)}
+            >
+                <Entry action={line.action} text={line.text} {kingdomId} /><ToMap />
+            </button>
+        {:else}
+            <div class="line" class:shown={line.action.id === shownId}>
+                <Entry action={line.action} text={line.text} {kingdomId} />
+            </div>
+        {/if}
     {/each}
 {/snippet}
 
@@ -84,39 +65,22 @@
             {#if round.round > 0}<h3>Round {round.round}</h3>{/if}
             {#each round.phases as chapter (chapter.id)}
                 <p class="phase"><span>{PHASE_NAME[chapter.phase]}</span></p>
-                {#each runs(chapter.blocks) as run (run.id)}
-                    {#if 'ledger' in run}
-                        <div class="ledger">
-                            {#each run.ledger as block (block.id)}
-                                {#if block.kind === 'player'}
-                                    <span class="who"
-                                        >{@render marker(block.playerId)}{session.nameOf(
-                                            block.playerId
-                                        )}</span
-                                    >
-                                    <span class="said">{@render lines(block.lines)}</span>
-                                {:else}
-                                    {@const last = block.lines.at(-1)}
-                                    <button
-                                        type="button"
-                                        class="line passes"
-                                        class:shown={isShown(block.lines)}
-                                        onclick={() => last && jumpTo(last.action)}
-                                    >
-                                        <span class="passed">Passed</span>
-                                        {#each block.playerIds as playerId, index (index)}
-                                            <span class="passer"
-                                                >{@render marker(playerId)}{session.nameOf(
-                                                    playerId
-                                                )}</span
-                                            >
-                                        {/each}
-                                    </button>
-                                {/if}
-                            {/each}
+                {#each chapter.blocks as block (block.id)}
+                    {#if block.kind === 'player'}
+                        <div class="turn">
+                            <span class="actor"><Who playerId={block.playerId} /></span>
+                            {@render lines(block.lines)}
                         </div>
-                    {:else if run.block.kind === 'state'}
-                        {@const block = run.block}
+                    {:else if block.kind === 'passes'}
+                        <div class="turn passes" class:shown={isShown(block.lines)}>
+                            <span class="passers">
+                                {#each block.playerIds as playerId, index (index)}
+                                    <Who {playerId} bare />
+                                {/each}
+                            </span>
+                            <span class="passed">passed</span>
+                        </div>
+                    {:else if block.kind === 'state'}
                         {@const shape = stateShape(block.kingdomId)}
                         <div class="state-turn">
                             <div
@@ -138,13 +102,24 @@
                                     <span class="monarch">♛ {session.nameOf(block.monarchId)}</span>
                                 {/if}
                             </div>
-                            <div class="body">{@render lines(block.lines)}</div>
+                            <div class="body">{@render lines(block.lines, block.kingdomId)}</div>
+                        </div>
+                    {:else if block.kind === 'harvest'}
+                        {@const actions = block.actions}
+                        <Harvest
+                            {actions}
+                            {shownId}
+                            onmap={actions.some((action) => session.showsOnMap(action))
+                                ? () => session.showHistoryMap(actions)
+                                : undefined}
+                        />
+                    {:else if block.kind === 'eridu'}
+                        <div class="turn eridu">
+                            <span class="actor tag">Eridu</span>
+                            {@render lines(block.lines)}
                         </div>
                     {:else}
-                        <div class="event" class:eridu={run.block.kind === 'eridu'}>
-                            {#if run.block.kind === 'eridu'}<span class="tag">Eridu</span>{/if}
-                            {@render lines(run.block.lines)}
-                        </div>
+                        <div class="event">{@render lines(block.lines)}</div>
                     {/if}
                 {/each}
             {/each}
@@ -196,42 +171,50 @@
         border-top: 1px solid color-mix(in srgb, var(--ur-bitumen) 30%, transparent);
     }
     .line {
-        display: block;
-        width: 100%;
-        padding: 1px 6px;
+        padding: 0 4px;
         border-radius: 3px;
+    }
+    .mapped {
+        display: block;
         text-align: left;
+        cursor: pointer;
     }
-    .line:hover {
-        background: color-mix(in srgb, var(--ur-clay) 50%, transparent);
+    .mapped:hover {
+        background: color-mix(in srgb, var(--ur-clay) 45%, transparent);
     }
-    .line.shown {
+    .shown {
         outline: 2px solid var(--ur-bitumen);
     }
-    .marker {
-        display: inline-block;
-        width: 14px;
-        height: 14px;
+    /* A player's turn: their marker and name, then what they did, which wraps under the name
+       rather than beside a column of names. */
+    .turn {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 2px;
+        padding-left: 22px;
+        border-radius: 3px;
     }
-    .ledger {
-        display: grid;
-        grid-template-columns: max-content 1fr;
-        align-items: start;
-        column-gap: 4px;
-        row-gap: 1px;
-        padding-left: 4px;
-    }
-    .who {
-        padding-top: 1px;
-        font-weight: 700;
-        white-space: nowrap;
-    }
-    .marker {
+    .actor {
+        margin-left: -18px;
         margin-right: 4px;
-        vertical-align: -2px;
+        line-height: 21px;
     }
-    .said {
-        min-width: 0;
+    .turn .line {
+        padding: 0 2px;
+    }
+    .passes {
+        column-gap: 6px;
+        color: color-mix(in srgb, var(--ur-bitumen) 75%, transparent);
+    }
+    /* The passers' markers stand where a turn's marker does, then what they did. */
+    .passers {
+        margin-left: -18px;
+        line-height: 21px;
+    }
+    .passed {
+        font-size: 12px;
+        font-style: italic;
     }
     .state-turn {
         margin: 2px 0;
@@ -261,37 +244,19 @@
         text-transform: uppercase;
     }
     .monarch {
+        overflow: hidden;
         font-size: 12px;
         font-weight: 700;
+        white-space: nowrap;
+        text-overflow: ellipsis;
     }
     .body {
-        padding: 2px 2px 3px;
-    }
-    .passes {
-        grid-column: 1 / -1;
-        padding-left: 0;
-        color: color-mix(in srgb, var(--ur-bitumen) 80%, transparent);
-    }
-    .passed {
-        margin-right: 8px;
-        font-style: italic;
-    }
-    .passer {
-        margin-right: 10px;
-        white-space: nowrap;
+        padding: 2px 4px 3px;
     }
     .event {
-        color: color-mix(in srgb, var(--ur-bitumen) 80%, transparent);
-        font-style: italic;
-    }
-    .eridu {
-        display: flex;
-        align-items: baseline;
-        font-style: normal;
+        color: color-mix(in srgb, var(--ur-bitumen) 85%, transparent);
     }
     .tag {
-        flex: none;
-        padding-left: 4px;
         font-family: 'Ur Cinzel', serif;
         font-size: 11px;
         font-weight: 800;

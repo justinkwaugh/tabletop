@@ -64,6 +64,7 @@
         spotlight={session.spotlight}
         marks={session.marks}
         trace={session.historyTrace}
+        traceCanals={session.historyCanals}
         {path}
         {pumpWater}
         onHex={(hexId) => session.chooseHex(hexId)}

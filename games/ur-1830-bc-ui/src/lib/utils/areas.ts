@@ -51,11 +51,3 @@ export function areaNames(hexIds: readonly HexId[]): string {
         ? (parts[0] ?? '')
         : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`
 }
-
-// "Sumer and Elam": the states an action passed through, in order.
-export function statesOf(hexIds: readonly HexId[]): string {
-    const states = [...new Set(hexIds.map(stateOf))]
-    return states.length <= 1
-        ? (states[0] ?? '')
-        : `${states.slice(0, -1).join(', ')} and ${states.at(-1)}`
-}
