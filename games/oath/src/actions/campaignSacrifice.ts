@@ -48,9 +48,12 @@ import { BRUTAL, hasTrait } from '../util/reliquaryTraits.js'
 import { reasonPersistentForbidsSacrifice } from '../util/persistent.js'
 import { WarbandOwner } from '../model/warbandCounts.js'
 import { OathRevision, isAtLeastOathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type CampaignSacrificeMetadata = Type.Static<typeof CampaignSacrificeMetadata>
 export const CampaignSacrificeMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** R-5.5.5 */
     attack: Type.Number(),
     defense: Type.Number(),
@@ -114,6 +117,14 @@ export class HydratedCampaignSacrifice
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = tableWitnesses(state)
         this.revealsInfo = false
         const reason = HydratedCampaignSacrifice.reasonCannotResolve(state, this.playerId, this)

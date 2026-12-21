@@ -53,6 +53,8 @@ import {
 } from '../util/tolls.js'
 import { defaultTolls } from '../util/tollDefaults.js'
 import { OathRevision, isAtLeastOathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 const FACEDOWN_PLAY: TollOccasion = { kind: 'facedownPlay' }
 
@@ -70,6 +72,7 @@ export enum AsIfSearchedCard {
 
 export type PlayFacedownAdviserMetadata = Type.Static<typeof PlayFacedownAdviserMetadata>
 export const PlayFacedownAdviserMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** R-7.3.3 — after this play's own discards. */
     ...PowerOutcome.properties,
     discardedCardIds: Visibility.protect(Type.Array(Type.String()), {
@@ -169,6 +172,14 @@ export class HydratedPlayFacedownAdviser
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = discardWitnesses(state)
         const player = state.getPlayerState(this.playerId)
         const reason = HydratedPlayFacedownAdviser.reasonCannotPlay(state, this.playerId, this)

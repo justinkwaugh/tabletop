@@ -10,9 +10,12 @@ import { HydratedMoveWarbands } from './moveWarbands.js'
 import { usableBattlePlans } from '../util/battlePlans.js'
 import { campaignStepRevealsInfo } from '../util/campaignRoll.js'
 import { BattlePlanSide } from '../data/cardPowers.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type AnswerConsentMetadata = Type.Static<typeof AnswerConsentMetadata>
 export const AnswerConsentMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     kind: Type.Enum(ConsentRequestKind),
     granted: Type.Boolean(),
     askingPlayerId: Type.String(),
@@ -58,6 +61,14 @@ export class HydratedAnswerConsent
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const reason = HydratedAnswerConsent.reasonCannotAnswer(state, this.playerId, this.granted)
         if (reason) {
             throw Error(`Cannot answer: ${reason}`)

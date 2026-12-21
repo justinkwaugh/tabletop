@@ -2,7 +2,7 @@ import { spendFavor, usableFavor } from '../util/favor.js'
 import { RecoverTargetKind, Banner, Suit } from '../model/oathEnums.js'
 export { RecoverTargetKind }
 import { siteLockedFor } from '../util/locked.js'
-import { burnFavor } from '../util/burn.js'
+import { applyRecordingBurnedFavor, burnFavor } from '../util/burn.js'
 import {
     afterRelicsTakenPersistent,
     afterBannerRecoveredPersistent,
@@ -37,12 +37,14 @@ import {
     reasonCannotPayInAll,
     secretPayment
 } from '../util/actionPayment.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
 
 /** R-5.4.1 */
 export const RECOVER_SUPPLY_COST = 1
 
 export type RecoverMetadata = Type.Static<typeof RecoverMetadata>
 export const RecoverMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     supplySpent: Type.Number(),
     relicCardId: Type.Optional(Type.String()),
     /** R-7.4 (Relic Worship) */
@@ -109,6 +111,14 @@ export class HydratedRecover extends HydratableAction<typeof Recover> implements
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const player = state.getPlayerState(this.playerId)
         const reason = HydratedRecover.reasonCannotRecover(state, this.playerId, this)

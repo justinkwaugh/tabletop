@@ -8,9 +8,14 @@ import { usableBattlePlans } from '../util/battlePlans.js'
 import { campaignStepRevealsInfo } from '../util/campaignRoll.js'
 import { BattlePlanUse, BattlePlanUses } from '../model/battlePlanUse.js'
 import { CampaignBattleMetadata, HydratedCampaign, reasonAttackerPlansInvalid } from './campaign.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type CampaignAttackPlansMetadata = Type.Static<typeof CampaignAttackPlansMetadata>
-export const CampaignAttackPlansMetadata = Type.Object({ battle: CampaignBattleMetadata })
+export const CampaignAttackPlansMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
+    battle: CampaignBattleMetadata
+})
 
 /** R-5.5.2.a then R-5.5.3 — the attacker's battle plans, once the Citizens asked to join have answered. */
 export type CampaignAttackPlans = Type.Static<typeof CampaignAttackPlans>
@@ -47,6 +52,14 @@ export class HydratedCampaignAttackPlans
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const reason = HydratedCampaignAttackPlans.reasonCannotDeclare(
             state,

@@ -46,6 +46,8 @@ import {
 import type { PlayMapChanges } from '../powers/registry.js'
 import type { ActiveModifier } from '../util/modifiers.js'
 import { isAtLeastOathRevision, OathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /** R-9.4 */
 export function playShowsCard(play: SearchPlay, faceUp: boolean | undefined): boolean {
@@ -58,6 +60,7 @@ export function playShowsCard(play: SearchPlay, faceUp: boolean | undefined): bo
 
 export type SearchResolveMetadata = Type.Static<typeof SearchResolveMetadata>
 export const SearchResolveMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** R-7.3.3 */
     ...PowerOutcome.properties,
     discardedCardIds: Visibility.protect(Type.Array(Type.String()), {
@@ -209,6 +212,14 @@ export class HydratedSearchResolve
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = discardWitnesses(state)
         const player = state.getPlayerState(this.playerId)
         const reason = HydratedSearchResolve.reasonCannotResolve(state, this.playerId, this)

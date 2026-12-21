@@ -764,3 +764,29 @@ describe('Military Parade — Marriage counts as two hearth advisers (R-5.1.4.IV
         }
     })
 })
+
+// Vow of Renewal — "whenever any player burns [favor], you take the [favor] instead".
+describe("Vow of Renewal on a battle plan's burned cost: the Campaign's record names who took it", () => {
+    const CAPTAIN = 'denizen.discord.disgraced-captain'
+    const VOW = 'denizen.discord.vow-of-renewal'
+
+    it("Disgraced Captain's burned favor, taken by the attacker holding the Vow or by the defender", () => {
+        const own = table({}, { attacker: [CAPTAIN, VOW] })
+        const ownCampaign = campaign({ plans: [battlePlanUse(CAPTAIN)] })
+        ownCampaign.apply(own)
+        // A favor placed on the card, a favor burned and taken back.
+        expect(own.getPlayerState(ATTACKER).favor).toBe(3)
+        expect(ownCampaign.metadata?.burnedFavorTaken).toEqual([{ playerId: ATTACKER, count: 1 }])
+
+        const theirs = table({}, { attacker: [CAPTAIN], defender: [VOW] })
+        const theirCampaign = campaign({ plans: [battlePlanUse(CAPTAIN)] })
+        theirCampaign.apply(theirs)
+        expect(theirs.getPlayerState(DEFENDER).favor).toBe(7)
+        expect(theirCampaign.metadata?.burnedFavorTaken).toEqual([{ playerId: DEFENDER, count: 1 }])
+
+        const bank = table({}, { attacker: [CAPTAIN] })
+        const bankCampaign = campaign({ plans: [battlePlanUse(CAPTAIN)] })
+        bankCampaign.apply(bank)
+        expect(bankCampaign.metadata?.burnedFavorTaken).toBeUndefined()
+    })
+})
