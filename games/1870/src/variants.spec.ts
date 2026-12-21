@@ -18,7 +18,11 @@ import { Phases1870, TrainRules1870 } from './trains.js'
 const hydrate = (state: State1870) => Definition.runtime.hydrator.hydrateState(state)
 
 describe('the $400 finish (p. 24)', () => {
-    function atPrice(price: number, machineState: string, config?: Record<string, boolean>) {
+    function atPrice(
+        price: number,
+        machineState: State1870['machineState'],
+        config?: Record<string, boolean>
+    ) {
         const game = prepared(
             (state) => {
                 operated(state, 'IC', state.players[0].playerId)

@@ -35,7 +35,7 @@ function position(sold: number, funded = false) {
             certificates: createOrdinaryShareCertificates(
                 'A',
                 Array.from({ length: 8 }, (_, index) => (index < sold - 2 ? { owner: alex } : ipo)),
-                sold >= 2 ? alex : ipo
+                sold >= 2 ? { owner: alex } : ipo
             ),
             companies: [
                 {

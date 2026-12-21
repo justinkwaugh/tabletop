@@ -8,7 +8,8 @@ import {
     isBuyTrain,
     isDistributeEarnings,
     presidentCertificate,
-    trainsOwnedBy
+    trainsOwnedBy,
+    type OpenShare
 } from '@tabletop/18xx'
 import { botMove, Random } from '../test/bot.js'
 import { auctionAtFaceValue, cashOf, edit, kit, type Table } from '../test/kit.js'
@@ -155,7 +156,7 @@ describe('Amira (§XI.3)', () => {
         expect(StockRulesRomania.presidencyCandidates(game.hydrated, companyId)).toEqual([])
         const buyer = { kind: 'player' as const, playerId: 'p1' }
         const share = game.state.certificates.find(
-            (certificate) =>
+            (certificate): certificate is OpenShare =>
                 certificate.companyId === companyId &&
                 certificate.kind === 'share' &&
                 !certificate.president &&

@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
-import { assertExists, Prng } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import { liftedPrivateBlocks } from '@tabletop/18xx'
-import { createTheOldPrinceOpening } from './openingAuction.js'
+import { exampleGame } from '@tabletop/18xx/scenarios'
+import { TheOldPrinceScenarios } from './scenarios/index.js'
 import { theOldPrinceRole } from './companies.js'
 import { TheOldPrinceNames } from './names.js'
 import { TheOldPrincePrivateRules, unionBankStartingCompanyIds } from './privateRules.js'
@@ -9,13 +10,9 @@ import { TheOldPrinceMap } from './map.js'
 import { TheOldPrinceTrackRules } from './trackRules.js'
 
 function opening() {
-    const players = ['a', 'b', 'c'].map((playerId) => ({ playerId, color: 'blue' as const }))
-    const { position, titleState } = createTheOldPrinceOpening({
-        players,
-        prng: new Prng({ seed: 1, invocations: 0 }),
-        config: {}
-    })
-    return { ...position, ...titleState, players: [], phaseId: '2H' }
+    const { state } = exampleGame(TheOldPrinceScenarios, 'opening', 3)
+    expect(state.phaseId).toBe('2H')
+    return state
 }
 function moveShare(state: ReturnType<typeof opening>, companyId: string, toUnionBank: boolean) {
     const share = state.certificates.find(

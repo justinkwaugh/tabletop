@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { assert } from '@tabletop/common'
 import {
     StandardTileCatalog,
     StationPlacement,
@@ -105,9 +106,11 @@ describe("Erie's whole-hex home", () => {
                 .filter((choice) => choice.rotation === rotation)
                 .map((choice) => {
                     expect(choice.definitionId).toBe('18xx:59')
-                    return construction
+                    const erie = construction
                         .stationsAfter(choice)
-                        .stations.find((station) => station.id === 'ERIE:home')?.position
+                        .stations.find((station) => station.id === 'ERIE:home')
+                    assert(erie?.status === 'placed', "Erie's home station stays placed")
+                    return erie.position
                 })
             expect(erieCities).toEqual(
                 expect.arrayContaining([

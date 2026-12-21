@@ -5,12 +5,17 @@ import { Privates1850 } from '../privates.js'
 import { StockRules1850, TrainFundingRules1850 } from '../stock.js'
 import { TileSet1850 } from '../tiles.js'
 import { TrainRules1850 } from '../trains.js'
-import { operated, prepared, spaceAt, table, trackAlong } from '../../test/kit.js'
+import { operated, prepared, table, trackAlong } from '../../test/kit.js'
 import { Definition } from './gameDefinition.js'
 
 const runtime = Definition.runtime
 const counts = [2, 3, 4, 5, 6]
-const configs = [undefined, { finish400: true }, { diesels: true }, { reducedTokens: true }]
+const configs: (Record<string, boolean> | undefined)[] = [
+    undefined,
+    { finish400: true },
+    { diesels: true },
+    { reducedTokens: true }
+]
 
 function rotations(playerIds: readonly string[]): string[][] {
     return playerIds.map((_, offset) => [...playerIds.slice(offset), ...playerIds.slice(0, offset)])
@@ -35,11 +40,6 @@ describe.each(counts)('1850 tournaments with %i players', (count) => {
             for (const [index, lot] of Privates1850.entries()) {
                 expect(game.player).toBe(order[index % count])
                 game.act('BuyAuctionLot', { lotId: lot.id, expectedPrice: lot.faceValue })
-                if (game.state.pendingPar)
-                    game.act('ParCompany', {
-                        companyId: game.state.pendingPar.companyId,
-                        marketSpaceId: spaceAt(68)
-                    })
             }
         }
     })

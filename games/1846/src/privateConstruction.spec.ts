@@ -13,9 +13,10 @@ import { stockGame, start } from '../test/testSupport.js'
 import {
     PrivateConstruction,
     constructionPrivateIds,
+    isBuildPrivateTrack,
     type ConstructionPrivateId
 } from './privateConstruction.js'
-import { chicagoPrivateStation } from './privateStation.js'
+import { chicagoPrivateStation, isPlaceCWIStation } from './privateStation.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { EighteenFortySixMap } from './map.js'
 import { TrackRules1846 } from './track.js'
@@ -114,7 +115,7 @@ describe('1846 private construction', () => {
                 true
             )
             expect(construction(table, id).choices([])).toEqual([])
-            expect(result.processedActions[0].metadata).toMatchObject({
+            expect(result.processedActions.find(isBuildPrivateTrack)?.metadata).toMatchObject({
                 lays: lays.map((lay) => ({ locationId: lay.locationId, cost: 0 })),
                 cost: 0
             })
@@ -430,7 +431,7 @@ describe('1846 private construction', () => {
         ).toHaveLength(available)
         expect(table.state.stationStep).toEqual(before.stationStep)
         expect(table.state.cash).toEqual(before.cash)
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isPlaceCWIStation)?.metadata).toMatchObject({
             companyId: 'NYC',
             cost: 0,
             position: { locationId: 'D6', nodeId: 'city-3' }

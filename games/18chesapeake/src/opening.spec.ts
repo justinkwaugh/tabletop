@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { finiteCashOwnedBy, presidentCertificate } from '@tabletop/18xx'
+import { finiteCashOwnedBy, isResolveAuction, presidentCertificate } from '@tabletop/18xx'
 import { edit, kit } from '../test/kit.js'
 import { MajorIdsChesapeake, PrivatesChesapeake } from './companies.js'
 import { StockRulesChesapeake } from './stock.js'
@@ -57,7 +57,7 @@ describe('18Chesapeake opening', () => {
         for (let pass = 0; pass < 3; pass++) game.act('PassAuction')
         expect(finiteCashOwnedBy(game.state, owner)).toBe(cash + 5)
         expect(twoTrains(game)).toBe(6)
-        const income = game.actions.findLast((action) => action.type === 'ResolveAuction')
+        const income = game.actions.findLast(isResolveAuction)
         expect(income?.metadata).toMatchObject({
             kind: 'income',
             exports: { trains: [{ definitionId: '2' }] }

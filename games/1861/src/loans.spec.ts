@@ -4,8 +4,10 @@ import {
     controllingOwner,
     finiteCashOwnedBy,
     getCompany,
+    isSettleLoans,
     privateOwner,
-    trainsOwnedBy
+    trainsOwnedBy,
+    type SettleLoans
 } from '@tabletop/18xx'
 import { auctionMinor, edit, finishStockRound, opened, setCash, type Table } from '../test/kit.js'
 import type { State1861 } from './state.js'
@@ -64,7 +66,7 @@ describe('1861 loans', () => {
 
     it('charges interest on the loans held and repays what it can (§10.8, §10.9)', () => {
         const game = nikolaevBuying(160, 2)
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        const settle = game.actions.findLast(isSettleLoans)
         expect(settle?.metadata).toMatchObject({ interest: 10 })
         // R160 less R10 interest repays two loans.
         expect(getCompany(game.state, 'N').loans).toBeUndefined()
@@ -73,16 +75,12 @@ describe('1861 loans', () => {
 
     it('nationalises a company that cannot pay its interest (§10.8, §11)', () => {
         const game = nikolaevBuying(0, 2)
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
-        expect(JSON.stringify(settle?.metadata)).toContain('nationalisation')
+        const settle = game.actions.findLast(isSettleLoans)
+        const details = settle?.metadata?.nationalisation
+        assertExists(details, 'The settlement nationalised the company')
         expect(getCompany(game.state, 'N').closed).toBe(true)
         expect(game.state.machineState).not.toBe('BuyingTrains')
         // The price falls a space, and a space for each unpaid loan; the owner is paid two shares.
-        const details = (
-            settle?.metadata as {
-                nationalisation: { price: number; payouts: { amount: number }[] }
-            }
-        ).nationalisation
         expect(details.price).toBe(35)
         expect(details.payouts.map((payout) => payout.amount)).toEqual([70])
         // The RSR takes the Moscow station with the station kept for Moscow.
@@ -142,7 +140,7 @@ describe('1861 loans', () => {
             companyId: 'N',
             instruction: { payout: 'half-pay', run: { routes: [], key: 'n' } }
         })
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        const settle = game.actions.findLast(isSettleLoans)
         expect(settle).toMatchObject({ source: 'system', companyId: 'N' })
         expect(getCompany(game.state, 'N').loans).toBeUndefined()
         expect(game.actions.slice(game.actions.indexOf(settle ?? game.actions[0]) + 1)).toEqual(
@@ -158,7 +156,7 @@ describe('1861 loans', () => {
         })
         expect(game.valid()).toEqual(expect.arrayContaining(['OfferPurchase', 'SettleLoans']))
         game.act('SettleLoans', { companyId: 'N' })
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        const settle = game.actions.findLast(isSettleLoans)
         expect(settle?.metadata).toMatchObject({ interest: 0 })
         expect(getCompany(game.state, 'N').loans).toBeUndefined()
         expect(finiteCashOwnedBy(game.state, { kind: 'company', companyId: 'N' })).toBe(10)
@@ -183,14 +181,15 @@ function giveTrain(state: State1861, companyId: string): void {
 
 /** Applies a recorded System SettleLoans, as History Navigation replays one. */
 function replaySystemSettlement(game: Table, companyId: string): void {
+    const settlement: SettleLoans = {
+        id: `action:${game.state.actionCount}`,
+        gameId: game.state.gameId,
+        source: ActionSource.System,
+        type: 'SettleLoans',
+        companyId
+    }
     game.state = game.engine.applyProcessedAction({
-        action: {
-            id: `action:${game.state.actionCount}`,
-            gameId: game.state.gameId,
-            source: ActionSource.System,
-            type: 'SettleLoans',
-            companyId
-        },
+        action: settlement,
         state: game.state,
         game: game.game
     })

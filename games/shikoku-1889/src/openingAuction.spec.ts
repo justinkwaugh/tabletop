@@ -1,5 +1,5 @@
 import { Shikoku1889Market } from './stockMarket.js'
-import { ReserveBidAuction, cashOwnedBy, presidentOf } from '@tabletop/18xx'
+import { ReserveBidAuction, cashOwnedBy, isResolveAuction, presidentOf } from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { ActionSource, type GameAction } from '@tabletop/common'
 import { expect, it } from 'vitest'
@@ -198,7 +198,7 @@ it('discounts the first lot to a free award, then pays private income on later a
     expect(run.model.playerId).toBe(next)
     expect(cashOwnedBy(run.state, { kind: 'player', playerId: first })).toBe(425)
     expect(run.model.auction.awards).toHaveLength(1)
-    expect(run.history.at(-1)?.metadata).toEqual({
+    expect(run.history.findLast(isResolveAuction)?.metadata).toEqual({
         kind: 'income',
         payments: [{ from: { kind: 'bank' }, to: { kind: 'player', playerId: first }, amount: 5 }]
     })

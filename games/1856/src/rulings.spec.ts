@@ -9,6 +9,7 @@ import {
     type CompanyClosure
 } from '@tabletop/18xx'
 import { buy, edit, finishStockRound, opened, setCash, start, toBuyingTrains } from '../test/kit.js'
+import { isRedeemExcessLoans } from './loans.js'
 import { HamiltonLocationId } from './map.js'
 import { CashCrisisRules1856, TrainRules1856, ZeroPriceClosure1856 } from './operating.js'
 import { Market1856 } from './stockMarket.js'
@@ -103,7 +104,7 @@ describe('1856 forced loan redemption (Redeem Government Loans; designer)', () =
             setCash(state, president, 25)
         })
         if (game.valid().includes('FinishTrains')) game.act('FinishTrains', { companyId: 'GT' })
-        const redeemed = game.actions.findLast((action) => action.type === 'RedeemExcessLoans')
+        const redeemed = game.actions.findLast(isRedeemExcessLoans)
         expect(redeemed?.metadata).toMatchObject({ loans: 2, unpaid: 125 })
         expect(game.valid(president.playerId)).toContain('GoBankrupt')
         game.act('GoBankrupt', {}, president.playerId)

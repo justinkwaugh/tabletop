@@ -46,7 +46,7 @@ import {
     type ReplayStepResolution,
     type UndoneAction
 } from '@tabletop/frontend-components'
-import { ReplayModule } from './replayModule.svelte.js'
+import { ReplayModule, type ReplayRuns } from './replayModule.svelte.js'
 import {
     HistoricalMaps,
     type HistoricalMapState,
@@ -1535,4 +1535,9 @@ export type MapLocationFollowUp = {
 }
 
 export type EighteenXXSessionView = GameSessionView<EighteenXXState, HydratedEighteenXXState> &
-    Omit<EighteenXXSession, keyof GameSession<EighteenXXState, HydratedEighteenXXState>>
+    Omit<
+        EighteenXXSession,
+        keyof GameSession<EighteenXXState, HydratedEighteenXXState> | 'replay'
+    > & {
+        readonly replay: ReplayRuns
+    }

@@ -175,7 +175,9 @@ describe('a train that calls only at its route’s ends', () => {
                     location.id !== '0,0' &&
                     location.preprintedTile.nodes[0]?.kind === 'city' &&
                     !base.state.stations.some(
-                        (station) => station.position.locationId === location.id
+                        (station) =>
+                            station.status === 'placed' &&
+                            station.position.locationId === location.id
                     )
             )
             const state: TrainRunningState = {

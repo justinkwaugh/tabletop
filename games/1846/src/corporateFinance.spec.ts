@@ -2,7 +2,7 @@ import { Market1846 } from './stock.js'
 import { describe, expect, it } from 'vitest'
 import { assertExists, ActionSource } from '@tabletop/common'
 import { TrackConstruction, finiteCashOwnedBy, placeStockMarker, sharesOwned } from '@tabletop/18xx'
-import { corporateFinanceChoices } from '@tabletop/18xx'
+import { corporateFinanceChoices, isCorporateFinance } from '@tabletop/18xx'
 import { CorporateFinanceRules1846 } from './corporateFinance.js'
 import { layTrack, stockGame } from '../test/testSupport.js'
 import { TrackRules1846 } from './track.js'
@@ -57,7 +57,7 @@ describe('1846 corporate finance', () => {
             beforeCash + 60
         )
         expect(sharesOwned(table.state, 'IC', { kind: 'bank' })).toBe(2)
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isCorporateFinance)?.metadata).toMatchObject({
             operation: 'issue',
             shares: 2,
             amount: 60,

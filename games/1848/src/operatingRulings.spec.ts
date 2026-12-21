@@ -9,6 +9,7 @@ import {
 } from '@tabletop/18xx'
 import { edit, kit, opened, setCash, type Table } from '../test/kit.js'
 import { BankOfEnglandId1848, TasmanianRailwaysId } from './companies.js'
+import { isCloseCorporation1848, isSettleReceivership } from './receivership.js'
 import type { State1848 } from './state.js'
 import { Market1848 } from './stockMarket.js'
 import { TileSet1848 } from './tiles.js'
@@ -129,7 +130,7 @@ describe('loans (§5.6)', () => {
         game.act('TakeLoan', { companyId: 'VR' })
         // The loan's £100 and £200 of the director's cash pay the other holder's £300 (§5.5.3).
         expect(game.actions.map((action) => action.type)).not.toContain('SellSharesToPay')
-        const closure = game.actions.find((action) => action.type === 'CloseCorporation')
+        const closure = game.actions.find(isCloseCorporation1848)
         expect(closure?.metadata).toMatchObject({
             compensation: [
                 { from: VR, to: { kind: 'player', playerId: other }, amount: 100 },
@@ -167,7 +168,7 @@ describe('loans (§5.6)', () => {
         assertExists(other, 'The other shareholder')
         const before = finiteCashOwnedBy(game.state, { kind: 'player', playerId: other })
         game.act('TakeLoan', { companyId: 'VR' })
-        const closure = game.actions.find((action) => action.type === 'CloseCorporation')
+        const closure = game.actions.find(isCloseCorporation1848)
         const vr = game.state.companies.find((company) => company.id === 'VR')
         expect(vr?.closed).toBe(true)
         expect(game.state.receiverships.map((entry) => entry.companyId)).toEqual(['VR'])
@@ -321,6 +322,7 @@ describe('the COM’s homes (§5.3.6)', () => {
             for (const certificate of state.certificates)
                 if (
                     certificate.companyId === 'COM' &&
+                    certificate.kind === 'share' &&
                     (certificate.president || certificate.id.endsWith(':1'))
                 ) {
                     certificate.owner = { kind: 'player', playerId: director }
@@ -378,7 +380,7 @@ describe('exports (§5.4.4)', () => {
             Market1848.placeMarker(state.stockMarket, 'VR', '1:2')
         })
         game.act('TakeLoan', { companyId: 'VR' })
-        const settle = game.actions.find((action) => action.type === 'SettleReceivership')
+        const settle = game.actions.find(isSettleReceivership)
         expect(settle?.metadata).toMatchObject({
             export: { trains: [{ definitionId: '5' }], toPhaseId: '5' }
         })

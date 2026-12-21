@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest'
+import type { FinancialState } from '../finance/finance.js'
+import type { StationState } from '../map/station.js'
 import { placeStockMarker, type StockMarket } from '../stock/stockMarket.js'
+import type { TrainState } from '../trains/train.js'
 import { closeShareCompany } from './companyClosure.js'
 
-function closingState() {
+function closingState(): FinancialState & StationState & TrainState & { stockMarket: StockMarket } {
     const stockMarket: StockMarket = { stacks: [] }
     placeStockMarker(stockMarket, 'A', '0:0')
     const owner = { kind: 'company' as const, companyId: 'A' }

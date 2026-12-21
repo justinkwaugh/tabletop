@@ -13,8 +13,8 @@ import {
 import {
     certificatesOwnedBy,
     sharesOwned,
-    type Certificate,
-    type FinancialState
+    type FinancialState,
+    type OpenShare
 } from '../finance/finance.js'
 
 const previous = { kind: 'player', playerId: 'previous' } as const
@@ -22,7 +22,7 @@ const next = { kind: 'player', playerId: 'next' } as const
 
 /** A president of two shares and one more; the newcomer holds a two-share and `singles` ones. */
 function example(singles: number): FinancialState & PresidencyExchangeState {
-    const share = (id: string, shares: number, owner: Certificate['owner']): Certificate => ({
+    const share = (id: string, shares: number, owner: OpenShare['owner']): OpenShare => ({
         id,
         companyId: 'rail',
         kind: 'share',

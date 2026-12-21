@@ -6,7 +6,8 @@ import {
     placeStockMarker,
     sharesOwned,
     treasuryPoolId,
-    presidentOf
+    presidentOf,
+    isCloseCorporation
 } from '@tabletop/18xx'
 import { finishTurn, ownViewActions, setInstruction } from '@tabletop/18xx/testing'
 import { stockGame } from '../test/testSupport.js'
@@ -323,7 +324,7 @@ describe('1846 first stock round', () => {
             'AssignSteamboat',
             'StartOperatingTurn'
         ])
-        expect(result.processedActions[2].metadata).toMatchObject({
+        expect(result.processedActions.find(isCloseCorporation)?.metadata).toMatchObject({
             removedMarketSpaceId: '0:0',
             payments: [{ amount: 140 }],
             retiredCertificateIds: expect.any(Array),
@@ -354,7 +355,7 @@ describe('1846 first stock round', () => {
             'SellShares',
             'CloseCorporation'
         ])
-        expect(result.processedActions[1].metadata).toMatchObject({
+        expect(result.processedActions.find(isCloseCorporation)?.metadata).toMatchObject({
             retiredCertificateIds: expect.any(Array),
             removedStationIds: expect.any(Array),
             payments: [

@@ -2,7 +2,7 @@ import {
     corporateFinanceChoices,
     purchaseChoices,
     treasuryPoolId,
-    type CorporateFinanceRequest
+    type FinanceChoice
 } from '@tabletop/18xx'
 import { TrainDepot1833NE, TrainRules1833NE } from '../src/trains.js'
 import { CorporateFinanceRules1833NE, Market1833NE, MarketPoolId } from '../src/stock.js'
@@ -57,7 +57,6 @@ function operatingCompany(game: Table): string | undefined {
     return (
         state.trackStep?.companyId ??
         state.routeStep?.companyId ??
-        state.earningsStep?.companyId ??
         state.trainPurchaseStep?.companyId
     )
 }
@@ -140,7 +139,7 @@ function buyTreasuryShare(game: Table, companyId: string): void {
 }
 
 function corporateFinance(game: Table, operation: 'issue' | 'redeem', shares: number): void {
-    const choice: CorporateFinanceRequest | undefined = corporateFinanceChoices(
+    const choice: FinanceChoice | undefined = corporateFinanceChoices(
         game.hydrated,
         CorporateFinanceRules1833NE
     ).find((entry) => entry.operation === operation && entry.shares === shares)

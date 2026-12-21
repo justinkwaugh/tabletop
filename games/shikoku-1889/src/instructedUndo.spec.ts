@@ -15,8 +15,9 @@ import { exampleGame } from '@tabletop/18xx/scenarios'
 import { finishTurn, setInstruction, setInstructionStops } from '@tabletop/18xx/testing'
 import { Definition } from './definition/gameDefinition.js'
 import { Shikoku1889Scenarios } from './scenarios/index.js'
+import type { HydratedShikoku1889State, Shikoku1889State } from './state.js'
 
-type Run = ReturnType<typeof exampleGame<EighteenXXState>>
+type Run = ReturnType<typeof exampleGame<Shikoku1889State, HydratedShikoku1889State>>
 
 function currentPlayerId(state: EighteenXXState) {
     return state.turnManager.series.findLast(
@@ -54,7 +55,7 @@ function instructedTurns() {
 }
 
 /** Undoes `playerId`'s Undo Candidate as the host does, recording the declaration's stop. */
-function undoAs(run: Run, state: EighteenXXState, actions: GameAction[], playerId: string) {
+function undoAs(run: Run, state: Shikoku1889State, actions: GameAction[], playerId: string) {
     const { game, engine } = run
     const target = latestPlayerUndoTarget(actions, playerId)
     assertExists(target, `${playerId} has nothing to undo`)

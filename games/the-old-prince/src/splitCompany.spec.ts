@@ -1,6 +1,12 @@
 import { TheOldPrinceMarket } from './stockMarket.js'
 import { expect, it } from 'vitest'
-import { ActionSource, MachineContext, createAction } from '@tabletop/common'
+import {
+    ActionSource,
+    MachineContext,
+    createAction,
+    type Game,
+    type GameEngine
+} from '@tabletop/common'
 import {
     Definition as Top,
     SplitCompany,
@@ -21,6 +27,7 @@ import {
 } from '@tabletop/18xx'
 import { exampleGame, purchase } from '@tabletop/18xx/scenarios'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
+import type { HydratedTheOldPrinceState, TheOldPrinceState } from './state.js'
 const alex = { kind: 'player', playerId: 'alex' } as const
 function split(state: EighteenXXState, changes: Partial<BranchSplitAllocation> = {}) {
     return createAction(SplitCompany, {
@@ -50,9 +57,9 @@ function split(state: EighteenXXState, changes: Partial<BranchSplitAllocation> =
     })
 }
 function apply(
-    state: EighteenXXState,
-    game: ReturnType<typeof example>['game'],
-    engine: ReturnType<typeof example>['engine'],
+    state: TheOldPrinceState,
+    game: Game,
+    engine: GameEngine<TheOldPrinceState, HydratedTheOldPrinceState>,
     type: string,
     playerId: string,
     fields = {}

@@ -3,6 +3,7 @@ import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vitest'
 import {
     RailwayMapState,
+    finiteCashOwnedBy,
     getCompany,
     placeStockMarker,
     rotateTileFace,
@@ -54,7 +55,7 @@ describe.each(Scenarios1822)('the $name scenario (scenario pack)', (scenario) =>
         expect(cashOf(state, player(first))).toBe(scenario.startingCash[count])
         const total = state.cash
             .filter((entry) => entry.owner.kind !== 'company')
-            .reduce((sum, entry) => sum + (entry.amount ?? 0), 0)
+            .reduce((sum, entry) => sum + finiteCashOwnedBy(state, entry.owner), 0)
         expect(total).toBe(scenario.bank)
         expect(StockRules1822.certificateLimit(hydrated, player(first))).toBe(
             scenario.certificateLimits[count]

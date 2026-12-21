@@ -10,7 +10,6 @@ stateCompositionTests(
         offerAuction: {},
         openingAuction: {},
         selectionAuction: {},
-        trainFunding: {},
         privatePowerWindow: {},
         privatePowerRequests: []
     },
@@ -21,5 +20,4 @@ it('exposes only this title’s declared state at compile time', () => {
     expectTypeOf<State1839>().toHaveProperty('descendingSale')
     expectTypeOf<State1839>().toHaveProperty('nationalizerIds')
     expectTypeOf<State1839>().not.toHaveProperty('openingAuction')
-    expectTypeOf<State1839>().not.toHaveProperty('trainFunding')
 })

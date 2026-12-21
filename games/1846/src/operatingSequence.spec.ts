@@ -10,7 +10,8 @@ import {
     placeStockMarker,
     currentPrivateRevenue,
     playerNetWorth,
-    recordedRoundEnd
+    recordedRoundEnd,
+    isCloseCorporation
 } from '@tabletop/18xx'
 import { Charters1846 } from './charters.js'
 import { EndingRules1846 } from './ending.js'
@@ -290,9 +291,9 @@ describe('1846 stock and operating sequence', () => {
         expect(table.state.trainInventory.trains.filter((entry) => entry.id !== train.id)).toEqual(
             otherTrains
         )
-        expect(
-            result.processedActions.find((action) => action.type === 'CloseCorporation')?.metadata
-        ).toMatchObject({ removedTrainIds: [train.id] })
+        expect(result.processedActions.find(isCloseCorporation)?.metadata).toMatchObject({
+            removedTrainIds: [train.id]
+        })
         // Closing as the round's last company ends the operating round.
         expect(
             recordedRoundEnd(

@@ -50,6 +50,7 @@ it('returns a company to an unstarted charter with its president’s certificate
             },
             { id: 'A:station:1', companyId: 'A', status: 'available' }
         ],
+        stationReservations: [],
         stockMarket
     }
     resetCompany(state, 'A', 2)

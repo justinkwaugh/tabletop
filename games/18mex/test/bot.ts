@@ -9,7 +9,6 @@ import {
     evaluateShareSale,
     finiteCashOwnedBy,
     placeableStations,
-    presidencyExchangeOptions,
     privateTrackConstruction,
     purchaseChoices,
     trainsOwnedBy,
@@ -68,12 +67,6 @@ export function botMove(game: Table, random: Random): Move {
         return move('RespondToPurchaseOffer', {
             offerId: state.purchaseOffer.id,
             accept: random.randInt(2) === 0
-        })
-    const exchange = state.presidencyExchanges?.[0]
-    if (valid.includes('ChoosePresidencyExchange') && exchange)
-        return move('ChoosePresidencyExchange', {
-            companyId: exchange.companyId,
-            certificateIds: pick(presidencyExchangeOptions(exchange))
         })
     if (valid.includes('ParCompany') && state.pendingPar) {
         const spaces = CompanyRulesMex.awardParSpaces?.(state, state.pendingPar.companyId) ?? []

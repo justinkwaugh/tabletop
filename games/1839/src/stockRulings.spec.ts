@@ -5,8 +5,8 @@ import {
     controllingOwner,
     evaluateShareSale,
     finiteCashOwnedBy,
-    type TrainOwner,
-    sharesOwned
+    sharesOwned,
+    type Owner
 } from '@tabletop/18xx'
 import { assertExists } from '@tabletop/common'
 import { Random, botMove, playUntil } from '../test/bot.js'
@@ -488,7 +488,7 @@ describe('a local’s homes (§7.5, §8.3.2.1)', () => {
     it('records the homes and revenues behind the fee a local pays as it floats', () => {
         const paidFee = (table: Table) => {
             const last = table.actions.at(-1)
-            return (isPayFee(last) || isSettleFee(last)) && isLocal(last.companyId)
+            return last && (isPayFee(last) || isSettleFee(last)) && isLocal(last.companyId)
                 ? last
                 : undefined
         }
@@ -672,7 +672,7 @@ describe('Diepenbrock en Reigers te Ulft (§14.2.3.2.2)', () => {
         game.state = structuredClone(found.state)
         return game
     }
-    const holding = (game: Table, owner: string, owned: TrainOwner) =>
+    const holding = (game: Table, owner: string, owned: Owner) =>
         edit(game, (state) => {
             state.diepenbrockOwnerId = owner
             state.trainInventory.trains.push({

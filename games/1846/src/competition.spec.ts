@@ -4,7 +4,11 @@ import type { ExamplePlay } from '@tabletop/18xx/scenarios'
 import { startingPositionTests } from '../../../libs/18xx/test/startingPositions.js'
 import { Definition } from './definition/gameDefinition.js'
 import { Scenarios1846 } from './scenarios/index.js'
-import type { EighteenFortySixProjectedState, HydratedEighteenFortySixState } from './state.js'
+import {
+    hydrateEighteenFortySixState,
+    type EighteenFortySixProjectedState,
+    type HydratedEighteenFortySixState
+} from './state.js'
 import { trainBuyingChoices1846 } from './trains.js'
 
 type Setup = Omit<EighteenFortySixProjectedState, 'id'>
@@ -57,7 +61,7 @@ function finishEnding(
     const companyId = play.state.trainPurchaseStep?.companyId
     assertExists(companyId, 'The ending position is a company buying trains')
     if (trainsOwnedBy(play.state, { kind: 'company', companyId }).length === 0) {
-        const offer = trainBuyingChoices1846(play.state)?.offers[0]
+        const offer = trainBuyingChoices1846(hydrateEighteenFortySixState(play.state))?.offers[0]
         assertExists(offer, 'The ending company can buy a train')
         const { price, ...request } = offer
         play.act('BuyTrain', { ...request, expectedPrice: price })

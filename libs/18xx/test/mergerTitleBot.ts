@@ -18,6 +18,7 @@ import type {
     CorporateFinanceRules,
     EighteenXXState,
     HydratedEighteenXXState,
+    MergerRoundState,
     MergerRounds,
     RouteRules,
     StationRules,
@@ -26,7 +27,8 @@ import type {
     TrainRules,
     TransferRules
 } from '@tabletop/18xx'
-import type { Table as TitleTable } from './titleTestKit.js'
+import type { HydratedGameState } from '@tabletop/common'
+import type { Table } from './titleTestKit.js'
 
 /** What the bot plays with: a title of minors merging into majors and a national company. */
 export type MergerTitleBotRules = {
@@ -45,7 +47,9 @@ export type MergerTitleBotRules = {
     solveRoutes(state: HydratedEighteenXXState, rules: RouteRules, companyId: string): object[]
 }
 
-type Table = TitleTable<EighteenXXState, HydratedEighteenXXState>
+type MergerTitleState<State extends EighteenXXState> = HydratedEighteenXXState &
+    MergerRoundState &
+    HydratedGameState<State>
 
 type Move = { type: string; fields: object; playerId: string }
 
@@ -67,7 +71,11 @@ function subsets<T>(items: readonly T[]): T[][] {
  * trades public companies, builds, runs the best routes, buys trains, converts and merges minors,
  * and answers every decision.
  */
-export function botMove(rules: MergerTitleBotRules, game: Table, random: Random): Move {
+export function botMove<State extends EighteenXXState, Hydrated extends MergerTitleState<State>>(
+    rules: MergerTitleBotRules,
+    game: Table<State, Hydrated>,
+    random: Random
+): Move {
     const {
         stockRules,
         companyRules,
@@ -405,9 +413,9 @@ export function botMove(rules: MergerTitleBotRules, game: Table, random: Random)
 }
 
 /** Plays the table to its end, or to the action limit, returning the moves made. */
-export function playOut(
+export function playOut<State extends EighteenXXState, Hydrated extends MergerTitleState<State>>(
     rules: MergerTitleBotRules,
-    game: Table,
+    game: Table<State, Hydrated>,
     seed: number,
     limit = 8000,
     afterMove: () => void = () => {}

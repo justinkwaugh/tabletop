@@ -10,7 +10,12 @@ import { Definition } from './gameDefinition.js'
 
 const runtime = Definition.runtime
 const counts = [2, 3, 4, 5, 6, 7]
-const configs = [undefined, { finish400: true }, { diesels: true }, { stationWars: true }]
+const configs: (Record<string, boolean> | undefined)[] = [
+    undefined,
+    { finish400: true },
+    { diesels: true },
+    { stationWars: true }
+]
 
 function rotations(playerIds: readonly string[]): string[][] {
     return playerIds.map((_, offset) => [...playerIds.slice(offset), ...playerIds.slice(0, offset)])

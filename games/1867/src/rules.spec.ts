@@ -5,9 +5,11 @@ import {
     evaluateSharePurchase,
     getCompany,
     homeStationId,
+    isSettleLoans,
     placeStockMarker,
     sharesOwned,
-    type StationPosition
+    type StationPosition,
+    type Train
 } from '@tabletop/18xx'
 import {
     auctionMinor,
@@ -224,7 +226,7 @@ describe('1867 nationalisation', () => {
             getCompany(state, 'AE').loans = 2
         })
         finishTurn(game, 'AE')
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        const settle = game.actions.findLast(isSettleLoans)
         const details = JSON.stringify(settle?.metadata)
         expect(details).toContain('nationalisation')
         // $50 falls past $45 and $40 to the floor at $35; the minor's certificate is two shares.
@@ -255,19 +257,21 @@ describe('1867 Canadian National', () => {
     it('lets a major trade a train in for half its price in phase 8 (designer’s ruling)', () => {
         const game = kit.table(4)
         const state = game.hydrated
-        const five = { definitionId: '5' }
+        const owned = (definitionId: string): Train => ({
+            id: `${definitionId}:1`,
+            definitionId,
+            status: 'owned',
+            owner: { kind: 'company', companyId: 'CPR' }
+        })
+        const five = owned('5')
         expect(TrainRules1867.exchangePrice(state, 'CPR', '8', five)).toBeUndefined()
         edit(game, (next) => {
             next.phaseId = '8'
         })
         expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', five)).toBe(725)
         expect(TrainRules1867.exchangePrice(game.hydrated, 'AE', '8', five)).toBeUndefined()
-        expect(
-            TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', { definitionId: '8' })
-        ).toBeUndefined()
-        expect(
-            TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', { definitionId: '2+2' })
-        ).toBe(700)
+        expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', owned('8'))).toBeUndefined()
+        expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', owned('2+2'))).toBe(700)
     })
     it('keeps its Montreal station for the grey tile, placing none as phase 8 begins (RoP §7.4)', () => {
         const game = operating('AE', { locationId: 'E17', nodeId: 'city' })

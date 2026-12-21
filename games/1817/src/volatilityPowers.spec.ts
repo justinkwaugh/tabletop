@@ -8,8 +8,8 @@ import {
     placeStockMarker,
     privateTrackConstruction,
     sameOwner,
+    TileEdges,
     type CompanyDecisionState,
-    type EighteenXXState,
     type Owner,
     isAdvancePhase
 } from '@tabletop/18xx'
@@ -26,6 +26,7 @@ import {
     recordPrivateLay
 } from './index.js'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
+import type { EighteenSeventeenState } from './state.js'
 import { passUntil } from '../test/passTurns.js'
 import { addPrivate } from '../test/privates.js'
 import { EighteenSeventeenConversionRounds, EighteenSeventeenStations } from './index.js'
@@ -49,7 +50,7 @@ describe('the Loan Shark', () => {
             price: 100,
             shareCount: 2,
             privateIds: ['P12'],
-            marketSpaceId: '0:0'
+            home: terms.homes(play.state, 'NYSW')[0]
         })
         expect(cash(play, company('NYSW'))).toBe(before + 100 - 60 + 60)
     })
@@ -93,13 +94,15 @@ describe('the Ponzi Scheme', () => {
         const play = playExample(EighteenSeventeenScenarios, 'trading', 3, (state) =>
             addPrivate(state, 'P13', player('alex'))
         )
-        EighteenSeventeenStockRules.companyAuction?.form(play.state, {
+        const terms = EighteenSeventeenStockRules.companyAuction
+        assertExists(terms, '1817 starts companies by auction')
+        terms.form(play.state, {
             companyId: 'NYSW',
             playerId: 'alex',
             price: 100,
             shareCount: 2,
             privateIds: ['P13'],
-            marketSpaceId: '0:0'
+            home: terms.homes(play.state, 'NYSW')[0]
         })
         expect(getCompany(play.state, 'P13').closed).toBe(true)
     })
@@ -259,7 +262,7 @@ describe('the Station Subsidy', () => {
 
 describe('ranches and the city-tile privates', () => {
     // Pittsburgh & Lake Erie lays from its home in Pittsburgh (F13), beside the ranch hex E14.
-    function pittsburghTurn(prepare: (state: EighteenXXState) => void) {
+    function pittsburghTurn(prepare: (state: EighteenSeventeenState) => void) {
         const play = playExample(EighteenSeventeenScenarios, 'construction', 3, prepare)
         passUntil(play, (state) => state.trackStep?.companyId === 'PLE')
         return play
@@ -302,7 +305,7 @@ describe('ranches and the city-tile privates', () => {
             { locationId: 'E14', kind: 'ranch', privateCompanyId: 'P22' }
         ])
         expect(getCompany(play.state, 'P22').closed).toBe(true)
-        expect(EighteenSeventeenRouteRules.hexBonus?.(play.state, 'E14')).toBe(10)
+        expect(EighteenSeventeenRouteRules.hexBonus?.(play.state, 'E14', 'PLE')).toBe(10)
         expect(
             EighteenSeventeenTrackRules.restriction(play.state, {
                 companyId: 'BA',
@@ -331,7 +334,7 @@ describe('ranches and the city-tile privates', () => {
         const state: CompanyDecisionState = play.state
         const ranch = EighteenSeventeenPrivatePowerRules.trackTerms(state, 'P23', 'alex')
         assertExists(ranch, 'The Rural Ranch can lay')
-        const reasons = [0, 1, 2, 3, 4, 5].map((rotation) =>
+        const reasons = TileEdges.map((rotation) =>
             ranch.restriction?.({
                 companyId: 'PLE',
                 locationId: 'E4',

@@ -11,7 +11,11 @@ import { Definition } from './definition/gameDefinition.js'
 const hydrate = (state: State1850) => Definition.runtime.hydrator.hydrateState(state)
 
 describe('the $400 finish (§16.1)', () => {
-    function atPrice(price: number, machineState: string, config?: Record<string, boolean>) {
+    function atPrice(
+        price: number,
+        machineState: State1850['machineState'],
+        config?: Record<string, boolean>
+    ) {
         const game = prepared(
             (state) => {
                 operated(state, 'GN', state.players[0].playerId)

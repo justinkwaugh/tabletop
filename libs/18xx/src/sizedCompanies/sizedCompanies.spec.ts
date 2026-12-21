@@ -4,6 +4,7 @@ import type { LoanRules, LoanState } from '../loans/loans.js'
 import { canRepayLoan } from '../loans/repayLoan.js'
 import { createRectangularStockMarketSpaces, StockMarketChart } from '../stock/stockMarket.js'
 import {
+    hydratedRailwayState,
     minimalPlayState,
     minimalTrainRules,
     TestCompanyId,
@@ -91,7 +92,7 @@ describe('stations a conversion adds', () => {
     })
 })
 
-function borrowingState(): LoanState {
+function borrowingPosition() {
     const state = minimalPlayState()
     state.companies = [{ id: TestCompanyId, kind: 'major', started: true, floated: true, loans: 2 }]
     state.cash = [
@@ -109,7 +110,11 @@ function borrowingState(): LoanState {
         }
     ]
     Chart.placeMarker(state.stockMarket, TestCompanyId, '0:10')
-    return { ...state, loanStep: { companyId: TestCompanyId } }
+    return state
+}
+
+function borrowingState(): LoanState {
+    return { ...borrowingPosition(), loanStep: { companyId: TestCompanyId } }
 }
 
 const Loans: LoanRules = {
@@ -162,7 +167,7 @@ describe('inherited loans the buyer keeps', () => {
             trainRules: minimalTrainRules,
             increment: 10
         })
-        const state = { ...borrowingState(), mergerRound: undefined, acquisitionRound: undefined }
+        const state = hydratedRailwayState(borrowingPosition())
         const moves = sales.moveBuyerForUnpaidLoans(state, {
             sale: { companyId: 'sold', kind: 'acquisition' },
             buyerId: TestCompanyId,

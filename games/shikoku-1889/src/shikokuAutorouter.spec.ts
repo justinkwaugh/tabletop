@@ -12,6 +12,7 @@ import {
     createCityTileFace,
     createOffboardTileFace,
     createStagedTileRevenue,
+    type TileRotation,
     type TrainRunningState
 } from '@tabletop/18xx'
 import { exhaustiveRevenue } from '@tabletop/18xx-autorouter/testing'
@@ -150,7 +151,9 @@ it('keys a company’s run by what the solver reads, wherever its turn stands', 
 it('keys only the track and stops the company can reach', () => {
     const state: TrainRunningState = createShikoku1889CompanyExample(players, 'operations')
     const key = routeProblemKey(state, Shikoku1889RouteRules, 'IR')
-    const withTiles = (extra: { locationId: string; definitionId: string; rotation: number }[]) => {
+    const withTiles = (
+        extra: { locationId: string; definitionId: string; rotation: TileRotation }[]
+    ) => {
         const next = structuredClone(state)
         next.tileInventory = Shikoku1889TileSet.createInventory([
             { locationId: 'E2', definitionId: '18xx:5', rotation: 4 },

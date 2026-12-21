@@ -8,6 +8,7 @@ import {
     RouteEvaluation,
     TrackConstruction,
     getCompany,
+    isRespondToPurchaseOffer,
     StationPlacement
 } from '@tabletop/18xx'
 import { stockGame } from '../test/testSupport.js'
@@ -115,7 +116,7 @@ describe('1846 corporate acquisitions', () => {
         expect(
             table.state.stations.filter((s) => s.companyId === 'NYC' && s.status === 'available')
         ).toHaveLength(available)
-        expect(actions.at(-1)?.metadata).toMatchObject({
+        expect(actions.findLast(isRespondToPurchaseOffer)?.metadata).toMatchObject({
             accepted: true,
             effects: {
                 assets: { trainIds: ['MS:2'], payment: { amount: independentCash } },

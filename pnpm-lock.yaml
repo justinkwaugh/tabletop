@@ -418,6 +418,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -531,6 +534,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -647,6 +653,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -757,6 +766,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -983,6 +995,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1096,6 +1111,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1209,6 +1227,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1322,6 +1343,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1438,6 +1462,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1548,6 +1575,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1661,6 +1691,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1774,6 +1807,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -1887,6 +1923,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2000,6 +2039,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2113,6 +2155,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2223,6 +2268,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2336,6 +2384,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2376,6 +2427,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2562,6 +2616,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2672,6 +2729,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2785,6 +2845,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -2898,6 +2961,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -3011,6 +3077,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -3124,6 +3193,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -7589,6 +7661,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -8050,6 +8125,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -8954,6 +9032,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2
@@ -8985,6 +9066,9 @@ importers:
       '@tabletop/vitest-config':
         specifier: workspace:*
         version: link:../../config/config-vitest
+      '@types/node':
+        specifier: ^24.3.1
+        version: 24.19.2
       '@typescript/native-preview':
         specifier: 7.0.0-dev.20260707.2
         version: 7.0.0-dev.20260707.2

@@ -4,7 +4,9 @@ import {
     RailwayMapState,
     ReserveBidAuction,
     controllingOwner,
+    finiteCashOwnedBy,
     furtherShareAllowed,
+    isOfferPurchase,
     getCompany,
     placeStockMarker,
     privateStationPositions,
@@ -26,13 +28,14 @@ import {
 } from './coal.js'
 import { Privates1828 } from './companies.js'
 import { directorPrivateId } from './ids.js'
-import { cobourgRuns, oneRunPerRevenue } from './cobourg.js'
+import { cobourgRuns, isRunCobourg, oneRunPerRevenue } from './cobourg.js'
 import {
     mergerCanSucceed,
     mergerChoices,
     mergerDirector,
     mergerStep,
     mergerTrading,
+    isFormSystem,
     offeredMergers,
     pendingSetAside,
     systemMarketSpace,
@@ -489,7 +492,7 @@ describe('mergers that cannot succeed (§7.5.2.2)', () => {
         game.act('ProposeMerger', { survivorId: 'BO', absorbedId: 'CO' })
         expect(game.state.merger).toBeUndefined()
         expect(game.state.systems.BO).toBeUndefined()
-        const formed = game.actions.findLast((action) => action.type === 'FormSystem')
+        const formed = game.actions.findLast(isFormSystem)
         expect(formed?.metadata).toHaveProperty('failure')
         expect(game.state.stockRound.passedPlayerIds).toContain('p1')
     })
@@ -585,7 +588,7 @@ describe('mergers that cannot succeed (§7.5.2.2)', () => {
         expect(sharesOwned(game.state, 'CO', player('p2'))).toBe(2)
         expect(game.player).not.toBe('p1')
         expect(game.state.stockRound.passedPlayerIds).toContain('p1')
-        const formed = game.actions.findLast((action) => action.type === 'FormSystem')
+        const formed = game.actions.findLast(isFormSystem)
         expect(formed?.metadata).toHaveProperty('failure')
     })
     it('keeps the M&H’s exchange out of a merger under way', () => {
@@ -848,7 +851,7 @@ describe('stations and names', () => {
             },
             director.playerId
         )
-        const purchase = game.actions.findLast((action) => action.type === 'OfferPurchase')
+        const purchase = game.actions.findLast(isOfferPurchase)
         expect(purchase?.metadata).toMatchObject({
             accepted: true,
             offer: { price: 160 },
@@ -929,7 +932,7 @@ describe('stations and names', () => {
         expect(
             TransferRules1828.priceRange(game.hydrated, 'BO', { kind: 'train', trainId: train.id })
         ).toBeUndefined()
-        expect(AccessRightRules1828.purchaseTerms(game.hydrated, 'CPRY', player('p1'))).toEqual({
+        expect(AccessRightRules1828.purchaseTerms(game.hydrated, 'CPRY', CoalRightId)).toEqual({
             reason: 'Only share companies acquire coal markers.'
         })
     })
@@ -1128,9 +1131,7 @@ describe('the Cobourg & Peterborough (§13.2.2.5)', () => {
         return game
     }
     const treasury = (game: Table) =>
-        game.state.cash.find(
-            (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'CPRY'
-        )?.amount
+        finiteCashOwnedBy(game.state, { kind: 'company', companyId: 'CPRY' })
 
     it('pays half of the run its owner chooses, half to its treasury', () => {
         // An east–west straight in C17 runs Peterborough to Kingston: $15 each (designer, BGG
@@ -1179,9 +1180,9 @@ describe('the Cobourg & Peterborough (§13.2.2.5)', () => {
         const game = twoRunChoice()
         const runs = cobourgRuns(game.hydrated)
         expect(runs.map((run) => run.revenue)).toEqual([50, 40])
-        const before = treasury(game) ?? 0
+        const before = treasury(game)
         game.act('ChooseCobourgRun', { stops: runs[1].stops })
-        expect((treasury(game) ?? 0) - before).toBe(20)
+        expect(treasury(game) - before).toBe(20)
     })
     it('under Autorun waits for its owner’s tile, then takes the run through it', () => {
         const game = kit.table(4, 7)
@@ -1191,17 +1192,17 @@ describe('the Cobourg & Peterborough (§13.2.2.5)', () => {
         expect(game.state.trackStep?.companyId).toBe('CPRY')
         expect(game.valid()).toContain('LayTile')
         kit.lay(game, 'C17', '18xx:9', [1, 4])
-        const run = game.actions.find((action) => action.type === 'RunCobourg')
+        const run = game.actions.find(isRunCobourg)
         expect(run?.metadata).toMatchObject({ revenue: 30 })
         expect(treasury(game)).toBe(15)
     })
     it('under Autorun takes the best of its runs', () => {
         const game = twoRunChoice()
-        const before = treasury(game) ?? 0
+        const before = treasury(game)
         autorun(game, game.player)
-        const run = game.actions.findLast((action) => action.type === 'RunCobourg')
+        const run = game.actions.findLast(isRunCobourg)
         expect(run?.metadata).toMatchObject({ revenue: 50 })
-        expect((treasury(game) ?? 0) - before).toBe(25)
+        expect(treasury(game) - before).toBe(25)
     })
     it('keeps one of the runs that pay the same', () => {
         const run = (revenue: number, locationId: string) => ({
@@ -1235,7 +1236,7 @@ describe('the Cobourg & Peterborough (§13.2.2.5)', () => {
     it('pays nothing without a run through its tile', () => {
         // A curve west of Peterborough into Hamilton's untracked hex reaches no second stop.
         const game = cobourgLaid('C13', '18xx:7', [4, 5])
-        const run = game.actions.find((action) => action.type === 'RunCobourg')
+        const run = game.actions.find(isRunCobourg)
         expect(run?.metadata).toMatchObject({ revenue: 0, payments: [] })
         expect(treasury(game)).toBe(0)
     })
@@ -1254,9 +1255,7 @@ describe('the Mohawk & Hudson (§13.2.2.6)', () => {
             ]
         })
         while (game.player !== owner.playerId) game.act('FinishStockTurn')
-        const before = game.state.cash.find(
-            (entry) => entry.owner.kind === 'player' && entry.owner.playerId === owner.playerId
-        )?.amount
+        const before = finiteCashOwnedBy(game.state, player(owner.playerId))
         game.act('ExchangeMohawkForDirectorship', {
             companyId: 'NYC',
             marketSpaceId: '13:7',
@@ -1265,10 +1264,7 @@ describe('the Mohawk & Hudson (§13.2.2.6)', () => {
         expect(getCompany(game.state, 'MH').closed).toBe(true)
         expect(getCompany(game.state, 'NYC')).toMatchObject({ started: true, parPrice: 67 })
         expect(sharesOwned(game.state, 'NYC', player(owner.playerId))).toBe(2)
-        const after = game.state.cash.find(
-            (entry) => entry.owner.kind === 'player' && entry.owner.playerId === owner.playerId
-        )?.amount
-        expect((before ?? 0) - (after ?? 0)).toBe(67)
+        expect(before - finiteCashOwnedBy(game.state, player(owner.playerId))).toBe(67)
         // The exchange was the turn's purchase; with nothing to sell in the first round, the turn ends.
         expect(game.player).not.toBe(owner.playerId)
     })
@@ -1394,10 +1390,7 @@ describe('the Mohawk & Hudson (§13.2.2.6)', () => {
             )
             const par = offer?.pars[0]
             if (!par) throw new Error('No directorship on offer')
-            const cash = (state: State1828) =>
-                state.cash.find(
-                    (entry) => entry.owner.kind === 'player' && entry.owner.playerId === mohawk
-                )?.amount ?? 0
+            const cash = (state: State1828) => finiteCashOwnedBy(state, player(mohawk))
             const before = cash(game.state)
             game.act(
                 'ExchangeMohawkForDirectorshipOutOfTurn',
@@ -1425,7 +1418,7 @@ describe('the Mohawk & Hudson (§13.2.2.6)', () => {
                         entry.companyId === first &&
                         entry.poolId === IpoPool
                 )
-            const offered = (machineState: string) =>
+            const offered = (machineState: State1828['machineState']) =>
                 PrivateRules1828.exchangeTerms(
                     stateWith(game.hydrated, { machineState }),
                     'MH'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TrainPurchase, getCompany } from '@tabletop/18xx'
+import { TrainPurchase, getCompany, isExportTrains } from '@tabletop/18xx'
 import { edit, floatCompany, kit, opened, setCash, type Table } from '../test/kit.js'
 import { OperatingRulesChesapeake } from './operating.js'
 import { TrainDepotChesapeake, TrainRulesChesapeake } from './trains.js'
@@ -41,7 +41,7 @@ describe('18Chesapeake trains', () => {
         expect(remaining(game, '2')).toBe(7)
         finishOperatingRound(game)
         expect(remaining(game, '2')).toBe(6)
-        const exported = game.actions.findLast((action) => action.type === 'ExportTrains')
+        const exported = game.actions.findLast(isExportTrains)
         expect(exported?.metadata).toMatchObject({ trains: [{ definitionId: '2' }] })
 
         const state = structuredClone(game.state)

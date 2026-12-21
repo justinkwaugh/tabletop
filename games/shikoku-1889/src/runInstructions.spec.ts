@@ -9,7 +9,6 @@ import {
     replaceSupersededAction,
     unnamedDuplicateReason,
     type GameAction,
-    type GameEngine,
     type Game
 } from '@tabletop/common'
 import { Autorouter } from '@tabletop/18xx-autorouter'
@@ -22,11 +21,13 @@ import {
     type SolvedRun,
     type InstructedRunAttachment,
     type RunInstruction,
-    type IgnorableRunInstructionStop
+    type IgnorableRunInstructionStop,
+    type SetRunInstruction
 } from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { Shikoku1889RouteRules } from './index.js'
 import { Shikoku1889Scenarios } from './scenarios/index.js'
+import type { HydratedShikoku1889State, Shikoku1889State } from './state.js'
 
 let router: Autorouter
 beforeAll(async () => {
@@ -36,7 +37,7 @@ beforeAll(async () => {
     router = await Autorouter.create(new Uint8Array(bytes).buffer)
 })
 
-type Position = { game: Game; engine: GameEngine<EighteenXXState>; state: EighteenXXState }
+type Position = ReturnType<typeof exampleGame<Shikoku1889State, HydratedShikoku1889State>>
 
 function solvedRun(state: EighteenXXState, companyId: string, key = 'solved'): SolvedRun {
     const solved = router.solve(
@@ -70,17 +71,22 @@ function declare(
     companyId: string,
     run: SolvedRun,
     ignoredStops: IgnorableRunInstructionStop[] = []
-): GameAction {
+): SetRunInstruction {
     const instruction: RunInstruction = {
         payout: 'pay',
         run,
         ...(ignoredStops.length ? { ignoredStops } : {})
     }
-    return userAction(game, 'SetRunInstruction', playerId, {
+    return {
+        id: `SetRunInstruction-${playerId}-${Math.random()}`,
+        gameId: game.id,
+        source: ActionSource.User,
+        type: 'SetRunInstruction',
+        playerId,
         ...declaration,
         companyId,
         instruction
-    })
+    }
 }
 
 const declaration = {
@@ -93,14 +99,14 @@ function summarize(actions: readonly GameAction[]): string[] {
     return actions.map((action) => `${action.source}:${action.type}`)
 }
 
-function execute(position: Position, state: EighteenXXState, action: GameAction) {
+function execute(position: Position, state: Shikoku1889State, action: GameAction) {
     return position.engine.executeCanonicalAction({ game: position.game, state, action })
 }
 
 /** Blair operates IR by hand to the end of its turn, the last action carrying any attachments. */
 function finishIrTurn(
     position: Position,
-    state: EighteenXXState,
+    state: Shikoku1889State,
     attachments?: InstructedRunAttachment[]
 ) {
     const { game } = position
@@ -452,10 +458,11 @@ describe('Run instructions', () => {
         expect(current.activePlayerIds).toEqual(['blair'])
         const second = { ...arRun, key: 'second' }
         const third = { ...arRun, key: 'third' }
-        const both = execute(position, current, {
+        const declaredWithRuns: SetRunInstruction = {
             ...declare(game, 'blair', 'IR', solvedRun(current, 'IR')),
             instructedRuns: [{ companyId: 'AR', runs: [second, third] }]
-        })
+        }
+        const both = execute(position, current, declaredWithRuns)
         const runs = both.processedActions.filter((action) => action.type === 'RunTrains')
         expect(runs.map((action) => action.playerId)).toEqual(['blair', 'alex'])
         expect(declaredRunInstructionFor(both.updatedState, 'AR')?.runs).toEqual([third])
@@ -561,10 +568,11 @@ describe('Run instructions', () => {
         const { game, state } = position
         const run = solvedRun(state, 'AR')
         const later = { ...run, key: 'later' }
-        const declared = execute(position, state, {
+        const declaredWithRuns: SetRunInstruction = {
             ...declare(game, 'alex', 'AR', run),
             instructedRuns: [{ companyId: 'AR', runs: [run, later] }]
-        })
+        }
+        const declared = execute(position, state, declaredWithRuns)
         expect(declaredRunInstructionFor(declared.updatedState, 'AR')?.runs).toEqual([run, later])
     })
 

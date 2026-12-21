@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { Scenarios1846, ScenarioPositions1846 } from './index.js'
-import { trainsOwnedBy, RailwayMapState, nextOperatingCompany } from '@tabletop/18xx'
+import {
+    trainsOwnedBy,
+    RailwayMapState,
+    nextOperatingCompany,
+    type RunTrains
+} from '@tabletop/18xx'
 import { EighteenFortySixMap } from '../map.js'
 import { EighteenFortySixTileSet } from '../tiles.js'
 import { ActionSource } from '@tabletop/common'
@@ -63,29 +68,26 @@ it('route scenarios can proceed through payout after running trains', () => {
         state.tileInventory
     )
     const train = trainsOwnedBy(state, { kind: 'company', companyId: 'IC' })[0]
-    const { updatedState } = engine.executeCanonicalAction({
-        game,
-        state,
-        action: {
-            id: 'run-scenario',
-            gameId: game.id,
-            type: 'RunTrains',
-            source: ActionSource.User,
-            playerId: state.activePlayerIds[0],
-            companyId: 'IC',
-            routes: [
-                {
-                    trainId: train.id,
-                    start: { locationId: 'K3', nodeId: 'city' },
-                    paths: [
-                        { locationId: 'K3', pathId: 'edge-3' },
-                        { locationId: 'J4', pathId: map.tile('J4').face.paths[0].id },
-                        { locationId: 'I5', pathId: 'edge-0' }
-                    ]
-                }
-            ]
-        }
-    })
+    const run: RunTrains = {
+        id: 'run-scenario',
+        gameId: game.id,
+        type: 'RunTrains',
+        source: ActionSource.User,
+        playerId: state.activePlayerIds[0],
+        companyId: 'IC',
+        routes: [
+            {
+                trainId: train.id,
+                start: { locationId: 'K3', nodeId: 'city' },
+                paths: [
+                    { locationId: 'K3', pathId: 'edge-3' },
+                    { locationId: 'J4', pathId: map.tile('J4').face.paths[0].id },
+                    { locationId: 'I5', pathId: 'edge-0' }
+                ]
+            }
+        ]
+    }
+    const { updatedState } = engine.executeCanonicalAction({ game, state, action: run })
     expect(earningsChoices1846(hydrateEighteenFortySixState(updatedState))).toHaveLength(3)
 })
 

@@ -6,7 +6,7 @@ import { TheOldPrincePhases, TheOldPrinceTrainDepot } from './trains.js'
 import { createTheOldPrinceOpening } from './openingAuction.js'
 import { TheOldPrinceEarningsRules } from './earningsRules.js'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
-import { Prng } from '@tabletop/common'
+import { Color, Prng } from '@tabletop/common'
 
 it('starts each phase with its train and rusts each train on schedule', () => {
     for (const phase of TheOldPrincePhases.phases.slice(1))
@@ -34,7 +34,7 @@ it('starts each phase with its train and rusts each train on schedule', () => {
 })
 
 it('grants a company-owned 4+ diesel grace only before its first operating opportunity', () => {
-    const players = ['a', 'b', 'c'].map((playerId) => ({ playerId, color: 'blue' as const }))
+    const players = ['a', 'b', 'c'].map((playerId) => ({ playerId, color: Color.Blue }))
     const { position } = createTheOldPrinceOpening({
         players,
         prng: new Prng({ seed: 1, invocations: 0 }),

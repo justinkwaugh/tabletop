@@ -9,7 +9,7 @@ const runtime = Definition.runtime
 const counts = [3, 4, 5]
 // Every option that changes setup: the corporations in play and their order (§2.2), and the
 // variants, whose E trains change the depot (§14).
-const configs = [
+const configs: (Record<string, boolean> | undefined)[] = [
     undefined,
     { fiveCorporations: true },
     { delayIft: true },

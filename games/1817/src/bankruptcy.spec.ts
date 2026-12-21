@@ -6,6 +6,7 @@ import {
     crisisSales,
     evaluateCrisisSale,
     getCompany,
+    isGoBankrupt,
     type EighteenXXState,
     presidentOf
 } from '@tabletop/18xx'
@@ -119,9 +120,9 @@ describe('bankruptcy', () => {
     it('records the company a bankrupt player presided over in its operation', () => {
         const play = pleDefaults()
         play.act('GoBankrupt')
-        expect(
-            play.processed.find((action) => action.type === 'GoBankrupt')?.metadata
-        ).toMatchObject({ presidedCompanyId: 'PLE' })
+        expect(play.processed.find(isGoBankrupt)?.metadata).toMatchObject({
+            presidedCompanyId: 'PLE'
+        })
     })
     it('takes the player’s shares and cash, liquidates their companies and removes them', () => {
         const play = pleDefaults()
@@ -186,7 +187,9 @@ describe('a bankrupt president’s companies', () => {
         expect(EighteenSeventeenMarket.order(state.stockMarket).indexOf('BA')).toBeLessThan(
             EighteenSeventeenMarket.order(state.stockMarket).indexOf('PLE')
         )
-        const record = EighteenSeventeenCashCrisisRules.elimination.eliminate(state, 'blair')
+        const elimination = EighteenSeventeenCashCrisisRules.elimination
+        assertExists(elimination, '1817 eliminates a bankrupt player')
+        const record = elimination.eliminate(state, 'blair')
         expect(record.liquidatedCompanyIds).toEqual(['BA', 'PLE'])
         expect(presidentOf(state, 'BA')).toBeUndefined()
         expect(state.turnManager.turnOrder).toEqual(['alex', 'blair', 'casey'])

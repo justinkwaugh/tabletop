@@ -15,6 +15,7 @@ import {
 } from '@tabletop/18xx'
 import { playExample, type ExamplePlay } from '@tabletop/18xx/scenarios'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
+import type { EighteenSeventeenState } from './state.js'
 import { passUntil } from '../test/passTurns.js'
 import {
     EighteenSeventeenAcquisitionRounds,
@@ -69,7 +70,7 @@ function acquisitionRound(prepare: (state: EighteenXXState) => void = () => {}) 
     return play
 }
 
-function finishAcquisition(play: ExamplePlay) {
+function finishAcquisition(play: ExamplePlay<EighteenSeventeenState>) {
     if (play.state.machineState === 'AcquisitionLoans')
         play.act('FinishAcquisitionLoans', {
             companyId: activeAcquisitionRound(play.state)?.acquisition?.buyerId

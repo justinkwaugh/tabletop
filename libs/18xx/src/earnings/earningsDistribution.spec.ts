@@ -24,7 +24,7 @@ it('passes the chosen payout and calculated dividend to market policy without mu
         certificatePools: [],
         stations: [],
         stationReservations: [],
-        tileInventory: { tileSetId: 'tiles', placements: {}, retiredPieceIds: [] },
+        tileInventory: { placements: {}, retiredPieceIds: [] },
         trainInventory: { depotId: 'trains', trains: [], nextTrainNumber: 1 },
         phaseId: '3',
         stockMarket: market,

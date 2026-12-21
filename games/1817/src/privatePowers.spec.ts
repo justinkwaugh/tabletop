@@ -52,7 +52,7 @@ const mineLay = (privateCompanyId: string) => ({
     companyId: 'BA',
     locationId: 'B25',
     definitionId: '18xx:7',
-    rotation: 4,
+    rotation: 4 as const,
     nodeMapping: {},
     expectedCost: 20
 })
@@ -78,10 +78,10 @@ describe('coal mines', () => {
                 nodeMapping: {}
             })
         ).toBe('Nobody may upgrade a mine.')
-        expect(EighteenSeventeenRouteRules.hexBonus?.(play.state, 'B25')).toBe(10)
+        expect(EighteenSeventeenRouteRules.hexBonus?.(play.state, 'B25', 'BA')).toBe(10)
     })
 
-    it.each([3, 0])(
+    it.each([3, 0] as const)(
         'requires a reciprocal exit when the neighboring city has no upgrade (rotation %s)',
         (rotation) => {
             const { state } = playExample(EighteenSeventeenScenarios, 'construction', 3)
@@ -235,7 +235,7 @@ describe('the Pittsburgh Steel Mill', () => {
         const { play, details } = steelMill()
         const other = { ...details, definitionId: '18xx:57' }
         expect(
-            EighteenSeventeenTrackRules.afterLay?.(play.state, other, company('BA'))
+            EighteenSeventeenTrackRules.afterLay?.(play.state, other, company('BA'), true)
                 .closedPrivateIds
         ).toEqual(['PSM'])
         expect(
