@@ -27,6 +27,7 @@ import {
     improveOffers,
     Influence,
     influenceOffers,
+    influencePreview,
     type LocationKind,
     Migrate,
     MigrateFood,
@@ -68,7 +69,8 @@ import {
     spaceTarget,
     stackTarget,
     type BoardTarget,
-    type ChipNote
+    type ChipNote,
+    type PickTarget
 } from './boardOffer.js'
 import type { CardAction, PrintedCost, TurnContext } from './cardModes.js'
 import type { SendPreview } from './confirmingSend.js'
@@ -193,6 +195,8 @@ export interface TallyLine {
 export interface FlowView {
     readonly picks: readonly FlowPick[]
     readonly picked: readonly BoardTarget[]
+    /** R-X.1 What the send does with no choice: drawn picked, and a press on it does nothing. */
+    readonly marks?: readonly PickTarget[]
     readonly rows: readonly PanelChoice[]
     readonly popup?: FlowPopup
     readonly line?: string
@@ -463,6 +467,12 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
     return {
         ...Empty,
         ...primary,
+        marks: influencePreview(state, playerId, data)
+            .placements.filter(({ spaceId }) => !offers.moneyIsInfluence.includes(spaceId))
+            .map(({ spaceId, role }) => ({
+                target: spaceTarget(spaceId),
+                notes: [{ kind: 'role', label: role }]
+            })),
         picks: offers.moneyIsInfluence.map((spaceId) => ({
             target: spaceTarget(spaceId),
             notes: [moneyNote],

@@ -286,7 +286,7 @@ export class TurnDraft extends StagedDraft<TurnDraftValues> implements TurnPress
         const flow = flowOf(action, { ...context, input, read: (stage) => seeing[stage] }, label)
         return flow.handedOff
             ? (this.lightsOfHandOff?.(flow.handedOff, context, input) ?? [])
-            : flow.picks.map(({ target }) => target)
+            : [...flow.picks, ...(flow.marks ?? [])].map(({ target }) => target)
     }
 
     private lightsOfCard(kind: ActionCardKind): readonly BoardTarget[] {
@@ -317,13 +317,17 @@ export class TurnDraft extends StagedDraft<TurnDraftValues> implements TurnPress
         | { readonly targets: readonly PickTarget[]; readonly picked: readonly BoardTarget[] }
         | undefined = $derived.by(() => {
         const { flow } = this
-        return flow && flow.picks.length > 0
+        const marks = flow?.marks ?? []
+        return flow && flow.picks.length + marks.length > 0
             ? {
-                  targets: flow.picks.map(({ target, notes }) => ({
-                      target,
-                      ...(notes ? { notes } : {})
-                  })),
-                  picked: flow.picked
+                  targets: [
+                      ...flow.picks.map(({ target, notes }) => ({
+                          target,
+                          ...(notes ? { notes } : {})
+                      })),
+                      ...marks
+                  ],
+                  picked: [...flow.picked, ...marks.map(({ target }) => target)]
               }
             : undefined
     })

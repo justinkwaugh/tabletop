@@ -5,6 +5,7 @@ import {
     type ActionCardKind,
     ActionType,
     exploreOffer,
+    influenceSpaceIds,
     HydratedFeudumGameState,
     locationKindOf,
     MachineState,
@@ -347,6 +348,42 @@ describe('R-3.8 Influence', () => {
         await session.sendTurnCard()
         await session.waitForVisibleTransitionSettled()
         expect(sentBy(turn)).toMatchObject({ type: ActionType.Influence, spaceIds: [spaces[0]] })
+    })
+
+    it('R-3.8.1 every space taking a marker stands picked with its role; its press does nothing', async () => {
+        let free: SpaceId = 'space.desert.1'
+        const turn = await merchantUnderLoneMarker()
+        turn.host.edit((state) => {
+            free = emptySpace(state, 'outpost')
+            addPawn(state, turn.seat, 'farmer', free)
+        })
+        const session = await turn.host.openSeat(turn.seat)
+        pickCard(session, 'influence')
+        const marked = arranged(turn.host, (state) => influenceSpaceIds(state, turn.seat))
+        expect(marked).toContain(free)
+        for (const spaceId of marked.filter((id) => id !== turn.spaceId)) {
+            expect(roleOf(session.boardOffer, spaceTarget(spaceId))).toBe('picked')
+        }
+        expect(chipOf(session.boardOffer, spaceTarget(free))).toEqual({
+            kind: 'role',
+            label: 'ruler',
+            tone: 'amber'
+        })
+        expect(roleOf(session.boardOffer, spaceTarget(turn.spaceId))).toBe('lit')
+
+        await pressTarget(session, spaceTarget(free))
+        expect(session.turn.value('money')).toBeUndefined()
+        expect(roleOf(session.boardOffer, spaceTarget(free))).toBe('picked')
+    })
+
+    it('R-3.8.1 with no choice open, the spaces taking a marker still stand picked', async () => {
+        const turn = await table(['influence', 'tax'])
+        pickCard(turn.session, 'influence')
+        const marked = arranged(turn.host, (state) => influenceSpaceIds(state, turn.seat))
+        expect(marked.length).toBeGreaterThan(0)
+        for (const spaceId of marked) {
+            expect(roleOf(turn.session.boardOffer, spaceTarget(spaceId))).toBe('picked')
+        }
     })
 
     it('R-3.8 with no choice open, the one press is the primary', async () => {
