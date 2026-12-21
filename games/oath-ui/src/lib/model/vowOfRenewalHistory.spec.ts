@@ -52,14 +52,14 @@ describe('Vow of Renewal — History says who took the burned favor', () => {
     })
 
     it('the row’s own player holds the Vow: they took the burned favor back', () => {
-        const row = dowsed({ burnedFavorTaken: [{ playerId: 'p1', count: 2 }] })
+        const row = dowsed({ burnedFavorTaken: [{ playerId: 'p1', count: 2, own: true }] })
         const words = `${DOWSED}; took the 2 burned favor back (Vow of Renewal)`
         expect(describeAction(row, nameOf, 'p1')).toBe(words)
         expect(describeAction(row, nameOf, 'p3')).toBe(words)
     })
 
     it('another seat holds the Vow: they are named, and read "you" by themselves', () => {
-        const row = dowsed({ burnedFavorTaken: [{ playerId: 'p2', count: 2 }] })
+        const row = dowsed({ burnedFavorTaken: [{ playerId: 'p2', count: 2, own: false }] })
         expect(describeAction(row, nameOf, 'p2')).toBe(
             `${DOWSED}; you took the 2 burned favor (Vow of Renewal)`
         )
@@ -73,18 +73,58 @@ describe('Vow of Renewal — History says who took the burned favor', () => {
         expect(before).toBe('traveled to c2, spending 1 Supply; burned 1 favor (Toll Roads)')
         expect(
             describeAction(
-                travelled({ burnedFavorTaken: [{ playerId: 'p2', count: 1 }] }),
+                travelled({ burnedFavorTaken: [{ playerId: 'p2', count: 1, own: false }] }),
                 nameOf,
                 'p3'
             )
         ).toBe(`${before}; Rhys took the burned favor (Vow of Renewal)`)
         expect(
             describeAction(
-                travelled({ burnedFavorTaken: [{ playerId: 'p1', count: 1 }] }),
+                travelled({ burnedFavorTaken: [{ playerId: 'p1', count: 1, own: true }] }),
                 nameOf,
                 'p1'
             )
         ).toBe(`${before}; took the burned favor back (Vow of Renewal)`)
+    })
+
+    it('the row’s own player took favor another seat burned: no "back"', () => {
+        const won = (metadata: Record<string, unknown> = {}) =>
+            action({
+                type: ActionType.CampaignResolveVictory,
+                playerId: 'p1',
+                placements: [],
+                burnFavor: true,
+                metadata: {
+                    warbandsPlaced: 0,
+                    relicsTaken: [],
+                    bannersSeized: [],
+                    seizeBurned: 0,
+                    favorBurned: 2,
+                    defenderPlayerId: 'p2',
+                    ...metadata
+                }
+            })
+        const before = describeAction(won(), nameOf, 'p3')
+        expect(before).toBe('took the spoils: burned 2 favor from Rhys')
+        const taken = (count: number) => ({
+            burnedFavorTaken: [{ playerId: 'p1', count, own: false }]
+        })
+        for (const viewer of ['p1', 'p3']) {
+            expect(describeAction(won(taken(2)), nameOf, viewer)).toBe(
+                `${before}; took the 2 burned favor (Vow of Renewal)`
+            )
+            expect(describeAction(won({ favorBurned: 1, ...taken(1) }), nameOf, viewer)).toBe(
+                'took the spoils: burned 1 favor from Rhys; took the burned favor (Vow of Renewal)'
+            )
+        }
+        // The defender holding the Vow took their own favor back: another seat's words, unchanged.
+        expect(
+            describeAction(
+                won({ burnedFavorTaken: [{ playerId: 'p2', count: 2, own: true }] }),
+                nameOf,
+                'p3'
+            )
+        ).toBe(`${before}; Rhys took the 2 burned favor (Vow of Renewal)`)
     })
 
     it('one clause per taker, before the outcome clauses', () => {
@@ -97,8 +137,8 @@ describe('Vow of Renewal — History says who took the burned favor', () => {
                 dowsed({
                     ...merged,
                     burnedFavorTaken: [
-                        { playerId: 'p2', count: 2 },
-                        { playerId: 'p3', count: 1 }
+                        { playerId: 'p2', count: 2, own: false },
+                        { playerId: 'p3', count: 1, own: false }
                     ]
                 }),
                 nameOf,
@@ -111,7 +151,7 @@ describe('Vow of Renewal — History says who took the burned favor', () => {
     })
 
     it('reads the field on exactly the action types whose record declares it', () => {
-        const taken = [{ playerId: 'p2', count: 1 }]
+        const taken = [{ playerId: 'p2', count: 1, own: false }]
         const declaring = Object.values(ActionType).filter((type) =>
             JSON.stringify(OathRuntime.apiActions[type]).includes('"burnedFavorTaken"')
         )

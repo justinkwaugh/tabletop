@@ -382,19 +382,19 @@ export function recordedBurnedFavorTaken(action: GameAction): readonly BurnedFav
 }
 
 /**
- * Vow of Renewal — "you take the [favor] instead": one clause per player who took burned favor,
- * naming them by id. The row's own player took it "back"; one favor is "the burned favor".
+ * Vow of Renewal — "you take the [favor] instead": one clause per record entry, naming the taker by
+ * id. The row's own player "took … back" only their own burned favor, and just "took" another's;
+ * one favor is "the burned favor".
  */
 export function burnedFavorTakenWords(
     taken: readonly BurnedFavorTaken[],
     actorId: string | undefined
 ): string[] {
     const vow = cardName(VOW_OF_RENEWAL)
-    return taken.map(({ playerId, count }) => {
+    return taken.map(({ playerId, count, own }) => {
         const favor = count === 1 ? 'the burned favor' : `the ${count} burned favor`
-        return playerId === actorId
-            ? `took ${favor} back (${vow})`
-            : `${playerId} took ${favor} (${vow})`
+        if (playerId !== actorId) return `${playerId} took ${favor} (${vow})`
+        return own ? `took ${favor} back (${vow})` : `took ${favor} (${vow})`
     })
 }
 
