@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import { finiteCashOwnedBy, getCompany, trainsOwnedBy } from '@tabletop/18xx'
+import {
+    controllingOwner,
+    finiteCashOwnedBy,
+    getCompany,
+    privateOwner,
+    trainsOwnedBy
+} from '@tabletop/18xx'
 import { auctionMinor, edit, finishStockRound, opened, setCash } from '../test/kit.js'
 
 /** The Nikolaev auctioned, the operating round run to its train purchase. */
-function nikolaevBuying(cash: number, loans = 0) {
+function nikolaevBuying(cash: number, loans = 0, phaseId?: string) {
     const game = opened(3)
     auctionMinor(game, 'N', 100)
     finishStockRound(game)
     edit(game, (state) => {
         setCash(state, 'N', cash)
         if (loans) getCompany(state, 'N').loans = loans
+        if (phaseId) state.phaseId = phaseId
     })
     const steps = ['LayingTrack', 'PlacingStation', 'RunningTrains', 'DistributingEarnings']
     while (steps.includes(game.state.machineState))
@@ -74,5 +81,61 @@ describe('1861 loans', () => {
         expect(game.state.stations.find((station) => station.id === 'RSR:station:1')).toMatchObject(
             { status: 'placed', position: { locationId: 'H8', nodeId: 'city-1' } }
         )
+    })
+
+    it('lets a company with loans buy a private before it repays them (§10, §10.9)', () => {
+        const game = nikolaevBuying(60, 1, '3')
+        const state = game.hydrated
+        expect(getCompany(state, 'N').loans).toBe(1)
+        expect(game.valid()).toEqual(expect.arrayContaining(['OfferPurchase', 'SettleLoans']))
+        expect(game.valid()).not.toContain('BuyTrain')
+        const director = controllingOwner(state, 'N')?.playerId
+        const owned = state.companies.find(
+            (company) =>
+                company.kind === 'private' &&
+                privateOwner(state, company.id)?.kind === 'player' &&
+                Reflect.get(privateOwner(state, company.id) ?? {}, 'playerId') === director
+        )
+        expect(owned).toBeDefined()
+        game.act('OfferPurchase', {
+            companyId: 'N',
+            asset: { kind: 'private', privateCompanyId: owned?.id },
+            seller: { kind: 'player', playerId: director },
+            price: 20
+        })
+        expect(getCompany(game.state, 'N').loans).toBe(1)
+        game.act('SettleLoans', { companyId: 'N' })
+        // R60 less the R20 private and R5 interest leaves too little to repay the loan.
+        expect(getCompany(game.state, 'N').loans).toBe(1)
+        expect(finiteCashOwnedBy(game.state, { kind: 'company', companyId: 'N' })).toBe(35)
+        expect(game.valid()).toContain('FinishOperatingTurn')
+        expect(game.valid()).not.toContain('SettleLoans')
+    })
+
+    it('settles at once when the director cannot buy a private (§10.9)', () => {
+        const game = nikolaevBuying(160, 1, '2')
+        expect(getCompany(game.state, 'N').loans).toBeUndefined()
+        expect(game.valid()).not.toContain('SettleLoans')
+    })
+
+    it('settles through the private purchase window on a standing run instruction', () => {
+        const game = opened(3)
+        auctionMinor(game, 'N', 100)
+        finishStockRound(game)
+        edit(game, (state) => {
+            setCash(state, 'N', 160)
+            getCompany(state, 'N').loans = 1
+            state.phaseId = '3'
+        })
+        game.act('SetRunInstruction', {
+            outOfTurn: true,
+            supersedable: true,
+            supersessionScope: 'companyId',
+            companyId: 'N',
+            instruction: { payout: 'half-pay', run: { routes: [], key: 'n' } }
+        })
+        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        expect(settle).toMatchObject({ source: 'system', companyId: 'N' })
+        expect(getCompany(game.state, 'N').loans).toBeUndefined()
     })
 })

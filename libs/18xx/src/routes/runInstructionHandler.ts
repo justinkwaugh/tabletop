@@ -14,6 +14,7 @@ import { FinishOperatingTurn } from '../operating/finishOperatingTurn.js'
 import { nextOperatingCompany } from '../operating/operatingSet.js'
 import { FinishStations } from '../stations/finishStations.js'
 import { FinishTrains } from '../trains/finishTrains.js'
+import { SettleLoans } from '../loans/loanSettlement.js'
 import {
     consumeInstructedRun,
     declaredRunInstructionFor,
@@ -138,7 +139,11 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
             case 'RepayingLoans': {
                 const data = { playerId, companyId }
                 const finish =
-                    outcome.finish === 'FinishTrains' ? FinishTrains : FinishOperatingTurn
+                    outcome.finish === 'FinishTrains'
+                        ? FinishTrains
+                        : outcome.finish === 'SettleLoans'
+                          ? SettleLoans
+                          : FinishOperatingTurn
                 return {
                     type: outcome.finish ?? 'FinishOperatingTurn',
                     data,

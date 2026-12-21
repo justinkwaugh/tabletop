@@ -1,6 +1,7 @@
 import { assert, assertExists } from '@tabletop/common'
 import {
     RepayLoan,
+    SettleLoans,
     TakeLoan,
     companyLoans,
     interestAtRate,
@@ -93,6 +94,16 @@ export class LoanModule {
     canRepay = $derived.by(
         () => this.session.interactive && this.session.validActionTypes.includes('RepayLoan')
     )
+    /** Whether the director, free to buy privates first, may now settle the company's loans. */
+    canSettle = $derived.by(
+        () => this.session.interactive && this.session.validActionTypes.includes('SettleLoans')
+    )
+    /** The interest the operating company owes as it settles its loans. */
+    settlementInterest = $derived.by(() => {
+        const rules = this.rules
+        const companyId = this.operatingCompanyId
+        return rules && companyId ? turnInterestOwed(this.session.state, rules, companyId) : 0
+    })
 
     /** Whether a company holds loans: any but a lending company, as 1848's Bank of England. */
     borrows(companyId: string): boolean {
@@ -116,6 +127,10 @@ export class LoanModule {
     async take(companyId: string) {
         assert(this.canTake, 'The company cannot borrow now')
         await this.session.applyAction(this.session.createPlayerAction(TakeLoan, { companyId }))
+    }
+    async settle(companyId: string) {
+        assert(this.canSettle, 'The company cannot settle its loans now')
+        await this.session.applyAction(this.session.createPlayerAction(SettleLoans, { companyId }))
     }
     async repay(companyId: string) {
         assert(this.canRepay, 'The company cannot repay a loan now')

@@ -49,7 +49,7 @@ export type RunInstructionEvaluationState = TrainRunningState &
     OperatingTurnState &
     DistributionState
 
-export type BuyingTrainsFinish = 'FinishOperatingTurn' | 'FinishTrains'
+export type BuyingTrainsFinish = 'FinishOperatingTurn' | 'FinishTrains' | 'SettleLoans'
 export type RunInstructionOutcome =
     | { kind: 'wait' }
     | { kind: 'act'; finish?: BuyingTrainsFinish }
@@ -128,8 +128,9 @@ export function evaluateRunInstruction(
                 : stop('payout-unavailable')
         }
         case 'BuyingTrains': {
-            const finish = (['FinishOperatingTurn', 'FinishTrains'] as const).find((type) =>
-                availableActions.includes(type)
+            // An instructed turn buys no privates, so it settles its loans when they wait on that.
+            const finish = (['SettleLoans', 'FinishOperatingTurn', 'FinishTrains'] as const).find(
+                (type) => availableActions.includes(type)
             )
             if (finish) return { kind: 'act', finish }
             return finishOperatingTurnReason(state, rules.trainRules, companyId)

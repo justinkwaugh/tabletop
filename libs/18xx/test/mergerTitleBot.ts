@@ -305,6 +305,7 @@ export function botMove(rules: MergerTitleBotRules, game: Table, random: Random)
                         price: range.minimum + random.randInt(maximum - range.minimum + 1)
                     })
             }
+            if (valid.includes('SettleLoans')) return move('SettleLoans', { companyId })
             const purchase = new TrainPurchase(state, trainRules)
             const offers = [
                 ...purchase.offers().flatMap((offer) => offer.evaluation.details ?? []),
