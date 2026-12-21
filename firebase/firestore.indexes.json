@@ -197,6 +197,31 @@
             "indexes": []
         },
         {
+            "collectionGroup": "actions",
+            "fieldPath": "undoPatch",
+            "indexes": []
+        },
+        {
+            "collectionGroup": "chats",
+            "fieldPath": "messages",
+            "indexes": []
+        },
+        {
+            "collectionGroup": "games",
+            "fieldPath": "players",
+            "indexes": []
+        },
+        {
+            "collectionGroup": "games",
+            "fieldPath": "state",
+            "indexes": []
+        },
+        {
+            "collectionGroup": "notificationSubscriptions",
+            "fieldPath": "data",
+            "indexes": []
+        },
+        {
             "collectionGroup": "states",
             "fieldPath": "*",
             "indexes": []
@@ -233,13 +258,18 @@
         },
         {
             "collectionGroup": "unreadChats",
-            "fieldPath": "games",
+            "fieldPath": "*",
             "indexes": []
         },
         {
             "collectionGroup": "unreadChats",
-            "fieldPath": "userId",
-            "indexes": []
+            "fieldPath": "gameIds",
+            "indexes": [
+                {
+                    "arrayConfig": "CONTAINS",
+                    "queryScope": "COLLECTION"
+                }
+            ]
         },
         {
             "collectionGroup": "sessions",
