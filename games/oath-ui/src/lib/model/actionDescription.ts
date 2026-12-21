@@ -89,6 +89,7 @@ import {
     type WarbandMove,
     type WarbandOwner,
     type HeldForHospital,
+    type BurnedFavorTaken,
     type ModifierUse,
     type PowerCost,
     secretsFlipped
@@ -306,13 +307,16 @@ export function describeAction(
     })
     const named = new Set(notes.flatMap((clause) => (clause.card ? [clause.card] : [])))
     const placed = hospitalPlacedWords(recordedHospitalPlaced(action))
+    const renewed = burnedFavorTakenWords(recordedBurnedFavorTaken(action), actorId)
     return historyText(
         describeActionCited(action, names, viewerId, named, campaign) +
             secondWhenPlayedClause(action) +
             notes
                 .map((clause) => `; ${namedNote(clause.text, actorId, names, viewerId)}`)
                 .join('') +
-            placed.map((words) => `; ${namedNote(words, actorId, names, viewerId)}`).join('') +
+            [...placed, ...renewed]
+                .map((words) => `; ${namedNote(words, actorId, names, viewerId)}`)
+                .join('') +
             outcomeClauses(action, viewerId),
         names
     )
@@ -347,6 +351,51 @@ export function hospitalPlacedWords(placed: readonly HeldForHospital[]): string[
         ([holderId, count]) =>
             `${count} of ${holderId}'s warbands went to ${hospital}'s site (${hospital})`
     )
+}
+
+const VOW_OF_RENEWAL = 'denizen.discord.vow-of-renewal'
+
+/** Vow of Renewal — who took the favor an action burned, recorded by every action that can burn it. */
+export function recordedBurnedFavorTaken(action: GameAction): readonly BurnedFavorTaken[] {
+    if (
+        isAnswerConsent(action) ||
+        isAnswerQuestion(action) ||
+        isCampaign(action) ||
+        isCampaignAttackPlans(action) ||
+        isCampaignDefeatKills(action) ||
+        isCampaignDefend(action) ||
+        isCampaignResolveVictory(action) ||
+        isCampaignSacrifice(action) ||
+        isMuster(action) ||
+        isPlayFacedownAdviser(action) ||
+        isRecover(action) ||
+        isSearch(action) ||
+        isSearchResolve(action) ||
+        isTrade(action) ||
+        isTravel(action) ||
+        isUseActionPower(action) ||
+        isUseRestPower(action)
+    ) {
+        return action.metadata?.burnedFavorTaken ?? []
+    }
+    return []
+}
+
+/**
+ * Vow of Renewal — "you take the [favor] instead": one clause per player who took burned favor,
+ * naming them by id. The row's own player took it "back"; one favor is "the burned favor".
+ */
+export function burnedFavorTakenWords(
+    taken: readonly BurnedFavorTaken[],
+    actorId: string | undefined
+): string[] {
+    const vow = cardName(VOW_OF_RENEWAL)
+    return taken.map(({ playerId, count }) => {
+        const favor = count === 1 ? 'the burned favor' : `the ${count} burned favor`
+        return playerId === actorId
+            ? `took ${favor} back (${vow})`
+            : `${playerId} took ${favor} (${vow})`
+    })
 }
 
 /** Engine words as History says them: rules unquoted, ids named, the Law's spelling. */
