@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import type * as TableFixture from '../src/lib/testing/tableFixture.js'
 
 // Vow of Renewal: "Whenever any player burns [favor], you take the [favor] instead." Dana uses
-// Dowsing Sticks (a secret placed on it, 2 favor burned); her History row says who took the favor.
+// Dowsing Sticks (a secret placed on it, 2 favor burned); the History row says who took the favor.
 
 async function openTable(page: Page, name: TableFixture.TableName) {
     await page.goto('/')

@@ -18,9 +18,9 @@ export const DOWSING_STICKS = 'relic.dowsing-sticks'
 
 /**
  * Vow of Renewal ("Whenever any player burns [favor], you take the [favor] instead") — Dana, on
- * turn at the Plains, which she rules, holds Dowsing Sticks and uses it, paying its cost: a secret placed on it and
- * 2 favor burned. The Vow is a faceup adviser on `holder`'s board: Dana's own (she takes the 2
- * favor back) or Rhys's (he takes them). Ann is the Chancellor.
+ * turn at the Plains, which Dana rules, holds Dowsing Sticks and uses it, paying its cost: a secret placed on it and
+ * 2 favor burned. The Vow is a faceup adviser on `holder`'s board: Dana's own (Dana takes the 2
+ * favor back) or Rhys's (Rhys takes them). Ann is the Chancellor.
  */
 export function vowOfRenewalTable(holder: 'Dana' | 'Rhys'): PlayedTable {
     const [plains, river] = mapSlotsFor(Region.Cradle)
