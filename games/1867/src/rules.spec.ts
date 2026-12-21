@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { RailwayMapState, getCompany, homeStationId, type StationPosition } from '@tabletop/18xx'
+import {
+    RailwayMapState,
+    evaluateSharePurchase,
+    getCompany,
+    homeStationId,
+    placeStockMarker,
+    sharesOwned,
+    type StationPosition
+} from '@tabletop/18xx'
 import {
     auctionMinor,
     edit,
@@ -18,6 +26,7 @@ import { CompanyRules1867, StockRules1867 } from './stock.js'
 import { TileSet1867 } from './tiles.js'
 import { TrackRules1867 } from './track.js'
 import { TrainDepot1867 } from './trains.js'
+import { MajorStartSpaceIds1867 } from './stockMarket.js'
 
 const at = (positions: readonly StationPosition[], locationId: string, nodeId: string) =>
     positions.some((position) => position.locationId === locationId && position.nodeId === nodeId)
@@ -100,6 +109,51 @@ describe('1867 minor homes', () => {
         auctionMinor(game, 'AE', { locationId: 'E17', nodeId: 'city' })
         const homes = StockRules1867.companyAuction?.homes(game.hydrated, 'BO') ?? []
         expect(at(homes, 'E17', 'city')).toBe(false)
+    })
+})
+
+describe('1867 stock round', () => {
+    // A minor's director owns all of it; the 60% limit is on major companies alone (§7.4.1).
+    it('lets a minor’s director with a sellable share buy shares', () => {
+        const game = opened(3)
+        const holder = game.player
+        auctionMinor(game, 'AE', { locationId: 'E17', nodeId: 'city' })
+        while (game.player !== holder) game.act('FinishStockTurn')
+        edit(game, (state) => {
+            Object.assign(getCompany(state, 'CPR'), {
+                started: true,
+                floated: true,
+                funded: true,
+                operated: true,
+                parPrice: 100
+            })
+            const spaceId = MajorStartSpaceIds1867[0]
+            assertExists(spaceId)
+            placeStockMarker(state.stockMarket, 'CPR', spaceId)
+            const cash = state.cash.find(
+                (entry) => entry.owner.kind === 'player' && entry.owner.playerId === holder
+            )
+            assertExists(cash)
+            cash.amount = 500
+            for (const certificate of state.certificates)
+                if (certificate.id === 'CPR:president' || certificate.id === 'CPR:share:1') {
+                    certificate.owner = { kind: 'player', playerId: holder }
+                    delete certificate.poolId
+                }
+        })
+        const buyer = { kind: 'player', playerId: holder } as const
+        const purchase = evaluateSharePurchase(
+            game.hydrated,
+            { playerId: holder, buyer, certificateId: 'CPR:share:2' },
+            StockRules1867
+        )
+        expect(purchase.reason).toBeUndefined()
+        game.act('BuyShares', {
+            buyer,
+            certificateId: 'CPR:share:2',
+            expectedPrice: purchase.details?.price
+        })
+        expect(sharesOwned(game.state, 'CPR', buyer)).toBe(4)
     })
 })
 

@@ -63,7 +63,7 @@ function rsrRunning(seed: number): Table {
 
 describe('1861 phase effects', () => {
     it('lets the RSR buy 8-trains while it can pay in the turn it buys the first, then stop (GTG §8.13, §7.4)', () => {
-        const game = rsrRunning(2)
+        const game = rsrRunning(1)
         edit(game, (state) => {
             state.trainInventory.trains = state.trainInventory.trains.filter(
                 (train) =>

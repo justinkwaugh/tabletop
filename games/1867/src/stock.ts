@@ -44,7 +44,9 @@ const Trading = treasuryShareStockRules({
     marketPoolId: MarketPoolId1867,
     launchColor: 'pink',
     certificateLimit,
-    ownershipLimit: (state) => ownershipLimitPercent1867(state.players.length)
+    // The limit is on major companies; a minor's director owns all of it (§7.4.1).
+    ownershipLimit: (state, companyId) =>
+        minor1867(companyId) ? 100 : ownershipLimitPercent1867(state.players.length)
 })
 
 function atCertificateLimit(state: StockState, playerId: string): boolean {
