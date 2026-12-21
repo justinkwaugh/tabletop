@@ -142,6 +142,8 @@ export interface PickTarget {
     readonly notes?: readonly ChipNote[]
     /** Named for its chip alone: dimmed, and a press does nothing (R-4.2.4). */
     readonly unlit?: boolean
+    /** R-X.1 The send's own, with no choice: drawn picked, and a press does nothing. */
+    readonly fixed?: true
 }
 
 /** R-3.7.1, R-3.7.3 One step staged but not sent: the numbered trail. */
@@ -349,11 +351,11 @@ export interface BoardViewer {
     readonly updatingVisibleState: boolean
 }
 
-function deciderRole(pick: MapPick, target: BoardTarget, unlit?: boolean): BoardRole {
+function deciderRole(pick: MapPick, { target, unlit, fixed }: PickTarget): BoardRole {
     if (unlit) {
         return 'dimmed'
     }
-    return pick.picked.includes(target) ? 'picked' : 'lit'
+    return fixed || pick.picked.includes(target) ? 'picked' : 'lit'
 }
 
 /** A pick as one viewer sees it (contract: Coexistence and precedence). Pure. */
@@ -370,9 +372,10 @@ export function offerOfPick(pick: MapPick | undefined, viewer: BoardViewer): Boa
     ) {
         return {
             targets: new Map(
-                pick.targets.map(({ target, notes, unlit }) => {
+                pick.targets.map((pickTarget) => {
+                    const { target, notes } = pickTarget
                     const chip = strongestChip(notes ?? [])
-                    const role = deciderRole(pick, target, unlit)
+                    const role = deciderRole(pick, pickTarget)
                     return [target, { role, ...(chip ? { chip } : {}) }]
                 })
             ),

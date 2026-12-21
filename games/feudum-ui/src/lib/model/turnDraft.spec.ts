@@ -377,13 +377,22 @@ describe('R-3.8 Influence', () => {
     })
 
     it('R-3.8.1 with no choice open, the spaces taking a marker still stand picked', async () => {
-        const turn = await table(['influence', 'tax'])
+        let ruled: SpaceId = 'space.desert.1'
+        const turn = await table(['influence', 'tax'], (state, { seat, other }) => {
+            ruled = emptySpace(state, 'outpost')
+            addPawn(state, seat, 'farmer', ruled)
+            placeMarker(state, other, ruled)
+            state.recomputeRanks()
+        })
         pickCard(turn.session, 'influence')
         const marked = arranged(turn.host, (state) => influenceSpaceIds(state, turn.seat))
-        expect(marked.length).toBeGreaterThan(0)
+        expect(marked).toContain(ruled)
         for (const spaceId of marked) {
             expect(roleOf(turn.session.boardOffer, spaceTarget(spaceId))).toBe('picked')
         }
+        expect(chipOf(turn.session.boardOffer, spaceTarget(ruled))).toMatchObject({
+            label: 'serf'
+        })
     })
 
     it('R-3.8 with no choice open, the one press is the primary', async () => {
