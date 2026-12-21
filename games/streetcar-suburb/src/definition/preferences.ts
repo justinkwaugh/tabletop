@@ -1,0 +1,28 @@
+import * as Type from 'typebox'
+import type { TitlePreferenceDefinition } from '@tabletop/common'
+
+export const BoardStyle = Type.Union([Type.Literal('town'), Type.Literal('abstract')])
+export type BoardStyle = Type.Static<typeof BoardStyle>
+
+export const StreetcarPreferences = Type.Object(
+    {
+        showCoordinates: Type.Boolean(),
+        // The board seen straight down rather than from the near side of the table.
+        topDownView: Type.Boolean(),
+        // Streets, houses and apartment blocks, or the designer's discs and cubes.
+        boardStyle: BoardStyle
+    },
+    { additionalProperties: false }
+)
+
+export const StreetcarPreferenceDefinition = {
+    title: {
+        schema: StreetcarPreferences,
+        defaults: {
+            showCoordinates: false,
+            topDownView: false,
+            boardStyle: 'town'
+        },
+        version: 1
+    }
+} satisfies TitlePreferenceDefinition<typeof StreetcarPreferences>
