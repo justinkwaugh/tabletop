@@ -1,6 +1,6 @@
 {
     "name": "@tabletop/ur-1830-bc",
-    "version": "0.4.1",
+    "version": "0.5.0",
     "type": "module",
     "exports": {
         ".": {
