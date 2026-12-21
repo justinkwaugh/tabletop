@@ -12,6 +12,4 @@ and the C&P buyer's station replacement.
 
 `pnpm --filter @tabletop/1828-ui dev` serves the standalone harness on port 4236.
 
-The company logos in `src/lib/images/logos` and the blocking and coal markers in
-`src/lib/images/tokens` are 18xx.games's 1828 art, as 18Chesapeake's and 1830's logos are. There
-is no box art: the cover is cropped from the designer's map art (`1828-Map-rot.png`).
+There is no box art: the cover is cropped from the designer's map art (`1828-Map-rot.png`).

@@ -3,8 +3,8 @@ import { TileEdges, rotateTileEdge } from '@tabletop/18xx'
 import { Colonies1848, Map1848, colony1848 } from './map.js'
 import { TileSet1848 } from './tiles.js'
 
-/** The gauge borders the research engine prints, each side named once, by printed coordinate. */
-const ResearchBorders: Readonly<Record<string, readonly number[]>> = {
+/** The board's gauge borders, each side named once, by printed coordinate. */
+const PrintedBorders: Readonly<Record<string, readonly number[]>> = {
     B4: [4, 5],
     B5: [1],
     C3: [4],
@@ -50,8 +50,8 @@ function side(locationId: string, edge: number): string {
 
 describe('the 1848 map', () => {
     it('draws the colony borders exactly where the gauge changes', () => {
-        const research = new Set(
-            Object.entries(ResearchBorders).flatMap(([id, edges]) =>
+        const printed = new Set(
+            Object.entries(PrintedBorders).flatMap(([id, edges]) =>
                 edges.map((edge) => side(id, edge))
             )
         )
@@ -62,7 +62,7 @@ describe('the 1848 map', () => {
                     .map((border) => side(location.id, border.edge))
             )
         )
-        expect([...drawn].sort()).toEqual([...research].sort())
+        expect([...drawn].sort()).toEqual([...printed].sort())
     })
 
     it('marks each border from both sides', () => {

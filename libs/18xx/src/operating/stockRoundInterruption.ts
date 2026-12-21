@@ -153,7 +153,7 @@ export class HydratedResumeOperatingTurn extends ResumeAction.Base {
         assertExists(set, 'An interrupted turn belongs to an operating round')
         set.resumptions = (set.resumptions ?? 0) + 1
         // Companies floated in the stock round that come after the resuming one operate in
-        // this round too (1880, as 18xx.games rebuilds the round).
+        // this round too (1880).
         reorderPendingOperatingCompanies(state, this.#rules.companyOrder(state), {
             admitsLaterCompanies: true
         })

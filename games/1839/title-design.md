@@ -8,7 +8,7 @@ designer, so a silent or doubtful rule is listed under _Questions for the design
 built meanwhile.
 
 Scope: the whole game for 2–4 players. Location ids are the board's printed coordinates (Amsterdam
-G10): a letter per row and a number per half column, as in 1848's research engine.
+G10): a letter per row and a number per half column.
 
 ## What makes 1839 different
 

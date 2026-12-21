@@ -34,7 +34,7 @@ below supplies the first implementation consumers, not the limit of that review.
 
 [The Old Prince 1871](../../games/the-old-prince/README.md) and
 [Shikoku 1889](../../games/shikoku-1889/README.md) are the first consumers. Their
-READMEs identify the supplied rulebooks and pinned research source. The following
+READMEs identify the supplied rulebooks. The following
 map identifies candidate shared behavior, not an implemented interface or a
 requirement for every title to use every mechanism.
 

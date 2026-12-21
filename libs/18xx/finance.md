@@ -139,10 +139,6 @@ implementation is independently designed around this repository's Common modules
 | TOP numbered PEIR shares                                     | Keep share identity and number, derive entitlement and tie resolution in the title.                                                                                                 |
 | Titles without certificate limits; market/private exemptions | Zero/fractional effective counts supported, calculation policy stays title-owned.                                                                                                   |
 
-Primary checks: [18MEX denominations](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_18_mex/entities.rb),
-[1856 national shares](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1856/game.rb),
-[1817 short positions](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1817/game.rb),
-[TOP authority and PEIR](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1871/game.rb).
 The supplied TOP prototype §§3, 6.3, 6.8, 7.7, and 11.3 and Shikoku 1889 §§7, 8,
 and 15 provide the title rules. TOP remains a prototype with the discrepancies
 already recorded in its title README.
