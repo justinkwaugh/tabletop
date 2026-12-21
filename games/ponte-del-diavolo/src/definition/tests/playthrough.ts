@@ -10,6 +10,7 @@ import { PonteRuntime } from '../runtime.js'
 import { PonteInfo } from '../info.js'
 import type { FirstPlayer } from '../config.js'
 import type { BoardSize } from '../../model/boardSize.js'
+import { emptyBoard } from '../../model/board.js'
 import { MachineState } from '../states.js'
 import { ActionType } from '../actions.js'
 import { HydratedPonteGameState, type PonteGameState } from '../../model/gameState.js'
@@ -18,7 +19,13 @@ export const engine = new GameEngine(PonteRuntime)
 
 export const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 
-export type PonteConfig = { size?: BoardSize; pieRule?: boolean; firstPlayer?: FirstPlayer }
+export type PonteConfig = { pieRule?: boolean; firstPlayer?: FirstPlayer }
+
+// A just-started game moved onto an empty board of the given size, as a game begun on the 8 × 8
+// or 12 × 12 board, before only 10 × 10 was offered, would be.
+export function onBoard(state: PonteGameState, size: BoardSize): PonteGameState {
+    return { ...state, board: emptyBoard(size) }
+}
 
 // `userIds` gives seats a user; the game's creator is the user `ownerId`.
 export function createGame(

@@ -34,16 +34,14 @@ function swapPlayers(state: PonteGameState): PonteGameState {
     return JSON.parse(swapped)
 }
 
-const setups = Object.values(BoardSize).flatMap((size) =>
-    [true, false].flatMap((pieRule) =>
-        Object.values(FirstPlayer).map((firstPlayer) => [size, pieRule, firstPlayer] as const)
-    )
+const setups = [true, false].flatMap((pieRule) =>
+    Object.values(FirstPlayer).map((firstPlayer) => [pieRule, firstPlayer] as const)
 )
 
 describe.each(setups)(
-    'Ponte del Diavolo tournaments on %s, pie rule %s, first player %s',
-    (size, pieRule, firstPlayer) => {
-        const config = { size, pieRule, firstPlayer }
+    'Ponte del Diavolo tournaments, pie rule %s, first player %s',
+    (pieRule, firstPlayer) => {
+        const config = { pieRule, firstPlayer }
 
         it('starts the player in seat one, playing light, and then seat two', () => {
             const game = createGame(config, [P1, P2], owner)
@@ -77,7 +75,7 @@ describe.each(setups)(
             for (const order of orders) {
                 const assigned = initialize(order)
                 assert(PonteGameStateValidator.Check(assigned), 'Setup must be canonical')
-                expect(assigned.board).toEqual({ size, tiles: [], bridges: [] })
+                expect(assigned.board).toEqual({ size: BoardSize.Ten, tiles: [], bridges: [] })
                 expect(assigned.turnManager.turnOrder).toEqual(order)
                 expect(assigned).toEqual(order[0] === P1 ? reference : swapPlayers(reference))
             }

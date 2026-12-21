@@ -10,6 +10,7 @@ import {
     ActionType,
     BoardSize,
     Definition,
+    emptyBoard,
     HydratedPonteGameState,
     LIGHT,
     MachineState,
@@ -23,14 +24,15 @@ const FIRST = 'player-1'
 const SECOND = 'player-2'
 
 // Alice plays first, so white, and Bob red. Each turn is two squares for two tiles, or a bridge
-// written 'A2-A4'; the turns alternate from Alice's.
+// written 'A2-A4'; the turns alternate from Alice's. New games are always 10 × 10; another size
+// lays that empty board at the start, as in a game begun on it before only 10 × 10 was offered.
 function position(turns, { size = BoardSize.Ten } = {}) {
     const game = PonteRuntime.initializer.initializeGame(
         {
             id: 'scenario',
             typeId: 'ponte-del-diavolo',
             ownerId: 'owner',
-            config: { ...defaultGameConfig(PonteInfo.configurator?.options ?? []), size },
+            config: defaultGameConfig(PonteInfo.configurator?.options ?? []),
             players: [FIRST, SECOND].map((id, index) => ({
                 id,
                 name: index === 0 ? 'Alice' : 'Bob',
@@ -43,7 +45,7 @@ function position(turns, { size = BoardSize.Ten } = {}) {
     const started = engine.startGame(game, {
         startingPositions: { playerIds: [FIRST, SECOND] }
     })
-    let state = started.initialState
+    let state = { ...started.initialState, board: emptyBoard(size) }
     let count = 0
     const play = (playerId, fields) => {
         count += 1

@@ -61,3 +61,7 @@ Permission granted by Dieter Stein (nestorgames) to Geoff deRosenroll on 2026-12
 ### King's Valley
 
 Permission granted by Mitsuo Yamamoto (Logy Games) to Geoff deRosenroll on 2026-12-12 for non-commercial use of King's Valley, King's Valley Labyrinth and King's Valley Hex when hosted on https://boardtogether.games
+
+### Ponte del Diavolo
+
+Permission granted by Martin Ebel to Geoff deRosenroll on 2026-12-21 for non-commercial use of Ponte del Diavolo when hosted on https://boardtogether.games, on the published 10 × 10 board only, crediting Martin Ebel as its designer and telling that the game is an homage to Alex Randolph.

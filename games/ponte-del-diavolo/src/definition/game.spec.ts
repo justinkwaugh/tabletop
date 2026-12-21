@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { assert, Color, GameResult, type GameAction } from '@tabletop/common'
 import { PonteRuntime } from './runtime.js'
-import {
-    FirstPlayer,
-    firstPlayerFromConfig,
-    boardSizeFromConfig,
-    pieRuleFromConfig
-} from './config.js'
+import { PonteInfo } from './info.js'
+import { FirstPlayer, firstPlayerFromConfig, pieRuleFromConfig } from './config.js'
 import { MachineState } from './states.js'
 import { ActionType } from './actions.js'
 import {
@@ -29,6 +25,7 @@ import {
     execute,
     legalActions,
     MASTER_SEED,
+    onBoard,
     playToEnd,
     type PonteConfig,
     type PonteGame
@@ -120,28 +117,33 @@ function position(game: PonteGame, setup: Setup): PonteGameState {
 
 // The four squares beside a square: light tiles there leave it to dark alone.
 const ring = (square: string) => {
-    const grid = gridOf(BoardSize.Eight)
+    const grid = gridOf(BoardSize.Ten)
     const { column, row } = grid.squareOf(square)
     return [
         [column - 1, row],
         [column + 1, row],
         [column, row - 1],
         [column, row + 1]
-    ].map(([c, r]) => grid.squares[c + r * 8])
+    ].map(([c, r]) => grid.squares[c + r * 10])
 }
 
 const board = (state: PonteGameState) => new HydratedPonteGameState(state).board
 
 describe('The boards', () => {
-    it('hold 8, 10 or 12 squares to a side, 10 by default', () => {
+    it('are 10 × 10 for every new game, whatever the config asks', () => {
+        expect(start(createGame()).board).toEqual({ size: BoardSize.Ten, tiles: [], bridges: [] })
+        const asked = createGame({ size: BoardSize.Eight } as PonteConfig)
+        expect(start(asked).board.size).toBe(BoardSize.Ten)
+        expect(PonteInfo.configurator?.options.map((option) => option.id)).not.toContain('size')
+    })
+
+    it('still hold 8 or 12 squares to a side for games begun on those boards', () => {
         expect(Object.values(BoardSize).map(squaresPerSide)).toEqual([8, 10, 12])
         for (const size of Object.values(BoardSize)) {
-            const game = createGame({ size })
-            const state = start(game)
-            expect(state.board).toEqual({ size, tiles: [], bridges: [] })
             expect(gridOf(size).squares).toHaveLength(squaresPerSide(size) ** 2)
+            const state = onBoard(start(createGame()), size)
+            assert(PonteGameStateValidator.Check(state), 'A game on any board is canonical')
         }
-        expect(start(createGame()).board.size).toBe(BoardSize.Ten)
     })
 
     it('name squares as BoardSpace does: column letter, then row from the near side', () => {
@@ -152,9 +154,9 @@ describe('The boards', () => {
     })
 
     it('finds nothing off the board', () => {
-        const hydrated = board(start(createGame({ size: BoardSize.Eight })))
-        expect(hydrated.canPlace('H8', LIGHT)).toBe(true)
-        for (const square of ['I1', 'A9', 'A0', 'a1', '', 'A1 ', 'A1.5', 'constructor']) {
+        const hydrated = board(start(createGame()))
+        expect(hydrated.canPlace('J10', LIGHT)).toBe(true)
+        for (const square of ['K1', 'A11', 'A0', 'a1', '', 'A1 ', 'A1.5', 'constructor']) {
             expect(hydrated.canPlace(square, LIGHT)).toBe(false)
             expect(hydrated.canBridge(square, 'A3')).toBe(false)
             expect(hydrated.bridgeEnds(square)).toEqual([])
@@ -207,7 +209,7 @@ describe('A turn', () => {
     it('only lets the first tile go where it leaves room for the second', () => {
         // C1–C3 is a light sandbank of three. B1 would make it an island, which A1 would push to
         // five and D4 would touch at a corner, so B1 cannot open a turn; A1 and D4 can.
-        const game = createGame({ size: BoardSize.Eight })
+        const game = createGame()
         const state = position(game, { light: ['C1', 'C2', 'C3'], fillExcept: ['A1', 'B1', 'D4'] })
         const hydrated = board(state)
         expect(hydrated.placements(LIGHT).toSorted()).toEqual(['A1', 'B1', 'D4'])
@@ -431,7 +433,7 @@ describe('Scoring', () => {
 })
 
 describe('Passing and the end', () => {
-    const game = createGame({ size: BoardSize.Eight })
+    const game = createGame()
     // Dark's two last places, each ringed by light tiles so only dark may fill it.
     const darkRoom = { light: [...ring('B2'), ...ring('G7')], empty: ['B2', 'G7'] }
 
@@ -598,12 +600,13 @@ describe('Choosing who goes first', () => {
 })
 
 describe('Random games', () => {
+    // Games begun on the 8 × 8 and 12 × 12 boards once offered must still finish.
     it('all end with a result, on every board, with and without the pie rule', () => {
         for (const size of Object.values(BoardSize)) {
             for (const pieRule of [true, false]) {
-                const game = createGame({ size, pieRule })
+                const game = createGame({ pieRule })
                 for (let seed = 0; seed < 4; seed += 1) {
-                    const finished = playToEnd(game, start(game), seed)
+                    const finished = playToEnd(game, onBoard(start(game), size), seed)
                     expect(finished.machineState).toBe(MachineState.EndOfGame)
                     expect([GameResult.Win, GameResult.Draw]).toContain(finished.result)
                     expect(finished.winningPlayerIds.length).toBe(
@@ -642,8 +645,5 @@ describe('Config readers', () => {
             FirstPlayer.Creator
         )
         expect(() => firstPlayerFromConfig({ firstPlayer: 'Mallory' })).toThrow()
-        expect(boardSizeFromConfig({})).toBe(BoardSize.Ten)
-        expect(boardSizeFromConfig({ size: BoardSize.Twelve })).toBe(BoardSize.Twelve)
-        expect(() => boardSizeFromConfig({ size: 'Seven' })).toThrow()
     })
 })

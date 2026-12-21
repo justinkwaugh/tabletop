@@ -1,10 +1,10 @@
 # Rules interpretations
 
-Ponte del Diavolo is Martin Ebel's game, published by Hans im Glück in 2007 (English edition Rio Grande Games). The rules followed are the publisher's rulebook, with Brettspielnetz's English rules, Yucata's and Abstract Play's online versions for points the rulebook leaves open. Tests in `src/definition/game.spec.ts` and `src/definition/competition.spec.ts` cover each reading below.
+Ponte del Diavolo is Martin Ebel's game, an homage to Alex Randolph, published by Hans im Glück in 2007 (English edition Rio Grande Games). The rules followed are the publisher's rulebook, with Brettspielnetz's English rules, Yucata's and Abstract Play's online versions for points the rulebook leaves open. Tests in `src/definition/game.spec.ts` and `src/definition/competition.spec.ts` cover each reading below.
 
 ## Board and pieces
 
-- **Three sizes**: 10 × 10, the published board, by default; 12 × 12, as Brettspielnetz plays it; 8 × 8, as Abstract Play offers, for a short game.
+- **10 × 10 only**: the published board. Martin Ebel permits the game here on this board alone, so there is no choice of board. Games begun on the 8 × 8 or 12 × 12 boards once offered still load and play to their end.
 - **No supply limits**: the box holds 40 tiles of each colour and 15 bridges shared by both players, but, as on Abstract Play and Board Game Arena, only the board limits how many are placed.
 - **Squares are named as BoardSpace names them**: a letter for the column, A at the left, and a number for the row, 1 nearest the first player.
 
