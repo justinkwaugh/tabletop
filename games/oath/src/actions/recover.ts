@@ -422,7 +422,7 @@ export class HydratedRecover extends HydratableAction<typeof Recover> implements
             case 'burnFavor':
                 // R-10.4 — burned favor goes to the shared bank, not a suit bank.
                 spendFavor(state, playerId, cost.amount)
-                burnFavor(state, cost.amount)
+                burnFavor(state, playerId, cost.amount)
                 break
             case 'burnSecrets':
                 // Secrets have no pool to return to (R-9.3); they leave play.

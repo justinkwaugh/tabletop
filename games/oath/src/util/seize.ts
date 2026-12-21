@@ -50,7 +50,8 @@ export function seizeBanner(
         if (isAtLeastOathRevision(state, OathRevision.EngineFixes2)) {
             burnFavorByNoPlayer(state, burned)
         } else {
-            burnFavor(state, burned)
+            // Before then a player burned it, though the favor was the banner's, nobody's own.
+            burnFavor(state, undefined, burned)
         }
         bannerState.mobSide = true
     }

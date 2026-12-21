@@ -776,13 +776,17 @@ describe("Vow of Renewal on a battle plan's burned cost: the Campaign's record n
         ownCampaign.apply(own)
         // A favor placed on the card, a favor burned and taken back.
         expect(own.getPlayerState(ATTACKER).favor).toBe(3)
-        expect(ownCampaign.metadata?.burnedFavorTaken).toEqual([{ playerId: ATTACKER, count: 1 }])
+        expect(ownCampaign.metadata?.burnedFavorTaken).toEqual([
+            { playerId: ATTACKER, count: 1, own: true }
+        ])
 
         const theirs = table({}, { attacker: [CAPTAIN], defender: [VOW] })
         const theirCampaign = campaign({ plans: [battlePlanUse(CAPTAIN)] })
         theirCampaign.apply(theirs)
         expect(theirs.getPlayerState(DEFENDER).favor).toBe(7)
-        expect(theirCampaign.metadata?.burnedFavorTaken).toEqual([{ playerId: DEFENDER, count: 1 }])
+        expect(theirCampaign.metadata?.burnedFavorTaken).toEqual([
+            { playerId: DEFENDER, count: 1, own: false }
+        ])
 
         const bank = table({}, { attacker: [CAPTAIN] })
         const bankCampaign = campaign({ plans: [battlePlanUse(CAPTAIN)] })

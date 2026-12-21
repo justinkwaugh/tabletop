@@ -150,7 +150,7 @@ export function payToll(
         return
     }
     spendFavor(state, actorId, 1, advisersOf)
-    burnFavor(state, 1)
+    burnFavor(state, actorId, 1)
 }
 
 /** Way Station's other clause: free for whoever rules the card. */

@@ -98,8 +98,9 @@ describe('Vow of Renewal — the action that burned the favor records who took i
         const s = table(DANA)
         const use = dowse(s)
         expect(s.getPlayerState(DANA).favor).toBe(4)
-        expect(use.metadata?.burnedFavorTaken).toEqual([{ playerId: DANA, count: 2 }])
-        expect(use.dehydrate().metadata?.burnedFavorTaken).toEqual([{ playerId: DANA, count: 2 }])
+        const record = [{ playerId: DANA, count: 2, own: true }]
+        expect(use.metadata?.burnedFavorTaken).toEqual(record)
+        expect(use.dehydrate().metadata?.burnedFavorTaken).toEqual(record)
     })
 
     it("a power's cost (Dowsing Sticks): another seat holding the Vow takes it", () => {
@@ -107,20 +108,22 @@ describe('Vow of Renewal — the action that burned the favor records who took i
         const use = dowse(s)
         expect(s.getPlayerState(DANA).favor).toBe(2)
         expect(s.getPlayerState(RHYS).favor).toBe(5)
-        expect(use.metadata?.burnedFavorTaken).toEqual([{ playerId: RHYS, count: 2 }])
+        expect(use.metadata?.burnedFavorTaken).toEqual([{ playerId: RHYS, count: 2, own: false }])
     })
 
     it('a toll the bandits are owed, burned: by the actor holding the Vow and by another seat', () => {
         const own = travelPayingTheBandits(table(DANA))
         expect(own.metadata?.tollsPaid?.[0]).toMatch(/burned/)
-        expect(own.metadata?.burnedFavorTaken).toEqual([{ playerId: DANA, count: 1 }])
+        expect(own.metadata?.burnedFavorTaken).toEqual([{ playerId: DANA, count: 1, own: true }])
         const theirs = table(RHYS)
         const travel = travelPayingTheBandits(theirs)
         expect(theirs.getPlayerState(RHYS).favor).toBe(4)
-        expect(travel.metadata?.burnedFavorTaken).toEqual([{ playerId: RHYS, count: 1 }])
+        expect(travel.metadata?.burnedFavorTaken).toEqual([
+            { playerId: RHYS, count: 1, own: false }
+        ])
     })
 
-    it("a Campaign's victory burning half the defender's favor: the attacker or the defender holds the Vow", () => {
+    it("a Campaign's victory burning half the defender's favor: the attacker holding the Vow takes another's, the defender their own", () => {
         const won = (holder: string) => {
             const s = table(holder, {
                 campaign: {
@@ -152,8 +155,12 @@ describe('Vow of Renewal — the action that burned the favor records who took i
             resolve.apply(s)
             return resolve
         }
-        expect(won(DANA).metadata?.burnedFavorTaken).toEqual([{ playerId: DANA, count: 1 }])
-        expect(won(RHYS).metadata?.burnedFavorTaken).toEqual([{ playerId: RHYS, count: 1 }])
+        expect(won(DANA).metadata?.burnedFavorTaken).toEqual([
+            { playerId: DANA, count: 1, own: false }
+        ])
+        expect(won(RHYS).metadata?.burnedFavorTaken).toEqual([
+            { playerId: RHYS, count: 1, own: true }
+        ])
     })
 
     it('with no Vow in play the favor goes to the bank and nothing is recorded', () => {
@@ -166,23 +173,29 @@ describe('Vow of Renewal — the action that burned the favor records who took i
         expect(travelPayingTheBandits(table()).metadata?.burnedFavorTaken).toBeUndefined()
     })
 
-    it("sums one action's burns per taker, keeps each run's own when one runs inside another, and records nothing outside a run", () => {
+    it("sums one action's burns per taker, their own apart from others', keeps each run's own when one runs inside another, and records nothing outside a run", () => {
         const s = table(RHYS)
         const taken = burnedFavorTakenDuring(s, () => {
-            burnFavor(s, 2)
-            burnFavor(s, 0)
-            burnFavor(s, 1)
+            burnFavor(s, DANA, 2)
+            burnFavor(s, RHYS, 1)
+            burnFavor(s, DANA, 0)
+            burnFavor(s, ANN, 1)
+            burnFavor(s, undefined, 1)
+            burnFavor(s, RHYS, 2)
         })
-        expect(taken).toEqual([{ playerId: RHYS, count: 3 }])
+        expect(taken).toEqual([
+            { playerId: RHYS, count: 4, own: false },
+            { playerId: RHYS, count: 3, own: true }
+        ])
         let inner: unknown
         const outer = burnedFavorTakenDuring(s, () => {
-            burnFavor(s, 1)
-            inner = burnedFavorTakenDuring(s, () => burnFavor(s, 2))
-            burnFavor(s, 1)
+            burnFavor(s, DANA, 1)
+            inner = burnedFavorTakenDuring(s, () => burnFavor(s, DANA, 2))
+            burnFavor(s, DANA, 1)
         })
-        expect(inner).toEqual([{ playerId: RHYS, count: 2 }])
-        expect(outer).toEqual([{ playerId: RHYS, count: 2 }])
-        expect(burnFavor(s, 1)).toBe(RHYS)
+        expect(inner).toEqual([{ playerId: RHYS, count: 2, own: false }])
+        expect(outer).toEqual([{ playerId: RHYS, count: 2, own: false }])
+        expect(burnFavor(s, DANA, 1)).toBe(RHYS)
         expect(burnedFavorTakenDuring(s, () => undefined)).toBeUndefined()
     })
 
@@ -197,7 +210,7 @@ describe('Vow of Renewal — the action that burned the favor records who took i
         ]) {
             const shown = OathVisibility.actions.project(travel.dehydrate(), perspective)
             expect(isTravel(shown) && shown.metadata?.burnedFavorTaken).toEqual([
-                { playerId: RHYS, count: 1 }
+                { playerId: RHYS, count: 1, own: false }
             ])
         }
     })
@@ -220,7 +233,7 @@ describe('Vow of Renewal — the action that burned the favor records who took i
         const [travel] = result.processedActions
         expect(new HydratedOathGameState(result.updatedState).getPlayerState(RHYS).favor).toBe(4)
         expect(isTravel(travel) && travel.metadata?.burnedFavorTaken).toEqual([
-            { playerId: RHYS, count: 1 }
+            { playerId: RHYS, count: 1, own: false }
         ])
     })
 })

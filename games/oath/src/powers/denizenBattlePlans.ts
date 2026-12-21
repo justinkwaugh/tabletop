@@ -385,7 +385,7 @@ registerBattlePlan(
                 if (!victorious || !pawnTargeted(ctx) || !defenderId) return undefined
                 const onBoard = ctx.state.getPlayerState(defenderId).favor
                 const burned = removeFavorFromBoard(ctx.state, defenderId, onBoard)
-                burnFavor(ctx.state, burned)
+                burnFavor(ctx.state, defenderId, burned)
                 return `Slander: ${defenderId} burned all ${burned} of their favor`
             }
         }
