@@ -10,7 +10,10 @@ const config = {
         adapter: adapter({
             fallback: 'index.html', // may differ from host to host
             precompress: true
-        })
+        }),
+        output: {
+            bundleStrategy: 'single'
+        }
     }
 }
 
