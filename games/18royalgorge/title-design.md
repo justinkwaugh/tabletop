@@ -5,10 +5,10 @@ Rules authority: the published 18Wood / Mr. B Games rulebook (2025), whose text 
 BoardGameGeek forums (thing 381671, 89 threads). The rulings are digested, with links, in
 `/workspace/artassets/18royalgorge/rulings.md`; the co-designer Denman Scofield posts as
 Maglinkinpark. Ruling ids below (SR-4, ST-2, …) are that digest's. Where a designer ruling
-contradicts the rulebook the ruling wins. The research engine (`g_18_royal_gorge`) supplied hex
-coordinates, terrain, tile layouts, the market row, the private cards' preliminary texts, train
-prices and the debt penalties, none of which the rulebook text prints; the rulings correct it in
-several places (digest §4).
+contradicts the rulebook the ruling wins. Hex coordinates,
+terrain, tile layouts, the market row, the private cards' texts, train prices and the debt
+penalties are not printed in the rulebook text; the rulings settle them in several places
+(digest §4).
 
 Scope: the whole base game for 2–4 players, with the two-player 70% limit at two-player tables
 and these rulebook variants as game options: Shorter Game, No Privates, and Alternate Gold and
@@ -124,8 +124,7 @@ the deck that has an effect is a phase, and the table names them by colour:
 ## Readings of open questions (digest §5)
 
 These are my readings, to confirm with the owner. The tile supply is settled: the rulebook's
-manifest plus 57 ×5, 58 ×5, 19, 20 and 144 ×2, which its upgrade chart shows, at 18xx.games's
-counts (OQ-17).
+manifest plus 57 ×5, 58 ×5, 19, 20 and 144 ×2, which its upgrade chart shows (OQ-17).
 
 1. Tile laying is permissive, as the family's ordinary rule (OQ-1).
 2. Terrain is paid on a hex's first tile only (OQ-2).

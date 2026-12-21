@@ -110,8 +110,6 @@ Visual references reviewed:
 - [18xx Maker's rendered tile gallery](https://18xx-maker.com/elements/tiles):
   the leading reference for Classic's bold track, town bars, revenue badges, and
   compact identifiers; it also demonstrates useful variation in palette and layout.
-- The pinned research renderer described in the family evidence note: visual
-  separation of track, stops, annotations, and map-owned overlays.
 
 These references establish visual expectations. No external renderer code,
 templates, paths, or assets are copied or translated. The local implementation is

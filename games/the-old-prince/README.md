@@ -25,8 +25,6 @@ claim that they have been published or accepted for production.
 - Supplied prototype rulebook: `TOP71_RULES_PROTOTYPE.pdf`, 25 pages, available
   locally at `/workspace/research/18xx-2026-09-08/reference/TOP71_RULES_PROTOTYPE.pdf`.
   SHA-256: `d01911344da66f217bad7e7ca66dfe2acec658b0d17dacb54da67c10e2112f61`.
-- [Pinned research implementation](https://github.com/tobymao/18xx/tree/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1871),
-  identified there as alpha/prototype. Its directory name refers to TOP.
 - Local comparison: `/workspace/research/18xx-2026-09-08/top-rulebook-comparison.md`.
   It records rulebook/source differences and internal rulebook contradictions.
 

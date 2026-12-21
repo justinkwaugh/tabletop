@@ -4,7 +4,7 @@
 `@tabletop/1894`, the shared table from `@tabletop/18xx-ui`, and the Game Client support.
 
 The table opens on the Board view: the boardless map, with the market to its east and the depot in
-the market's empty corner. Company heralds come from the research implementation; there is no
+the market's empty corner. There is no
 published board artwork. `EighteenNinetyFourMapView` supplies station colours, the layouts of Paris,
 the partly built double towns and the split brown cities, and the board areas. The cover sets the
 title over the rulebook's engraving of the 1895 Montparnasse derailment; `tools/cover-art` renders
