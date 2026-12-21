@@ -39,12 +39,12 @@ export class YGameSession extends GameSession<YGameState, HydratedYGameState> {
     // Stones set a little off their points, as by hand.
     looseStones: boolean = $derived(this.preferences.values.looseStones)
 
-    // The board seen flat, from straight above, rather than from the near side of the table.
-    flatBoard: boolean = $derived(this.preferences.values.flatBoard)
+    // The board seen top-down, from straight above, rather than from the near side of the table.
+    topDownView: boolean = $derived(this.preferences.values.topDownView)
 
-    toggleFlatBoard() {
+    toggleTopDownView() {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ flatBoard: !this.flatBoard })
+        this.preferences.set({ topDownView: !this.topDownView })
     }
 
     // A hex board drawn as hexagons rather than as lines joining their centres.

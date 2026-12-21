@@ -45,7 +45,7 @@ for (const flat of [false, true]) {
     }) => {
         await openScenario(page, 'Bridge directions')
         if (flat) {
-            await page.getByRole('button', { name: 'Flat board' }).click()
+            await page.getByRole('button', { name: 'Top-down view' }).click()
             await settle(page)
         }
         const target = page.getByRole('button', { name: /^place a tile on / }).nth(20)
@@ -159,12 +159,12 @@ for (const [board, squares] of [
     })
 }
 
-test('the board lies flat and back, turns both ways, and labels hide, mid-game', async ({
+test('the board shows top-down and back, turns both ways, and labels hide, mid-game', async ({
     page
 }) => {
     await openScenario(page, 'Bridge directions')
     const tiles = await tileCount(page)
-    for (const toggle of ['Flat board', 'Coordinates']) {
+    for (const toggle of ['Top-down view', 'Coordinates']) {
         await page.getByRole('button', { name: toggle }).click()
         await settle(page)
         await page.getByRole('button', { name: toggle }).click()

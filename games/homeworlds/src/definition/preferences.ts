@@ -3,7 +3,7 @@ import type { TitlePreferenceDefinition } from '@tabletop/common'
 
 export const HomeworldsPreferences = Type.Object(
     {
-        flatBoard: Type.Boolean(),
+        topDownView: Type.Boolean(),
         wideMap: Type.Boolean(),
         turned: Type.Boolean()
     },
@@ -14,10 +14,15 @@ export const HomeworldsPreferenceDefinition = {
     title: {
         schema: HomeworldsPreferences,
         defaults: {
-            flatBoard: false,
+            topDownView: false,
             wideMap: false,
             turned: false
         },
-        version: 1
+        version: 2,
+        // Version 1 kept the top-down view as `flatBoard`.
+        migrations: {
+            1: ({ flatBoard, ...values }) =>
+                flatBoard === undefined ? values : { ...values, topDownView: flatBoard }
+        }
     }
 } satisfies TitlePreferenceDefinition<typeof HomeworldsPreferences>

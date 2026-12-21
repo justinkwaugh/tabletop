@@ -5,7 +5,7 @@ export const PontePreferences = Type.Object(
     {
         showCoordinates: Type.Boolean(),
         // The board seen straight down rather than from the near side of the table.
-        flat: Type.Boolean(),
+        topDownView: Type.Boolean(),
         // Quarter turns clockwise seen from above: each side of the table in turn.
         turns: Type.Integer({ minimum: 0, maximum: 3 })
     },
@@ -17,9 +17,14 @@ export const PontePreferenceDefinition = {
         schema: PontePreferences,
         defaults: {
             showCoordinates: true,
-            flat: false,
+            topDownView: false,
             turns: 0
         },
-        version: 1
+        version: 2,
+        // Version 1 kept the top-down view as `flat`.
+        migrations: {
+            1: ({ flat, ...values }) =>
+                flat === undefined ? values : { ...values, topDownView: flat }
+        }
     }
 } satisfies TitlePreferenceDefinition<typeof PontePreferences>

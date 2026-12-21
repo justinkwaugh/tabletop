@@ -62,7 +62,7 @@ test('keyboard focus and Enter place a tile', async ({ page }) => {
     expect(focused ?? '').toMatch(/^place a tile on |^$/)
 })
 
-for (const toggle of ['Flat board', 'Turn clockwise']) {
+for (const toggle of ['Top-down view', 'Turn clockwise']) {
     test(`${toggle} mid-move lands the move at once`, async ({ page }) => {
         await openScenario(page, 'Scoring chances')
         await startPlacing(page)

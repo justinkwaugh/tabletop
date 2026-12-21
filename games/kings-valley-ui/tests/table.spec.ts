@@ -133,7 +133,7 @@ test('the view menu turns and flattens the board', async ({ page }) => {
     await openScenario(page, 'Midgame')
     const board = page.locator('svg.kv-board')
     const viewBox = await board.getAttribute('viewBox')
-    await view(page, 'Flat board')
+    await view(page, 'Top-down view')
     await expect.poll(() => board.getAttribute('viewBox')).not.toBe(viewBox)
     await view(page, 'Turn board')
     await expect.poll(() => page.evaluate(() => window.kingsValleySession.turned)).toBe(true)

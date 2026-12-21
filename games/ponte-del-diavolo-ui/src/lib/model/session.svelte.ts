@@ -65,20 +65,20 @@ export class PonteGameSession extends GameSession<PonteGameState, HydratedPonteG
         this.createPreferences(PontePreferenceDefinition)
 
     showCoordinates: boolean = $derived(this.preferences.values.showCoordinates)
-    flat: boolean = $derived(this.preferences.values.flat)
+    topDownView: boolean = $derived(this.preferences.values.topDownView)
     // Quarter turns clockwise seen from above.
     turns: QuarterTurns = $derived(quarterTurnsOf(this.preferences.values.turns))
 
-    view: BoardView = $derived(boardView(this.gameState.board.size, this.flat, this.turns))
+    view: BoardView = $derived(boardView(this.gameState.board.size, this.topDownView, this.turns))
 
     toggleCoordinates() {
         this.preferences.set({ showCoordinates: !this.showCoordinates })
     }
 
     // A move's motion is laid out in the view it started in, so changing the view lands it.
-    toggleFlat() {
+    toggleTopDownView() {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ flat: !this.flat })
+        this.preferences.set({ topDownView: !this.topDownView })
     }
 
     // Turns the board a quarter clockwise (1) or anticlockwise (-1).

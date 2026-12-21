@@ -1,16 +1,19 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
 
-    // A text glyph, or an icon drawn by the caller.
+    // A text glyph, or an icon drawn by the caller. `title` replaces the Show/Hide tooltip where
+    // the toggle switches between two views rather than showing or hiding something.
     let {
         glyph,
         label,
+        title,
         pressed,
         onToggle,
         children
     }: {
         glyph?: string
         label: string
+        title?: string
         pressed: boolean
         onToggle: () => void
         children?: Snippet
@@ -21,7 +24,7 @@
     type="button"
     class="toggle"
     aria-pressed={pressed}
-    title={pressed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+    title={title ?? (pressed ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`)}
     aria-label={label}
     onclick={onToggle}
 >

@@ -83,11 +83,11 @@ export class KingsValleyGameSession extends GameSession<
         this.preferences.set({ showCoordinates: !this.showCoordinates })
     }
 
-    flatBoard: boolean = $derived(this.preferences.values.flatBoard)
+    topDownView: boolean = $derived(this.preferences.values.topDownView)
 
-    toggleFlatBoard() {
+    toggleTopDownView() {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ flatBoard: !this.flatBoard })
+        this.preferences.set({ topDownView: !this.topDownView })
     }
 
     // A player sees the board from their own side; a spectator or a hotseat table from the light
@@ -136,7 +136,7 @@ export class KingsValleyGameSession extends GameSession<
     view: BoardView = $derived(
         boardView(
             this.gameState.board.layout,
-            this.flatBoard,
+            this.topDownView,
             this.turned,
             this.uprightBoard,
             this.boardStyle

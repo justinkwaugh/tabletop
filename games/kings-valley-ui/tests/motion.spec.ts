@@ -61,8 +61,8 @@ for (const flat of [true, false]) {
     }) => {
         await openScenario(page, 'Into the valley', { clock: true })
         await page.evaluate((want) => {
-            if (window.kingsValleySession.flatBoard !== want)
-                window.kingsValleySession.toggleFlatBoard()
+            if (window.kingsValleySession.topDownView !== want)
+                window.kingsValleySession.toggleTopDownView()
         }, flat)
         await press(page, 'soldier A1')
         await expectNoOffsetMatrix(page, () => press(page, 'slide to A4'))

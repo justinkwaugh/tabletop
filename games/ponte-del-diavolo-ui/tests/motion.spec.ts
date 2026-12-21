@@ -46,7 +46,7 @@ for (const flat of [false, true]) {
     }) => {
         await openScenario(page, 'Swap', { clock: true })
         await page.evaluate((want) => {
-            if (window.ponteSession.flat !== want) window.ponteSession.toggleFlat()
+            if (window.ponteSession.topDownView !== want) window.ponteSession.toggleTopDownView()
         }, flat)
         await expectNoOffsetMatrix(page, () =>
             page.evaluate(() => void window.ponteSession.swapColors())

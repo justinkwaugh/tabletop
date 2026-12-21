@@ -46,7 +46,7 @@ for (const flat of [true, false]) {
     }) => {
         await openScenario(page, 'Swap or place', { clock: true })
         await page.evaluate((want) => {
-            if (window.ySession.flatBoard !== want) window.ySession.toggleFlatBoard()
+            if (window.ySession.topDownView !== want) window.ySession.toggleTopDownView()
         }, flat)
         await expectNoOffsetMatrix(page, () => press(page, 'place on F5'))
         await expectNoOffsetMatrix(page, () => press(page, 'place on D4'))

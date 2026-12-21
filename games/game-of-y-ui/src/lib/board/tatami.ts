@@ -1,6 +1,6 @@
 // The tatami the board stands on: rows of rush running across, each a little rounded and its own
 // shade, and pairs of warp threads down the mat where the rows dip. Only scripts/render-looks.mjs
-// runs this, through the /looks page: a seamless tile for the flat view, and for the tilted view
+// runs this, through the /looks page: a seamless tile for the top-down view, and for the tilted view
 // the mat as each board sees it, in the board's perspective. components/tableView.ts lays them
 // under the board.
 import { BOARD_THICKNESS, riseOf, type Box, type BoardView } from './geometry.js'

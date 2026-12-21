@@ -199,7 +199,7 @@ export class BoardAnimator implements MoveInterrupter {
         // Each stone's body and shadow, put back at rest once the move lands.
         const touched: [SVGGElement, SVGGElement][] = []
 
-        const { tilt, flat } = boardView(to.board.shape, this.session.flatBoard)
+        const { tilt, flat } = boardView(to.board.shape, this.session.topDownView)
         for (const stone of placed) this.drop(stone, timeline, touched, quick, tilt, flat)
         for (const stone of lifted) this.liftOff(stone, timeline, touched, tilt, flat)
         const ringed = this.changeRings(ringsBefore, ringsAfter, placed, lifted, timeline, quick)

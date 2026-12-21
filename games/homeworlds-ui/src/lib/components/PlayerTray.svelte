@@ -7,7 +7,7 @@
         type HydratedHomeworldsPlayerState
     } from '@tabletop/homeworlds'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { FLAT_VIEW } from '$lib/board/view.js'
+    import { TOP_DOWN_VIEW } from '$lib/board/view.js'
     import { starsOf } from '$lib/board/layout.js'
     import type { PyramidPose } from '$lib/board/pyramid.js'
     import { FIGURE_SHIP, figureBounds } from '$lib/board/figure.js'
@@ -180,7 +180,7 @@
             >
                 <TurnToken
                     radius={TOKEN_RADIUS}
-                    view={FLAT_VIEW}
+                    view={TOP_DOWN_VIEW}
                     facingFar={false}
                     uid="{uid}-token"
                 />

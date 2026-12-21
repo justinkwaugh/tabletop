@@ -84,7 +84,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 - **Board box** (`session.boardBox`).
     - _Meaning:_ the board's width over height in 5% steps, so the Bank is placed for the room it has. A phone's address bar coming and going doesn't change it.
     - _Effects:_ a change interrupts a playing move.
-- **Board view preferences** (`flatBoard`, `wideMap`, `turned`).
+- **Board view preferences** (`topDownView`, `wideMap`, `turned`).
     - _Lifetime:_ per viewer, kept across games and sessions, and unaffected by history.
     - _Effects:_ each toggle interrupts a playing move.
 - **Replaying entry** (`History.svelte` `replaying`).
