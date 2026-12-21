@@ -2,13 +2,17 @@ import {
     defaultGameConfig,
     normalizeGameConfig,
     type ConfigOption,
+    type GameCatalogEntry,
     type GameConfig,
     type TournamentScoring
 } from '@tabletop/common'
 import type { TabletopApi } from '@tabletop/frontend-components'
+import type { CatalogService } from '$lib/services/catalogService.svelte'
 import type { LibraryService } from '$lib/services/libraryService.svelte'
+import { TitleDefinitionLoader } from '$lib/utils/titleDefinitionLoader.svelte'
 
-type TitleLibrary = Pick<LibraryService, 'titlesById'>
+type TitleCatalog = Pick<CatalogService, 'entries' | 'entriesById' | 'whenReady'>
+type TitleLibrary = Pick<LibraryService, 'titlesById' | 'loadTitle'>
 type LibraryTitle = LibraryService['titlesById'][string]
 
 export class CompetitionGameChoice {
@@ -18,7 +22,18 @@ export class CompetitionGameChoice {
     eligibleTitleIds: Set<string> | undefined = $state()
     placementTitleIds: Set<string> | undefined = $state()
     chosenScoring: TournamentScoring = $state('splitWinsV1')
-    title = $derived.by(() => this.library.titlesById[this.titleId])
+    private readonly definitionLoader: TitleDefinitionLoader
+    private rawConfigDirty = false
+
+    entry = $derived.by(() => this.catalog.entriesById[this.titleId])
+    definition = $derived.by(() => this.library.titlesById[this.titleId])
+    get loadingDefinition(): boolean {
+        return this.definitionLoader.loading
+    }
+    get definitionLoadFailed(): boolean {
+        return this.definitionLoader.failed
+    }
+    ready = $derived(Boolean(this.titleId) && this.definition !== undefined)
     supportsPlacement = $derived.by(
         () =>
             this.placementTitleIds?.has(this.titleId) ||
@@ -27,25 +42,32 @@ export class CompetitionGameChoice {
     scoring: TournamentScoring = $derived.by(() =>
         this.supportsPlacement ? this.chosenScoring : 'splitWinsV1'
     )
-    config = $derived.by(() => normalizeGameConfig(this.rawConfig, this.title?.info.configurator))
+    config = $derived.by(() =>
+        normalizeGameConfig(this.rawConfig, this.definition?.info.configurator)
+    )
     titles = $derived.by(() =>
-        Object.values(this.library.titlesById)
+        this.catalog.entries
             .filter(
-                (item) =>
-                    this.eligibleTitleIds?.has(item.info.id) || item.info.id === this.initialTitleId
+                (item) => this.eligibleTitleIds?.has(item.id) || item.id === this.initialTitleId
             )
-            .sort((a, b) => a.info.metadata.name.localeCompare(b.info.metadata.name))
+            .sort((a, b) => a.metadata.name.localeCompare(b.metadata.name))
     )
 
     constructor(
+        private readonly catalog: TitleCatalog,
         private readonly library: TitleLibrary,
         private readonly initialTitleId = '',
         initialConfig: GameConfig = {},
         private readonly initialScoring: TournamentScoring = 'splitWinsV1'
     ) {
+        this.definitionLoader = new TitleDefinitionLoader(library)
         this.titleId = initialTitleId
         this.rawConfig = { ...initialConfig }
         this.chosenScoring = initialScoring
+        void this.catalog.whenReady()
+        if (initialTitleId) {
+            this.definitionLoader.load(initialTitleId)
+        }
     }
 
     async loadEligibleTitles(api: Pick<TabletopApi, 'listTournamentTitles'>, failureText: string) {
@@ -58,16 +80,31 @@ export class CompetitionGameChoice {
         }
     }
 
-    select(titleId: string): LibraryTitle | undefined {
+    select(
+        titleId: string,
+        onLoaded?: (definition: LibraryTitle) => void
+    ): GameCatalogEntry | undefined {
         this.titleId = titleId
-        const selected = this.library.titlesById[titleId]
-        if (selected) this.rawConfig = defaultGameConfig(selected.info.configurator?.options ?? [])
+        this.rawConfigDirty = false
+        this.rawConfig = {}
+        const selected = this.catalog.entriesById[titleId]
+        this.definitionLoader.load(titleId, (definition) => {
+            if (!this.rawConfigDirty) {
+                this.rawConfig = defaultGameConfig(definition.info.configurator?.options ?? [])
+            }
+            onLoaded?.(definition)
+        })
         return selected
     }
 
+    retryDefinition(): void {
+        this.definitionLoader.retry()
+    }
+
     updateOption(option: ConfigOption, value: string | number | boolean | null) {
+        this.rawConfigDirty = true
         const updated = { ...this.config }
-        this.title?.info.configurator?.updateConfig(updated, { id: option.id, value })
+        this.definition?.info.configurator?.updateConfig(updated, { id: option.id, value })
         this.rawConfig = updated
     }
 }

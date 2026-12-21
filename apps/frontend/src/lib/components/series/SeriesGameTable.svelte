@@ -90,6 +90,10 @@
     )
     const ageLabel = $derived(headings.find((heading) => heading.area === 'age')?.label())
 
+    $effect(() => {
+        libraryService.preloadTitles(games.map((game) => game.typeId))
+    })
+
     // Undefined until the title loads, so a game with options never shows as Standard.
     function options(game: Game) {
         const title = libraryService.getTitle(game.typeId)

@@ -44,9 +44,11 @@
     import CopyGameLinkButton from './CopyGameLinkButton.svelte'
     import { GameEditForm } from '@tabletop/frontend-components'
     import { getAppContext } from '$lib/stores/appContext.svelte'
+    import { useTitleDefinition } from '$lib/utils/titleDefinitionLoader.svelte'
     import { m } from '$lib/paraglide/messages'
     import { getLocale } from '$lib/paraglide/runtime'
     import RichMessage from './RichMessage.svelte'
+    import { toast } from 'svelte-sonner'
 
     const HIGHLIGHT_CLASS = { active: 'text-orange-400', winner: 'text-blue-400', none: '' }
     const ending = { border: '!border-red-600', label: 'text-red-500', value: 'text-red-400' }
@@ -81,11 +83,15 @@
         class?: string
     } = $props()
 
-    let { libraryService, authorizationService, gameService, unreadChats } = getAppContext()
+    let { catalogService, libraryService, authorizationService, gameService, unreadChats } =
+        getAppContext()
     let hasUnreadChat = $derived(unreadChats.hasUnread(game.id))
-    let titlesById = $derived(libraryService.titlesById)
-    let title = $derived.by(() => titlesById[game.typeId])
-    let loading = $derived(libraryService.loading)
+    let catalogEntry = $derived(catalogService.getEntry(game.typeId))
+    let metadata = $derived(catalogEntry?.metadata)
+    let thumbnailUrl = $derived(catalogEntry?.thumbnailUrl)
+    let loading = $derived(catalogService.loading)
+    const loadedTitle = useTitleDefinition(libraryService, () => game.typeId)
+    let title = $derived(loadedTitle.current)
 
     let editing = $state(false)
     let continuing = $state(false)
@@ -131,7 +137,7 @@
     let canEdit = $derived(!game.tournament && !loading && isOwnedByMe && !game.parentId && isOpen)
 
     let startsEarly = $derived(
-        title !== undefined && ownerMayStartEarly(game, title.info.metadata.minPlayers)
+        metadata !== undefined && ownerMayStartEarly(game, metadata.minPlayers)
     )
     let canStart = $derived(
         !game.tournament &&
@@ -264,17 +270,26 @@
         onstart?.(game)
     }
 
-    function editGame(event: Event) {
+    async function openTitleModal(event: Event, open: () => void) {
         event.stopPropagation()
-        if (loading) {
+        const loaded = await libraryService.loadTitle(game.typeId, { priority: true })
+        if (!loaded) {
+            toast.error(m.games_page_load_failed())
             return
         }
-        editing = true
+        open()
+    }
+
+    function editGame(event: Event) {
+        return openTitleModal(event, () => {
+            editing = true
+        })
     }
 
     function continueGame(event: Event) {
-        event.stopPropagation()
-        continuing = true
+        return openTitleModal(event, () => {
+            continuing = true
+        })
     }
 
     async function onContinued(next: Game) {
@@ -361,8 +376,8 @@
         }
     }
 
-    let finalScores = $derived(recordedFinalScores(game, title?.info.metadata))
-    let bgStatsUrl = $derived(bgStatsPlayUrl(game, title?.info.metadata, sessionUser))
+    let finalScores = $derived(recordedFinalScores(game, metadata))
+    let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser))
     let displayableConfigs = $derived(
         gameCardOptions(game.config ?? {}, title?.info.configurator ?? [])
     )
@@ -406,11 +421,11 @@
     <div class="flex flex-col">
         <div class="flex flex-row">
             <div class="relative shrink-0">
-                {#if title}
+                {#if thumbnailUrl}
                     <img
                         class="h-[80px] w-[80px] object-contain"
                         alt={m.games_card_cover_alt()}
-                        src={title.info.thumbnailUrl}
+                        src={thumbnailUrl}
                     />
                 {:else if loading}
                     <div
@@ -565,8 +580,7 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    {title?.info.metadata.name ??
-                                        (loading ? '' : m.games_card_unknown_game())}
+                                    {metadata?.name ?? (loading ? '' : m.games_card_unknown_game())}
                                 </div>
                                 <div class="text-xs text-gray-400">
                                     {game.playerCounts
@@ -935,7 +949,7 @@
     </Modal>
 {/if}
 
-{#if editing}
+{#if editing && title}
     <Modal
         bind:open={editing}
         size="xs"
@@ -947,13 +961,14 @@
     >
         <GameEditForm
             {game}
+            {title}
             oncancel={() => (editing = false)}
             onsave={(game) => (editing = false)}
         />
     </Modal>
 {/if}
 
-{#if continuing}
+{#if continuing && title}
     <Modal
         bind:open={continuing}
         size="xs"
@@ -965,6 +980,7 @@
     >
         <GameEditForm
             continueFrom={game}
+            {title}
             oncancel={() => (continuing = false)}
             onsave={onContinued}
         />

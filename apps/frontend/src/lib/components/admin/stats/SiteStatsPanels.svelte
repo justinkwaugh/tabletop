@@ -32,7 +32,7 @@
 
     let { report, now }: { report: SiteStatsReport; now: SiteStatsNow } = $props()
 
-    const { libraryService } = getAppContext()
+    const { catalogService } = getAppContext()
 
     const current = $derived(report.current)
     const slots = $derived(chartSlots(current))
@@ -53,7 +53,7 @@
     const uncounted = $derived(totals.uncountedGamesCreated)
 
     function titleName(titleId: string) {
-        return libraryService.titlesById[titleId]?.info.metadata.name ?? titleId
+        return catalogService.getEntry(titleId)?.metadata.name ?? titleId
     }
 
     function duration(seconds: number | undefined) {

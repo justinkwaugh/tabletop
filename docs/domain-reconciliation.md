@@ -601,16 +601,16 @@ Unless stated otherwise, every open item below is documented but not implemented
 
 ### One broken title can collapse or fragment the catalog
 
-- **Classification**: Availability defects
-- **Observed**: Backend title loading is aggregated so one missing Logic Artifact can leave GameService with no titles and register no title routes. The frontend instead catches individual UI import failures and silently omits those titles, allowing frontend and backend catalogs to disagree.
-- **Evidence**: `apps/backend/src/app/plugins/services.ts:78`; `apps/backend/src/app/plugins/games.ts:90`; `apps/frontend/src/lib/services/libraryService.svelte.ts:45`
+- **Classification**: Availability defect (backend); frontend isolated
+- **Observed**: Backend title loading is aggregated so one missing Logic Artifact can leave GameService with no titles and register no title routes. The frontend now reads catalog metadata from `CatalogService` (`/game/catalog`) independently of UI module imports and loads each title's UI module on demand via `LibraryService.loadTitle` with error logging and a cache-busting retry, so a failed UI import no longer hides the title from the catalog or blocks other titles.
+- **Evidence**: `apps/backend/src/app/plugins/services.ts:78`; `apps/backend/src/app/plugins/games.ts:90`; `apps/frontend/src/lib/services/catalogService.svelte.ts`; `apps/frontend/src/lib/services/libraryService.svelte.ts`
 - **Invariant**: Failure is isolated to the affected Publication. It becomes explicitly Unavailable while other published Game Titles and routes remain available, and frontend and backend expose the same availability state.
 
 ### Catalog discovery requires executable title code
 
-- **Classification**: Planned boundary improvement with unresolved configuration dependency
-- **Observed**: Catalog presentation metadata is exposed through title definitions, and the frontend imports each title's UI entry module before it can render that title. Failed imports therefore remove titles from the visible catalog. Title configuration behavior is also attached to executable definitions, making a data-only separation non-trivial.
-- **Evidence**: `libs/common/src/game/definition/gameDefinition.ts:12`; `libs/frontend-components/src/lib/definition/gameUiDefinition.ts:57`; `apps/frontend/src/lib/services/libraryService.svelte.ts:45`
+- **Classification**: Partially aligned; configuration remains on executable definitions
+- **Observed**: Frontend discovery and display views now read lightweight `GameCatalogEntry` records from `CatalogService` (`/game/catalog`) without importing title UI modules, and `LibraryService.loadTitle` imports a title's UI entry module only on demand (for play, editing, or configuring a chosen title). Title configuration behavior (`GameConfigurator`) remains attached to executable definitions, so choosing a title in a creation/competition form loads that title's UI module to render options.
+- **Evidence**: `libs/common/src/game/definition/gameCatalogEntry.ts`; `apps/frontend/src/lib/services/catalogService.svelte.ts`; `apps/frontend/src/lib/services/libraryService.svelte.ts`
 - **Invariant**: Game Distribution should eventually expose a lightweight, non-executable Catalog Entry so browsing and identifying an eligible Game Title does not require loading its UI Artifact. The Game Title package may remain the metadata authoring source and Publication may extract the Catalog Entry. This is an ideal boundary to work toward rather than a requirement for the initial documentation or current implementation.
 - **Planned improvement**: Catalog discovery and title configuration become a two-stage load. Selecting Play loads the current Publication's title-specific Configuration Definition and UI capability. The Game Title owns option identities, meanings, domains, defaults, dependencies, and compatibility; Game Client renders the form; Game Runtime authoritatively defaults and validates the complete proposal; Game Lifecycle stores the chosen Game Configuration and governs when it may change. Executable configuration behavior is not forced into the Catalog Entry.
 

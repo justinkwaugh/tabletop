@@ -50,7 +50,6 @@
     } from '@tabletop/common'
     import {
         VersionChange,
-        GameEditForm,
         getAppContext,
         attachGlobalCssVarFromRect
     } from '@tabletop/frontend-components'
@@ -80,12 +79,10 @@
         gameService,
         notificationService,
         visibilityService,
-        libraryService,
         manifestService,
         chatService
     } = getAppContext()
-    let titlesById = $derived(libraryService.titlesById)
-    let loading = $derived(libraryService.loading)
+    const catalogService = getSiteContext().catalogService
 
     let { children } = $props()
 
@@ -119,11 +116,16 @@
             : undefined
     )
     const siteGameService = getSiteContext().gameService
+    let currentTitleInfo = $derived(
+        gameService.currentGameSession
+            ? catalogService.getEntry(gameService.currentGameSession.primaryGame.typeId)
+            : undefined
+    )
     let bgStatsUrl = $derived.by(() => {
         const session = gameService.currentGameSession
         if (!session) return undefined
         const game = siteGameService.cachedGame(session.primaryGame.id) ?? session.primaryGame
-        return bgStatsPlayUrl(game, titlesById[game.typeId]?.info.metadata, sessionUser)
+        return bgStatsPlayUrl(game, currentTitleInfo?.metadata, sessionUser)
     })
     let callOffer = $derived.by(() => {
         const session = gameService.currentGameSession
@@ -132,7 +134,7 @@
         return callGameOffer(
             game ?? session.primaryGame,
             sessionUser.id,
-            titlesById[session.primaryGame.typeId]?.info.clientCapabilities ?? []
+            currentTitleInfo?.clientCapabilities ?? []
         )
     })
     let reportGame = $derived.by(() => {
@@ -176,7 +178,6 @@
     let showCallGame = $state(false)
     let showBugReport = $state(false)
     let showPreferences = $state(false)
-    let showCreateGameModel = $state(false)
     let showCancelPrompt = $state(false)
     let showLoginModal = $state(false)
     let loginView = $state<LoginView>('signin')
@@ -281,18 +282,8 @@
         return manifestService.getUiVersion(game.typeId)
     })
 
-    let currentDefinition = $derived.by(() => {
-        if (!gameService.currentGameSession) {
-            return undefined
-        }
-
-        return titlesById[gameService.currentGameSession.primaryGame.typeId]
-    })
-
     let currentMaturity = $derived(
-        currentDefinition
-            ? getTitleMaturity(currentDefinition.info.metadata)
-            : TitleMaturity.Released
+        currentTitleInfo ? getTitleMaturity(currentTitleInfo.metadata) : TitleMaturity.Released
     )
 
     async function onLogout() {
@@ -351,23 +342,6 @@
 
         gameService.currentGameSession?.bridge.setChosenAdminPlayerId(undefined)
         authorizationService.adminCapabilitiesEnabled = event.currentTarget.checked
-    }
-
-    function createGame() {
-        if (loading) {
-            toast.info(m.loading_game_library())
-            return
-        }
-        showCreateGameModel = true
-    }
-
-    async function closeCreateModal() {
-        showCreateGameModel = false
-    }
-
-    async function onGameCreate() {
-        await closeCreateModal()
-        notificationService.showPrompt()
     }
 
     onDiscordAuthorizationResult((result) => {
@@ -899,17 +873,6 @@
         <PreferencesPanel />
     </Modal>
 {/if}
-<Modal
-    bind:open={showCreateGameModel}
-    size="xs"
-    autoclose={false}
-    class="w-full"
-    outsideclose
-    dismissable={false}
-    onclick={(e) => e.stopPropagation()}
->
-    <GameEditForm oncancel={() => closeCreateModal()} onsave={(game) => onGameCreate()} />
-</Modal>
 <Modal
     bind:open={showCancelPrompt}
     size="xs"

@@ -33,10 +33,15 @@ export const load: PageLoad = async ({ params, url, depends }) => {
             error(409, m.games_page_not_started())
         }
 
-        await appContext.libraryService.whenReady()
-        const definition = appContext.libraryService.getTitle(game.typeId)
+        const definition = await appContext.libraryService.loadTitle(game.typeId, {
+            priority: true
+        })
         if (!definition) {
-            error(404, m.games_page_not_supported())
+            const manifestLoaded = appContext.manifestService.getManifestSnapshot() !== null
+            if (manifestLoaded && !appContext.manifestService.getGame(game.typeId)) {
+                error(404, m.games_page_not_supported())
+            }
+            error(500, m.games_page_load_failed())
         }
 
         const runtime = await definition.runtime()

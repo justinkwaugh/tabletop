@@ -19,6 +19,7 @@
         leagueSignUpDays,
         getMiniTournamentDefaults,
         range,
+        type GameCatalogEntry,
         type League,
         type LeagueDraft,
         type LeagueShape
@@ -27,6 +28,7 @@
     import { CompetitionGameChoice } from '../tournaments/competitionGameChoice.svelte'
     import { nanoid } from 'nanoid'
     import RichMessage from '$lib/components/RichMessage.svelte'
+    import TitleLoadStatus from '$lib/components/TitleLoadStatus.svelte'
     import { m } from '$lib/paraglide/messages'
     import { leagueShapeText } from '$lib/utils/leaguePresentation'
 
@@ -41,7 +43,7 @@
         oncancel: () => void
         disabled?: boolean
     } = $props()
-    const { api, libraryService } = getAppContext()
+    const { api, catalogService, libraryService } = getAppContext()
     const initial = untrack(() => league)
     const id = initial?.id ?? nanoid()
     let name = $state(initial?.name ?? '')
@@ -57,21 +59,21 @@
     let sizes = $derived(leagueGroupSizesFor(tableSize))
 
     const game = new CompetitionGameChoice(
+        catalogService,
         libraryService,
         initial?.rules.titleId,
         initial?.rules.gameConfig,
         initial?.rules.scoring
     )
-    let title = $derived(game.title)
+    let entry = $derived(game.entry)
+    let title = $derived(game.definition)
     let config = $derived(game.config)
     let leagueTitles = $derived(game.titles.filter((item) => playerCounts(item).length))
 
     onMount(() => game.loadEligibleTitles(api, m.leagues_form_titles_load_failed()))
 
-    function playerCounts(item: {
-        info: { metadata: { minPlayers: number; maxPlayers: number } }
-    }) {
-        const { minPlayers, maxPlayers } = item.info.metadata
+    function playerCounts(item: GameCatalogEntry) {
+        const { minPlayers, maxPlayers } = item.metadata
         return range(minPlayers, maxPlayers - minPlayers + 1).filter(
             (count) => leagueGroupSizesFor(count) !== undefined
         )
@@ -81,7 +83,7 @@
         const selected = game.select(selectedTitleId)
         if (!selected) return
         const counts = playerCounts(selected)
-        const preferred = selected.info.metadata.defaultPlayerCount
+        const preferred = selected.metadata.defaultPlayerCount
         setTableSize(counts.includes(preferred) ? preferred : (counts.at(-1) ?? preferred))
     }
 
@@ -92,6 +94,7 @@
     }
 
     async function save() {
+        if (!game.ready) return
         busy = true
         error = ''
         try {
@@ -150,13 +153,13 @@
                 value={game.titleId}
                 placeholder={m.leagues_form_game_placeholder()}
                 options={leagueTitles.map((item) => ({
-                    value: item.info.id,
-                    name: item.info.metadata.name
+                    value: item.id,
+                    name: item.metadata.name
                 }))}
                 onchange={selectTitle}
             />
             {#if game.titlesError}<Helper color="red" class="mt-1">{game.titlesError}</Helper
-                >{:else if libraryService.loading || !game.eligibleTitleIds}<Helper class="mt-1"
+                >{:else if catalogService.loading || !game.eligibleTitleIds}<Helper class="mt-1"
                     >{m.leagues_form_loading_titles()}</Helper
                 >{/if}
         </div>
@@ -182,11 +185,11 @@
                     : m.leagues_form_ladder_help()}</Helper
             >
         </div>
-        {#if title}
+        {#if entry}
             <div>
                 <Label class="mb-2">{m.leagues_form_players_per_game()}</Label>
                 <ButtonGroup aria-label={m.leagues_form_players_per_game()}>
-                    {#each playerCounts(title) as count (count)}
+                    {#each playerCounts(entry) as count (count)}
                         <RadioButton
                             value={count}
                             bind:group={tableSize}
@@ -201,7 +204,13 @@
         {#if game.supportsPlacement}
             <CompetitionScoringField {game} />
         {/if}
-        {#if title?.info.configurator?.options.length}
+        {#if game.loadingDefinition || game.definitionLoadFailed}
+            <TitleLoadStatus
+                loading={game.loadingDefinition}
+                failed={game.definitionLoadFailed}
+                onretry={() => game.retryDefinition()}
+            />
+        {:else if title?.info.configurator?.options.length}
             <Hr class="my-4" />
             <GameConfigFields
                 options={title.info.configurator.options}
@@ -285,7 +294,7 @@
         {#if error}<Helper color="red" role="alert">{error}</Helper>{/if}
         <div class="flex items-center justify-between pt-2">
             <Button color="light" type="button" onclick={oncancel}>{m.cancel()}</Button>
-            <Button type="submit" disabled={!game.titleId}
+            <Button type="submit" disabled={!game.ready}
                 >{busy
                     ? m.saving()
                     : league

@@ -35,11 +35,12 @@ const api = new TabletopApi(
 console.log('Initialized API with frontend version:', FRONTEND_VERSION)
 const manifestService = new ManifestService(api)
 api.setGameVersionProvider(manifestService)
+const catalogService = new CatalogService(api)
 const libraryService = new LibraryService(manifestService, PUBLIC_GAME_UI_BASE_URL)
 const authorizationService = new AuthorizationService(
     api,
     () => {
-        void libraryService.whenReady()
+        void catalogService.whenReady()
     },
     () => {
         gameService.clear()
@@ -89,6 +90,8 @@ const userPreferencesEditor = new UserPreferencesEditor(
 
 const appContext: AppContext & {
     catalogService: CatalogService
+    manifestService: ManifestService
+    libraryService: LibraryService
     authorizationService: AuthorizationService
     notificationService: NotificationService
     gameService: GameService
@@ -96,7 +99,7 @@ const appContext: AppContext & {
     unreadChats: UnreadChats
     userPreferencesEditor: UserPreferencesEditor
 } = {
-    catalogService: new CatalogService(api),
+    catalogService,
     manifestService,
     libraryService,
     authorizationService,

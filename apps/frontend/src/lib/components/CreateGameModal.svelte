@@ -1,12 +1,6 @@
 <script lang="ts">
     import { goto } from '$app/navigation'
-    import {
-        GameStorage,
-        type Game,
-        type GameState,
-        type HydratedGameState
-    } from '@tabletop/common'
-    import type { GameUiDefinition } from '@tabletop/frontend-components'
+    import { GameStorage, type Game, type GameCatalogEntry } from '@tabletop/common'
     import { Modal } from 'flowbite-svelte'
     import CreateGameSteps from '$lib/components/CreateGameSteps.svelte'
     import type { TitleGameCounts } from '$lib/utils/seriesLobby'
@@ -19,7 +13,7 @@
         oncreated
     }: {
         open: boolean
-        titles: GameUiDefinition<GameState, HydratedGameState>[]
+        titles: GameCatalogEntry[]
         counts?: Map<string, TitleGameCounts>
         initialTitleId?: string
         oncreated: (game: Game) => void

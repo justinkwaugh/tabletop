@@ -6,8 +6,8 @@
 </script>
 
 {#if data.view === 'player'}
-    {#key data.title.info.id}
-        <PlayerTitlePage title={data.title} />
+    {#key data.entry.id}
+        <PlayerTitlePage title={data.entry} />
     {/key}
 {:else}
     {#key data.entry.id}

@@ -22,7 +22,8 @@
     import RichMessage from '$lib/components/RichMessage.svelte'
 
     let { data } = $props()
-    const { api, authorizationService, libraryService, notificationService } = getAppContext()
+    const { api, authorizationService, catalogService, libraryService, notificationService } =
+        getAppContext()
     let isAdmin = $derived(authorizationService.getSessionUser()?.roles.includes(Role.Admin))
     let scope = $state<TournamentListQuery['scope']>('mine')
     let chooseInitialScope = true
@@ -31,7 +32,10 @@
     let creating = $state(false)
     let titles = $derived.by(() => {
         const user = authorizationService.getSessionUser()
-        return user ? libraryService.getTitles(user) : []
+        return user ? catalogService.getEntries(user) : []
+    })
+    $effect(() => {
+        libraryService.preloadTitles(tournaments.map((tournament) => tournament.rules.titleId))
     })
     const selectedTabClasses: Record<TournamentListQuery['scope'], string> = {
         mine: 'border-orange-500 text-orange-700 dark:text-orange-400',
@@ -199,7 +203,7 @@
             class="order-1 flex w-full items-center justify-between gap-3 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-xs text-gray-600 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 sm:order-2 sm:w-52"
         >
             <span class="truncate"
-                >{titles.find((title) => title.info.id === titleId)?.info.metadata.name ??
+                >{titles.find((title) => title.id === titleId)?.metadata.name ??
                     m.tournaments_all_games()}</span
             >
             <svg
@@ -219,7 +223,7 @@
             class="max-h-80 w-60 overflow-y-auto"
         >
             <DropdownGroup class="py-1">
-                {#each [{ id: '', name: m.tournaments_all_games() }, ...titles.map( (title) => ({ id: title.info.id, name: title.info.metadata.name }) )] as option (option.id)}
+                {#each [{ id: '', name: m.tournaments_all_games() }, ...titles.map( (title) => ({ id: title.id, name: title.metadata.name }) )] as option (option.id)}
                     <DropdownItem
                         class="flex w-full items-center justify-between gap-3 text-left text-xs"
                         onclick={() => {
@@ -268,7 +272,7 @@
         {/if}
         <div class="columns-1 gap-3 sm:columns-2">
             {#each tournaments as tournament (tournament.id)}
-                {@const thumbnail = libraryService.getThumbnailForTitle(tournament.rules.titleId)}
+                {@const thumbnail = catalogService.getThumbnailForTitle(tournament.rules.titleId)}
                 {@const options = gameCardOptions(
                     tournament.rules.gameConfig,
                     libraryService.getTitle(tournament.rules.titleId)?.info.configurator ?? []
@@ -314,7 +318,7 @@
                                 <p
                                     class="font-tournament text-[calc(0.7rem+2px)] leading-[0.8rem] text-gray-600"
                                 >
-                                    {libraryService.getNameForTitle(tournament.rules.titleId)}
+                                    {catalogService.getNameForTitle(tournament.rules.titleId)}
                                 </p>
                                 <span
                                     title={tournamentTagTitle(tournament)}

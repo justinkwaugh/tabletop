@@ -12,6 +12,7 @@
         type LeagueSignUpOperation
     } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
+    import { useTitleDefinition } from '$lib/utils/titleDefinitionLoader.svelte'
     import {
         leagueLevelText,
         leagueSeasonStatusColor,
@@ -27,14 +28,17 @@
     import { m } from '$lib/paraglide/messages'
 
     let { id, season: seasonNumber }: { id: string; season?: number } = $props()
-    const { api, authorizationService, libraryService, notificationService } = getAppContext()
+    const { api, authorizationService, catalogService, libraryService, notificationService } =
+        getAppContext()
     let user = $derived(authorizationService.getSessionUser())
     let isAdmin = $derived(user?.roles.includes(Role.Admin))
     let now = $state(Date.now())
     let detail = $state<LeagueSeasonDetail>()
     let league = $derived(detail?.league)
     let season = $derived(detail?.season)
-    let title = $derived(league ? libraryService.titlesById[league.rules.titleId] : undefined)
+    let titleInfo = $derived(league ? catalogService.getEntry(league.rules.titleId) : undefined)
+    const loadedTitle = useTitleDefinition(libraryService, () => league?.rules.titleId)
+    let title = $derived(loadedTitle.current)
     let isCurrent = $derived(season !== undefined && season.number === league?.currentSeason)
     let seasonProgress = $derived.by(() => {
         const groups = detail?.groups ?? []
@@ -148,16 +152,16 @@
         {#snippet format()}
             <LeagueFormatCard
                 {league}
-                titleName={title?.info.metadata.name ?? league.rules.titleId}
+                titleName={titleInfo?.metadata.name ?? league.rules.titleId}
                 configurator={title?.info.configurator}
             />
         {/snippet}
         <header class="mt-4 border-b border-gray-200 pb-4 dark:border-gray-700/60">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div class="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
-                    {#if title?.info.thumbnailUrl}
+                    {#if titleInfo?.thumbnailUrl}
                         <img
-                            src={title.info.thumbnailUrl}
+                            src={titleInfo.thumbnailUrl}
                             alt=""
                             width="72"
                             height="72"
@@ -172,7 +176,7 @@
                         </h1>
                         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                {title?.info.metadata.name ?? league.rules.titleId}
+                                {titleInfo?.metadata.name ?? league.rules.titleId}
                             </p>
                             {#if season?.status !== 'signUp'}
                                 <details class="relative">
