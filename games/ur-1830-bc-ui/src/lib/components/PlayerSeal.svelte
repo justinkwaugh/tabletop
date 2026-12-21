@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Crown from './Crown.svelte'
     import type { Color } from '@tabletop/common'
     import { Ink, SealFill, SealInk } from '$lib/utils/palette.js'
     import { KINGDOMS, type KingdomId, type LandHolding, type NationId } from '@tabletop/ur-1830-bc'
@@ -105,7 +106,7 @@
                             <svg viewBox={shape.viewBox} class="shape" aria-hidden="true">
                                 <path d={shape.outline} fill="currentColor"></path>
                             </svg>
-                            {#if state.monarch}<span aria-hidden="true">♛</span>{/if}
+                            {#if state.monarch}<Crown />{/if}
                             <span class="state-name">{name}</span>
                             <b>{state.held}</b>
                         </li>

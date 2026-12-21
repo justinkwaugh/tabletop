@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Crown from './Crown.svelte'
     import type { Attachment } from 'svelte/attachments'
     import { KINGDOMS, type KingdomId } from '@tabletop/ur-1830-bc'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -99,7 +100,10 @@
                                 </svg>
                                 <span class="state-name">{KINGDOMS[block.kingdomId].name}</span>
                                 {#if block.monarchId}
-                                    <span class="monarch">♛ {session.nameOf(block.monarchId)}</span>
+                                    <span class="monarch"
+                                        ><Crown label="Monarch" />
+                                        {session.nameOf(block.monarchId)}</span
+                                    >
                                 {/if}
                             </div>
                             <div class="body">{@render lines(block.lines, block.kingdomId)}</div>
