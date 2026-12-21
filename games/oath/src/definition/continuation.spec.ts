@@ -4,6 +4,8 @@ import {
     GameContinuationError,
     GameEngine,
     GameStatus,
+    Visibility,
+    assertExists,
     PlayerStatus as SeatStatus,
     captureGameContinuation,
     latestPlayerUndoTarget,
@@ -1113,6 +1115,41 @@ describe('hidden information at open (R-9.4)', () => {
             expect(offer(view, playerId)).toEqual(offer(host, playerId))
         }
         expect(offer(host, state.activePlayerIds[0]).offered).toBe(true)
+    })
+
+    it('R-1.9, R-1.20 — on a seat’s own view a middle choice runs; the last, which deals from the vault, goes to the server', () => {
+        const at = [DANA, RHYS, ANN]
+        const game = nextGame(at)
+        const asSeat = (state: OathProjectedState, color: Color) => {
+            const [playerId] = state.activePlayerIds
+            const perspective: Visibility.Perspective = { kind: 'player', playerId }
+            const action = buildAction(ChooseBoard, { gameId: state.gameId, playerId, color })
+            return () =>
+                engine.executeAction({
+                    action,
+                    state: served(state, perspective),
+                    game,
+                    perspective
+                })
+        }
+        const state = open(at)
+        const [first, last] = state.boardChoice?.free.map((board) => board.color) ?? []
+        assertExists(last, 'two boards are free')
+        expect(state.boardChoice?.waiting).toHaveLength(2)
+        // A middle choice reveals nothing, so the seat's client may run it on its own view.
+        expect(asSeat(state, first)).not.toThrow()
+        // The last deals R-1.19 to R-1.22 from the vault, which the view does not hold: the client
+        // is told so, and sends the choice for the server to run.
+        const next = choose(state, at, first)
+        expect(next.boardChoice?.waiting).toHaveLength(1)
+        let caught: unknown
+        try {
+            asSeat(next, last)()
+        } catch (error) {
+            caught = error
+        }
+        expect(Visibility.isUnavailableProjectedValueError(caught)).toBe(true)
+        expect(choose(next, at, last).machineState).toBe(MachineState.Setup)
     })
 
     it('no served view holds the vault or a carried hidden card', () => {

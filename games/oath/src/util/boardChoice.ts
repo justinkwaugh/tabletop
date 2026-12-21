@@ -1,4 +1,4 @@
-import type { Color } from '@tabletop/common'
+import { Visibility, type Color } from '@tabletop/common'
 import { HydratedOathGameState } from '../model/gameState.js'
 import { BoardSide, type BoardChoice } from '../model/chronicle.js'
 import { MachineState } from '../definition/states.js'
@@ -56,6 +56,11 @@ export function chooseBoard(
     if (reason || !choice) throw Error(reason)
     const board = choice.free.find((free) => free.color === color)
     if (!board) throw Error(`R-1.9 — the ${color} board is not in the box`)
+    // R-1.20, R-9.4 — the last choice deals from the vault, which a player's own view does not hold.
+    // Saying so before anything changes lets that player's client send the choice to the server.
+    if (choice.waiting.length === 1 && !state.vault) {
+        throw new Visibility.UnavailableProjectedValueError(['vault'])
+    }
     takeChosenBoard(state, playerId, board)
     choice.free = choice.free.filter((free) => free.color !== color)
     choice.waiting = choice.waiting.filter((id) => id !== playerId)
