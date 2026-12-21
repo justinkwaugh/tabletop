@@ -96,6 +96,7 @@ import {
 } from './sessionHarness.js'
 import { shroudedWoodState } from './shroudedWoodTable.js'
 import { gamblingHallUsed } from './gamblingHallTable.js'
+import { vowOfRenewalTable } from './vowOfRenewalTable.js'
 import { wrestlersDefends } from './wrestlersTable.js'
 import { landWardenSecondAdviser, landWardenVisionKept } from './landWardenTable.js'
 import { landWardenStackTable, plainStackTable } from './questionStackTable.js'
@@ -393,6 +394,8 @@ export type TableName =
     | 'messengerTwoOwners'
     | 'gamblingHallAsked'
     | 'gamblingHallJinx'
+    | 'vowOfRenewalOwn'
+    | 'vowOfRenewalOther'
     | 'wrestlersPick'
     | 'wrestlersOnePlace'
     | 'landWardenSecondAdviser'
@@ -6131,6 +6134,8 @@ const TABLES: Record<TableName, () => PlayedTable | Promise<PlayedTable>> = {
     // R-7.1.3-H2 — Dana rolled 6 and is asked the bank; with Jinx, the reroll is asked first.
     gamblingHallAsked: () => gamblingHallUsed(),
     gamblingHallJinx: () => gamblingHallUsed({ jinx: true }),
+    vowOfRenewalOwn: () => vowOfRenewalTable('Dana'),
+    vowOfRenewalOther: () => vowOfRenewalTable('Rhys'),
     // R-10.22 — Ann answers Dana's Campaign at the Plains with Wrestlers; Rhys is their Ally.
     wrestlersPick: () => wrestlersDefends(),
     wrestlersOnePlace: () => wrestlersDefends({ annBoard: 0, rhysBoard: 0 }),
