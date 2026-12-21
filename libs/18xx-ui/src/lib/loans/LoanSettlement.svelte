@@ -1,9 +1,17 @@
 <script lang="ts">
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
+    import { counted } from '../presentation/count.js'
     let { session }: { session: EighteenXXSessionView } = $props()
     const money = $derived(session.presentation.money)
     const companyId = $derived(session.loans.operatingCompanyId)
-    const interest = $derived(session.loans.settlementInterest)
+    const label = $derived.by(() => {
+        const settlement = session.loans.settlement
+        if (!settlement) return undefined
+        const interest = settlement.interest ? `pay ${money(settlement.interest)} interest` : ''
+        const repaid = settlement.repaid ? `repay ${counted(settlement.repaid, 'loan')}` : ''
+        const both = [interest, repaid].filter(Boolean).join(' and ')
+        return both ? both[0].toUpperCase() + both.slice(1) : 'Continue to trains'
+    })
 </script>
 
 {#if companyId}
@@ -12,9 +20,7 @@
     <section aria-label="Loans">
         <h2>{name} · Loans</h2>
         <p>{name} may buy privates before it repays its loans.</p>
-        <button onclick={() => void session.loans.settle(id)}
-            >{interest ? `Pay ${money(interest)} interest and repay loans` : 'Repay loans'}</button
-        >
+        <button onclick={() => void session.loans.settle(id)}>{label}</button>
     </section>
 {/if}
 

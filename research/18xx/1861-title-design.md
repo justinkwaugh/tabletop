@@ -54,6 +54,13 @@ designs already in the family.
   paid when taken, and affordability counting what could still be borrowed. Title: which payments
   may borrow (1861: track, a trainless company's bank train, interest) and the interest step. An
   automatic title has no family loan step and no `TakeLoan`/`RepayLoan` Actions.
+- **Privates before loan settlement** (`LoanSettlements` with `PrivatePurchaseRules`, the
+  director's `SettleLoans`). 1861 §10 and 1867 RoP §10 let a company buy privates at any point in
+  its turn, and interest and redemption follow earnings, so a director with loans may spend
+  retained earnings on a private first; settlement waits while the company has loans and a
+  private it can buy, and the director settles when done. A standing run instruction settles
+  through the wait. Only these two titles settle loans automatically; 1817 and 1849 repay by
+  choice in their own loan step, so the order is already theirs to pick.
 - **National companies** (`NationalCompanyKind`, `inReceivership`). A company with neither shares
   nor president, run by the system and its title's receivers: 1861's RSR. 1867's CN only holds
   tokens; 1856's CGR has shares and a president, so it is an ordinary company. The family

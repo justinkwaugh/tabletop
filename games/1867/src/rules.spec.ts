@@ -307,3 +307,22 @@ describe('1867 merger round', () => {
         expect(getCompany(game.state, 'CPR').started).toBe(true)
     })
 })
+
+describe('1867 loans', () => {
+    it('lets a company with loans buy a private before it repays them (RoP §10)', () => {
+        const game = operating('AE', { locationId: 'E17', nodeId: 'city' })
+        edit(game, (state) => {
+            setCash(state, 'AE', 60)
+            getCompany(state, 'AE').loans = 1
+            state.phaseId = '3'
+        })
+        finishTurn(game, 'AE')
+        expect(getCompany(game.state, 'AE').loans).toBe(1)
+        expect(game.valid()).toEqual(expect.arrayContaining(['OfferPurchase', 'SettleLoans']))
+        expect(game.valid()).not.toContain('BuyTrain')
+        game.act('SettleLoans', { companyId: 'AE' })
+        // $60 less $5 interest repays the loan.
+        expect(getCompany(game.state, 'AE').loans).toBeUndefined()
+        expect(game.valid()).not.toContain('SettleLoans')
+    })
+})

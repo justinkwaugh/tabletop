@@ -4,6 +4,7 @@ import {
     SettleLoans,
     TakeLoan,
     companyLoans,
+    finiteCashOwnedBy,
     interestAtRate,
     isPayInterest,
     loanInterest,
@@ -94,15 +95,22 @@ export class LoanModule {
     canRepay = $derived.by(
         () => this.session.interactive && this.session.validActionTypes.includes('RepayLoan')
     )
-    /** Whether the director, free to buy privates first, may now settle the company's loans. */
     canSettle = $derived.by(
         () => this.session.interactive && this.session.validActionTypes.includes('SettleLoans')
     )
-    /** The interest the operating company owes as it settles its loans. */
-    settlementInterest = $derived.by(() => {
+    /** What settling the operating company's loans now would pay and repay. */
+    settlement = $derived.by(() => {
         const rules = this.rules
         const companyId = this.operatingCompanyId
-        return rules && companyId ? turnInterestOwed(this.session.state, rules, companyId) : 0
+        if (!rules || !companyId) return undefined
+        const state = this.session.state
+        const interest = turnInterestOwed(state, rules, companyId)
+        const left = finiteCashOwnedBy(state, { kind: 'company', companyId }) - interest
+        const repaid = Math.min(
+            companyLoans(state, companyId),
+            Math.max(0, Math.floor(left / rules.value))
+        )
+        return { interest, repaid }
     })
 
     /** Whether a company holds loans: any but a lending company, as 1848's Bank of England. */
