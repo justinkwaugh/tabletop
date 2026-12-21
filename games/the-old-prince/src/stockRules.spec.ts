@@ -5,12 +5,12 @@ import {
     evaluateShareSale,
     getCompany,
     sameOwner,
-    type EighteenXXState,
     type Owner,
     type SellShares,
     type ShareSale
 } from '@tabletop/18xx'
 import { exampleGame, purchase } from '@tabletop/18xx/scenarios'
+import { giveCertificate } from '@tabletop/18xx/testing'
 import { TheOldPrinceStockRules } from './stockRules.js'
 import { TheOldPrinceOperatingRules } from './roundRules.js'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
@@ -22,12 +22,6 @@ const union = { kind: 'company', companyId: 'UB' } as const
 
 function trading() {
     return exampleGame(TheOldPrinceScenarios, 'trading').state
-}
-function give(state: EighteenXXState, certificateId: string, owner: Owner) {
-    const certificate = state.certificates.find((certificate) => certificate.id === certificateId)
-    if (!certificate) throw new Error(`Missing certificate ${certificateId}`)
-    certificate.owner = owner
-    delete certificate.poolId
 }
 function sell(sales: ShareSale[], seller: Owner = alex): SellShares {
     return {
@@ -87,10 +81,10 @@ it('counts reserved and Union Bank shares as sold, but not Bank or treasury shar
     const state = trading()
     const soldOut = () => TheOldPrinceStockRules.round.soldOut(state, 'ML')
     expect(soldOut()).toBe(false)
-    give(state, 'ML:share:5', casey)
-    give(state, 'ML:share:6', casey)
+    giveCertificate(state, 'ML:share:5', casey)
+    giveCertificate(state, 'ML:share:6', casey)
     expect(soldOut()).toBe(false)
-    give(state, 'ML:share:7', casey)
+    giveCertificate(state, 'ML:share:7', casey)
     expect(soldOut()).toBe(true)
 })
 
@@ -108,23 +102,23 @@ it('operates by phase, with PEIR last until it closes and never Union Bank', () 
 
 it('hands a presidency to Union Bank only after players', () => {
     const purchased = trading()
-    give(purchased, 'ML:share:3', union)
-    give(purchased, 'ML:share:4', union)
+    giveCertificate(purchased, 'ML:share:3', union)
+    giveCertificate(purchased, 'ML:share:4', union)
     expect(
         evaluateSharePurchase(purchased, purchase('ML:share:5', 92, union), TheOldPrinceStockRules)
             .details?.presidency?.next
     ).toEqual(union)
 
     const tied = trading()
-    give(tied, 'ML:share:6', union)
+    giveCertificate(tied, 'ML:share:6', union)
     expect(
         evaluateShareSale(tied, sell([{ companyId: 'ML', shares: 2 }]), TheOldPrinceStockRules)
             .details?.sales[0].presidency?.next
     ).toEqual(blair)
 
     const ahead = trading()
-    give(ahead, 'ML:share:3', union)
-    give(ahead, 'ML:share:4', casey)
+    giveCertificate(ahead, 'ML:share:3', union)
+    giveCertificate(ahead, 'ML:share:4', casey)
     expect(
         evaluateShareSale(ahead, sell([{ companyId: 'ML', shares: 2 }]), TheOldPrinceStockRules)
             .details?.sales[0].presidency?.next
@@ -138,7 +132,7 @@ it('rejects Union Bank sales, PEIR sales, oversized blocks and unoperated compan
             .reason
     expect(evaluate('ML', 1, union)).toContain('cannot sell')
     expect(evaluate('PEIR', 1)).toContain('no saleable')
-    give(state, 'ML:share:5', alex)
+    giveCertificate(state, 'ML:share:5', alex)
     expect(evaluate('ML', 4)).toContain('sale limit')
     getCompany(state, 'ML').operated = false
     expect(evaluate('ML', 1)).toContain('operated')

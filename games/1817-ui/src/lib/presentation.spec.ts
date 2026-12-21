@@ -1,9 +1,48 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { playExample } from '@tabletop/18xx/scenarios'
+import {
+    EighteenSeventeenAcquisitionRounds,
+    EighteenSeventeenConversionRounds,
+    type EighteenSeventeenState
+} from '@tabletop/1817'
+import { playExample, type ExamplePlay } from '@tabletop/18xx/scenarios'
 import { EighteenSeventeenScenarios } from '@tabletop/1817/scenarios'
-import { passUntil } from '../../../1817/test/passTurns.js'
 import { EighteenSeventeenPresentation } from './presentation.js'
+
+const Passes = [
+    'FinishTrack',
+    'FinishTrains',
+    'FinishOperatingTurn',
+    'PassMerger',
+    'PassConvertedShares',
+    'FinishConversionLoans',
+    'DeclineOffer',
+    'PassOnCompany',
+    'FinishStockTurn'
+]
+
+function actingCompanyId(state: EighteenSeventeenState): string | undefined {
+    return (
+        state.trackStep?.companyId ??
+        state.trainPurchaseStep?.companyId ??
+        EighteenSeventeenConversionRounds.companyId(state) ??
+        EighteenSeventeenAcquisitionRounds.companyId(state)
+    )
+}
+
+function passUntil(
+    play: ExamplePlay<EighteenSeventeenState>,
+    until: (state: EighteenSeventeenState) => boolean
+) {
+    for (let step = 0; step < 100 && !until(play.state); step++) {
+        const actions = play.valid(play.state.activePlayerIds[0])
+        const pass = Passes.find((type) => actions.includes(type))
+        assertExists(pass, `No passing action in ${play.state.machineState}`)
+        const companyId = actingCompanyId(play.state)
+        play.act(pass, companyId ? { companyId } : {})
+    }
+    expect(until(play.state)).toBe(true)
+}
 
 describe('company prices', () => {
     it('shows no par, as shares always trade at the current share price', () => {

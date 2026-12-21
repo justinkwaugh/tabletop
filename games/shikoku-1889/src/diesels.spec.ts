@@ -24,7 +24,6 @@ it('offers diesels alongside the remaining 6s from phase 6', () => {
 })
 
 it('trades a 4, 5 or 6 for an $800 diesel at the train limit and sends a traded 5 to the Market', () => {
-    // Iyo holds a 4 and a 5 at phase 6's limit of two.
     const { game, engine, state } = exampleGame(Shikoku1889Scenarios, 'diesel')
     const owned = trainsOwnedBy(state, Iyo)
     const four = owned.find((train) => train.definitionId === '4')!

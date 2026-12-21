@@ -9,19 +9,19 @@
   "ownerId": "user",
   "players": [
    {
-    "id": "15698",
+    "id": "alex",
     "name": "Player 1",
     "isHuman": true,
     "status": "joined"
    },
    {
-    "id": "13430",
+    "id": "blair",
     "name": "Player 2",
     "isHuman": true,
     "status": "joined"
    },
    {
-    "id": "15688",
+    "id": "casey",
     "name": "Player 3",
     "isHuman": true,
     "status": "joined"
@@ -54,22 +54,22 @@
   },
   "masterSeed": "6c1a46ef555a8617cb301d5ae4605948",
   "activePlayerIds": [
-   "15698"
+   "alex"
   ],
   "winningPlayerIds": [],
   "actionCount": 0,
   "actionChecksum": 0,
   "players": [
    {
-    "playerId": "15698",
+    "playerId": "alex",
     "color": "blue"
    },
    {
-    "playerId": "13430",
+    "playerId": "blair",
     "color": "red"
    },
    {
-    "playerId": "15688",
+    "playerId": "casey",
     "color": "green"
    }
   ],
@@ -93,19 +93,19 @@
    "series": [
     {
      "type": "turn",
-     "playerId": "15698",
+     "playerId": "alex",
      "start": 0
     }
    ],
    "turnOrder": [
-    "15698",
-    "13430",
-    "15688"
+    "alex",
+    "blair",
+    "casey"
    ],
    "turnCounts": {
-    "13430": 0,
-    "15688": 0,
-    "15698": 0
+    "blair": 0,
+    "casey": 0,
+    "alex": 0
    }
   },
   "stockMarket": {
@@ -212,21 +212,21 @@
    {
     "owner": {
      "kind": "player",
-     "playerId": "15698"
+     "playerId": "alex"
     },
     "amount": 800
    },
    {
     "owner": {
      "kind": "player",
-     "playerId": "13430"
+     "playerId": "blair"
     },
     "amount": 800
    },
    {
     "owner": {
      "kind": "player",
-     "playerId": "15688"
+     "playerId": "casey"
     },
     "amount": 800
    },
@@ -1373,7 +1373,7 @@
     "BOP"
    ],
    "reservations": [],
-   "nextPlayerId": "15698",
+   "nextPlayerId": "alex",
    "passedPlayerIds": [],
    "discount": 0,
    "awards": [],
@@ -1385,7 +1385,7 @@
    "id": "recorded:0",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "ReserveBid",
    "lotId": "CA",
    "amount": 165
@@ -1394,7 +1394,7 @@
    "id": "recorded:1",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "ReserveBid",
    "lotId": "CA",
    "amount": 170
@@ -1403,7 +1403,7 @@
    "id": "recorded:2",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "ReserveBid",
    "lotId": "CA",
    "amount": 175
@@ -1412,7 +1412,7 @@
    "id": "recorded:3",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "ReserveBid",
    "lotId": "CA",
    "amount": 180
@@ -1421,7 +1421,7 @@
    "id": "recorded:4",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "ReserveBid",
    "lotId": "CS",
    "amount": 45
@@ -1430,7 +1430,7 @@
    "id": "recorded:5",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "ReserveBid",
    "lotId": "BOP",
    "amount": 225
@@ -1439,7 +1439,7 @@
    "id": "recorded:6",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "ReserveBid",
    "lotId": "CS",
    "amount": 50
@@ -1448,7 +1448,7 @@
    "id": "recorded:7",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "ReserveBid",
    "lotId": "DH",
    "amount": 75
@@ -1457,7 +1457,7 @@
    "id": "recorded:8",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyAuctionLot",
    "lotId": "SV",
    "expectedPrice": 20
@@ -1466,28 +1466,28 @@
    "id": "recorded:9",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "PassAuction"
   },
   {
    "id": "recorded:10",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "PassAuction"
   },
   {
    "id": "recorded:11",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "PassAuction"
   },
   {
    "id": "recorded:12",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyAuctionLot",
    "lotId": "MH",
    "expectedPrice": 110
@@ -1496,7 +1496,7 @@
    "id": "recorded:13",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RaiseAuctionBid",
    "lotId": "CA",
    "amount": 185
@@ -1505,14 +1505,14 @@
    "id": "recorded:14",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "PassAuction"
   },
   {
    "id": "recorded:15",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RaiseAuctionBid",
    "lotId": "CA",
    "amount": 190
@@ -1521,7 +1521,7 @@
    "id": "recorded:16",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RaiseAuctionBid",
    "lotId": "CA",
    "amount": 195
@@ -1530,14 +1530,14 @@
    "id": "recorded:17",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "PassAuction"
   },
   {
    "id": "recorded:18",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "ParCompany",
    "companyId": "BO",
    "marketSpaceId": "0:6"
@@ -1546,11 +1546,11 @@
    "id": "recorded:19",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "companyId": "NYNH",
    "marketSpaceId": "0:6",
@@ -1560,11 +1560,11 @@
    "id": "recorded:20",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "companyId": "PRR",
    "marketSpaceId": "0:6",
@@ -1574,11 +1574,11 @@
    "id": "recorded:21",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "BO:share:1",
    "expectedPrice": 100
@@ -1587,18 +1587,18 @@
    "id": "recorded:22",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:23",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYNH:share:1",
    "expectedPrice": 100
@@ -1607,11 +1607,11 @@
    "id": "recorded:24",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "PRR:share:2",
    "expectedPrice": 100
@@ -1620,11 +1620,11 @@
    "id": "recorded:25",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "BO:share:2",
    "expectedPrice": 100
@@ -1633,18 +1633,18 @@
    "id": "recorded:26",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:27",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYNH:share:2",
    "expectedPrice": 100
@@ -1653,11 +1653,11 @@
    "id": "recorded:28",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "PRR:share:3",
    "expectedPrice": 100
@@ -1666,11 +1666,11 @@
    "id": "recorded:29",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "BO:share:3",
    "expectedPrice": 100
@@ -1679,18 +1679,18 @@
    "id": "recorded:30",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:31",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYNH:share:3",
    "expectedPrice": 100
@@ -1699,11 +1699,11 @@
    "id": "recorded:32",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "PRR:share:4",
    "expectedPrice": 100
@@ -1712,11 +1712,11 @@
    "id": "recorded:33",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "BO:share:4",
    "expectedPrice": 100
@@ -1725,18 +1725,18 @@
    "id": "recorded:34",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:35",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYNH:share:4",
    "expectedPrice": 100
@@ -1745,18 +1745,18 @@
    "id": "recorded:36",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:37",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "PRR:share:5",
    "expectedPrice": 100
@@ -1765,14 +1765,14 @@
    "id": "recorded:38",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:39",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "I17",
@@ -1785,7 +1785,7 @@
    "id": "recorded:40",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "BO",
    "trainId": "1830/2/1",
@@ -1796,7 +1796,7 @@
    "id": "recorded:41",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "BO",
    "trainId": "1830/2/2",
@@ -1807,7 +1807,7 @@
    "id": "recorded:42",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -1815,7 +1815,7 @@
    "id": "recorded:43",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "F20",
@@ -1831,7 +1831,7 @@
    "id": "recorded:44",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyTrain",
    "companyId": "NYNH",
    "trainId": "1830/2/3",
@@ -1842,7 +1842,7 @@
    "id": "recorded:45",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -1850,7 +1850,7 @@
    "id": "recorded:46",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H14",
@@ -1863,7 +1863,7 @@
    "id": "recorded:47",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/2/4",
@@ -1874,7 +1874,7 @@
    "id": "recorded:48",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -1882,18 +1882,18 @@
    "id": "recorded:49",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:50",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYNH:share:5",
    "expectedPrice": 100
@@ -1902,35 +1902,35 @@
    "id": "recorded:51",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:52",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:53",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:54",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:55",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "J14",
@@ -1945,7 +1945,7 @@
    "id": "recorded:56",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishStations"
   },
@@ -1953,7 +1953,7 @@
    "id": "recorded:57",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -2001,7 +2001,7 @@
    "id": "recorded:58",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -2010,7 +2010,7 @@
    "id": "recorded:59",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -2018,7 +2018,7 @@
    "id": "recorded:60",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "E19",
@@ -2033,7 +2033,7 @@
    "id": "recorded:61",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -2060,7 +2060,7 @@
    "id": "recorded:62",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -2069,7 +2069,7 @@
    "id": "recorded:63",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -2077,7 +2077,7 @@
    "id": "recorded:64",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H16",
@@ -2092,7 +2092,7 @@
    "id": "recorded:65",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -2100,7 +2100,7 @@
    "id": "recorded:66",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -2131,7 +2131,7 @@
    "id": "recorded:67",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -2140,7 +2140,7 @@
    "id": "recorded:68",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/2/5",
@@ -2151,7 +2151,7 @@
    "id": "recorded:69",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -2159,11 +2159,11 @@
    "id": "recorded:70",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "BO:share:5",
    "expectedPrice": 100
@@ -2172,18 +2172,18 @@
    "id": "recorded:71",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:72",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BO:share:6",
    "expectedPrice": 100
@@ -2192,35 +2192,35 @@
    "id": "recorded:73",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:74",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:75",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:76",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:77",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -2228,7 +2228,7 @@
    "id": "recorded:78",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "PlaceStation",
    "companyId": "BO",
    "stationId": "BO:station:1",
@@ -2243,7 +2243,7 @@
    "id": "recorded:79",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -2291,7 +2291,7 @@
    "id": "recorded:80",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -2300,7 +2300,7 @@
    "id": "recorded:81",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "BO",
    "trainId": "1830/2/6",
@@ -2311,7 +2311,7 @@
    "id": "recorded:82",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "BO",
    "trainId": "1830/3/7",
@@ -2322,7 +2322,7 @@
    "id": "recorded:83",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "OfferPurchase",
    "companyId": "BO",
    "asset": {
@@ -2331,7 +2331,7 @@
    },
    "seller": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "price": 40
   },
@@ -2339,7 +2339,7 @@
    "id": "recorded:84",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -2347,7 +2347,7 @@
    "id": "recorded:85",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "E19",
@@ -2362,7 +2362,7 @@
    "id": "recorded:86",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishStations"
   },
@@ -2370,7 +2370,7 @@
    "id": "recorded:87",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -2397,7 +2397,7 @@
    "id": "recorded:88",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -2406,7 +2406,7 @@
    "id": "recorded:89",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyTrain",
    "companyId": "NYNH",
    "trainId": "1830/3/8",
@@ -2417,7 +2417,7 @@
    "id": "recorded:90",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "OfferPurchase",
    "companyId": "NYNH",
    "asset": {
@@ -2426,7 +2426,7 @@
    },
    "seller": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "price": 80
   },
@@ -2434,7 +2434,7 @@
    "id": "recorded:91",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -2442,7 +2442,7 @@
    "id": "recorded:92",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "PRR",
    "asset": {
@@ -2451,7 +2451,7 @@
    },
    "seller": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "price": 320
   },
@@ -2459,7 +2459,7 @@
    "id": "recorded:93",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H18",
@@ -2475,7 +2475,7 @@
    "id": "recorded:94",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "PlaceStation",
    "companyId": "PRR",
    "stationId": "PRR:station:1",
@@ -2490,7 +2490,7 @@
    "id": "recorded:95",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -2538,7 +2538,7 @@
    "id": "recorded:96",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -2547,7 +2547,7 @@
    "id": "recorded:97",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/3/9",
@@ -2558,7 +2558,7 @@
    "id": "recorded:98",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -2566,11 +2566,11 @@
    "id": "recorded:99",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "PRR:share:6",
    "expectedPrice": 100
@@ -2579,18 +2579,18 @@
    "id": "recorded:100",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:101",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "PRR:share:7",
    "expectedPrice": 100
@@ -2599,18 +2599,18 @@
    "id": "recorded:102",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:103",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BO:share:7",
    "expectedPrice": 100
@@ -2619,18 +2619,18 @@
    "id": "recorded:104",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:105",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "PRR:share:8",
    "expectedPrice": 100
@@ -2639,25 +2639,25 @@
    "id": "recorded:106",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:107",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:108",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BO:share:8",
    "expectedPrice": 100
@@ -2666,32 +2666,32 @@
    "id": "recorded:109",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:110",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:111",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:112",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "NYNH:share:6",
    "expectedPrice": 100
@@ -2700,32 +2700,32 @@
    "id": "recorded:113",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:114",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:115",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:116",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "NYNH:share:7",
    "expectedPrice": 100
@@ -2734,35 +2734,35 @@
    "id": "recorded:117",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:118",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:119",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:120",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:121",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "J14",
@@ -2777,7 +2777,7 @@
    "id": "recorded:122",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishStations"
   },
@@ -2785,7 +2785,7 @@
    "id": "recorded:123",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -2875,7 +2875,7 @@
    "id": "recorded:124",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -2884,7 +2884,7 @@
    "id": "recorded:125",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -2892,7 +2892,7 @@
    "id": "recorded:126",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "G19",
@@ -2908,7 +2908,7 @@
    "id": "recorded:127",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishTrack",
    "companyId": "NYNH"
   },
@@ -2916,7 +2916,7 @@
    "id": "recorded:128",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishStations"
   },
@@ -2924,7 +2924,7 @@
    "id": "recorded:129",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -2959,7 +2959,7 @@
    "id": "recorded:130",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -2968,7 +2968,7 @@
    "id": "recorded:131",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -2976,7 +2976,7 @@
    "id": "recorded:132",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H16",
@@ -2991,7 +2991,7 @@
    "id": "recorded:133",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -2999,7 +2999,7 @@
    "id": "recorded:134",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -3047,7 +3047,7 @@
    "id": "recorded:135",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -3056,7 +3056,7 @@
    "id": "recorded:136",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -3064,7 +3064,7 @@
    "id": "recorded:137",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "I15",
@@ -3079,7 +3079,7 @@
    "id": "recorded:138",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishStations"
   },
@@ -3087,7 +3087,7 @@
    "id": "recorded:139",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -3177,7 +3177,7 @@
    "id": "recorded:140",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -3186,7 +3186,7 @@
    "id": "recorded:141",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -3194,7 +3194,7 @@
    "id": "recorded:142",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "F18",
@@ -3207,7 +3207,7 @@
    "id": "recorded:143",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishTrack",
    "companyId": "NYNH"
   },
@@ -3215,7 +3215,7 @@
    "id": "recorded:144",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishStations"
   },
@@ -3223,7 +3223,7 @@
    "id": "recorded:145",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -3279,7 +3279,7 @@
    "id": "recorded:146",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -3288,7 +3288,7 @@
    "id": "recorded:147",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -3296,7 +3296,7 @@
    "id": "recorded:148",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "G17",
@@ -3312,7 +3312,7 @@
    "id": "recorded:149",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "PlaceStation",
    "companyId": "PRR",
    "stationId": "PRR:station:2",
@@ -3327,7 +3327,7 @@
    "id": "recorded:150",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -3400,7 +3400,7 @@
    "id": "recorded:151",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -3409,7 +3409,7 @@
    "id": "recorded:152",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/3/10",
@@ -3420,7 +3420,7 @@
    "id": "recorded:153",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -3428,7 +3428,7 @@
    "id": "recorded:154",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "ExchangePrivate",
    "privateCompanyId": "MH",
    "certificateId": "NYC:share:1"
@@ -3437,11 +3437,11 @@
    "id": "recorded:155",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "companyId": "NYC",
    "marketSpaceId": "1:6",
@@ -3451,18 +3451,18 @@
    "id": "recorded:156",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:157",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "SellShares",
    "seller": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "sales": [
     {
@@ -3476,11 +3476,11 @@
    "id": "recorded:158",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "companyId": "CO",
    "marketSpaceId": "0:6",
@@ -3490,18 +3490,18 @@
    "id": "recorded:159",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:160",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "SellShares",
    "seller": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "sales": [
     {
@@ -3515,11 +3515,11 @@
    "id": "recorded:161",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "companyId": "ERIE",
    "marketSpaceId": "0:6",
@@ -3529,18 +3529,18 @@
    "id": "recorded:162",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:163",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYC:share:2",
    "expectedPrice": 90
@@ -3549,18 +3549,18 @@
    "id": "recorded:164",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:165",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "CO:share:1",
    "expectedPrice": 100
@@ -3569,18 +3569,18 @@
    "id": "recorded:166",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:167",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "ERIE:share:1",
    "expectedPrice": 100
@@ -3589,18 +3589,18 @@
    "id": "recorded:168",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:169",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYC:share:3",
    "expectedPrice": 90
@@ -3609,18 +3609,18 @@
    "id": "recorded:170",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:171",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "CO:share:2",
    "expectedPrice": 100
@@ -3629,18 +3629,18 @@
    "id": "recorded:172",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:173",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "ERIE:share:2",
    "expectedPrice": 100
@@ -3649,18 +3649,18 @@
    "id": "recorded:174",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:175",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYC:share:4",
    "expectedPrice": 90
@@ -3669,18 +3669,18 @@
    "id": "recorded:176",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:177",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "CO:share:3",
    "expectedPrice": 100
@@ -3689,18 +3689,18 @@
    "id": "recorded:178",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:179",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "ERIE:share:3",
    "expectedPrice": 100
@@ -3709,25 +3709,25 @@
    "id": "recorded:180",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:181",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:182",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "CO:share:4",
    "expectedPrice": 100
@@ -3736,18 +3736,18 @@
    "id": "recorded:183",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:184",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "ERIE:share:4",
    "expectedPrice": 100
@@ -3756,35 +3756,35 @@
    "id": "recorded:185",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:186",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:187",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:188",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:189",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "H14",
@@ -3797,7 +3797,7 @@
    "id": "recorded:190",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishStations"
   },
@@ -3805,7 +3805,7 @@
    "id": "recorded:191",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -3899,7 +3899,7 @@
    "id": "recorded:192",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -3908,7 +3908,7 @@
    "id": "recorded:193",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -3916,7 +3916,7 @@
    "id": "recorded:194",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "F18",
@@ -3929,7 +3929,7 @@
    "id": "recorded:195",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishTrack",
    "companyId": "NYNH"
   },
@@ -3937,7 +3937,7 @@
    "id": "recorded:196",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "PlaceStation",
    "companyId": "NYNH",
    "stationId": "NYNH:station:1",
@@ -3952,7 +3952,7 @@
    "id": "recorded:197",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -4008,7 +4008,7 @@
    "id": "recorded:198",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -4017,7 +4017,7 @@
    "id": "recorded:199",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -4025,7 +4025,7 @@
    "id": "recorded:200",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H10",
@@ -4040,7 +4040,7 @@
    "id": "recorded:201",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -4121,7 +4121,7 @@
    "id": "recorded:202",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -4130,7 +4130,7 @@
    "id": "recorded:203",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishOperatingTurn"
   },
@@ -4138,7 +4138,7 @@
    "id": "recorded:204",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "G7",
@@ -4154,7 +4154,7 @@
    "id": "recorded:205",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyTrain",
    "companyId": "CO",
    "trainId": "1830/3/11",
@@ -4165,7 +4165,7 @@
    "id": "recorded:206",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyTrain",
    "companyId": "CO",
    "trainId": "1830/4/12",
@@ -4176,7 +4176,7 @@
    "id": "recorded:207",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishOperatingTurn"
   },
@@ -4184,7 +4184,7 @@
    "id": "recorded:208",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "E11",
@@ -4200,7 +4200,7 @@
    "id": "recorded:209",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "ERIE",
    "trainId": "1830/4/13",
@@ -4211,7 +4211,7 @@
    "id": "recorded:210",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "ERIE",
    "asset": {
@@ -4220,7 +4220,7 @@
    },
    "seller": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "price": 140
   },
@@ -4228,7 +4228,7 @@
    "id": "recorded:211",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishOperatingTurn"
   },
@@ -4236,7 +4236,7 @@
    "id": "recorded:212",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "D18",
@@ -4249,7 +4249,7 @@
    "id": "recorded:213",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "NYC",
    "trainId": "1830/4/14",
@@ -4260,7 +4260,7 @@
    "id": "recorded:214",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -4268,7 +4268,7 @@
    "id": "recorded:215",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -4276,7 +4276,7 @@
    "id": "recorded:216",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishStations"
   },
@@ -4284,7 +4284,7 @@
    "id": "recorded:217",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -4323,7 +4323,7 @@
    "id": "recorded:218",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -4332,7 +4332,7 @@
    "id": "recorded:219",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "BO",
    "trainId": "1830/4/15",
@@ -4343,7 +4343,7 @@
    "id": "recorded:220",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishOperatingTurn"
   },
@@ -4351,7 +4351,7 @@
    "id": "recorded:221",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "D16",
@@ -4364,7 +4364,7 @@
    "id": "recorded:222",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishTrack",
    "companyId": "NYNH"
   },
@@ -4372,7 +4372,7 @@
    "id": "recorded:223",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -4407,7 +4407,7 @@
    "id": "recorded:224",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -4416,7 +4416,7 @@
    "id": "recorded:225",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayPrivateTile",
    "privateCompanyId": "CS",
    "companyId": "NYNH",
@@ -4432,7 +4432,7 @@
    "id": "recorded:226",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyTrain",
    "companyId": "NYNH",
    "trainId": "1830/5/16",
@@ -4443,7 +4443,7 @@
    "id": "recorded:227",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H18",
@@ -4459,7 +4459,7 @@
    "id": "recorded:228",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -4467,7 +4467,7 @@
    "id": "recorded:229",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -4531,7 +4531,7 @@
    "id": "recorded:230",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -4540,7 +4540,7 @@
    "id": "recorded:231",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H8",
@@ -4553,7 +4553,7 @@
    "id": "recorded:232",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "PlaceStation",
    "companyId": "CO",
    "stationId": "CO:station:1",
@@ -4568,7 +4568,7 @@
    "id": "recorded:233",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -4632,7 +4632,7 @@
    "id": "recorded:234",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -4641,7 +4641,7 @@
    "id": "recorded:235",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "D10",
@@ -4657,7 +4657,7 @@
    "id": "recorded:236",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishStations"
   },
@@ -4665,7 +4665,7 @@
    "id": "recorded:237",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -4692,7 +4692,7 @@
    "id": "recorded:238",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -4701,7 +4701,7 @@
    "id": "recorded:239",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "ERIE",
    "asset": {
@@ -4718,7 +4718,7 @@
    "id": "recorded:240",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "G19",
@@ -4734,7 +4734,7 @@
    "id": "recorded:241",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "PlaceStation",
    "companyId": "NYC",
    "stationId": "NYC:station:1",
@@ -4749,7 +4749,7 @@
    "id": "recorded:242",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -4800,7 +4800,7 @@
    "id": "recorded:243",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -4809,7 +4809,7 @@
    "id": "recorded:244",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "NYC",
    "trainId": "1830/5/17",
@@ -4820,11 +4820,11 @@
    "id": "recorded:245",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYNH:share:8",
    "expectedPrice": 100
@@ -4833,18 +4833,18 @@
    "id": "recorded:246",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:247",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "PRR:share:5",
    "expectedPrice": 140
@@ -4853,18 +4853,18 @@
    "id": "recorded:248",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:249",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "StartCompany",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "companyId": "BM",
    "marketSpaceId": "0:6",
@@ -4874,18 +4874,18 @@
    "id": "recorded:250",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:251",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "CO:share:5",
    "expectedPrice": 100
@@ -4894,18 +4894,18 @@
    "id": "recorded:252",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:253",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYC:share:5",
    "expectedPrice": 90
@@ -4914,18 +4914,18 @@
    "id": "recorded:254",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:255",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BM:share:1",
    "expectedPrice": 100
@@ -4934,18 +4934,18 @@
    "id": "recorded:256",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:257",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "PRR:share:7",
    "expectedPrice": 140
@@ -4954,18 +4954,18 @@
    "id": "recorded:258",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:259",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "ERIE:share:5",
    "expectedPrice": 100
@@ -4974,18 +4974,18 @@
    "id": "recorded:260",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:261",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BM:share:2",
    "expectedPrice": 100
@@ -4994,18 +4994,18 @@
    "id": "recorded:262",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:263",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "CO:share:6",
    "expectedPrice": 100
@@ -5014,25 +5014,25 @@
    "id": "recorded:264",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:265",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:266",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BM:share:3",
    "expectedPrice": 100
@@ -5041,32 +5041,32 @@
    "id": "recorded:267",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:268",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:269",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:270",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "BM:share:4",
    "expectedPrice": 100
@@ -5075,32 +5075,32 @@
    "id": "recorded:271",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:272",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:273",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:274",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "13430"
+    "playerId": "blair"
    },
    "certificateId": "NYC:share:6",
    "expectedPrice": 90
@@ -5109,35 +5109,35 @@
    "id": "recorded:275",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:276",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:277",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:278",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:279",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "H14",
@@ -5150,7 +5150,7 @@
    "id": "recorded:280",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -5222,7 +5222,7 @@
    "id": "recorded:281",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "withhold"
@@ -5231,7 +5231,7 @@
    "id": "recorded:282",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "E13",
@@ -5244,7 +5244,7 @@
    "id": "recorded:283",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -5328,7 +5328,7 @@
    "id": "recorded:284",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -5337,7 +5337,7 @@
    "id": "recorded:285",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H10",
@@ -5352,7 +5352,7 @@
    "id": "recorded:286",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -5360,7 +5360,7 @@
    "id": "recorded:287",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -5395,7 +5395,7 @@
    "id": "recorded:288",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -5404,7 +5404,7 @@
    "id": "recorded:289",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/5/18",
@@ -5415,7 +5415,7 @@
    "id": "recorded:290",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H16",
@@ -5430,7 +5430,7 @@
    "id": "recorded:291",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishStations"
   },
@@ -5438,7 +5438,7 @@
    "id": "recorded:292",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -5510,7 +5510,7 @@
    "id": "recorded:293",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -5519,7 +5519,7 @@
    "id": "recorded:294",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "E11",
@@ -5535,7 +5535,7 @@
    "id": "recorded:295",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishStations"
   },
@@ -5543,7 +5543,7 @@
    "id": "recorded:296",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -5570,7 +5570,7 @@
    "id": "recorded:297",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -5579,7 +5579,7 @@
    "id": "recorded:298",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "BM",
    "locationId": "E23",
@@ -5594,7 +5594,7 @@
    "id": "recorded:299",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "BM",
    "asset": {
@@ -5611,7 +5611,7 @@
    "id": "recorded:300",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "BM",
    "asset": {
@@ -5628,7 +5628,7 @@
    "id": "recorded:301",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "F22",
@@ -5643,7 +5643,7 @@
    "id": "recorded:302",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -5739,7 +5739,7 @@
    "id": "recorded:303",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "withhold"
@@ -5748,7 +5748,7 @@
    "id": "recorded:304",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "D16",
@@ -5761,7 +5761,7 @@
    "id": "recorded:305",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -5853,7 +5853,7 @@
    "id": "recorded:306",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -5862,7 +5862,7 @@
    "id": "recorded:307",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "G9",
@@ -5875,7 +5875,7 @@
    "id": "recorded:308",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -5883,7 +5883,7 @@
    "id": "recorded:309",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -5918,7 +5918,7 @@
    "id": "recorded:310",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -5927,7 +5927,7 @@
    "id": "recorded:311",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "OfferPurchase",
    "companyId": "PRR",
    "asset": {
@@ -5944,7 +5944,7 @@
    "id": "recorded:312",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "I15",
@@ -5959,7 +5959,7 @@
    "id": "recorded:313",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "PlaceStation",
    "companyId": "BO",
    "stationId": "BO:station:2",
@@ -5974,7 +5974,7 @@
    "id": "recorded:314",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -6046,7 +6046,7 @@
    "id": "recorded:315",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -6055,7 +6055,7 @@
    "id": "recorded:316",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H8",
@@ -6068,7 +6068,7 @@
    "id": "recorded:317",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishStations"
   },
@@ -6076,7 +6076,7 @@
    "id": "recorded:318",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -6148,7 +6148,7 @@
    "id": "recorded:319",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "withhold"
@@ -6157,7 +6157,7 @@
    "id": "recorded:320",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "F12",
@@ -6170,7 +6170,7 @@
    "id": "recorded:321",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishStations"
   },
@@ -6178,7 +6178,7 @@
    "id": "recorded:322",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FundTrain",
    "companyId": "ERIE",
    "trainId": "1830/6/19",
@@ -6189,7 +6189,7 @@
    "id": "recorded:325",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "BM",
    "locationId": "E23",
@@ -6204,7 +6204,7 @@
    "id": "recorded:326",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -6212,7 +6212,7 @@
    "id": "recorded:327",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -6267,7 +6267,7 @@
    "id": "recorded:328",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -6276,7 +6276,7 @@
    "id": "recorded:329",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -6284,7 +6284,7 @@
    "id": "recorded:330",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "D12",
@@ -6297,7 +6297,7 @@
    "id": "recorded:331",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishStations"
   },
@@ -6305,7 +6305,7 @@
    "id": "recorded:332",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -6401,7 +6401,7 @@
    "id": "recorded:333",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "withhold"
@@ -6410,7 +6410,7 @@
    "id": "recorded:334",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "D10",
@@ -6426,7 +6426,7 @@
    "id": "recorded:335",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -6493,7 +6493,7 @@
    "id": "recorded:336",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -6502,7 +6502,7 @@
    "id": "recorded:337",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishOperatingTurn"
   },
@@ -6510,7 +6510,7 @@
    "id": "recorded:338",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "G5",
@@ -6523,7 +6523,7 @@
    "id": "recorded:339",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishStations"
   },
@@ -6531,7 +6531,7 @@
    "id": "recorded:340",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -6574,7 +6574,7 @@
    "id": "recorded:341",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -6583,7 +6583,7 @@
    "id": "recorded:342",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "BuyTrain",
    "companyId": "PRR",
    "trainId": "1830/D/22",
@@ -6595,7 +6595,7 @@
    "id": "recorded:343",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "G11",
@@ -6608,7 +6608,7 @@
    "id": "recorded:344",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "OfferPurchase",
    "companyId": "BO",
    "asset": {
@@ -6625,7 +6625,7 @@
    "id": "recorded:345",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H6",
@@ -6638,7 +6638,7 @@
    "id": "recorded:346",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishStations"
   },
@@ -6646,7 +6646,7 @@
    "id": "recorded:347",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "OfferPurchase",
    "companyId": "CO",
    "asset": {
@@ -6663,7 +6663,7 @@
    "id": "recorded:348",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "G3",
@@ -6676,7 +6676,7 @@
    "id": "recorded:349",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -6759,7 +6759,7 @@
    "id": "recorded:350",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -6768,7 +6768,7 @@
    "id": "recorded:351",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "BM",
    "locationId": "F18",
@@ -6781,7 +6781,7 @@
    "id": "recorded:352",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -6789,7 +6789,7 @@
    "id": "recorded:353",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -6844,7 +6844,7 @@
    "id": "recorded:354",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -6853,7 +6853,7 @@
    "id": "recorded:355",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -6861,7 +6861,7 @@
    "id": "recorded:356",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "E15",
@@ -6874,7 +6874,7 @@
    "id": "recorded:357",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "PlaceStation",
    "companyId": "NYC",
    "stationId": "NYC:station:2",
@@ -6889,7 +6889,7 @@
    "id": "recorded:358",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyTrain",
    "companyId": "NYC",
    "trainId": "1830/6/20",
@@ -6900,7 +6900,7 @@
    "id": "recorded:359",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -6908,11 +6908,11 @@
    "id": "recorded:360",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "NYNH:share:6",
    "expectedPrice": 220
@@ -6921,18 +6921,18 @@
    "id": "recorded:361",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:362",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYC:share:7",
    "expectedPrice": 90
@@ -6941,25 +6941,25 @@
    "id": "recorded:363",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:364",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:365",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "ERIE:share:6",
    "expectedPrice": 100
@@ -6968,18 +6968,18 @@
    "id": "recorded:366",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:367",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "NYC:share:8",
    "expectedPrice": 90
@@ -6988,25 +6988,25 @@
    "id": "recorded:368",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:369",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:370",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15688"
+    "playerId": "casey"
    },
    "certificateId": "ERIE:share:7",
    "expectedPrice": 100
@@ -7015,18 +7015,18 @@
    "id": "recorded:371",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:372",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "ERIE:share:8",
    "expectedPrice": 100
@@ -7035,32 +7035,32 @@
    "id": "recorded:373",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:374",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:375",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:376",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "BM:share:5",
    "expectedPrice": 100
@@ -7069,32 +7069,32 @@
    "id": "recorded:377",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:378",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:379",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:380",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "BM:share:6",
    "expectedPrice": 100
@@ -7103,32 +7103,32 @@
    "id": "recorded:381",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:382",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:383",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:384",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "BuyShares",
    "buyer": {
     "kind": "player",
-    "playerId": "15698"
+    "playerId": "alex"
    },
    "certificateId": "BM:share:7",
    "expectedPrice": 100
@@ -7137,35 +7137,35 @@
    "id": "recorded:385",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:386",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:387",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:388",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:389",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "D12",
@@ -7178,7 +7178,7 @@
    "id": "recorded:390",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FundTrain",
    "companyId": "NYNH",
    "trainId": "1830/D/23",
@@ -7189,7 +7189,7 @@
    "id": "recorded:393",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "H10",
@@ -7204,7 +7204,7 @@
    "id": "recorded:394",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -7271,7 +7271,7 @@
    "id": "recorded:395",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -7280,7 +7280,7 @@
    "id": "recorded:396",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "I17",
@@ -7293,7 +7293,7 @@
    "id": "recorded:397",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -7364,7 +7364,7 @@
    "id": "recorded:398",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -7373,7 +7373,7 @@
    "id": "recorded:399",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "H4",
@@ -7388,7 +7388,7 @@
    "id": "recorded:400",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -7471,7 +7471,7 @@
    "id": "recorded:401",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -7480,7 +7480,7 @@
    "id": "recorded:402",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "BM",
    "locationId": "F22",
@@ -7495,7 +7495,7 @@
    "id": "recorded:403",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -7503,7 +7503,7 @@
    "id": "recorded:404",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -7558,7 +7558,7 @@
    "id": "recorded:405",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -7567,7 +7567,7 @@
    "id": "recorded:406",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -7575,7 +7575,7 @@
    "id": "recorded:407",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H4",
@@ -7590,7 +7590,7 @@
    "id": "recorded:408",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -7641,7 +7641,7 @@
    "id": "recorded:409",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -7650,7 +7650,7 @@
    "id": "recorded:410",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "G15",
@@ -7663,7 +7663,7 @@
    "id": "recorded:411",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -7742,7 +7742,7 @@
    "id": "recorded:412",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -7751,7 +7751,7 @@
    "id": "recorded:413",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -7759,7 +7759,7 @@
    "id": "recorded:414",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "PRR",
    "locationId": "G3",
@@ -7772,7 +7772,7 @@
    "id": "recorded:415",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -7839,7 +7839,7 @@
    "id": "recorded:416",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -7848,7 +7848,7 @@
    "id": "recorded:417",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "E13",
@@ -7861,7 +7861,7 @@
    "id": "recorded:418",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -7968,7 +7968,7 @@
    "id": "recorded:419",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -7977,7 +7977,7 @@
    "id": "recorded:420",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -7985,7 +7985,7 @@
    "id": "recorded:421",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -8056,7 +8056,7 @@
    "id": "recorded:422",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -8065,7 +8065,7 @@
    "id": "recorded:423",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "LayTile",
    "companyId": "ERIE",
    "locationId": "F12",
@@ -8078,7 +8078,7 @@
    "id": "recorded:424",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -8161,7 +8161,7 @@
    "id": "recorded:425",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -8170,7 +8170,7 @@
    "id": "recorded:426",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -8178,7 +8178,7 @@
    "id": "recorded:427",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -8186,7 +8186,7 @@
    "id": "recorded:428",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -8241,7 +8241,7 @@
    "id": "recorded:429",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -8250,7 +8250,7 @@
    "id": "recorded:430",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -8258,7 +8258,7 @@
    "id": "recorded:431",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "H6",
@@ -8271,7 +8271,7 @@
    "id": "recorded:432",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -8322,7 +8322,7 @@
    "id": "recorded:433",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -8331,7 +8331,7 @@
    "id": "recorded:434",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "NYC",
    "locationId": "E13",
@@ -8344,7 +8344,7 @@
    "id": "recorded:435",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -8423,7 +8423,7 @@
    "id": "recorded:436",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -8432,7 +8432,7 @@
    "id": "recorded:437",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -8440,7 +8440,7 @@
    "id": "recorded:438",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -8448,7 +8448,7 @@
    "id": "recorded:439",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -8527,7 +8527,7 @@
    "id": "recorded:440",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -8536,7 +8536,7 @@
    "id": "recorded:441",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "NYNH",
    "locationId": "H4",
@@ -8551,7 +8551,7 @@
    "id": "recorded:442",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -8686,7 +8686,7 @@
    "id": "recorded:443",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -8695,7 +8695,7 @@
    "id": "recorded:444",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "LayTile",
    "companyId": "BO",
    "locationId": "I17",
@@ -8708,7 +8708,7 @@
    "id": "recorded:445",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -8783,7 +8783,7 @@
    "id": "recorded:446",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -8792,7 +8792,7 @@
    "id": "recorded:447",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -8800,7 +8800,7 @@
    "id": "recorded:448",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -8883,7 +8883,7 @@
    "id": "recorded:449",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -8892,7 +8892,7 @@
    "id": "recorded:450",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -8900,7 +8900,7 @@
    "id": "recorded:451",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -8908,7 +8908,7 @@
    "id": "recorded:452",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -8963,7 +8963,7 @@
    "id": "recorded:453",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -8972,7 +8972,7 @@
    "id": "recorded:454",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -8980,7 +8980,7 @@
    "id": "recorded:455",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "LayTile",
    "companyId": "CO",
    "locationId": "G5",
@@ -8993,7 +8993,7 @@
    "id": "recorded:456",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -9064,7 +9064,7 @@
    "id": "recorded:457",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -9073,7 +9073,7 @@
    "id": "recorded:458",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -9081,7 +9081,7 @@
    "id": "recorded:459",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -9160,7 +9160,7 @@
    "id": "recorded:460",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -9169,7 +9169,7 @@
    "id": "recorded:461",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -9177,28 +9177,28 @@
    "id": "recorded:462",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:463",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:464",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:465",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -9206,7 +9206,7 @@
    "id": "recorded:466",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -9285,7 +9285,7 @@
    "id": "recorded:467",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -9294,7 +9294,7 @@
    "id": "recorded:468",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -9302,7 +9302,7 @@
    "id": "recorded:469",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -9437,7 +9437,7 @@
    "id": "recorded:470",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -9446,7 +9446,7 @@
    "id": "recorded:471",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -9454,7 +9454,7 @@
    "id": "recorded:472",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -9533,7 +9533,7 @@
    "id": "recorded:473",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -9542,7 +9542,7 @@
    "id": "recorded:474",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -9550,7 +9550,7 @@
    "id": "recorded:475",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -9633,7 +9633,7 @@
    "id": "recorded:476",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -9642,7 +9642,7 @@
    "id": "recorded:477",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -9650,7 +9650,7 @@
    "id": "recorded:478",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -9658,7 +9658,7 @@
    "id": "recorded:479",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -9713,7 +9713,7 @@
    "id": "recorded:480",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -9722,7 +9722,7 @@
    "id": "recorded:481",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -9730,7 +9730,7 @@
    "id": "recorded:482",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -9738,7 +9738,7 @@
    "id": "recorded:483",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -9809,7 +9809,7 @@
    "id": "recorded:484",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -9818,7 +9818,7 @@
    "id": "recorded:485",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -9826,7 +9826,7 @@
    "id": "recorded:486",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -9905,7 +9905,7 @@
    "id": "recorded:487",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -9914,7 +9914,7 @@
    "id": "recorded:488",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -9922,7 +9922,7 @@
    "id": "recorded:489",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -9930,7 +9930,7 @@
    "id": "recorded:490",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -10009,7 +10009,7 @@
    "id": "recorded:491",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -10018,7 +10018,7 @@
    "id": "recorded:492",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -10026,7 +10026,7 @@
    "id": "recorded:493",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -10161,7 +10161,7 @@
    "id": "recorded:494",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -10170,7 +10170,7 @@
    "id": "recorded:495",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -10178,7 +10178,7 @@
    "id": "recorded:496",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -10257,7 +10257,7 @@
    "id": "recorded:497",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -10266,7 +10266,7 @@
    "id": "recorded:498",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -10274,7 +10274,7 @@
    "id": "recorded:499",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -10357,7 +10357,7 @@
    "id": "recorded:500",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -10366,7 +10366,7 @@
    "id": "recorded:501",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -10374,7 +10374,7 @@
    "id": "recorded:502",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -10382,7 +10382,7 @@
    "id": "recorded:503",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -10437,7 +10437,7 @@
    "id": "recorded:504",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -10446,7 +10446,7 @@
    "id": "recorded:505",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -10454,7 +10454,7 @@
    "id": "recorded:506",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -10462,7 +10462,7 @@
    "id": "recorded:507",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -10533,7 +10533,7 @@
    "id": "recorded:508",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -10542,7 +10542,7 @@
    "id": "recorded:509",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -10550,7 +10550,7 @@
    "id": "recorded:510",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -10629,7 +10629,7 @@
    "id": "recorded:511",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -10638,7 +10638,7 @@
    "id": "recorded:512",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -10646,7 +10646,7 @@
    "id": "recorded:513",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -10654,7 +10654,7 @@
    "id": "recorded:514",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -10733,7 +10733,7 @@
    "id": "recorded:515",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -10742,7 +10742,7 @@
    "id": "recorded:516",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -10750,7 +10750,7 @@
    "id": "recorded:517",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -10885,7 +10885,7 @@
    "id": "recorded:518",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -10894,7 +10894,7 @@
    "id": "recorded:519",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -10902,7 +10902,7 @@
    "id": "recorded:520",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -10981,7 +10981,7 @@
    "id": "recorded:521",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -10990,7 +10990,7 @@
    "id": "recorded:522",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -10998,7 +10998,7 @@
    "id": "recorded:523",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -11081,7 +11081,7 @@
    "id": "recorded:524",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -11090,7 +11090,7 @@
    "id": "recorded:525",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -11098,7 +11098,7 @@
    "id": "recorded:526",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -11106,7 +11106,7 @@
    "id": "recorded:527",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -11161,7 +11161,7 @@
    "id": "recorded:528",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -11170,7 +11170,7 @@
    "id": "recorded:529",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -11178,7 +11178,7 @@
    "id": "recorded:530",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -11186,7 +11186,7 @@
    "id": "recorded:531",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -11257,7 +11257,7 @@
    "id": "recorded:532",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -11266,7 +11266,7 @@
    "id": "recorded:533",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -11274,7 +11274,7 @@
    "id": "recorded:534",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -11353,7 +11353,7 @@
    "id": "recorded:535",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -11362,7 +11362,7 @@
    "id": "recorded:536",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -11370,28 +11370,28 @@
    "id": "recorded:537",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:538",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:539",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "FinishStockTurn"
   },
   {
    "id": "recorded:540",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -11399,7 +11399,7 @@
    "id": "recorded:541",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -11478,7 +11478,7 @@
    "id": "recorded:542",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -11487,7 +11487,7 @@
    "id": "recorded:543",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -11495,7 +11495,7 @@
    "id": "recorded:544",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -11630,7 +11630,7 @@
    "id": "recorded:545",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -11639,7 +11639,7 @@
    "id": "recorded:546",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -11647,7 +11647,7 @@
    "id": "recorded:547",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -11726,7 +11726,7 @@
    "id": "recorded:548",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -11735,7 +11735,7 @@
    "id": "recorded:549",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -11743,7 +11743,7 @@
    "id": "recorded:550",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -11826,7 +11826,7 @@
    "id": "recorded:551",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -11835,7 +11835,7 @@
    "id": "recorded:552",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -11843,7 +11843,7 @@
    "id": "recorded:553",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -11851,7 +11851,7 @@
    "id": "recorded:554",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -11906,7 +11906,7 @@
    "id": "recorded:555",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -11915,7 +11915,7 @@
    "id": "recorded:556",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -11923,7 +11923,7 @@
    "id": "recorded:557",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -11931,7 +11931,7 @@
    "id": "recorded:558",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -12002,7 +12002,7 @@
    "id": "recorded:559",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -12011,7 +12011,7 @@
    "id": "recorded:560",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -12019,7 +12019,7 @@
    "id": "recorded:561",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -12098,7 +12098,7 @@
    "id": "recorded:562",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -12107,7 +12107,7 @@
    "id": "recorded:563",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -12115,7 +12115,7 @@
    "id": "recorded:564",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -12123,7 +12123,7 @@
    "id": "recorded:565",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -12202,7 +12202,7 @@
    "id": "recorded:566",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -12211,7 +12211,7 @@
    "id": "recorded:567",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -12219,7 +12219,7 @@
    "id": "recorded:568",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -12354,7 +12354,7 @@
    "id": "recorded:569",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -12363,7 +12363,7 @@
    "id": "recorded:570",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -12371,7 +12371,7 @@
    "id": "recorded:571",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -12450,7 +12450,7 @@
    "id": "recorded:572",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -12459,7 +12459,7 @@
    "id": "recorded:573",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -12467,7 +12467,7 @@
    "id": "recorded:574",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -12550,7 +12550,7 @@
    "id": "recorded:575",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -12559,7 +12559,7 @@
    "id": "recorded:576",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -12567,7 +12567,7 @@
    "id": "recorded:577",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -12575,7 +12575,7 @@
    "id": "recorded:578",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -12630,7 +12630,7 @@
    "id": "recorded:579",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -12639,7 +12639,7 @@
    "id": "recorded:580",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -12647,7 +12647,7 @@
    "id": "recorded:581",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -12655,7 +12655,7 @@
    "id": "recorded:582",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -12726,7 +12726,7 @@
    "id": "recorded:583",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -12735,7 +12735,7 @@
    "id": "recorded:584",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -12743,7 +12743,7 @@
    "id": "recorded:585",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -12822,7 +12822,7 @@
    "id": "recorded:586",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -12831,7 +12831,7 @@
    "id": "recorded:587",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   },
@@ -12839,7 +12839,7 @@
    "id": "recorded:588",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "PRR",
    "type": "FinishTrack"
   },
@@ -12847,7 +12847,7 @@
    "id": "recorded:589",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "PRR",
    "routes": [
@@ -12926,7 +12926,7 @@
    "id": "recorded:590",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "PRR",
    "choice": "pay"
@@ -12935,7 +12935,7 @@
    "id": "recorded:591",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "NYNH",
    "type": "FinishTrack"
   },
@@ -12943,7 +12943,7 @@
    "id": "recorded:592",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "NYNH",
    "routes": [
@@ -13078,7 +13078,7 @@
    "id": "recorded:593",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "NYNH",
    "choice": "pay"
@@ -13087,7 +13087,7 @@
    "id": "recorded:594",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "BO",
    "type": "FinishTrack"
   },
@@ -13095,7 +13095,7 @@
    "id": "recorded:595",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "BO",
    "routes": [
@@ -13174,7 +13174,7 @@
    "id": "recorded:596",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "BO",
    "choice": "pay"
@@ -13183,7 +13183,7 @@
    "id": "recorded:597",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "ERIE",
    "type": "FinishTrack"
   },
@@ -13191,7 +13191,7 @@
    "id": "recorded:598",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "ERIE",
    "routes": [
@@ -13274,7 +13274,7 @@
    "id": "recorded:599",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "ERIE",
    "choice": "pay"
@@ -13283,7 +13283,7 @@
    "id": "recorded:600",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishTrack"
   },
@@ -13291,7 +13291,7 @@
    "id": "recorded:601",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishStations"
   },
@@ -13299,7 +13299,7 @@
    "id": "recorded:602",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "RunTrains",
    "companyId": "BM",
    "routes": [
@@ -13354,7 +13354,7 @@
    "id": "recorded:603",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "type": "DistributeEarnings",
    "companyId": "BM",
    "choice": "pay"
@@ -13363,7 +13363,7 @@
    "id": "recorded:604",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "13430",
+   "playerId": "blair",
    "companyId": "BM",
    "type": "FinishOperatingTurn"
   },
@@ -13371,7 +13371,7 @@
    "id": "recorded:605",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "companyId": "CO",
    "type": "FinishTrack"
   },
@@ -13379,7 +13379,7 @@
    "id": "recorded:606",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "RunTrains",
    "companyId": "CO",
    "routes": [
@@ -13450,7 +13450,7 @@
    "id": "recorded:607",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15698",
+   "playerId": "alex",
    "type": "DistributeEarnings",
    "companyId": "CO",
    "choice": "pay"
@@ -13459,7 +13459,7 @@
    "id": "recorded:608",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishTrack"
   },
@@ -13467,7 +13467,7 @@
    "id": "recorded:609",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "RunTrains",
    "companyId": "NYC",
    "routes": [
@@ -13546,7 +13546,7 @@
    "id": "recorded:610",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "type": "DistributeEarnings",
    "companyId": "NYC",
    "choice": "pay"
@@ -13555,14 +13555,14 @@
    "id": "recorded:611",
    "gameId": "1830-1830_game_end_bank",
    "source": "user",
-   "playerId": "15688",
+   "playerId": "casey",
    "companyId": "NYC",
    "type": "FinishOperatingTurn"
   }
  ],
  "finalWealth": {
-  "13430": 13048,
-  "15688": 12109,
-  "15698": 12025
+  "blair": 13048,
+  "casey": 12109,
+  "alex": 12025
  }
 }

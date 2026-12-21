@@ -31,19 +31,13 @@ import type { EighteenNinetyFourState } from '../src/state.js'
 type Play = ExamplePlay<EighteenNinetyFourState>
 
 const FloatedTarget = 5
+const RoutesComparedPerTrain = 500
+const RoutesVisitedPerTrain = 100
 
-/** Plays the game to its result, or to the move limit. */
-export function playOut(play: Play, limit = 2500): void {
-    for (let move = 0; move < limit && !play.state.result; move++) botMove(play)
+export function playOut(play: Play, moveLimit = 2500): void {
+    for (let move = 0; move < moveLimit && !play.state.result; move++) botMove(play)
 }
 
-/**
- * A simple player for whole-game tests: it buys each private it can afford, takes the first par,
- * starts companies until five run and buys their shares, lays the first tile it finds, returns
- * set-aside stations to the first place offered, runs the best routes it finds and buys every
- * train it can. Companies withhold to afford their next train, which keeps prices under ₣450
- * while the trains run out.
- */
 export function botMove(play: Play): void {
     const state = play.state
     const playerId = state.activePlayerIds[0]
@@ -196,7 +190,6 @@ function layTrack(play: Play): void {
     play.act('FinishTrack', { companyId: step.companyId })
 }
 
-/** Each train's best route of the first few hundred found, given the routes before it. */
 function bestRoutes(state: EighteenNinetyFourState, companyId: string): TrainRoute[] {
     const running = new RouteEvaluation(state, EighteenNinetyFourRouteRules)
     const routes: TrainRoute[] = []
@@ -210,14 +203,13 @@ function bestRoutes(state: EighteenNinetyFourState, companyId: string): TrainRou
                 best = route
                 revenue = result.revenue
             }
-            if (++count === 500) break
+            if (++count === RoutesComparedPerTrain) break
         }
         if (best) routes.push(best)
     }
     return routes
 }
 
-/** The train's legal routes, found depth first from each centre, visiting at most 100 routes. */
 function* routeCandidates(
     running: RouteEvaluation,
     companyId: string,
@@ -227,7 +219,7 @@ function* routeCandidates(
     for (const start of running.network.centers()) {
         const pending: TrainRoute[] = [{ trainId, start, paths: [] }]
         for (let route = pending.pop(); route; route = pending.pop()) {
-            if (++visited > 100) return
+            if (++visited > RoutesVisitedPerTrain) return
             if (!running.evaluateRoute(companyId, route, false).result) continue
             if (running.evaluateRoute(companyId, route).result) yield route
             for (const path of running.network.extensions(route.start, route.paths))
@@ -236,6 +228,7 @@ function* routeCandidates(
     }
 }
 
+// Withholding to afford the next train keeps prices under ₣450 while the trains run out.
 function dividend(state: EighteenNinetyFourState, companyId: string): 'pay' | 'withhold' {
     const [next] = EighteenNinetyFourTrainRules.availableDefinitions(state)
     const price = next ? EighteenNinetyFourTrainRules.depot.trainDefinition(next).price : Infinity
@@ -251,8 +244,9 @@ function buyTrains(play: Play, playerId: string): void {
     const purchase =
         trains.offers().find((offer) => offer.evaluation.details)?.evaluation.details ??
         trains.marketOffers().find((offer) => offer.details)?.details
-    // Once the end is due it buys only a train the company must have.
-    if (purchase && (!state.gameEnding || !finishes))
+    const endIsDue = state.gameEnding !== undefined
+    const mustBuyTrain = !finishes
+    if (purchase && (!endIsDue || mustBuyTrain))
         return play.act('BuyTrain', {
             companyId,
             trainId: purchase.trainId,

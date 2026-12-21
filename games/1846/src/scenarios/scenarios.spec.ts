@@ -11,7 +11,7 @@ import { revenueMarkerChoices } from '../revenueMarkers.js'
 import { stockChoices } from '../stock.js'
 import { hydrateEighteenFortySixState, CanonicalValidator } from '../state.js'
 
-describe('1846 playground scenarios', () => {
+describe('1846 scenarios', () => {
     for (const count of [2, 3, 4, 5]) {
         it.each(ScenarioPositions1846)(
             `starts %s with ${count} players and a legal next action`,

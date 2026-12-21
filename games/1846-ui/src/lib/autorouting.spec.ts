@@ -5,6 +5,8 @@ import { assert } from '@tabletop/common'
 import { CanonicalValidator, RouteRules1846 } from '@tabletop/1846'
 import { Autorouter } from '@tabletop/18xx-autorouter'
 
+const TableRunBudgetMs = 1000
+
 it('finds Erie’s late-game routes within a second’s budget, earning at least what was played', async () => {
     const { state, revenue } = JSON.parse(
         await readFile(
@@ -20,8 +22,9 @@ it('finds Erie’s late-game routes within a second’s budget, earning at least
             )
         ).buffer
     )
-    // The table's projected and instructed runs allow a second.
-    const solution = autorouter.solve(state, RouteRules1846, 'ERIE', { timeLimitMs: 1000 })
+    const solution = autorouter.solve(state, RouteRules1846, 'ERIE', {
+        timeLimitMs: TableRunBudgetMs
+    })
     expect(solution.exhaustive).toBe(true)
     expect(solution.result.revenue).toBeGreaterThanOrEqual(revenue)
 })

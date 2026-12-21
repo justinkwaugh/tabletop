@@ -14,15 +14,10 @@ export const TestPresident = { kind: 'player', playerId: TestPlayerId } as const
 export const TestShareholder = { kind: 'player', playerId: 'blair' } as const
 export const TestBystanderId = 'casey'
 
-/** One column falling from 100 to 70, so each down move lowers the price by 10. */
 export const PricedMarket = new StockMarketChart(
     createRectangularStockMarketSpaces([[100], [90], [80], [70]], () => 'white')
 )
 
-/**
- * The railway at 100 in a second stock round: its president holds five shares in four
- * certificates, another player two, the Market one and the IPO two. The president is active.
- */
 export function pricedStockState(): StockState {
     const stockMarket: StockMarket = { stacks: [] }
     PricedMarket.placeMarker(stockMarket, TestCompanyId, '0:0')
@@ -72,10 +67,6 @@ export function pricedStockState(): StockState {
     }
 }
 
-/**
- * Bank shares sell at the market price to the player buying for themselves; sales go to the
- * Market at the market price, half the company at most, moving the marker down once.
- */
 export const pricedStockRules: StockRules = {
     market: PricedMarket,
     charters: TestCharters,
@@ -108,7 +99,6 @@ export const pricedStockRules: StockRules = {
     round: { passing: 'consecutive', nextPlayerOrder: () => [], soldOut: () => false }
 }
 
-/** Moves a certificate to a new owner, out of any pool. */
 export function giveCertificate(
     state: Pick<StockState, 'certificates'>,
     certificateId: string,

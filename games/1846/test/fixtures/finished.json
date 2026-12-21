@@ -9,21 +9,21 @@
     "ownerId": "local-user",
     "players": [
       {
-        "id": "gragatrim",
+        "id": "alex",
         "name": "Player 1",
         "userId": "local-user",
         "isHuman": true,
         "status": "joined"
       },
       {
-        "id": "hoolaking",
+        "id": "blair",
         "name": "Player 2",
         "userId": "local-user",
         "isHuman": true,
         "status": "joined"
       },
       {
-        "id": "the_seaward",
+        "id": "casey",
         "name": "Player 3",
         "userId": "local-user",
         "isHuman": true,
@@ -57,22 +57,22 @@
     },
     "masterSeed": "00000000000000000000000000000045",
     "activePlayerIds": [
-      "the_seaward"
+      "casey"
     ],
     "winningPlayerIds": [],
     "actionCount": 0,
     "actionChecksum": 0,
     "players": [
       {
-        "playerId": "gragatrim",
+        "playerId": "alex",
         "color": "red"
       },
       {
-        "playerId": "hoolaking",
+        "playerId": "blair",
         "color": "blue"
       },
       {
-        "playerId": "the_seaward",
+        "playerId": "casey",
         "color": "green"
       }
     ],
@@ -105,19 +105,19 @@
       "series": [
         {
           "type": "turn",
-          "playerId": "the_seaward",
+          "playerId": "casey",
           "start": 0
         }
       ],
       "turnOrder": [
-        "the_seaward",
-        "hoolaking",
-        "gragatrim"
+        "casey",
+        "blair",
+        "alex"
       ],
       "turnCounts": {
-        "hoolaking": 0,
-        "gragatrim": 0,
-        "the_seaward": 0
+        "blair": 0,
+        "alex": 0,
+        "casey": 0
       }
     },
     "removedCorporationIds": [
@@ -246,21 +246,21 @@
       {
         "owner": {
           "kind": "player",
-          "playerId": "hoolaking"
+          "playerId": "blair"
         },
         "amount": 400
       },
       {
         "owner": {
           "kind": "player",
-          "playerId": "gragatrim"
+          "playerId": "alex"
         },
         "amount": 400
       },
       {
         "owner": {
           "kind": "player",
-          "playerId": "the_seaward"
+          "playerId": "casey"
         },
         "amount": 400
       },
@@ -1123,7 +1123,7 @@
       "deck": [],
       "participants": [
         {
-          "playerId": "gragatrim",
+          "playerId": "alex",
           "packet": [],
           "selections": [
             {
@@ -1137,7 +1137,7 @@
           ]
         },
         {
-          "playerId": "hoolaking",
+          "playerId": "blair",
           "packet": [],
           "selections": [
             {
@@ -1151,7 +1151,7 @@
           ]
         },
         {
-          "playerId": "the_seaward",
+          "playerId": "casey",
           "packet": [],
           "selections": [
             {
@@ -1181,10 +1181,10 @@
       "gameId": "1846-12666",
       "type": "StartCompany",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "companyId": "GT",
       "marketSpaceId": "0:5",
@@ -1195,10 +1195,10 @@
       "gameId": "1846-12666",
       "type": "StartCompany",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "companyId": "IC",
       "marketSpaceId": "0:5",
@@ -1209,10 +1209,10 @@
       "gameId": "1846-12666",
       "type": "StartCompany",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "companyId": "B&O",
       "marketSpaceId": "0:8",
@@ -1223,10 +1223,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "GT:share:1",
       "expectedPrice": 50
@@ -1236,10 +1236,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "IC:share:1",
       "expectedPrice": 50
@@ -1249,10 +1249,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "GT:share:2",
       "expectedPrice": 50
@@ -1262,10 +1262,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "IC:share:2",
       "expectedPrice": 50
@@ -1275,10 +1275,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "GT:share:3",
       "expectedPrice": 50
@@ -1288,10 +1288,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "IC:share:3",
       "expectedPrice": 50
@@ -1301,21 +1301,21 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:23",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:24",
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "locationId": "C13",
       "definitionId": "18xx:9",
@@ -1328,7 +1328,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "locationId": "C11",
       "definitionId": "18xx:8",
@@ -1341,7 +1341,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "locationId": "G9",
       "definitionId": "18xx:5",
@@ -1356,7 +1356,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "locationId": "G7",
       "definitionId": "18xx:5",
@@ -1371,7 +1371,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "routes": [
         {
@@ -1398,7 +1398,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "B16",
       "definitionId": "18xx:6",
@@ -1413,7 +1413,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -1421,7 +1421,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "trainId": "1846/2/1",
       "definitionId": "2",
@@ -1432,7 +1432,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "trainId": "1846/2/2",
       "definitionId": "2",
@@ -1443,7 +1443,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -1451,7 +1451,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "J4",
       "definitionId": "18xx:9",
@@ -1464,7 +1464,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "stationId": "IC:station:1",
       "position": {
@@ -1479,7 +1479,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "H6",
       "definitionId": "18xx:7",
@@ -1492,7 +1492,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -1500,7 +1500,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "trainId": "1846/2/3",
       "definitionId": "2",
@@ -1511,7 +1511,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -1519,7 +1519,7 @@
       "gameId": "1846-12666",
       "type": "CorporateFinance",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "operation": "issue",
       "shares": 2,
@@ -1530,7 +1530,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "stationId": "B&O:station:1",
       "position": {
@@ -1545,7 +1545,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "H12",
       "definitionId": "1846:293",
@@ -1560,7 +1560,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "I11",
       "definitionId": "18xx:9",
@@ -1573,7 +1573,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "trainId": "1846/2/4",
       "definitionId": "2",
@@ -1584,7 +1584,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -1592,7 +1592,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "routes": [
         {
@@ -1619,7 +1619,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "locationId": "H8",
       "definitionId": "18xx:8",
@@ -1632,7 +1632,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "routes": [
         {
@@ -1659,7 +1659,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -1667,7 +1667,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -1698,7 +1698,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -1707,7 +1707,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -1715,7 +1715,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -1723,7 +1723,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -1767,7 +1767,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -1776,7 +1776,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -1784,7 +1784,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "H4",
       "definitionId": "18xx:7",
@@ -1797,7 +1797,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "I3",
       "definitionId": "18xx:9",
@@ -1810,7 +1810,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -1818,7 +1818,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -1849,7 +1849,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "pay"
     },
@@ -1858,7 +1858,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "trainId": "1846/2/5",
       "definitionId": "2",
@@ -1869,7 +1869,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "asset": {
         "kind": "private",
@@ -1877,7 +1877,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "price": 60
     },
@@ -1886,7 +1886,7 @@
       "gameId": "1846-12666",
       "type": "AssignRevenueMarker",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "privateCompanyId": "MPC",
       "locationId": "I1"
     },
@@ -1895,7 +1895,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -1903,10 +1903,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "B&O:share:3",
       "expectedPrice": 80
@@ -1916,10 +1916,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "GT:share:4",
       "expectedPrice": 60
@@ -1929,10 +1929,10 @@
       "gameId": "1846-12666",
       "type": "StartCompany",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "companyId": "NYC",
       "marketSpaceId": "0:5",
@@ -1943,28 +1943,28 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:77",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:78",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:80",
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "routes": [
         {
@@ -1991,7 +1991,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "locationId": "I9",
       "definitionId": "18xx:9",
@@ -2004,7 +2004,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "routes": [
         {
@@ -2039,7 +2039,7 @@
       "gameId": "1846-12666",
       "type": "CorporateFinance",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "operation": "redeem",
       "shares": 1,
@@ -2050,7 +2050,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "G13",
       "definitionId": "18xx:6",
@@ -2065,7 +2065,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -2073,7 +2073,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -2104,7 +2104,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -2113,7 +2113,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -2121,7 +2121,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -2129,7 +2129,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -2173,7 +2173,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -2182,7 +2182,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "trainId": "1846/4/8",
       "definitionId": "3/5",
@@ -2193,7 +2193,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -2201,7 +2201,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "G5",
       "definitionId": "18xx:9",
@@ -2214,7 +2214,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "F6",
       "definitionId": "18xx:8",
@@ -2227,7 +2227,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -2235,7 +2235,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -2287,7 +2287,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "pay"
     },
@@ -2296,7 +2296,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -2304,7 +2304,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "E19",
       "definitionId": "18xx:7",
@@ -2317,7 +2317,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "D18",
       "definitionId": "18xx:8",
@@ -2330,7 +2330,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -2338,7 +2338,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "asset": {
         "kind": "train",
@@ -2355,7 +2355,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "asset": {
         "kind": "train",
@@ -2372,7 +2372,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -2380,7 +2380,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "locationId": "B16",
       "definitionId": "18xx:619",
@@ -2395,7 +2395,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS"
     },
     {
@@ -2403,7 +2403,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "routes": [
         {
@@ -2430,7 +2430,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4"
     },
     {
@@ -2438,7 +2438,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "BIG4",
       "routes": [
         {
@@ -2473,7 +2473,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "H12",
       "definitionId": "1846:294",
@@ -2488,7 +2488,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -2496,7 +2496,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -2527,7 +2527,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -2536,7 +2536,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "asset": {
         "kind": "company",
@@ -2544,7 +2544,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "price": 40
     },
@@ -2553,7 +2553,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -2561,7 +2561,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "B14",
       "definitionId": "18xx:9",
@@ -2574,7 +2574,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "asset": {
         "kind": "private",
@@ -2582,7 +2582,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "price": 9
     },
@@ -2591,7 +2591,7 @@
       "gameId": "1846-12666",
       "type": "BuildPrivateTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "privateCompanyId": "MC",
       "lays": [
         {
@@ -2616,7 +2616,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -2624,7 +2624,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -2697,7 +2697,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -2706,7 +2706,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -2714,7 +2714,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "E5",
       "definitionId": "18xx:8",
@@ -2727,7 +2727,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -2739,14 +2739,14 @@
       "id": "recorded:129.1",
       "gameId": "1846-12666",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:130",
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -2754,7 +2754,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "E17",
       "definitionId": "1846:292",
@@ -2769,7 +2769,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -2777,7 +2777,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -2829,7 +2829,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "half-pay"
     },
@@ -2838,7 +2838,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -2846,10 +2846,10 @@
       "gameId": "1846-12666",
       "type": "StartCompany",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "companyId": "ERIE",
       "marketSpaceId": "0:4",
@@ -2860,10 +2860,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "B&O:share:2",
       "expectedPrice": 90
@@ -2873,10 +2873,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "GT:share:5",
       "expectedPrice": 90
@@ -2886,10 +2886,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "ERIE:share:1",
       "expectedPrice": 40
@@ -2899,10 +2899,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "B&O:share:1",
       "expectedPrice": 90
@@ -2912,10 +2912,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "IC:share:5",
       "expectedPrice": 50
@@ -2925,10 +2925,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "B&O:share:4",
       "expectedPrice": 90
@@ -2938,10 +2938,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "B&O:share:5",
       "expectedPrice": 90
@@ -2951,28 +2951,28 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:154",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:155",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:156",
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS"
     },
     {
@@ -2980,7 +2980,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "MS",
       "routes": [
         {
@@ -3007,7 +3007,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "G7",
       "definitionId": "18xx:14",
@@ -3022,7 +3022,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "F8",
       "definitionId": "18xx:8",
@@ -3035,7 +3035,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -3043,7 +3043,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -3099,7 +3099,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -3108,7 +3108,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -3116,7 +3116,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "C15",
       "definitionId": "1846:294",
@@ -3131,7 +3131,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "stationId": "GT:station:1",
       "position": {
@@ -3146,7 +3146,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -3154,7 +3154,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -3235,7 +3235,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -3244,7 +3244,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -3252,7 +3252,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "E15",
       "definitionId": "18xx:8",
@@ -3265,7 +3265,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "D14",
       "definitionId": "18xx:6",
@@ -3280,7 +3280,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -3288,7 +3288,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -3340,7 +3340,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "pay"
     },
@@ -3349,7 +3349,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "asset": {
         "kind": "private",
@@ -3357,7 +3357,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "price": 50
     },
@@ -3366,7 +3366,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -3374,7 +3374,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -3382,7 +3382,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "asset": {
         "kind": "train",
@@ -3399,7 +3399,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "asset": {
         "kind": "company",
@@ -3407,7 +3407,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "price": 60
     },
@@ -3416,7 +3416,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -3424,7 +3424,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "H6",
       "definitionId": "18xx:27",
@@ -3437,7 +3437,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "E7",
       "definitionId": "18xx:7",
@@ -3450,7 +3450,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -3458,7 +3458,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -3501,7 +3501,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -3510,7 +3510,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -3518,7 +3518,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "C11",
       "definitionId": "18xx:25",
@@ -3531,7 +3531,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -3539,7 +3539,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -3620,7 +3620,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -3629,7 +3629,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "asset": {
         "kind": "private",
@@ -3637,7 +3637,7 @@
       },
       "seller": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "price": 80
     },
@@ -3646,7 +3646,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -3654,7 +3654,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "G5",
       "definitionId": "18xx:23",
@@ -3667,7 +3667,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -3675,7 +3675,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -3706,7 +3706,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -3715,7 +3715,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "trainId": "1846/4/10",
       "definitionId": "4",
@@ -3726,7 +3726,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -3734,7 +3734,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "E17",
       "definitionId": "1846:296",
@@ -3749,7 +3749,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "F16",
       "definitionId": "18xx:8",
@@ -3762,7 +3762,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -3770,7 +3770,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -3818,7 +3818,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "pay"
     },
@@ -3827,7 +3827,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -3835,7 +3835,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "E9",
       "definitionId": "18xx:9",
@@ -3848,7 +3848,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "E11",
       "definitionId": "18xx:6",
@@ -3863,7 +3863,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -3871,7 +3871,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -3934,7 +3934,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -3943,7 +3943,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -3951,7 +3951,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "B10",
       "definitionId": "18xx:23",
@@ -3964,7 +3964,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "stationId": "ERIE:station:1",
       "position": {
@@ -3979,7 +3979,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -3987,7 +3987,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -4043,7 +4043,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "pay"
     },
@@ -4052,7 +4052,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "trainId": "1846/4/11",
       "definitionId": "4",
@@ -4063,7 +4063,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -4071,10 +4071,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "NYC:share:1",
       "expectedPrice": 70
@@ -4084,10 +4084,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "B&O:share:6",
       "expectedPrice": 112
@@ -4097,10 +4097,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "ERIE:share:2",
       "expectedPrice": 50
@@ -4110,10 +4110,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "NYC:share:2",
       "expectedPrice": 70
@@ -4123,10 +4123,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "ERIE:share:3",
       "expectedPrice": 50
@@ -4136,10 +4136,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "ERIE:share:4",
       "expectedPrice": 50
@@ -4149,10 +4149,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "NYC:share:3",
       "expectedPrice": 70
@@ -4162,10 +4162,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "ERIE:share:5",
       "expectedPrice": 50
@@ -4175,10 +4175,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "ERIE:share:6",
       "expectedPrice": 50
@@ -4188,17 +4188,17 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:244",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "ERIE:share:7",
       "expectedPrice": 50
@@ -4208,10 +4208,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "ERIE:share:8",
       "expectedPrice": 50
@@ -4221,24 +4221,24 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:249",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:250",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "B&O:share:7",
       "expectedPrice": 112
@@ -4248,24 +4248,24 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:253",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:254",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "buyer": {
         "kind": "player",
-        "playerId": "gragatrim"
+        "playerId": "alex"
       },
       "certificateId": "B&O:share:8",
       "expectedPrice": 112
@@ -4275,28 +4275,28 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:257",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:258",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:259",
       "gameId": "1846-12666",
       "type": "CorporateFinance",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "operation": "issue",
       "shares": 1,
@@ -4307,7 +4307,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "D10",
       "definitionId": "18xx:8",
@@ -4320,7 +4320,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "D8",
       "definitionId": "18xx:8",
@@ -4333,7 +4333,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "stationId": "GT:station:2",
       "position": {
@@ -4348,7 +4348,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -4356,7 +4356,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -4437,7 +4437,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -4446,7 +4446,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -4454,7 +4454,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "H4",
       "definitionId": "18xx:30",
@@ -4467,7 +4467,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "H2",
       "definitionId": "18xx:8",
@@ -4480,7 +4480,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -4488,7 +4488,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -4572,7 +4572,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -4581,7 +4581,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "trainId": "1846/5/14",
       "definitionId": "4/6",
@@ -4592,7 +4592,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -4600,7 +4600,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "stationId": "NYC:station:1",
       "position": {
@@ -4615,7 +4615,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "F14",
       "definitionId": "18xx:8",
@@ -4628,7 +4628,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "locationId": "G13",
       "definitionId": "18xx:619",
@@ -4643,7 +4643,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -4651,7 +4651,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -4707,7 +4707,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "pay"
     },
@@ -4720,14 +4720,14 @@
       "id": "recorded:280.1",
       "gameId": "1846-12666",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:283",
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "E17",
       "definitionId": "1846:297",
@@ -4742,7 +4742,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "F18",
       "definitionId": "18xx:9",
@@ -4755,7 +4755,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -4763,7 +4763,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -4852,7 +4852,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "half-pay"
     },
@@ -4861,7 +4861,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "trainId": "1846/5/16",
       "definitionId": "4/6",
@@ -4872,7 +4872,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -4880,7 +4880,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "F12",
       "definitionId": "18xx:9",
@@ -4893,7 +4893,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "stationId": "IC:station:2",
       "position": {
@@ -4908,7 +4908,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -4916,7 +4916,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -5003,7 +5003,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -5012,7 +5012,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -5020,7 +5020,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "D6",
       "definitionId": "1846:298",
@@ -5038,7 +5038,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -5046,7 +5046,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -5143,7 +5143,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -5152,7 +5152,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -5160,7 +5160,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "stationId": "B&O:station:2",
       "position": {
@@ -5175,7 +5175,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "G9",
       "definitionId": "18xx:619",
@@ -5190,7 +5190,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "H10",
       "definitionId": "18xx:8",
@@ -5203,7 +5203,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -5352,7 +5352,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "half-pay"
     },
@@ -5361,7 +5361,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -5369,7 +5369,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "D20",
       "definitionId": "18xx:14",
@@ -5384,7 +5384,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -5392,7 +5392,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -5504,7 +5504,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "half-pay"
     },
@@ -5513,7 +5513,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -5521,7 +5521,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -5529,7 +5529,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -5616,7 +5616,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -5625,7 +5625,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -5633,7 +5633,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -5708,7 +5708,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "half-pay"
     },
@@ -5717,7 +5717,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -5725,10 +5725,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "NYC:share:4",
       "expectedPrice": 60
@@ -5738,10 +5738,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "IC:share:6",
       "expectedPrice": 70
@@ -5751,17 +5751,17 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:331",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "GT:share:7",
       "expectedPrice": 195
@@ -5771,10 +5771,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "GT:share:6",
       "expectedPrice": 195
@@ -5784,28 +5784,28 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:336",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:337",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:339",
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "D6",
       "definitionId": "1846:299",
@@ -5823,7 +5823,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -5831,7 +5831,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -5894,7 +5894,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "half-pay"
     },
@@ -5903,7 +5903,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -5911,7 +5911,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "G19",
       "definitionId": "18xx:14",
@@ -5926,7 +5926,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -5934,7 +5934,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -6062,7 +6062,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "withhold"
     },
@@ -6071,7 +6071,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "asset": {
         "kind": "train",
@@ -6088,7 +6088,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "D8",
       "definitionId": "18xx:23",
@@ -6101,7 +6101,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -6109,7 +6109,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -6196,7 +6196,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "half-pay"
     },
@@ -6205,7 +6205,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "trainId": "1846/6/19",
       "definitionId": "7/8",
@@ -6216,7 +6216,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "locationId": "E7",
       "definitionId": "18xx:26",
@@ -6229,7 +6229,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -6237,7 +6237,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -6324,7 +6324,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "withhold"
     },
@@ -6337,13 +6337,13 @@
       "id": "recorded:363.1",
       "gameId": "1846-12666",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "type": "SellFundingShares",
       "seller": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "companyId": "GT",
       "shares": 1,
@@ -6351,14 +6351,14 @@
       "id": "recorded:364.1",
       "gameId": "1846-12666",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:368",
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -6366,7 +6366,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -6441,7 +6441,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "withhold"
     },
@@ -6450,7 +6450,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -6458,7 +6458,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "locationId": "D6",
       "definitionId": "1846:300",
@@ -6476,7 +6476,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT"
     },
     {
@@ -6484,7 +6484,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -6547,7 +6547,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -6560,14 +6560,14 @@
       "id": "recorded:377.1",
       "gameId": "1846-12666",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:380",
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "C15",
       "definitionId": "1846:297",
@@ -6582,7 +6582,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O"
     },
     {
@@ -6590,7 +6590,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -6771,7 +6771,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "withhold"
     },
@@ -6780,7 +6780,7 @@
       "gameId": "1846-12666",
       "type": "OfferPurchase",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "asset": {
         "kind": "train",
@@ -6797,7 +6797,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "E9",
       "definitionId": "18xx:23",
@@ -6810,7 +6810,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "F10",
       "definitionId": "18xx:8",
@@ -6823,7 +6823,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -6831,7 +6831,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -6922,7 +6922,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "withhold"
     },
@@ -6931,7 +6931,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "trainId": "1846/6/22",
       "definitionId": "7/8",
@@ -6942,7 +6942,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -6950,7 +6950,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -7033,7 +7033,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "half-pay"
     },
@@ -7042,7 +7042,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -7050,7 +7050,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -7141,7 +7141,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -7150,7 +7150,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -7158,24 +7158,24 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:405",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:406",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "GT:share:5",
       "expectedPrice": 195
@@ -7185,24 +7185,24 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:409",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:410",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "IC:share:4",
       "expectedPrice": 50
@@ -7212,17 +7212,17 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:413",
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "buyer": {
         "kind": "player",
-        "playerId": "hoolaking"
+        "playerId": "blair"
       },
       "certificateId": "GT:share:8",
       "expectedPrice": 195
@@ -7232,10 +7232,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "IC:share:7",
       "expectedPrice": 50
@@ -7245,24 +7245,24 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:418",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:419",
       "gameId": "1846-12666",
       "type": "SellShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "seller": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "sales": [
         {
@@ -7277,10 +7277,10 @@
       "gameId": "1846-12666",
       "type": "BuyShares",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "buyer": {
         "kind": "player",
-        "playerId": "the_seaward"
+        "playerId": "casey"
       },
       "certificateId": "IC:share:8",
       "expectedPrice": 50
@@ -7290,28 +7290,28 @@
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "gragatrim"
+      "playerId": "alex"
     },
     {
       "id": "recorded:423",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "hoolaking"
+      "playerId": "blair"
     },
     {
       "id": "recorded:424",
       "gameId": "1846-12666",
       "type": "FinishStockTurn",
       "source": "user",
-      "playerId": "the_seaward"
+      "playerId": "casey"
     },
     {
       "id": "recorded:427",
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -7382,7 +7382,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -7391,7 +7391,7 @@
       "gameId": "1846-12666",
       "type": "PlaceStation",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "stationId": "B&O:station:3",
       "position": {
@@ -7406,7 +7406,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "locationId": "E17",
       "definitionId": "1846:290",
@@ -7421,7 +7421,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -7573,7 +7573,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -7582,7 +7582,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "H12",
       "definitionId": "1846:297",
@@ -7597,7 +7597,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -7605,7 +7605,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -7789,7 +7789,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "pay"
     },
@@ -7798,7 +7798,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -7806,7 +7806,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -7897,7 +7897,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -7906,7 +7906,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -7914,7 +7914,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -7922,7 +7922,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -7989,7 +7989,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "half-pay"
     },
@@ -7998,7 +7998,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -8006,7 +8006,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "routes": [
         {
@@ -8077,7 +8077,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "gragatrim",
+      "playerId": "alex",
       "companyId": "GT",
       "choice": "pay"
     },
@@ -8086,7 +8086,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "routes": [
         {
@@ -8210,7 +8210,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "B&O",
       "choice": "pay"
     },
@@ -8219,7 +8219,7 @@
       "gameId": "1846-12666",
       "type": "LayTile",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "locationId": "E7",
       "definitionId": "18xx:42",
@@ -8232,7 +8232,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE"
     },
     {
@@ -8240,7 +8240,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "routes": [
         {
@@ -8424,7 +8424,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "the_seaward",
+      "playerId": "casey",
       "companyId": "ERIE",
       "choice": "pay"
     },
@@ -8433,7 +8433,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -8441,7 +8441,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "routes": [
         {
@@ -8532,7 +8532,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC",
       "choice": "half-pay"
     },
@@ -8541,7 +8541,7 @@
       "gameId": "1846-12666",
       "type": "FinishOperatingTurn",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "IC"
     },
     {
@@ -8549,7 +8549,7 @@
       "gameId": "1846-12666",
       "type": "FinishTrack",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC"
     },
     {
@@ -8557,7 +8557,7 @@
       "gameId": "1846-12666",
       "type": "RunTrains",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "routes": [
         {
@@ -8624,7 +8624,7 @@
       "gameId": "1846-12666",
       "type": "DistributeEarnings",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "choice": "withhold"
     },
@@ -8633,7 +8633,7 @@
       "gameId": "1846-12666",
       "type": "BuyTrain",
       "source": "user",
-      "playerId": "hoolaking",
+      "playerId": "blair",
       "companyId": "NYC",
       "trainId": "1846/6/23",
       "definitionId": "6",
@@ -8641,8 +8641,8 @@
     }
   ],
   "finalWealth": {
-    "gragatrim": 6180,
-    "hoolaking": 1803,
-    "the_seaward": 4950
+    "alex": 6180,
+    "blair": 1803,
+    "casey": 4950
   }
 }

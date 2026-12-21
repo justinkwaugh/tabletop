@@ -9,25 +9,25 @@
         "ownerId": "user",
         "players": [
             {
-                "id": "1230",
+                "id": "alex",
                 "name": "Player 1",
                 "isHuman": true,
                 "status": "joined"
             },
             {
-                "id": "545",
+                "id": "blair",
                 "name": "Player 2",
                 "isHuman": true,
                 "status": "joined"
             },
             {
-                "id": "253",
+                "id": "casey",
                 "name": "Player 3",
                 "isHuman": true,
                 "status": "joined"
             },
             {
-                "id": "147",
+                "id": "drew",
                 "name": "Player 4",
                 "isHuman": true,
                 "status": "joined"
@@ -60,26 +60,26 @@
         },
         "masterSeed": "575dd31a98685516b03954d9308fb35a",
         "activePlayerIds": [
-            "1230"
+            "alex"
         ],
         "winningPlayerIds": [],
         "actionCount": 0,
         "actionChecksum": 0,
         "players": [
             {
-                "playerId": "1230",
+                "playerId": "alex",
                 "color": "blue"
             },
             {
-                "playerId": "545",
+                "playerId": "blair",
                 "color": "red"
             },
             {
-                "playerId": "253",
+                "playerId": "casey",
                 "color": "green"
             },
             {
-                "playerId": "147",
+                "playerId": "drew",
                 "color": "yellow"
             }
         ],
@@ -103,21 +103,21 @@
             "series": [
                 {
                     "type": "turn",
-                    "playerId": "1230",
+                    "playerId": "alex",
                     "start": 0
                 }
             ],
             "turnOrder": [
-                "1230",
-                "545",
-                "253",
-                "147"
+                "alex",
+                "blair",
+                "casey",
+                "drew"
             ],
             "turnCounts": {
-                "147": 0,
-                "253": 0,
-                "545": 0,
-                "1230": 0
+                "drew": 0,
+                "casey": 0,
+                "blair": 0,
+                "alex": 0
             }
         },
         "stockMarket": {
@@ -221,28 +221,28 @@
             {
                 "owner": {
                     "kind": "player",
-                    "playerId": "1230"
+                    "playerId": "alex"
                 },
                 "amount": 420
             },
             {
                 "owner": {
                     "kind": "player",
-                    "playerId": "545"
+                    "playerId": "blair"
                 },
                 "amount": 420
             },
             {
                 "owner": {
                     "kind": "player",
-                    "playerId": "253"
+                    "playerId": "casey"
                 },
                 "amount": 420
             },
             {
                 "owner": {
                     "kind": "player",
-                    "playerId": "147"
+                    "playerId": "drew"
                 },
                 "amount": 420
             },
@@ -1240,7 +1240,7 @@
                 "UTF"
             ],
             "reservations": [],
-            "nextPlayerId": "1230",
+            "nextPlayerId": "alex",
             "passedPlayerIds": [],
             "discount": 0,
             "awards": [],
@@ -1252,7 +1252,7 @@
             "id": "recorded:0",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "ReserveBid",
             "lotId": "PR",
             "amount": 85
@@ -1261,7 +1261,7 @@
             "id": "recorded:1",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "ReserveBid",
             "lotId": "SRR",
             "amount": 55
@@ -1270,7 +1270,7 @@
             "id": "recorded:2",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "ReserveBid",
             "lotId": "MF",
             "amount": 35
@@ -1279,7 +1279,7 @@
             "id": "recorded:3",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "ReserveBid",
             "lotId": "DR",
             "amount": 65
@@ -1288,14 +1288,14 @@
             "id": "recorded:4",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "PassAuction"
         },
         {
             "id": "recorded:5",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyAuctionLot",
             "lotId": "TE",
             "expectedPrice": 20
@@ -1304,7 +1304,7 @@
             "id": "recorded:6",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyAuctionLot",
             "lotId": "ER",
             "expectedPrice": 40
@@ -1313,7 +1313,7 @@
             "id": "recorded:7",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyAuctionLot",
             "lotId": "UTF",
             "expectedPrice": 150
@@ -1322,11 +1322,11 @@
             "id": "recorded:8",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "companyId": "KO",
             "marketSpaceId": "5:3",
@@ -1336,11 +1336,11 @@
             "id": "recorded:9",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "companyId": "IR",
             "marketSpaceId": "5:3",
@@ -1350,11 +1350,11 @@
             "id": "recorded:10",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "companyId": "TR",
             "marketSpaceId": "5:3",
@@ -1364,18 +1364,18 @@
             "id": "recorded:11",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:12",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KO:share:1",
             "expectedPrice": 65
@@ -1384,11 +1384,11 @@
             "id": "recorded:13",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:1",
             "expectedPrice": 65
@@ -1397,11 +1397,11 @@
             "id": "recorded:14",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "TR:share:1",
             "expectedPrice": 65
@@ -1410,18 +1410,18 @@
             "id": "recorded:15",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:16",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KO:share:2",
             "expectedPrice": 65
@@ -1430,11 +1430,11 @@
             "id": "recorded:17",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:2",
             "expectedPrice": 65
@@ -1443,11 +1443,11 @@
             "id": "recorded:18",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "TR:share:2",
             "expectedPrice": 65
@@ -1456,18 +1456,18 @@
             "id": "recorded:19",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:20",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KO:share:3",
             "expectedPrice": 65
@@ -1476,11 +1476,11 @@
             "id": "recorded:21",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:3",
             "expectedPrice": 65
@@ -1489,11 +1489,11 @@
             "id": "recorded:22",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "TR:share:3",
             "expectedPrice": 65
@@ -1502,14 +1502,14 @@
             "id": "recorded:23",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:24",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "J3",
@@ -1522,7 +1522,7 @@
             "id": "recorded:25",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyTrain",
             "companyId": "KO",
             "trainId": "shikoku-1889/2/1",
@@ -1533,7 +1533,7 @@
             "id": "recorded:26",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -1541,7 +1541,7 @@
             "id": "recorded:27",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "E2",
@@ -1556,7 +1556,7 @@
             "id": "recorded:28",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "IR",
             "trainId": "shikoku-1889/2/2",
@@ -1567,7 +1567,7 @@
             "id": "recorded:29",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "IR",
             "trainId": "shikoku-1889/2/3",
@@ -1578,7 +1578,7 @@
             "id": "recorded:30",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "IR",
             "trainId": "shikoku-1889/2/4",
@@ -1589,7 +1589,7 @@
             "id": "recorded:31",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "IR",
             "type": "FinishOperatingTurn"
         },
@@ -1597,7 +1597,7 @@
             "id": "recorded:32",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayPrivateTile",
             "privateCompanyId": "MF",
             "companyId": "MF",
@@ -1613,7 +1613,7 @@
             "id": "recorded:33",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "G12",
@@ -1628,7 +1628,7 @@
             "id": "recorded:34",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "PlaceStation",
             "companyId": "TR",
             "stationId": "TR:station:1",
@@ -1643,7 +1643,7 @@
             "id": "recorded:35",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "TR",
             "trainId": "shikoku-1889/2/5",
@@ -1654,7 +1654,7 @@
             "id": "recorded:36",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "TR",
             "trainId": "shikoku-1889/2/6",
@@ -1665,7 +1665,7 @@
             "id": "recorded:37",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "TR",
             "trainId": "shikoku-1889/3/7",
@@ -1676,7 +1676,7 @@
             "id": "recorded:38",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "OfferPurchase",
             "companyId": "TR",
             "asset": {
@@ -1685,7 +1685,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "price": 60
         },
@@ -1693,7 +1693,7 @@
             "id": "recorded:39",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "OfferPurchase",
             "companyId": "TR",
             "asset": {
@@ -1702,7 +1702,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "price": 80
         },
@@ -1710,7 +1710,7 @@
             "id": "recorded:40",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayPrivateTile",
             "privateCompanyId": "ER",
             "companyId": "TR",
@@ -1726,7 +1726,7 @@
             "id": "recorded:41",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishOperatingTurn"
         },
@@ -1734,11 +1734,11 @@
             "id": "recorded:42",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "TR:share:4",
             "expectedPrice": 65
@@ -1747,32 +1747,32 @@
             "id": "recorded:43",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:44",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:45",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:46",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "IR:share:4",
             "expectedPrice": 65
@@ -1781,18 +1781,18 @@
             "id": "recorded:47",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:48",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "IR:share:5",
             "expectedPrice": 65
@@ -1801,32 +1801,32 @@
             "id": "recorded:49",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:50",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:51",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:52",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "TR:share:5",
             "expectedPrice": 65
@@ -1835,18 +1835,18 @@
             "id": "recorded:53",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:54",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KO:share:4",
             "expectedPrice": 65
@@ -1855,42 +1855,42 @@
             "id": "recorded:55",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:56",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:57",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:58",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:59",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:60",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "I4",
@@ -1905,7 +1905,7 @@
             "id": "recorded:61",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "PlaceStation",
             "companyId": "KO",
             "stationId": "KO:station:1",
@@ -1920,7 +1920,7 @@
             "id": "recorded:62",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -1951,7 +1951,7 @@
             "id": "recorded:63",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -1960,7 +1960,7 @@
             "id": "recorded:64",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyTrain",
             "companyId": "KO",
             "trainId": "shikoku-1889/3/8",
@@ -1971,7 +1971,7 @@
             "id": "recorded:65",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -1979,7 +1979,7 @@
             "id": "recorded:66",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "F3",
@@ -1994,7 +1994,7 @@
             "id": "recorded:67",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "PlaceStation",
             "companyId": "IR",
             "stationId": "IR:station:1",
@@ -2009,7 +2009,7 @@
             "id": "recorded:68",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -2070,7 +2070,7 @@
             "id": "recorded:69",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -2079,7 +2079,7 @@
             "id": "recorded:70",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "IR",
             "type": "FinishOperatingTurn"
         },
@@ -2087,7 +2087,7 @@
             "id": "recorded:71",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "E8",
@@ -2100,7 +2100,7 @@
             "id": "recorded:72",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -2161,7 +2161,7 @@
             "id": "recorded:73",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -2170,7 +2170,7 @@
             "id": "recorded:74",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishOperatingTurn"
         },
@@ -2178,7 +2178,7 @@
             "id": "recorded:75",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "K6",
@@ -2191,7 +2191,7 @@
             "id": "recorded:76",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -2243,7 +2243,7 @@
             "id": "recorded:77",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -2252,7 +2252,7 @@
             "id": "recorded:78",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "OfferPurchase",
             "companyId": "KO",
             "asset": {
@@ -2261,7 +2261,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "price": 160
         },
@@ -2269,7 +2269,7 @@
             "id": "recorded:79",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -2277,7 +2277,7 @@
             "id": "recorded:80",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "F3",
@@ -2292,7 +2292,7 @@
             "id": "recorded:81",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -2353,7 +2353,7 @@
             "id": "recorded:82",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -2362,7 +2362,7 @@
             "id": "recorded:83",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "IR",
             "trainId": "shikoku-1889/3/9",
@@ -2373,7 +2373,7 @@
             "id": "recorded:84",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "OfferPurchase",
             "companyId": "IR",
             "asset": {
@@ -2382,7 +2382,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "price": 40
         },
@@ -2390,7 +2390,7 @@
             "id": "recorded:85",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "OfferPurchase",
             "companyId": "IR",
             "asset": {
@@ -2399,7 +2399,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "price": 100
         },
@@ -2407,7 +2407,7 @@
             "id": "recorded:86",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "IR",
             "type": "FinishOperatingTurn"
         },
@@ -2415,7 +2415,7 @@
             "id": "recorded:87",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "D9",
@@ -2428,7 +2428,7 @@
             "id": "recorded:88",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -2489,7 +2489,7 @@
             "id": "recorded:89",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -2498,7 +2498,7 @@
             "id": "recorded:90",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishOperatingTurn"
         },
@@ -2506,11 +2506,11 @@
             "id": "recorded:91",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "companyId": "SR",
             "marketSpaceId": "5:3",
@@ -2520,18 +2520,18 @@
             "id": "recorded:92",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:93",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "sales": [
                 {
@@ -2545,11 +2545,11 @@
             "id": "recorded:94",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "companyId": "UR",
             "marketSpaceId": "1:3",
@@ -2559,11 +2559,11 @@
             "id": "recorded:95",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "sales": [
                 {
@@ -2577,11 +2577,11 @@
             "id": "recorded:96",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "sales": [
                 {
@@ -2595,11 +2595,11 @@
             "id": "recorded:97",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "companyId": "AR",
             "marketSpaceId": "3:3",
@@ -2609,11 +2609,11 @@
             "id": "recorded:98",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "TR:share:6",
             "expectedPrice": 65
@@ -2622,18 +2622,18 @@
             "id": "recorded:99",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:100",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "SR:share:1",
             "expectedPrice": 65
@@ -2642,18 +2642,18 @@
             "id": "recorded:101",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:102",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "UR:share:1",
             "expectedPrice": 90
@@ -2662,18 +2662,18 @@
             "id": "recorded:103",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:104",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "AR:share:1",
             "expectedPrice": 75
@@ -2682,18 +2682,18 @@
             "id": "recorded:105",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:106",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KO:share:5",
             "expectedPrice": 65
@@ -2702,18 +2702,18 @@
             "id": "recorded:107",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:108",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "SR:share:2",
             "expectedPrice": 65
@@ -2722,18 +2722,18 @@
             "id": "recorded:109",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:110",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "UR:share:2",
             "expectedPrice": 90
@@ -2742,18 +2742,18 @@
             "id": "recorded:111",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:112",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "AR:share:2",
             "expectedPrice": 75
@@ -2762,18 +2762,18 @@
             "id": "recorded:113",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:114",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "SR:share:3",
             "expectedPrice": 65
@@ -2782,18 +2782,18 @@
             "id": "recorded:115",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:116",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "SR:share:4",
             "expectedPrice": 65
@@ -2802,18 +2802,18 @@
             "id": "recorded:117",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:118",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "UR:share:3",
             "expectedPrice": 90
@@ -2822,18 +2822,18 @@
             "id": "recorded:119",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:120",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "AR:share:3",
             "expectedPrice": 75
@@ -2842,32 +2842,32 @@
             "id": "recorded:121",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:122",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:123",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:124",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KO:share:6",
             "expectedPrice": 65
@@ -2876,39 +2876,39 @@
             "id": "recorded:125",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:126",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:127",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:128",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:129",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KO:share:7",
             "expectedPrice": 65
@@ -2917,32 +2917,32 @@
             "id": "recorded:130",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:131",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:132",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:133",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "sales": [
                 {
@@ -2956,11 +2956,11 @@
             "id": "recorded:134",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KO:share:8",
             "expectedPrice": 65
@@ -2969,35 +2969,35 @@
             "id": "recorded:135",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:136",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:137",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:138",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:139",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "B5",
@@ -3010,7 +3010,7 @@
             "id": "recorded:140",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishStations"
         },
@@ -3018,7 +3018,7 @@
             "id": "recorded:141",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "UR",
             "trainId": "shikoku-1889/3/10",
@@ -3029,7 +3029,7 @@
             "id": "recorded:142",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishOperatingTurn"
         },
@@ -3037,7 +3037,7 @@
             "id": "recorded:143",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "J5",
@@ -3052,7 +3052,7 @@
             "id": "recorded:144",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -3112,7 +3112,7 @@
             "id": "recorded:145",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -3121,7 +3121,7 @@
             "id": "recorded:146",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -3129,7 +3129,7 @@
             "id": "recorded:147",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K8",
@@ -3144,7 +3144,7 @@
             "id": "recorded:148",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "AR",
             "trainId": "shikoku-1889/3/11",
@@ -3155,7 +3155,7 @@
             "id": "recorded:149",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "OfferPurchase",
             "companyId": "AR",
             "asset": {
@@ -3172,7 +3172,7 @@
             "id": "recorded:150",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "AR",
             "type": "FinishOperatingTurn"
         },
@@ -3180,7 +3180,7 @@
             "id": "recorded:151",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "C8",
@@ -3193,7 +3193,7 @@
             "id": "recorded:152",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishStations"
         },
@@ -3201,7 +3201,7 @@
             "id": "recorded:153",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -3269,7 +3269,7 @@
             "id": "recorded:154",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -3278,7 +3278,7 @@
             "id": "recorded:155",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "TR",
             "trainId": "shikoku-1889/4/12",
@@ -3289,7 +3289,7 @@
             "id": "recorded:156",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishOperatingTurn"
         },
@@ -3297,7 +3297,7 @@
             "id": "recorded:157",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "E2",
@@ -3312,7 +3312,7 @@
             "id": "recorded:158",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -3347,7 +3347,7 @@
             "id": "recorded:159",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -3356,7 +3356,7 @@
             "id": "recorded:160",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "IR",
             "type": "FinishOperatingTurn"
         },
@@ -3364,7 +3364,7 @@
             "id": "recorded:161",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "I2",
@@ -3379,7 +3379,7 @@
             "id": "recorded:162",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyTrain",
             "companyId": "SR",
             "trainId": "shikoku-1889/4/13",
@@ -3390,7 +3390,7 @@
             "id": "recorded:163",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "SR",
             "type": "FinishOperatingTurn"
         },
@@ -3398,7 +3398,7 @@
             "id": "recorded:164",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "H3",
@@ -3411,7 +3411,7 @@
             "id": "recorded:165",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -3454,7 +3454,7 @@
             "id": "recorded:166",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -3463,7 +3463,7 @@
             "id": "recorded:167",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -3471,7 +3471,7 @@
             "id": "recorded:168",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "D3",
@@ -3484,7 +3484,7 @@
             "id": "recorded:169",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "PlaceStation",
             "companyId": "UR",
             "stationId": "UR:station:1",
@@ -3499,7 +3499,7 @@
             "id": "recorded:170",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -3550,7 +3550,7 @@
             "id": "recorded:171",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -3559,7 +3559,7 @@
             "id": "recorded:172",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "UR",
             "trainId": "shikoku-1889/4/14",
@@ -3570,7 +3570,7 @@
             "id": "recorded:173",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyTrain",
             "companyId": "UR",
             "trainId": "shikoku-1889/4/15",
@@ -3581,7 +3581,7 @@
             "id": "recorded:174",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishOperatingTurn"
         },
@@ -3589,7 +3589,7 @@
             "id": "recorded:175",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "G12",
@@ -3604,7 +3604,7 @@
             "id": "recorded:176",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishStations"
         },
@@ -3612,7 +3612,7 @@
             "id": "recorded:177",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -3700,7 +3700,7 @@
             "id": "recorded:178",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -3709,7 +3709,7 @@
             "id": "recorded:179",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishOperatingTurn"
         },
@@ -3717,7 +3717,7 @@
             "id": "recorded:180",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K6",
@@ -3730,7 +3730,7 @@
             "id": "recorded:181",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -3769,7 +3769,7 @@
             "id": "recorded:182",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "pay"
@@ -3778,7 +3778,7 @@
             "id": "recorded:183",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "AR",
             "type": "FinishOperatingTurn"
         },
@@ -3786,7 +3786,7 @@
             "id": "recorded:184",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "G4",
@@ -3801,7 +3801,7 @@
             "id": "recorded:185",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -3844,7 +3844,7 @@
             "id": "recorded:186",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -3853,7 +3853,7 @@
             "id": "recorded:187",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "OfferPurchase",
             "companyId": "IR",
             "asset": {
@@ -3870,7 +3870,7 @@
             "id": "recorded:188",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "IR",
             "type": "FinishOperatingTurn"
         },
@@ -3878,7 +3878,7 @@
             "id": "recorded:189",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "I4",
@@ -3893,7 +3893,7 @@
             "id": "recorded:190",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "PlaceStation",
             "companyId": "SR",
             "stationId": "SR:station:1",
@@ -3908,7 +3908,7 @@
             "id": "recorded:191",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -3959,7 +3959,7 @@
             "id": "recorded:192",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "withhold"
@@ -3968,7 +3968,7 @@
             "id": "recorded:193",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "OfferPurchase",
             "companyId": "SR",
             "asset": {
@@ -3985,11 +3985,11 @@
             "id": "recorded:194",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "sales": [
                 {
@@ -4003,11 +4003,11 @@
             "id": "recorded:195",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:6",
             "expectedPrice": 65
@@ -4016,11 +4016,11 @@
             "id": "recorded:196",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "TR:share:7",
             "expectedPrice": 65
@@ -4029,18 +4029,18 @@
             "id": "recorded:197",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:198",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "StartCompany",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "companyId": "KU",
             "marketSpaceId": "0:3",
@@ -4050,11 +4050,11 @@
             "id": "recorded:199",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "sales": [
                 {
@@ -4068,18 +4068,18 @@
             "id": "recorded:200",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:201",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "TR:share:8",
             "expectedPrice": 65
@@ -4088,18 +4088,18 @@
             "id": "recorded:202",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:203",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "SR:share:1",
             "expectedPrice": 50
@@ -4108,18 +4108,18 @@
             "id": "recorded:204",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:205",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "UR:share:4",
             "expectedPrice": 90
@@ -4128,18 +4128,18 @@
             "id": "recorded:206",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:207",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KU:share:1",
             "expectedPrice": 100
@@ -4148,18 +4148,18 @@
             "id": "recorded:208",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:209",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "sales": [
                 {
@@ -4173,11 +4173,11 @@
             "id": "recorded:210",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "SR:share:5",
             "expectedPrice": 65
@@ -4186,11 +4186,11 @@
             "id": "recorded:211",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:7",
             "expectedPrice": 65
@@ -4199,18 +4199,18 @@
             "id": "recorded:212",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:213",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "IR:share:8",
             "expectedPrice": 65
@@ -4219,18 +4219,18 @@
             "id": "recorded:214",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:215",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KU:share:2",
             "expectedPrice": 100
@@ -4239,18 +4239,18 @@
             "id": "recorded:216",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:217",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "TR:share:1",
             "expectedPrice": 75
@@ -4259,18 +4259,18 @@
             "id": "recorded:218",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:219",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:1",
             "expectedPrice": 70
@@ -4279,11 +4279,11 @@
             "id": "recorded:220",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "sales": [
                 {
@@ -4297,25 +4297,25 @@
             "id": "recorded:221",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:222",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:223",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "sales": [
                 {
@@ -4329,11 +4329,11 @@
             "id": "recorded:224",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "sales": [
                 {
@@ -4347,11 +4347,11 @@
             "id": "recorded:225",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KU:share:3",
             "expectedPrice": 100
@@ -4360,11 +4360,11 @@
             "id": "recorded:226",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "sales": [
                 {
@@ -4378,11 +4378,11 @@
             "id": "recorded:227",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "SR:share:1",
             "expectedPrice": 40
@@ -4391,11 +4391,11 @@
             "id": "recorded:228",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KU:share:4",
             "expectedPrice": 100
@@ -4404,11 +4404,11 @@
             "id": "recorded:229",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "sales": [
                 {
@@ -4422,32 +4422,32 @@
             "id": "recorded:230",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:231",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:232",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:233",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "AR:share:4",
             "expectedPrice": 75
@@ -4456,11 +4456,11 @@
             "id": "recorded:234",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "sales": [
                 {
@@ -4474,18 +4474,18 @@
             "id": "recorded:235",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:236",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "AR:share:4",
             "expectedPrice": 70
@@ -4494,11 +4494,11 @@
             "id": "recorded:237",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "SellShares",
             "seller": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "sales": [
                 {
@@ -4512,32 +4512,32 @@
             "id": "recorded:238",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:239",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:240",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:241",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "UR:share:5",
             "expectedPrice": 90
@@ -4546,18 +4546,18 @@
             "id": "recorded:242",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:243",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "UR:share:6",
             "expectedPrice": 90
@@ -4566,42 +4566,42 @@
             "id": "recorded:244",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:245",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:246",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:247",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:248",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:249",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "B5",
@@ -4614,7 +4614,7 @@
             "id": "recorded:250",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishStations"
         },
@@ -4622,7 +4622,7 @@
             "id": "recorded:251",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -4710,7 +4710,7 @@
             "id": "recorded:252",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -4719,7 +4719,7 @@
             "id": "recorded:253",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishOperatingTurn"
         },
@@ -4727,7 +4727,7 @@
             "id": "recorded:254",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "LayTile",
             "companyId": "KU",
             "locationId": "C10",
@@ -4742,7 +4742,7 @@
             "id": "recorded:255",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "OfferPurchase",
             "companyId": "KU",
             "asset": {
@@ -4751,7 +4751,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "price": 120
         },
@@ -4759,7 +4759,7 @@
             "id": "recorded:256",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "OfferPurchase",
             "companyId": "KU",
             "asset": {
@@ -4768,7 +4768,7 @@
             },
             "seller": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "price": 300
         },
@@ -4776,7 +4776,7 @@
             "id": "recorded:257",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyTrain",
             "companyId": "KU",
             "trainId": "shikoku-1889/5/16",
@@ -4787,7 +4787,7 @@
             "id": "recorded:258",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "companyId": "KU",
             "type": "FinishOperatingTurn"
         },
@@ -4795,7 +4795,7 @@
             "id": "recorded:259",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "I2",
@@ -4810,7 +4810,7 @@
             "id": "recorded:260",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyTrain",
             "companyId": "KO",
             "trainId": "shikoku-1889/5/17",
@@ -4821,7 +4821,7 @@
             "id": "recorded:261",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "F3",
@@ -4836,7 +4836,7 @@
             "id": "recorded:262",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -4912,7 +4912,7 @@
             "id": "recorded:263",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -4921,7 +4921,7 @@
             "id": "recorded:264",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "F9",
@@ -4936,7 +4936,7 @@
             "id": "recorded:265",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -5024,7 +5024,7 @@
             "id": "recorded:266",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -5033,7 +5033,7 @@
             "id": "recorded:267",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K4",
@@ -5048,7 +5048,7 @@
             "id": "recorded:268",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "PlaceStation",
             "companyId": "AR",
             "stationId": "AR:station:1",
@@ -5063,7 +5063,7 @@
             "id": "recorded:269",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -5106,7 +5106,7 @@
             "id": "recorded:270",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "withhold"
@@ -5115,7 +5115,7 @@
             "id": "recorded:271",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyTrain",
             "companyId": "AR",
             "trainId": "shikoku-1889/5/18",
@@ -5126,7 +5126,7 @@
             "id": "recorded:272",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "J3",
@@ -5139,7 +5139,7 @@
             "id": "recorded:273",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -5219,7 +5219,7 @@
             "id": "recorded:274",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "pay"
@@ -5228,7 +5228,7 @@
             "id": "recorded:275",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "H3",
@@ -5241,7 +5241,7 @@
             "id": "recorded:276",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishStations"
         },
@@ -5249,7 +5249,7 @@
             "id": "recorded:277",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -5325,7 +5325,7 @@
             "id": "recorded:278",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -5334,7 +5334,7 @@
             "id": "recorded:279",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "LayTile",
             "companyId": "KU",
             "locationId": "D9",
@@ -5347,7 +5347,7 @@
             "id": "recorded:280",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "RunTrains",
             "companyId": "KU",
             "routes": [
@@ -5406,7 +5406,7 @@
             "id": "recorded:281",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "DistributeEarnings",
             "companyId": "KU",
             "choice": "pay"
@@ -5415,7 +5415,7 @@
             "id": "recorded:282",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "companyId": "KU",
             "type": "FinishOperatingTurn"
         },
@@ -5423,7 +5423,7 @@
             "id": "recorded:283",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "H3",
@@ -5436,7 +5436,7 @@
             "id": "recorded:284",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -5495,7 +5495,7 @@
             "id": "recorded:285",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -5504,7 +5504,7 @@
             "id": "recorded:286",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -5512,7 +5512,7 @@
             "id": "recorded:287",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "I4",
@@ -5527,7 +5527,7 @@
             "id": "recorded:288",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -5599,7 +5599,7 @@
             "id": "recorded:289",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -5608,7 +5608,7 @@
             "id": "recorded:290",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "C4",
@@ -5623,7 +5623,7 @@
             "id": "recorded:291",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishStations"
         },
@@ -5631,7 +5631,7 @@
             "id": "recorded:292",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -5719,7 +5719,7 @@
             "id": "recorded:293",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -5728,7 +5728,7 @@
             "id": "recorded:294",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K4",
@@ -5743,7 +5743,7 @@
             "id": "recorded:295",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -5835,7 +5835,7 @@
             "id": "recorded:296",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "pay"
@@ -5844,7 +5844,7 @@
             "id": "recorded:297",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "I2",
@@ -5859,7 +5859,7 @@
             "id": "recorded:298",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -5935,7 +5935,7 @@
             "id": "recorded:299",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "pay"
@@ -5944,11 +5944,11 @@
             "id": "recorded:300",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "UR:share:7",
             "expectedPrice": 90
@@ -5957,18 +5957,18 @@
             "id": "recorded:301",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:302",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "UR:share:8",
             "expectedPrice": 90
@@ -5977,18 +5977,18 @@
             "id": "recorded:303",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:304",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "AR:share:4",
             "expectedPrice": 65
@@ -5997,18 +5997,18 @@
             "id": "recorded:305",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:306",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "SR:share:3",
             "expectedPrice": 50
@@ -6017,18 +6017,18 @@
             "id": "recorded:307",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:308",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "SR:share:6",
             "expectedPrice": 65
@@ -6037,18 +6037,18 @@
             "id": "recorded:309",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:310",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "TR:share:1",
             "expectedPrice": 80
@@ -6057,18 +6057,18 @@
             "id": "recorded:311",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:312",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "TR:share:8",
             "expectedPrice": 80
@@ -6077,18 +6077,18 @@
             "id": "recorded:313",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:314",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "SR:share:7",
             "expectedPrice": 65
@@ -6097,18 +6097,18 @@
             "id": "recorded:315",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:316",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "SR:share:8",
             "expectedPrice": 65
@@ -6117,18 +6117,18 @@
             "id": "recorded:317",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:318",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "IR:share:2",
             "expectedPrice": 80
@@ -6137,18 +6137,18 @@
             "id": "recorded:319",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:320",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "AR:share:5",
             "expectedPrice": 75
@@ -6157,18 +6157,18 @@
             "id": "recorded:321",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:322",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "IR:share:3",
             "expectedPrice": 80
@@ -6177,18 +6177,18 @@
             "id": "recorded:323",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:324",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "IR:share:4",
             "expectedPrice": 80
@@ -6197,18 +6197,18 @@
             "id": "recorded:325",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:326",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "IR:share:5",
             "expectedPrice": 80
@@ -6217,18 +6217,18 @@
             "id": "recorded:327",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:328",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "AR:share:6",
             "expectedPrice": 75
@@ -6237,18 +6237,18 @@
             "id": "recorded:329",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:330",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "AR:share:7",
             "expectedPrice": 75
@@ -6257,18 +6257,18 @@
             "id": "recorded:331",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:332",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "253"
+                "playerId": "casey"
             },
             "certificateId": "AR:share:8",
             "expectedPrice": 75
@@ -6277,18 +6277,18 @@
             "id": "recorded:333",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:334",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KO:share:1",
             "expectedPrice": 80
@@ -6297,18 +6297,18 @@
             "id": "recorded:335",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:336",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KO:share:4",
             "expectedPrice": 80
@@ -6317,18 +6317,18 @@
             "id": "recorded:337",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:338",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KO:share:5",
             "expectedPrice": 80
@@ -6337,25 +6337,25 @@
             "id": "recorded:339",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:340",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:341",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KO:share:6",
             "expectedPrice": 80
@@ -6364,18 +6364,18 @@
             "id": "recorded:342",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:343",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KU:share:4",
             "expectedPrice": 90
@@ -6384,18 +6384,18 @@
             "id": "recorded:344",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:345",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KO:share:7",
             "expectedPrice": 80
@@ -6404,25 +6404,25 @@
             "id": "recorded:346",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:347",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:348",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "147"
+                "playerId": "drew"
             },
             "certificateId": "KU:share:5",
             "expectedPrice": 100
@@ -6431,18 +6431,18 @@
             "id": "recorded:349",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:350",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "1230"
+                "playerId": "alex"
             },
             "certificateId": "KU:share:6",
             "expectedPrice": 100
@@ -6451,18 +6451,18 @@
             "id": "recorded:351",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:352",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "BuyShares",
             "buyer": {
                 "kind": "player",
-                "playerId": "545"
+                "playerId": "blair"
             },
             "certificateId": "KU:share:7",
             "expectedPrice": 100
@@ -6471,42 +6471,42 @@
             "id": "recorded:353",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:354",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:355",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:356",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:357",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "FinishStockTurn"
         },
         {
             "id": "recorded:358",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "G4",
@@ -6521,7 +6521,7 @@
             "id": "recorded:359",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "PlaceStation",
             "companyId": "UR",
             "stationId": "UR:station:2",
@@ -6536,7 +6536,7 @@
             "id": "recorded:360",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -6612,7 +6612,7 @@
             "id": "recorded:361",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -6621,7 +6621,7 @@
             "id": "recorded:362",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishTrack"
         },
@@ -6629,7 +6629,7 @@
             "id": "recorded:363",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -6688,7 +6688,7 @@
             "id": "recorded:364",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -6697,7 +6697,7 @@
             "id": "recorded:365",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -6705,7 +6705,7 @@
             "id": "recorded:366",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "E2",
@@ -6720,7 +6720,7 @@
             "id": "recorded:367",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -6796,7 +6796,7 @@
             "id": "recorded:368",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -6805,7 +6805,7 @@
             "id": "recorded:369",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "F7",
@@ -6818,7 +6818,7 @@
             "id": "recorded:370",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishStations"
         },
@@ -6826,7 +6826,7 @@
             "id": "recorded:371",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -6914,7 +6914,7 @@
             "id": "recorded:372",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -6923,7 +6923,7 @@
             "id": "recorded:373",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "LayTile",
             "companyId": "KU",
             "locationId": "C10",
@@ -6938,7 +6938,7 @@
             "id": "recorded:374",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "RunTrains",
             "companyId": "KU",
             "routes": [
@@ -6997,7 +6997,7 @@
             "id": "recorded:375",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "DistributeEarnings",
             "companyId": "KU",
             "choice": "pay"
@@ -7006,7 +7006,7 @@
             "id": "recorded:376",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "companyId": "KU",
             "type": "FinishOperatingTurn"
         },
@@ -7014,7 +7014,7 @@
             "id": "recorded:377",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "F5",
@@ -7027,7 +7027,7 @@
             "id": "recorded:378",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -7111,7 +7111,7 @@
             "id": "recorded:379",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "pay"
@@ -7120,7 +7120,7 @@
             "id": "recorded:380",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "SR",
             "type": "FinishTrack"
         },
@@ -7128,7 +7128,7 @@
             "id": "recorded:381",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -7204,7 +7204,7 @@
             "id": "recorded:382",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "pay"
@@ -7213,7 +7213,7 @@
             "id": "recorded:383",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "UR",
             "locationId": "I6",
@@ -7226,7 +7226,7 @@
             "id": "recorded:384",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -7302,7 +7302,7 @@
             "id": "recorded:385",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -7311,7 +7311,7 @@
             "id": "recorded:386",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "KO",
             "locationId": "G8",
@@ -7324,7 +7324,7 @@
             "id": "recorded:387",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -7383,7 +7383,7 @@
             "id": "recorded:388",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -7392,7 +7392,7 @@
             "id": "recorded:389",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -7400,7 +7400,7 @@
             "id": "recorded:390",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "H7",
@@ -7415,7 +7415,7 @@
             "id": "recorded:391",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -7491,7 +7491,7 @@
             "id": "recorded:392",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -7500,7 +7500,7 @@
             "id": "recorded:393",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "TR",
             "locationId": "H7",
@@ -7515,7 +7515,7 @@
             "id": "recorded:394",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "PlaceStation",
             "companyId": "TR",
             "stationId": "TR:station:2",
@@ -7530,7 +7530,7 @@
             "id": "recorded:395",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -7618,7 +7618,7 @@
             "id": "recorded:396",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -7627,7 +7627,7 @@
             "id": "recorded:397",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "LayTile",
             "companyId": "KU",
             "locationId": "C8",
@@ -7640,7 +7640,7 @@
             "id": "recorded:398",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "RunTrains",
             "companyId": "KU",
             "routes": [
@@ -7699,7 +7699,7 @@
             "id": "recorded:399",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "DistributeEarnings",
             "companyId": "KU",
             "choice": "pay"
@@ -7708,7 +7708,7 @@
             "id": "recorded:400",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "companyId": "KU",
             "type": "FinishOperatingTurn"
         },
@@ -7716,7 +7716,7 @@
             "id": "recorded:401",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K8",
@@ -7731,7 +7731,7 @@
             "id": "recorded:402",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -7815,7 +7815,7 @@
             "id": "recorded:403",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "pay"
@@ -7824,7 +7824,7 @@
             "id": "recorded:404",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "H7",
@@ -7839,7 +7839,7 @@
             "id": "recorded:405",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -7923,7 +7923,7 @@
             "id": "recorded:406",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "pay"
@@ -7932,7 +7932,7 @@
             "id": "recorded:407",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "companyId": "UR",
             "type": "FinishTrack"
         },
@@ -7940,7 +7940,7 @@
             "id": "recorded:408",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "UR",
             "routes": [
@@ -8024,7 +8024,7 @@
             "id": "recorded:409",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "UR",
             "choice": "pay"
@@ -8033,7 +8033,7 @@
             "id": "recorded:410",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishTrack"
         },
@@ -8041,7 +8041,7 @@
             "id": "recorded:411",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "KO",
             "routes": [
@@ -8116,7 +8116,7 @@
             "id": "recorded:412",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "KO",
             "choice": "pay"
@@ -8125,7 +8125,7 @@
             "id": "recorded:413",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "companyId": "KO",
             "type": "FinishOperatingTurn"
         },
@@ -8133,7 +8133,7 @@
             "id": "recorded:414",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "LayTile",
             "companyId": "IR",
             "locationId": "I8",
@@ -8146,7 +8146,7 @@
             "id": "recorded:415",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "RunTrains",
             "companyId": "IR",
             "routes": [
@@ -8234,7 +8234,7 @@
             "id": "recorded:416",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "545",
+            "playerId": "blair",
             "type": "DistributeEarnings",
             "companyId": "IR",
             "choice": "pay"
@@ -8243,7 +8243,7 @@
             "id": "recorded:417",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "companyId": "TR",
             "type": "FinishTrack"
         },
@@ -8251,7 +8251,7 @@
             "id": "recorded:418",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "TR",
             "routes": [
@@ -8339,7 +8339,7 @@
             "id": "recorded:419",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "TR",
             "choice": "pay"
@@ -8348,7 +8348,7 @@
             "id": "recorded:420",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "LayTile",
             "companyId": "KU",
             "locationId": "C8",
@@ -8361,7 +8361,7 @@
             "id": "recorded:421",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "RunTrains",
             "companyId": "KU",
             "routes": [
@@ -8432,7 +8432,7 @@
             "id": "recorded:422",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "type": "DistributeEarnings",
             "companyId": "KU",
             "choice": "pay"
@@ -8441,7 +8441,7 @@
             "id": "recorded:423",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "147",
+            "playerId": "drew",
             "companyId": "KU",
             "type": "FinishOperatingTurn"
         },
@@ -8449,7 +8449,7 @@
             "id": "recorded:424",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "LayTile",
             "companyId": "AR",
             "locationId": "K8",
@@ -8464,7 +8464,7 @@
             "id": "recorded:425",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "RunTrains",
             "companyId": "AR",
             "routes": [
@@ -8548,7 +8548,7 @@
             "id": "recorded:426",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "253",
+            "playerId": "casey",
             "type": "DistributeEarnings",
             "companyId": "AR",
             "choice": "pay"
@@ -8557,7 +8557,7 @@
             "id": "recorded:427",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "LayTile",
             "companyId": "SR",
             "locationId": "I6",
@@ -8570,7 +8570,7 @@
             "id": "recorded:428",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "RunTrains",
             "companyId": "SR",
             "routes": [
@@ -8666,16 +8666,16 @@
             "id": "recorded:429",
             "gameId": "1889-finished",
             "source": "user",
-            "playerId": "1230",
+            "playerId": "alex",
             "type": "DistributeEarnings",
             "companyId": "SR",
             "choice": "pay"
         }
     ],
     "finalWealth": {
-        "545": 4444,
-        "253": 4317,
-        "1230": 3880,
-        "147": 3091
+        "blair": 4444,
+        "casey": 4317,
+        "alex": 3880,
+        "drew": 3091
     }
 }

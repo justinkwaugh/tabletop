@@ -9,7 +9,8 @@ reproduced here as its terms require.
 its contributors. The 18xx titles and the shared 18xx libraries use its:
 
 - **Fixtures**: recorded 18xx.games games, converted to this project's actions, that the
-  18xx titles' replay specs play through, in their `test/fixtures` folders.
+  1817, 1830, 1846, Shikoku 1889 and TOP replay specs play through, in their `test/fixtures`
+  folders.
 - **Logos and icons**: company logos in the `src/lib/images` folders of the 1828, 1830, 1832,
   1846, 1850, 1856, 1870, 1894, 18Chesapeake, 18MEX, 18RoyalGorge, Shikoku 1889 and TOP UIs
   (some lightly edited or renamed), 1828's coal and blocking markers, and 1882's fishing and

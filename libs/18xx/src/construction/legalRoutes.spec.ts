@@ -194,22 +194,26 @@ it('does not connect a replacement through a full rival city on it', () => {
 it.each([false, true])(
     'connects every candidate tile as a full network traversal does (rival cities full: %s)',
     (rivalsFillCities) => {
-        // Home's south side runs into a switch: one branch ends in a dead-end city, the other
-        // runs on through -1,2 to open ground at -2,3. Home's east side runs
-        // through a city a rival may fill, on to open ground.
-        const mapState = board({
-            '0,0': createCityTileFace('yellow', [0, 5], 20, 1),
+        const homeExitingSouthAndEast = { '0,0': createCityTileFace('yellow', [0, 5], 20, 1) }
+        const southSwitchToDeadEndCityOrOpenGround = {
             '0,1': createTrackTileFace('green', [
                 [3, 0],
                 [3, 1]
             ]),
             '0,2': createCityTileFace('gray', [3], 10, 1),
             '-1,2': createTrackTileFace('yellow', [[4, 1]]),
-            '-2,3': empty,
+            '-2,3': empty
+        }
+        const eastThroughFillableCityToOpenGround = {
             '1,0': createCityTileFace('yellow', [2, 5], 20, 1),
-            '2,0': empty,
-            '1,-1': empty,
-            '-1,1': empty
+            '2,0': empty
+        }
+        const surroundingGround = { '1,-1': empty, '-1,1': empty }
+        const mapState = board({
+            ...homeExitingSouthAndEast,
+            ...southSwitchToDeadEndCityOrOpenGround,
+            ...eastThroughFillableCityToOpenGround,
+            ...surroundingGround
         })
         const stations = home('0,0')
         if (rivalsFillCities)

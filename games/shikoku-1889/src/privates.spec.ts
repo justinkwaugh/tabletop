@@ -12,7 +12,6 @@ it('names every blocked place in the private’s description', () => {
 })
 
 it('sells a player’s private to a railway only in phases 3 and 4, for half to double face value', () => {
-    // Alex owns Ehime Railroad, face value ¥40.
     const { state } = exampleGame(Shikoku1889Scenarios, 'powers')
     const ehime = { kind: 'private', privateCompanyId: 'ER' } as const
     const range = (phaseId: string) =>

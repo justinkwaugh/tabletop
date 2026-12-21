@@ -24,7 +24,6 @@ export const FundingCharters = companyCharters(() => ({
     privateRevenues: {}
 }))
 
-/** One row priced 60, 70 and 80, its columns coloured as given. */
 export function fundingMarket(color: (column: number) => string = () => 'pink'): StockMarketChart {
     return new StockMarketChart(
         createRectangularStockMarketSpaces([[60, 70, 80]], (_row, column) => color(column))
@@ -33,7 +32,6 @@ export function fundingMarket(color: (column: number) => string = () => 'pink'):
 export const FundingMarket = fundingMarket()
 
 const distance = { measure: 'revenue-centers', maximum: 2 } as const
-/** A company must own a train; a 2 for 100 and a 3 for 180, the only 2 in the Market. */
 export const fundingTrainRules: TrainRules = {
     ...minimalTrainRules,
     depot: new TrainDepot({
@@ -51,10 +49,6 @@ export const fundingTrainRules: TrainRules = {
     availableDefinitions: () => ['2', '3']
 }
 
-/**
- * Company A at 70 with an empty treasury, buying trains: its president holds six shares, another
- * player one, the IPO two and the Market one. Both players have $500.
- */
 export function fundingPosition(): FundingState & DistributionState {
     const stockMarket: StockMarket = { stacks: [] }
     FundingMarket.placeMarker(stockMarket, FundingCompanyId, '0:1')
@@ -128,12 +122,6 @@ export function fundingPosition(): FundingState & DistributionState {
     }
 }
 
-/**
- * The president funds the company's trains, selling at the market price into a Market holding
- * half the company at most, the marker moving down a row for each share sold. Players may own
- * half a company, any amount in orange, and yellow and orange shares carry no certificate weight.
- * No sale may pass the presidency.
- */
 export function fundingPolicies({
     market = FundingMarket,
     repeatSales

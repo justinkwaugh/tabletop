@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { ActionSource, type GameAction } from '@tabletop/common'
 import { getCompany, privateTrackConstruction, type TrackRequest } from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
+import { activePlayerAction } from '../../../libs/18xx/test/activePlayerAction.js'
 import {
     Shikoku1889PrivatePowerRules,
     Shikoku1889TrackRules,
@@ -12,19 +12,7 @@ import { Shikoku1889Scenarios } from './scenarios/index.js'
 const hydrate = (state: Shikoku1889State) =>
     Shikoku1889Scenarios.runtime.hydrator.hydrateState(state)
 
-function action(state: Shikoku1889State, type: string, fields: object = {}): GameAction {
-    return {
-        id: `${type}:${state.actionCount}`,
-        gameId: state.gameId,
-        source: ActionSource.User,
-        type,
-        playerId: state.activePlayerIds[0],
-        ...fields
-    }
-}
-
-// Lays a private's tile at the location using its first legal choice.
-function privateLay(
+function firstPrivateLay(
     state: Shikoku1889State,
     privateCompanyId: string,
     playerId: string,
@@ -38,7 +26,7 @@ function privateLay(
         terms,
         Shikoku1889TrackRules
     ).choices(locationId)[0]
-    const lay = action(state, type, {
+    const lay = activePlayerAction(state, type, {
         playerId,
         privateCompanyId,
         companyId,
@@ -54,12 +42,11 @@ function privateLay(
     return { ...lay, definitionId, rotation }
 }
 
-// Casey owns Mitsubishi Ferry, whose port goes on B11.
-const portLay = (state: Shikoku1889State, type?: string) =>
-    privateLay(state, 'MF', 'casey', 'B11', type)
+const mitsubishiPortLay = (state: Shikoku1889State, type?: string) =>
+    firstPrivateLay(state, 'MF', 'casey', 'B11', type)
 
-function requestWindow(state: Shikoku1889State, requested = true) {
-    return action(state, 'SetPrivatePowerRequest', {
+function requestMitsubishiWindow(state: Shikoku1889State, requested = true) {
+    return activePlayerAction(state, 'SetPrivatePowerRequest', {
         playerId: 'casey',
         outOfTurn: true,
         supersedable: true,
@@ -68,12 +55,11 @@ function requestWindow(state: Shikoku1889State, requested = true) {
 }
 
 it('gives Ehime’s seller one optional extra lay on C4, then resumes the buyer’s construction', () => {
-    // Blair’s Iyo is laying track; Alex sells it Ehime Railroad.
     const { game, engine, state } = exampleGame(Shikoku1889Scenarios, 'powers')
     const offered = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'OfferPurchase', {
+        action: activePlayerAction(state, 'OfferPurchase', {
             companyId: 'IR',
             asset: { kind: 'private', privateCompanyId: 'ER' },
             seller: { kind: 'player', playerId: 'alex' },
@@ -83,7 +69,7 @@ it('gives Ehime’s seller one optional extra lay on C4, then resumes the buyer�
     const bought = engine.executeCanonicalAction({
         game,
         state: offered,
-        action: action(offered, 'RespondToPurchaseOffer', {
+        action: activePlayerAction(offered, 'RespondToPurchaseOffer', {
             offerId: offered.purchaseOffer!.id,
             accept: true
         })
@@ -91,12 +77,12 @@ it('gives Ehime’s seller one optional extra lay on C4, then resumes the buyer�
     expect(bought.privateTrackLay).toEqual({ privateCompanyId: 'ER', playerId: 'alex' })
     expect(bought.activePlayerIds).toEqual(['alex'])
 
-    const lay = privateLay(bought, 'ER', 'alex', 'C4')
+    const lay = firstPrivateLay(bought, 'ER', 'alex', 'C4')
     const laid = engine.executeCanonicalAction({ game, state: bought, action: lay }).updatedState
     const declined = engine.executeCanonicalAction({
         game,
         state: bought,
-        action: action(bought, 'DeclinePrivateTile', { privateCompanyId: 'ER' })
+        action: activePlayerAction(bought, 'DeclinePrivateTile', { privateCompanyId: 'ER' })
     }).updatedState
     expect(laid.tileInventory.placements.C4).toMatchObject({
         definitionId: lay.definitionId,
@@ -114,16 +100,18 @@ it('gives Ehime’s seller one optional extra lay on C4, then resumes the buyer�
 it('lets Mitsubishi lay its port once off-turn in a stock round, but not during a rival’s operation', () => {
     const { game, engine, state } = exampleGame(Shikoku1889Scenarios, 'privates')
     expect(state.activePlayerIds).not.toContain('casey')
-    expect(() => engine.executeCanonicalAction({ game, state, action: portLay(state) })).toThrow()
+    expect(() =>
+        engine.executeCanonicalAction({ game, state, action: mitsubishiPortLay(state) })
+    ).toThrow()
     const requested = engine.executeCanonicalAction({
         game,
         state,
-        action: requestWindow(state)
+        action: requestMitsubishiWindow(state)
     }).updatedState
     const laid = engine.executeCanonicalAction({
         game,
         state: requested,
-        action: portLay(requested, 'LayPrivateTileOutOfTurn')
+        action: mitsubishiPortLay(requested, 'LayPrivateTileOutOfTurn')
     }).updatedState
     expect(laid.usedPrivatePowerIds).toContain('MF')
     expect(laid.privatePowerRequests).toBeUndefined()
@@ -142,27 +130,27 @@ it('lets Mitsubishi lay its port once off-turn in a stock round, but not during 
 })
 
 it('opens a Mitsubishi window before a rival company only on request, and the window ends it', () => {
-    // Blair’s Iyo is finishing its turn; Awa operates next.
     const { game, engine, state } = exampleGame(Shikoku1889Scenarios, 'transfers')
     const finish = (from: Shikoku1889State) =>
         engine.executeCanonicalAction({
             game,
             state: from,
-            action: action(from, 'FinishOperatingTurn', { companyId: 'IR' })
+            action: activePlayerAction(from, 'FinishOperatingTurn', { companyId: 'IR' })
         }).updatedState
     const unrequested = finish(state)
     expect(unrequested.privatePowerWindow).toBeUndefined()
     expect(unrequested.trackStep?.companyId).toBe('AR')
 
     const pending = finish(
-        engine.executeCanonicalAction({ game, state, action: requestWindow(state) }).updatedState
+        engine.executeCanonicalAction({ game, state, action: requestMitsubishiWindow(state) })
+            .updatedState
     )
     expect(pending.privatePowerWindow).toEqual({ companyId: 'AR', passedPlayerIds: [] })
     expect(pending.activePlayerIds).toEqual(['casey'])
     for (const use of [true, false]) {
         const choice = use
-            ? portLay(pending)
-            : action(pending, 'ContinueOperatingRound', { companyId: 'AR' })
+            ? mitsubishiPortLay(pending)
+            : activePlayerAction(pending, 'ContinueOperatingRound', { companyId: 'AR' })
         const resolved = engine.executeCanonicalAction({
             game,
             state: pending,
@@ -180,13 +168,13 @@ it('cancels a Mitsubishi request, and drops it when the private has closed', () 
     const requested = engine.executeCanonicalAction({
         game,
         state,
-        action: requestWindow(state)
+        action: requestMitsubishiWindow(state)
     }).updatedState
     expect(requested.privatePowerRequests).toEqual(['casey'])
     const cancelled = engine.executeCanonicalAction({
         game,
         state: requested,
-        action: requestWindow(requested, false)
+        action: requestMitsubishiWindow(requested, false)
     }).updatedState
     expect(cancelled.privatePowerRequests).toBeUndefined()
 
@@ -194,7 +182,7 @@ it('cancels a Mitsubishi request, and drops it when the private has closed', () 
     const result = engine.executeCanonicalAction({
         game,
         state: requested,
-        action: action(requested, 'FinishOperatingTurn', { companyId: 'IR' })
+        action: activePlayerAction(requested, 'FinishOperatingTurn', { companyId: 'IR' })
     })
     expect(result.processedActions).toContainEqual(
         expect.objectContaining({

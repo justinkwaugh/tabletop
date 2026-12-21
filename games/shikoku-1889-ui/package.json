@@ -26,8 +26,8 @@
         "bundle": "svelte-kit sync && rimraf bundle && rolldown -c ./rolldown.config.ts",
         "stage-ui": "node ../../tools/deploy/scripts/stage-ui.mjs",
         "dev": "vite dev",
-        "lint": "eslint .",
-        "test": "vitest run"
+        "test": "vitest run",
+        "lint": "eslint ."
     },
     "peerDependencies": {
         "@sveltejs/kit": "^2.48.4",

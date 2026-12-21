@@ -28,10 +28,6 @@ const MinimalRailway = defineEighteenXXState(
     []
 )
 
-/**
- * A railway state without the identity, randomness and history fields every game state has, in
- * any of the railway's machine states.
- */
 export type MinimalRailwayData = Omit<
     Type.Static<MinimalRailwaySchema>,
     | 'id'
@@ -43,7 +39,6 @@ export type MinimalRailwayData = Omit<
     | 'machineState'
 > & { machineState: string }
 
-/** The state as the engine hands it to Actions and state handlers, checked only against its schema. */
 export function hydratedRailwayState(
     data: MinimalRailwayData
 ): HydratedEighteenXXState<MinimalRailwaySchema> {

@@ -40,19 +40,14 @@ it('pays Bank shares to the company, Union Bank shares to Union Bank and reserve
         ]
     })
 
-    // Four shares held, one in the market, one exchanged out of reserve and two still reserved.
     const alex = { kind: 'player', playerId: 'alex' } as const
+    const inMarket = { owner: { kind: 'bank' } as const, poolId: 'market' }
     const reserved = { owner: { kind: 'bank' } as const, poolId: 'reserved' }
     state.certificates = [
         ...state.certificates.filter((certificate) => certificate.companyId !== 'So'),
         ...createOrdinaryShareCertificates(
             'So',
-            [
-                ...Array.from({ length: 5 }, () => ({ owner: alex })),
-                { owner: { kind: 'bank' }, poolId: 'market' },
-                reserved,
-                reserved
-            ],
+            [...Array.from({ length: 5 }, () => ({ owner: alex })), inMarket, reserved, reserved],
             alex
         )
     ]

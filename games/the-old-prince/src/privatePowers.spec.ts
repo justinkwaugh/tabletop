@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { ActionSource, assertExists, type GameAction } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     TrackConstruction,
     applyPrivateEffects,
@@ -13,10 +13,11 @@ import {
     privateTrainPurchase,
     sharesOwned,
     trainsOwnedBy,
-    type EighteenXXState,
     type PurchaseOfferRequest
 } from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
+import { giveCertificate } from '@tabletop/18xx/testing'
+import { activePlayerAction } from '../../../libs/18xx/test/activePlayerAction.js'
 import { Definition } from './definition/gameDefinition.js'
 import { TheOldPrinceCharters } from './charters.js'
 import { TheOldPrincePrivateRules } from './privateRules.js'
@@ -26,17 +27,6 @@ import { TheOldPrinceTrainRules } from './trains.js'
 import { TheOldPrinceTransferRules } from './transferRules.js'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
 import type { TheOldPrinceState } from './state.js'
-
-function action(state: EighteenXXState, type: string, fields: object = {}): GameAction {
-    return {
-        id: `${type}:${state.actionCount}`,
-        gameId: state.gameId,
-        source: ActionSource.User,
-        type,
-        playerId: state.activePlayerIds[0],
-        ...fields
-    }
-}
 
 function construction(state: TheOldPrinceState) {
     return new TrackConstruction(
@@ -64,13 +54,6 @@ function layRequest(state: TheOldPrinceState, locationId: string, definitionId?:
     }
 }
 
-function giveToPlayer(state: EighteenXXState, certificateId: string, playerId: string) {
-    const certificate = state.certificates.find((item) => item.id === certificateId)
-    assertExists(certificate, `${certificateId} exists`)
-    certificate.owner = { kind: 'player', playerId }
-    delete certificate.poolId
-}
-
 it('Hunslet buys a train before track finishes and resumes construction', () => {
     const { game, engine, state } = exampleGame(TheOldPrinceScenarios, 'powers')
     const request: PurchaseOfferRequest = {
@@ -82,12 +65,12 @@ it('Hunslet buys a train before track finishes and resumes construction', () => 
     const offered = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'OfferPurchase', request)
+        action: activePlayerAction(state, 'OfferPurchase', request)
     }).updatedState
     const bought = engine.executeCanonicalAction({
         game,
         state: offered,
-        action: action(offered, 'RespondToPurchaseOffer', {
+        action: activePlayerAction(offered, 'RespondToPurchaseOffer', {
             offerId: offered.purchaseOffer!.id,
             accept: true
         })
@@ -107,7 +90,7 @@ it('Hunslet buys a train before track finishes and resumes construction', () => 
     const result = engine.executeCanonicalAction({
         game,
         state: bought,
-        action: action(bought, 'BuyPrivateTrain', {
+        action: activePlayerAction(bought, 'BuyPrivateTrain', {
             privateCompanyId: 'HS',
             companyId,
             trainId,
@@ -142,7 +125,7 @@ it('Hunslet resolves compulsory discards before returning to construction', () =
     const bought = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'BuyPrivateTrain', {
+        action: activePlayerAction(state, 'BuyPrivateTrain', {
             privateCompanyId: 'HS',
             companyId: 'ML',
             trainId: train.id,
@@ -158,7 +141,7 @@ it('Hunslet resolves compulsory discards before returning to construction', () =
     const discarded = engine.executeCanonicalAction({
         game,
         state: bought,
-        action: action(bought, 'DiscardTrain', {
+        action: activePlayerAction(bought, 'DiscardTrain', {
             companyId: 'ML',
             trainId: trainsOwnedBy(bought, { kind: 'company', companyId: 'ML' })[0].id
         })
@@ -204,17 +187,17 @@ it.each([true, false])(
             engine.executeCanonicalAction({
                 game,
                 state,
-                action: action(state, 'LayTile', request)
+                action: activePlayerAction(state, 'LayTile', request)
             })
         ).toThrow()
         const pending = engine.executeCanonicalAction({
             game,
             state,
-            action: action(state, 'RequestTrackConsent', request)
+            action: activePlayerAction(state, 'RequestTrackConsent', request)
         }).updatedState
         expect(pending.activePlayerIds).toEqual(['casey'])
         expect(pending.tileInventory).toEqual(state.tileInventory)
-        const response = action(pending, 'RespondToTrackConsent', {
+        const response = activePlayerAction(pending, 'RespondToTrackConsent', {
             requestId: pending.trackConsent!.id,
             accept
         })
@@ -241,11 +224,11 @@ it.each([true, false])(
 
 it('lets the Vernon River Bridge owner lay at N18 without asking for permission', () => {
     const { game, engine, state } = exampleGame(TheOldPrinceScenarios, 'powers')
-    giveToPlayer(state, 'VR:charter', 'alex')
+    giveCertificate(state, 'VR:charter', { kind: 'player', playerId: 'alex' })
     const result = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'LayTile', layRequest(state, 'N18').request)
+        action: activePlayerAction(state, 'LayTile', layRequest(state, 'N18').request)
     })
     expect(result.processedActions).toHaveLength(1)
     expect(result.updatedState.trackConsent).toBeUndefined()
@@ -259,12 +242,12 @@ it('keeps the construction tile owner-specific and leaves a laid one in place at
             .choices('K17')
             .some((choice) => choice.definitionId === '18xx:9')
     expect(offersTile9(state)).toBe(false)
-    giveToPlayer(state, 'SBC:charter', 'alex')
+    giveCertificate(state, 'SBC:charter', { kind: 'player', playerId: 'alex' })
     const { details, request } = layRequest(state, 'K17', '18xx:9')
     const laid = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'LayTile', request)
+        action: activePlayerAction(state, 'LayTile', request)
     }).updatedState
     expect(laid.trackStep!.lays).toHaveLength(1)
     expect(TheOldPrinceTrackRules.tileSet.availablePieces(laid.tileInventory, '18xx:9')).toEqual([])
@@ -280,7 +263,7 @@ it('cancels a retained pass with an extra exchange and leaves an ordinary purcha
     const result = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'ExchangePrivate', {
+        action: activePlayerAction(state, 'ExchangePrivate', {
             privateCompanyId: 'MC',
             certificateId: 'So:share:6'
         })
@@ -317,7 +300,7 @@ it('exchanges for a reserved share after trading the railway and permits holding
     const result = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'ExchangePrivate', {
+        action: activePlayerAction(state, 'ExchangePrivate', {
             privateCompanyId: 'MC',
             certificateId: 'So:share:6'
         })
@@ -338,7 +321,7 @@ it('offers Ice Boats only another started railway’s Bank shares', () => {
         current = engine.executeCanonicalAction({
             game,
             state: current,
-            action: action(current, 'FinishStockTurn')
+            action: activePlayerAction(current, 'FinishStockTurn')
         }).updatedState
     const offers = privateExchangeOffers(
         current,
@@ -353,7 +336,7 @@ it('offers Ice Boats only another started railway’s Bank shares', () => {
 it('closes every private but Union Bank at 4+ and exchanges the shortline privates', () => {
     const { state } = exampleGame(TheOldPrinceScenarios, 'private-events')
     for (const [index, playerId] of ['alex', 'alex', 'casey', 'casey', 'drew'].entries())
-        giveToPlayer(state, `So:share:${index + 1}`, playerId)
+        giveCertificate(state, `So:share:${index + 1}`, { kind: 'player', playerId })
     state.phaseId = '4+'
     const effects = TheOldPrincePrivateRules.phaseEffects(state)
     expect(effects).toContainEqual({ kind: 'close', privateCompanyId: 'KM' })

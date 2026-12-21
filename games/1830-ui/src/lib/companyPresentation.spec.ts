@@ -1,10 +1,8 @@
-import { expect, it } from 'vitest'
-import { playExample } from '@tabletop/18xx/scenarios'
-import { EighteenThirtyScenarios } from '@tabletop/1830/scenarios'
+import { EighteenThirtyMajors, EighteenThirtyPrivates } from '@tabletop/1830'
+import { companyNamingTests } from '../../../../libs/18xx-ui/test/companyNames.js'
 import { EighteenThirtyCompanyNames } from './companyPresentation.js'
 
-it('names every company in the game', () => {
-    const { state } = playExample(EighteenThirtyScenarios, 'opening')
-    const unnamed = state.companies.filter((company) => !EighteenThirtyCompanyNames[company.id])
-    expect(unnamed.map((company) => company.id)).toEqual([])
-})
+companyNamingTests(
+    [...Object.keys(EighteenThirtyMajors), ...EighteenThirtyPrivates.map((company) => company.id)],
+    EighteenThirtyCompanyNames
+)

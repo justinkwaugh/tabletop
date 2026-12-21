@@ -11,12 +11,11 @@ import {
     presidentOf,
     privateIncomePayments,
     sharesOwned,
-    type EighteenXXState,
     type Owner,
     type StartCompany
 } from '@tabletop/18xx'
 import { exampleGame, purchase } from '@tabletop/18xx/scenarios'
-import { finishTurn } from '@tabletop/18xx/testing'
+import { finishTurn, giveCertificate } from '@tabletop/18xx/testing'
 import {
     TheOldPrinceCharters,
     TheOldPrinceCompanyRules,
@@ -49,14 +48,6 @@ function start(
         marketSpaceId,
         expectedPrice
     }
-}
-
-function give(state: EighteenXXState, id: string, owner: Owner, poolId?: string) {
-    const certificate = state.certificates.find((certificate) => certificate.id === id)
-    if (!certificate) throw new Error(`Missing certificate ${id}`)
-    certificate.owner = owner
-    if (poolId) certificate.poolId = poolId
-    else delete certificate.poolId
 }
 
 it('floats onto the PEIR station it replaces and exchanges the PEIR share', () => {
@@ -110,7 +101,7 @@ it('refuses to start a started company, PEIR, an unavailable par or one with a p
     expect(reason(start('ML', '3:1', 160))).toBeDefined()
     expect(reason(start('PEIR', '3:1', 160))).toBeDefined()
     expect(reason(start('A', '1:1', 184))).toBeDefined()
-    give(state, 'PEIR:share:2', { kind: 'bank' })
+    giveCertificate(state, 'PEIR:share:2', { kind: 'bank' })
     expect(reason(start('A', '3:1', 160))).toContain('owned by a player')
 })
 
@@ -134,7 +125,7 @@ it('offers fewer start prices as the phase advances', () => {
 it('counts reserved stock as sold toward flotation', () => {
     const { state } = exampleGame(TheOldPrinceScenarios, 'flotation')
     expect(evaluateCompanyFlotation(state, 'A', TheOldPrinceCompanyRules)).toBeUndefined()
-    give(state, 'A:share:4', { kind: 'bank' }, 'reserved')
+    giveCertificate(state, 'A:share:4', { kind: 'bank' }, 'reserved')
     expect(evaluateCompanyFlotation(state, 'A', TheOldPrinceCompanyRules)?.payments[0].amount).toBe(
         800
     )
@@ -142,8 +133,8 @@ it('counts reserved stock as sold toward flotation', () => {
 
 it('keeps a forced PEIR ownership excess but allows no further purchase', () => {
     const { game, engine, state } = exampleGame(TheOldPrinceScenarios, 'flotation')
-    give(state, 'A:share:2', alex)
-    give(state, 'A:share:3', alex)
+    giveCertificate(state, 'A:share:2', alex)
+    giveCertificate(state, 'A:share:3', alex)
     const result = engine.executeCanonicalAction({ game, state, action: purchase('A:share:4', 80) })
     expect(sharesOwned(result.updatedState, 'A', alex)).toBe(7)
     expect(exceedsStockLimits(result.updatedState, alex, TheOldPrinceStockRules)).toBe(false)
@@ -208,10 +199,10 @@ it('resolves both presidencies when the PEIR exchange changes the largest holdin
     company.parPrice = 80
     state.tranches[1].companyIds.push('MS')
     placeStockMarker(state.stockMarket, 'MS', '3:1')
-    give(state, 'MS:president', alex)
-    give(state, 'MS:share:1', blair)
-    give(state, 'MS:share:2', blair)
-    give(state, 'MS:share:3', casey)
+    giveCertificate(state, 'MS:president', alex)
+    giveCertificate(state, 'MS:share:1', blair)
+    giveCertificate(state, 'MS:share:2', blair)
+    giveCertificate(state, 'MS:share:3', casey)
     const floated = engine.executeCanonicalAction({
         game,
         state,

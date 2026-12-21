@@ -1,11 +1,17 @@
-import { expect, it } from 'vitest'
-import { playExample } from '@tabletop/18xx/scenarios'
-import { TheOldPrinceScenarios } from '@tabletop/the-old-prince/scenarios'
+import {
+    TheOldPrinceBranches,
+    TheOldPrinceCompanies,
+    TheOldPrincePrivates
+} from '@tabletop/the-old-prince'
+import { companyNamingTests } from '../../../../libs/18xx-ui/test/companyNames.js'
 import { TheOldPrinceCompanyNames } from './companyPresentation.js'
 
-it('names every company', () => {
-    const { state } = playExample(TheOldPrinceScenarios, 'opening')
-    expect(
-        state.companies.map((company) => company.id).filter((id) => !TheOldPrinceCompanyNames[id])
-    ).toEqual([])
-})
+companyNamingTests(
+    [
+        ...TheOldPrinceCompanies.map((company) => company.companyId),
+        ...[...TheOldPrinceBranches, ...TheOldPrincePrivates].map((company) => company.id),
+        'ML',
+        'PEIR'
+    ],
+    TheOldPrinceCompanyNames
+)

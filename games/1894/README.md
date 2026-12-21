@@ -11,4 +11,4 @@ family additions 1894 introduced: access rights (ferry markers), a private token
 optional share step, reconfiguring upgrades that set stations aside, start homes claimed at par,
 and route-wide best-stop values.
 
-Scenario initialization for tests and the playground is exported from `@tabletop/1894/scenarios`.
+Scenario initialization for tests and the harness is exported from `@tabletop/1894/scenarios`.

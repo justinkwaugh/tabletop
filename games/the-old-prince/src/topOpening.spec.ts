@@ -15,6 +15,7 @@ import {
     theOldPrinceRole
 } from './index.js'
 import { exampleGame } from '@tabletop/18xx/scenarios'
+import { giveCertificate } from '@tabletop/18xx/testing'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
 function opening(count = 3, seed = 5) {
     const {
@@ -168,9 +169,7 @@ it('uses the richest fallback, breaking ties clockwise from the current auctione
 it('pays player privates repeatedly until a forced purchase is affordable, excluding King’s Mail', () => {
     const run = opening(4)
     const earner = run.model.playerId
-    const certificate = run.state.certificates.find((c) => c.id === 'MC:charter')!
-    certificate.owner = { kind: 'player', playerId: earner }
-    delete certificate.poolId
+    giveCertificate(run.state, 'MC:charter', { kind: 'player', playerId: earner })
     for (const pile of run.model.auction.piles)
         pile.lotIds = pile.lotIds.filter((id) => id !== 'MC')
     run.offer()

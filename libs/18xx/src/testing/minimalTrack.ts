@@ -45,7 +45,6 @@ export const minimalTrackMap = new RailwayMap({
     )
 })
 
-/** The test company's track step, with $100 in its treasury and its home station placed. */
 export function minimalConstructionState(): ConstructionState {
     return {
         ...minimalRailwayState(),

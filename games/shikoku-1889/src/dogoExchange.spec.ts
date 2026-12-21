@@ -1,29 +1,18 @@
 import { expect, it } from 'vitest'
-import { ActionSource, proveCommutation, type GameAction } from '@tabletop/common'
+import { proveCommutation } from '@tabletop/common'
 import {
     cashOwnedBy,
     evaluatePrivateExchange,
     getCompany,
-    nextOperatingCompany,
-    type EighteenXXState
+    nextOperatingCompany
 } from '@tabletop/18xx'
 import { exampleGame, type ScenarioPosition } from '@tabletop/18xx/scenarios'
+import { giveCertificate } from '@tabletop/18xx/testing'
+import { activePlayerAction } from '../../../libs/18xx/test/activePlayerAction.js'
 import { Shikoku1889PrivateRules, Shikoku1889StockRules } from './index.js'
 import { Shikoku1889Scenarios } from './scenarios/index.js'
 
-// Alex owns Dôgo Railway in each position, and IR:share:5 is in Iyo’s IPO.
 const example = (position: ScenarioPosition) => exampleGame(Shikoku1889Scenarios, position)
-
-function action(state: EighteenXXState, type: string, fields: object = {}): GameAction {
-    return {
-        id: `${type}:${state.actionCount}`,
-        gameId: state.gameId,
-        source: ActionSource.User,
-        type,
-        playerId: state.activePlayerIds[0],
-        ...fields
-    }
-}
 
 it('reconciles a Dôgo exchange racing a stock pass, but not one that takes the operator’s presidency', () => {
     const racing = (
@@ -34,7 +23,7 @@ it('reconciles a Dôgo exchange racing a stock pass, but not one that takes the 
         const recorded = engine.executeCanonicalAction({
             game,
             state,
-            action: { ...action(state, type, fields), index: state.actionCount }
+            action: { ...activePlayerAction(state, type, fields), index: state.actionCount }
         })
         return proveCommutation({
             engine,
@@ -42,7 +31,7 @@ it('reconciles a Dôgo exchange racing a stock pass, but not one that takes the 
             game,
             state: recorded.updatedState,
             raced: recorded.processedActions,
-            late: action(state, 'ExchangePrivateOutOfTurn', {
+            late: activePlayerAction(state, 'ExchangePrivateOutOfTurn', {
                 playerId: 'alex',
                 privateCompanyId: 'DR',
                 certificateId: 'IR:share:5',
@@ -56,7 +45,7 @@ it('reconciles a Dôgo exchange racing a stock pass, but not one that takes the 
     const passed = stock.engine.executeCanonicalAction({
         game: stock.game,
         state: stock.state,
-        action: action(stock.state, 'FinishStockTurn')
+        action: activePlayerAction(stock.state, 'FinishStockTurn')
     }).updatedState
     expect(racing({ ...stock, state: passed }, 'FinishStockTurn')).toEqual({ kind: 'commutes' })
     const operating = example('powers')
@@ -86,11 +75,8 @@ it('exchanges Dôgo only for an Iyo IPO share, even before Iyo starts', () => {
 it('floats Iyo through a Dôgo exchange and capitalizes it once', () => {
     const { game, engine, state } = example('privates')
     Object.assign(getCompany(state, 'IR'), { funded: false, floated: false, operated: false })
-    for (const item of state.certificates)
-        if (['IR:share:3', 'IR:share:4'].includes(item.id)) {
-            item.owner = { kind: 'bank' }
-            item.poolId = 'initial-offering'
-        }
+    for (const certificateId of ['IR:share:3', 'IR:share:4'])
+        giveCertificate(state, certificateId, { kind: 'bank' }, 'initial-offering')
     const Iyo = { kind: 'company', companyId: 'IR' } as const
     state.cash.find(
         (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IR'
@@ -98,7 +84,7 @@ it('floats Iyo through a Dôgo exchange and capitalizes it once', () => {
     const result = engine.executeCanonicalAction({
         game,
         state,
-        action: action(state, 'ExchangePrivate', {
+        action: activePlayerAction(state, 'ExchangePrivate', {
             privateCompanyId: 'DR',
             certificateId: 'IR:share:5'
         })
