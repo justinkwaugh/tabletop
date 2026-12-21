@@ -5,14 +5,20 @@ import type {
     FinishConversionLoans,
     PassConversion,
     PassConvertedShares,
-    PassOnCompany
+    PassOnCompany,
+    SellConvertedShares
 } from '@tabletop/18xx'
 import { moneyFormat } from '../presentation/money.js'
 import { describeSizedCompanyAction } from './sizedCompanyHistory.js'
 
 const describe = (
     action:
-        PassConversion | PassConvertedShares | FinishConversionLoans | DeclineOffer | PassOnCompany
+        | PassConversion
+        | PassConvertedShares
+        | FinishConversionLoans
+        | DeclineOffer
+        | PassOnCompany
+        | SellConvertedShares
 ) =>
     describeSizedCompanyAction(
         action,
@@ -52,6 +58,20 @@ group('a merger round in the history', () => {
                 metadata: { stations: 0 }
             })
         ).toBeUndefined()
+    })
+})
+
+group('a conversion round in the history', () => {
+    it('describes a sale after a conversion from the action alone', () => {
+        expect(
+            describe({
+                ...chosen,
+                id: 'sell',
+                type: 'SellConvertedShares',
+                shares: 2,
+                expectedProceeds: 220
+            })
+        ).toEqual({ text: 'Sold 2 PRR shares', value: '$220' })
     })
 })
 

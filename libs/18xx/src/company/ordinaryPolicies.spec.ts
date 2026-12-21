@@ -1,39 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { Color, assertExists } from '@tabletop/common'
+import { assertExists } from '@tabletop/common'
 import {
     createOrdinaryShareCertificates,
     getCompany,
     openShares,
     presidentCertificate
 } from '../finance/finance.js'
-import {
-    createRectangularStockMarketSpaces,
-    StockMarketChart,
-    type StockMarket
-} from '../stock/stockMarket.js'
-import { createStockRound } from '../stock/stockRound.js'
 import { purchaseOwnershipCeiling } from '../stock/stockRules.js'
 import { ipoMarketTrading } from '../stock/ipoMarketTrading.js'
-import { marketZoneHoldingLimits } from '../stock/marketZoneLimits.js'
-import { presidentTrainFundingRules } from '../funding/presidentTrainFunding.js'
-import type { FundingState } from '../funding/trainFunding.js'
 import { payOrWithholdEarningsRules } from '../earnings/payOrWithhold.js'
-import { EarningsDistribution, type DistributionState } from '../earnings/earningsDistribution.js'
+import { EarningsDistribution } from '../earnings/earningsDistribution.js'
 import { fullCapitalizationCompanyRules } from './fullCapitalization.js'
-import { companyCharters } from './companyCharters.js'
+import {
+    FundingCharters as charters,
+    FundingMarket as market,
+    TestPresident as player,
+    TestShareholder as other,
+    fundingMarket as chart,
+    fundingPolicies,
+    fundingPosition as position
+} from '../testing/index.js'
 
 const bank = { kind: 'bank' } as const
-const player = { kind: 'player', playerId: 'alex' } as const
-const other = { kind: 'player', playerId: 'blair' } as const
 const company = { kind: 'company', companyId: 'A' } as const
 const ipo = { owner: bank, poolId: 'ipo' }
-function chart(color: (column: number) => string = () => 'pink'): StockMarketChart {
-    return new StockMarketChart(
-        createRectangularStockMarketSpaces([[60, 70, 80]], (_row, column) => color(column))
-    )
-}
-const market = chart()
-const charters = companyCharters(() => ({ shareCounts: { A: 10 }, privateRevenues: {} }))
 const trading = ipoMarketTrading({
     market,
     charters,
@@ -41,66 +31,6 @@ const trading = ipoMarketTrading({
     marketPoolId: 'market',
     marketLimit: 50
 })
-
-function position(): FundingState & DistributionState {
-    const stockMarket: StockMarket = { stacks: [] }
-    market.placeMarker(stockMarket, 'A', '0:1')
-    return {
-        bank: {},
-        companies: [
-            {
-                id: 'A',
-                kind: 'major',
-                started: true,
-                floated: true,
-                president: player,
-                parPrice: 60
-            }
-        ],
-        certificates: createOrdinaryShareCertificates(
-            'A',
-            [
-                { owner: player },
-                { owner: player },
-                { owner: player },
-                { owner: player },
-                ipo,
-                ipo,
-                { owner: bank, poolId: 'market' },
-                { owner: other }
-            ],
-            player
-        ),
-        cash: [
-            { owner: bank, amount: 10000 },
-            { owner: player, amount: 500 },
-            { owner: other, amount: 500 },
-            { owner: company, amount: 0 }
-        ],
-        certificatePools: [
-            { id: 'ipo', owner: bank },
-            { id: 'market', owner: bank }
-        ],
-        players: [
-            { playerId: 'alex', color: Color.Blue },
-            { playerId: 'blair', color: Color.Red }
-        ],
-        activePlayerIds: ['alex'],
-        turnManager: { turnOrder: ['alex', 'blair'], series: [], turnCounts: {} },
-        phaseId: '2',
-        phaseEvents: [],
-        usedPrivatePowerIds: [],
-        ownershipLimitExemptions: [],
-        tranches: [],
-        stations: [],
-        stationReservations: [],
-        stockRound: createStockRound(2),
-        stockMarket,
-        machineState: 'StockRound',
-        tileInventory: { tileSetId: 'tiles', placements: {}, retiredPieceIds: [] },
-        trainInventory: { depotId: 'depot', trains: [], nextTrainNumber: 1 }
-    }
-}
 
 describe('IPO and market trading', () => {
     it('prices IPO shares at par and market shares at the market, including their denominations', () => {
@@ -270,23 +200,8 @@ describe('pay or withhold distributions', () => {
 describe('ownership policy shared with emergency funding', () => {
     it('uses the supplied ownership percentage and exemptions rather than another 60-percent calculation', () => {
         const state = position()
-        function policies(markerColor: string) {
-            const limits = marketZoneHoldingLimits({
-                market: chart((column) => (column === 1 ? markerColor : 'pink')),
-                charters,
-                certificateFreeColors: ['yellow', 'orange'],
-                ownershipFreeColors: ['orange'],
-                ownershipPercent: 50
-            })
-            const rules = presidentTrainFundingRules({
-                repeatSales: 'separate',
-                companyOrder: () => ['A'],
-                saleTerms: trading.emergencySaleTerms,
-                stockRules: limits,
-                protectsPresidency: () => true
-            })
-            return { limits, rules }
-        }
+        const policies = (markerColor: string) =>
+            fundingPolicies({ market: chart((column) => (column === 1 ? markerColor : 'pink')) })
         const pink = policies('pink')
         expect(purchaseOwnershipCeiling(state, 'A', player, pink.limits)).toBe(5)
         expect(pink.rules.requiredSaleShares(state, player, 'A')).toBe(1)

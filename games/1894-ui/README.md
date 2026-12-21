@@ -11,5 +11,4 @@ title over the rulebook's engraving of the 1895 Montparnasse derailment; `tools/
 it.
 
 `pnpm --filter @tabletop/1894-ui dev` serves the standalone harness on port 4197, with the
-prepared positions described in [src/scenarios](src/scenarios/README.md). The
-[18xx Playground](../../apps/18xx-playground/README.md) also hosts it.
+prepared positions described in [src/scenarios](src/scenarios/README.md).

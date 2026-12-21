@@ -4,7 +4,7 @@ The dev harness lists these under **Scenarios**; loading one again starts it ove
 
 ## Finished game
 
-The 18xx playground's recorded three-player game (`apps/18xx-playground/src/demo/fixtures/top-finished.json`), replayed to its end with all its actions.
+A recorded three-player game, replayed to its end with all its actions.
 
 - The table opens on the game's result: Player 2 wins with $7,328, ahead of Player 3 ($7,126) and Player 1 ($6,764).
 - The history steps back through every round from the opening auction, with the map and market as they were.

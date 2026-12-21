@@ -2,8 +2,7 @@
 
 `@tabletop/1830` is the deterministic logic package for 1830: Railways & Robber Barons.
 It depends on `@tabletop/18xx` and `@tabletop/common`; its companion Game Client
-package is `@tabletop/1830-ui`. The title is hosted only by the
-[18xx Playground](../../apps/18xx-playground/README.md).
+package is `@tabletop/1830-ui`.
 
 The public entry point exports `EighteenThirtyMap` (the complete pointy-hex map),
 `EighteenThirtyTileSet` (46 shared definitions, 85 pieces), the companies, privates,
@@ -19,8 +18,8 @@ The rules follow the Lookout 1830-RE rulebook. See the
 delivery slices, and the intentional limits so far. Canada's two hexes are one
 area, as are the Gulf's: a route visits only one of each pair. A company that must buy a train may
 buy another company's for up to its face value, its president paying what the
-treasury cannot. The three recorded games replay to their recorded final wealth;
-one is the playground's finished game. The privates carry their powers and awards: C&A's PRR share, B&O's
+treasury cannot. The three recorded games replay to their recorded final wealth.
+The privates carry their powers and awards: C&A's PRR share, B&O's
 presidency and par (and its closure on B&O's first train), C&StL's and D&H's lays,
 D&H's station, and M&H's exchange for an NYC share. Stock turns are sell–buy–sell,
 brown-zone shares of one company can be bought several at a time, and players sell

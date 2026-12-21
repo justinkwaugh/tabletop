@@ -95,6 +95,19 @@ it('asks the Vernon River Bridge owner to consent to N18 construction until VR c
     expect(consent('N18')).toBeUndefined()
 })
 
+it('keeps tile 9 at K17 for the Schreiber and Burpee Construction owner', () => {
+    const state = opening()
+    expect(
+        TheOldPrinceTrackRules.restriction?.(state, {
+            companyId: theOldPrinceRole(state, 'mainline'),
+            locationId: 'K17',
+            definitionId: '18xx:9',
+            rotation: 0,
+            nodeMapping: {}
+        })
+    ).toContain('Schreiber')
+})
+
 it('leaves the shortline exchanges open for the whole stock turn, after its purchase too', () => {
     const state = opening()
     for (const privateCompanyId of ['MC', 'SB', 'VR'])

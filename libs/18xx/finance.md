@@ -112,12 +112,6 @@ Controlling Owner. TOP adds PEIR's dividend entitlement through a snippet. These
 are provisional layouts. A shared trading panel submits Actions through the
 Game Session and renders payment previews and committed history.
 
-The playable table at `/table` in the 18xx Playground uses the local harness to persist examples.
-The host identifies this schema's examples with the versioned name
-`Finances example · 7 · <position>`. Earlier inspection examples are preserved, and a new
-example is created for this version. Current examples are reused on reload and
-when switching titles. This is fixture versioning, not a saved-game migration.
-
 ## Family review and evidence
 
 The catalog review covered 2,614 assignments across 130 title profiles for entity

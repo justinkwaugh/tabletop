@@ -1,7 +1,19 @@
 import { expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import { OfferAuction, cashOwnedBy, getCompany, presidentOf } from '@tabletop/18xx'
-import { Definition, TheOldPrinceAuctionRules, theOldPrinceRole } from './index.js'
+import {
+    OfferAuction,
+    applyPrivateEffects,
+    cashOwnedBy,
+    getCompany,
+    presidentOf
+} from '@tabletop/18xx'
+import {
+    Definition,
+    TheOldPrinceAuctionRules,
+    TheOldPrincePrivateRules,
+    TheOldPrinceStockRules,
+    theOldPrinceRole
+} from './index.js'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
 function opening(count = 3, seed = 5) {
@@ -307,4 +319,19 @@ it.each([3, 4])('auto offers the auctioneer’s sole remaining lot for %i player
     ])
     expect(run.model.auction.bidding?.lotId).toBe(soleLotId)
     expect(run.state.machineState).toBe('OfferBidding')
+})
+it('still names every auction lot once the privates have closed', () => {
+    const { state } = exampleGame(TheOldPrinceScenarios, 'powers')
+    const hydrated = Definition.runtime.hydrator.hydrateState(state)
+    const opening = TheOldPrinceAuctionRules.lots(hydrated)
+    hydrated.phaseId = '4+'
+    applyPrivateEffects(
+        hydrated,
+        TheOldPrincePrivateRules.phaseEffects(hydrated),
+        TheOldPrinceStockRules
+    )
+    expect(hydrated.companies.some((company) => company.kind === 'private' && company.closed)).toBe(
+        true
+    )
+    expect(TheOldPrinceAuctionRules.lots(hydrated)).toEqual(opening)
 })

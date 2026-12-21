@@ -1,9 +1,10 @@
 import { HexOrientation, assertExists } from '@tabletop/common'
-import type { TrackRules } from '../construction/trackConstruction.js'
+import type { ConstructionState, TrackRules } from '../construction/trackConstruction.js'
 import { RailwayMap } from '../map/map.js'
 import { createCityTileFace, createTrackTileFace } from '../tiles/faces.js'
 import { TileSet, type TileInventory } from '../tiles/inventory.js'
 import { StandardTileCatalog } from '../tiles/standardCatalog.js'
+import { TestCompanyId, minimalRailwayState } from './minimalState.js'
 
 export const TestTrackHomeLocationId = '0,0'
 
@@ -43,6 +44,26 @@ export const minimalTrackMap = new RailwayMap({
         }))
     )
 })
+
+/** The test company's track step, with $100 in its treasury and its home station placed. */
+export function minimalConstructionState(): ConstructionState {
+    return {
+        ...minimalRailwayState(),
+        cash: [
+            { owner: { kind: 'bank' }, amount: 'unlimited' },
+            { owner: { kind: 'company', companyId: TestCompanyId }, amount: 100 }
+        ],
+        stations: [
+            {
+                id: 'home',
+                companyId: TestCompanyId,
+                status: 'placed',
+                position: { locationId: TestTrackHomeLocationId, nodeId: 'city', slot: 0 }
+            }
+        ],
+        trackStep: { companyId: TestCompanyId, lays: [], completed: false }
+    }
+}
 
 export function minimalTrackRules(tileSet: TileSet = minimalTrackTileSet): TrackRules {
     return {

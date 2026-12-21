@@ -11,7 +11,7 @@ throughout their operating turns. The seller approves an external offer; a share
 controller settles directly. Absorption transfers cash, the train and an extra
 station unless the buyer already occupies the city. The train cannot run for its
 buyer during that OR. Purchases, seller responses and automatic consequences
-support History and Undo in the 18xx playground.
+support History and Undo.
 
 Steamboat, Meat Packing and Boomtown markers benefit their owning corporation.
 Purchases offer immediate placement; Steamboat can move once per OR before routes.
@@ -83,12 +83,9 @@ pair as the final set; a bank break can finish the game sooner.
 
 Physical-board artwork is not supplied.
 
-Run `pnpm --filter @tabletop/1846 build` and
-`pnpm --filter @tabletop/1846-ui build`, then open `/table` in the 18xx playground and select **1846**.
-The shared table offers 2–5 player opening, stock, construction, route, train,
-private purchase and ending scenarios. It uses the same shared board, market,
-company sheets, history, Undo and action controls as the other titles.
-The title UI dev host is also available on port 4193.
+`pnpm --filter @tabletop/1846-ui dev` serves the standalone harness on port 4193. It uses the
+same shared board, market, company sheets, history, Undo and action controls as the other
+titles.
 Run logic tests with `pnpm exec vitest run games/1846/src`.
 
 Use the harness's Protected mode to inspect Player, spectator, and Host views.
