@@ -307,6 +307,21 @@
             ></image>
         {/if}
 
+        <!-- In the town each building stands on a paved forecourt, its lot no longer lawn, so a
+             building reads apart from the houses as a cube does from a disc. It fades in as the
+             building goes up (`BoardAnimator.fadeShadow`). -->
+        {#if town && ready}
+            {#each things as item (item.key)}
+                {#if item.kind === 'building'}
+                    <path
+                        d={pathOf(view.hexagon(item.cell, 0.11))}
+                        class="forecourt"
+                        {@attach animator.node(shadowKey(item.key))}
+                    ></path>
+                {/if}
+            {/each}
+        {/if}
+
         {#if session.showCoordinates}
             <g class="labels" font-size={LABEL_SIZE}>
                 {#each view.labels as label (label.key)}
@@ -548,6 +563,13 @@
     .lot-hover {
         fill: none;
         pointer-events: none;
+    }
+
+    .forecourt {
+        fill: #c9c2b1;
+        stroke: #9c9585;
+        stroke-width: 1.2;
+        stroke-linejoin: round;
     }
 
     .recent-lot {

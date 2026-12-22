@@ -21,7 +21,7 @@ export const StreetcarPreferenceDefinition = {
         defaults: {
             showCoordinates: false,
             topDownView: false,
-            boardStyle: 'town'
+            boardStyle: 'abstract'
         },
         version: 1
     }

@@ -3,9 +3,9 @@
 // The town's buildings, as main-street shops in simple masses: a shop front on the ground floor,
 // with a wide window, a door, a pale sign band and an awning, and a storey of flats for each cube
 // above, with windows let into the wall and a pale band along the walls at each floor, so the
-// storeys can be counted. They fill more of their lots than the houses do. A false front rises over the flat roof at the street side,
-// shaped for each colour: blue level with a cornice, yellow stepped, black with two corner piers,
-// white curved.
+// storeys can be counted. They stand taller and fill more of their lots than the houses do. A false
+// front rises over the flat roof at the street side, shaped for each colour: blue level with a
+// cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { clamp, linear, type Raster, type Vec } from './noise.js'
 import {
@@ -100,8 +100,8 @@ const STYLES: Record<HouseColor, Style> = {
 // far the false front rises over the roof.
 const HALF_W = 0.31
 const HALF_D = 0.23
-const SHOP = 0.25
-const STOREY = 0.18
+const SHOP = 0.31
+const STOREY = 0.2
 // The most any false front rises.
 const RISE = 0.14
 const RECESS = 0.014
@@ -261,8 +261,8 @@ const SIGN = { z0: SHOP - 0.06, z1: SHOP - 0.02 }
 
 function shopFront(p: Vec, face: Face, result: Hit): Hit {
     const x = face.across
-    const window = Math.max(Math.abs(x - WINDOW_AT) - 0.19, Math.abs(p.z - 0.105) - 0.075)
-    const door = Math.max(Math.abs(x - DOOR_AT) - 0.033, p.z - 0.17)
+    const window = Math.max(Math.abs(x - WINDOW_AT) - 0.19, Math.abs(p.z - 0.13) - 0.095)
+    const door = Math.max(Math.abs(x - DOOR_AT) - 0.033, p.z - 0.21)
     result = carve(result, window, face.into, RECESS, S.pane)
     result = carve(result, door, face.into, RECESS, S.door)
     // The sign band, standing a little out from the wall.
@@ -299,7 +299,7 @@ function buildingField(color: HouseColor, height: number): Field {
                     if (k === 0) {
                         result = shopFront(p, face, result)
                     } else {
-                        const side = windowRow(face.across, p.z, face.width, 2, 0.03, 0.045, 0.12)
+                        const side = windowRow(face.across, p.z, face.width, 2, 0.03, 0.055, 0.15)
                         result = carve(result, side, face.into, RECESS, S.pane)
                     }
                     continue

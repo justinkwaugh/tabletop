@@ -140,7 +140,7 @@ const WINDOWS = (at: readonly number[], z0 = 0.07, z1 = 0.14): Pane[] =>
 const DOOR = (at: number): Pane => ({ at, z0: 0, z1: 0.13, half: 0.026 })
 
 // The houses are modelled small; this fills their lots, the hedge keeping to the lot's edge.
-const HOUSE_SCALE = 1.18
+const HOUSE_SCALE = 1.06
 
 function houseField(color: HouseColor, settled: boolean): Field {
     const yard = (p: Vec): Hit =>

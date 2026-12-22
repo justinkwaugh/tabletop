@@ -5,168 +5,168 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 7.932,
-    height: 3.008,
+    width: 8.116,
+    height: 3.064,
     looks: {
         'building-black-1': {
             x: -0.366,
-            y: -0.354,
-            width: 1.132,
-            height: 0.568,
-            sheetX: 5.644,
-            sheetY: 1.7
+            y: -0.393,
+            width: 1.2,
+            height: 0.608,
+            sheetX: 3.936,
+            sheetY: 1.756
         },
         'building-black-2': {
             x: -0.366,
-            y: -0.473,
-            width: 1.3,
-            height: 0.688,
-            sheetX: 6.34,
-            sheetY: 0.888
+            y: -0.526,
+            width: 1.368,
+            height: 0.74,
+            sheetX: 6.268,
+            sheetY: 0.944
         },
         'building-black-3': {
             x: -0.366,
-            y: -0.592,
-            width: 1.452,
-            height: 0.808,
-            sheetX: 4.116,
+            y: -0.658,
+            width: 1.536,
+            height: 0.872,
+            sheetX: 3.192,
             sheetY: 0.024
         },
         'building-blue-1': {
             x: -0.366,
-            y: -0.354,
-            width: 1.132,
-            height: 0.568,
-            sheetX: 3.284,
-            sheetY: 1.7
+            y: -0.393,
+            width: 1.2,
+            height: 0.608,
+            sheetX: 1.44,
+            sheetY: 1.756
         },
         'building-blue-2': {
             x: -0.366,
-            y: -0.473,
-            width: 1.3,
-            height: 0.688,
-            sheetX: 3.644,
-            sheetY: 0.888
+            y: -0.526,
+            width: 1.368,
+            height: 0.74,
+            sheetX: 3.436,
+            sheetY: 0.944
         },
         'building-blue-3': {
             x: -0.366,
-            y: -0.592,
-            width: 1.452,
-            height: 0.808,
-            sheetX: 1.116,
+            y: -0.658,
+            width: 1.536,
+            height: 0.872,
+            sheetX: 0.024,
             sheetY: 0.024
         },
         'building-white-1': {
             x: -0.366,
-            y: -0.354,
-            width: 1.084,
-            height: 0.568,
-            sheetX: 6.824,
-            sheetY: 1.7
+            y: -0.393,
+            width: 1.16,
+            height: 0.608,
+            sheetX: 5.184,
+            sheetY: 1.756
         },
         'building-white-2': {
             x: -0.366,
-            y: -0.473,
-            width: 1.3,
-            height: 0.688,
+            y: -0.526,
+            width: 1.368,
+            height: 0.74,
             sheetX: 0.024,
-            sheetY: 1.7
+            sheetY: 1.756
         },
         'building-white-3': {
             x: -0.366,
-            y: -0.592,
-            width: 1.452,
-            height: 0.808,
-            sheetX: 5.616,
+            y: -0.658,
+            width: 1.536,
+            height: 0.872,
+            sheetX: 4.776,
             sheetY: 0.024
         },
         'building-yellow-1': {
             x: -0.366,
-            y: -0.354,
-            width: 1.132,
-            height: 0.568,
-            sheetX: 4.464,
-            sheetY: 1.7
+            y: -0.393,
+            width: 1.2,
+            height: 0.608,
+            sheetX: 2.688,
+            sheetY: 1.756
         },
         'building-yellow-2': {
             x: -0.366,
-            y: -0.473,
-            width: 1.3,
-            height: 0.688,
-            sheetX: 4.992,
-            sheetY: 0.888
+            y: -0.526,
+            width: 1.368,
+            height: 0.74,
+            sheetX: 4.852,
+            sheetY: 0.944
         },
         'building-yellow-3': {
             x: -0.366,
-            y: -0.592,
-            width: 1.452,
-            height: 0.808,
-            sheetX: 2.616,
+            y: -0.658,
+            width: 1.536,
+            height: 0.872,
+            sheetX: 1.608,
             sheetY: 0.024
         },
         'house-black': {
-            x: -0.281,
-            y: -0.362,
-            width: 1.004,
-            height: 0.52,
-            sheetX: 0.968,
-            sheetY: 2.436
+            x: -0.26,
+            y: -0.323,
+            width: 0.916,
+            height: 0.468,
+            sheetX: 0.884,
+            sheetY: 2.544
         },
         'house-black-settled': {
             x: -0.454,
-            y: -0.393,
-            width: 1.204,
+            y: -0.39,
+            width: 1.132,
             height: 0.764,
-            sheetX: 1.264,
-            sheetY: 0.888
+            sheetX: 1.192,
+            sheetY: 0.944
         },
         'house-blue': {
-            x: -0.225,
-            y: -0.442,
-            width: 0.812,
-            height: 0.636,
-            sheetX: 1.372,
-            sheetY: 1.7
+            x: -0.204,
+            y: -0.399,
+            width: 0.736,
+            height: 0.576,
+            sheetX: 6.392,
+            sheetY: 1.756
         },
         'house-blue-settled': {
             x: -0.454,
-            y: -0.445,
-            width: 1.044,
-            height: 0.816,
-            sheetX: 0.024,
+            y: -0.398,
+            width: 0.988,
+            height: 0.772,
+            sheetX: 6.36,
             sheetY: 0.024
         },
         'house-white': {
-            x: -0.273,
-            y: -0.35,
-            width: 0.896,
-            height: 0.548,
+            x: -0.248,
+            y: -0.315,
+            width: 0.812,
+            height: 0.496,
             sheetX: 0.024,
-            sheetY: 2.436
+            sheetY: 2.544
         },
         'house-white-settled': {
             x: -0.454,
-            y: -0.393,
-            width: 1.08,
+            y: -0.39,
+            width: 1.016,
             height: 0.764,
-            sheetX: 2.516,
-            sheetY: 0.888
+            sheetX: 2.372,
+            sheetY: 0.944
         },
         'house-yellow': {
-            x: -0.281,
-            y: -0.37,
-            width: 1.004,
-            height: 0.572,
-            sheetX: 2.232,
-            sheetY: 1.7
+            x: -0.26,
+            y: -0.331,
+            width: 0.916,
+            height: 0.516,
+            sheetX: 7.176,
+            sheetY: 1.756
         },
         'house-yellow-settled': {
             x: -0.454,
-            y: -0.393,
-            width: 1.192,
+            y: -0.39,
+            width: 1.12,
             height: 0.764,
             sheetX: 0.024,
-            sheetY: 0.888
+            sheetY: 0.944
         }
     }
 }
