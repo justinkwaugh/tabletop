@@ -57,8 +57,8 @@
             <p>
                 Lay two lines along streets that meet at a corner, anywhere on the board; they need
                 not join your earlier lines. Lay just one if nothing can follow it. Lines of the two
-                colours may never touch, not even at a corner. Then take a house, before or after
-                your lines. The first player only lays lines on the opening turn.
+                colours may never touch, not even at a corner. You must also take a house, before or
+                after your lines. The first player only lays lines on the opening turn.
             </p>
         </section>
         <section>
@@ -75,8 +75,10 @@
             <h3>Scoring</h3>
             <p>
                 The game ends after the turn that leaves no house to take. A building counts for you
-                if any of its corners is on your line. Every separate line you have costs
-                {penalty} points. The most points wins; on a tie, the most points in one colour.
+                if any of its corners is on your line. Each colour scores the houses of it you took
+                times its cubes in the buildings that count for you: two yellow houses and three
+                yellow cubes score six. Every separate line you have costs {penalty} points. The most
+                points wins; on a tie, the most points in one colour.
             </p>
         </section>
     </div>
