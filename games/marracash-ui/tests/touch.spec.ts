@@ -54,9 +54,9 @@ test('a touch screen moves with one tap, toggles highlights and replays a turn b
 
     await page.getByRole('tab', { name: /History/ }).tap()
     const card = page.locator('.turn-card').filter({ hasText: 'Moved' }).first()
-    // History refuses a replay while the move is still settling; its icons light up once it is ready
+    // History refuses a replay while the move is still settling; its buttons light up once it is ready
     const back = page.getByRole('button', { name: 'step backwards' }).filter({ visible: true })
-    await expect(back.locator('svg.history-control-on')).toHaveCount(1)
+    await expect(back).toHaveClass(/history-control-on/)
     await card.tap()
     await expect(card).toHaveClass(/replaying/)
     await expect(card).not.toHaveClass(/replaying/, { timeout: 15_000 })
