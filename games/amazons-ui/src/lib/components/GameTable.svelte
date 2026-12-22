@@ -269,6 +269,27 @@
         }
     }
 
+    /* The wrapper draws its zoom buttons on a dark glass bar; here they are a slab of the
+       board's stone on its ledge, in the stone's ink, as King's Valley sets its own. */
+    .amazons-table :global(div:has(> button[aria-label='Zoom in'])) {
+        border: 0;
+        border-radius: 4px;
+        background: var(--amazons-slab);
+        box-shadow:
+            inset 0 0 0 1px rgb(60 50 30 / 0.35),
+            inset 0 1px 0 rgb(255 250 230 / 0.45),
+            0 2px 0 #6d6350,
+            0 3px 6px rgb(10 15 5 / 0.35);
+    }
+
+    .amazons-table :global(div:has(> button[aria-label='Zoom in']) svg.text-gray-300) {
+        color: var(--amazons-ink);
+    }
+
+    .amazons-table :global(div:has(> button[aria-label='Zoom in']) svg.text-gray-700) {
+        color: var(--amazons-control-off);
+    }
+
     .fullscreen-backdrop {
         background: var(--amazons-table-deep);
         position: fixed;
