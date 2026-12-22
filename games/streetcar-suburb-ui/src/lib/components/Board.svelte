@@ -18,7 +18,6 @@
         DISC_SHADOW,
         discLook,
         houseLook,
-        houseStyle,
         lookSheetOf,
         lookViewOf,
         stackLook,
@@ -212,10 +211,7 @@
 {#snippet house(item: House)}
     {@const color = houseColor(item.id)}
     {@const isSettled = settled.has(item.cell)}
-    <LookImage
-        {sheet}
-        look={town ? houseLook(color, houseStyle(item.id), isSettled) : discLook(color, !isSettled)}
-    />
+    <LookImage {sheet} look={town ? houseLook(color, isSettled) : discLook(color, !isSettled)} />
 {/snippet}
 
 {#snippet building(item: Building)}

@@ -3,8 +3,7 @@ import {
     MAX_HEIGHT,
     type BoardStyle,
     type BuildingId,
-    type HouseColor,
-    type HouseId
+    type HouseColor
 } from '@tabletop/streetcar-suburb'
 import { TILT } from './view.js'
 
@@ -31,17 +30,10 @@ export function lookSheetOf(style: BoardStyle, view: LookView): string {
     return style === 'town' ? view : `abstract-${view}`
 }
 
-export const HOUSE_STYLES = 3
-
-// Each house keeps one of the styles by its id, so the same house looks the same wherever it is.
-export function houseStyle(id: HouseId): number {
-    return (id * 5 + Math.floor(id / 13)) % HOUSE_STYLES
-}
-
 // A settled house, next to a building, stands in a garden with a hedge round it: it may no longer
 // be taken.
-export function houseLook(color: HouseColor, style: number, settled: boolean): string {
-    return `house-${color}-${style + 1}${settled ? '-settled' : ''}`
+export function houseLook(color: HouseColor, settled: boolean): string {
+    return `house-${color}${settled ? '-settled' : ''}`
 }
 
 export function buildingLook(color: HouseColor, height: number): string {
@@ -82,10 +74,8 @@ export function boardLook(style: BoardStyle, view: LookView): string {
 
 export function townLooks(): string[] {
     return HOUSE_COLORS.flatMap((color) => [
-        ...Array.from({ length: HOUSE_STYLES }, (_, style) => [
-            houseLook(color, style, false),
-            houseLook(color, style, true)
-        ]).flat(),
+        houseLook(color, false),
+        houseLook(color, true),
         ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingLook(color, k + 1))
     ])
 }

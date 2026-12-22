@@ -1,8 +1,8 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
-// The town's single-family houses, in simple masses: walls in the house's colour, a gabled roof in
-// a deeper tone of it with a chimney through it, a door and two windows. A settled house, next to a building, stands in a
-// garden of deeper lawn with a dark hedge right round it, open only at the gate, so the houses that
+// The town's single-family houses, in simple masses: walls in the house's colour, a pitched roof
+// in a deeper tone of it with a chimney through it, a door and two windows, in one shape for each
+// colour. A settled house, next to a building, stands in a garden of deeper lawn with a dark hedge right round it, open only at the gate, so the houses that
 // may still be taken stand out as the bare ones.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { fractal3, linear, noise3, type Raster, type Vec } from './noise.js'
@@ -139,15 +139,13 @@ const WINDOWS = (at: readonly number[], z0 = 0.07, z1 = 0.14): Pane[] =>
     at.map((x) => ({ at: x, z0, z1, half: 0.028 }))
 const DOOR = (at: number): Pane => ({ at, z0: 0, z1: 0.13, half: 0.026 })
 
-export const HOUSE_STYLES = 3
-
 // The houses are modelled small; this fills their lots, the hedge keeping to the lot's edge.
 const HOUSE_SCALE = 1.18
 
-function houseField(style: number, settled: boolean): Field {
+function houseField(color: HouseColor, settled: boolean): Field {
     const yard = (p: Vec): Hit =>
         settled ? nearer(hit(hedge(p), M.hedge), hit(garden(p), M.garden)) : hit(Infinity, M.hedge)
-    const body = bodyField(style)
+    const body = SHAPES[color]()
     return (p) => {
         const s = HOUSE_SCALE
         const own = body({ x: p.x / s, y: p.y / s, z: p.z / s })
@@ -155,73 +153,86 @@ function houseField(style: number, settled: boolean): Field {
     }
 }
 
-function bodyField(style: number): Field {
-    const yard = (_: Vec): Hit => hit(Infinity, M.hedge)
-    switch (style) {
-        case 0: {
-            const body: Mass = {
-                x0: -0.19,
-                x1: 0.19,
-                y0: -0.13,
-                y1: 0.13,
-                eaves: 0.2,
-                ridge: 0.32,
-                alongY: false
-            }
-            const front = [...WINDOWS([-0.11, 0.11]), DOOR(0)]
-            return (p) =>
-                nearer(
-                    nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05)),
-                    yard(p)
-                )
+type Hipped = { x0: number; x1: number; y0: number; y1: number; eaves: number; slope: number }
+
+// Walls under a roof that slopes down to the eaves on all four sides.
+function hipped(p: Vec, m: Hipped): Hit {
+    const walls = block(p, m.x0, m.x1, m.y0, m.y1, 0, m.eaves, EDGE)
+    const halfX = (m.x1 - m.x0) / 2 + OVERHANG
+    const halfY = (m.y1 - m.y0) / 2 + OVERHANG
+    const base = m.eaves - OVERHANG * m.slope + SLAB * 0.9
+    const length = Math.hypot(1, m.slope)
+    const rise = p.z - base
+    const fromX = (rise - (halfX - Math.abs(p.x - (m.x0 + m.x1) / 2)) * m.slope) / length
+    const fromY = (rise - (halfY - Math.abs(p.y - (m.y0 + m.y1) / 2)) * m.slope) / length
+    const upper = Math.max(fromX, fromY)
+    const roof = Math.max(upper, -upper - SLAB, base - SLAB - p.z) - 0.003
+    return nearer(hit(walls, M.wall), hit(roof, M.roof))
+}
+
+// Each colour's houses keep one shape: black with its long side to the street, blue with its gable
+// end to the street, yellow with a wing forward, white under a hipped roof.
+const SHAPES: Record<HouseColor, () => Field> = {
+    [HouseColor.Black]: () => {
+        const body: Mass = {
+            x0: -0.19,
+            x1: 0.19,
+            y0: -0.13,
+            y1: 0.13,
+            eaves: 0.2,
+            ridge: 0.32,
+            alongY: false
         }
-        case 1: {
-            const body: Mass = {
-                x0: -0.14,
-                x1: 0.14,
-                y0: -0.17,
-                y1: 0.16,
-                eaves: 0.2,
-                ridge: 0.34,
-                alongY: true
-            }
-            const front = [...WINDOWS([-0.07]), DOOR(0.07), ...WINDOWS([0], 0.235, 0.28)]
-            return (p) =>
-                nearer(
-                    nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08)),
-                    yard(p)
-                )
+        const front = [...WINDOWS([-0.11, 0.11]), DOOR(0)]
+        return (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05))
+    },
+    [HouseColor.Blue]: () => {
+        const body: Mass = {
+            x0: -0.14,
+            x1: 0.14,
+            y0: -0.17,
+            y1: 0.16,
+            eaves: 0.2,
+            ridge: 0.34,
+            alongY: true
         }
-        default: {
-            const main: Mass = {
-                x0: -0.19,
-                x1: 0.18,
-                y0: -0.07,
-                y1: 0.15,
-                eaves: 0.2,
-                ridge: 0.31,
-                alongY: false
-            }
-            const wing: Mass = {
-                x0: -0.19,
-                x1: -0.05,
-                y0: -0.18,
-                y1: -0.06,
-                eaves: 0.2,
-                ridge: 0.3,
-                alongY: true
-            }
-            const mainFront = [...WINDOWS([0.11]), DOOR(0.03)]
-            const wingFront = WINDOWS([-0.12])
-            return (p) =>
-                nearer(
-                    nearer(
-                        panes(p, main.y0, mainFront, mass(p, main)),
-                        panes(p, wing.y0, wingFront, mass(p, wing))
-                    ),
-                    nearer(chimney(p, 0.1, 0.06), yard(p))
-                )
+        const front = [...WINDOWS([-0.07]), DOOR(0.07), ...WINDOWS([0], 0.235, 0.28)]
+        return (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08))
+    },
+    [HouseColor.Yellow]: () => {
+        const main: Mass = {
+            x0: -0.19,
+            x1: 0.18,
+            y0: -0.07,
+            y1: 0.15,
+            eaves: 0.2,
+            ridge: 0.31,
+            alongY: false
         }
+        const wing: Mass = {
+            x0: -0.19,
+            x1: -0.05,
+            y0: -0.18,
+            y1: -0.06,
+            eaves: 0.2,
+            ridge: 0.3,
+            alongY: true
+        }
+        const mainFront = [...WINDOWS([0.11]), DOOR(0.03)]
+        const wingFront = WINDOWS([-0.12])
+        return (p) =>
+            nearer(
+                nearer(
+                    panes(p, main.y0, mainFront, mass(p, main)),
+                    panes(p, wing.y0, wingFront, mass(p, wing))
+                ),
+                chimney(p, 0.1, 0.06)
+            )
+    },
+    [HouseColor.White]: () => {
+        const body: Hipped = { x0: -0.18, x1: 0.18, y0: -0.15, y1: 0.15, eaves: 0.2, slope: 0.85 }
+        const front = [...WINDOWS([-0.1, 0.1]), DOOR(0)]
+        return (p) => nearer(panes(p, body.y0, front, hipped(p, body)), chimney(p, 0.08, 0.04))
     }
 }
 
@@ -246,7 +257,6 @@ function materials(color: HouseColor): Material[] {
 
 export function drawHouse(
     color: HouseColor,
-    style: number,
     settled: boolean,
     projection: Projection,
     pixels: number,
@@ -255,7 +265,7 @@ export function drawHouse(
     const top = 0.38 * HOUSE_SCALE
     const reach = settled ? 0.44 : 0.27 * HOUSE_SCALE
     return renderSdf({
-        field: houseField(style, settled),
+        field: houseField(color, settled),
         materials: materials(color),
         texture: softTexture(M.roof),
         projection,

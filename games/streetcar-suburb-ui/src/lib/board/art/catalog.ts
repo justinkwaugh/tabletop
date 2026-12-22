@@ -14,7 +14,6 @@ import {
     stackLook,
     stackShadowLook,
     STACK_VARIANTS,
-    HOUSE_STYLES,
     houseLook,
     LOOK_STYLES,
     LOOK_VIEWS,
@@ -45,13 +44,11 @@ export function pieceLooks(): PieceLookDrawing[] {
         })
         return [
             ...HOUSE_COLORS.flatMap((color) => [
-                ...Array.from({ length: HOUSE_STYLES }, (_, style) =>
-                    [false, true].map((settled) =>
-                        look(houseLook(color, style, settled), town, (supersample) =>
-                            drawHouse(color, style, settled, projection, PIECE_PIXELS, supersample)
-                        )
+                ...[false, true].map((settled) =>
+                    look(houseLook(color, settled), town, (supersample) =>
+                        drawHouse(color, settled, projection, PIECE_PIXELS, supersample)
                     )
-                ).flat(),
+                ),
                 ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
                     look(buildingLook(color, k + 1), town, (supersample) =>
                         drawBuilding(color, k + 1, projection, PIECE_PIXELS, supersample)
