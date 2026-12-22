@@ -23,6 +23,7 @@
     } from '@tabletop/common'
     import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
+    import { browserTimeZone } from '$lib/utils/timeZones'
     import { recordedFinalScores } from '$lib/utils/gameScores'
     import { gameCardOptions } from '$lib/utils/gameOptions'
     import { gameCardAppearance } from '$lib/utils/gameCardAppearance'
@@ -375,7 +376,7 @@
     }
 
     let finalScores = $derived(recordedFinalScores(game, metadata))
-    let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser))
+    let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser, browserTimeZone()))
     let displayableConfigs = $derived(
         gameCardOptions(game.config ?? {}, catalogEntry?.configOptions ?? [])
     )

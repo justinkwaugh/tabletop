@@ -67,8 +67,12 @@ function game(overrides: Partial<Game> = {}): Game {
     }
 }
 
-function playData(game: Game, title: GameMetadata = metadata): unknown {
-    const url = bgStatsPlayUrl(game, title, user)
+function playData(
+    game: Game,
+    title: GameMetadata = metadata,
+    timeZone = 'UTC'
+): Record<string, unknown> {
+    const url = bgStatsPlayUrl(game, title, user, timeZone)
     expect(url).toBeDefined()
     const data = new URL(url!).searchParams.get('data')
     return JSON.parse(data!)
@@ -109,9 +113,18 @@ describe('BG Stats play links', () => {
         })
     })
 
+    it("dates a play by the player's clock, keeping an evening finish on its own day", () => {
+        const playDate = (finishedAt: string) =>
+            playData(game({ finishedAt: new Date(finishedAt) }), metadata, 'America/Los_Angeles')
+                .playDate
+        expect(playDate('2026-11-18T03:56:57Z')).toBe('2026-11-17 19:56:57')
+        expect(playDate('2026-10-26T23:02:03Z')).toBe('2026-10-26 16:02:03')
+        expect(playDate('2026-11-18T08:05:00Z')).toBe('2026-11-18 00:05:00')
+    })
+
     // BG Stats for Android rejects a play missing any of these with "No value for <field>".
     it('identifies a play without sending the game ID, which opens the game', () => {
-        const url = bgStatsPlayUrl(game({ id: 'secret-game-id' }), metadata, user)
+        const url = bgStatsPlayUrl(game({ id: 'secret-game-id' }), metadata, user, 'UTC')
         expect(url).not.toContain('secret-game-id')
         expect(bgStatsPlayId('secret-game-id')).toMatch(/^[0-9a-f]{32}$/)
         expect(bgStatsPlayId('secret-game-id')).toBe(bgStatsPlayId('secret-game-id'))
@@ -142,7 +155,7 @@ describe('BG Stats play links', () => {
             { ...user, preferences: { ...user.preferences!, bgStatsEnabled: false } },
             { ...user, id: 'spectator' }
         ]) {
-            expect(bgStatsPlayUrl(game(), metadata, viewer)).toBeUndefined()
+            expect(bgStatsPlayUrl(game(), metadata, viewer, 'UTC')).toBeUndefined()
         }
     })
 
@@ -154,9 +167,9 @@ describe('BG Stats play links', () => {
             { deleted: true },
             { category: GameCategory.Exploration }
         ]) {
-            expect(bgStatsPlayUrl(game(overrides), metadata, user)).toBeUndefined()
+            expect(bgStatsPlayUrl(game(overrides), metadata, user, 'UTC')).toBeUndefined()
         }
-        expect(bgStatsPlayUrl(game(), undefined, user)).toBeUndefined()
+        expect(bgStatsPlayUrl(game(), undefined, user, 'UTC')).toBeUndefined()
     })
 
     it('preserves tied winners and real scores of one without inferring synthetic scoring', () => {
@@ -313,7 +326,8 @@ describe('BG Stats play links', () => {
                     players: game().players.map((player) => ({ ...player, userId: 'alice' }))
                 }),
                 metadata,
-                user
+                user,
+                'UTC'
             )
         ).toBeUndefined()
     })
