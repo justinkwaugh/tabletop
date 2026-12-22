@@ -1,6 +1,6 @@
 <script lang="ts">
     import { coordinatesToNumber, sameCoordinates, type AxialCoordinates } from '@tabletop/common'
-    import { planeStrip } from '@tabletop/frontend-components'
+    import { planeStrip } from '$lib/board/planeStrip.js'
     import { DOTS, type BoardPiece } from '@tabletop/gipf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CROWN_SCALE, DOT_RADIUS, PIECE_RADIUS, includesCoords } from '$lib/board/geometry.js'

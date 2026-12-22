@@ -1,7 +1,7 @@
 <script lang="ts">
     import { sameCoordinates, type AxialCoordinates } from '@tabletop/common'
     import { LINES, POINTS, pointKey, pointName } from '@tabletop/yinsh'
-    import { planeStrip } from '@tabletop/frontend-components'
+    import { planeStrip } from '$lib/board/planeStrip.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { includesCoords } from '$lib/model/rowChoice.js'
     import { VIEW } from '$lib/board/geometry.js'

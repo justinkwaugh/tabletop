@@ -6,7 +6,8 @@
         type AxialCoordinates
     } from '@tabletop/common'
     import { CENTRE, PieceKind, type Entry } from '@tabletop/gipf-potentials'
-    import { hopArc, planeStrip } from '@tabletop/frontend-components'
+    import { hopArc } from '$lib/board/hopArc.js'
+    import { planeStrip } from '$lib/board/planeStrip.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { DOT_RADIUS, includesCoords, PIECE_RADIUS } from '$lib/board/geometry.js'
     import { discsOf, type BoardDisc } from '$lib/board/boardChange.js'
