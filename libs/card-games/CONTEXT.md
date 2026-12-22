@@ -20,6 +20,12 @@ _Avoid_: Card instance
 One of the Cards sharing a Card Definition, told apart from the others because rules can
 depend on which copy was played first.
 
+**Card ID**:
+The readable, permanent name of one Card in saved games: its suit, rank and, when its Card
+Definition has several Copies, the copy number, as in `hearts-K` or `clubs-Q-2`. It never
+says which way up the Card lies or how strong it is.
+_Avoid_: Card key
+
 **Deck**:
 The complete set of Cards a game uses, built from Card Definitions by stripping ranks,
 doubling packs or adding jokers and special cards.

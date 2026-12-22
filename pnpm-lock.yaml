@@ -5693,6 +5693,9 @@ importers:
 
   games/koenigrufen:
     dependencies:
+      '@tabletop/card-games':
+        specifier: workspace:*
+        version: link:../../libs/card-games
       '@tabletop/common':
         specifier: workspace:*
         version: link:../../libs/common
