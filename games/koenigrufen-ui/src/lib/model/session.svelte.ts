@@ -23,6 +23,7 @@ import {
     PlayCard,
     SayMeinSpiel,
     trischakenTalonByTrick,
+    trullRules,
     isCalledKing,
     type BidChoice,
     type Bonus,
@@ -270,7 +271,8 @@ export class KoenigrufenGameSession extends GameSession<
 
     // House rules this game was created with, for what the table says about the contracts.
     readonly tableRules: TableRules = $derived({
-        talonByTrick: trischakenTalonByTrick(this.game.config)
+        talonByTrick: trischakenTalonByTrick(this.game.config),
+        ...trullRules(this.game.config)
     })
 
     readonly cardPlaces = new CardPlaces()

@@ -2,6 +2,7 @@ import {
     Birds,
     Bonus,
     BonusScope,
+    announcedWorth,
     Bonuses,
     TricksPerHand,
     type AnnouncedBonus,
@@ -105,7 +106,7 @@ function stakeOf(situation: TimingSituation, bonus: Bonus): string | undefined {
     }
     const factor = situation.definition.bonusesDoubled ? 2 : 1
     const value = mine
-        ? Bonuses[bonus].announced * factor * 2 ** mine.doubles
+        ? announcedWorth(bonus) * factor * 2 ** mine.doubles
         : (Bonuses[bonus].silent ?? 0) * factor
     if (value === 0) {
         return undefined

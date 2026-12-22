@@ -1,6 +1,7 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { GameAction, HydratableAction } from '@tabletop/common'
+import { GameAction, HydratableAction, type MachineContext } from '@tabletop/common'
+import { trullRules } from '../definition/config.js'
 import { ActionType } from '../definition/actions.js'
 import { HandResult, type HydratedKoenigrufenGameState } from '../model/gameState.js'
 
@@ -32,7 +33,7 @@ export class HydratedEndHand extends HydratableAction<typeof EndHand> implements
         super(data, EndHandValidator)
     }
 
-    apply(state: HydratedKoenigrufenGameState) {
-        this.metadata = state.endHand()
+    apply(state: HydratedKoenigrufenGameState, context?: MachineContext) {
+        this.metadata = state.endHand(trullRules(context?.gameConfig))
     }
 }
