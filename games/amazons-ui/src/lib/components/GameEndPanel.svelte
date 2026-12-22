@@ -3,6 +3,7 @@
     import { EndReason } from '@tabletop/amazons'
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import LaurelBadge from './LaurelBadge.svelte'
 
     const session = getGameSession()
 
@@ -16,7 +17,7 @@
         [EndReason.Blocked]: (loser) => `${loser} cannot move`,
         [EndReason.Sealed]: () => {
             const territory = session.gameState.board.territory()
-            return `sealed off, ${territory[Color.White]} to ${territory[Color.Black]}`
+            return `All amazons sealed off, ${territory[Color.White]} to ${territory[Color.Black]}`
         }
     }
 
@@ -32,8 +33,15 @@
     {#if session.gameCall}
         <CalledGameEnding class="text-[18px] tracking-[0.02em]" />
     {:else}
-        <span class="winner">
-            {winner === session.myPlayer?.id ? 'You win' : `${session.getPlayerName(winner)} wins`}
+        <!-- The winner's laurel, as on their card; the reason drops to a line of its own when
+             the two don't fit side by side. -->
+        <span class="won">
+            <span class="laurel" aria-hidden="true"><LaurelBadge /></span>
+            <span class="winner">
+                {winner === session.myPlayer?.id
+                    ? 'You win'
+                    : `${session.getPlayerName(winner)} wins`}
+            </span>
         </span>
         <span class="reason">{reason}</span>
     {/if}
@@ -42,17 +50,34 @@
 <style>
     .ending {
         display: flex;
-        align-items: baseline;
+        flex-wrap: wrap;
+        align-items: center;
         justify-content: center;
+        column-gap: 12px;
+        row-gap: 0;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .won {
+        display: flex;
+        align-items: center;
         gap: 10px;
         min-width: 0;
         max-width: 100%;
     }
 
+    .laurel {
+        flex-shrink: 0;
+        width: 34px;
+        height: 34px;
+    }
+
+    /* The face has no bold: carved capitals, spaced, carry the win. */
     .winner {
         font-size: 20px;
-        font-weight: 600;
-        letter-spacing: 0.06em;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -61,6 +86,8 @@
 
     .reason {
         font-size: 15px;
+        letter-spacing: 0.04em;
+        padding-top: 2px;
         white-space: nowrap;
         color: var(--amazons-ink-quiet);
     }
