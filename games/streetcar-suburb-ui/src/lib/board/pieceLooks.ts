@@ -3,10 +3,14 @@
 import type { LookSheet } from './sheets/sheet.js'
 import { sheet as tilt } from './sheets/tilt.js'
 import { sheet as top } from './sheets/top.js'
+import { sheet as abstractTilt } from './sheets/abstract-tilt.js'
+import { sheet as abstractTop } from './sheets/abstract-top.js'
 
 export type { LookSheet, PieceLook } from './sheets/sheet.js'
 
 export const LOOK_SHEETS: Record<string, LookSheet> = {
     tilt: tilt,
-    top: top
+    top: top,
+    'abstract-tilt': abstractTilt,
+    'abstract-top': abstractTop
 }

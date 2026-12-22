@@ -64,10 +64,11 @@
         <section>
             <h3>Buildings</h3>
             <p>
-                A house beside a building is settled and may not be taken: in the town it has a low
-                hedge; among discs it has no house mark. Whenever an empty lot has exactly three
-                houses round it, a building goes up: three of a colour give three cubes of it, two
-                of a colour two cubes of it, three colours one cube of the colour missing.
+                A house beside a building is settled and may not be taken: in the town it stands in
+                a garden with a dark hedge round it; among discs it has no house mark. Whenever an
+                empty lot has exactly three houses round it, a building goes up: three of a colour
+                give three cubes of it, two of a colour two cubes of it, three colours one cube of
+                the colour missing.
             </p>
         </section>
         <section>

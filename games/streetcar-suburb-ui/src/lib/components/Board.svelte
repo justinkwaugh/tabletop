@@ -14,11 +14,15 @@
     import {
         boardLook,
         buildingLook,
+        cubeLook,
+        DISC_SHADOW,
         discLook,
         houseLook,
         houseStyle,
+        lookSheetOf,
         lookViewOf,
         stackLook,
+        stackShadowLook,
         stackVariant
     } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
@@ -31,6 +35,8 @@
         BoardAnimator,
         buildingKey,
         houseKey,
+        partKey,
+        shadowKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
@@ -42,7 +48,7 @@
     const town = $derived(session.boardStyle === 'town')
     const lookView = $derived(lookViewOf(view.topDown))
     const groundUrl = $derived(LOOK_URLS[boardLook(session.boardStyle, lookView)])
-    const sheet = $derived(LOOK_SHEETS[lookView])
+    const sheet = $derived(LOOK_SHEETS[lookSheetOf(session.boardStyle, lookView)])
     // The board on show first, then the other view's and style's at low priority, so a switch is
     // quick.
     const loadLooks: Attachment = () => {
@@ -50,8 +56,9 @@
             const other = lookViewOf(!view.topDown)
             const otherStyle = town ? 'abstract' : 'town'
             void decodeImage(LOOK_URLS[boardLook(session.boardStyle, other)], 'low')
+            void decodeImage(LOOK_SHEETS[lookSheetOf(session.boardStyle, other)].url, 'low')
             void decodeImage(LOOK_URLS[boardLook(otherStyle, lookView)], 'low')
-            void decodeImage(LOOK_SHEETS[other].url, 'low')
+            void decodeImage(LOOK_SHEETS[lookSheetOf(otherStyle, lookView)].url, 'low')
         })
     }
     const ready = $derived(isDecoded(groundUrl) && isDecoded(sheet.url))
@@ -220,6 +227,30 @@
     />
 {/snippet}
 
+<!-- A stack going up a cube at a time: under each count of cubes, its shadow and the stack drawn
+     with that many, and each cube alone to drop onto the one below. The animator shows each in
+     turn. -->
+{#snippet stacking(item: Building)}
+    {@const variant = stackVariant(item.id)}
+    {@const key = buildingKey(item)}
+    {@const levels = Array.from({ length: item.height }, (_, level) => level)}
+    {#each levels as level (level)}
+        <g opacity="0" {@attach animator.node(partKey(key, 'shadow', level + 1))}>
+            <LookImage {sheet} look={stackShadowLook(item.color, level + 1, variant)} />
+        </g>
+    {/each}
+    {#each levels as level (level)}
+        <g opacity="0" {@attach animator.node(partKey(key, 'base', level + 1))}>
+            <LookImage {sheet} look={stackLook(item.color, level + 1, variant)} />
+        </g>
+    {/each}
+    {#each levels as level (level)}
+        <g opacity="0" {@attach animator.node(partKey(key, 'cube', level))}>
+            <LookImage {sheet} look={cubeLook(item.color, variant, level)} />
+        </g>
+    {/each}
+{/snippet}
+
 {#snippet line(d: string, playerId: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
@@ -356,10 +387,30 @@
         {#if ready}
             {#each things as item (item.key)}
                 {@const at = view.centre(item.cell)}
+                {@const stacked =
+                    item.kind === 'building' && animator.stacking.has(item.building.id)}
                 <g transform="translate({round(at.x)} {round(at.y)})">
+                    <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
+                         as the piece is lifted. -->
+                    {#if !town && !stacked}
+                        <g {@attach animator.node(shadowKey(item.key))}>
+                            <LookImage
+                                {sheet}
+                                look={item.kind === 'house'
+                                    ? DISC_SHADOW
+                                    : stackShadowLook(
+                                          item.building.color,
+                                          item.building.height,
+                                          stackVariant(item.building.id)
+                                      )}
+                            />
+                        </g>
+                    {/if}
                     <g {@attach animator.node(item.key)}>
                         {#if item.kind === 'house'}
                             {@render house(item.house)}
+                        {:else if stacked}
+                            {@render stacking(item.building)}
                         {:else}
                             {@render building(item.building)}
                         {/if}

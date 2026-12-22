@@ -1,8 +1,9 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
 // The town's single-family houses, in simple masses: walls in the house's colour, a gabled roof in
-// a deeper tone of it, a door and two windows. A settled house, next to a building, has a low hedge
-// round the back of its lot.
+// a deeper tone of it with a chimney through it, a door and two windows. A settled house, next to a building, stands in a
+// garden of deeper lawn with a dark hedge right round it, open only at the gate, so the houses that
+// may still be taken stand out as the bare ones.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { fractal3, linear, noise3, type Raster, type Vec } from './noise.js'
 import {
@@ -21,7 +22,7 @@ import {
 } from './sdf.js'
 import { TOWN_LIGHT } from './townLight.js'
 
-const M = { wall: 0, roof: 1, pane: 2, hedge: 3 } as const
+const M = { wall: 0, roof: 1, pane: 2, hedge: 3, garden: 4 } as const
 
 const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
     albedo: linear(hex),
@@ -40,7 +41,8 @@ export const PANE: Material = {
     reflect: 0.35,
     mirror: 0.25
 }
-export const HEDGE = soft('#6f8f55')
+export const HEDGE = soft('#3d5f33')
+const GARDEN = soft('#7a8a5c')
 
 const PALETTES: Record<HouseColor, { wall: string; roof: string }> = {
     [HouseColor.Blue]: { wall: '#6c90bd', roof: '#3f5f88' },
@@ -85,6 +87,11 @@ function mass(p: Vec, m: Mass): Hit {
     return nearer(hit(walls, M.wall), hit(roof, M.roof))
 }
 
+// A chimney through the roof at (x, y), in the walls' colour, so a house reads as one even from above.
+function chimney(p: Vec, x: number, y: number): Hit {
+    return hit(block(p, x - 0.024, x + 0.024, y - 0.024, y + 0.024, 0.15, 0.38, EDGE), M.wall)
+}
+
 // A pane let a little into the front wall at y0: its centre across, and its foot and head.
 type Pane = { at: number; z0: number; z1: number; half: number }
 
@@ -103,16 +110,29 @@ function panes(p: Vec, y0: number, list: readonly Pane[], body: Hit): Hit {
     return result
 }
 
-// Round the back and sides of the lot, open to the street in front.
-function hedge(p: Vec): number {
-    let hexagon = -Infinity
+// The garden's edge: a hexagon, points up as the lot is, `apothem` from its centre to its flats.
+function gardenEdge(p: Vec, apothem: number): number {
+    let edge = -Infinity
     for (let k = 0; k < 6; k++) {
         const a = (k * Math.PI) / 3
-        hexagon = Math.max(hexagon, p.x * Math.cos(a) + p.y * Math.sin(a) - 0.33)
+        edge = Math.max(edge, p.x * Math.cos(a) + p.y * Math.sin(a) - apothem)
     }
-    const across = Math.abs(hexagon)
-    const tube = Math.hypot(Math.max(across - 0.012, 0), Math.max(p.z - 0.03, 0)) - 0.018
-    return Math.max(tube, -0.06 - p.y, -p.z)
+    return edge
+}
+
+const HEDGE_AT = 0.36
+
+// Right round the lot's edge, open only at the gate in front.
+function hedge(p: Vec): number {
+    const across = Math.abs(gardenEdge(p, HEDGE_AT))
+    const tube = Math.hypot(Math.max(across - 0.014, 0), Math.max(p.z - 0.045, 0)) - 0.022
+    const gate = 0.055 - Math.abs(p.x)
+    return Math.max(tube, -p.z, p.y < 0 ? gate : -Infinity)
+}
+
+// The garden's lawn, a shade deeper than the lot's, laid inside the hedge.
+function garden(p: Vec): number {
+    return Math.max(gardenEdge(p, HEDGE_AT - 0.01), p.z - 0.004, -p.z - 0.01)
 }
 
 const WINDOWS = (at: readonly number[], z0 = 0.07, z1 = 0.14): Pane[] =>
@@ -125,7 +145,8 @@ export const HOUSE_STYLES = 3
 const HOUSE_SCALE = 1.18
 
 function houseField(style: number, settled: boolean): Field {
-    const yard = (p: Vec): Hit => (settled ? hit(hedge(p), M.hedge) : hit(Infinity, M.hedge))
+    const yard = (p: Vec): Hit =>
+        settled ? nearer(hit(hedge(p), M.hedge), hit(garden(p), M.garden)) : hit(Infinity, M.hedge)
     const body = bodyField(style)
     return (p) => {
         const s = HOUSE_SCALE
@@ -148,7 +169,11 @@ function bodyField(style: number): Field {
                 alongY: false
             }
             const front = [...WINDOWS([-0.11, 0.11]), DOOR(0)]
-            return (p) => nearer(panes(p, body.y0, front, mass(p, body)), yard(p))
+            return (p) =>
+                nearer(
+                    nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05)),
+                    yard(p)
+                )
         }
         case 1: {
             const body: Mass = {
@@ -161,7 +186,11 @@ function bodyField(style: number): Field {
                 alongY: true
             }
             const front = [...WINDOWS([-0.07]), DOOR(0.07), ...WINDOWS([0], 0.235, 0.28)]
-            return (p) => nearer(panes(p, body.y0, front, mass(p, body)), yard(p))
+            return (p) =>
+                nearer(
+                    nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08)),
+                    yard(p)
+                )
         }
         default: {
             const main: Mass = {
@@ -190,7 +219,7 @@ function bodyField(style: number): Field {
                         panes(p, main.y0, mainFront, mass(p, main)),
                         panes(p, wing.y0, wingFront, mass(p, wing))
                     ),
-                    yard(p)
+                    nearer(chimney(p, 0.1, 0.06), yard(p))
                 )
         }
     }
@@ -212,7 +241,7 @@ export function softTexture(roof: number): Texture {
 
 function materials(color: HouseColor): Material[] {
     const palette = PALETTES[color]
-    return [soft(palette.wall), soft(palette.roof), PANE, HEDGE]
+    return [soft(palette.wall), soft(palette.roof), PANE, HEDGE, GARDEN]
 }
 
 export function drawHouse(
@@ -224,7 +253,7 @@ export function drawHouse(
     supersample?: number
 ): Raster {
     const top = 0.38 * HOUSE_SCALE
-    const reach = settled ? 0.37 : 0.27 * HOUSE_SCALE
+    const reach = settled ? 0.44 : 0.27 * HOUSE_SCALE
     return renderSdf({
         field: houseField(style, settled),
         materials: materials(color),

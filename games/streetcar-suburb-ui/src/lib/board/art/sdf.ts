@@ -100,7 +100,12 @@ export type SdfRender = {
     reach: number
     lighting: Lighting
     supersample?: number
+    // The solid alone, or the shadow it casts on the board alone, for a look whose solid moves
+    // off its shadow; both when left out.
+    layer?: LookLayer
 }
+
+export type LookLayer = 'piece' | 'shadow'
 
 function normalAt(field: Field, p: Vec): Vec {
     const e = 0.0008
@@ -208,7 +213,8 @@ function filmic(c: number, exposure: number): number {
 }
 
 // Renders the solid standing on the plan's origin. Pixels it misses carry its shadow on the board,
-// as a cool near-black at the shadow's strength.
+// as a cool near-black at the shadow's strength. The shadow alone is the board's darkening
+// everywhere, under the solid too, as it shows while the solid is lifted off it.
 export function renderSdf(render: SdfRender): Raster {
     const { field, projection, region, pixels, lighting } = render
     const supersample = render.supersample ?? 3
@@ -237,7 +243,8 @@ export function renderSdf(render: SdfRender): Raster {
                     const near =
                         Math.abs(o.x) < render.reach + 0.05 ||
                         Math.abs(ground.x) < render.reach + 0.05
-                    for (let step = 0; near && step < 200; step++) {
+                    const marching = near && render.layer !== 'shadow'
+                    for (let step = 0; marching && step < 200; step++) {
                         p = add(o, view, t)
                         if (p.z < 0) break
                         const hit = field(p)
@@ -256,6 +263,7 @@ export function renderSdf(render: SdfRender): Raster {
                         a += 1
                         continue
                     }
+                    if (render.layer === 'piece') continue
                     const at = { x: ground.x, y: ground.y, z: 0.0005 }
                     const cast = 1 - softShadow(field, at, lighting.sun, lighting, render.top)
                     const crowd = 1 - occlusion(field, at, up)

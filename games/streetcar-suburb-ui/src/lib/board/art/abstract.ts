@@ -1,7 +1,9 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
 // The abstract set: moulded plastic discs for the houses, the takeable ones with the designer's
-// house mark engraved and painted into their tops, and painted wooden cubes for the buildings, stacked by hand.
+// house mark engraved and painted into their tops, and painted wooden cubes for the buildings,
+// stacked by hand. Each piece is drawn apart from its shadow, so the board can lift a piece off the
+// shadow it leaves on the board; each cube of a stack is drawn alone too, to drop onto the stack.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { fractal2, linear, mix, noise2, random, scale, type Raster, type Rgb } from './noise.js'
 import {
@@ -15,6 +17,7 @@ import {
     segmentsDistance,
     turnedPoint,
     type Field,
+    type LookLayer,
     type Material,
     type Projection,
     type Texture
@@ -99,7 +102,8 @@ export function drawDisc(
     marked: boolean,
     projection: Projection,
     pixels: number,
-    supersample?: number
+    supersample?: number,
+    layer?: LookLayer
 ): Raster {
     return renderSdf({
         field: discField(marked),
@@ -110,18 +114,19 @@ export function drawDisc(
         top: DISC_HEIGHT,
         reach: DISC_RADIUS,
         lighting: LAMPLIGHT,
-        supersample
+        supersample,
+        layer
     })
 }
 
-// Each cube of a stack sits a little askew on the one below, as a hand stacks them; the same
-// stack always leans the same way.
-// Each stack is drawn in several variants, the board choosing one by the building's id, so no two
-// neighbours need lean alike.
+// Each cube of a stack sits a little askew on the one below, as a hand stacks them. Each stack is
+// drawn in several variants, the board choosing one by the building's id, so no two neighbours need
+// lean alike; a variant's lower cubes lie as they do in its shorter stacks, so a cube dropped onto
+// a shorter stack makes the taller.
 const STACK_TURN = (24 * Math.PI) / 180
 
-function cubePlace(color: HouseColor, height: number, variant: number, level: number) {
-    const seed = HOUSE_COLORS_ORDER.indexOf(color) * 100 + height * 10 + variant
+function cubePlace(color: HouseColor, variant: number, level: number) {
+    const seed = HOUSE_COLORS_ORDER.indexOf(color) * 100 + variant * 10
     const base = (random(seed, 9, 9) - 0.5) * 0.5
     return {
         angle: STACK_TURN + base + (random(seed, level, 1) - 0.5) * 0.28,
@@ -133,13 +138,12 @@ const HOUSE_COLORS_ORDER = [HouseColor.Blue, HouseColor.Yellow, HouseColor.Black
 
 const grain = fractal2(noise2(61), 4)
 
-function stackField(color: HouseColor, height: number, variant: number): Field {
-    const places = Array.from({ length: height }, (_, level) =>
-        cubePlace(color, height, variant, level)
-    )
+// The cubes from level `from` up to `height`.
+function stackField(color: HouseColor, height: number, variant: number, from = 0): Field {
+    const places = Array.from({ length: height }, (_, level) => cubePlace(color, variant, level))
     return (p) => {
         let best = hit(Infinity, 0)
-        for (let level = 0; level < height; level++) {
+        for (let level = from; level < height; level++) {
             const place = places[level]
             const q = turnedPoint(p, place.angle, place.x, place.y)
             const z = q.z - (level + 0.5) * CUBE
@@ -155,9 +159,7 @@ function stackField(color: HouseColor, height: number, variant: number): Field {
 
 // Painted wood: the grain shows faintly through the paint, along each cube's own sides.
 function woodTexture(color: HouseColor, height: number, variant: number): Texture {
-    const places = Array.from({ length: height }, (_, level) =>
-        cubePlace(color, height, variant, level)
-    )
+    const places = Array.from({ length: height }, (_, level) => cubePlace(color, variant, level))
     const base = PAINTS[color].albedo
     return (_, p, n) => {
         const level = Math.min(height - 1, Math.max(0, Math.floor(p.z / CUBE)))
@@ -179,12 +181,38 @@ export function drawStack(
     variant: number,
     projection: Projection,
     pixels: number,
+    supersample?: number,
+    layer?: LookLayer
+): Raster {
+    return drawCubes(color, height, variant, 0, projection, pixels, supersample, layer)
+}
+
+// The cube at `level` of a variant's stacks, alone, where it lies on the stack.
+export function drawCube(
+    color: HouseColor,
+    variant: number,
+    level: number,
+    projection: Projection,
+    pixels: number,
     supersample?: number
+): Raster {
+    return drawCubes(color, level + 1, variant, level, projection, pixels, supersample, 'piece')
+}
+
+function drawCubes(
+    color: HouseColor,
+    height: number,
+    variant: number,
+    from: number,
+    projection: Projection,
+    pixels: number,
+    supersample?: number,
+    layer?: LookLayer
 ): Raster {
     const top = height * CUBE + 0.02
     const reach = CUBE * 0.75
     return renderSdf({
-        field: stackField(color, height, variant),
+        field: stackField(color, height, variant, from),
         materials: [PAINTS[color]],
         texture: woodTexture(color, height, variant),
         projection,
@@ -193,6 +221,7 @@ export function drawStack(
         top,
         reach,
         lighting: LAMPLIGHT,
-        supersample
+        supersample,
+        layer
     })
 }

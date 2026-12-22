@@ -31,12 +31,20 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 // Seconds, and heights in space widths.
 const LIVE = {
     lay: 0.32,
+    // A marker on the printed board, a little slower than a lane.
+    draw: 0.42,
     lift: 0.38,
     liftHeight: 0.55,
     riseAt: 0.18,
     rise: 0.34,
     stagger: 0.09
 }
+// The abstract set's new stacks go up a cube at a time once the taken disc is away (a
+// stack may stand where it lay), each dropped from `height` and hopping once where it lands, the
+// next dropped as it settles; a moment after, the next stack. The discs beside
+// a stack flip over to their plain side once it stands, as the players turn them.
+const DROP = { at: 0.4, height: 0.6, fall: 0.2, hop: 0.1, hopHeight: 0.05, stagger: 0.14 }
+const FLIP = { up: 0.13, down: 0.17, lift: 0.24, hop: 0.1, hopHeight: 0.03 }
 // Steps without an action finish within the 0.2 s actionless budget.
 const QUICK = 0.18
 const MARK_FADE = 0.12
@@ -58,6 +66,15 @@ export function buildingKey(building: Building): string {
     return `building-${building.id}`
 }
 
+// A piece's shadow, apart from it, in the abstract set; and the parts of a stack going up.
+export function shadowKey(key: string): string {
+    return `${key}:shadow`
+}
+
+export function partKey(key: string, part: 'shadow' | 'base' | 'cube', level: number): string {
+    return `${key}:${part}-${level}`
+}
+
 function linesOf(state: HydratedStreetcarGameState): ReadonlyMap<string, readonly EdgeId[]> {
     return new Map(state.players.map((player) => [player.playerId, player.lines]))
 }
@@ -76,6 +93,11 @@ export class BoardAnimator implements MoveInterrupter {
     })
     // Buildings still going up: the houses beside them settle once they stand.
     rising: ReadonlySet<number> = $derived.by(() => {
+        void this.session.gameState
+        return new Set<number>()
+    })
+    // The abstract set's stacks going up a cube at a time, drawn in their parts.
+    stacking: ReadonlySet<number> = $derived.by(() => {
         void this.session.gameState
         return new Set<number>()
     })
@@ -163,6 +185,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.lines = linesOf(state)
         this.laying = []
         this.rising = new Set()
+        this.stacking = new Set()
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
@@ -172,6 +195,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.abandoned = undefined
         const shown = this.session.gameState
         const quick = action === undefined
+        const abstract = this.session.boardStyle === 'abstract'
 
         const ids = <T extends { id: number }>(list: readonly T[]) => new Set(list.map((t) => t.id))
         const toHouses = ids(to.board.houses)
@@ -203,6 +227,8 @@ export class BoardAnimator implements MoveInterrupter {
         )
         this.laying = laying
         this.rising = new Set(raised.map((building) => building.id))
+        const stacking = abstract && !quick && taken.length > 0
+        this.stacking = new Set(stacking ? raised.map((building) => building.id) : [])
 
         const drawing = performance.now()
         await tick()
@@ -217,12 +243,17 @@ export class BoardAnimator implements MoveInterrupter {
             touched.add(node)
             timeline.to(node, { opacity: 0, duration: MARK_FADE, ease: 'none' }, 0)
         }
-        for (const lay of laying) this.lay(lay, quick, timeline)
+        for (const lay of laying)
+            this.lay(lay, quick ? QUICK : abstract ? LIVE.draw : LIVE.lay, timeline)
         for (const house of taken) this.lift(houseKey(house), quick, timeline, touched)
         for (const house of returned) this.drop(houseKey(house), timeline, touched)
-        raised.forEach((building, index) =>
-            this.raise(building, index, quick || !taken.length, timeline, touched)
-        )
+        if (stacking) {
+            this.stackAll(to, raised, timeline, touched)
+        } else {
+            raised.forEach((building, index) =>
+                this.raise(building, index, quick || !taken.length, timeline, touched)
+            )
+        }
         for (const building of razed) this.raze(buildingKey(building), timeline, touched)
 
         const land = () => {
@@ -238,6 +269,7 @@ export class BoardAnimator implements MoveInterrupter {
             if (this.session.gameState !== shown) {
                 this.laying = []
                 this.rising = new Set()
+                this.stacking = new Set()
                 return
             }
             this.rest(to)
@@ -284,7 +316,7 @@ export class BoardAnimator implements MoveInterrupter {
         })
     }
 
-    private lay(lay: Laying, quick: boolean, timeline: Timeline) {
+    private lay(lay: Laying, duration: number, timeline: Timeline) {
         const draw = this.layers.get(lay.key)
         if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
         const progress = {
@@ -303,8 +335,8 @@ export class BoardAnimator implements MoveInterrupter {
             { along: lay.laid ? 0 : 1 },
             {
                 along: lay.laid ? 1 : 0,
-                duration: quick ? QUICK : LIVE.lay,
-                ease: quick ? 'power1.out' : 'power2.inOut',
+                duration,
+                ease: duration === QUICK ? 'power1.out' : 'power2.inOut',
                 immediateRender: true
             },
             0
@@ -316,6 +348,30 @@ export class BoardAnimator implements MoveInterrupter {
         if (node === undefined) throw Error(`${key} is drawn before it moves`)
         touched.add(node)
         return node
+    }
+
+    // The abstract set's piece's shadow, which stays on the board as the piece moves.
+    private fadeShadow(
+        key: string,
+        from: number,
+        to: number,
+        at: number,
+        duration: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>,
+        // Whether it takes its first opacity at once, rather than when it starts.
+        immediate = at === 0
+    ) {
+        const shadow = this.nodes.get(shadowKey(key))
+        if (shadow === undefined) return
+        touched.add(shadow)
+        this.tweened.add(shadow)
+        timeline.fromTo(
+            shadow,
+            { opacity: from },
+            { opacity: to, duration, ease: 'power1.inOut', immediateRender: immediate },
+            at
+        )
     }
 
     // A taken house rises off its lot and fades as it goes.
@@ -338,6 +394,7 @@ export class BoardAnimator implements MoveInterrupter {
             { opacity: 0, duration: time * 0.6, ease: 'power2.in' },
             time * 0.4
         )
+        this.fadeShadow(key, 1, 0, 0, time * 0.5, timeline, touched)
     }
 
     // A house Undo brings back drops onto its lot.
@@ -358,6 +415,7 @@ export class BoardAnimator implements MoveInterrupter {
             { opacity: 1, duration: QUICK * 0.5, ease: 'none', immediateRender: true },
             0
         )
+        this.fadeShadow(key, 0, 1, 0, QUICK, timeline, touched)
     }
 
     // A building goes up from its foot once the house is off, the next a moment later; the houses
@@ -385,6 +443,12 @@ export class BoardAnimator implements MoveInterrupter {
             },
             at
         )
+        this.fadeShadow(buildingKey(building), 0, 1, at, time, timeline, touched, true)
+        this.stands(building, at + time * 0.7, timeline)
+    }
+
+    // From then the houses beside the building are settled.
+    private stands(building: Building, at: number, timeline: Timeline) {
         timeline.call(
             () => {
                 const rising = new Set(this.rising)
@@ -392,8 +456,135 @@ export class BoardAnimator implements MoveInterrupter {
                 this.rising = rising
             },
             undefined,
-            at + time * 0.7
+            at
         )
+    }
+
+    // The abstract set's new stacks, a cube at a time; each house a stack settles flips over as
+    // the first stack beside it stands.
+    private stackAll(
+        to: HydratedStreetcarGameState,
+        raised: readonly Building[],
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
+        const fresh = new Set(raised.map((building) => building.id))
+        const settled = new Set(
+            to.board.buildings
+                .filter((building) => !fresh.has(building.id))
+                .flatMap((building) => TOWN.neighboursOf(building.cell))
+        )
+        const houseAt = new Map(to.board.houses.map((house) => [house.cell, house]))
+        const standing = raised
+            .map((building, index) => ({
+                building,
+                at: this.stack(building, index, timeline, touched)
+            }))
+            .toSorted((a, b) => a.at - b.at)
+        for (const { building, at } of standing) {
+            for (const cell of TOWN.neighboursOf(building.cell)) {
+                const house = houseAt.get(cell)
+                if (house === undefined || settled.has(cell)) continue
+                settled.add(cell)
+                this.flip(houseKey(house), at, timeline, touched)
+            }
+            // The flipped discs show their plain side from the moment they stand edge on.
+            this.stands(building, at + FLIP.up, timeline)
+        }
+    }
+
+    // Drops each cube of the stack in turn, returning when the last has settled.
+    private stack(
+        building: Building,
+        index: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ): number {
+        const key = buildingKey(building)
+        const part = (name: 'shadow' | 'base' | 'cube', level: number) =>
+            this.nodeOf(partKey(key, name, level), touched)
+        const start = DROP.at + index * DROP.stagger
+        const each = DROP.fall + DROP.hop
+        for (let level = 0; level < building.height; level++) {
+            const at = start + level * each
+            const lands = at + DROP.fall
+            const settles = lands + DROP.hop
+            const cube = part('cube', level)
+            const pose = poseOf(cube)
+            this.tweened.add(pose)
+            this.tweened.add(cube)
+            timeline.fromTo(
+                cube,
+                { opacity: 0 },
+                { opacity: 1, duration: DROP.fall * 0.4, ease: 'none', immediateRender: true },
+                at
+            )
+            timeline.fromTo(
+                pose,
+                { y: -DROP.height * CELL },
+                { y: 0, duration: DROP.fall, ease: 'power2.in', immediateRender: true },
+                at
+            )
+            timeline.to(
+                pose,
+                { y: -DROP.hopHeight * CELL, duration: DROP.hop / 2, ease: 'power1.out' },
+                lands
+            )
+            timeline.to(
+                pose,
+                { y: 0, duration: DROP.hop / 2, ease: 'power1.in' },
+                lands + DROP.hop / 2
+            )
+            // The stack's shadow grows as the cube comes down.
+            const shadow = part('shadow', level + 1)
+            this.tweened.add(shadow)
+            timeline.fromTo(
+                shadow,
+                { opacity: 0 },
+                { opacity: 1, duration: DROP.fall, ease: 'power1.in', immediateRender: true },
+                at
+            )
+            if (level > 0) {
+                const before = part('shadow', level)
+                timeline.to(before, { opacity: 0, duration: DROP.fall, ease: 'power1.in' }, at)
+                timeline.set(part('base', level), { opacity: 0 }, settles)
+            }
+            // Once it settles, the stack drawn with it takes its place.
+            timeline.set(cube, { opacity: 0 }, settles)
+            timeline.set(part('base', level + 1), { opacity: 1 }, settles)
+        }
+        return start + building.height * each
+    }
+
+    // A disc lifts, turns over edge on, and drops back with a little hop, its other side up.
+    private flip(key: string, at: number, timeline: Timeline, touched: Set<SVGElement>) {
+        const node = this.nodeOf(key, touched)
+        const pose = poseOf(node)
+        this.tweened.add(pose)
+        const down = at + FLIP.up
+        const lands = down + FLIP.down
+        timeline.fromTo(
+            pose,
+            { y: 0 },
+            { y: -FLIP.lift * CELL, duration: FLIP.up, ease: 'power2.out', immediateRender: false },
+            at
+        )
+        timeline.fromTo(
+            pose,
+            { stretch: 1 },
+            { stretch: 0, duration: FLIP.up, ease: 'power1.in', immediateRender: false },
+            at
+        )
+        timeline.to(pose, { y: 0, duration: FLIP.down, ease: 'power2.in' }, down)
+        timeline.to(pose, { stretch: 1, duration: FLIP.down * 0.75, ease: 'power1.out' }, down)
+        timeline.to(
+            pose,
+            { y: -FLIP.hopHeight * CELL, duration: FLIP.hop / 2, ease: 'power1.out' },
+            lands
+        )
+        timeline.to(pose, { y: 0, duration: FLIP.hop / 2, ease: 'power1.in' }, lands + FLIP.hop / 2)
+        this.fadeShadow(key, 1, 0.55, at, FLIP.up, timeline, touched)
+        this.fadeShadow(key, 0.55, 1, down, FLIP.down, timeline, touched)
     }
 
     private raze(key: string, timeline: Timeline, touched: Set<SVGElement>) {
@@ -401,5 +592,6 @@ export class BoardAnimator implements MoveInterrupter {
         const pose = poseOf(node)
         this.tweened.add(pose)
         timeline.fromTo(pose, { stretch: 1 }, { stretch: 0, duration: QUICK, ease: 'power1.in' }, 0)
+        this.fadeShadow(key, 1, 0, 0, QUICK, timeline, touched)
     }
 }
