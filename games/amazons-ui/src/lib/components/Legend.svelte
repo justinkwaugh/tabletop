@@ -48,7 +48,7 @@
     class="z-50 border-0 bg-transparent shadow-none dark:border-0 dark:bg-transparent"
     classes={{ content: 'p-0' }}
 >
-    <div class="legend" {@attach fitBelowHeader}>
+    <div class="legend amazons-stone" {@attach fitBelowHeader}>
         <section>
             <h3>Goal</h3>
             <p>
@@ -111,8 +111,8 @@
         border-radius: 9999px;
         box-shadow: inset 0 0 0 1.5px currentColor;
         color: inherit;
+        font-family: var(--amazons-inscription);
         font-size: 15px;
-        font-weight: 700;
         line-height: 1;
         letter-spacing: 0;
     }
@@ -127,14 +127,11 @@
         width: min(480px, calc(100vw - 16px));
         max-height: min(70dvh, 640px);
         overflow-y: auto;
-        padding: 12px 14px;
-        border: 1px solid var(--amazons-panel-edge);
-        border-radius: 0.5rem;
-        background: var(--amazons-panel);
-        box-shadow: var(--amazons-panel-shadow);
-        color: var(--amazons-ink);
-        font-size: 14px;
-        line-height: 1.35;
+        padding: 12px 16px 14px;
+        border-radius: 4px;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 14.5px;
+        line-height: 1.4;
         letter-spacing: normal;
         text-align: left;
     }
@@ -150,12 +147,15 @@
         margin-top: 10px;
     }
 
+    /* Headings carved like the turn row, over a hairline of the stone's shade. */
     h3 {
         margin-bottom: 4px;
-        color: var(--amazons-ink-quiet);
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        padding-bottom: 2px;
+        border-bottom: 1px solid rgb(60 45 20 / 0.25);
+        color: var(--amazons-ink);
+        font-family: var(--amazons-inscription);
+        font-size: 14px;
+        letter-spacing: 0.14em;
         text-transform: uppercase;
     }
 </style>
