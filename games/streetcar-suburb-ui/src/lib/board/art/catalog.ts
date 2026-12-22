@@ -53,6 +53,7 @@ export function pieceLooks(): PieceLookDrawing[] {
                 draw: (supersample?: number) =>
                     drawDisc(color, marked, projection, PIECE_PIXELS, supersample)
             })),
+
             ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
                 Array.from({ length: STACK_VARIANTS }, (_, variant) => ({
                     name: stackLook(color, k + 1, variant),

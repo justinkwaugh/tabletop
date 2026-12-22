@@ -36,7 +36,7 @@ const STYLES: Record<
 > = {
     [HouseColor.Blue]: {
         front: 'band',
-        roof: '#a9bdd6',
+        roof: '#3f5f88',
         wall: '#5f86b8',
         slab: '#dde2e8',
         awning: '#3f5f88',
@@ -44,7 +44,7 @@ const STYLES: Record<
     },
     [HouseColor.Yellow]: {
         front: 'three',
-        roof: '#eedca6',
+        roof: '#b38a3c',
         wall: '#e0bd62',
         slab: '#f1ead8',
         awning: '#b38a3c',
@@ -52,7 +52,7 @@ const STYLES: Record<
     },
     [HouseColor.Black]: {
         front: 'two',
-        roof: '#76787e',
+        roof: '#2e2f33',
         wall: '#46484e',
         slab: '#a8a59e',
         awning: '#2a2b2f',
@@ -60,7 +60,7 @@ const STYLES: Record<
     },
     [HouseColor.White]: {
         front: 'rounded',
-        roof: '#f4f1ea',
+        roof: '#a9a59c',
         wall: '#ebe7dd',
         slab: '#ffffff',
         awning: '#9aa2aa',
@@ -137,40 +137,34 @@ function buildingField(color: HouseColor, height: number): Field {
     const r = style.corner
     return (p) => {
         let result = hit(slab(p, HALF_W, HALF_D, r, 0, top), S.wall)
-        // A slab at every floor, and the roof's, standing out from the walls.
-        for (let floor = 1; floor <= height; floor++) {
-            const z = floor === height ? top : SHOP + (floor - 1) * STOREY
-            const thick = floor === height ? 0.026 : 0.014
+        // A pale slab at every floor, standing out from the walls.
+        for (let floor = 1; floor < height; floor++) {
+            const z = SHOP + (floor - 1) * STOREY
             result = nearer(
                 result,
                 hit(
-                    slab(
-                        p,
-                        HALF_W + 0.012,
-                        HALF_D + 0.012,
-                        r + 0.012,
-                        z - thick / 2,
-                        z + thick / 2,
-                        0.005
-                    ),
+                    slab(p, HALF_W + 0.012, HALF_D + 0.012, r + 0.012, z - 0.007, z + 0.007, 0.005),
                     S.slab
                 )
             )
         }
+        // The roof in a deeper tone of the building's colour, inside a thin pale rim.
+        const rim = Math.max(
+            slab(p, HALF_W + 0.012, HALF_D + 0.012, r + 0.012, top - 0.012, top + 0.014, 0.004),
+            -slab(
+                p,
+                HALF_W - 0.004,
+                HALF_D - 0.004,
+                Math.max(0, r - 0.004),
+                top - 0.03,
+                top + 0.05,
+                0
+            )
+        )
+        result = nearer(result, hit(rim, S.slab))
         result = nearer(
             result,
-            hit(
-                slab(
-                    p,
-                    HALF_W - 0.03,
-                    HALF_D - 0.03,
-                    Math.max(0, r - 0.03),
-                    top,
-                    top + 0.016,
-                    0.004
-                ),
-                S.roof
-            )
+            hit(slab(p, HALF_W - 0.002, HALF_D - 0.002, r, top - 0.012, top + 0.004, 0.002), S.roof)
         )
         if (height >= 2) {
             // A stair hut on the roof.
@@ -183,7 +177,7 @@ function buildingField(color: HouseColor, height: number): Field {
                 top + 0.07,
                 0.006
             )
-            result = nearer(result, hit(hut, S.slab))
+            result = nearer(result, hit(hut, S.wall))
         }
         for (const [k, face] of faces(p).entries()) {
             if (face.into > RECESS + 0.02 || face.into < -0.03) continue

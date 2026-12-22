@@ -1,7 +1,7 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
 // The abstract set: moulded plastic discs for the houses, the takeable ones with the designer's
-// house mark cut into their tops, and painted wooden cubes for the buildings, stacked by hand.
+// house mark engraved and painted into their tops, and painted wooden cubes for the buildings, stacked by hand.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { fractal2, linear, mix, noise2, random, scale, type Raster, type Rgb } from './noise.js'
 import {
@@ -43,13 +43,12 @@ const PLASTICS: Record<HouseColor, Material> = {
     [HouseColor.White]: plastic('#ece9e1', { specular: 0.4 })
 }
 
-// The cut of the mark: the disc's own plastic, its floor a little darker where light reaches less
-// (lighter in the black, where the cut catches the light).
-const CUTS: Record<HouseColor, Material> = {
-    [HouseColor.Blue]: plastic('#1d4a8c', { specular: 0.3 }),
-    [HouseColor.Yellow]: plastic('#b98b0c', { specular: 0.3 }),
-    [HouseColor.Black]: plastic('#3c3e44', { specular: 0.4 }),
-    [HouseColor.White]: plastic('#b9b5ab', { specular: 0.25 })
+// Paint laid into the cut of the mark: pale in the dark discs, dark in the pale ones.
+const PAINTS_IN: Record<HouseColor, Material> = {
+    [HouseColor.Blue]: plastic('#eef2f8', { specular: 0.15, sheen: 0.03 }),
+    [HouseColor.Yellow]: plastic('#3a2f18', { specular: 0.15, sheen: 0.03 }),
+    [HouseColor.Black]: plastic('#e4e1da', { specular: 0.15, sheen: 0.03 }),
+    [HouseColor.White]: plastic('#3d3c38', { specular: 0.15, sheen: 0.03 })
 }
 
 const paint = (hex: string): Material => ({
@@ -81,8 +80,8 @@ const HOUSE_MARK: [number, number, number, number][] = [
     [0.24, 0.5, 0.36, 0.5],
     [0.36, 0.5, 0.36, 0.22]
 ]
-const MARK_SIZE = 0.235
-const GROOVE = 0.017
+const MARK_SIZE = 0.31
+const GROOVE = 0.019
 
 function discField(marked: boolean): Field {
     return (p) => {
@@ -104,7 +103,7 @@ export function drawDisc(
 ): Raster {
     return renderSdf({
         field: discField(marked),
-        materials: [PLASTICS[color], CUTS[color]],
+        materials: [PLASTICS[color], PAINTS_IN[color]],
         projection,
         region: lookRegion(projection, LAMPLIGHT, DISC_RADIUS, DISC_HEIGHT),
         pixels,

@@ -5,13 +5,13 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 8.192,
-    height: 9.124,
+    width: 8.188,
+    height: 9.128,
     looks: {
         'building-black-1': {
             x: -0.318,
             y: -0.31,
-            width: 0.844,
+            width: 0.848,
             height: 0.58,
             sheetX: 0.024,
             sheetY: 7.408
@@ -35,7 +35,7 @@ export const sheet: LookSheet = {
         'building-blue-1': {
             x: -0.318,
             y: -0.31,
-            width: 0.844,
+            width: 0.848,
             height: 0.58,
             sheetX: 6.32,
             sheetY: 6.688
@@ -59,9 +59,9 @@ export const sheet: LookSheet = {
         'building-white-1': {
             x: -0.318,
             y: -0.31,
-            width: 0.844,
+            width: 0.848,
             height: 0.58,
-            sheetX: 0.916,
+            sheetX: 0.92,
             sheetY: 7.408
         },
         'building-white-2': {
@@ -83,9 +83,9 @@ export const sheet: LookSheet = {
         'building-yellow-1': {
             x: -0.318,
             y: -0.31,
-            width: 0.844,
+            width: 0.848,
             height: 0.58,
-            sheetX: 7.212,
+            sheetX: 7.216,
             sheetY: 6.688
         },
         'building-yellow-2': {
@@ -173,7 +173,7 @@ export const sheet: LookSheet = {
             y: -0.298,
             width: 0.976,
             height: 0.508,
-            sheetX: 3.456,
+            sheetX: 4.148,
             sheetY: 8.036
         },
         'house-black-1-settled': {
@@ -221,7 +221,7 @@ export const sheet: LookSheet = {
             y: -0.298,
             width: 0.976,
             height: 0.508,
-            sheetX: 1.408,
+            sheetX: 2.1,
             sheetY: 8.036
         },
         'house-blue-1-settled': {
@@ -269,7 +269,7 @@ export const sheet: LookSheet = {
             y: -0.298,
             width: 0.976,
             height: 0.508,
-            sheetX: 5.148,
+            sheetX: 5.84,
             sheetY: 8.036
         },
         'house-white-1-settled': {
@@ -317,7 +317,7 @@ export const sheet: LookSheet = {
             y: -0.298,
             width: 0.976,
             height: 0.508,
-            sheetX: 2.432,
+            sheetX: 3.124,
             sheetY: 8.036
         },
         'house-yellow-1-settled': {
@@ -365,7 +365,7 @@ export const sheet: LookSheet = {
             y: -0.283,
             width: 0.66,
             height: 0.544,
-            sheetX: 5.4,
+            sheetX: 5.408,
             sheetY: 7.408
         },
         'stack-black-1-2': {
@@ -373,7 +373,7 @@ export const sheet: LookSheet = {
             y: -0.263,
             width: 0.62,
             height: 0.508,
-            sheetX: 4.48,
+            sheetX: 5.172,
             sheetY: 8.036
         },
         'stack-black-1-3': {
@@ -381,7 +381,7 @@ export const sheet: LookSheet = {
             y: -0.283,
             width: 0.66,
             height: 0.544,
-            sheetX: 6.108,
+            sheetX: 6.116,
             sheetY: 7.408
         },
         'stack-black-1-4': {
@@ -389,7 +389,7 @@ export const sheet: LookSheet = {
             y: -0.259,
             width: 0.604,
             height: 0.496,
-            sheetX: 6.832,
+            sheetX: 7.524,
             sheetY: 8.036
         },
         'stack-black-2-1': {
@@ -461,7 +461,7 @@ export const sheet: LookSheet = {
             y: -0.291,
             width: 0.668,
             height: 0.56,
-            sheetX: 2.528,
+            sheetX: 2.536,
             sheetY: 7.408
         },
         'stack-blue-1-2': {
@@ -469,7 +469,7 @@ export const sheet: LookSheet = {
             y: -0.291,
             width: 0.672,
             height: 0.56,
-            sheetX: 3.244,
+            sheetX: 3.252,
             sheetY: 7.408
         },
         'stack-blue-1-3': {
@@ -477,16 +477,16 @@ export const sheet: LookSheet = {
             y: -0.255,
             width: 0.604,
             height: 0.488,
-            sheetX: 7.484,
-            sheetY: 8.036
+            sheetX: 0.024,
+            sheetY: 8.616
         },
         'stack-blue-1-4': {
             x: -0.235,
             y: -0.275,
             width: 0.644,
             height: 0.532,
-            sheetX: 7.524,
-            sheetY: 7.408
+            sheetX: 0.024,
+            sheetY: 8.036
         },
         'stack-blue-2-1': {
             x: -0.247,
@@ -557,7 +557,7 @@ export const sheet: LookSheet = {
             y: -0.275,
             width: 0.644,
             height: 0.528,
-            sheetX: 0.024,
+            sheetX: 0.716,
             sheetY: 8.036
         },
         'stack-white-1-2': {
@@ -565,7 +565,7 @@ export const sheet: LookSheet = {
             y: -0.283,
             width: 0.66,
             height: 0.544,
-            sheetX: 6.816,
+            sheetX: 6.824,
             sheetY: 7.408
         },
         'stack-white-1-3': {
@@ -573,7 +573,7 @@ export const sheet: LookSheet = {
             y: -0.295,
             width: 0.672,
             height: 0.568,
-            sheetX: 1.808,
+            sheetX: 1.816,
             sheetY: 7.408
         },
         'stack-white-1-4': {
@@ -581,7 +581,7 @@ export const sheet: LookSheet = {
             y: -0.275,
             width: 0.644,
             height: 0.528,
-            sheetX: 0.716,
+            sheetX: 1.408,
             sheetY: 8.036
         },
         'stack-white-2-1': {
@@ -653,7 +653,7 @@ export const sheet: LookSheet = {
             y: -0.291,
             width: 0.668,
             height: 0.56,
-            sheetX: 3.964,
+            sheetX: 3.972,
             sheetY: 7.408
         },
         'stack-yellow-1-2': {
@@ -661,15 +661,15 @@ export const sheet: LookSheet = {
             y: -0.255,
             width: 0.604,
             height: 0.488,
-            sheetX: 0.024,
-            sheetY: 8.612
+            sheetX: 0.676,
+            sheetY: 8.616
         },
         'stack-yellow-1-3': {
             x: -0.247,
             y: -0.291,
             width: 0.672,
             height: 0.56,
-            sheetX: 4.68,
+            sheetX: 4.688,
             sheetY: 7.408
         },
         'stack-yellow-1-4': {
@@ -677,7 +677,7 @@ export const sheet: LookSheet = {
             y: -0.259,
             width: 0.612,
             height: 0.496,
-            sheetX: 6.172,
+            sheetX: 6.864,
             sheetY: 8.036
         },
         'stack-yellow-2-1': {

@@ -6,101 +6,101 @@ import type { LookSheet } from './sheet.js'
 export const sheet: LookSheet = {
     url,
     width: 8.076,
-    height: 8.98,
+    height: 8.992,
     looks: {
         'building-black-1': {
             x: -0.318,
-            y: -0.297,
-            width: 0.844,
-            height: 0.5,
-            sheetX: 1.808,
-            sheetY: 7.956
+            y: -0.301,
+            width: 0.848,
+            height: 0.504,
+            sheetX: 0.92,
+            sheetY: 7.964
         },
         'building-black-2': {
             x: -0.318,
-            y: -0.422,
+            y: -0.426,
             width: 1.06,
-            height: 0.624,
+            height: 0.628,
             sheetX: 1.132,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'building-black-3': {
             x: -0.318,
-            y: -0.548,
+            y: -0.552,
             width: 1.204,
-            height: 0.752,
+            height: 0.756,
             sheetX: 2.528,
             sheetY: 4.028
         },
         'building-blue-1': {
             x: -0.318,
-            y: -0.297,
-            width: 0.844,
-            height: 0.5,
-            sheetX: 0.024,
-            sheetY: 7.956
+            y: -0.301,
+            width: 0.848,
+            height: 0.504,
+            sheetX: 6.64,
+            sheetY: 7.4
         },
         'building-blue-2': {
             x: -0.318,
-            y: -0.422,
+            y: -0.426,
             width: 1.06,
-            height: 0.624,
+            height: 0.628,
             sheetX: 6.048,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'building-blue-3': {
             x: -0.318,
-            y: -0.548,
+            y: -0.552,
             width: 1.204,
-            height: 0.752,
+            height: 0.756,
             sheetX: 0.024,
             sheetY: 4.028
         },
         'building-white-1': {
             x: -0.318,
-            y: -0.297,
-            width: 0.844,
-            height: 0.5,
-            sheetX: 2.7,
-            sheetY: 7.956
+            y: -0.301,
+            width: 0.848,
+            height: 0.504,
+            sheetX: 1.816,
+            sheetY: 7.964
         },
         'building-white-2': {
             x: -0.318,
-            y: -0.422,
+            y: -0.426,
             width: 1.06,
-            height: 0.624,
+            height: 0.628,
             sheetX: 2.24,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'building-white-3': {
             x: -0.318,
-            y: -0.548,
+            y: -0.552,
             width: 1.204,
-            height: 0.752,
+            height: 0.756,
             sheetX: 3.78,
             sheetY: 4.028
         },
         'building-yellow-1': {
             x: -0.318,
-            y: -0.297,
-            width: 0.844,
-            height: 0.5,
-            sheetX: 0.916,
-            sheetY: 7.956
+            y: -0.301,
+            width: 0.848,
+            height: 0.504,
+            sheetX: 0.024,
+            sheetY: 7.964
         },
         'building-yellow-2': {
             x: -0.318,
-            y: -0.422,
+            y: -0.426,
             width: 1.06,
-            height: 0.624,
+            height: 0.628,
             sheetX: 0.024,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'building-yellow-3': {
             x: -0.318,
-            y: -0.548,
+            y: -0.552,
             width: 1.204,
-            height: 0.752,
+            height: 0.756,
             sheetX: 1.276,
             sheetY: 4.028
         },
@@ -110,7 +110,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 6.516,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'disc-black-marked': {
             x: -0.34,
@@ -118,7 +118,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 7.308,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'disc-blue': {
             x: -0.34,
@@ -126,7 +126,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 3.348,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'disc-blue-marked': {
             x: -0.34,
@@ -134,7 +134,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 4.14,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'disc-white': {
             x: -0.34,
@@ -142,7 +142,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 0.024,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'disc-white-marked': {
             x: -0.34,
@@ -150,7 +150,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 0.816,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'disc-yellow': {
             x: -0.34,
@@ -158,7 +158,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 4.932,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'disc-yellow-marked': {
             x: -0.34,
@@ -166,7 +166,7 @@ export const sheet: LookSheet = {
             width: 0.744,
             height: 0.584,
             sheetX: 5.724,
-            sheetY: 5.512
+            sheetY: 5.516
         },
         'house-black-1': {
             x: -0.281,
@@ -174,7 +174,7 @@ export const sheet: LookSheet = {
             width: 0.976,
             height: 0.452,
             sheetX: 1.048,
-            sheetY: 8.504
+            sheetY: 8.516
         },
         'house-black-1-settled': {
             x: -0.4,
@@ -182,7 +182,7 @@ export const sheet: LookSheet = {
             width: 1.104,
             height: 0.516,
             sheetX: 6.608,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'house-black-2': {
             x: -0.225,
@@ -190,7 +190,7 @@ export const sheet: LookSheet = {
             width: 0.712,
             height: 0.636,
             sheetX: 2.656,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-black-2-settled': {
             x: -0.4,
@@ -198,7 +198,7 @@ export const sheet: LookSheet = {
             width: 0.888,
             height: 0.636,
             sheetX: 3.416,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-black-3': {
             x: -0.281,
@@ -206,7 +206,7 @@ export const sheet: LookSheet = {
             width: 0.972,
             height: 0.512,
             sheetX: 3.216,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'house-black-3-settled': {
             x: -0.4,
@@ -214,15 +214,15 @@ export const sheet: LookSheet = {
             width: 1.092,
             height: 0.56,
             sheetX: 3.888,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'house-blue-1': {
             x: -0.281,
             y: -0.294,
             width: 0.976,
             height: 0.452,
-            sheetX: 6.876,
-            sheetY: 7.956
+            sheetX: 6.688,
+            sheetY: 7.964
         },
         'house-blue-1-settled': {
             x: -0.4,
@@ -230,7 +230,7 @@ export const sheet: LookSheet = {
             width: 1.104,
             height: 0.516,
             sheetX: 4.304,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'house-blue-2': {
             x: -0.225,
@@ -246,7 +246,7 @@ export const sheet: LookSheet = {
             width: 0.888,
             height: 0.636,
             sheetX: 0.024,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-blue-3': {
             x: -0.281,
@@ -254,7 +254,7 @@ export const sheet: LookSheet = {
             width: 0.972,
             height: 0.512,
             sheetX: 1.176,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'house-blue-3-settled': {
             x: -0.4,
@@ -262,7 +262,7 @@ export const sheet: LookSheet = {
             width: 1.092,
             height: 0.56,
             sheetX: 1.608,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'house-white-1': {
             x: -0.281,
@@ -270,7 +270,7 @@ export const sheet: LookSheet = {
             width: 0.976,
             height: 0.452,
             sheetX: 2.072,
-            sheetY: 8.504
+            sheetY: 8.516
         },
         'house-white-1-settled': {
             x: -0.4,
@@ -278,7 +278,7 @@ export const sheet: LookSheet = {
             width: 1.104,
             height: 0.516,
             sheetX: 0.024,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'house-white-2': {
             x: -0.225,
@@ -286,7 +286,7 @@ export const sheet: LookSheet = {
             width: 0.712,
             height: 0.636,
             sheetX: 4.352,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-white-2-settled': {
             x: -0.4,
@@ -294,7 +294,7 @@ export const sheet: LookSheet = {
             width: 0.888,
             height: 0.636,
             sheetX: 5.112,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-white-3': {
             x: -0.281,
@@ -302,7 +302,7 @@ export const sheet: LookSheet = {
             width: 0.972,
             height: 0.512,
             sheetX: 4.236,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'house-white-3-settled': {
             x: -0.4,
@@ -310,7 +310,7 @@ export const sheet: LookSheet = {
             width: 1.092,
             height: 0.56,
             sheetX: 5.028,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'house-yellow-1': {
             x: -0.281,
@@ -318,7 +318,7 @@ export const sheet: LookSheet = {
             width: 0.976,
             height: 0.452,
             sheetX: 0.024,
-            sheetY: 8.504
+            sheetY: 8.516
         },
         'house-yellow-1-settled': {
             x: -0.4,
@@ -326,7 +326,7 @@ export const sheet: LookSheet = {
             width: 1.104,
             height: 0.516,
             sheetX: 5.456,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'house-yellow-2': {
             x: -0.225,
@@ -334,7 +334,7 @@ export const sheet: LookSheet = {
             width: 0.712,
             height: 0.636,
             sheetX: 0.96,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-yellow-2-settled': {
             x: -0.4,
@@ -342,7 +342,7 @@ export const sheet: LookSheet = {
             width: 0.888,
             height: 0.636,
             sheetX: 1.72,
-            sheetY: 4.828
+            sheetY: 4.832
         },
         'house-yellow-3': {
             x: -0.281,
@@ -350,7 +350,7 @@ export const sheet: LookSheet = {
             width: 0.972,
             height: 0.512,
             sheetX: 2.196,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'house-yellow-3-settled': {
             x: -0.4,
@@ -358,7 +358,7 @@ export const sheet: LookSheet = {
             width: 1.092,
             height: 0.56,
             sheetX: 2.748,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'stack-black-1-1': {
             x: -0.243,
@@ -366,15 +366,15 @@ export const sheet: LookSheet = {
             width: 0.66,
             height: 0.52,
             sheetX: 2.18,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-black-1-2': {
             x: -0.223,
             y: -0.306,
             width: 0.62,
             height: 0.488,
-            sheetX: 3.592,
-            sheetY: 7.956
+            sheetX: 3.404,
+            sheetY: 7.964
         },
         'stack-black-1-3': {
             x: -0.243,
@@ -382,15 +382,15 @@ export const sheet: LookSheet = {
             width: 0.66,
             height: 0.52,
             sheetX: 2.888,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-black-1-4': {
             x: -0.215,
             y: -0.302,
             width: 0.604,
             height: 0.48,
-            sheetX: 6.224,
-            sheetY: 7.956
+            sheetX: 6.036,
+            sheetY: 7.964
         },
         'stack-black-2-1': {
             x: -0.247,
@@ -462,7 +462,7 @@ export const sheet: LookSheet = {
             width: 0.668,
             height: 0.528,
             sheetX: 6.888,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'stack-blue-1-2': {
             x: -0.247,
@@ -470,15 +470,15 @@ export const sheet: LookSheet = {
             width: 0.672,
             height: 0.528,
             sheetX: 0.024,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-blue-1-3': {
             x: -0.215,
             y: -0.302,
             width: 0.604,
             height: 0.48,
-            sheetX: 4.26,
-            sheetY: 7.956
+            sheetX: 4.072,
+            sheetY: 7.964
         },
         'stack-blue-1-4': {
             x: -0.235,
@@ -486,7 +486,7 @@ export const sheet: LookSheet = {
             width: 0.644,
             height: 0.508,
             sheetX: 5.256,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'stack-blue-2-1': {
             x: -0.247,
@@ -557,8 +557,8 @@ export const sheet: LookSheet = {
             y: -0.314,
             width: 0.644,
             height: 0.504,
-            sheetX: 6.64,
-            sheetY: 7.392
+            sheetX: 2.712,
+            sheetY: 7.964
         },
         'stack-white-1-2': {
             x: -0.243,
@@ -566,7 +566,7 @@ export const sheet: LookSheet = {
             width: 0.66,
             height: 0.52,
             sheetX: 3.596,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-white-1-3': {
             x: -0.247,
@@ -574,7 +574,7 @@ export const sheet: LookSheet = {
             width: 0.672,
             height: 0.536,
             sheetX: 6.168,
-            sheetY: 6.184
+            sheetY: 6.192
         },
         'stack-white-1-4': {
             x: -0.235,
@@ -582,7 +582,7 @@ export const sheet: LookSheet = {
             width: 0.644,
             height: 0.508,
             sheetX: 5.948,
-            sheetY: 7.392
+            sheetY: 7.4
         },
         'stack-white-2-1': {
             x: -0.215,
@@ -654,15 +654,15 @@ export const sheet: LookSheet = {
             width: 0.668,
             height: 0.528,
             sheetX: 0.744,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-yellow-1-2': {
             x: -0.215,
             y: -0.302,
             width: 0.604,
             height: 0.48,
-            sheetX: 4.912,
-            sheetY: 7.956
+            sheetX: 4.724,
+            sheetY: 7.964
         },
         'stack-yellow-1-3': {
             x: -0.247,
@@ -670,15 +670,15 @@ export const sheet: LookSheet = {
             width: 0.672,
             height: 0.528,
             sheetX: 1.46,
-            sheetY: 6.816
+            sheetY: 6.824
         },
         'stack-yellow-1-4': {
             x: -0.219,
             y: -0.302,
             width: 0.612,
             height: 0.48,
-            sheetX: 5.564,
-            sheetY: 7.956
+            sheetX: 5.376,
+            sheetY: 7.964
         },
         'stack-yellow-2-1': {
             x: -0.247,
