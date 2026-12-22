@@ -67,10 +67,10 @@ async function walkerMilliseconds(page: Page): Promise<number> {
 const movedReport = /moved \d+ visitors/
 const latestEntry = (page: Page) => page.locator('.turn-card').first()
 
-// History refuses to play while a step is still settling; its icons light up once it is ready.
+// History refuses to play while a step is still settling; its buttons light up once it is ready.
 async function playWhenReady(page: Page) {
     const play = page.getByRole('button', { name: 'play history' })
-    await expect(play.locator('svg.history-control-on')).toHaveCount(1)
+    await expect(play).toHaveClass(/history-control-on/)
     await play.click()
 }
 

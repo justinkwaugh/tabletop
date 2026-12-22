@@ -1,13 +1,8 @@
 <script lang="ts">
     import type { MarketColor } from '@tabletop/marracash'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import {
-        canvasStripesId,
-        StallShadowOffset,
-        tentOutline,
-        tentRidge,
-        WeavePatternId
-    } from '$lib/utils/stalls.js'
+    import { stallFabricId } from '$lib/utils/stallFabrics.js'
+    import { StallShadowOffset, tentOutline, tentRidge, WeavePatternId } from '$lib/utils/stalls.js'
 
     const PoleRadius = 3.2
     const ShadedSideOpacity = 0.3
@@ -51,7 +46,7 @@
 ></path>
 <path
     d={outline}
-    fill="url(#{canvasStripesId(color, vertical)})"
+    fill="url(#{stallFabricId(color, vertical)})"
     stroke={palette.awning.outline}
     stroke-width="1.5"
     stroke-linejoin="round"
