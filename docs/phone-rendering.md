@@ -48,6 +48,7 @@ Adding or removing a `touchstart`, `touchmove`, or `wheel` listener anywhere res
 - **HTML text under zoom**: keep HTML out of a `renderAtViewScale` board's zoom, as the 18xx `BoardInset` does with `--render-unzoom` and a transform. Safari 27.0 draws zoomed-out HTML text specified at 9px or more no smaller than 9px, and HTML laid out again at each zoom moves its text.
 - **Images in SVG**: size an `<image>` to cover its box yourself, scale = max(boxW/artW, boxH/artH), and clip it to the box; browsers disagree on `preserveAspectRatio="slice"`. Give exported SVG art `width` and `height` on its root.
 - **Moving SVG under zoom**: tween a plain point and write `translate(...)` yourself. GSAP writes SVG `x`/`y` as `matrix(...)`, whose offset Firefox 140 leaves out of CSS zoom, so pieces inside a `renderAtViewScale` board spread apart.
+- **Scrollable stays scrollable**: keep a scroll container from switching between overflowing and fitting as panels open and close; give it at least a point of overflow on touch screens (FCM's table column, `games/food-chain-magnate-ui/src/lib/components/GameTable.svelte`). In the iPhone Home Screen app, WebKit misdraws a column once it stops scrolling, and taps land on the page's real layout, not the picture, so buttons seem dead until something redraws the page. Safari's shorter screen and Playwright rarely reach the exact fit.
 - **Measuring under zoom**: measure an element inside a `renderAtViewScale` board with `visualClientRect` from `@tabletop/frontend-components`, not `getBoundingClientRect`; `Floater` already measures its reference this way. Safari 26.0 and older report its rect divided by the CSS zoom, so a picker or popover placed from it lands off the board. Playwright's current WebKit measures correctly; Playwright 1.55's WebKit 26.0 (build 2203) shows the fault.
 
 ## Measure in WebKit
@@ -67,12 +68,13 @@ Done means the open and heaviest-interaction memory and the repaint time are rec
 
 ## Phone reports
 
-| Symptom                                                 | Cause                              | Next step                                                                                                           |
-| ------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Page reloads, with no Action posted and no error logged | Tab killed for memory              | Measure RSS around the reported step and remove suspects one at a time                                              |
-| Long frames with no slow script                         | Restyle or paint                   | Ask the user for a Safari Web Inspector timeline export; read what precedes each long `recalculate-styles` or paint |
-| Board or pieces vanish for a moment                     | Offscreen bitmaps exhausted        | Find fades and filters whose area is a sheet or the board                                                           |
-| Text sits high or low; pieces spread when zoomed        | Baseline or `matrix` under zoom    | Apply [Correct drawing across browsers](#correct-drawing-across-browsers)                                           |
-| Overlay on the board misplaced or missing, older Safari | `getBoundingClientRect` under zoom | Apply [Correct drawing across browsers](#correct-drawing-across-browsers)                                           |
+| Symptom                                                  | Cause                              | Next step                                                                                                           |
+| -------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Page reloads, with no Action posted and no error logged  | Tab killed for memory              | Measure RSS around the reported step and remove suspects one at a time                                              |
+| Long frames with no slow script                          | Restyle or paint                   | Ask the user for a Safari Web Inspector timeline export; read what precedes each long `recalculate-styles` or paint |
+| Board or pieces vanish for a moment                      | Offscreen bitmaps exhausted        | Find fades and filters whose area is a sheet or the board                                                           |
+| Text sits high or low; pieces spread when zoomed         | Baseline or `matrix` under zoom    | Apply [Correct drawing across browsers](#correct-drawing-across-browsers)                                           |
+| Overlay on the board misplaced or missing, older Safari  | `getBoundingClientRect` under zoom | Apply [Correct drawing across browsers](#correct-drawing-across-browsers)                                           |
+| Buttons dead after closing a panel, Home Screen app only | Scroll container stopped scrolling | Apply [Correct drawing across browsers](#correct-drawing-across-browsers)                                           |
 
 Playwright WebKit reproduces the memory and repaint costs; the user's iPhone confirms the fix.
