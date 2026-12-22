@@ -102,6 +102,8 @@ export const AmazonsGameConfigOptions: GameConfigOptions = [
         id: 'whitePlayer',
         type: ConfigOptionType.List,
         name: 'White',
+        // A tournament table seats its players, and seat one plays White whatever this says.
+        seatedValue: 'Seat one',
         description: 'Who plays White and moves first.',
         default: WhitePlayer.Random,
         options: [

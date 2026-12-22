@@ -34,7 +34,7 @@ The First move option, as AbstractPlay offers it:
 ## Who plays White
 
 - **The White option** chooses at game creation: Random (the default), the game creator, or the opponent. The creator is the seat whose user created the game; in a local game, where every seat belongs to that user, it is the first seat. If the creator does not play, White is drawn by lot.
-- **Tournaments** seat players in order: seat one plays White whatever the option says.
+- **Tournaments** seat players in order: seat one plays White whatever the option says; the tournament and league forms show the option as "Seat one".
 
 ## Scores
 

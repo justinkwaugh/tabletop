@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { assert, Color, validateGameResult } from '@tabletop/common'
-import { Opening, Setup, WhitePlayer } from './config.js'
+import { assert, Color, displayedGameOptions, validateGameResult } from '@tabletop/common'
+import { AmazonsConfigurator, Opening, Setup, WhitePlayer } from './config.js'
 import { AmazonsRuntime } from './runtime.js'
 import { AmazonsGameStateValidator, type AmazonsGameState } from '../model/gameState.js'
 import {
@@ -99,3 +99,21 @@ describe.each(setups)(
         })
     }
 )
+
+describe('The White option at a seated table', () => {
+    const labels = { yes: 'Yes', no: 'No', none: 'None' }
+    const white = (config: Record<string, string>, seated: boolean) =>
+        displayedGameOptions(config, new AmazonsConfigurator(), labels, seated).find(
+            (option) => option.name === 'White'
+        )?.value
+
+    it('shows the seat that plays White in place of the choice', () => {
+        for (const whitePlayer of Object.values(WhitePlayer)) {
+            expect(white({ whitePlayer }, true)).toBe('Seat one')
+        }
+    })
+
+    it('shows the choice at a table whose seats are not assigned', () => {
+        expect(white({ whitePlayer: WhitePlayer.Opponent }, false)).toBe('Opponent')
+    })
+})
