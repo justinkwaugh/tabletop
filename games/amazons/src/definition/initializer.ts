@@ -46,8 +46,7 @@ export class AmazonsGameInitializer
                 players,
                 machineState: MachineState.MovingAmazon,
                 turnManager,
-                board: { amazons: startingAmazons(setupFromConfig(game.config)), arrows: [] },
-                swapped: false
+                board: { amazons: startingAmazons(setupFromConfig(game.config)), arrows: [] }
             })
         )
         amazonsState.turnManager.startTurn(amazonsState.turnManager.turnOrder[0], 0)

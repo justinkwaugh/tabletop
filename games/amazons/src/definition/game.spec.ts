@@ -5,6 +5,7 @@ import {
     endWhenSealedFromConfig,
     Opening,
     openingFromConfig,
+    Setup,
     setupFromConfig,
     WhitePlayer,
     whitePlayerFromConfig
@@ -18,7 +19,7 @@ import {
 } from '../model/gameState.js'
 import { amazonColor, HydratedAmazonsBoard } from '../model/board.js'
 import { EndReason } from '../model/ending.js'
-import { Setup, startingSquares } from '../model/setups.js'
+import { startingSquares } from '../model/setups.js'
 import { parseSquare as sq, squareName, SQUARE_COUNT } from '../model/squares.js'
 import { isMoveAmazon, type MoveAmazon } from '../actions/moveAmazon.js'
 import { isShootArrow, type ShootArrow } from '../actions/shootArrow.js'
@@ -468,6 +469,29 @@ describe('Ending when sealed off', () => {
         const territory = new HydratedAmazonsBoard(finished.board).territory()
         expect(territory[Color.White]).toBe(territory[Color.Black])
         expect(finished.winningPlayerIds).toEqual([W])
+    })
+
+    it('is sealed off, not a block, when the sealing turn leaves the mover no room', () => {
+        // White's last free amazon steps into the corner's one empty square and shoots back
+        // where she came from, walling White in with no room and Black free to move.
+        const game = createGame({ endWhenSealed: true })
+        const state = position(
+            game,
+            ['A1', 'B1', 'A2', 'C3'],
+            ['A7', 'J7', 'D10', 'G10'],
+            ['C1', 'C2', 'A3', 'B3']
+        )
+        const processed = engine.executeCanonicalAction({
+            game,
+            state: turn(game, state, W, 'C3', 'B2'),
+            action: shootAction(game, W, 'C3')
+        })
+        const finished = processed.updatedState
+        expect(finished.winningPlayerIds).toEqual([B])
+        const shot = processed.processedActions[0]
+        assert(isShootArrow(shot), 'The last action is the shot')
+        expect(shot.metadata?.ending).toMatchObject({ reason: EndReason.Sealed, white: 0 })
+        expect(new HydratedAmazonsGameState(finished).endReason()).toBe(EndReason.Sealed)
     })
 
     it('plays on when the option is off', () => {

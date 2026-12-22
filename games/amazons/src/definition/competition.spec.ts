@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assert, Color, validateGameResult } from '@tabletop/common'
-import { Opening, WhitePlayer } from './config.js'
-import { Setup } from '../model/setups.js'
+import { Opening, Setup, WhitePlayer } from './config.js'
 import { AmazonsRuntime } from './runtime.js'
 import { AmazonsGameStateValidator, type AmazonsGameState } from '../model/gameState.js'
 import {

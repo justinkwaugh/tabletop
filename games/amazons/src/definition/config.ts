@@ -7,7 +7,13 @@ import {
     type GameConfig,
     type GameConfigOptions
 } from '@tabletop/common'
-import { Setup } from '../model/setups.js'
+// Where the amazons start (model/setups.ts places them). Kept here with the other options so
+// the title's metadata, which the catalog loads, carries none of the board's rules.
+export enum Setup {
+    Default = 'Default',
+    Cross = 'Cross',
+    Scrambled = 'Scrambled'
+}
 
 export enum Opening {
     PieRule = 'PieRule',

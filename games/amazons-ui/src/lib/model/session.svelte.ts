@@ -156,10 +156,6 @@ export class AmazonsGameSession extends GameSession<AmazonsGameState, HydratedAm
         return this.gameState.colorOf(playerId)
     }
 
-    playerOf(color: AmazonColor): string {
-        return this.gameState.playerWith(color)
-    }
-
     colorName(color: AmazonColor): string {
         return color === Color.White ? 'White' : 'Black'
     }

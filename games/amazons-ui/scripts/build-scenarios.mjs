@@ -10,6 +10,7 @@ import {
     AmazonsInfo,
     AmazonsRuntime,
     Definition,
+    facingInwards,
     HydratedAmazonsGameState,
     MachineState,
     parseSquare
@@ -82,7 +83,8 @@ function position({ white, black, arrows, toMove = ALICE, config = {} }) {
     const { startedGame, initialState: state } = newGame(config)
     state.board.amazons = [...white, ...black].map((name, id) => ({
         id,
-        square: parseSquare(name)
+        square: parseSquare(name),
+        facing: facingInwards(parseSquare(name))
     }))
     state.board.arrows = arrows.map(([square, from], id) => ({
         id,

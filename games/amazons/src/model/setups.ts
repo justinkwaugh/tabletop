@@ -1,12 +1,7 @@
 import { Color } from '@tabletop/common'
 import { facingInwards, parseSquare, type Square } from './squares.js'
+import { Setup } from '../definition/config.js'
 import { AMAZONS_PER_SIDE, SIDES, type Amazon, type AmazonColor } from './board.js'
-
-export enum Setup {
-    Default = 'Default',
-    Cross = 'Cross',
-    Scrambled = 'Scrambled'
-}
 
 // Where each side's four amazons start, as AbstractPlay sets them up.
 const STARTS: Record<Setup, Record<AmazonColor, readonly string[]>> = {

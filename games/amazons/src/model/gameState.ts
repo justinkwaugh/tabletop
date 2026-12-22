@@ -31,9 +31,7 @@ export const AmazonsGameState = Type.Evaluate(
             machineState: Type.Enum(MachineState),
             board: AmazonsBoard,
             // The amazon that moved this turn and has still to shoot.
-            shooterId: Type.Optional(AmazonId),
-            // Whether Black took over White's opening turn, which closes the pie rule.
-            swapped: Type.Boolean()
+            shooterId: Type.Optional(AmazonId)
         })
     ])
 )
@@ -57,7 +55,6 @@ export class HydratedAmazonsGameState
     declare winningPlayerIds: string[]
     declare board: HydratedAmazonsBoard
     declare shooterId?: AmazonId
-    declare swapped: boolean
 
     constructor(data: AmazonsGameState) {
         super(data, AmazonsGameStateValidator)
@@ -71,14 +68,10 @@ export class HydratedAmazonsGameState
         return player.color
     }
 
-    playerWith(color: AmazonColor): string {
-        const player = this.players.find((candidate) => candidate.color === color)
-        assertExists(player, `No player plays ${color}`)
-        return player.playerId
-    }
-
     opponentOf(playerId: string): string {
-        return this.playerWith(otherColor(this.colorOf(playerId)))
+        const opponent = this.players.find((candidate) => candidate.playerId !== playerId)
+        assertExists(opponent, `No opponent for ${playerId}`)
+        return opponent.playerId
     }
 
     owns(playerId: string, amazonId: AmazonId): boolean {
@@ -89,18 +82,19 @@ export class HydratedAmazonsGameState
         return this.board.canMove(this.colorOf(playerId))
     }
 
-    // The pie rule: Black may take over White's opening turn, before Black's first move.
+    // The pie rule: Black may take over White's opening turn, before Black's first move. Only
+    // the second seat's first turn begins with one arrow down: a swap passes the turn back to
+    // the first seat, then White, with the arrow still alone.
     swapIsOpen(): boolean {
         return (
-            !this.swapped &&
             this.machineState === MachineState.MovingAmazon &&
             this.board.arrows.length === 1 &&
-            this.shooterId === undefined
+            this.shooterId === undefined &&
+            this.turnManager.currentTurn()?.playerId === this.turnManager.turnOrder[1]
         )
     }
 
     swapColors() {
-        this.swapped = true
         for (const player of this.players) {
             player.color = otherColor(player.color)
         }
@@ -134,11 +128,14 @@ export class HydratedAmazonsGameState
         return { shooterId, arrow }
     }
 
+    // Asked as the rules ask it after the last turn: whether the side due to move next could
+    // not, and otherwise the board was sealed. The loser can be stuck either way: a sealing
+    // turn can leave its own side no room.
     endReason(): EndReason {
         assert(this.result === GameResult.Win, 'The game has ended with a winner')
-        const [winnerId] = this.winningPlayerIds
-        assertExists(winnerId, 'The game has a winner')
-        if (!this.canMove(this.opponentOf(winnerId))) return EndReason.Blocked
+        const moverId = this.turnManager.lastPlayer()
+        assertExists(moverId, 'The game ended on a turn')
+        if (!this.canMove(this.opponentOf(moverId))) return EndReason.Blocked
         assert(this.board.territory().sealed, 'A game called on territory is sealed')
         return EndReason.Sealed
     }
