@@ -199,9 +199,8 @@ export function scaled(solids: readonly Solid[], by: number): Solid[] {
     const back = (p: Vec): Vec => vec(p.x / by, p.y / by, p.z / by)
     return solids.map((solid) => {
         const paint: Paint = (at) => solid.paint({ ...at, p: back(at.p) })
-        const bumps = solid.bumps
-            ? (p: Vec, n: Vec) => (solid.bumps as (p: Vec, n: Vec) => Vec)(back(p), n)
-            : undefined
+        const own = solid.bumps
+        const bumps = own ? (p: Vec, n: Vec) => own(back(p), n) : undefined
         if (solid.kind === 'sphere') {
             return {
                 ...solid,
@@ -261,12 +260,10 @@ export function renderLook(
                             : Math.max(0, dot(n, sun))
                         const ao = occlusion(scene, p, hit.n)
                         const ambient = (0.55 + 0.45 * n.z) * (1 - 0.7 * ao)
-                        const color: Rgb = [0, 1, 2].map(
-                            (c) =>
-                                surface.color[c] *
-                                (lighting.sky[c] * ambient * 0.62 +
-                                    lighting.sunColor[c] * lit * 0.9)
-                        ) as Rgb
+                        const channel = (c: number) =>
+                            surface.color[c] *
+                            (lighting.sky[c] * ambient * 0.62 + lighting.sunColor[c] * lit * 0.9)
+                        const color: Rgb = [channel(0), channel(1), channel(2)]
                         if (surface.shine && lit > 0) {
                             const half = normalize(plus(sun, dir, -1))
                             const glint = surface.shine * Math.max(0, dot(n, half)) ** 40

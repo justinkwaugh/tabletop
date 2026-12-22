@@ -193,6 +193,10 @@ export class BoardAnimator implements MoveInterrupter {
         const raised = to.board.buildings.filter((building) => !fromBuildings.has(building.id))
         const razed = from.board.buildings.filter((building) => !toBuildings.has(building.id))
         const laying = this.layingBetween(from, to)
+        // The town's houses and buildings join the board only once its pictures are decoded; a
+        // change that comes before then is shown at rest, as the board first appears.
+        const standing = [...taken.map(houseKey), ...razed.map(buildingKey)]
+        if (standing.some((key) => !this.nodes.has(key))) return
         if (taken.length + returned.length + raised.length + razed.length + laying.length === 0) {
             return
         }
