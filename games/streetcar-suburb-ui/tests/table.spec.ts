@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+    actionCount,
+    createGame,
+    expectNoErrors,
+    openScenario,
+    press,
+    settle,
+    undoButton,
+    watchErrors
+} from './harness.js'
+
+test.use({ reducedMotion: 'reduce' })
+
+test.beforeEach(({ page }) => watchErrors(page))
+test.afterEach(({ page }) => expectNoErrors(page))
+
+const LINE = /^Lay a line along /
+
+function activePlayer(page: Page) {
+    return page.evaluate(() => window.streetcarSession.gameState.activePlayerIds[0])
+}
+
+function buildings(page: Page) {
+    return page.evaluate(() => window.streetcarSession.gameState.board.buildings.length)
+}
+
+async function pressFirst(page: Page, name: RegExp) {
+    await settle(page)
+    await page.getByRole('button', { name }).first().press('Enter')
+    await settle(page)
+}
+
+test('the opening turn lays two lines, and Undo takes them back one at a time', async ({
+    page
+}) => {
+    await createGame(page)
+    const opener = await activePlayer(page)
+    await expect(page.getByRole('button', { name: /^Take the house/ })).toHaveCount(0)
+    await pressFirst(page, LINE)
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await pressFirst(page, LINE)
+    await expect.poll(() => actionCount(page)).toBe(2)
+    expect(await activePlayer(page)).not.toBe(opener)
+
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(1)
+    await undoButton(page).click()
+    await expect.poll(() => actionCount(page)).toBe(0)
+    expect(await activePlayer(page)).toBe(opener)
+})
+
+test('taking a house raises the buildings round it', async ({ page }) => {
+    await openScenario(page, 'Building boom')
+    const before = await buildings(page)
+    await press(page, 'Take the house on F5')
+    await settle(page)
+    expect(await buildings(page)).toBe(before + 3)
+    await expect(page.getByText('Lay two lines that meet')).toBeVisible()
+    await undoButton(page).click()
+    await expect.poll(() => buildings(page)).toBe(before)
+})
+
+test('a line with nowhere to go on is the only line of the turn', async ({ page }) => {
+    await openScenario(page, 'Dead end')
+    await press(page, 'Lay a line along B1W')
+    await settle(page)
+    await expect(page.getByRole('button', { name: LINE })).toHaveCount(0)
+    await expect(page.getByText('Take a house not beside a building')).toBeVisible()
+})
+
+test('taking the last free house ends the game', async ({ page }) => {
+    await openScenario(page, 'Last house')
+    await pressFirst(page, LINE)
+    await pressFirst(page, LINE)
+    await press(page, 'Take the house on H1')
+    await settle(page)
+    await expect(page.getByText('END OF GAME', { exact: true })).toBeVisible()
+    await expect(page.getByText(/ wins$|^A draw$/)).toBeVisible()
+})
+
+test('a tap on the middle of a street or a lot reaches it', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    for (const name of [LINE, /^Take the house/]) {
+        const target = page.getByRole('button', { name }).nth(3)
+        const box = await target.boundingBox()
+        expect(box).not.toBeNull()
+        if (box === null) return
+        const label = await target.getAttribute('aria-label')
+        const hit = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.getAttribute('aria-label'),
+            { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+        )
+        expect(hit).toBe(label)
+        const count = await actionCount(page)
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+        await settle(page)
+        expect(await actionCount(page)).toBe(count + 1)
+    }
+})
+
+test('the board draws in every style and view', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    for (const style of ['abstract', 'town'] as const) {
+        for (let turn = 0; turn < 2; turn++) {
+            await page.evaluate((style) => {
+                const session = window.streetcarSession
+                session.setBoardStyle(style)
+                session.toggleTopDownView()
+            }, style)
+            await expect(page.getByRole('group', { name: 'Streetcar Suburb board' })).toBeVisible()
+        }
+    }
+    await expect(page.locator('svg.board [data-look^="building-"]').first()).toBeVisible()
+})

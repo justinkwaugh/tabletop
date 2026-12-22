@@ -1,11 +1,9 @@
-# King's Valley scenarios
+# Streetcar Suburb scenarios
 
-The dev harness lists these under **Scenarios**. Alice plays the Stag and Bob the Dragon; loading one again starts it over. Regenerate them with `node scripts/build-scenarios.mjs` after building `@tabletop/kings-valley`.
+The dev harness lists these under **Scenarios**. Alice draws the red lines and Bob the purple; loading one again starts it over. Each is a position seeded play reached, found by `node scripts/build-scenarios.mjs` (build `@tabletop/streetcar-suburb` first), which prints what each holds. Rebuild them after any change to State.
 
-- **Into the valley.** Alice's king on C1 slides up its file and comes to rest in the valley, stopped by her own soldier on C4: she wins, and her king is crowned. Its diagonal runs on past the valley to E3.
-- **Trap the king.** The Dragon's king sits in the A5 corner with A4 and B4 taken. Alice's soldier on E5 slides along the row to B5 and shuts it in: Bob's king cannot move as his turn begins, and Alice wins. Any other move leaves it a way out.
-- **Boxed in.** Alice's king on A1 sits beside her soldiers on B1 and B2. Sliding A3 down to A2 boxes her own king in. The game plays on, and nothing Bob can move frees it, so whatever he plays she loses as her turn begins.
-- **Moon push.** The Moon Labyrinth, with the Dragon's king in the A7 corner beside its soldiers on A6 and B7. Alice spends a moon to push the pillar on C6 to B6 and shuts it in. A push anywhere else plays on, one moon fewer.
-- **Hex valley.** King's Valley Hex. Alice's king on C1 slides up its slant across C2 into the valley, stopped by the Dragon's soldier on C4. Its other slant runs on to E3.
-- **Labyrinth midgame.** Fourteen seeded random moves on the Labyrinth: pieces among the pillar stones.
-- **Midgame.** Twelve seeded random moves on the Classic board: a busy board for judging how the pieces stand among each other.
+- **Midgame.** Alice to play after 18 turns: six buildings up, settled houses round them, and both players' lines spread over the town. A busy board for judging how pieces stand among each other.
+- **Building boom.** Alice to play. Taking the black house on F5 raises three buildings at once: two yellow cubes on F4, two on F5 itself, and three on G5. Taking B7 raises two, most others one.
+- **Last house.** Bob to play, with only the black house on H1 left to take. He lays his lines and takes it, two black cubes go up on G2, and the game ends.
+- **One ends it.** Bob to play with two houses left to take. Taking the yellow house on H5 raises two black cubes on G6 and plays on with H4 still free; taking the black house on H4 raises buildings on H3 and H4 that settle H5, and the game ends.
+- **Dead end.** Alice to play. Laying her line along B1W leaves no street from either end she may take, so the turn goes on to her house with one line.

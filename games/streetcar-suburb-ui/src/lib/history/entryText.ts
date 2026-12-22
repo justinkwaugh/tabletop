@@ -22,8 +22,9 @@ function builtSegments(built: Building[], brief: boolean): Segment[] {
     if (built.length === 0) return []
     if (brief) {
         return [
-            text(', building '),
-            ...built.flatMap((building): Segment[] => [
+            text(' raising '),
+            ...built.flatMap((building, index): Segment[] => [
+                ...(index === 0 ? [] : [text(' ')]),
                 { kind: 'building', color: building.color, height: building.height }
             ])
         ]
@@ -50,7 +51,9 @@ export function entrySegments(steps: readonly Step[], brief = false): Segment[] 
         lines.length === 0
             ? []
             : [
-                  text(lines.length === 1 ? ' laid a line on ' : ' laid lines on '),
+                  text(
+                      brief ? ' laid ' : lines.length === 1 ? ' laid a line on ' : ' laid lines on '
+                  ),
                   ...joined(lines.map((edge) => [place(TOWN.edgeName(edge))]))
               ]
     const houseSegments: Segment[] =
@@ -66,5 +69,6 @@ export function entrySegments(steps: readonly Step[], brief = false): Segment[] 
     const first = houseFirst ? houseSegments : lineSegments
     const second = houseFirst ? lineSegments : houseSegments
     if (first.length === 0 || second.length === 0) return [...first, ...second]
+    if (brief) return [...first, text(','), ...second]
     return [...first, text(houseFirst && house.built.length > 0 ? '. Then' : ', then'), ...second]
 }

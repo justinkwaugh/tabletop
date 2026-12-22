@@ -1,5 +1,7 @@
 // Writes the positions the dev harness offers under Scenarios, one file each in ../src/scenarios.
 // Build the logic package first: node scripts/build-scenarios.mjs
+// Each position is found by playing seeded games with a simple player until one shows what the
+// scenario is for, so every one is a position real play reaches.
 import { readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -8,28 +10,28 @@ import { startingPositionFile } from '@tabletop/common/testing'
 import {
     ActionType,
     Definition,
-    geometryOf,
-    HydratedKingsValleyGameState,
-    KingsValleyInfo,
-    KingsValleyRuntime,
-    Layout,
-    MachineState
-} from '@tabletop/kings-valley'
+    HydratedStreetcarBoard,
+    HydratedStreetcarGameState,
+    MachineState,
+    StreetcarInfo,
+    StreetcarRuntime,
+    TOWN
+} from '@tabletop/streetcar-suburb'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
-const engine = new GameEngine(KingsValleyRuntime)
+const engine = new GameEngine(StreetcarRuntime)
 const ALICE = 'player-1'
 const BOB = 'player-2'
 const MASTER_SEED = '0123456789abcdef0123456789abcdef'
 
 function newGame(config = {}) {
-    const game = KingsValleyRuntime.initializer.initializeGame(
+    const game = StreetcarRuntime.initializer.initializeGame(
         {
             id: 'scenario',
-            typeId: 'kings-valley',
+            typeId: 'streetcar-suburb',
             ownerId: 'owner',
             config: {
-                ...defaultGameConfig(KingsValleyInfo.configurator?.options ?? []),
+                ...defaultGameConfig(StreetcarInfo.configurator?.options ?? []),
                 ...config
             },
             players: [ALICE, BOB].map((id, index) => ({
@@ -60,115 +62,128 @@ function play(game, state, playerId, fields) {
     return engine.executeCanonicalAction({ game, state, action }).updatedState
 }
 
-function position({ stag, dragon, pillars, toMove = ALICE, config = {} }) {
-    const { startedGame, initialState: state } = newGame(config)
-    const geometry = geometryOf(state.board.layout)
-    state.board.pieces = [...stag, ...dragon].map((name, id) => ({
-        id,
-        cell: geometry.cellNamed(name)
-    }))
-    if (pillars) {
-        state.board.pillars = pillars.map((name, id) => ({ id, cell: geometry.cellNamed(name) }))
-    }
-    state.turnManager.turnCounts = { [ALICE]: 3, [BOB]: toMove === ALICE ? 3 : 2 }
-    state.activePlayerIds = [toMove]
-    state.turnManager.series = [{ ...state.turnManager.series[0], playerId: toMove }]
-    new HydratedKingsValleyGameState(state)
-    return { game: startedGame, state }
+function builtBy(state, cell) {
+    const board = new HydratedStreetcarBoard(structuredClone(state.board.dehydrate()))
+    return board.removeHouse(cell).built
 }
 
-function playout(config, moves, seed) {
-    const { startedGame: game, initialState } = newGame(config)
+// A player who keeps their lines together where they can, and takes a house at random.
+function playUntil(seed, found, most = 200) {
+    const { startedGame: game, initialState } = newGame()
     let state = initialState
     let value = seed
     const choose = (options) => {
         value = (value * 1103515245 + 12345) % 2147483648
         return options[value % options.length]
     }
-    for (let k = 0; k < moves && state.machineState !== MachineState.EndOfGame; k++) {
-        const hydrated = new HydratedKingsValleyGameState(state)
+    for (let k = 0; k < most && state.machineState !== MachineState.EndOfGame; k++) {
+        const hydrated = new HydratedStreetcarGameState(state)
         const playerId = state.activePlayerIds[0]
-        const valley = hydrated.board.geometry.valley
-        const options = [...hydrated.movesFor(playerId)].flatMap(([pieceId, slides]) =>
-            slides
-                .filter((slide) => slide.to !== valley)
-                .map((slide) => ({ pieceId, to: slide.to }))
-        )
-        const next = play(game, state, playerId, { type: ActionType.MovePiece, ...choose(options) })
-        if (next.machineState === MachineState.EndOfGame) break
+        const atTurnStart = hydrated.drawn.length === 0 && !hydrated.removed
+        if (atTurnStart && found(hydrated, playerId)) return { game, state }
+        const edges = hydrated.drawableEdges(playerId)
+        const reach = hydrated.cornersOf(playerId)
+        const near = edges.filter((edge) => TOWN.edgeCorners(edge).some((c) => reach.has(c)))
+        let next
+        if (!hydrated.linesDone(playerId) && edges.length > 0) {
+            const edge = choose(near.length > 0 && value % 4 !== 0 ? near : edges)
+            next = play(game, state, playerId, { type: ActionType.DrawLine, edge })
+        } else {
+            const cell = choose(hydrated.board.removableHouses()).cell
+            next = play(game, state, playerId, { type: ActionType.RemoveHouse, cell })
+        }
+        if (next.machineState === MachineState.EndOfGame) return undefined
         state = next
     }
-    return { game, state }
+    return undefined
 }
 
-function write(slug, name, scenario) {
+function search(name, found) {
+    for (let seed = 1; seed < 400; seed++) {
+        const scenario = playUntil(seed, found)
+        if (scenario) return scenario
+    }
+    throw Error(`No game reached ${name}`)
+}
+
+function write(slug, name, scenario, note) {
     const file = startingPositionFile({ slug, name, ...scenario })
     writeFileSync(join(OUT, file.fileName), file.contents)
+    const state = new HydratedStreetcarGameState(scenario.state)
+    console.log(`${name}: ${note(state)}`)
 }
 
 for (const old of readdirSync(OUT).filter((file) => file.endsWith('.json'))) {
     rmSync(join(OUT, old))
 }
 
-// Alice's king on C1 slides up its file to rest in the valley, stopped by her soldier on C4. Its
-// diagonal runs on past.
+const names = (cells) => cells.map((cell) => TOWN.cellName(cell)).join(', ')
+const removable = (state) => state.board.removableHouses().map((house) => house.cell)
+
 write(
-    'into-the-valley',
-    'Into the valley',
-    position({
-        stag: ['C1', 'A1', 'B1', 'D1', 'C4'],
-        dragon: ['C5', 'A5', 'B5', 'D5', 'E5']
-    })
+    'midgame',
+    'Midgame',
+    search('a midgame', (state) => state.turnsPlayed() >= 12 && state.board.buildings.length >= 6),
+    (state) => `${state.board.buildings.length} buildings, ${state.board.houses.length} houses`
 )
 
-// The Dragon's king in the A5 corner, A4 and B4 taken: Alice's soldier on E5 slides along the row
-// to B5 and shuts it in. A soldier sliding anywhere else leaves it a way out.
 write(
-    'trap-the-king',
-    'Trap the king',
-    position({
-        stag: ['C1', 'A4', 'B4', 'D1', 'E5'],
-        dragon: ['A5', 'E2', 'E3', 'D3', 'A2']
-    })
+    'building-boom',
+    'Building boom',
+    search('a house that raises three buildings', (state) =>
+        removable(state).some((cell) => builtBy(state, cell).length >= 3)
+    ),
+    (state) =>
+        `taking ${names(removable(state).filter((cell) => builtBy(state, cell).length >= 3))} raises three or more`
 )
 
-// Alice's king on A1 beside her soldiers on B1 and B2. Sliding A3 down to A2 boxes her own king
-// in, and nothing Bob can move frees it: whatever he plays, she loses as her turn begins.
 write(
-    'boxed-in',
-    'Boxed in',
-    position({
-        stag: ['A1', 'B1', 'B2', 'A3', 'E1'],
-        dragon: ['C5', 'A5', 'B5', 'D5', 'E5']
-    })
+    'last-house',
+    'Last house',
+    search('one house left to take', (state) => removable(state).length === 1),
+    (state) => `only ${names(removable(state))} may be taken; taking it ends the game`
 )
 
-// The Moon Labyrinth: the Dragon's king in the A7 corner beside its soldiers on A6 and B7. Alice
-// spends a moon to push the pillar on C6 to B6, shutting it in.
+// Two houses left: taking one settles the other and ends the game, taking the other plays on.
 write(
-    'moon-push',
-    'Moon push',
-    position({
-        stag: ['D1', 'A1', 'B1', 'C1', 'E1', 'F1', 'G1'],
-        dragon: ['A7', 'A6', 'B7', 'C7', 'E7', 'F7', 'G7'],
-        pillars: ['C6', 'F2', 'B2', 'F6'],
-        config: { board: Layout.MoonLabyrinth }
-    })
+    'one-ends-it',
+    'One ends it',
+    search('two houses, one of which ends the game', (state) => {
+        const cells = removable(state)
+        if (cells.length !== 2) return false
+        const ends = cells.map((cell) => {
+            const board = new HydratedStreetcarBoard(structuredClone(state.board.dehydrate()))
+            board.removeHouse(cell)
+            return board.removableHouses().length === 0
+        })
+        return ends[0] !== ends[1]
+    }),
+    (state) => `houses ${names(removable(state))}`
 )
 
-// King's Valley Hex: Alice's king on C1 runs up its slant across C2 to rest in the valley, stopped
-// by the Dragon's soldier on C4. Its other slant runs on to E3.
+// A line whose ends no second line can leave from: the turn moves on to the house.
 write(
-    'hex-valley',
-    'Hex valley',
-    position({
-        stag: ['C1', 'A1', 'B1', 'D1', 'E1'],
-        dragon: ['C5', 'A5', 'B5', 'D5', 'C4'],
-        config: { board: Layout.Hex }
-    })
+    'dead-end',
+    'Dead end',
+    search('a line with nowhere to go on', (state, playerId) => {
+        const ownCorners = state.cornersOf(playerId)
+        return state
+            .drawableEdges(playerId)
+            .some(
+                (edge) =>
+                    TOWN.edgeCorners(edge).some((corner) => ownCorners.has(corner)) &&
+                    TOWN.edgesTouching(edge).every((other) => !state.mayDraw(playerId, other))
+            )
+    }),
+    (state) => {
+        const playerId = state.activePlayerIds[0]
+        const dead = state
+            .drawableEdges(playerId)
+            .filter((edge) =>
+                TOWN.edgesTouching(edge).every((other) => !state.mayDraw(playerId, other))
+            )
+        return `dead ends ${dead.map((edge) => TOWN.edgeName(edge)).join(', ')}`
+    }
 )
-
-write('labyrinth-midgame', 'Labyrinth midgame', playout({ board: Layout.Labyrinth }, 14, 7))
-write('midgame', 'Midgame', playout({}, 12, 23))
 
 console.log('Scenarios written')

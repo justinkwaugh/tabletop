@@ -187,7 +187,8 @@ export class BoardView {
     // shadow and the labels.
     private makeFrame(): BoundingBox {
         const plate = this.plateBox
-        const side = Math.max(MARGIN + LABEL_SIZE, (SHADOW_REACH + SHADOW_SHIFT.x) * CELL)
+        // The labels sit on the verge, so only the plate's shadow needs room at the sides.
+        const side = MARGIN + SHADOW_SHIFT.x * CELL
         const farRow = Math.min(...TOWN.cells.map((place) => this.at(place.at.x, place.at.y).y))
         const upper = Math.min(
             plate.y - MARGIN - LABEL_SIZE * this.tilt,

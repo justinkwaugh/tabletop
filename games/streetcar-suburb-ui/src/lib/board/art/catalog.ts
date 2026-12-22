@@ -13,8 +13,8 @@ import {
 } from '../looks.js'
 import { boardView, CELL, PLATE_PLAN } from '../view.js'
 
-// Pixels to a space width: the pieces at 5 to a board unit, the ground at 4.
-export const PIECE_PIXELS = 200
+// Pixels to a space width: the pieces at 6.25 to a board unit (2.5 times the largest the board fits at), the ground at 4.
+export const PIECE_PIXELS = 250
 export const BOARD_PIXELS = 160
 
 export type PieceLookDrawing = {

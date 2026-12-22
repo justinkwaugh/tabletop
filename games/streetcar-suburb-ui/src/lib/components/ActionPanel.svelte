@@ -76,4 +76,13 @@
             padding: 4px 8px;
         }
     }
+
+    /* Narrower than 375 a few prompts wrap: every message keeps two rows' room, so none moves
+       the board. */
+    @media (max-width: 370px) {
+        .panel {
+            min-height: 70px;
+            align-content: center;
+        }
+    }
 </style>

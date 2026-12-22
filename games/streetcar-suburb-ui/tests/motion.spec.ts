@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test'
+import { expectNoErrors, openScenario, press, settle, watchErrors } from './harness.js'
+
+// Firefox 140 leaves the offset of an SVG matrix() transform out of a CSS zoom, and the board is
+// drawn under one at view scale, so nothing on the board may move by a matrix() with an offset.
+// Each step is sampled frame by frame on a paused clock.
+
+test.beforeEach(({ page }) => watchErrors(page))
+test.afterEach(({ page }) => expectNoErrors(page))
+
+function offsetMatrices(page: Page) {
+    return page.evaluate(() =>
+        [...document.querySelectorAll('svg.board *')]
+            .flatMap(
+                (node) =>
+                    `${node.getAttribute('transform') ?? ''} ${node.getAttribute('style') ?? ''}`.match(
+                        /matrix\([^)]*\)/g
+                    ) ?? []
+            )
+            .filter((matrix) => {
+                const values = matrix.slice(7, -1).split(/[ ,]+/).map(Number)
+                return values[4] !== 0 || values[5] !== 0
+            })
+    )
+}
+
+// Once a step lands, nothing on the board is left moved, stretched or faded.
+function restless(page: Page) {
+    return page.evaluate(
+        () =>
+            [...document.querySelectorAll('svg.board g')].filter(
+                (node) =>
+                    (getComputedStyle(node).opacity !== '1' && !node.classList.contains('ghost')) ||
+                    /scale|translate\((?!-?[\d.]+ -?[\d.]+\)$)/.test(
+                        node.getAttribute('transform') ?? ''
+                    )
+            ).length
+    )
+}
+
+async function expectNoOffsetMatrix(page: Page, step: () => Promise<unknown>) {
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+    await page.clock.runFor(20)
+    await step()
+    const drawn: string[] = []
+    for (let i = 0; i <= 50; i++) {
+        drawn.push(...(await offsetMatrices(page)))
+        await page.clock.runFor(20)
+    }
+    await page.clock.resume()
+    await settle(page)
+    drawn.push(...(await offsetMatrices(page)))
+    expect(drawn).toEqual([])
+    expect(await restless(page)).toBe(0)
+}
+
+for (const style of ['town', 'abstract'] as const) {
+    for (const topDown of [false, true]) {
+        test(`lines, houses, buildings, Undo and history move without an offset matrix(), ${style}${topDown ? ', straight down' : ''}`, async ({
+            page
+        }) => {
+            await openScenario(page, 'Building boom', { clock: true })
+            await page.evaluate(
+                ({ style, topDown }) => {
+                    const session = window.streetcarSession
+                    session.setBoardStyle(style)
+                    if (session.topDownView !== topDown) session.toggleTopDownView()
+                },
+                { style, topDown }
+            )
+            await settle(page)
+            const line = page.getByRole('button', { name: /^Lay a line along / }).first()
+            await expectNoOffsetMatrix(page, () => line.press('Enter'))
+            await expectNoOffsetMatrix(page, () => press(page, 'Take the house on F5'))
+            const history = (step: 'goToPreviousAction' | 'goToBeginning' | 'goToEnd') => () =>
+                page.evaluate((name) => void window.streetcarSession.history[name](), step)
+            await expectNoOffsetMatrix(page, history('goToPreviousAction'))
+            await expectNoOffsetMatrix(page, history('goToBeginning'))
+            await expectNoOffsetMatrix(page, history('goToEnd'))
+            await expectNoOffsetMatrix(page, () =>
+                page.evaluate(() => void window.streetcarSession.undo())
+            )
+            await expectNoOffsetMatrix(page, () =>
+                page.evaluate(() => void window.streetcarSession.undo())
+            )
+        })
+    }
+}
+
+test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' })
+
+    test('a house taken shows the buildings standing at once', async ({ page }) => {
+        await openScenario(page, 'Building boom')
+        const shown = await page.evaluate(async () => {
+            const session = window.streetcarSession
+            const cell = [...session.removableCells].find(
+                (candidate) => session.previewRemoval(candidate).length === 3
+            )
+            if (cell === undefined) throw Error('Building boom has its house')
+            await session.removeHouse(cell)
+            return { taken: session.gameState.actionCount, playing: session.updatingVisibleState }
+        })
+        expect(shown).toEqual({ taken: 1, playing: false })
+    })
+})

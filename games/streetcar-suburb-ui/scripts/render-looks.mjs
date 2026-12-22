@@ -24,8 +24,8 @@ const OUT = join(LIB, 'images', 'looks')
 const SHEETS = join(LIB, 'board', 'sheets')
 const CACHE = join(HERE, '..', '.look-cache')
 const GENERATOR = 'scripts/render-looks.mjs'
-// Pixels to a cell on the sheet: board/art/light.ts's PIECE_PIXELS times CELL.
-const PIECE_SCALE = 200
+// Pixels to a cell on the sheet: board/art/catalog.ts's PIECE_PIXELS.
+const PIECE_SCALE = 250
 
 const option = (name) => {
     const given = process.argv.find((arg) => arg.startsWith(`--${name}=`))

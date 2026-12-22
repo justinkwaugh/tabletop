@@ -471,8 +471,12 @@
         stroke-linejoin: round;
     }
 
+    /* Outlined, to read over lawn, street and verge alike. */
     .labels text {
         fill: var(--sc-label);
+        stroke: rgb(20 24 20 / 0.7);
+        stroke-width: 2.6px;
+        paint-order: stroke;
         text-anchor: middle;
         font-weight: 700;
         letter-spacing: 0.4px;
@@ -480,6 +484,7 @@
 
     .board.abstract .labels text {
         fill: var(--sc-label-paper);
+        stroke: none;
     }
 
     .disc-shadow {
@@ -546,7 +551,15 @@
         stroke-dasharray: 3.5 2.5;
     }
 
+    .lot-mark,
+    .edge-dots,
+    .recent-glow,
+    .recent-lot {
+        pointer-events: none;
+    }
+
     .mark-band {
+        pointer-events: none;
         fill: none;
         stroke: rgb(0 0 0 / 0.8);
         stroke-width: 3.4;

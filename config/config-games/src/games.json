@@ -326,5 +326,9 @@
     {
         "gameId": "cannes",
         "packageId": "cannes"
+    },
+    {
+        "gameId": "streetcar-suburb",
+        "packageId": "streetcar-suburb"
     }
 ]
