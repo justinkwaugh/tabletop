@@ -41,6 +41,27 @@ describe('the trick winner', () => {
         expect(trickWinner(plays('trump-21', 'trump-22', 'trump-1', 'trump-3'), true)).toBe('p1')
     })
 
+    it('goes to the Pagat in an Emperor Trick, where the table plays it', () => {
+        const emperor = plays('trump-22', 'trump-1', 'trump-21', 'trump-3')
+        expect(trickWinner(emperor, true)).toBe('p0')
+        expect(trickWinner(emperor, true, true)).toBe('p1')
+        expect(trickWinner(plays('hearts-K', 'trump-21', 'trump-1', 'trump-22'), true, true)).toBe(
+            'p2'
+        )
+    })
+
+    it('needs all three Trull cards for an Emperor Trick', () => {
+        expect(trickWinner(plays('trump-22', 'trump-1', 'trump-20', 'trump-3'), true, true)).toBe(
+            'p0'
+        )
+    })
+
+    it('leaves a suit card winning an Emperor Trick where trumps do not win', () => {
+        expect(trickWinner(plays('hearts-2', 'trump-22', 'trump-1', 'trump-21'), false, true)).toBe(
+            'p0'
+        )
+    })
+
     it('ignores trumps on a suit lead where trumps do not win', () => {
         expect(trickWinner(plays('hearts-2', 'trump-21', 'hearts-1', 'trump-3'), false)).toBe('p2')
         expect(trickWinner(plays('trump-4', 'trump-21', 'hearts-1', 'trump-3'), false)).toBe('p1')

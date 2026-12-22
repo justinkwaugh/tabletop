@@ -41,6 +41,10 @@ describe('history descriptions', () => {
         const red = { ...play, cardId: 'hearts-1' }
         expect(describeAction(red, names, StandardStyle)).toBe('P1 played 1♥; P2 won the trick')
         expect(describeAction(red, names, uniform)).toBe('P1 played 10♥; P2 won the trick')
+        const emperor = { ...play, metadata: { trickWinnerId: 'p2', emperorTrick: true } }
+        expect(describeAction(emperor, names, StandardStyle)).toBe(
+            'P1 played 21; P2 won the Emperor Trick'
+        )
     })
 
     it('keeps cards and Kings apart from the words, to be drawn as chips', () => {

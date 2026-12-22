@@ -1,12 +1,15 @@
 import * as Type from 'typebox'
-import { cardPoints, isKing, isTrull } from '../components/cards.js'
+import { cardPoints, isKing, isTrull, Mond, Skus, trumpId } from '../components/cards.js'
+import type { TrullRules } from '../definition/config.js'
 import { BonusScope, type ContractDefinition } from '../components/contracts.js'
 import {
+    announcedWorth,
     Birds,
     Bonus,
     Bonuses,
     BonusOrder,
     BonusSchema,
+    isPlayedAtTable,
     MaxDoubles,
     SackPoints,
     Side,
@@ -14,6 +17,9 @@ import {
     type Announcements
 } from './announcements.js'
 import type { CompletedTrick } from './tricks.js'
+
+const SkusId = trumpId(Skus)
+const MondId = trumpId(Mond)
 
 export type BonusResult = Type.Static<typeof BonusResult>
 export const BonusResult = Type.Object({
@@ -38,6 +44,7 @@ export type BonusHand = {
     // Whether announced bonuses count beside a Valat (ruleset 2), or the Valat replaces them too
     // (ruleset 1). Counted unless said otherwise.
     readonly announcedBesideValat?: boolean
+    readonly trull?: TrullRules
 }
 
 export type BonusScoring = {
@@ -49,7 +56,8 @@ export type BonusScoring = {
 // Bonuses score for or against the side that went for them. Announced, each is won or lost at its
 // announced value; silent, the Trull, Four Kings and Valat score for the side that took them, and a
 // bird or the called King played to its trick wins or loses for its side. Each Kontra doubles, and
-// Solo contracts double all but Valat. The colour games score only Valat and Four Kings.
+// Solo contracts double all but Valat. The colour games score only Valat and Four Kings. Mondfang
+// and Sküsfang (house rules, table options) are silent only and score for the capturing side.
 // A Valat, announced or made silently, replaces the game, and beside it only announced bonuses
 // count, each won or lost on its own: a failed Valat does not lose them (Upper Austrian tournament
 // rules, Tarockcup 2023, by user ruling).
@@ -74,7 +82,8 @@ function otherBonuses(hand: BonusHand, silentCount: boolean): BonusResult[] {
     for (const bonus of BonusOrder) {
         if (
             bonus === Bonus.Valat ||
-            (definition.bonuses === BonusScope.ValatAndFourKings && bonus !== Bonus.FourKings)
+            (definition.bonuses === BonusScope.ValatAndFourKings && bonus !== Bonus.FourKings) ||
+            !isPlayedAtTable(bonus, hand.trull)
         ) {
             continue
         }
@@ -82,13 +91,17 @@ function otherBonuses(hand: BonusHand, silentCount: boolean): BonusResult[] {
         const announced = announcements.bonuses.filter((entry) => entry.bonus === bonus)
         for (const entry of announced) {
             const made = achieved(hand, bonus, entry.side)
+            const worth = value.announced
+            if (worth === undefined) {
+                continue
+            }
             results.push({
                 bonus,
                 side: entry.side,
                 announced: true,
                 doubles: entry.doubles,
                 made,
-                points: (made ? 1 : -1) * value.announced * factor * 2 ** entry.doubles
+                points: (made ? 1 : -1) * worth * factor * 2 ** entry.doubles
             })
         }
         const silent = value.silent
@@ -110,6 +123,39 @@ function otherBonuses(hand: BonusHand, silentCount: boolean): BonusResult[] {
     return results
 }
 
+function trickWith(hand: BonusHand, cardId: string) {
+    for (const trick of hand.tricks) {
+        const play = trick.plays.find((candidate) => candidate.cardId === cardId)
+        if (play !== undefined) {
+            return { trick, playerId: play.playerId }
+        }
+    }
+    return undefined
+}
+
+// Mondfang: the Sküs takes a trick holding the other side's Mond.
+function mondfang(hand: BonusHand): Side | undefined {
+    const skus = trickWith(hand, SkusId)
+    const mond = trickWith(hand, MondId)
+    if (skus === undefined || mond === undefined || skus.trick !== mond.trick) {
+        return undefined
+    }
+    const side = hand.sideOf(skus.playerId)
+    return skus.trick.winnerId === skus.playerId && hand.sideOf(mond.playerId) !== side
+        ? side
+        : undefined
+}
+
+// Sküsfang: the other side takes the trick holding a player's Sküs.
+function skusfang(hand: BonusHand): Side | undefined {
+    const skus = trickWith(hand, SkusId)
+    if (skus === undefined) {
+        return undefined
+    }
+    const side = hand.sideOf(skus.trick.winnerId)
+    return side !== hand.sideOf(skus.playerId) ? side : undefined
+}
+
 function scoreValat(hand: BonusHand): BonusResult[] {
     const value = Bonuses[Bonus.Valat]
     const game = hand.definition.win
@@ -123,7 +169,7 @@ function scoreValat(hand: BonusHand): BonusResult[] {
                 announced: true,
                 doubles: entry.doubles,
                 made,
-                points: (made ? 1 : -1) * (value.announced * game) * 2 ** entry.doubles
+                points: (made ? 1 : -1) * (announcedWorth(Bonus.Valat) * game) * 2 ** entry.doubles
             }
         })
     }
@@ -184,6 +230,10 @@ function achieved(hand: BonusHand, bonus: Bonus, side: Side): boolean {
             return valatSide(hand) === side
         case Bonus.Sack:
             return cardPoints(cards) >= SackPoints
+        case Bonus.Mondfang:
+            return mondfang(hand) === side
+        case Bonus.Skusfang:
+            return skusfang(hand) === side
         default: {
             const play = birdPlay(hand, bonus)
             return play !== undefined && play.won && hand.sideOf(play.playerId) === side
@@ -209,6 +259,14 @@ function silentAttempt(hand: BonusHand, bonus: Bonus): { side: Side; made: boole
         case Bonus.Valat:
         case Bonus.Sack:
             return undefined
+        case Bonus.Mondfang: {
+            const side = mondfang(hand)
+            return side === undefined ? undefined : { side, made: true }
+        }
+        case Bonus.Skusfang: {
+            const side = skusfang(hand)
+            return side === undefined ? undefined : { side, made: true }
+        }
         default: {
             const play = birdPlay(hand, bonus)
             return play === undefined

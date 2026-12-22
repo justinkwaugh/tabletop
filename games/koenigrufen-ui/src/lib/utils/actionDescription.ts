@@ -161,7 +161,8 @@ export function describeActionParts(action: GameAction, names: Names): Descripti
         case isPlayCard(action): {
             const winner = action.metadata?.trickWinnerId
             const played: DescriptionPart[] = [`${who} played `, { card: action.cardId }]
-            return winner ? [...played, `; ${names.name(winner)} won the trick`] : played
+            const trick = action.metadata?.emperorTrick ? 'the Emperor Trick' : 'the trick'
+            return winner ? [...played, `; ${names.name(winner)} won ${trick}`] : played
         }
         case isGiveTalonCard(action):
             return action.metadata

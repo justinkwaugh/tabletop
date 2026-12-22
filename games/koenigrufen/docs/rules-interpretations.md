@@ -49,6 +49,15 @@ Königrufen follows the Austrian rules as Pagat (pagat.com) and the German and E
 - **Trischaken talon by trick** (house rule, a game option, off by default): instead, as each of the first six tricks is won, the top card of the talon is shown to everyone and goes into that trick's winner's pile, so the talon is gone after the sixth trick. Each card is given by a System Action (`GiveTalonCard`) that reveals it, so the play that completes one of those tricks cannot be undone once it is shown. Games created before the option existed play the standard rule.
 - **The game ends** after the chosen number of times around; the highest score wins, and a tie for highest is a draw between those players.
 
+## Trull house rules (game options)
+
+Three options, all off by default and absent from games created before they existed. They are read from the game's config when a trick is completed and when a hand is scored, so they need no ruleset.
+
+- **Emperor Trick**: if Sküs, Mond and Pagat are all played to one trick, the Pagat wins it. It applies wherever a trump would win the trick, in every contract; in the colour games a suit card that wins a suit lead still wins.
+- **Mondfang**: 1 point, silent only, for the side whose Sküs wins a trick holding the other side's Mond. A partner's Mond does not count, and in an Emperor Trick the Pagat, not the Sküs, takes the Mond.
+- **Sküsfang**: 2 points, silent only, for the side that wins a trick holding the other side's Sküs. Only the Emperor Trick can do that, so the option needs it: the new-game form greys Sküsfang out until the Emperor Trick is on, and Sküsfang never counts without it.
+- Both bonuses score like the other silent bonuses: for the capturing side, doubled in Solorufer and Solodreier, not at all in negative games, Trischaken or the colour games, and not beside a Valat. They cannot be announced or doubled.
+
 ## Rulesets
 
 A game keeps the rules it was started under, so its recorded Actions replay as they were played. The State's `rules` holds the ruleset; games started before it existed have none and play ruleset 1.

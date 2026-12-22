@@ -1,6 +1,8 @@
+import { assertExists } from '@tabletop/common'
 import * as Type from 'typebox'
 import { trumpId } from '../components/cards.js'
 import { BonusScope, Partnership, type ContractDefinition } from '../components/contracts.js'
+import { NoTrullRules, type TrullRules } from '../definition/config.js'
 import { TricksPerHand } from './tricks.js'
 
 // Bonuses follow Wikipedia's Austrian table (silent / announced); the Sack is a house rule, announced
@@ -14,7 +16,11 @@ export enum Bonus {
     Kakadu = 'kakadu',
     Quapil = 'quapil',
     Valat = 'valat',
-    Sack = 'sack'
+    Sack = 'sack',
+    // House rules, silent only and each a table option: the Sküs captures an opponent's Mond, and
+    // an opponent's Sküs is captured (only possible in an Emperor Trick).
+    Mondfang = 'mondfang',
+    Skusfang = 'skusfang'
 }
 
 export const BonusSchema = Type.Enum(Bonus)
@@ -31,7 +37,8 @@ export type BonusDefinition = {
     readonly name: string
     // Scored without an announcement; undefined when only an announcement scores it.
     readonly silent?: number
-    readonly announced: number
+    // Undefined when it cannot be announced.
+    readonly announced?: number
 }
 
 // Valat's values multiply the game value instead.
@@ -44,10 +51,33 @@ export const Bonuses: Readonly<Record<Bonus, BonusDefinition>> = {
     [Bonus.Kakadu]: { bonus: Bonus.Kakadu, name: 'Kakadu', silent: 3, announced: 6 },
     [Bonus.Quapil]: { bonus: Bonus.Quapil, name: 'Quapil', silent: 4, announced: 8 },
     [Bonus.Valat]: { bonus: Bonus.Valat, name: 'Valat', silent: 4, announced: 8 },
-    [Bonus.Sack]: { bonus: Bonus.Sack, name: 'Sack', announced: 2 }
+    [Bonus.Sack]: { bonus: Bonus.Sack, name: 'Sack', announced: 2 },
+    [Bonus.Mondfang]: { bonus: Bonus.Mondfang, name: 'Mondfang', silent: 1 },
+    [Bonus.Skusfang]: { bonus: Bonus.Skusfang, name: 'Sküsfang', silent: 2 }
 }
 
 export const BonusOrder: readonly Bonus[] = Object.values(Bonus)
+
+export function isAnnounceable(bonus: Bonus): boolean {
+    return Bonuses[bonus].announced !== undefined
+}
+
+export function announcedWorth(bonus: Bonus): number {
+    const worth = Bonuses[bonus].announced
+    assertExists(worth, `${bonus} cannot be announced`)
+    return worth
+}
+
+export function isPlayedAtTable(bonus: Bonus, rules: TrullRules = NoTrullRules): boolean {
+    switch (bonus) {
+        case Bonus.Mondfang:
+            return rules.mondfang
+        case Bonus.Skusfang:
+            return rules.skusfang
+        default:
+            return true
+    }
+}
 
 // The birds must win the last, second-last, third-last and fourth-last trick.
 export const Birds: Readonly<Partial<Record<Bonus, { cardId: string; trick: number }>>> = {
@@ -133,6 +163,9 @@ export function announceableBonuses(
         return []
     }
     return BonusOrder.filter((bonus) => {
+        if (!isAnnounceable(bonus)) {
+            return false
+        }
         if (
             scope === BonusScope.ValatAndFourKings &&
             bonus !== Bonus.Valat &&

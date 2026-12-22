@@ -22,7 +22,7 @@ import {
     announceableBonuses,
     applyAnnouncement,
     Birds,
-    Bonuses,
+    announcedWorth,
     doubleTargets,
     doublesOn,
     gameDoubles,
@@ -36,6 +36,7 @@ import {
     type DoubleTarget
 } from './announcements.js'
 import { BonusResult, scoreBonuses } from './bonusScoring.js'
+import { NoTrullRules, type TrullRules } from '../definition/config.js'
 import {
     Contract,
     contractDefinition,
@@ -653,7 +654,7 @@ export class HydratedKoenigrufenGameState
     }
 
     // Returns the trick's winner once its fourth card is played.
-    playCard(playerId: string, cardId: string): string | undefined {
+    playCard(playerId: string, cardId: string, emperorTrick = false): string | undefined {
         assert(this.legalPlays(playerId).includes(cardId), `${playerId} cannot play ${cardId}`)
         this.player(playerId).removeFromHand(cardId)
         const trick = this.currentTrick()
@@ -668,7 +669,7 @@ export class HydratedKoenigrufenGameState
         if (trick.plays.length < this.players.length) {
             return undefined
         }
-        const winnerId = trickWinner(trick.plays, this.contractDefinition().trumpsWin)
+        const winnerId = trickWinner(trick.plays, this.contractDefinition().trumpsWin, emperorTrick)
         this.tricks.push({ plays: trick.plays, winnerId })
         this.trick = this.isHandOver() ? undefined : { leaderId: winnerId, plays: [] }
         return winnerId
@@ -723,7 +724,7 @@ export class HydratedKoenigrufenGameState
         return holder !== undefined && holder !== this.declarerId() ? holder : undefined
     }
 
-    endHand(): HandResult {
+    endHand(trull: TrullRules = NoTrullRules): HandResult {
         if (this.declared().givenUp) {
             return this.endGivenUpHand()
         }
@@ -751,6 +752,7 @@ export class HydratedKoenigrufenGameState
         const bonuses = scoreBonuses({
             definition,
             announcedBesideValat: this.followsRules(Rules.PlaytestRound3),
+            trull,
             announcements,
             tricks: this.tricks,
             sideOf: (playerId) =>
@@ -894,7 +896,7 @@ export class HydratedKoenigrufenGameState
                 announced: true,
                 doubles: 0,
                 made: false,
-                points: -Bonuses[bird].announced
+                points: -announcedWorth(bird)
             }
         ]
     }
