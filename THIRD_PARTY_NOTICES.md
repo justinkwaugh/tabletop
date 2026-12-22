@@ -22,9 +22,6 @@ its contributors. The 18xx titles and the shared 18xx libraries use its:
   printed track, tile manifests and market grids of many 18xx titles (from
   `lib/engine/game`), each checked against the title's rulebook.
 
-The research pin is commit
-[`715567bdc7e5cc68a68a286b21dc8edd1a125e50`](https://github.com/tobymao/18xx/tree/715567bdc7e5cc68a68a286b21dc8edd1a125e50).
-
 As its license notes, the MIT License covers the 18xx.games software, not the rights in the game
 titles themselves, which stay with their designers and publishers (see [PERMISSIONS.md](PERMISSIONS.md)).
 
