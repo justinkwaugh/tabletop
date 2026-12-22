@@ -127,6 +127,10 @@
         font-size: 21px;
         line-height: 1;
         text-align: right;
+        /* A fixed slot for two figures, the most either count reaches (92 squares at most), so
+           the captions stand still. iOS Safari kept the column at the width of the counts it
+           first laid out, and a count grown to two figures ran into its caption. */
+        min-width: 2ch;
     }
 
     .count.quiet {

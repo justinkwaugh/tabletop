@@ -193,6 +193,11 @@
         color: var(--amazons-ink-quiet);
         font-size: 14px;
         white-space: nowrap;
+        /* The board moves on a layer of its own (the wrapper's translate3d). iOS WebKit painted
+           this list, which hangs outside its button's box, into the page beneath that layer, so
+           the board covered it; a layer of its own keeps it in paint order above the board. It
+           is only menu-sized. */
+        will-change: transform;
     }
 
     .list.down {
