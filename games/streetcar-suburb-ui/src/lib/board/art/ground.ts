@@ -1,8 +1,8 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
-// The town's ground, seen from above and squashed by the view's tilt as the board draws it: lawns
-// on raised kerbs with a sidewalk round each, asphalt streets along every edge with a dashed centre
-// line, and a verge round the board. Kerbs are lit by the same sun as the houses.
+// The town's ground, seen from above and squashed by the view's tilt as the board draws it: each lot
+// a raised tile of lawn with a soft rounded edge, plain streets between them along every edge, and
+// a verge of the same lawn round the board. The tiles' edges are lit by the same sun as the houses.
 import { TOWN } from '@tabletop/streetcar-suburb'
 import {
     clamp,
@@ -13,29 +13,23 @@ import {
     random,
     rasterOf,
     scale,
-    smoothstep,
     type Raster,
     type Rgb
 } from './noise.js'
-import { DAYLIGHT } from './sdf.js'
+import { TOWN_LIGHT } from './townLight.js'
 
-// In space widths: half a street's width, the kerb, the sidewalk; and their heights.
+// In space widths: half a street's width, and a lot tile's height and the width of its rounded
+// edge.
 export const STREET_HALF = 0.085
-const KERB = 0.012
-const WALK = 0.042
-const KERB_HEIGHT = 0.012
-const LAWN_HEIGHT = 0.011
-const CORNER = 0.06
+const TILE_HEIGHT = 0.014
+const BEVEL = 0.016
+const CORNER = 0.07
 
-const ASPHALT = linear('#4e5257')
-const ASPHALT_WORN = linear('#5d6066')
-const KERB_STONE = linear('#c9c5bc')
-const PAVEMENT = linear('#b7b2a6')
-const LAWN = linear('#77a04d')
-const LAWN_DARK = linear('#4f7c34')
-const VERGE = linear('#6a9846')
-const PAINT = linear('#e8e4d6')
-const COPING = linear('#a99c84')
+const STREET = linear('#8a8782')
+const LAWN = linear('#9fb27c')
+const LAWN_DEEP = linear('#8aa06a')
+const VERGE = linear('#a8b989')
+const COPING = linear('#b3a991')
 
 const ROW_STEP = Math.sqrt(3) / 2
 
@@ -105,74 +99,20 @@ function spotAt(x: number, y: number): Spot {
 }
 
 function heightOf(lot: number): number {
-    // The kerb rises sharply from the street, the lawn a little behind the sidewalk.
-    const kerb = smoothstep(0.0015, -0.0015, lot) * KERB_HEIGHT
-    const lawn =
-        smoothstep(-KERB - WALK + 0.002, -KERB - WALK - 0.002, lot) *
-        (LAWN_HEIGHT - KERB_HEIGHT * 0.9)
-    return kerb + lawn
+    // A tile rising from the street over its rounded edge.
+    const t = clamp(-lot / BEVEL)
+    return Math.sin((t * Math.PI) / 2) * TILE_HEIGHT
 }
 
-const asphaltGrain = fractal2(noise2(41), 5)
-const patches = fractal2(noise2(47), 3)
-const blades = fractal2(noise2(43), 4)
-const clumps = fractal2(noise2(49), 3)
-
-// The direction along the nearest street, and how far along it, for joints and dashes.
-function alongStreet(qx: number, qy: number): { along: number; across: number } {
-    let best = -Infinity
-    let k = 0
-    for (let side = 0; side < 6; side++) {
-        const a = (side * Math.PI) / 3
-        const d = qx * Math.cos(a) + qy * Math.sin(a)
-        if (d > best) {
-            best = d
-            k = side
-        }
-    }
-    const a = (k * Math.PI) / 3
-    return { along: -qx * Math.sin(a) + qy * Math.cos(a), across: best }
-}
+const mottle = fractal2(noise2(41), 4)
+const broad = fractal2(noise2(47), 2)
 
 function albedoAt(x: number, y: number, spot: Spot, rim: number): Rgb {
-    if (rim < 0.04) {
-        const stone = 0.88 + 0.2 * asphaltGrain(x * 50, y * 50)
-        return scale(COPING, stone)
-    }
-    const { lot } = spot
-    if (lot > 0) {
-        const wear = 0.9 + 0.2 * asphaltGrain(x * 70, y * 70)
-        let color = mix(ASPHALT, ASPHALT_WORN, clamp(patches(x * 5, y * 5) * 1.4 - 0.3))
-        color = scale(color, wear)
-        if (!spot.outside) {
-            // The dashed centre line, short of the junctions.
-            const { along, across } = alongStreet(spot.qx, spot.qy)
-            const fromCentre = Math.abs(across - 0.5)
-            const dash = ((along + 0.3) / 0.06) % 1 < 0.5
-            if (fromCentre < 0.0045 && Math.abs(along) < 0.17 && dash) {
-                color = mix(color, PAINT, 0.75 * (0.8 + 0.2 * asphaltGrain(x * 200, y * 200)))
-            }
-        }
-        // Darker in the gutter, where the kerb shades it.
-        return scale(color, 1 - 0.28 * Math.exp(-lot / 0.008))
-    }
-    if (lot > -KERB) return scale(KERB_STONE, 0.95 + 0.1 * asphaltGrain(x * 90, y * 90))
-    if (lot > -KERB - WALK) {
-        const { along } = alongStreet(spot.qx, spot.qy)
-        const joint = ((along + 1) / 0.05) % 1 < 0.06 ? 0.84 : 1
-        const slab = 0.94 + 0.08 * random(3, Math.floor((along + 1) / 0.05), spot.cell)
-        return scale(PAVEMENT, joint * slab * (0.96 + 0.08 * asphaltGrain(x * 120, y * 120)))
-    }
-    const base = spot.outside ? VERGE : LAWN
-    const tone = 0.93 + 0.12 * random(53, spot.cell)
-    const grass = mix(
-        LAWN_DARK,
-        base,
-        clamp(0.35 + 0.9 * blades(x * 140, y * 140) + 0.3 * clumps(x * 9, y * 9) - 0.3)
-    )
-    // A little darker where the lawn meets the sidewalk.
-    const edge = 1 - 0.15 * Math.exp(-(-lot - KERB - WALK) / 0.01)
-    return scale(grass, tone * edge)
+    if (rim < 0.04) return scale(COPING, 0.95 + 0.08 * mottle(x * 30, y * 30))
+    if (spot.lot > 0) return scale(STREET, 0.96 + 0.06 * mottle(x * 25, y * 25))
+    const tone = 0.95 + 0.08 * random(53, spot.cell)
+    const base = spot.outside ? VERGE : mix(LAWN_DEEP, LAWN, clamp(0.4 + broad(x * 3, y * 3)))
+    return scale(base, tone * (0.95 + 0.08 * mottle(x * 18, y * 18)))
 }
 
 function polygonDistance(points: readonly { x: number; y: number }[], x: number, y: number) {
@@ -203,7 +143,7 @@ function shadeAt(x: number, y: number, spot: Spot): number {
     const dy = (heightOf(lotAt(x, y + e)) - heightOf(lotAt(x, y - e))) / (2 * e)
     const length = Math.hypot(dx, dy, 1)
     const n = { x: -dx / length, y: -dy / length, z: 1 / length }
-    const sun = DAYLIGHT.sun
+    const sun = TOWN_LIGHT.sun
     const diffuse = Math.max(0, n.x * sun.x + n.y * sun.y + n.z * sun.z)
     return diffuse
 }
@@ -218,7 +158,7 @@ export function drawGround(
 ): Raster {
     const width = Math.ceil(region.width * pixels)
     const height = Math.ceil(region.height * pixels)
-    const { sunColor, sky } = DAYLIGHT
+    const { sunColor, sky } = TOWN_LIGHT
     return rasterOf(width, height, 0, 0, (i, j) => {
         let r = 0
         let g = 0
@@ -233,7 +173,7 @@ export function drawGround(
                 const spot = spotAt(x, y)
                 const albedo = albedoAt(x, y, spot, rim)
                 const lit = rim < 0.04 ? 0.8 : shadeAt(x, y, spot)
-                const light = (c: number) => albedo[c] * (sunColor[c] * lit * 0.92 + sky[c] * 0.75)
+                const light = (c: number) => albedo[c] * (sunColor[c] * lit * 0.9 + sky[c] * 0.85)
                 r += light(0)
                 g += light(1)
                 b += light(2)

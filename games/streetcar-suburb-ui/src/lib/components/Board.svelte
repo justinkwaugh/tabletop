@@ -18,7 +18,8 @@
         houseLook,
         houseStyle,
         lookViewOf,
-        stackLook
+        stackLook,
+        stackVariant
     } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
@@ -118,11 +119,9 @@
         return span(cornerAt(lay.from), cornerAt(lay.from === a ? b : a), along)
     }
 
-    // Widths in board units. In the town the line is a painted transit lane down the middle of
-    // the street, with its two rails; on the printed board, a marker line along the grid.
-    const LANE = 0.135 * CELL
-    const RAIL_SPAN = 0.06 * CELL
-    const RAIL = 0.7
+    // Widths in board units. In the town the line is a lane set into the middle of the street; on
+    // the printed board, a marker line along the grid.
+    const LANE = 0.13 * CELL
     const MARKER = 0.11 * CELL
 
     const recent = $derived(
@@ -201,22 +200,6 @@
     }
 
     const faceShade = (facing: number) => 0.55 + 0.35 * facing
-
-    // Specks of grime and scuffs of bare asphalt, tiled over the lanes' paint so it reads as
-    // painted on the street, not laid over it.
-    const WEAR_TILE = 9
-    const wear = Array.from({ length: 26 }, (_, k) => {
-        const hash = (n: number) => {
-            const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453
-            return v - Math.floor(v)
-        }
-        return {
-            x: round(hash(1) * WEAR_TILE),
-            y: round(hash(2) * WEAR_TILE),
-            r: round(0.18 + hash(3) * 0.55),
-            dark: hash(4) < 0.6
-        }
-    })
 </script>
 
 {#snippet house(item: House)}
@@ -231,22 +214,19 @@
 {#snippet building(item: Building)}
     <LookImage
         {sheet}
-        look={town ? buildingLook(item.color, item.height) : stackLook(item.color, item.height)}
+        look={town
+            ? buildingLook(item.color, item.height)
+            : stackLook(item.color, item.height, stackVariant(item.id))}
     />
 {/snippet}
 
 {#snippet line(d: string, playerId: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
-        <!-- Each rail is what one stroke leaves showing past a narrower one over it, so the two
-             keep their spacing round every bend. -->
+        <!-- A lane set into the street, its slot for the wheels down its middle. -->
+        <path {d} class="lane-edge" stroke={colors.dark} stroke-width={LANE + 1.2}></path>
         <path {d} class="lane" stroke={colors.lane} stroke-width={LANE}></path>
-        <path {d} class="rail" stroke-width={RAIL_SPAN + RAIL}></path>
-        <path {d} class="rail-cover" stroke={colors.lane} stroke-width={RAIL_SPAN - RAIL}></path>
-        <path {d} class="rail-head" stroke-width={RAIL_SPAN + RAIL * 0.3}></path>
-        <path {d} class="rail-cover" stroke={colors.lane} stroke-width={RAIL_SPAN - RAIL * 0.3}
-        ></path>
-        <path {d} class="lane-wear" stroke-width={LANE}></path>
+        <path {d} class="lane-slot" stroke={colors.dark} stroke-width={0.9}></path>
     {:else}
         <path {d} class="marker-edge" stroke={colors.dark} stroke-width={MARKER + 0.9}></path>
         <path {d} class="marker" stroke={colors.line} stroke-width={MARKER}></path>
@@ -263,23 +243,6 @@
         role="group"
         aria-label="Streetcar Suburb board"
     >
-        <defs>
-            <pattern
-                id="sc-wear"
-                patternUnits="userSpaceOnUse"
-                width={WEAR_TILE}
-                height={WEAR_TILE}
-            >
-                {#each wear as speck, k (k)}
-                    <circle
-                        cx={speck.x}
-                        cy={speck.y}
-                        r={speck.r}
-                        fill={speck.dark ? 'rgb(20 18 16 / 0.32)' : 'rgb(90 92 96 / 0.45)'}
-                    ></circle>
-                {/each}
-            </pattern>
-        </defs>
         <!-- The plate's shadow on the table, two steps of a shape. -->
         <path
             d={view.plate}
@@ -467,7 +430,7 @@
     }
 
     .plate-under {
-        fill: #6d9a4c;
+        fill: #a8b989;
     }
 
     .plate-under.abstract {
@@ -500,23 +463,12 @@
         pointer-events: none;
     }
 
-    /* The lane's paint, worn where wheels run, over the street's asphalt. */
-
-    .lane-wear {
-        stroke: url(#sc-wear);
+    .lane-edge {
+        stroke-opacity: 0.45;
     }
 
-    .rail {
-        stroke: #2c2e31;
-        stroke-linecap: butt;
-    }
-
-    .rail-head {
-        stroke: #c9ccd0;
-        stroke-linecap: butt;
-    }
-
-    .rail-cover {
+    .lane-slot {
+        stroke-opacity: 0.5;
         stroke-linecap: butt;
     }
 

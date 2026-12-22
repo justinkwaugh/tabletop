@@ -2,6 +2,7 @@ import {
     HOUSE_COLORS,
     MAX_HEIGHT,
     type BoardStyle,
+    type BuildingId,
     type HouseColor,
     type HouseId
 } from '@tabletop/streetcar-suburb'
@@ -43,8 +44,14 @@ export function discLook(color: HouseColor, marked: boolean): string {
     return `disc-${color}${marked ? '-marked' : ''}`
 }
 
-export function stackLook(color: HouseColor, height: number): string {
-    return `stack-${color}-${height}`
+export const STACK_VARIANTS = 4
+
+export function stackVariant(id: BuildingId): number {
+    return (id * 3 + 1) % STACK_VARIANTS
+}
+
+export function stackLook(color: HouseColor, height: number, variant: number): string {
+    return `stack-${color}-${height}-${variant + 1}`
 }
 
 export function boardLook(style: BoardStyle, view: LookView): string {
@@ -60,6 +67,8 @@ export function allPieceLooks(): string[] {
         ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingLook(color, k + 1)),
         discLook(color, false),
         discLook(color, true),
-        ...Array.from({ length: MAX_HEIGHT }, (_, k) => stackLook(color, k + 1))
+        ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
+            Array.from({ length: STACK_VARIANTS }, (_, variant) => stackLook(color, k + 1, variant))
+        ).flat()
     ])
 }

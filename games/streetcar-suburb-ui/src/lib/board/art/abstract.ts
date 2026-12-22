@@ -43,12 +43,13 @@ const PLASTICS: Record<HouseColor, Material> = {
     [HouseColor.White]: plastic('#ece9e1', { specular: 0.4 })
 }
 
-// The paint in the cut mark: pale on the dark discs, dark on the pale ones.
-const INKS: Record<HouseColor, Material> = {
-    [HouseColor.Blue]: plastic('#e8eef8', { specular: 0.1, sheen: 0.02 }),
-    [HouseColor.Yellow]: plastic('#3b3220', { specular: 0.1, sheen: 0.02 }),
-    [HouseColor.Black]: plastic('#d8d5ce', { specular: 0.1, sheen: 0.02 }),
-    [HouseColor.White]: plastic('#4a4842', { specular: 0.1, sheen: 0.02 })
+// The cut of the mark: the disc's own plastic, its floor a little darker where light reaches less
+// (lighter in the black, where the cut catches the light).
+const CUTS: Record<HouseColor, Material> = {
+    [HouseColor.Blue]: plastic('#1d4a8c', { specular: 0.3 }),
+    [HouseColor.Yellow]: plastic('#b98b0c', { specular: 0.3 }),
+    [HouseColor.Black]: plastic('#3c3e44', { specular: 0.4 }),
+    [HouseColor.White]: plastic('#b9b5ab', { specular: 0.25 })
 }
 
 const paint = (hex: string): Material => ({
@@ -80,8 +81,8 @@ const HOUSE_MARK: [number, number, number, number][] = [
     [0.24, 0.5, 0.36, 0.5],
     [0.36, 0.5, 0.36, 0.22]
 ]
-const MARK_SIZE = 0.16
-const GROOVE = 0.013
+const MARK_SIZE = 0.235
+const GROOVE = 0.017
 
 function discField(marked: boolean): Field {
     return (p) => {
@@ -103,7 +104,7 @@ export function drawDisc(
 ): Raster {
     return renderSdf({
         field: discField(marked),
-        materials: [PLASTICS[color], INKS[color]],
+        materials: [PLASTICS[color], CUTS[color]],
         projection,
         region: lookRegion(projection, LAMPLIGHT, DISC_RADIUS, DISC_HEIGHT),
         pixels,
@@ -116,22 +117,27 @@ export function drawDisc(
 
 // Each cube of a stack sits a little askew on the one below, as a hand stacks them; the same
 // stack always leans the same way.
+// Each stack is drawn in several variants, the board choosing one by the building's id, so no two
+// neighbours need lean alike.
 const STACK_TURN = (24 * Math.PI) / 180
 
-function cubePlace(color: HouseColor, height: number, level: number) {
-    const seed = HOUSE_COLORS_ORDER.indexOf(color) * 10 + height
+function cubePlace(color: HouseColor, height: number, variant: number, level: number) {
+    const seed = HOUSE_COLORS_ORDER.indexOf(color) * 100 + height * 10 + variant
+    const base = (random(seed, 9, 9) - 0.5) * 0.5
     return {
-        angle: STACK_TURN + (random(seed, level, 1) - 0.5) * 0.2,
-        x: level === 0 ? 0 : (random(seed, level, 2) - 0.5) * 0.03,
-        y: level === 0 ? 0 : (random(seed, level, 3) - 0.5) * 0.03
+        angle: STACK_TURN + base + (random(seed, level, 1) - 0.5) * 0.28,
+        x: level === 0 ? 0 : (random(seed, level, 2) - 0.5) * 0.04,
+        y: level === 0 ? 0 : (random(seed, level, 3) - 0.5) * 0.04
     }
 }
 const HOUSE_COLORS_ORDER = [HouseColor.Blue, HouseColor.Yellow, HouseColor.Black, HouseColor.White]
 
 const grain = fractal2(noise2(61), 4)
 
-function stackField(color: HouseColor, height: number): Field {
-    const places = Array.from({ length: height }, (_, level) => cubePlace(color, height, level))
+function stackField(color: HouseColor, height: number, variant: number): Field {
+    const places = Array.from({ length: height }, (_, level) =>
+        cubePlace(color, height, variant, level)
+    )
     return (p) => {
         let best = hit(Infinity, 0)
         for (let level = 0; level < height; level++) {
@@ -149,8 +155,10 @@ function stackField(color: HouseColor, height: number): Field {
 }
 
 // Painted wood: the grain shows faintly through the paint, along each cube's own sides.
-function woodTexture(color: HouseColor, height: number): Texture {
-    const places = Array.from({ length: height }, (_, level) => cubePlace(color, height, level))
+function woodTexture(color: HouseColor, height: number, variant: number): Texture {
+    const places = Array.from({ length: height }, (_, level) =>
+        cubePlace(color, height, variant, level)
+    )
     const base = PAINTS[color].albedo
     return (_, p, n) => {
         const level = Math.min(height - 1, Math.max(0, Math.floor(p.z / CUBE)))
@@ -169,6 +177,7 @@ function woodTexture(color: HouseColor, height: number): Texture {
 export function drawStack(
     color: HouseColor,
     height: number,
+    variant: number,
     projection: Projection,
     pixels: number,
     supersample?: number
@@ -176,9 +185,9 @@ export function drawStack(
     const top = height * CUBE + 0.02
     const reach = CUBE * 0.75
     return renderSdf({
-        field: stackField(color, height),
+        field: stackField(color, height, variant),
         materials: [PAINTS[color]],
-        texture: woodTexture(color, height),
+        texture: woodTexture(color, height, variant),
         projection,
         region: lookRegion(projection, LAMPLIGHT, reach, top),
         pixels,

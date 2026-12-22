@@ -7,8 +7,8 @@ export const LINE_COLORS: Record<
     string,
     { line: string; dark: string; light: string; lane: string }
 > = {
-    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', light: '#f08b84', lane: '#a93a32' },
-    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0', lane: '#6c3f88' }
+    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', light: '#f08b84', lane: '#c4372e' },
+    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0', lane: '#7c409e' }
 }
 
 export function lineColors(color: Color) {

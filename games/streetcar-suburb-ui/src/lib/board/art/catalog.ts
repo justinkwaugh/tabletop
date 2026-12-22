@@ -10,6 +10,7 @@ import {
     buildingLook,
     discLook,
     stackLook,
+    STACK_VARIANTS,
     HOUSE_STYLES,
     houseLook,
     LOOK_VIEWS,
@@ -52,12 +53,14 @@ export function pieceLooks(): PieceLookDrawing[] {
                 draw: (supersample?: number) =>
                     drawDisc(color, marked, projection, PIECE_PIXELS, supersample)
             })),
-            ...Array.from({ length: MAX_HEIGHT }, (_, k) => ({
-                name: stackLook(color, k + 1),
-                sheet: view,
-                draw: (supersample?: number) =>
-                    drawStack(color, k + 1, projection, PIECE_PIXELS, supersample)
-            }))
+            ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
+                Array.from({ length: STACK_VARIANTS }, (_, variant) => ({
+                    name: stackLook(color, k + 1, variant),
+                    sheet: view,
+                    draw: (supersample?: number) =>
+                        drawStack(color, k + 1, variant, projection, PIECE_PIXELS, supersample)
+                }))
+            ).flat()
         ])
     })
 }

@@ -47,22 +47,6 @@ export type Lighting = {
     exposure: number
 }
 
-// A sunny afternoon over the town: the sun high on the left and a little in front, so the street
-// fronts catch it and shadows fall to the right, mostly behind what casts them.
-export const DAYLIGHT: Lighting = {
-    sun: normalize({ x: -0.6, y: -0.16, z: 0.78 }),
-    sunColor: [1.12, 1.04, 0.92],
-    sky: [0.42, 0.5, 0.62],
-    bounce: [0.22, 0.22, 0.17],
-    fill: 0.34,
-    penumbra: 14,
-    shadow: 0.5,
-    contact: 0.42,
-    horizon: [0.78, 0.84, 0.9],
-    zenith: [0.32, 0.46, 0.7],
-    exposure: 1
-}
-
 // A lamp over a table, for the abstract set: softer, with more fill.
 export const LAMPLIGHT: Lighting = {
     sun: normalize({ x: -0.55, y: 0.12, z: 0.83 }),
@@ -130,15 +114,21 @@ function normalAt(field: Field, p: Vec): Vec {
 
 // A pass `h` wide at `t` along lets through `penumbra · h / t` of the light.
 function softShadow(field: Field, p: Vec, light: Vec, lighting: Lighting, top: number): number {
+    // Inigo Quilez's improved soft shadow: each step's estimate is taken at the nearest point the
+    // ray passes, from two samples, so a soft penumbra does not step into bands.
     let open = 1
     let t = 0.004
-    for (let i = 0; i < 64 && t < 2; i++) {
+    let previous = 1e10
+    for (let i = 0; i < 120 && t < 2; i++) {
         const q = add(p, light, t)
         if (q.z > top + 0.02) break
         const h = field(q).distance
         if (h < 0.0003) return 0
-        open = Math.min(open, (lighting.penumbra * h) / t)
-        t += clamp(h, 0.003, 0.06)
+        const y = (h * h) / (2 * previous)
+        const d = Math.sqrt(Math.max(0, h * h - y * y))
+        open = Math.min(open, (lighting.penumbra * d) / Math.max(0.0001, t - y))
+        previous = h
+        t += clamp(h, 0.002, 0.03)
     }
     const s = clamp(open)
     return s * s * (3 - 2 * s)
