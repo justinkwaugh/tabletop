@@ -1,6 +1,6 @@
 # Ponte del Diavolo scenarios
 
-The dev harness lists these under **Scenarios**. Alice plays first, so white, and Bob red, on the 10 board unless named; loading one again starts it over. Regenerate them with `node scripts/build-scenarios.mjs` after building `@tabletop/ponte-del-diavolo`.
+The dev harness lists these under **Scenarios**. Alice plays first, so white, and Bob red, on the 10 × 10 board unless named; loading one again starts it over. Regenerate them with `node scripts/build-scenarios.mjs` after building `@tabletop/ponte-del-diavolo`. New games are always 10 × 10; the small (8 × 8) and large (12 × 12) boards appear only for games begun on them before that, which must still play to their end.
 
 - **Scoring chances.** Each side has two islands joined by a bridge, a lone island beside them, a sandbank of three and a sandbank of three bridged to the pair, and stands on 4 points; Bob's layout is Alice's turned half round. It is Alice's turn. Each scoring move shows its points rising as "+N" while it plays, and the cards' points change as it lands:
     - Alice places E2, finishing the sandbank at D1 alone: "+1" rises from the island's middle (5 points). Her second tile on B8 finishes the sandbank bridged to her pair: "+3" (8 points).

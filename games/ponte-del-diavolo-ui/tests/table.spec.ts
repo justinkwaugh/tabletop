@@ -147,17 +147,12 @@ for (const [width, height] of [
     })
 }
 
-for (const [board, squares] of [
-    ['8 × 8', 64],
-    ['12 × 12', 144]
-] as const) {
-    test(`the ${board} board offers all its squares`, async ({ page }) => {
-        await createGame(page, { board })
-        expect(await page.getByRole('button', { name: /^place a tile on / }).count()).toBe(squares)
-        await press(page, 'place a tile on A1')
-        await expect.poll(() => actionCount(page)).toBe(1)
-    })
-}
+test('a new game is 10 × 10, offering all its squares', async ({ page }) => {
+    await createGame(page)
+    expect(await page.getByRole('button', { name: /^place a tile on / }).count()).toBe(100)
+    await press(page, 'place a tile on A1')
+    await expect.poll(() => actionCount(page)).toBe(1)
+})
 
 test('the board lies flat and back, turns both ways, and labels hide, mid-game', async ({
     page

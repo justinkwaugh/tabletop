@@ -7,7 +7,6 @@ import {
     type GameConfig,
     type GameConfigOptions
 } from '@tabletop/common'
-import { BoardSize } from '../model/boardSize.js'
 
 export enum FirstPlayer {
     Random = 'Random',
@@ -17,37 +16,11 @@ export enum FirstPlayer {
 
 export type PonteGameConfig = Type.Static<typeof PonteGameConfig>
 export const PonteGameConfig = Type.Object({
-    size: Type.Optional(Type.Enum(BoardSize)),
     pieRule: Type.Optional(Type.Boolean()),
     firstPlayer: Type.Optional(Type.Enum(FirstPlayer))
 })
 
 export const PonteGameConfigOptions: GameConfigOptions = [
-    {
-        id: 'size',
-        type: ConfigOptionType.List,
-        name: 'Board',
-        description: 'How many squares to a side. The published game is played on 10 × 10.',
-        default: BoardSize.Ten,
-        options: [
-            {
-                name: '8 × 8',
-                value: BoardSize.Eight,
-                description: '64 squares: a short game.'
-            },
-            {
-                name: '10 × 10',
-                value: BoardSize.Ten,
-                description: 'The board of the published game.'
-            },
-            {
-                name: '12 × 12',
-                value: BoardSize.Twelve,
-                description: '144 squares, as Brettspielnetz plays it: more room for tactics.'
-            }
-        ],
-        alwaysShow: true
-    },
     {
         id: 'pieRule',
         type: ConfigOptionType.Boolean,
@@ -82,13 +55,6 @@ export const PonteGameConfigOptions: GameConfigOptions = [
 export class PonteConfigurator extends BaseConfigurator {
     schema = PonteGameConfig
     options = PonteGameConfigOptions
-}
-
-export function boardSizeFromConfig(config: GameConfig): BoardSize {
-    if (config.size === undefined) return BoardSize.Ten
-    const size = Object.values(BoardSize).find((known) => known === config.size)
-    assertExists(size, `Unknown board size ${String(config.size)}`)
-    return size
 }
 
 export function pieRuleFromConfig(config: GameConfig): boolean {

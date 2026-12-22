@@ -52,17 +52,11 @@ export async function openScenario(page: Page, name: string, { clock = false } =
 }
 
 // `board` names a choice of the form's Board option, 10 × 10 by default.
-export async function createGame(page: Page, { board }: { board?: string } = {}) {
+export async function createGame(page: Page) {
     await exposeSession(page)
     await page.goto('/', { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'New game', exact: true }).click()
     await page.getByPlaceholder('choose a name for your game').fill('Table')
-    if (board) {
-        await page
-            .locator('select')
-            .filter({ has: page.locator('option', { hasText: board }) })
-            .selectOption({ label: board })
-    }
     await page
         .getByPlaceholder('optional reproduction seed')
         .fill('0123456789abcdef0123456789abcdef')
