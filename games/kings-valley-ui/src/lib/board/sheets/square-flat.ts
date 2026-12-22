@@ -21,7 +21,7 @@ export const sheet: LookSheet = {
             y: -0.385,
             width: 0.675,
             height: 0.795,
-            sheetX: 5.79,
+            sheetX: 5.985,
             sheetY: 2.925
         },
         'boulder-3-flat': {
@@ -53,7 +53,7 @@ export const sheet: LookSheet = {
             y: -0.395,
             width: 1.02,
             height: 0.785,
-            sheetX: 6.525,
+            sheetX: 6.72,
             sheetY: 2.925
         },
         'king-dark-135-flat': {
@@ -69,7 +69,7 @@ export const sheet: LookSheet = {
             y: -0.395,
             width: 1.015,
             height: 0.785,
-            sheetX: 7.605,
+            sheetX: 7.8,
             sheetY: 2.925
         },
         'king-dark-225-flat': {
@@ -229,7 +229,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 1.47,
+            sheetX: 0.75,
             sheetY: 2.925
         },
         'soldier-1-dark-315-flat': {
@@ -253,7 +253,7 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 7.015,
+            sheetX: 6,
             sheetY: 1.845
         },
         'soldier-1-light-0-flat': {
@@ -357,7 +357,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 2.19,
+            sheetX: 1.47,
             sheetY: 2.925
         },
         'soldier-2-dark-315-flat': {
@@ -381,7 +381,7 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 7.735,
+            sheetX: 6.72,
             sheetY: 1.845
         },
         'soldier-2-light-0-flat': {
@@ -485,7 +485,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 2.91,
+            sheetX: 2.19,
             sheetY: 2.925
         },
         'soldier-3-dark-315-flat': {
@@ -509,7 +509,7 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 8.455,
+            sheetX: 7.44,
             sheetY: 1.845
         },
         'soldier-3-light-0-flat': {
@@ -613,7 +613,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 3.63,
+            sheetX: 2.91,
             sheetY: 2.925
         },
         'soldier-4-dark-315-flat': {
@@ -637,7 +637,7 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 9.175,
+            sheetX: 8.16,
             sheetY: 1.845
         },
         'soldier-4-light-0-flat': {
@@ -741,7 +741,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 4.35,
+            sheetX: 3.63,
             sheetY: 2.925
         },
         'soldier-5-dark-315-flat': {
@@ -765,8 +765,8 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 0.03,
-            sheetY: 2.925
+            sheetX: 8.88,
+            sheetY: 1.845
         },
         'soldier-5-light-0-flat': {
             x: -0.33,
@@ -869,7 +869,7 @@ export const sheet: LookSheet = {
             y: -0.415,
             width: 0.66,
             height: 0.855,
-            sheetX: 5.07,
+            sheetX: 4.35,
             sheetY: 2.925
         },
         'soldier-6-dark-315-flat': {
@@ -893,7 +893,7 @@ export const sheet: LookSheet = {
             y: -0.44,
             width: 0.66,
             height: 0.86,
-            sheetX: 0.75,
+            sheetX: 0.03,
             sheetY: 2.925
         },
         'soldier-6-light-0-flat': {
@@ -961,12 +961,12 @@ export const sheet: LookSheet = {
             sheetY: 4.68
         },
         'thicket-flat': {
-            x: -0.485,
-            y: -0.45,
-            width: 0.955,
-            height: 0.925,
-            sheetX: 6,
-            sheetY: 1.845
+            x: -0.435,
+            y: -0.405,
+            width: 0.855,
+            height: 0.835,
+            sheetX: 5.07,
+            sheetY: 2.925
         }
     }
 }

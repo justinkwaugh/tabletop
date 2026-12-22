@@ -1289,5 +1289,10 @@ export function scarredHelm(name: HelmName, seed: number): PieceShape {
 }
 
 export const COLUMN: PieceShape = { field: column, radius: 0.42, top: 0.96 }
-// Grown until its melted foot nearly reaches the square's edges.
-export const THICKET: PieceShape = { field: grown(swordPillar, 1.52), radius: 0.7, top: 1.83 }
+// Grown until its melted foot stands a little clear of the square's edges.
+const THICKET_GROWTH = 1.52 * 0.9
+export const THICKET: PieceShape = {
+    field: grown(swordPillar, THICKET_GROWTH),
+    radius: 0.7 * 0.9,
+    top: 1.83 * 0.9
+}

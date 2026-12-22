@@ -26,7 +26,9 @@
         chevronsPath,
         dashedCellsPath,
         ellipsesPath,
-        studsPath
+        studsPath,
+        hoverRing,
+        type HoverRing
     } from '$lib/board/marks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS, type LookSheet } from '$lib/board/pieceLooks.js'
@@ -162,7 +164,31 @@
     const moverIsDragon = $derived(
         moverPlayerId !== undefined && session.sideOf(moverPlayerId) === Color.Black
     )
-    const chosenCells = $derived(chosenCell === undefined ? [] : [chosenCell])
+    // The swords' mound spreads past anything on the floor round it and would hide it, so a
+    // thicket's ring, chosen or not, hangs round the swords instead.
+    const HOVER = { radius: 0.42, height: 0.23 }
+    const hovering = $derived(pillar === 'thicket' ? pushableCells : [])
+    const groundRings = $derived(pillar === 'thicket' ? movableCells : choiceCells)
+    const chosenCells = $derived(
+        chosenCell === undefined || hovering.includes(chosenCell) ? [] : [chosenCell]
+    )
+    const hoverRings = $derived(
+        new Map(
+            hovering.map((cell) => {
+                const chosen = cell === chosenCell
+                const ring = hoverRing(
+                    view,
+                    cell,
+                    HOVER.radius + (chosen ? 0.02 : 0),
+                    HOVER.height,
+                    chosen ? 0.1 : 0.075,
+                    armies,
+                    studs
+                )
+                return [cell, { ...ring, chosen }]
+            })
+        )
+    )
     const armies = $derived(armiesLine(view))
     const studs = $derived(view.shape === CellShape.Hex ? 6 : 4)
     const stops = $derived([...session.slides.keys()])
@@ -382,6 +408,22 @@
     <path {d} class="face {kind}"></path>
 {/snippet}
 
+{#snippet hanging(part: HoverRing, chosen: boolean)}
+    <g class="marks">
+        {#if chosen}
+            <g class="mark chosen" {@attach animator.mark}>
+                {@render relief(part.ring, 'line', 1.8)}
+                {@render relief(part.studs, 'solid', 1.8)}
+            </g>
+        {:else}
+            <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.markSet}>
+                {@render relief(part.ring, 'line')}
+                {@render relief(part.studs, 'solid')}
+            </g>
+        {/if}
+    </g>
+{/snippet}
+
 {#snippet pennant(cell: Cell)}
     {@const at = view.centre(cell)}
     {@const top = -view.lift(0.62)}
@@ -551,9 +593,9 @@
 
             <g class="marks">
                 <g class="mark" class:dim={chosenCell !== undefined} {@attach animator.markSet}>
-                    {@render relief(ellipsesPath(view, choiceCells, 0.42), 'line')}
+                    {@render relief(ellipsesPath(view, groundRings, 0.42), 'line')}
                     {@render relief(
-                        studsPath(view, choiceCells, 0.42, 0.075, armies, studs),
+                        studsPath(view, groundRings, 0.42, 0.075, armies, studs),
                         'solid'
                     )}
                 </g>
@@ -568,7 +610,17 @@
                     )}
                 </g>
                 <g class="mark" {@attach animator.markSet}>
-                    {@render relief(chevronsPath(view, pushSteps, 0.2), 'solid')}
+                    <!-- Outlined, and large enough to show round the chosen pillar where it stands
+                         in front, as when it is pushed away from the viewer. -->
+                    {@render relief(
+                        cellsPath(
+                            view,
+                            pushSteps.map((step) => step.cell),
+                            0.07
+                        ),
+                        'line'
+                    )}
+                    {@render relief(chevronsPath(view, pushSteps, 0.42), 'solid')}
                 </g>
             </g>
 
@@ -589,10 +641,17 @@
                 {#if item.key === animator.crowned?.key}
                     {@render glory(animator.crowned, 'behind')}
                 {/if}
+                {@const hung = item.kind === 'pillar' ? hoverRings.get(item.cell) : undefined}
+                {#if hung}
+                    {@render hanging(hung.back, hung.chosen)}
+                {/if}
                 {#if item.kind === 'pennant'}
                     {@render pennant(item.cell)}
                 {:else}
                     {@render thing(item)}
+                {/if}
+                {#if hung}
+                    {@render hanging(hung.front, hung.chosen)}
                 {/if}
                 {#if item.key === animator.crowned?.key}
                     {@render glory(animator.crowned, 'front')}

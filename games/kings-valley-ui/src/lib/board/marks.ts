@@ -89,25 +89,72 @@ export function studsPath(
     line: Point,
     count: number
 ): string {
-    const ways = Array.from({ length: count }, (_, k) => {
+    return [...cells]
+        .flatMap((cell) => studs(view, view.centre(cell), radius, size, line, count))
+        .map((stud) => stud.d)
+        .join(' ')
+}
+
+function studs(
+    view: BoardView,
+    c: Point,
+    radius: number,
+    size: number,
+    line: Point,
+    count: number
+): { d: string; near: boolean }[] {
+    return Array.from({ length: count }, (_, k) => {
         const turn = (2 * Math.PI * k) / count
         const cos = Math.cos(turn)
         const sin = Math.sin(turn)
-        return { x: line.x * cos - line.y * sin, y: line.x * sin + line.y * cos }
+        const way = { x: line.x * cos - line.y * sin, y: line.x * sin + line.y * cos }
+        const out = { x: way.x, y: way.y * view.tilt }
+        return {
+            d: lozenge(
+                { x: c.x + out.x * radius * CELL, y: c.y + out.y * radius * CELL },
+                size * CELL,
+                Math.atan2(-out.x, out.y)
+            ),
+            near: out.y > -1e-6
+        }
     })
-    return [...cells]
-        .flatMap((cell) => {
-            const c = view.centre(cell)
-            return ways.map((way) => {
-                const out = { x: way.x, y: way.y * view.tilt }
-                return lozenge(
-                    { x: c.x + out.x * radius * CELL, y: c.y + out.y * radius * CELL },
-                    size * CELL,
-                    Math.atan2(-out.x, out.y)
-                )
-            })
-        })
-        .join(' ')
+}
+
+export type HoverRing = { ring: string; studs: string }
+
+// A ring hung round a tall piece at a height, split so the half beyond its middle is drawn behind
+// the piece and the near half over it. Seen from straight above, all of it lies over the piece.
+export function hoverRing(
+    view: BoardView,
+    cell: Cell,
+    radius: number,
+    height: number,
+    size: number,
+    line: Point,
+    count: number
+): { back: HoverRing; front: HoverRing } {
+    const c = view.centre(cell, height)
+    const rx = round(radius * CELL)
+    const ry = round(radius * CELL * view.tilt)
+    const left = `M${round(c.x - rx)} ${round(c.y)}`
+    const arc = (sweep: number, dx: number) =>
+        `A${rx} ${ry} 0 0 ${sweep} ${round(c.x + dx)} ${round(c.y)}`
+    const all = studs(view, c, radius, size, line, count)
+    const studsOf = (near: boolean) =>
+        all
+            .filter((stud) => view.flat || stud.near === near)
+            .map((stud) => stud.d)
+            .join(' ')
+    if (view.flat) {
+        return {
+            back: { ring: '', studs: '' },
+            front: { ring: `${left} ${arc(1, rx)} ${arc(1, -rx)}`, studs: studsOf(true) }
+        }
+    }
+    return {
+        back: { ring: `${left} ${arc(1, rx)}`, studs: studsOf(false) },
+        front: { ring: `${left} ${arc(0, rx)}`, studs: studsOf(true) }
+    }
 }
 
 // The studs stand proud of the ring, so they keep their shape on the tilted board.
