@@ -11,7 +11,7 @@ Königrufen and Doppelkopf are the first executable consumers. Doppelkopf was fo
 from Königrufen, so their agreement is weak evidence of a family-wide invariant,
 and their differences do not exhaust the family's variation.
 
-The catalog covers trick-taking, climbing, and shedding games in depth, plus modern
+The catalog covers trick-taking, climbing, and matching games in depth, plus modern
 designer games (§2.4) as evidence only: no code, names, card names or art from a
 commercial game may enter the repository. Rummy and fishing games are deferred: do
 not design for them yet, but do not close them off where an open shape costs nothing.
@@ -25,7 +25,7 @@ The libraries supply moves (Actions) and flow (Machine State Handlers), as
    visibility of zones and cards, shuffling, dealing, drawing and reshuffling,
    simultaneous choices, transfers between players, seats, sides and results.
 2. **Ready-made procedures**: trick play, exchanges, bidding, announcements, hand
-   results, online-play System Actions, and later the climbing round.
+   results, online-play System Actions, and later the Climb.
 
 Procedures are **optional**. A title may use one as is, adjust it through hooks,
 wrap its handlers, run its own states between its steps, or skip it entirely and
@@ -35,8 +35,10 @@ titles add `titleActions` and `titleStateHandlers`, wrap `decisionHandlers` and
 choose their steps. Never make a base-layer part depend on a procedure.
 
 **Every title names its own moves**, even when the library implements them, for
-thematic reasons. Library internals, docs and tests use generic names (contribution,
-trick, round, zone, target).
+thematic reasons. Library internals, docs and tests use generic names from the
+[Card Game Family glossary](../../libs/card-games/CONTEXT.md) (Contribution, Trick,
+Climb, Round, Zone, Target); the layering is recorded in
+[ADR 0001](../../libs/card-games/docs/adr/0001-layered-library-with-title-named-moves.md).
 
 Rules in the catalog are evidence for requirements, not implementation templates.
 Design every asset for this repository's architecture, domain model, runtime, UI
@@ -45,7 +47,7 @@ hidden-information policies) where its semantics actually match.
 
 ## Boundaries the catalog already settles
 
-- Keep trick play and the climbing round separate procedures. Share the base layer
+- Keep trick play and the Climb separate procedures. Share the base layer
   and the record envelope, not one universal "play".
 - A trick play is a **contribution** that may hold more than one card and a declared
   payload, even when every current consumer plays one card.
