@@ -144,6 +144,7 @@ export class BoardAnimator implements MoveInterrupter {
     private timeline: Timeline | undefined
     // The state of a presentation a switch of view left behind.
     private abandoned: HydratedAmazonsGameState | undefined
+    private piecesDrawn = false
 
     constructor(private readonly session: AmazonsGameSession) {}
 
@@ -224,7 +225,16 @@ export class BoardAnimator implements MoveInterrupter {
         return this.register(this.dustNodes, key)
     }
 
-    // A choice mark, which fades as the move it led to plays.
+    // The board holds its pieces back until its pictures have decoded: a step that arrives
+    // before then has nothing to move, and its state shows at once.
+    readonly drawn: Attachment = () => {
+        this.piecesDrawn = true
+        return () => {
+            this.piecesDrawn = false
+        }
+    }
+
+    // A choice mark, which goes as the move it led to plays.
     mark: Attachment<SVGElement> = (node) => {
         this.markNodes.add(node)
         return () => {
@@ -266,7 +276,14 @@ export class BoardAnimator implements MoveInterrupter {
 
     private async present({ kind, to, from, action, animationContext }: Step) {
         // A player who asks for reduced motion sees each state at rest, as on a page load.
-        if (from === undefined || !ANIMATED_KINDS.has(kind) || prefersReducedMotion.current) return
+        if (
+            from === undefined ||
+            !ANIMATED_KINDS.has(kind) ||
+            prefersReducedMotion.current ||
+            !this.piecesDrawn
+        ) {
+            return
+        }
         const presenting = this.session.presentingState
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
@@ -315,7 +332,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.timeline = timeline
         const touched = new Set<SVGElement>()
 
-        this.fadeMarks(timeline, touched)
+        this.clearMarks(timeline, touched)
         // The move or the shot sets off once she faces it.
         const lead = this.turn(from, to, gliding || shooting, view, timeline)
         const after = gsap.timeline()
@@ -357,11 +374,13 @@ export class BoardAnimator implements MoveInterrupter {
         animationContext.afterAnimations(land)
     }
 
-    private fadeMarks(timeline: Timeline, touched: Set<SVGElement>) {
+    // The marks go as the move sets off. A mark spans every square it marks, so it is hidden
+    // outright: a fade would repaint a layer as large as the board each frame.
+    private clearMarks(timeline: Timeline, touched: Set<SVGElement>) {
         for (const node of this.markNodes) {
             touched.add(node)
             this.tweened.add(node)
-            timeline.to(node, { opacity: 0, duration: 0.12, ease: 'power1.out' }, 0)
+            timeline.set(node, { opacity: 0 }, 0)
         }
     }
 

@@ -25,6 +25,10 @@
         looks?: Record<string, PieceLook>
     } = $props()
 
+    // The image is the whole sheet, so without a clip WebKit sizes the look's repaint area, and
+    // every fade of it, to the sheet: larger than the board.
+    const uid = $props.id()
+    const clipId = `amazons-look-${uid}`
     const part = $derived(looks[look])
     // Board units to a pixel of the sheet.
     const unit = $derived(CELL / sheet.perSquare)
@@ -38,7 +42,11 @@
         height={part.height * unit}
         viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
     >
-        <image href={sheet.url} width={sheet.width} height={sheet.height}></image>
+        <clipPath id={clipId}>
+            <rect x={part.sheetX} y={part.sheetY} width={part.width} height={part.height}></rect>
+        </clipPath>
+        <image href={sheet.url} width={sheet.width} height={sheet.height} clip-path="url(#{clipId})"
+        ></image>
     </svg>
 {/if}
 

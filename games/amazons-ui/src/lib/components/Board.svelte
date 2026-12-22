@@ -297,6 +297,7 @@
                 height={view.top.height}
                 preserveAspectRatio="none"
                 class="still"
+                {@attach animator.drawn}
             ></image>
 
             <!-- The crater each arrow left, part of the board under every mark. -->
@@ -339,15 +340,13 @@
             <!-- Choices lie on the board under the pieces: a laurel circlet round each amazon that
                  may move, a gold coin where the chosen one may go, a target where her arrow may
                  land. -->
-            <!-- Once one is chosen, the others' laurels fade back. -->
-            <g class:unchosen={chosenSquare !== undefined}>
-                {@render ornament(
-                    laurels(
-                        view,
-                        movableSquares.filter((square) => square !== chosenSquare)
-                    )
-                )}
-            </g>
+            <!-- Once one is chosen, the others' laurels fade back, each faded on its own so
+                 the fade is only as large as the laurel. -->
+            {#each movableSquares.filter((square) => square !== chosenSquare) as square (square)}
+                <g class:unchosen={chosenSquare !== undefined}>
+                    {@render ornament(laurels(view, [square]))}
+                </g>
+            {/each}
             {#if chosenSquare !== undefined}
                 {@render ornament(laurels(view, [chosenSquare], true))}
             {/if}

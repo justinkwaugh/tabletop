@@ -24,11 +24,12 @@ function offsetMatrices(page: Page) {
     )
 }
 
-// Every node a step moved or faded is back at rest once it lands.
+// Every node a step moved or faded is back at rest once it lands. The laurels of the amazons
+// not chosen rest faded by design: an Undo of a move chooses its amazon again.
 function restless(page: Page) {
     return page.evaluate(
         () =>
-            [...document.querySelectorAll('svg.amazons-board g')].filter(
+            [...document.querySelectorAll('svg.amazons-board g:not(.unchosen)')].filter(
                 (node) =>
                     node.getAttribute('opacity') !== '0' && getComputedStyle(node).opacity !== '1'
             ).length
