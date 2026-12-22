@@ -16,9 +16,12 @@ import { forceTotal } from '../util/force.js'
 import { BattlePlanUse, BattlePlanUses } from '../model/battlePlanUse.js'
 import { effectFor } from '../powers/registry.js'
 import { OathRevision, isAtLeastOathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type CampaignDefendMetadata = Type.Static<typeof CampaignDefendMetadata>
 export const CampaignDefendMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     plansUsed: Type.Array(Type.String()),
     planNotes: Type.Optional(Type.Array(Type.String())),
     attackPool: Type.Number(),
@@ -66,6 +69,14 @@ export class HydratedCampaignDefend
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const reason = HydratedCampaignDefend.reasonCannotDefend(state, this.playerId, this.plans)
         if (reason) {

@@ -21,6 +21,7 @@ import {
 } from '@tabletop/oath'
 import { openTurn, testPlayer, testState, testVaultWithRelics } from '@tabletop/oath/testing'
 import { played, tableOf, type PlayedTable } from './sessionHarness.js'
+import { VOW_OF_RENEWAL } from './vowOfRenewalTable.js'
 
 export const FIELD_PROMOTION = 'denizen.order.field-promotion'
 export const BEAR_TRAPS = 'denizen.order.bear-traps'
@@ -48,6 +49,8 @@ export interface CampaignLedgerScene {
     hospital?: 'Dana' | 'Rhys'
     /** Dana rules the River (1 warband) with Toll Roads there: the banish waits on Rhys paying. */
     toll?: boolean
+    /** Who has Vow of Renewal, a faceup adviser, and takes the favor the victory burns. */
+    vow?: 'Dana' | 'Rhys' | 'Ann'
 }
 
 /**
@@ -61,15 +64,20 @@ export interface CampaignLedgerScene {
  * tie is Rhys's and the Campaign ends there. With `hospital`, that seat rules one more site, where
  * Hospital is, with 1 warband there, and uses it: their warbands killed are set aside, and placed
  * on that site when the Campaign ends. With `toll`, the banish to the River waits on Rhys's answer to
- * Dana's Toll Roads, and that answer ends the Campaign.
+ * Dana's Toll Roads, and that answer ends the Campaign. With `vow`, that seat also has Vow of
+ * Renewal ("Whenever any player burns favor, you take the favor instead") as an adviser: the 2 favor
+ * Dana's victory burns from Rhys go to them.
  */
 export function campaignLedgerTable({
     revision = CURRENT_OATH_REVISION,
     sacrifice = 1,
     hospital,
-    toll = false
+    toll = false,
+    vow
 }: CampaignLedgerScene = {}): PlayedTable {
     const hospitalSite = hospital === 'Dana' ? MINE : STEPPE
+    const vowFor = (seat: 'Dana' | 'Rhys' | 'Ann') =>
+        vow === seat ? [{ cardId: VOW_OF_RENEWAL, faceUp: true }] : []
     const state = testState(
         [
             testPlayer({
@@ -82,7 +90,7 @@ export function campaignLedgerTable({
                 secrets: 1,
                 warbandsOnBoard: { Dana: 9 },
                 warbandsInPersonalBank: { Dana: 5 },
-                advisers: [{ cardId: FIELD_PROMOTION, faceUp: true }]
+                advisers: [{ cardId: FIELD_PROMOTION, faceUp: true }, ...vowFor('Dana')]
             }),
             testPlayer({
                 playerId: 'Rhys',
@@ -95,7 +103,7 @@ export function campaignLedgerTable({
                 warbandsOnBoard: { Rhys: 2 },
                 warbandsInPersonalBank: { Rhys: 11 },
                 relicIds: [CUP_OF_PLENTY],
-                advisers: [{ cardId: BEAR_TRAPS, faceUp: true }]
+                advisers: [{ cardId: BEAR_TRAPS, faceUp: true }, ...vowFor('Rhys')]
             }),
             testPlayer({
                 playerId: 'Ann',
@@ -104,7 +112,8 @@ export function campaignLedgerTable({
                 siteId: GREAT_SLUM,
                 favor: 4,
                 warbandsOnBoard: { [IMPERIAL_WARBANDS]: 3 },
-                warbandsInPersonalBank: { [IMPERIAL_WARBANDS]: 14 }
+                warbandsInPersonalBank: { [IMPERIAL_WARBANDS]: 14 },
+                advisers: vowFor('Ann')
             })
         ],
         {

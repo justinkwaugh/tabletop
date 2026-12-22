@@ -1,4 +1,4 @@
-import { burnHalfTheirFavor } from '../util/burn.js'
+import { applyRecordingBurnedFavor, burnHalfTheirFavor } from '../util/burn.js'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import {
@@ -49,6 +49,7 @@ import { PowerQuestionKind } from '../model/question.js'
 import { reasonCannotTravelByPower, travelByPower } from '../util/powerTravel.js'
 import { askBeforePowerMove } from '../util/powerMoveTolls.js'
 import { PowerMoveKind, PowerMoveToll, PowerMoveTollOutcome } from '../model/powerMoveToll.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
 
 /** R-5.5.7.I */
 export type CampaignPlacement = Type.Static<typeof CampaignPlacement>
@@ -60,6 +61,7 @@ export const CampaignPlacement = Type.Object({
 
 export type CampaignResolveVictoryMetadata = Type.Static<typeof CampaignResolveVictoryMetadata>
 export const CampaignResolveVictoryMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** Martial Culture */
     endsActPhase: Type.Optional(Type.Boolean()),
     /** R-7.1.4 (Herald) */
@@ -145,6 +147,14 @@ export class HydratedCampaignResolveVictory
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = discardWitnesses(state)
         this.revealsInfo = false
         const reason = HydratedCampaignResolveVictory.reasonCannotResolveVictory(

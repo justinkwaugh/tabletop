@@ -58,6 +58,7 @@ import {
     isLeaveDealUnconfirmed
 } from '../actions/leaveDealUnconfirmed.js'
 import { HydratedChooseOath, isChooseOath } from '../actions/chooseOath.js'
+import { HydratedChooseBoard, isChooseBoard } from '../actions/chooseBoard.js'
 import {
     HydratedOfferChronicleCitizenship,
     isOfferChronicleCitizenship
@@ -213,6 +214,9 @@ export class OathHydrator implements GameHydrator<OathProjectedState, HydratedOa
             }
             case isChooseOath(data): {
                 return new HydratedChooseOath(data)
+            }
+            case isChooseBoard(data): {
+                return new HydratedChooseBoard(data)
             }
             case isOfferChronicleCitizenship(data): {
                 return new HydratedOfferChronicleCitizenship(data)

@@ -42,6 +42,7 @@ import {
     takeWarbandsFromBank
 } from './force.js'
 import { IMPERIAL_WARBANDS } from '../model/warbandCounts.js'
+import { BoardSide, type BoxedBoard } from '../model/chronicle.js'
 
 /** R-1.6 — 3 favor per bank, or 4 each at five or six players. */
 export function favorPerBank(playerCount: number): number {
@@ -103,6 +104,11 @@ export interface SetupContext {
     setupVariant?: SetupVariant
     /** A continued game's map, dealt as the last game saved it; absent in a first game. */
     carried?: CarriedMap
+    /**
+     * R-1.9 — the seats whose boards are chosen after this, whose R-1.15 warbands wait for it;
+     * absent in a first game.
+     */
+    choosingBoards?: readonly string[]
 }
 
 /**
@@ -147,6 +153,7 @@ export function buildInitialPublicState(
     const orderedPlayers = context.turnOrder.map((playerId) => state.getPlayerState(playerId))
     const playerCount = orderedPlayers.length
     const chancellor = orderedPlayers[0]
+    const choosing = new Set(context.choosingBoards)
 
     // R-1.2
     state.round = 1
@@ -215,8 +222,12 @@ export function buildInitialPublicState(
         player.secretsFacedown = 0
 
         // R-1.15 — each Exile's own warbands; the Chancellor's are placed by R-1.12, and a
-        // Citizen's after it.
-        if (!isChancellor && player.status !== PlayerStatus.Citizen) {
+        // Citizen's after it. A board still to be chosen (R-1.9) places them when it is.
+        if (
+            !isChancellor &&
+            player.status !== PlayerStatus.Citizen &&
+            !choosing.has(player.playerId)
+        ) {
             gainWarbandsToBoard(state, player.playerId, EXILE_BOARD_WARBANDS)
         }
     }
@@ -224,16 +235,10 @@ export function buildInitialPublicState(
     // R-1.12
     placeChancellorWarbands(state, chancellor)
 
-    // R-1.15 — "Each Citizen places 3 purple warbands on their board": a continued game's Citizen
-    // side (R-1.9-H1), from what R-1.12 left in the Imperial bank (R-9.3).
+    // R-1.15 — "Each Citizen places 3 purple warbands on their board", after R-1.12.
     for (const player of orderedPlayers) {
-        if (player.status !== PlayerStatus.Citizen) continue
-        addWarbandsToBoard(
-            state,
-            player.playerId,
-            IMPERIAL_WARBANDS,
-            takeWarbandsFromBank(state, IMPERIAL_WARBANDS, CITIZEN_BOARD_WARBANDS)
-        )
+        if (player.status !== PlayerStatus.Citizen || choosing.has(player.playerId)) continue
+        placeCitizenWarbands(state, player.playerId)
     }
 
     // R-1.13
@@ -270,6 +275,40 @@ export function buildInitialPublicState(
     state.boxIds = []
 
     return state
+}
+
+/**
+ * R-1.15 — "Each Citizen places 3 purple warbands on their board": a continued game's Citizen
+ * side (R-1.9), from what R-1.12 left in the Imperial bank (R-9.3).
+ */
+function placeCitizenWarbands(state: HydratedOathGameState, playerId: string): void {
+    addWarbandsToBoard(
+        state,
+        playerId,
+        IMPERIAL_WARBANDS,
+        takeWarbandsFromBank(state, IMPERIAL_WARBANDS, CITIZEN_BOARD_WARBANDS)
+    )
+}
+
+/**
+ * R-1.9, R-1.15 — a continued game's board, once chosen: its side makes its taker an Exile or a
+ * Citizen, who places the 3 warbands that status takes. Nothing between R-1.12 and the choice
+ * touches the Imperial bank, so a Citizen takes the same purple warbands R-1.15 would have.
+ */
+export function takeChosenBoard(
+    state: HydratedOathGameState,
+    playerId: string,
+    board: BoxedBoard
+): void {
+    const player = state.getPlayerState(playerId)
+    player.color = board.color
+    if (board.side === BoardSide.Citizen) {
+        player.status = PlayerStatus.Citizen
+        placeCitizenWarbands(state, playerId)
+    } else {
+        player.status = PlayerStatus.Exile
+        gainWarbandsToBoard(state, playerId, EXILE_BOARD_WARBANDS)
+    }
 }
 
 /** R-1.12 — a faceup site holding a denizen or an intact edifice. */

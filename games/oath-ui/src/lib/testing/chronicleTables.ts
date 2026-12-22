@@ -33,6 +33,7 @@ import {
     ResolveWake,
     RollEndDie,
     SkipChronicleStory,
+    ChooseBoard,
     Suit,
     WinKind,
     WriteChronicleStory,
@@ -492,7 +493,7 @@ export function gameTwoSkipped(): PlayedTable {
     return played(gameTwoAt('story'), [buildAction(SkipChronicleStory, { playerId: ANN })])
 }
 
-/** Ann, Dana and Bea seated in that order, Dana dealt blue and Bea yellow (the seed is the given). */
+/** Ann, Dana and Bea seated in that order (the seed is the given). */
 const GAME_THREE_SEED = '0000000000000000000000000000003f'
 
 function hosted(playerId: string): Player {
@@ -502,9 +503,9 @@ function hosted(playerId: string): Player {
 
 /**
  * Game 3 as Continue opens it, through the real definition: game 2 (carrying game 1) won by Ann
- * and finished; Rhys does not continue and Bea joins. Ann, game 2's winner, is the Chancellor;
- * Dana is dealt the blue board, still on its Citizen side, and Bea the yellow one (R-1.7-H1,
- * R-1.9-H1). The table waits on Ann's setup choice.
+ * and finished; Rhys does not continue and Bea joins. Ann, game 2's winner, is the Chancellor
+ * (R-1.7-H1). Every board is in the box: Ann's blue still on its Citizen side, the rest on their
+ * Exile side. The table waits on Dana, game 2's Chancellor, to choose first (R-1.9).
  */
 export function gameThreeContinued(): PlayedTable {
     const finished = played(gameTwoAt('story', [GAME_ONE_ENTRY]), [
@@ -540,4 +541,18 @@ export function gameThreeContinued(): PlayedTable {
         continuation: continuation as GameContinuation<OathProjectedState>
     })
     return { state: initialState, actions: [] }
+}
+
+/** R-1.9 — game 3 after Dana took Ann's blue board, on its Citizen side: Bea chooses next. */
+export function gameThreeDanaChose(): PlayedTable {
+    return played(gameThreeContinued(), [
+        buildAction(ChooseBoard, { playerId: DANA, color: Color.Blue })
+    ])
+}
+
+/** R-1.9 — game 3 with both boards chosen, Dana blue (a Citizen) and Bea yellow: Ann sets up. */
+export function gameThreeBoardsChosen(): PlayedTable {
+    return played(gameThreeDanaChose(), [
+        buildAction(ChooseBoard, { playerId: BEA, color: Color.Yellow })
+    ])
 }

@@ -22,6 +22,8 @@ import { currentQuestion, resumeStateAfterQuestions } from '../util/questions.js
 import { applyAnswer, reasonCannotAnswer } from '../util/questionAnswers.js'
 import { commitHiddenOutputs } from '../util/hiddenInputs.js'
 import { discardWitnesses } from '../util/knowledge.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /**
  * R-5.5.4-H1 — the attack held for the defender's reroll, as the answer that rolled it left it: the
@@ -38,6 +40,7 @@ export const HeldAttackRoll = Type.Object({
 
 export type AnswerQuestionMetadata = Type.Static<typeof AnswerQuestionMetadata>
 export const AnswerQuestionMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     cardId: Type.String(),
     kind: Type.Enum(PowerQuestionKind),
     summary: Type.String(),
@@ -128,6 +131,14 @@ export class HydratedAnswerQuestion
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = discardWitnesses(state)
         const question = currentQuestion(state)
         const reason = HydratedAnswerQuestion.reasonCannotAnswer(state, this.playerId, this.answer)

@@ -1,7 +1,6 @@
 import {
     assert,
     assertExists,
-    shuffle,
     type Color,
     type Player,
     type RandomFunction
@@ -10,7 +9,7 @@ import { HydratedOathGameState, type OathProjectedState } from '../model/gameSta
 import {
     BoardSide,
     OpeningChancellor,
-    type OpeningBoard,
+    type BoardChoice,
     type OpeningSeats
 } from '../model/chronicle.js'
 import { PlayerStatus } from '../model/oathEnums.js'
@@ -19,7 +18,8 @@ import { OathRevision, isAtLeastOathRevision } from './revision.js'
 import type { CarriedMap } from './setup.js'
 
 // A continued game (R-8.7, R-1): the people at the new table matched to the finished game's, the
-// Chancellor and the boards settled from its final state (R-1.7-H1, R-1.9-H1), and the map it saved.
+// Chancellor settled from its final state (R-1.7-H1), the boards its other players choose from
+// (R-1.9), and the map it saved.
 
 /** The people of a continued game, matched to the finished game's; player ids are never compared. */
 export interface ContinuedPlayers {
@@ -165,42 +165,27 @@ export function savedBoardSides(previous: HydratedOathGameState): Map<Color, Boa
 }
 
 /**
- * R-1.9-H1 — each returning non-Chancellor keeps the colour they played, on its saved side; every
- * other one, in turn order, is dealt a free board at random, on its saved side. The Citizen boards
- * no one takes stay in the box.
+ * R-1.9 — "Each player except the Chancellor, in turn order, chooses any Exile or Citizen board on
+ * its Chronicled side": every Exile colour's board is in the box on its saved side (R-8.7.2), and
+ * the other seats choose from them in turn order.
  */
-export function settleBoards(
+export function openBoardChoice(
     previous: HydratedOathGameState,
-    people: ContinuedPlayers,
-    seatsInTurnOrder: readonly string[],
-    random: RandomFunction
-): { boards: OpeningBoard[]; boxedCitizenColors: Color[] } {
-    const sides = savedBoardSides(previous)
-    const kept = new Map<string, Color>()
-    for (const playerId of seatsInTurnOrder) {
-        const previousId = people.returning[playerId]
-        if (previousId === undefined) continue
-        const color = previous.getPlayerState(previousId).color
-        if (sides.has(color) && ![...kept.values()].includes(color)) kept.set(playerId, color)
+    seatsInTurnOrder: readonly string[]
+): BoardChoice {
+    if (seatsInTurnOrder.length > OathExileColors.length) {
+        throw Error(
+            `R-1.9 seats at most ${OathExileColors.length} Exiles and Citizens beside the ` +
+                `Chancellor; this game has ${seatsInTurnOrder.length}`
+        )
     }
-    const free = OathExileColors.filter((color) => ![...kept.values()].includes(color))
-    shuffle(free, random)
-    const boards = seatsInTurnOrder.map((playerId): OpeningBoard => {
-        const keptColor = kept.get(playerId)
-        const color = keptColor ?? free.shift()
-        if (color === undefined) {
-            throw Error(
-                `R-1.9 seats at most ${OathExileColors.length} Exiles and Citizens beside the ` +
-                    `Chancellor; this game has ${seatsInTurnOrder.length}`
-            )
-        }
-        const side = sides.get(color)
-        assertExists(side, `${color} is an Exile colour`)
-        return { playerId, color, side, kept: keptColor !== undefined }
-    })
-    const taken = new Set(boards.map((board) => board.color))
-    const boxedCitizenColors = OathExileColors.filter(
-        (color) => sides.get(color) === BoardSide.Citizen && !taken.has(color)
-    )
-    return { boards, boxedCitizenColors }
+    const sides = savedBoardSides(previous)
+    return {
+        free: OathExileColors.map((color) => {
+            const side = sides.get(color)
+            assertExists(side, `${color} is an Exile colour`)
+            return { color, side }
+        }),
+        waiting: [...seatsInTurnOrder]
+    }
 }

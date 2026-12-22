@@ -78,6 +78,8 @@ import {
     freeCampaignNowGrantedBy,
     recordsFreeActionGrants
 } from '../util/freeActions.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /**
  * R-11.4-H1 — the pools the attacker's plans meet: as Step 2 leaves them. R-X.4: a game created
@@ -156,6 +158,7 @@ export const CampaignBattleMetadata = Type.Object({
 
 export type CampaignMetadata = Type.Static<typeof CampaignMetadata>
 export const CampaignMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     supplySpent: Type.Number(),
     /**
      * The card whose free Campaign this was: Second Wind out of turn (revision 7); from revision 27 any grant
@@ -217,6 +220,14 @@ export class HydratedCampaign extends HydratableAction<typeof Campaign> implemen
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const reason = HydratedCampaign.reasonCannotCampaign(state, this.playerId, this)
         if (reason) {

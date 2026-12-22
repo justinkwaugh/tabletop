@@ -2,6 +2,7 @@ import { Compile } from 'typebox/compile'
 import {
     assert,
     assertExists,
+    Color,
     type GameConfig,
     type GameContinuation,
     type GameInitializer,
@@ -39,7 +40,6 @@ import { carriedOathVault, createOathVault } from '../model/vault.js'
 import { teachReliquaryToScepterHolder } from '../util/hiddenInputs.js'
 import { bySuit } from '../data/typedData.js'
 import { SetupVariant } from '../model/oathEnums.js'
-import { BoardSide } from '../model/chronicle.js'
 import { isVision } from '../data/cardRegistry.js'
 import { CURRENT_OATH_REVISION } from '../util/revision.js'
 import { tableRecordOf } from '../util/chronicle.js'
@@ -47,8 +47,8 @@ import {
     carriedMapOf,
     chooseChancellor,
     matchContinuedPlayers,
-    readFinishedGame,
-    settleBoards
+    openBoardChoice,
+    readFinishedGame
 } from '../util/continuation.js'
 
 const OathGameConfigValidator = Compile(OathGameConfig)
@@ -151,9 +151,10 @@ export class OathGameInitializer
 
     /**
      * R-8.7 to R-1 — the next game of a chronicle: the world the finished game saved, each fact in
-     * the secrecy class it had there; the seats settled from its final state (R-1.7-H1, R-1.9-H1);
-     * then setup as the Law gives it, on the carried map. Its public draws, in order: the
-     * Chancellor (only when there is a choice), the seating, the free boards.
+     * the secrecy class it had there; the Chancellor settled from its final state (R-1.7-H1);
+     * then setup as the Law gives it, on the carried map, the other seats' boards waiting on their
+     * choices (R-1.9). Its public draws, in order: the Chancellor (only when there is a choice),
+     * the seating.
      */
     private initializeContinuedGame(
         game: Game,
@@ -190,13 +191,10 @@ export class OathGameInitializer
             playerIds: turnOrder
         })
 
-        // R-1.9-H1
-        const { boards, boxedCitizenColors } = settleBoards(
-            previous,
-            people,
-            turnOrder.slice(1),
-            prng.random
-        )
+        // R-1.9 — the other seats choose their boards in turn order once the game opens. Until
+        // then each shows no colour of its own (grey, which no board is printed in) and takes no
+        // warbands to its board (R-1.15).
+        const boardChoice = openBoardChoice(previous, turnOrder.slice(1))
         const orderedPlayers = turnOrder.map((playerId) => {
             const player = players.find((p) => p.playerId === playerId)
             assertExists(player, `${playerId} is seated`)
@@ -205,17 +203,14 @@ export class OathGameInitializer
         const [chancellor, ...others] = orderedPlayers
         chancellor.status = PlayerStatus.Chancellor
         chancellor.color = OathImperialColor
-        others.forEach((player, index) => {
-            const board = boards[index]
-            player.color = board.color
-            // R-1.15 — a board on its Citizen side makes its taker a Citizen.
-            player.status =
-                board.side === BoardSide.Citizen ? PlayerStatus.Citizen : PlayerStatus.Exile
-        })
+        for (const player of others) {
+            player.color = Color.Gray
+            player.status = PlayerStatus.Exile
+        }
 
         const seeded = seedRequiredFields(state, {
             players: orderedPlayers,
-            machineState: MachineState.Setup,
+            machineState: MachineState.ChooseBoard,
             turnManager,
             vault: carriedOathVault({})
         })
@@ -229,7 +224,8 @@ export class OathGameInitializer
             random: hydrated.getPublicPrng().random,
             // Every card of the game may be in play, as in a first game built from all of them.
             setupVariant: SetupVariant.Randomized,
-            carried: carriedMapOf(previous)
+            carried: carriedMapOf(previous),
+            choosingBoards: boardChoice.waiting
         })
         const vault = buildContinuedVault(
             initial,
@@ -241,15 +237,16 @@ export class OathGameInitializer
         initial.dispossessedCount = vault.dispossessed.length
         // R-8.8 — every Vision is in the rebuilt deck.
         initial.worldDeckVisions = vault.worldDeck.filter(isVision).length
-        applySetupDeal(initial, resolveSetupDeal(vault, turnOrder))
+        // R-1.19 to R-1.22 follow R-1.9: the piles and hands are dealt once the last board is
+        // chosen (`chooseBoard`), so no one sees a card before choosing.
         teachReliquaryToScepterHolder(initial)
         initial.oathRevision = CURRENT_OATH_REVISION
         initial.table = tableRecordOf(game)
         // R-8 — the record, copied unchanged; this game's entry joins it at its own end.
         assertExists(previous.chronicleRecord, 'A finished chronicle has written its entry')
         initial.chronicleRecord = structuredClone(previous.chronicleRecord)
-        if (boxedCitizenColors.length > 0) initial.boxedCitizenColors = boxedCitizenColors
-        initial.openingSeats = { chancellor: chancellorSeat, boards }
+        initial.boardChoice = boardChoice
+        initial.openingSeats = { chancellor: chancellorSeat, boards: [] }
         return initial
     }
 

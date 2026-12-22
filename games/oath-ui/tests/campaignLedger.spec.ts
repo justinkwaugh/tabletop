@@ -132,6 +132,47 @@ for (const { name, viewport, phone } of SIZES) {
             )
         })
 
+        test('Vow of Renewal held by the defender: the favor they took back is not in their Lost line', async ({
+            page
+        }) => {
+            await openTable(page, 'campaignLedgerVowDefender')
+            await page.getByRole('tab', { name: 'History' }).click()
+            await expect(card(page)).toHaveAttribute('data-major-event', 'campaignWon')
+            await expect(ledger(page)).toContainText(
+                /1\s*killed at Plains, Plains, Cup of Plenty; banished to River/
+            )
+            await expect(ledger(page)).toContainText(
+                /Plains \(2\s*placed\), Cup of Plenty, 3\s*Rhys\s*defended/
+            )
+            await expect(ledger(page)).not.toContainText('Vow of Renewal')
+            await expect(rows(page).filter({ hasText: 'took the spoils' })).toContainText(
+                /Rhys took the 2 burned\s*\(Vow of Renewal\)/
+            )
+            await history(page).screenshot({
+                path: test.info().outputPath(`campaign-ledger-vow-defender-${name}.png`)
+            })
+        })
+
+        test('Vow of Renewal held by the attacker: they gain the favor the defender lost, last on their Gained line', async ({
+            page
+        }) => {
+            await openTable(page, 'campaignLedgerVowAttacker')
+            await page.getByRole('tab', { name: 'History' }).click()
+            await expect(card(page)).toHaveAttribute('data-major-event', 'campaignWon')
+            await expect(ledger(page)).toContainText(
+                /Plains \(2\s*placed\), Cup of Plenty, 3\s*, 2\s*\(Vow of Renewal\)\s*Rhys\s*defended/
+            )
+            await expect(ledger(page)).toContainText(
+                /1\s*killed at Plains, Plains, Cup of Plenty, 2\s*; banished to River/
+            )
+            await expect(rows(page).filter({ hasText: 'took the spoils' })).toContainText(
+                /took the 2 burned\s*\(Vow of Renewal\)/
+            )
+            await history(page).screenshot({
+                path: test.info().outputPath(`campaign-ledger-vow-attacker-${name}.png`)
+            })
+        })
+
         test('a lost Campaign: the "Campaign lost" card with the attacker’s losses, its sacrifice a row below', async ({
             page
         }) => {

@@ -133,11 +133,11 @@ describe("Vow of Renewal — burned favor is the holder's, and the People's Favo
     it('every burn lands on the holder; without the vow it goes to the supply', () => {
         const s = board([], { def: { advisers: [{ cardId: VOW_OF_RENEWAL, faceUp: true }] } })
         const supply = s.favorSupply
-        expect(burnFavor(s, 2)).toBe('def')
+        expect(burnFavor(s, 'att', 2)).toBe('def')
         expect(s.getPlayerState('def').favor).toBe(5)
         expect(s.favorSupply).toBe(supply)
         const t = board()
-        expect(burnFavor(t, 2)).toBeUndefined()
+        expect(burnFavor(t, 'att', 2)).toBeUndefined()
         expect(t.favorSupply).toBe(supply + 2)
     })
 
