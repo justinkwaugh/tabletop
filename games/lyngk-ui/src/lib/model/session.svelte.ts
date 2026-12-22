@@ -24,6 +24,7 @@ import {
 import { LyngkStageOrder, setLyngkSelection, type LyngkSelection } from './stagedSelection.js'
 import { viewOf, type BoardView } from '$lib/board/geometry.js'
 import { boardNotation, type BoardNotation } from '$lib/board/coordinates.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -91,6 +92,15 @@ export class LyngkGameSession extends GameSession<LyngkGameState, HydratedLyngkG
     toggleTurned() {
         for (const interrupter of this.moveInterrupters) interrupter.interrupt()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    // Shown until the player turns it off with its board toggle.
+    showLastTurn: boolean = $state(true)
+
+    toggleLastTurn() {
+        this.showLastTurn = !this.showLastTurn
     }
 
     view: BoardView = $derived(viewOf(this.turned))

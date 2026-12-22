@@ -61,6 +61,8 @@
     --yinsh-table-ink: #0d1626;
     --yinsh-table-ink-quiet: #34445f;
     --yinsh-target: #e08a00;
+    --yinsh-last-turn: #5b8db5;
+    --yinsh-last-turn-edge: #23445e;
     /* Marks on the pieces, drawn over a dark band so they read on white and black alike. */
     --yinsh-mark: #5ef0ff;
     --yinsh-remove: #ff9a3d;

@@ -25,6 +25,7 @@ import {
 import { DvonnStageOrder, setDvonnSelection, type DvonnSelection } from './stagedSelection.js'
 import { PIECE_MODEL, type PieceModel } from '$lib/board/pieceGeometry.js'
 import { pieceTone, toneOf, type Tone } from '$lib/board/pieceStyle.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -98,6 +99,15 @@ export class DvonnGameSession extends GameSession<DvonnGameState, HydratedDvonnG
     toggleTurned() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    // Shown until the player turns it off with its board toggle.
+    showLastTurn: boolean = $state(true)
+
+    toggleLastTurn() {
+        this.showLastTurn = !this.showLastTurn
     }
 
     // Stacks past the full height shrink to it unless a player would rather see every piece

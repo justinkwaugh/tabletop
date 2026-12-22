@@ -1,5 +1,6 @@
 <script lang="ts">
     import { coordinatesToNumber, sameCoordinates, type AxialCoordinates } from '@tabletop/common'
+    import { planeStrip } from '@tabletop/frontend-components'
     import { DOTS, type BoardPiece } from '@tabletop/gipf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CROWN_SCALE, DOT_RADIUS, PIECE_RADIUS, includesCoords } from '$lib/board/geometry.js'
@@ -13,6 +14,8 @@
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
 
     const session = getGameSession()
+    const uid = $props.id()
+    const lastTurnRampId = `gipf-last-turn-ramp-${uid}`
 
     const view = $derived(session.view)
     const frame = $derived(view.frame())
@@ -36,6 +39,7 @@
 
     type Drawn =
         | { kind: 'piece'; key: number; coords: AxialCoordinates; piece: BoardPiece }
+        | { kind: 'ghost'; key: string; coords: AxialCoordinates; piece: BoardPiece }
         | {
               kind: 'entering' | 'preview'
               key: string
@@ -54,6 +58,16 @@
             coords: piece.coords,
             piece
         }))
+        if (session.showLastTurn) {
+            for (const piece of session.lastTurn?.taken ?? []) {
+                drawn.push({
+                    kind: 'ghost',
+                    key: `ghost-${coordinatesToNumber(piece.coords)}`,
+                    coords: piece.coords,
+                    piece
+                })
+            }
+        }
         const incoming = animator.entering ?? preview
         if (incoming) {
             drawn.push({
@@ -120,6 +134,10 @@
     }
 
     const standingOutline = $derived(stackOutline(view))
+
+    // The last turn's strip reaches just past a piece's edge, so it shows round each one it moved.
+    const LAST_TURN_HALF = PIECE_RADIUS + 4
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
 </script>
 
 <!-- A GIPF-piece's G, on the face of its top disc, while badges are on. -->
@@ -165,6 +183,31 @@
                     >{label.text}</text
                 >
             {/each}
+        {/if}
+
+        {#if lastTurn}
+            {@const pushed = lastTurn.pushed.map((coords) => view.center(coords))}
+            {@const start = pushed[0]}
+            {@const end = pushed[pushed.length - 1]}
+            <!-- Faint at the dot the piece came in from, full where the push ended. -->
+            <g class="last-turn">
+                <linearGradient
+                    id={lastTurnRampId}
+                    gradientUnits="userSpaceOnUse"
+                    x1={start.x}
+                    y1={start.y}
+                    x2={end.x}
+                    y2={end.y}
+                >
+                    <stop offset="0" class="ramp-stop" stop-opacity="0.3"></stop>
+                    <stop offset="1" class="ramp-stop" stop-opacity="0.75"></stop>
+                </linearGradient>
+                <path
+                    d={planeStrip(pushed, LAST_TURN_HALF, view.tilt)}
+                    style:fill="url(#{lastTurnRampId})"
+                    class="strip"
+                ></path>
+            </g>
         {/if}
 
         {#each DOTS as coords (coordinatesToNumber(coords))}
@@ -235,7 +278,12 @@
 
         {#each drawOrder as drawn (drawn.key)}
             {@const center = view.center(drawn.coords)}
-            {#if drawn.kind === 'piece'}
+            {#if drawn.kind === 'ghost'}
+                <!-- A ghost of a piece taken in the last turn, in its colour, where it stood. -->
+                <g transform="translate({center.x} {center.y})" class="ghost-piece">
+                    <StandingPiece color={colorOf(drawn.piece.playerId)} gipf={drawn.piece.gipf} />
+                </g>
+            {:else if drawn.kind === 'piece'}
                 {@const piece = drawn.piece}
                 {@const role = rowRole(piece.coords)}
                 {@const faceY = view.topFace(piece.gipf)}
@@ -391,6 +439,27 @@
         font-weight: 600;
         letter-spacing: 0.68px;
         text-anchor: middle;
+        pointer-events: none;
+    }
+
+    .last-turn {
+        --tint: var(--gipf-last-turn);
+        --tint-edge: var(--gipf-last-turn-edge);
+        pointer-events: none;
+    }
+
+    .last-turn .ramp-stop {
+        stop-color: var(--tint);
+    }
+
+    .last-turn .strip {
+        stroke: var(--tint-edge);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+
+    .ghost-piece {
+        opacity: 0.4;
         pointer-events: none;
     }
 

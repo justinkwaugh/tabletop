@@ -14,6 +14,7 @@
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import ReserveStrip from '$lib/components/ReserveStrip.svelte'
@@ -134,6 +135,7 @@
                                     >
                                 </svg>
                             </OverlayToggle>
+                            <LastTurnToggle />
                             <!-- A quarter turn, so a piece between two piles in its column shows from the side. -->
                             <OverlayToggle
                                 label="Rotated board"

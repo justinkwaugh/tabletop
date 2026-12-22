@@ -65,6 +65,8 @@
     --tzaar-table-ink: #2e2206;
     --tzaar-table-ink-quiet: #6a531c;
     --tzaar-target: #b26a00;
+    --tzaar-last-turn: #e8a317;
+    --tzaar-last-turn-edge: #6b4500;
     /* Marks on the pieces, drawn over a dark band so they read on every color. */
     --tzaar-mark: #5ef0ff;
 }

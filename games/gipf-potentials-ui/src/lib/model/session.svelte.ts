@@ -47,6 +47,7 @@ import {
 import { includesCoords, TURNED_VIEW, VIEW, type BoardView } from '$lib/board/geometry.js'
 import { boardNotation, type BoardNotation } from '$lib/board/coordinates.js'
 import { discsOf, type BoardDisc } from '$lib/board/boardChange.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export type MoveInterrupter = {
     // Lands the move at once; the rest of its replay still plays.
@@ -138,6 +139,15 @@ export class GipfPotentialsGameSession extends GameSession<
     toggleTurned() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    // Shown until the player turns it off with its board toggle.
+    showLastTurn: boolean = $state(true)
+
+    toggleLastTurn() {
+        this.showLastTurn = !this.showLastTurn
     }
 
     view: BoardView = $derived(this.turned ? TURNED_VIEW : VIEW)

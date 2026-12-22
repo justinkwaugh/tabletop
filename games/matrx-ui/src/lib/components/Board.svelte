@@ -6,6 +6,7 @@
         type AxialCoordinates
     } from '@tabletop/common'
     import { CENTRE, PieceKind, type Entry } from '@tabletop/matrx'
+    import { hopArc, planeStrip } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
         DOT_RADIUS,
@@ -16,7 +17,7 @@
         RESERVE_LINE_WIDTH,
         SPACING
     } from '$lib/board/geometry.js'
-    import type { BoardDisc } from '$lib/board/boardChange.js'
+    import { discsOf, type BoardDisc } from '$lib/board/boardChange.js'
     import { turnOf, type Disc } from '$lib/board/pieceShape.js'
     import {
         centreTriangles as centreTrianglesOf,
@@ -37,6 +38,8 @@
     import { badgeOf, badgeSpot, type BadgeSpot } from '$lib/board/badge.js'
 
     const session = getGameSession()
+    const uid = $props.id()
+    const lastTurnRampId = `matrx-last-turn-ramp-${uid}`
 
     const view = $derived(session.view)
     const geometry = $derived(view.geometry)
@@ -89,6 +92,13 @@
     type Drawn =
         | { kind: 'stack'; key: number; coords: AxialCoordinates; stack: DrawnStack }
         | {
+              kind: 'ghost'
+              key: string
+              coords: AxialCoordinates
+              discs: BoardDisc[]
+              lift: number
+          }
+        | {
               kind: 'entering' | 'preview'
               key: string
               coords: AxialCoordinates
@@ -104,6 +114,19 @@
             coords: stack.coords,
             stack
         }))
+        if (session.showLastTurn) {
+            // Where a stack still stands, what was taken off its top hovers there in its place.
+            for (const spot of session.lastTurn?.taken ?? []) {
+                const standing = standingOn(spot.coords)
+                drawn.push({
+                    kind: 'ghost',
+                    key: `ghost-${coordinatesToNumber(spot.coords)}`,
+                    coords: spot.coords,
+                    discs: discsOf(spot.units),
+                    lift: standing === undefined ? 0 : view.topFace(standing)
+                })
+            }
+        }
         const incoming = animator.entering ?? preview
         if (incoming) {
             drawn.push({
@@ -290,6 +313,26 @@
             ? animator.stacks.filter((stack) => !animator.flier?.passes.includes(stack.key))
             : []
     )
+
+    // The last turn's strip reaches just past a piece's edge, so it shows round each one it moved.
+    const LAST_TURN_HALF = PIECE_RADIUS + 4
+    const ARROW_HEAD = 8
+    // A hop rises this share of its length on the board.
+    const HOP_BOW = 0.22
+    const HOP_INSET = PIECE_RADIUS * 0.45
+    // How many discs still stand where something was taken, none on an emptied spot.
+    function standingOn(coords: AxialCoordinates): number | undefined {
+        return animator.stacks.find((stack) => sameCoordinates(stack.coords, coords))?.discs.length
+    }
+
+    // A potential's way runs from the top of where it stood, a disc above what it left behind, to
+    // the top of the stack it went to.
+    function topOf(coords: AxialCoordinates, above: number) {
+        const center = view.center(coords)
+        return { x: center.x, y: center.y + view.topFace((standingOn(coords) ?? 0) + above) }
+    }
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
+    const lastTurnGridId = `matrx-last-turn-grid-${uid}`
 </script>
 
 <!-- Tapping off the choices is a shortcut for pointers; Undo lets go from the keyboard. -->
@@ -372,6 +415,69 @@
                     >{label.text}</text
                 >
             {/each}
+        {/if}
+
+        {#if lastTurn}
+            <g class="last-turn">
+                <!-- The board's own fine grid, lit in the last turn's colour, lying where the
+                     board's grid lies so the two match line for line. Defined here so its lines
+                     take this group's colour. -->
+                <pattern
+                    id={lastTurnGridId}
+                    patternUnits="userSpaceOnUse"
+                    width={FINE_TILE.width}
+                    height={FINE_TILE.height}
+                    patternTransform="translate({centre.x} {centre.y}) scale(1 {view.tilt})"
+                >
+                    <rect width={FINE_TILE.width} height={FINE_TILE.height} class="grid-wash"
+                    ></rect>
+                    {#each FINE_LINES as line, index (index)}
+                        <line {...line} class="grid-line"></line>
+                    {/each}
+                </pattern>
+                {#each lastTurn.moves as move, index (index)}
+                    {#if move.kind === 'push'}
+                        <!-- A push's strip, faded at its dot and full where it ended. -->
+                        {@const points = move.path.map((coords) => view.center(coords))}
+                        {@const start = points[0]}
+                        {@const end = points[points.length - 1]}
+                        {@const strip = planeStrip(points, LAST_TURN_HALF, view.tilt)}
+                        <linearGradient
+                            id="{lastTurnRampId}-{index}"
+                            gradientUnits="userSpaceOnUse"
+                            x1={start.x}
+                            y1={start.y}
+                            x2={end.x}
+                            y2={end.y}
+                        >
+                            <stop offset="0" class="fade-in-stop" stop-opacity="0.8"></stop>
+                            <stop offset="1" class="fade-in-stop" stop-opacity="0"></stop>
+                        </linearGradient>
+                        <path d={strip} style:fill="url(#{lastTurnGridId})" class="strip"></path>
+                        <path d={strip} style:fill="url(#{lastTurnRampId}-{index})"></path>
+                    {:else}
+                        <!-- A potential's move: where it stood dashed, where it went filled. -->
+                        {@const from = view.center(move.from)}
+                        {@const to = view.center(move.to)}
+                        <ellipse
+                            cx={from.x}
+                            cy={from.y}
+                            rx={LAST_TURN_HALF}
+                            ry={LAST_TURN_HALF * view.tilt}
+                            style:fill="url(#{lastTurnGridId})"
+                            class="left"
+                        ></ellipse>
+                        <ellipse
+                            cx={to.x}
+                            cy={to.y}
+                            rx={LAST_TURN_HALF}
+                            ry={LAST_TURN_HALF * view.tilt}
+                            style:fill="url(#{lastTurnGridId})"
+                            class="landed"
+                        ></ellipse>
+                    {/if}
+                {/each}
+            </g>
         {/if}
 
         {#each geometry.dots as coords (coordinatesToNumber(coords))}
@@ -480,7 +586,12 @@
 
         {#each drawOrder as drawn (drawn.key)}
             {@const center = view.center(drawn.coords)}
-            {#if drawn.kind === 'stack'}
+            {#if drawn.kind === 'ghost'}
+                <!-- A ghost of what was taken there in the last turn, in its colours. -->
+                <g transform="translate({center.x} {center.y + drawn.lift})" class="ghost-stack">
+                    <StandingStack discs={toned(drawn.discs)} {view} />
+                </g>
+            {:else if drawn.kind === 'stack'}
                 {@const stack = drawn.stack}
                 {@const role = stackRole(stack.coords)}
                 {@const faceY = view.topFace(stack.discs.length)}
@@ -625,6 +736,29 @@
             {/each}
         {/if}
 
+        <!-- A potential's move over the stacks, from where it stood to where it went: an arc for
+             a hop, straight for a YINSH's slide. -->
+        {#if lastTurn}
+            <g class="last-turn">
+                {#each lastTurn.moves as move, index (index)}
+                    {#if move.kind !== 'push'}
+                        {@const from = topOf(move.from, 1)}
+                        {@const to = topOf(move.to, 0)}
+                        {@const reach = Math.hypot(to.x - from.x, (to.y - from.y) / view.tilt)}
+                        {@const hop = hopArc(
+                            from,
+                            to,
+                            move.kind === 'hop' ? reach * HOP_BOW : 0,
+                            ARROW_HEAD,
+                            HOP_INSET
+                        )}
+                        <path d={hop.path} class="hop"></path>
+                        <path d={hop.head} class="head"></path>
+                    {/if}
+                {/each}
+            </g>
+        {/if}
+
         <!-- Above the pieces, nearer ones last; tapping the staged stack is tapping its dot. -->
         {#snippet pushTarget(entry: Entry, part: 'area' | 'arrow')}
             {@const center = view.center(entry.line[0])}
@@ -739,6 +873,70 @@
     .fine-line {
         stroke: var(--matrx-fine);
         stroke-width: 0.35;
+    }
+
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn {
+        --tint: var(--matrx-last-turn);
+        --tint-edge: var(--matrx-last-turn-edge);
+    }
+
+    .last-turn .grid-wash {
+        fill: var(--tint);
+        fill-opacity: 0.22;
+    }
+
+    .last-turn .grid-line {
+        stroke: var(--tint);
+        stroke-width: 1.3;
+    }
+
+    /* A push's grid fades in from its dot as the board's grid fades into the table: under a
+       gradient of the table's colour. */
+    .last-turn .fade-in-stop {
+        stop-color: var(--matrx-table);
+    }
+
+    .last-turn .strip {
+        stroke: var(--tint-edge);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+
+    .last-turn .landed {
+        stroke: var(--tint-edge);
+        stroke-width: 1.5;
+    }
+
+    .last-turn .left {
+        fill-opacity: 0.5;
+        stroke: var(--tint-edge);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 3.5;
+    }
+
+    /* A potential's way, dotted, with a small arrowhead. */
+    .last-turn .hop {
+        fill: none;
+        stroke: var(--tint);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-dasharray: 0.1 6.5;
+    }
+
+    .last-turn .head {
+        fill: var(--tint);
+        stroke: rgb(0 0 0 / 0.6);
+        stroke-width: 0.8;
+        stroke-linejoin: round;
+    }
+
+    .ghost-stack {
+        opacity: 0.4;
+        pointer-events: none;
     }
 
     .lines line {

@@ -35,6 +35,7 @@ import {
 } from '@tabletop/tzaar'
 import { setTzaarSelection, TzaarStageOrder, type TzaarSelection } from './stagedSelection.js'
 import { toneOf, type ShapePiece, type Tone } from '$lib/board/pieceStyle.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -101,6 +102,15 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
     toggleTurned() {
         this.interruptMoves()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    // Shown until the player turns it off with its board toggle.
+    showLastTurn: boolean = $state(true)
+
+    toggleLastTurn() {
+        this.showLastTurn = !this.showLastTurn
     }
 
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)

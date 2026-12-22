@@ -34,6 +34,7 @@ import {
     type GipfSelection
 } from './stagedSelection.js'
 import { includesCoords, viewOf, type BoardView } from '$lib/board/geometry.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 import { boardNotation, type BoardNotation } from '$lib/board/coordinates.js'
 
 // Lets the session stop the move the board animator is playing.
@@ -111,6 +112,16 @@ export class GipfGameSession extends GameSession<GipfGameState, HydratedGipfGame
     }
 
     view: BoardView = $derived(viewOf(this.turned))
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    // Shown until the player turns it off with its board toggle.
+    showLastTurn: boolean = $state(true)
+
+    toggleLastTurn() {
+        this.showLastTurn = !this.showLastTurn
+    }
+
     notation: BoardNotation = $derived(boardNotation(ALL_POINTS, this.view))
 
     canPush = $derived(this.canAct(ActionType.PushPiece))
