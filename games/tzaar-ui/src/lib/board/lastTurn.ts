@@ -6,26 +6,38 @@ export type TurnSpot = { coords: AxialCoordinates; kind: 'left' | 'landed' }
 
 export type LastTurn = { spots: TurnSpot[] }
 
-type TurnAction = GameAction & { playerId: string }
-
-function isTurnAction(action: GameAction): action is TurnAction {
-    return isCapture(action) || isStack(action) || isPass(action) || isPlacePiece(action)
+// Rules D and E: a turn is a placing, or a capture and then a second capture, stack or pass,
+// except White's opening capture and a capture left without a second move, which are turns alone.
+function turnsOf(actions: readonly GameAction[]): GameAction[][] {
+    const turns: GameAction[][] = []
+    let awaitingSecond = false
+    for (const action of actions) {
+        if (isPlacePiece(action)) {
+            turns.push([action])
+            awaitingSecond = false
+        } else if (awaitingSecond && (isCapture(action) || isStack(action) || isPass(action))) {
+            turns[turns.length - 1].push(action)
+            awaitingSecond = false
+        } else if (isCapture(action)) {
+            turns.push([action])
+            awaitingSecond = !action.metadata?.opening && !action.metadata?.noSecondMove
+        }
+    }
+    return turns
 }
 
-// The latest player's run of moves: a turn's capture and the move after it, or a placing. A space
-// marks each once, as it ends the turn: one a stack reached and then left again is left.
+// The latest turn, each space marked once, as the turn leaves it: one a stack reached and then
+// left again is left.
 export function lastTurnOf(actions: readonly GameAction[]): LastTurn | undefined {
-    const moves = actions.filter(isTurnAction)
-    const last = moves.at(-1)
-    if (last === undefined) return undefined
-    const firstOfRun = moves.findLastIndex((action) => action.playerId !== last.playerId) + 1
+    const turn = turnsOf(actions).at(-1)
+    if (turn === undefined) return undefined
     const spots: TurnSpot[] = []
     const mark = (coords: AxialCoordinates, kind: TurnSpot['kind']) => {
         const spot = spots.find((spot) => sameCoordinates(spot.coords, coords))
         if (spot) spot.kind = kind
         else spots.push({ coords, kind })
     }
-    for (const action of moves.slice(Math.max(firstOfRun, moves.length - 2))) {
+    for (const action of turn) {
         if (isCapture(action) || isStack(action)) {
             mark(action.from, 'left')
             mark(action.to, 'landed')
