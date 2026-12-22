@@ -176,6 +176,10 @@
         "packageId": "koenigrufen"
     },
     {
+        "gameId": "doppelkopf",
+        "packageId": "doppelkopf"
+    },
+    {
         "gameId": "gipf",
         "packageId": "gipf"
     },
