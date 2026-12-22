@@ -1,5 +1,5 @@
 import { getPrng, type Point } from '@tabletop/common'
-import type { MarketColor, ShopId } from '@tabletop/marracash'
+import type { ShopId } from '@tabletop/marracash'
 
 export type StallKind = 'tent' | 'rug'
 export type Segment = { from: Point; to: Point }
@@ -32,14 +32,6 @@ const FringeMargin = 4
 
 export function stallKind(shopId: ShopId): StallKind {
     return RugShopIds.has(shopId) ? 'rug' : 'tent'
-}
-
-export function canvasStripesId(color: MarketColor, vertical: boolean): string {
-    return `marracash-canvas-${color}-${vertical ? 'vertical' : 'horizontal'}`
-}
-
-export function kilimId(color: MarketColor, vertical: boolean): string {
-    return `marracash-kilim-${color}-${vertical ? 'vertical' : 'horizontal'}`
 }
 
 export function tentOutline(width: number, height: number): string {
