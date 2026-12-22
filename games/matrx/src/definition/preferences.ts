@@ -6,7 +6,8 @@ export const MatrxPreferences = Type.Object(
         showCoordinates: Type.Boolean(),
         centreMark: Type.Boolean(),
         turned: Type.Boolean(),
-        pieceBadges: Type.Boolean()
+        pieceBadges: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -18,7 +19,8 @@ export const MatrxPreferenceDefinition = {
             showCoordinates: true,
             centreMark: false,
             turned: false,
-            pieceBadges: false
+            pieceBadges: false,
+            showLastTurn: true
         },
         version: 1
     }

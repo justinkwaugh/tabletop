@@ -5,6 +5,7 @@
     import { includesCoords } from '$lib/model/session.svelte.js'
     import { PIECE_RADIUS } from '$lib/board/geometry.js'
     import { boardLines } from '$lib/board/boardLines.js'
+    import { boltPath } from '$lib/board/lightning.js'
     import { bolts as boltsOf, BOLT_SHAPE_SECONDS } from '$lib/board/marks.js'
     import { topFaceY } from '$lib/board/pieceGeometry.js'
     import { PIECE_STYLES } from '$lib/board/pieceStyle.js'
@@ -27,6 +28,10 @@
     )
 
     const radius = PIECE_RADIUS
+    // The last turn's strip reaches just past a piece's edge, so it shows round the stacks it
+    // marks.
+    const LAST_TURN_HALF = PIECE_RADIUS + 4
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
     // Marks sit on the top face's rim, outside its groove, so they never reach a neighbour.
     const RING_SCALE = 0.89
     // Coordinate labels sit on the alphabetic baseline, lowered by a fraction of their size to
@@ -113,6 +118,38 @@
                     class="coordinate-label">{label.text}</text
                 >
             {/each}
+        {/if}
+
+        {#if lastTurn}
+            {@const points = lastTurn.path.map((coords) => view.center(coords))}
+            {@const end = points[points.length - 1]}
+            <!-- The point the stack left dashed and the point it reached filled, and amber
+                 lightning along the ground between them, under the stacks, as the blue bolts of a
+                 LYNGK chain run over them; it stands still. -->
+            <g class="last-turn">
+                {#if points.length > 1}
+                    <ellipse
+                        cx={points[0].x}
+                        cy={points[0].y}
+                        rx={LAST_TURN_HALF}
+                        ry={LAST_TURN_HALF * view.tilt}
+                        class="left"
+                    ></ellipse>
+                {/if}
+                <ellipse
+                    cx={end.x}
+                    cy={end.y}
+                    rx={LAST_TURN_HALF}
+                    ry={LAST_TURN_HALF * view.tilt}
+                    class="landed"
+                ></ellipse>
+                {#each points.slice(1) as point, index (index)}
+                    {@const bolt = boltPath(points[index], point, index * 31 + 7)}
+                    {#each ['halo', 'body', 'core'] as layer (layer)}
+                        <path d={bolt} class="ground-bolt {layer}"></path>
+                    {/each}
+                {/each}
+            </g>
         {/if}
 
         <!-- While the players set the board, every empty point takes a piece. -->
@@ -271,6 +308,47 @@
     .vacant {
         fill: transparent;
         cursor: pointer;
+    }
+
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn .landed {
+        fill: var(--lyngk-last-turn);
+        fill-opacity: 0.75;
+        stroke: var(--lyngk-last-turn-edge);
+        stroke-width: 1.5;
+    }
+
+    .last-turn .left {
+        fill: var(--lyngk-last-turn);
+        fill-opacity: 0.25;
+        stroke: var(--lyngk-last-turn-edge);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 3.5;
+    }
+
+    .last-turn .ground-bolt {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .last-turn .ground-bolt.halo {
+        stroke: var(--lyngk-last-turn);
+        stroke-width: 10;
+        stroke-opacity: 0.3;
+    }
+
+    .last-turn .ground-bolt.body {
+        stroke: var(--lyngk-last-turn);
+        stroke-width: 3.4;
+    }
+
+    .last-turn .ground-bolt.core {
+        stroke: #fff6e0;
+        stroke-width: 1.3;
     }
 
     .coordinate-label {

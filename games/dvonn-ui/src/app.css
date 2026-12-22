@@ -66,6 +66,10 @@
     --dvonn-table-ink: #fbf3ea;
     --dvonn-table-ink-quiet: #f0cdbd;
     --dvonn-target: #e08a00;
+    --dvonn-last-turn: #e8461c;
+    --dvonn-last-turn-edge: #6e1206;
+    --dvonn-last-turn-start: #a10f14;
+    --dvonn-last-turn-end: #ff9a1f;
     /* Marks on the pieces, drawn over a dark band so they read on every color. */
     --dvonn-mark: #5ef0ff;
 }

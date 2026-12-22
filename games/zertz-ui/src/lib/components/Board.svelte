@@ -42,6 +42,14 @@
         )
     })
 
+    // The last turn lies on the rings' tops, under the marbles: the rings touch, so on the tray it
+    // would be hidden.
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
+    // The first of a capture's rings at 60%, each later one stronger, the last in full.
+    function stepShade(index: number, count: number): number {
+        return count === 1 ? 1 : 0.6 + (0.4 * index) / (count - 1)
+    }
+
     const SHADOW_COLOR = '#021624'
     const MARBLE_SHADOW_OPACITY = 0.55
     const RING_SHADOW_OPACITY = 0.6
@@ -219,6 +227,8 @@
                 rx={RING_MID_RADIUS}
                 ry={RING_MID_RADIUS * view.tilt}
                 class="ghost"
+                class:taken-last={lastTurn !== undefined &&
+                    includesCoords(lastTurn.ringsTaken, coords)}
             ></ellipse>
         {/each}
 
@@ -253,6 +263,46 @@
                 </g>
             </g>
         {/each}
+
+        {#if lastTurn}
+            <g class="last-turn">
+                <!-- A circle round the top of each ring of the turn: the ring a marble was placed
+                     on; a capture's, fainter the earlier in the turn, dashed on the ring the
+                     jumper left and solid on each it landed on. -->
+                {#each lastTurn.path as coords, index (index)}
+                    {@const center = view.center(coords)}
+                    {#each ['under', 'over'] as layer (layer)}
+                        <ellipse
+                            cx={center.x}
+                            cy={center.y}
+                            rx={RING_MID_RADIUS}
+                            ry={RING_MID_RADIUS * view.tilt}
+                            opacity={stepShade(index, lastTurn.path.length)}
+                            class="ring-mark {layer}"
+                            class:left={index === 0 && lastTurn.path.length > 1}
+                        ></ellipse>
+                    {/each}
+                {/each}
+                <!-- A ghost of each marble taken, in its colour, where it stood. -->
+                {#each lastTurn.taken as taken (coordinatesToNumber(taken.coords))}
+                    {@const center = view.center(taken.coords)}
+                    <!-- One claimed with its ring sits down in the ring's place on the tray. -->
+                    {@const down = includesCoords(lastTurn.ringsTaken, taken.coords)
+                        ? view.band
+                        : 0}
+                    <g
+                        transform="translate({center.x} {center.y + down - view.lift})"
+                        class="ghost-marble {taken.color}"
+                    >
+                        <MarbleLook
+                            color={taken.color}
+                            seed={marbleSeed({ coords: taken.coords, marbleSeed: taken.seed })}
+                            {view}
+                        />
+                    </g>
+                {/each}
+            </g>
+        {/if}
 
         <!-- Above the rings, so a ring is pulled out without its outline; each position gets a fresh layer. -->
         {#key session.gameState}
@@ -364,11 +414,53 @@
         user-select: none;
     }
 
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn .ring-mark {
+        fill: none;
+    }
+
+    .last-turn .ring-mark.under {
+        stroke: rgb(0 0 0 / 0.75);
+        stroke-width: 5;
+    }
+
+    .last-turn .ring-mark.over {
+        stroke: var(--zertz-last-turn);
+        stroke-width: 2.5;
+    }
+
+    .last-turn .ring-mark.left.over {
+        stroke-dasharray: 5 4;
+    }
+
+    .last-turn .ring-mark.left.under {
+        stroke-dasharray: 5 4;
+        stroke-dashoffset: 0;
+    }
+
+    .ghost-marble {
+        opacity: 0.3;
+    }
+
+    /* A black marble is dark on the dark rings too, so even faint it reads as a real one. */
+    .ghost-marble.black {
+        opacity: 0.18;
+    }
+
     .ghost {
         fill: none;
         stroke: rgb(255 255 255 / 0.16);
         stroke-width: 2;
         stroke-dasharray: 4 5;
+    }
+
+    /* A ring taken off in the last turn: its place's dashes in the last turn's colour. */
+    .ghost.taken-last {
+        stroke: var(--zertz-last-turn);
+        stroke-width: 2.4;
     }
 
     .coordinate-labels {

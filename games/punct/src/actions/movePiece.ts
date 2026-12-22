@@ -11,6 +11,8 @@ export const MovePieceMetadata = Type.Object({
     pieceId: Type.Integer({ minimum: 0 }),
     kind: Type.Enum(PieceKind),
     fromLevel: Type.Integer({ minimum: 0 }),
+    // None on a move recorded before it was kept.
+    fromRotation: Type.Optional(Type.Integer({ minimum: 0, maximum: 5 })),
     level: Type.Integer({ minimum: 0 }),
     passedPlayerId: Type.Optional(Type.String())
 })
@@ -57,7 +59,14 @@ export class HydratedMovePiece extends HydratableAction<typeof MovePiece> implem
             throw Error('Invalid MovePiece action')
         }
         const fromLevel = piece.level
+        const fromRotation = piece.rotation
         state.movePiece(piece, placement)
-        this.metadata = { pieceId: piece.id, kind: piece.kind, fromLevel, level: placement.level }
+        this.metadata = {
+            pieceId: piece.id,
+            kind: piece.kind,
+            fromLevel,
+            fromRotation,
+            level: placement.level
+        }
     }
 }
