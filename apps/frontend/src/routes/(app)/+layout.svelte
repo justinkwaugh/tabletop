@@ -31,6 +31,7 @@
     import { contentReport } from '$lib/stores/contentReport.svelte'
     import { callGameOffer } from '$lib/utils/callGameOffer'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
+    import { browserTimeZone } from '$lib/utils/timeZones'
     import { getAppContext as getSiteContext } from '$lib/stores/appContext.svelte'
     import PreferencesPanel from '$lib/components/PreferencesPanel.svelte'
     import LanguageMenu from '$lib/components/LanguageMenu.svelte'
@@ -125,7 +126,7 @@
         const session = gameService.currentGameSession
         if (!session) return undefined
         const game = siteGameService.cachedGame(session.primaryGame.id) ?? session.primaryGame
-        return bgStatsPlayUrl(game, currentTitleInfo?.metadata, sessionUser)
+        return bgStatsPlayUrl(game, currentTitleInfo?.metadata, sessionUser, browserTimeZone())
     })
     let callOffer = $derived.by(() => {
         const session = gameService.currentGameSession

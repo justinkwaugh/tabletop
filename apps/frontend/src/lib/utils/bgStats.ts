@@ -35,10 +35,31 @@ function finishingRank(
     )
 }
 
+// BG Stats reads playDate as the player's wall-clock time, with no zone of its own.
+function playDateIn(timeZone: string, time: Date): string {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }).formatToParts(time)
+    const part = (type: Intl.DateTimeFormatPartTypes) => {
+        const value = parts.find((candidate) => candidate.type === type)?.value
+        assertExists(value, `Formatted date has no ${type}`)
+        return value
+    }
+    return `${part('year')}-${part('month')}-${part('day')} ${part('hour')}:${part('minute')}:${part('second')}`
+}
+
 export function bgStatsPlayUrl(
     game: Game,
     metadata: GameMetadata | undefined,
-    user: User | undefined
+    user: User | undefined,
+    timeZone: string
 ): string | undefined {
     if (
         !user?.preferences?.bgStatsEnabled ||
@@ -59,7 +80,7 @@ export function bgStatsPlayUrl(
     const play = {
         sourceName: 'BoardTogether',
         sourcePlayId: bgStatsPlayId(game.id),
-        playDate: new Date(game.finishedAt).toISOString().slice(0, 19).replace('T', ' '),
+        playDate: playDateIn(timeZone, new Date(game.finishedAt)),
         location: 'BoardTogether',
         game: {
             name: metadata.name,
