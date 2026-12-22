@@ -106,7 +106,8 @@ export class LibraryService {
     ): Promise<GameUiDefinition<GameState, HydratedGameState> | undefined> {
         const entryUrl = gameUiEntryUrl(game, this.gameUiBaseUrl, this.siteUrl)
         try {
-            return await this.importAndValidate(entryUrl, game.gameId)
+            const definition = await this.importAndValidate(entryUrl, game.gameId)
+            return this.withSiteRuntimeFallback(definition, game)
         } catch (error) {
             console.error(
                 `Could not load game module for ${game.gameId} (${game.packageId}) at ${game.uiVersion}`,
@@ -114,9 +115,8 @@ export class LibraryService {
             )
         }
 
-        const retryUrl = this.cacheBustedUrl(entryUrl, this.retryToken())
         try {
-            return await this.importAndValidate(retryUrl, game.gameId)
+            return await this.importFromSite(game)
         } catch (retryError) {
             console.error(
                 `Retry failed for game module ${game.gameId} (${game.packageId}) at ${game.uiVersion}`,
@@ -124,6 +124,46 @@ export class LibraryService {
             )
             return undefined
         }
+    }
+
+    // Safari can keep the wrong body for any script in a game's import graph. A query string on the
+    // entry leaves its imports at their cached addresses; the site's own origin changes them all.
+    private async importFromSite(
+        game: ManifestGame
+    ): Promise<GameUiDefinition<GameState, HydratedGameState>> {
+        const siteEntryUrl = gameUiEntryUrl(game, '', this.siteUrl)
+        return await this.importAndValidate(
+            this.cacheBustedUrl(siteEntryUrl, this.retryToken()),
+            game.gameId
+        )
+    }
+
+    private withSiteRuntimeFallback(
+        definition: GameUiDefinition<GameState, HydratedGameState>,
+        game: ManifestGame
+    ): GameUiDefinition<GameState, HydratedGameState> {
+        return {
+            ...definition,
+            runtime: async () => {
+                try {
+                    return await this.loadRuntime(definition)
+                } catch (error) {
+                    console.error(
+                        `Could not load game runtime for ${game.gameId} (${game.packageId}) at ${game.uiVersion}`,
+                        error
+                    )
+                }
+                return await this.loadRuntime(await this.importFromSite(game))
+            }
+        }
+    }
+
+    private async loadRuntime(definition: GameUiDefinition<GameState, HydratedGameState>) {
+        const runtime = await definition.runtime()
+        if (!runtime?.sessionClass) {
+            throw new Error('Missing UiRuntime export')
+        }
+        return runtime
     }
 
     private async importAndValidate(

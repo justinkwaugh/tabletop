@@ -108,7 +108,9 @@ describe('CompetitionGameChoice', () => {
         expect(choice.loadingDefinition).toBe(false)
         expect(choice.definitionLoadFailed).toBe(false)
         expect(choice.config).toEqual({ variant: 'standard' })
-        expect(onLoaded).toHaveBeenCalledExactlyOnceWith(loadedDef)
+        expect(onLoaded).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({ info: loadedDef.info })
+        )
     })
 
     it('preserves initial config when editing a draft and retrying its title load', async () => {

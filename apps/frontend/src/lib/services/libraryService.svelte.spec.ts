@@ -112,10 +112,11 @@ describe('LibraryService', () => {
 
         const def = uiDefinition('lowenherz')
         deferred.resolve({ UiDefinition: def })
-        expect(await first).toBe(def)
-        expect(await second).toBe(def)
+        const loaded = await first
+        expect(loaded?.info).toBe(def.info)
+        expect(await second).toBe(loaded)
 
-        expect(await service.loadTitle('lowenherz')).toBe(def)
+        expect(await service.loadTitle('lowenherz')).toBe(loaded)
         expect(importer).toHaveBeenCalledTimes(1)
     })
 
@@ -245,15 +246,16 @@ describe('LibraryService', () => {
         await vi.waitFor(() => expect(order).toEqual(['g1', 'g3']))
 
         const def3 = resolveGate(gates, 'g3')
-        expect(await promoted).toBe(def3)
-        expect(await p3).toBe(def3)
+        const loaded3 = await promoted
+        expect(loaded3?.info).toBe(def3.info)
+        expect(await p3).toBe(loaded3)
 
         await vi.waitFor(() => expect(order).toEqual(['g1', 'g3', 'g2']))
         resolveGate(gates, 'g2')
         await p2
     })
 
-    it('logs errors and retries once with a cache-busting query string when the entry import throws', async () => {
+    it('logs errors and retries once from the site origin when the entry import throws', async () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const urls: string[] = []
         const def = uiDefinition('lowenherz')
@@ -272,7 +274,7 @@ describe('LibraryService', () => {
         expect(loaded).toBe(def)
         expect(urls).toEqual([
             'https://storage.googleapis.com/tabletop-static/games/lowenherz/ui/4.3.2/index.js',
-            'https://storage.googleapis.com/tabletop-static/games/lowenherz/ui/4.3.2/index.js?retry=retry-1'
+            'https://boardtogether.games/games/lowenherz/ui/4.3.2/index.js?retry=retry-1'
         ])
         expect(errorSpy).toHaveBeenCalledWith(
             expect.stringContaining('lowenherz'),
@@ -280,7 +282,7 @@ describe('LibraryService', () => {
         )
     })
 
-    it('retries with cache-busting when a cached response serves the wrong game module', async () => {
+    it('retries from the site origin when a cached response serves the wrong game module', async () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         const urls: string[] = []
         const wrongDef = uiDefinition('1880-romania')
@@ -299,7 +301,9 @@ describe('LibraryService', () => {
         const loaded = await service.loadTitle('lowenherz')
         expect(loaded).toBe(rightDef)
         expect(urls).toHaveLength(2)
-        expect(urls[1]).toContain('?retry=retry-1')
+        expect(urls[1]).toBe(
+            'https://boardtogether.games/games/lowenherz/ui/4.3.2/index.js?retry=retry-1'
+        )
         expect(errorSpy).toHaveBeenCalledWith(
             expect.stringContaining('lowenherz'),
             expect.objectContaining({
@@ -308,7 +312,7 @@ describe('LibraryService', () => {
         )
     })
 
-    it('retries with cache-busting when UiDefinition export is missing or malformed and does not permanently cache failures', async () => {
+    it('retries from the site origin when UiDefinition export is missing or malformed and does not permanently cache failures', async () => {
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
         let calls = 0
         const def = uiDefinition('lowenherz')
@@ -327,7 +331,69 @@ describe('LibraryService', () => {
         expect(calls).toBe(2)
         expect(errorSpy).toHaveBeenCalledTimes(2)
 
-        expect(await service.loadTitle('lowenherz')).toBe(def)
+        expect((await service.loadTitle('lowenherz'))?.info).toBe(def.info)
         expect(calls).toBe(3)
+    })
+
+    it.each([
+        {
+            failure: 'throws',
+            brokenRuntime: async () => {
+                throw new Error('Importing binding name is not found')
+            },
+            message: 'Importing binding name is not found'
+        },
+        {
+            failure: 'comes from the wrong script',
+            brokenRuntime: async () => undefined,
+            message: 'Missing UiRuntime export'
+        }
+    ])(
+        'loads the runtime from the site origin when the first one $failure',
+        async ({ brokenRuntime, message }) => {
+            const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+            const urls: string[] = []
+            const siteRuntime = { sessionClass: class {} }
+            const { info } = uiDefinition('the-old-prince')
+            const { service } = createFixture(
+                [manifestGame('the-old-prince', 'the-old-prince', '19.12.1')],
+                async (url) => {
+                    urls.push(url)
+                    const runtime = url.startsWith('https://boardtogether.games/')
+                        ? async () => siteRuntime
+                        : brokenRuntime
+                    return { UiDefinition: { info, runtime } }
+                }
+            )
+
+            const loaded = await service.loadTitle('the-old-prince')
+            assertExists(loaded)
+            expect(urls).toHaveLength(1)
+
+            expect(await loaded.runtime()).toBe(siteRuntime)
+            expect(urls).toEqual([
+                'https://storage.googleapis.com/tabletop-static/games/the-old-prince/ui/19.12.1/index.js',
+                'https://boardtogether.games/games/the-old-prince/ui/19.12.1/index.js?retry=retry-1'
+            ])
+            expect(errorSpy).toHaveBeenCalledWith(
+                expect.stringContaining('Could not load game runtime for the-old-prince'),
+                expect.objectContaining({ message })
+            )
+        }
+    )
+
+    it('does not touch the site origin when the runtime loads', async () => {
+        const urls: string[] = []
+        const runtime = { sessionClass: class {} }
+        const { info } = uiDefinition('the-old-prince')
+        const { service } = createFixture([manifestGame('the-old-prince')], async (url) => {
+            urls.push(url)
+            return { UiDefinition: { info, runtime: async () => runtime } }
+        })
+
+        const loaded = await service.loadTitle('the-old-prince')
+        assertExists(loaded)
+        expect(await loaded.runtime()).toBe(runtime)
+        expect(urls).toHaveLength(1)
     })
 })
