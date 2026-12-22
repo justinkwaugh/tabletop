@@ -123,6 +123,12 @@ describe('decks across the family', () => {
         expect(deck.card('trump-21').suit).toBe('trump')
     })
 
+    it('makes a deck whose cards are nothing but their colour', () => {
+        const deck = new Deck(['red', 'blue', 'green'].map((suit) => ({ suit, copies: 10 })))
+        expect(deck.cards).toHaveLength(30)
+        expect(deck.card('red-10').suit).toBe('red')
+    })
+
     it('makes a deck of colours with a different number of copies per card', () => {
         const colours = ['red', 'blue']
         const deck = new Deck([

@@ -21,8 +21,8 @@ One of the Cards sharing a Card Definition, told apart from the others because r
 depend on which copy was played first.
 
 **Card ID**:
-The readable, permanent name of one Card in saved games: its suit, rank and, when its Card
-Definition has several Copies, the copy number, as in `hearts-K` or `clubs-Q-2`. It never
+The readable, permanent name of one Card in saved games: its suit and rank, or whichever of
+them it has, and, when its Card Definition has several Copies, the copy number, as in `hearts-K` or `clubs-Q-2`. It never
 says which way up the Card lies or how strong it is.
 _Avoid_: Card key
 

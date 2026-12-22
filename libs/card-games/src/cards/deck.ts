@@ -1,13 +1,12 @@
 import { assert, assertExists } from '@tabletop/common'
 import * as Type from 'typebox'
 
-export type CardDefinition = {
-    // Any class of cards players follow or match: a suit, a trump class, a colour. Absent for a
-    // card outside every suit.
-    readonly suit?: string
-    readonly rank: string
-    readonly copies?: number
-}
+// A suit is any class of cards players follow or match: a suit, a trump class, a colour. A joker
+// has only a rank; a card that is nothing but its colour has only a suit.
+export type CardDefinition = (
+    | { readonly suit: string; readonly rank?: string }
+    | { readonly suit?: undefined; readonly rank: string }
+) & { readonly copies?: number }
 
 export type Card<Definition extends CardDefinition = CardDefinition> = Definition & {
     readonly id: string
