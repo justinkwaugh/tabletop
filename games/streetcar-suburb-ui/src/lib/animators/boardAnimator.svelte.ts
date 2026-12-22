@@ -83,7 +83,6 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly nodes = new Map<string, SVGGElement>()
     private readonly layers = new Map<string, (along: number) => void>()
     private readonly markNodes = new Set<SVGElement>()
-    private readonly markSetNodes = new Set<SVGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
     private landMove: (() => void) | undefined
@@ -137,15 +136,6 @@ export class BoardAnimator implements MoveInterrupter {
         this.markNodes.add(element)
         return () => {
             this.markNodes.delete(element)
-        }
-    }
-
-    // Marks spread over the whole board go as the step starts: a fade of the whole set would be
-    // drawn offscreen at the board's size on a phone.
-    markSet: Attachment<SVGElement> = (element) => {
-        this.markSetNodes.add(element)
-        return () => {
-            this.markSetNodes.delete(element)
         }
     }
 
@@ -226,10 +216,6 @@ export class BoardAnimator implements MoveInterrupter {
         for (const node of this.markNodes) {
             touched.add(node)
             timeline.to(node, { opacity: 0, duration: MARK_FADE, ease: 'none' }, 0)
-        }
-        for (const node of this.markSetNodes) {
-            touched.add(node)
-            timeline.set(node, { opacity: 0 }, 0)
         }
         for (const lay of laying) this.lay(lay, quick, timeline)
         for (const house of taken) this.lift(houseKey(house), quick, timeline, touched)

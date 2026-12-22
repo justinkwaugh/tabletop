@@ -11,6 +11,8 @@
     const params = new URL(window.location.href).searchParams
     const only = params.get('look')
     const onlySheet = params.get('sheet')
+    // `&prefix=<start>` draws only the looks whose names start so, to look over a few.
+    const prefix = params.get('prefix')
     const supersample = params.has('draft') ? 1 : undefined
     const part = params.get('part')
     const boards = part === 'boards'
@@ -57,6 +59,7 @@
         if (!boards) {
             for (const look of pieceLooks()) {
                 if (only !== null && look.name !== only) continue
+                if (prefix !== null && !look.name.startsWith(prefix)) continue
                 if (onlySheet !== null && look.sheet !== onlySheet) continue
                 const raster = look.draw(supersample)
                 pieces.push({
@@ -75,7 +78,7 @@
                 await nextFrame()
             }
         }
-        if (boards || (only === null && onlySheet === null)) {
+        if (boards || (only === null && onlySheet === null && prefix === null)) {
             for (const look of boardLooks()) {
                 const dataUrl = canvasOf(look.draw()).toDataURL('image/webp', 0.88)
                 pictures.push({ name: look.name, dataUrl })

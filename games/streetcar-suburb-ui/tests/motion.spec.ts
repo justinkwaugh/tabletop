@@ -24,11 +24,12 @@ function offsetMatrices(page: Page) {
     )
 }
 
-// Once a step lands, nothing on the board is left moved, stretched or faded.
+// Once a step lands, nothing on the board is left moved, stretched or faded. The board's plane
+// is squashed by the tilt for good.
 function restless(page: Page) {
     return page.evaluate(
         () =>
-            [...document.querySelectorAll('svg.board g')].filter(
+            [...document.querySelectorAll('svg.board g:not(.plane)')].filter(
                 (node) =>
                     (getComputedStyle(node).opacity !== '1' && !node.classList.contains('ghost')) ||
                     /scale|translate\((?!-?[\d.]+ -?[\d.]+\)$)/.test(

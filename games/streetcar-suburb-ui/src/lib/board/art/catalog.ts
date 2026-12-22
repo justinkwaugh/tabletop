@@ -1,10 +1,15 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
-import { HOUSE_COLORS, MAX_HEIGHT } from '@tabletop/streetcar-suburb'
+import { HOUSE_COLORS, MAX_HEIGHT, type BoardStyle } from '@tabletop/streetcar-suburb'
 import type { Raster } from './noise.js'
-import { drawBuilding, drawGround, drawHouse } from './town.js'
+import { drawGround, drawPrintedBoard } from './ground.js'
+import { drawBuilding } from './shops.js'
+import { drawHouse } from './houses.js'
+import { drawDisc, drawStack } from './abstract.js'
 import {
     boardLook,
     buildingLook,
+    discLook,
+    stackLook,
     HOUSE_STYLES,
     houseLook,
     LOOK_VIEWS,
@@ -40,6 +45,18 @@ export function pieceLooks(): PieceLookDrawing[] {
                 sheet: view,
                 draw: (supersample?: number) =>
                     drawBuilding(color, k + 1, projection, PIECE_PIXELS, supersample)
+            })),
+            ...[false, true].map((marked) => ({
+                name: discLook(color, marked),
+                sheet: view,
+                draw: (supersample?: number) =>
+                    drawDisc(color, marked, projection, PIECE_PIXELS, supersample)
+            })),
+            ...Array.from({ length: MAX_HEIGHT }, (_, k) => ({
+                name: stackLook(color, k + 1),
+                sheet: view,
+                draw: (supersample?: number) =>
+                    drawStack(color, k + 1, projection, PIECE_PIXELS, supersample)
             }))
         ])
     })
@@ -53,23 +70,23 @@ export function lookSheets(): { name: string; looks: PieceLookDrawing[] }[] {
     }))
 }
 
+const BOARD_STYLES: readonly BoardStyle[] = ['town', 'abstract']
+
 export function boardLooks(): { name: string; draw: () => Raster }[] {
-    return LOOK_VIEWS.map((view) => ({
-        name: boardLook(view),
-        draw: () => {
-            const shown = boardView(view === 'top')
-            const box = shown.plateBox
-            return drawGround(
-                PLATE_PLAN,
-                {
+    return BOARD_STYLES.flatMap((style) =>
+        LOOK_VIEWS.map((view) => ({
+            name: boardLook(style, view),
+            draw: () => {
+                const box = boardView(view === 'top').plateBox
+                const region = {
                     x: box.x / CELL,
                     y: box.y / CELL,
                     width: box.width / CELL,
                     height: box.height / CELL
-                },
-                PROJECTIONS[view].depth,
-                BOARD_PIXELS
-            )
-        }
-    }))
+                }
+                const draw = style === 'town' ? drawGround : drawPrintedBoard
+                return draw(PLATE_PLAN, region, PROJECTIONS[view].depth, BOARD_PIXELS)
+            }
+        }))
+    )
 }

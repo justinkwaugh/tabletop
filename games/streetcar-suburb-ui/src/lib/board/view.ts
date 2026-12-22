@@ -71,8 +71,8 @@ export class BoardView {
     readonly plate: string
     readonly plateBox: BoundingBox
     readonly faces: readonly Face[]
-    // Every edge of every space, as one path: the abstract board's printed grid.
-    readonly grid: string
+    // The board's plane drawn flat: plan points at `plan`, squashed by the tilt as the ground is.
+    readonly planTransform: string
 
     constructor(readonly tilt: number) {
         this.rise = Math.sqrt(1 - tilt * tilt)
@@ -81,12 +81,7 @@ export class BoardView {
         this.plate = pathOf(corners)
         this.plateBox = boxOf(corners)
         this.faces = this.topDown ? [] : this.makeFaces(corners)
-        this.grid = TOWN.sides
-            .map((side) => {
-                const [a, b] = side.corners.map((corner) => this.corner(corner))
-                return `M${round(a.x)} ${round(a.y)} L${round(b.x)} ${round(b.y)}`
-            })
-            .join(' ')
+        this.planTransform = `scale(1 ${tilt})`
         this.labels = this.makeLabels()
         this.frame = this.makeFrame()
         this.viewBox = `${round(this.frame.x)} ${round(this.frame.y)} ${round(this.frame.width)} ${round(this.frame.height)}`
@@ -95,6 +90,12 @@ export class BoardView {
     // Plan units are space widths from the board's middle, y away from the first player.
     at(x: number, y: number, height = 0): Point {
         return { x: x * CELL, y: -y * CELL * this.tilt - this.lift(height) }
+    }
+
+    // A point on the board's plane, inside `planTransform`: strokes there lie on the board,
+    // narrower across the view as the ground is.
+    plan(x: number, y: number): Point {
+        return { x: x * CELL, y: -y * CELL }
     }
 
     centre(cell: Cell, height = 0): Point {

@@ -11,12 +11,20 @@
     } from '@tabletop/streetcar-suburb'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { CELL, LABEL_SIZE, round, pathOf, SHADOW_SHIFT } from '$lib/board/view.js'
-    import { boardLook, buildingLook, houseLook, houseStyle, lookViewOf } from '$lib/board/looks.js'
+    import {
+        boardLook,
+        buildingLook,
+        discLook,
+        houseLook,
+        houseStyle,
+        lookViewOf,
+        stackLook
+    } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
-    import { cubeStack, disc, edgeTarget, houseMark } from '$lib/board/shapes.js'
-    import { lineColors, PIECE_COLORS, shadeOf } from '$lib/board/palette.js'
+    import { edgeTarget, runs } from '$lib/board/shapes.js'
+    import { lineColors, shadeOf } from '$lib/board/palette.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
     import {
         BoardAnimator,
@@ -32,21 +40,20 @@
     const view = $derived(session.view)
     const town = $derived(session.boardStyle === 'town')
     const lookView = $derived(lookViewOf(view.topDown))
-    const groundUrl = $derived(LOOK_URLS[boardLook(lookView)])
+    const groundUrl = $derived(LOOK_URLS[boardLook(session.boardStyle, lookView)])
     const sheet = $derived(LOOK_SHEETS[lookView])
-    // The board on show first, then the other view's at low priority, so a switch is quick.
+    // The board on show first, then the other view's and style's at low priority, so a switch is
+    // quick.
     const loadLooks: Attachment = () => {
         void Promise.all([decodeImage(groundUrl), decodeImage(sheet.url)]).then(() => {
             const other = lookViewOf(!view.topDown)
-            void decodeImage(LOOK_URLS[boardLook(other)], 'low')
+            const otherStyle = town ? 'abstract' : 'town'
+            void decodeImage(LOOK_URLS[boardLook(session.boardStyle, other)], 'low')
+            void decodeImage(LOOK_URLS[boardLook(otherStyle, lookView)], 'low')
             void decodeImage(LOOK_SHEETS[other].url, 'low')
         })
     }
-    const townReady = $derived(isDecoded(groundUrl) && isDecoded(sheet.url))
-
-    const origin = { x: 0, y: 0 }
-    const discShape = $derived(disc(view, origin))
-    const stacks = $derived([1, 2, 3].map((height) => cubeStack(view, origin, height)))
+    const ready = $derived(isDecoded(groundUrl) && isDecoded(sheet.url))
 
     // Settled houses stand beside a building that is up.
     const standing = $derived(
@@ -81,25 +88,42 @@
         return lineColors(session.colorOf(playerId))
     }
 
-    function segment(edge: EdgeId, along = 1): string {
-        const [a, b] = view.edgeEnds(edge)
-        return `M${round(a.x)} ${round(a.y)} L${round(a.x + (b.x - a.x) * along)} ${round(a.y + (b.y - a.y) * along)}`
+    // Lines lie on the board's plane: their paths are in plan points inside `view.planTransform`.
+    function cornerAt(corner: number): Point {
+        const { x, y } = TOWN.corners[corner].at
+        return view.plan(x, y)
+    }
+    function span(from: Point, to: Point, along = 1): string {
+        return `M${round(from.x)} ${round(from.y)} L${round(from.x + (to.x - from.x) * along)} ${round(from.y + (to.y - from.y) * along)}`
+    }
+    function segment(edge: EdgeId): string {
+        const [a, b] = TOWN.edgeCorners(edge)
+        return span(cornerAt(a), cornerAt(b))
     }
     function linePath(edges: readonly EdgeId[]): string {
-        return edges.map((edge) => segment(edge)).join(' ')
+        return runs(edges)
+            .map((run) =>
+                run
+                    .map((corner, k) => {
+                        const p = cornerAt(corner)
+                        return `${k === 0 ? 'M' : 'L'}${round(p.x)} ${round(p.y)}`
+                    })
+                    .join(' ')
+            )
+            .join(' ')
     }
     function layingPath(lay: Laying, along: number): string {
         const [a, b] = TOWN.edgeCorners(lay.edge)
-        const start = view.corner(lay.from)
-        const end = view.corner(lay.from === a ? b : a)
         if (along <= 0) return ''
-        return `M${round(start.x)} ${round(start.y)} L${round(start.x + (end.x - start.x) * along)} ${round(start.y + (end.y - start.y) * along)}`
+        return span(cornerAt(lay.from), cornerAt(lay.from === a ? b : a), along)
     }
 
-    // The line's width on screen, in board units: the tram's bed, its colour, and its ties.
-    const BED = 0.16 * CELL
-    const LINE = 0.12 * CELL
-    const ABSTRACT_LINE = 0.13 * CELL
+    // Widths in board units. In the town the line is a painted transit lane down the middle of
+    // the street, with its two rails; on the printed board, a marker line along the grid.
+    const LANE = 0.135 * CELL
+    const RAIL_SPAN = 0.06 * CELL
+    const RAIL = 0.7
+    const MARKER = 0.11 * CELL
 
     const recent = $derived(
         recentTurn(
@@ -164,10 +188,6 @@
         const [a, b] = view.edgeEnds(edge)
         return a.y + b.y
     }
-    function midpoint(edge: EdgeId): Point {
-        const [a, b] = view.edgeEnds(edge)
-        return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
-    }
     // A lot's whole hexagon, or its middle while edges are offered too, with the house's height
     // above it, which stands over the lot behind.
     function houseTarget(cell: Cell): string {
@@ -175,74 +195,61 @@
         const raise = view.topDown ? 0 : view.lift(0.3)
         return pathOf(ground.map((p, k) => (k === 1 || k === 2 ? { x: p.x, y: p.y - raise } : p)))
     }
-    const lotMarks = $derived(
-        [...removable].map((cell) => ({ cell, path: pathOf(view.hexagon(cell, 0.15)) }))
-    )
 
     function labelOf(edge: EdgeId): string {
         return `Lay a line along ${TOWN.edgeName(edge)}`
     }
 
     const faceShade = (facing: number) => 0.55 + 0.35 * facing
+
+    // Specks of grime and scuffs of bare asphalt, tiled over the lanes' paint so it reads as
+    // painted on the street, not laid over it.
+    const WEAR_TILE = 9
+    const wear = Array.from({ length: 26 }, (_, k) => {
+        const hash = (n: number) => {
+            const v = Math.sin(k * 127.1 + n * 311.7) * 43758.5453
+            return v - Math.floor(v)
+        }
+        return {
+            x: round(hash(1) * WEAR_TILE),
+            y: round(hash(2) * WEAR_TILE),
+            r: round(0.18 + hash(3) * 0.55),
+            dark: hash(4) < 0.6
+        }
+    })
 </script>
 
 {#snippet house(item: House)}
     {@const color = houseColor(item.id)}
     {@const isSettled = settled.has(item.cell)}
-    {#if town}
-        <LookImage {sheet} look={houseLook(color, houseStyle(item.id), isSettled)} />
-    {:else}
-        {@const piece = PIECE_COLORS[color]}
-        <ellipse
-            cx={SHADOW_SHIFT.x * 6}
-            cy={SHADOW_SHIFT.y * 6 * view.tilt}
-            rx={discShape.rx}
-            ry={discShape.ry}
-            class="disc-shadow"
-        ></ellipse>
-        {#if discShape.side}
-            <path
-                d={discShape.side}
-                fill={shadeOf(piece.fill, 0.72)}
-                stroke={piece.edge}
-                class="disc-side"
-            ></path>
-        {/if}
-        <path d={discShape.top} fill={piece.fill} stroke={piece.edge} class="disc-top"></path>
-        {#if isSettled}
-            <path d={houseMark(view, discShape.centre, 0.25)} class="house-mark" stroke={piece.ink}
-            ></path>
-        {/if}
-    {/if}
+    <LookImage
+        {sheet}
+        look={town ? houseLook(color, houseStyle(item.id), isSettled) : discLook(color, !isSettled)}
+    />
 {/snippet}
 
 {#snippet building(item: Building)}
-    {#if town}
-        <LookImage {sheet} look={buildingLook(item.color, item.height)} />
-    {:else}
-        {@const piece = PIECE_COLORS[item.color]}
-        {#each stacks[item.height - 1] as cube, level (level)}
-            {#each cube as face, k (k)}
-                <path
-                    d={face.path}
-                    fill={shadeOf(piece.fill, face.shade)}
-                    stroke={piece.edge}
-                    class="cube"
-                ></path>
-            {/each}
-        {/each}
-    {/if}
+    <LookImage
+        {sheet}
+        look={town ? buildingLook(item.color, item.height) : stackLook(item.color, item.height)}
+    />
 {/snippet}
 
 {#snippet line(d: string, playerId: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
-        <path {d} class="line-bed" stroke-width={BED}></path>
-        <path {d} class="line" stroke={colors.line} stroke-width={LINE}></path>
-        <path {d} class="line-ties" stroke={colors.dark} stroke-width={LINE * 0.72}></path>
+        <!-- Each rail is what one stroke leaves showing past a narrower one over it, so the two
+             keep their spacing round every bend. -->
+        <path {d} class="lane" stroke={colors.lane} stroke-width={LANE}></path>
+        <path {d} class="rail" stroke-width={RAIL_SPAN + RAIL}></path>
+        <path {d} class="rail-cover" stroke={colors.lane} stroke-width={RAIL_SPAN - RAIL}></path>
+        <path {d} class="rail-head" stroke-width={RAIL_SPAN + RAIL * 0.3}></path>
+        <path {d} class="rail-cover" stroke={colors.lane} stroke-width={RAIL_SPAN - RAIL * 0.3}
+        ></path>
+        <path {d} class="lane-wear" stroke-width={LANE}></path>
     {:else}
-        <path {d} class="line" stroke={colors.dark} stroke-width={ABSTRACT_LINE + 2}></path>
-        <path {d} class="line" stroke={colors.line} stroke-width={ABSTRACT_LINE}></path>
+        <path {d} class="marker-edge" stroke={colors.dark} stroke-width={MARKER + 0.9}></path>
+        <path {d} class="marker" stroke={colors.line} stroke-width={MARKER}></path>
     {/if}
 {/snippet}
 
@@ -256,6 +263,23 @@
         role="group"
         aria-label="Streetcar Suburb board"
     >
+        <defs>
+            <pattern
+                id="sc-wear"
+                patternUnits="userSpaceOnUse"
+                width={WEAR_TILE}
+                height={WEAR_TILE}
+            >
+                {#each wear as speck, k (k)}
+                    <circle
+                        cx={speck.x}
+                        cy={speck.y}
+                        r={speck.r}
+                        fill={speck.dark ? 'rgb(20 18 16 / 0.32)' : 'rgb(90 92 96 / 0.45)'}
+                    ></circle>
+                {/each}
+            </pattern>
+        </defs>
         <!-- The plate's shadow on the table, two steps of a shape. -->
         <path
             d={view.plate}
@@ -281,21 +305,16 @@
                 class="plate-face"
             ></path>
         {/each}
-        {#if town}
-            <path d={view.plate} class="plate-under"></path>
-            {#if isDecoded(groundUrl)}
-                <image
-                    href={groundUrl}
-                    x={view.plateBox.x}
-                    y={view.plateBox.y}
-                    width={view.plateBox.width}
-                    height={view.plateBox.height}
-                    preserveAspectRatio="none"
-                ></image>
-            {/if}
-        {:else}
-            <path d={view.plate} class="paper"></path>
-            <path d={view.grid} class="grid"></path>
+        <path d={view.plate} class="plate-under" class:abstract={!town}></path>
+        {#if isDecoded(groundUrl)}
+            <image
+                href={groundUrl}
+                x={view.plateBox.x}
+                y={view.plateBox.y}
+                width={view.plateBox.width}
+                height={view.plateBox.height}
+                preserveAspectRatio="none"
+            ></image>
         {/if}
 
         {#if session.showCoordinates}
@@ -308,48 +327,70 @@
             </g>
         {/if}
 
-        <!-- The other player's last turn: its lines lit underneath, the lot it emptied outlined. -->
-        {#if recentLines.length > 0}
-            <path
-                d={linePath(recentLines)}
-                class="recent-glow"
-                stroke-width={(town ? BED : ABSTRACT_LINE) + 5}
-            ></path>
-        {/if}
+        <!-- The board's plane: lines, and marks that lie on the ground. -->
+        <g class="plane" transform={view.planTransform}>
+            <!-- The other player's last turn: its lines lit underneath. -->
+            {#if recentLines.length > 0}
+                <path
+                    d={linePath(recentLines)}
+                    class="recent-glow"
+                    stroke-width={(town ? LANE : MARKER) + 5}
+                ></path>
+            {/if}
+
+            {#each players as player (player.playerId)}
+                {@const edges = animator.lines.get(player.playerId) ?? []}
+                {#if edges.length > 0}
+                    <g class="lines">{@render line(linePath(edges), player.playerId)}</g>
+                {/if}
+            {/each}
+            {#each animator.laying as lay (lay.key)}
+                <g
+                    class="lines"
+                    {@attach animator.layer(lay.key, (along) => layingPath(lay, along))}
+                >
+                    {@render line(layingPath(lay, lay.laid ? 0 : 1), lay.playerId)}
+                </g>
+            {/each}
+
+            <!-- The second line must meet the first: the few streets it may take show as a dashed
+                 line in the player's colour. The first may go almost anywhere, so it shows nothing
+                 until a street is pointed at. -->
+            {#key session.gameState}
+                {#if mover !== undefined && drawable.size > 0}
+                    {@const colors = colorsOf(mover)}
+                    {#if secondLine}
+                        {#each [...drawable] as edge (edge)}
+                            <path
+                                d={segment(edge)}
+                                class="extension"
+                                stroke={colors.line}
+                                stroke-width={town ? LANE * 0.7 : MARKER * 0.8}
+                                {@attach animator.mark}
+                            ></path>
+                        {/each}
+                    {/if}
+                    {#if hoveredEdge !== undefined}
+                        <path
+                            d={segment(hoveredEdge)}
+                            class="line-preview"
+                            stroke={colors.line}
+                            stroke-width={town ? LANE : MARKER}
+                        ></path>
+                    {/if}
+                {/if}
+            {/key}
+        </g>
         {#if recent.cell !== undefined}
             <path d={pathOf(view.hexagon(recent.cell, 0.16))} class="recent-lot"></path>
         {/if}
-
-        {#each players as player (player.playerId)}
-            {@const edges = animator.lines.get(player.playerId) ?? []}
-            {#if edges.length > 0}
-                <g class="lines">{@render line(linePath(edges), player.playerId)}</g>
-            {/if}
-        {/each}
-        {#each animator.laying as lay (lay.key)}
-            <g class="lines" {@attach animator.layer(lay.key, (along) => layingPath(lay, along))}>
-                {@render line(layingPath(lay, lay.laid ? 0 : 1), lay.playerId)}
-            </g>
-        {/each}
-
-        <!-- Lots a house may be taken from, on the ground, so what stands nearer covers them. -->
-        {#key session.gameState}
-            {#each lotMarks as mark (mark.cell)}
-                <g
-                    class="lot-mark"
-                    class:quiet={drawable.size > 0}
-                    class:hot={mark.cell === hoveredCell}
-                    {@attach animator.mark}
-                >
-                    <path d={mark.path} class="mark-band"></path>
-                    <path d={mark.path} class="mark-line"></path>
-                </g>
-            {/each}
-        {/key}
+        {#if hoveredCell !== undefined}
+            <path d={pathOf(view.hexagon(hoveredCell, 0.14))} class="lot-hover"></path>
+        {/if}
 
         <!-- Pieces join the board only once its pictures are decoded: one drawn while its image is
              on the way can stay blank on a phone. -->
-        {#if !town || townReady}
+        {#if ready}
             {#each things as item (item.key)}
                 {@const at = view.centre(item.cell)}
                 <g transform="translate({round(at.x)} {round(at.y)})">
@@ -362,44 +403,15 @@
                     </g>
                 </g>
             {/each}
+
+            <!-- What taking the hovered house would build. -->
+            {#each preview as item (item.cell)}
+                {@const at = view.centre(item.cell)}
+                <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
+                    {@render building(item)}
+                </g>
+            {/each}
         {/if}
-
-        <!-- What taking the hovered house would build. -->
-        {#each preview as item (item.cell)}
-            {@const at = view.centre(item.cell)}
-            <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
-                {@render building(item)}
-            </g>
-        {/each}
-
-        {#key session.gameState}
-            {#if mover !== undefined && drawable.size > 0}
-                {@const colors = colorsOf(mover)}
-                {#if secondLine}
-                    {#each [...drawable] as edge (edge)}
-                        <g {@attach animator.mark}>
-                            <path d={segment(edge)} class="mark-band edge-band"></path>
-                            <path d={segment(edge)} class="mark-line edge-line"></path>
-                        </g>
-                    {/each}
-                {:else}
-                    <g class="edge-dots" {@attach animator.markSet}>
-                        {#each [...drawable] as edge (edge)}
-                            {@const at = midpoint(edge)}
-                            <circle cx={round(at.x)} cy={round(at.y)} r="1.7"></circle>
-                        {/each}
-                    </g>
-                {/if}
-                {#if hoveredEdge !== undefined}
-                    <path
-                        d={segment(hoveredEdge)}
-                        class="line preview"
-                        stroke={colors.line}
-                        stroke-width={town ? LINE : ABSTRACT_LINE}
-                    ></path>
-                {/if}
-            {/if}
-        {/key}
 
         {#if choosing && !session.updatingVisibleState}
             <g class="targets">
@@ -458,17 +470,8 @@
         fill: #6d9a4c;
     }
 
-    .paper {
-        fill: var(--sc-paper);
-        stroke: var(--sc-paper-edge);
-        stroke-width: 1.5;
-    }
-
-    .grid {
-        fill: none;
-        stroke: var(--sc-grid);
-        stroke-width: 1.2;
-        stroke-linejoin: round;
+    .plate-under.abstract {
+        fill: #ddd6c2;
     }
 
     /* Outlined, to read over lawn, street and verge alike. */
@@ -484,129 +487,79 @@
 
     .board.abstract .labels text {
         fill: var(--sc-label-paper);
-        stroke: none;
-    }
-
-    .disc-shadow {
-        fill: rgb(0 0 0 / 0.22);
-    }
-
-    .disc-top {
-        stroke-width: 1;
-    }
-
-    .house-mark {
-        fill: none;
-        stroke-width: 1.6;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-    }
-
-    .cube {
-        stroke-width: 0.7;
-        stroke-linejoin: round;
-    }
-
-    .disc-side {
-        stroke-width: 0.8;
+        stroke: rgb(255 255 250 / 0.7);
     }
 
     .lines path,
-    .line {
+    .extension,
+    .line-preview,
+    .recent-glow {
         fill: none;
         stroke-linecap: round;
         stroke-linejoin: round;
-    }
-
-    .line-bed {
-        fill: none;
-        stroke: #2d2a27;
-        stroke-linecap: round;
-    }
-
-    /* The ties across the track, faint under the line's colour. */
-    .line-ties {
-        fill: none;
-        stroke-dasharray: 0.8 1.7;
-        opacity: 0.35;
-    }
-
-    .line.preview {
-        opacity: 0.75;
         pointer-events: none;
     }
 
+    /* The lane's paint, worn where wheels run, over the street's asphalt. */
+
+    .lane-wear {
+        stroke: url(#sc-wear);
+    }
+
+    .rail {
+        stroke: #2c2e31;
+        stroke-linecap: butt;
+    }
+
+    .rail-head {
+        stroke: #c9ccd0;
+        stroke-linecap: butt;
+    }
+
+    .rail-cover {
+        stroke-linecap: butt;
+    }
+
+    /* A marker drawn on the card, a little darker where the ink pools at its edges, the card's
+       grain showing through. */
+    .marker-edge {
+        stroke-opacity: 0.35;
+    }
+
+    .marker {
+        stroke-opacity: 0.86;
+    }
+
+    .extension {
+        stroke-dasharray: 2.4 3.2;
+        stroke-linecap: butt;
+        stroke-opacity: 0.85;
+    }
+
+    .line-preview {
+        stroke-opacity: 0.6;
+    }
+
     .recent-glow {
-        fill: none;
         stroke: var(--sc-recent);
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        opacity: 0.6;
+        stroke-opacity: 0.55;
+    }
+
+    .recent-lot,
+    .lot-hover {
+        fill: none;
+        pointer-events: none;
     }
 
     .recent-lot {
-        fill: none;
         stroke: var(--sc-recent);
         stroke-width: 1.6;
         stroke-dasharray: 3.5 2.5;
     }
 
-    .lot-mark,
-    .edge-dots,
-    .recent-glow,
-    .recent-lot {
-        pointer-events: none;
-    }
-
-    .mark-band {
-        pointer-events: none;
-        fill: none;
-        stroke: rgb(0 0 0 / 0.8);
-        stroke-width: 3.4;
-        stroke-linejoin: round;
-    }
-
-    .mark-line {
-        fill: none;
+    .lot-hover {
         stroke: var(--sc-mark);
-        stroke-width: 1.4;
-        stroke-linejoin: round;
-    }
-
-    /* While lines are still to be laid, the lots stay in the background. */
-    .lot-mark.quiet .mark-band {
-        stroke-width: 2;
-        stroke: rgb(0 0 0 / 0.35);
-        stroke-dasharray: 1.5 4.5;
-    }
-
-    .lot-mark.quiet .mark-line {
-        stroke-width: 0.9;
-        stroke-dasharray: 1.5 4.5;
-    }
-
-    .lot-mark.hot .mark-line {
-        stroke-width: 2;
-        stroke-dasharray: none;
-    }
-
-    .edge-band,
-    .edge-line {
-        stroke-linecap: round;
-    }
-
-    .edge-band {
-        stroke-width: 5;
-    }
-
-    .edge-line {
-        stroke-width: 2.4;
-    }
-
-    .edge-dots circle {
-        fill: var(--sc-mark);
-        stroke: rgb(0 0 0 / 0.7);
-        stroke-width: 0.9;
+        stroke-width: 1.6;
     }
 
     .ghost {

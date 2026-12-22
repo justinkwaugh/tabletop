@@ -55,19 +55,20 @@
         <section>
             <h3>Your turn</h3>
             <p>
-                Lay two lines along streets that meet at a corner; lay just one if nothing can
-                follow it. Lines of the two colours may never touch, not even at a corner. Then take
-                a house, before or after your lines. The first player only lays lines on the opening
-                turn.
+                Lay two lines along streets that meet at a corner, anywhere on the board; they need
+                not join your earlier lines. Lay just one if nothing can follow it. Lines of the two
+                colours may never touch, not even at a corner. Then take a house, before or after
+                your lines. The first player only lays lines on the opening turn.
             </p>
         </section>
         <section>
             <h3>Buildings</h3>
             <p>
-                A house beside a building is settled, with a hedge and a tree, and may not be taken.
-                Whenever an empty lot has exactly three houses round it, a building goes up: three
-                of a colour give three cubes of it, two of a colour two cubes of it, three colours
-                one cube of the colour missing.
+                A house beside a building is settled and may not be taken: in the town it has a
+                hedge and a tree; among discs it has no house mark. Whenever an empty lot has
+                exactly three houses round it, a building goes up: three of a colour give three
+                cubes of it, two of a colour two cubes of it, three colours one cube of the colour
+                missing.
             </p>
         </section>
         <section>

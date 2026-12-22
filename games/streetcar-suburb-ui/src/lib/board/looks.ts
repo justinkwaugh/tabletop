@@ -1,4 +1,10 @@
-import { HOUSE_COLORS, MAX_HEIGHT, type HouseColor, type HouseId } from '@tabletop/streetcar-suburb'
+import {
+    HOUSE_COLORS,
+    MAX_HEIGHT,
+    type BoardStyle,
+    type HouseColor,
+    type HouseId
+} from '@tabletop/streetcar-suburb'
 import { TILT } from './view.js'
 
 // The town's pre-rendered looks, named here for the board and for the script that draws them.
@@ -32,8 +38,17 @@ export function buildingLook(color: HouseColor, height: number): string {
     return `building-${color}-${height}`
 }
 
-export function boardLook(view: LookView): string {
-    return `board-town-${view}`
+// The abstract set: a disc, with the house mark cut in while it may be taken, and a stack of cubes.
+export function discLook(color: HouseColor, marked: boolean): string {
+    return `disc-${color}${marked ? '-marked' : ''}`
+}
+
+export function stackLook(color: HouseColor, height: number): string {
+    return `stack-${color}-${height}`
+}
+
+export function boardLook(style: BoardStyle, view: LookView): string {
+    return `board-${style}-${view}`
 }
 
 export function allPieceLooks(): string[] {
@@ -42,6 +57,9 @@ export function allPieceLooks(): string[] {
             houseLook(color, style, false),
             houseLook(color, style, true)
         ]).flat(),
-        ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingLook(color, k + 1))
+        ...Array.from({ length: MAX_HEIGHT }, (_, k) => buildingLook(color, k + 1)),
+        discLook(color, false),
+        discLook(color, true),
+        ...Array.from({ length: MAX_HEIGHT }, (_, k) => stackLook(color, k + 1))
     ])
 }

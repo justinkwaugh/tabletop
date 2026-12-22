@@ -12,7 +12,8 @@ describe('the town looks', () => {
         }
     })
 
-    it('has the ground for each view', () => {
-        for (const view of LOOK_VIEWS) expect(LOOK_URLS[boardLook(view)]).toBeDefined()
+    it('has the ground for each style and view', () => {
+        for (const style of ['town', 'abstract'] as const)
+            for (const view of LOOK_VIEWS) expect(LOOK_URLS[boardLook(style, view)]).toBeDefined()
     })
 })

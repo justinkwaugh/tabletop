@@ -2,9 +2,13 @@ import { Color } from '@tabletop/common'
 import { HouseColor } from '@tabletop/streetcar-suburb'
 
 // The two streetcar companies' colours, as the designer's examples draw them.
-export const LINE_COLORS: Record<string, { line: string; dark: string; light: string }> = {
-    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', light: '#f08b84' },
-    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0' }
+// `lane` is the paint of a lane down a street, darkened by the asphalt under it.
+export const LINE_COLORS: Record<
+    string,
+    { line: string; dark: string; light: string; lane: string }
+> = {
+    [Color.Red]: { line: '#d42f2a', dark: '#7a1512', light: '#f08b84', lane: '#a93a32' },
+    [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0', lane: '#6c3f88' }
 }
 
 export function lineColors(color: Color) {
