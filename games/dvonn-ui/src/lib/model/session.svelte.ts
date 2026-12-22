@@ -101,8 +101,6 @@ export class DvonnGameSession extends GameSession<DvonnGameState, HydratedDvonnG
         this.preferences.set({ turned: !this.turned })
     }
 
-    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
-
     showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
     toggleLastTurn() {
@@ -141,6 +139,8 @@ export class DvonnGameSession extends GameSession<DvonnGameState, HydratedDvonnG
     private setsBoth: boolean = $derived(
         versionFromConfig(this.game.config) === DvonnVersion.ISetYouChoose
     )
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions, !this.setsBoth))
 
     // I set, you choose, until the other player takes a colour: neither player has one yet.
     colorsOpen: boolean = $derived(

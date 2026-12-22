@@ -104,8 +104,6 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
         this.preferences.set({ turned: !this.turned })
     }
 
-    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
-
     showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
     toggleLastTurn() {
@@ -146,6 +144,8 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
     private setsBoth: boolean = $derived(
         versionFromConfig(this.game.config) === TzaarVersion.ISetYouChoose
     )
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions, !this.setsBoth))
 
     // I set, you choose, until the other player takes a colour: neither player has one yet.
     colorsOpen: boolean = $derived(

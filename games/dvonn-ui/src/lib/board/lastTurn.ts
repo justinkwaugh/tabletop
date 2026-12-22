@@ -8,8 +8,14 @@ export type LastTurn = {
     taken: AxialCoordinates[]
 }
 
-export function lastTurnOf(actions: readonly GameAction[]): LastTurn | undefined {
-    const action = actions.findLast((action) => isPlacePiece(action) || isMoveStack(action))
+// `placings` is off where one player sets the whole board, as its pieces are setup, not turns.
+export function lastTurnOf(
+    actions: readonly GameAction[],
+    placings: boolean
+): LastTurn | undefined {
+    const action = actions.findLast(
+        (action) => (placings && isPlacePiece(action)) || isMoveStack(action)
+    )
     if (isPlacePiece(action)) {
         return { path: [action.coords], taken: [] }
     }

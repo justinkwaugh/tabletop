@@ -30,11 +30,11 @@ const move: MoveStack = {
 
 describe('lastTurnOf', () => {
     it('marks the space a piece was placed on', () => {
-        expect(lastTurnOf([place])).toEqual({ path: [{ q: 0, r: 0 }], taken: [] })
+        expect(lastTurnOf([place], true)).toEqual({ path: [{ q: 0, r: 0 }], taken: [] })
     })
 
     it('runs a move from the space it left to the one it landed on, with the stacks it cut off', () => {
-        expect(lastTurnOf([place, move])).toEqual({
+        expect(lastTurnOf([place, move], true)).toEqual({
             path: [
                 { q: 0, r: 0 },
                 { q: 2, r: 0 }
@@ -50,6 +50,11 @@ describe('lastTurnOf', () => {
             color: Color.White
         }
         const actions: GameAction[] = [move, choose]
-        expect(lastTurnOf(actions)?.path).toEqual([move.from, move.to])
+        expect(lastTurnOf(actions, true)?.path).toEqual([move.from, move.to])
+    })
+
+    it('gives no placing where one player sets the board, only the moves after', () => {
+        expect(lastTurnOf([place], false)).toBeUndefined()
+        expect(lastTurnOf([place, move], false)?.path[0]).toEqual(move.from)
     })
 })

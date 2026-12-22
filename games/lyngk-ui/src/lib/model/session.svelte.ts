@@ -10,12 +10,14 @@ import {
     ClaimColor,
     isMoveStack,
     LyngkPreferenceDefinition,
+    LyngkSetup,
     MoveStack,
     PIECE_COLORS,
     PieceColor,
     PlacePiece,
     pointKey,
     POINTS,
+    setupFromConfig,
     type LyngkGameState,
     type LyngkPreferences,
     type HydratedLyngkGameState,
@@ -94,7 +96,11 @@ export class LyngkGameSession extends GameSession<LyngkGameState, HydratedLyngkG
         this.preferences.set({ turned: !this.turned })
     }
 
-    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+    // I set, you start: one player sets the whole board, so its pieces are no one's turn.
+    private setsBoard: boolean = $derived(
+        setupFromConfig(this.game.config) === LyngkSetup.ISetYouStart
+    )
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions, !this.setsBoard))
 
     showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
