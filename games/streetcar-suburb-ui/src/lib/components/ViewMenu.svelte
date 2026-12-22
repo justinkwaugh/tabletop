@@ -1,0 +1,204 @@
+<script lang="ts">
+    import type { Attachment } from 'svelte/attachments'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+
+    // Open until a tap elsewhere or Escape, so several choices can be changed in one go. Under the
+    // board it opens upward; beside it, from the top of a panel that scrolls and so clips anything
+    // drawn outside it, downward.
+    let { drop = 'up' }: { drop?: 'up' | 'down' } = $props()
+
+    const session = getGameSession()
+
+    type Icon = 'coordinates' | 'top' | 'abstract'
+    const switches: {
+        label: string
+        icon: Icon
+        pressed: () => boolean
+        onToggle: () => void
+    }[] = [
+        {
+            label: 'Coordinates',
+            icon: 'coordinates',
+            pressed: () => session.showCoordinates,
+            onToggle: () => session.toggleCoordinates()
+        },
+        {
+            label: 'Straight down',
+            icon: 'top',
+            pressed: () => session.topDownView,
+            onToggle: () => session.toggleTopDownView()
+        },
+        {
+            label: 'Discs and cubes',
+            icon: 'abstract',
+            pressed: () => session.boardStyle === 'abstract',
+            onToggle: () =>
+                session.setBoardStyle(session.boardStyle === 'abstract' ? 'town' : 'abstract')
+        }
+    ]
+
+    let open = $state(false)
+    const closeOnTapOff: Attachment<HTMLElement> = (node) => {
+        const away = (event: PointerEvent) => {
+            if (!(event.target instanceof Node) || !node.contains(event.target)) open = false
+        }
+        const escape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') open = false
+        }
+        window.addEventListener('pointerdown', away, true)
+        window.addEventListener('keydown', escape)
+        return () => {
+            window.removeEventListener('pointerdown', away, true)
+            window.removeEventListener('keydown', escape)
+        }
+    }
+</script>
+
+{#snippet icon(name: Icon)}
+    <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+    >
+        {#if name === 'coordinates'}
+            <path d="M2 13 L4.5 4 L7 13 M3 10 H6"></path>
+            <path d="M10 6 L12 4 V13 M10 13 H14"></path>
+        {:else if name === 'top'}
+            <path d="M8 1.5 L13.6 4.75 V11.25 L8 14.5 L2.4 11.25 V4.75 Z"></path>
+            <circle cx="8" cy="8" r="1.4" fill="currentColor"></circle>
+        {:else}
+            <circle cx="5" cy="10" r="3.2"></circle>
+            <rect x="9" y="3" width="5" height="5"></rect>
+        {/if}
+    </svg>
+{/snippet}
+
+<div class="view-menu" {@attach closeOnTapOff}>
+    <button
+        type="button"
+        class="opener"
+        aria-label="View options"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onclick={() => (open = !open)}
+    >
+        <svg
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.4"
+            stroke-linecap="round"
+            aria-hidden="true"
+        >
+            <path d="M2 4 H14 M2 8 H14 M2 12 H14"></path>
+            <circle cx="5" cy="4" r="1.6" fill="currentColor"></circle>
+            <circle cx="11" cy="8" r="1.6" fill="currentColor"></circle>
+            <circle cx="7" cy="12" r="1.6" fill="currentColor"></circle>
+        </svg>
+    </button>
+    {#if open}
+        <div class="list" class:down={drop === 'down'} role="menu">
+            {#each switches as choice (choice.label)}
+                <button
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={choice.pressed()}
+                    onclick={choice.onToggle}
+                >
+                    {@render icon(choice.icon)}
+                    <span>{choice.label}</span>
+                    <span class="dot"></span>
+                </button>
+            {/each}
+        </div>
+    {/if}
+</div>
+
+<style>
+    .view-menu {
+        position: relative;
+        display: flex;
+        pointer-events: auto;
+    }
+
+    .opener {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 30px;
+        border-radius: 999px;
+        background: var(--sc-panel);
+        box-shadow: var(--sc-control-shadow);
+        color: var(--sc-ink-quiet);
+    }
+
+    .opener[aria-expanded='true'] {
+        color: var(--sc-accent);
+    }
+
+    .list {
+        position: absolute;
+        right: 0;
+        bottom: calc(100% + 6px);
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        padding: 6px;
+        border-radius: 6px;
+        background: var(--sc-panel);
+        box-shadow: var(--sc-panel-shadow);
+        color: var(--sc-ink-quiet);
+        font-size: 14px;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+    }
+
+    .list.down {
+        top: calc(100% + 6px);
+        bottom: auto;
+    }
+
+    .list button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 8px;
+        border-radius: 4px;
+        text-align: left;
+    }
+
+    @media (hover: hover) {
+        .list button:hover {
+            background: var(--sc-panel-hover);
+            color: var(--sc-ink);
+        }
+    }
+
+    .dot {
+        width: 9px;
+        height: 9px;
+        margin-left: auto;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1.5px var(--sc-ink-quiet);
+        opacity: 0.6;
+    }
+
+    .list button[aria-checked='true'] {
+        color: var(--sc-ink);
+    }
+
+    .list button[aria-checked='true'] .dot {
+        background: var(--sc-accent);
+        box-shadow: none;
+        opacity: 1;
+    }
+</style>

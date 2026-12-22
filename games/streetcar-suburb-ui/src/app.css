@@ -1,0 +1,74 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+:root {
+    /* Pullman green, darker towards the edges, so the board is the brightest thing on the table. */
+    --sc-table:
+        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.5) 100%), #2b4637;
+    --sc-table-abstract:
+        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.45) 100%), #3b4a52;
+    --sc-table-ink: #efe8d6;
+    /* Panels are a transfer ticket's card. */
+    --sc-panel: #f3ecda;
+    --sc-panel-edge: #b9ab88;
+    --sc-panel-rule: rgb(120 98 60 / 0.28);
+    --sc-panel-hover: rgb(120 98 60 / 0.1);
+    --sc-panel-active: rgb(184 134 43 / 0.22);
+    --sc-panel-inset: #fbf7ec;
+    --sc-panel-shadow:
+        inset 0 0 0 1px var(--sc-panel-edge), 0 2px 0 rgb(0 0 0 / 0.25), 0 5px 12px rgb(0 0 0 / 0.3);
+    --sc-control-shadow: inset 0 0 0 1px var(--sc-panel-edge), 0 2px 0 rgb(0 0 0 / 0.3);
+    --sc-ink: #2a2620;
+    --sc-ink-quiet: #6f6452;
+    --sc-ink-faint: #b3a78e;
+    --sc-control-off: #b9ad94;
+    --sc-accent: #a8741c;
+    /* On the board: choices, the last turn, coordinates. */
+    --sc-mark: #5ef0ff;
+    --sc-recent: #fff6c9;
+    --sc-label: #efe8d6;
+    --sc-label-paper: #efe8d6;
+    --sc-paper: #ece4d0;
+    --sc-paper-edge: #b3a684;
+    --sc-grid: #8f8471;
+    font-family:
+        'Gill Sans', 'Gill Sans MT', 'Seravek', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
