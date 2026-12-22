@@ -263,8 +263,8 @@ describe('The preferences', () => {
         session.turnBoard()
         expect(session.turned).toBe(true)
         expect(session.view.turned).toBe(true)
-        const { flatBoard } = session
-        session.toggleFlatBoard()
-        expect(session.flatBoard).toBe(!flatBoard)
+        const { topDownView } = session
+        session.toggleTopDownView()
+        expect(session.topDownView).toBe(!topDownView)
     })
 })

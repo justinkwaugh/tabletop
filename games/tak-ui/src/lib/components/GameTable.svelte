@@ -35,16 +35,16 @@
 
     // A change of view loads and decodes the images the new view draws from before it switches,
     // so the board never shows without them; pressing the button starts the loading.
-    type ViewChange = 'flatBoard' | 'diagonal' | 'shapedPieces' | 'onPoints' | 1 | -1
+    type ViewChange = 'topDownView' | 'diagonal' | 'shapedPieces' | 'onPoints' | 1 | -1
     function viewAfter(change: ViewChange): ViewOptions {
         // Straight down and corner on each switch the other off (TakGameSession.toggle).
-        const flat = change === 'flatBoard' ? !session.flatBoard : session.flatBoard
+        const flat = change === 'topDownView' ? !session.topDownView : session.topDownView
         const diagonal = change === 'diagonal' ? !session.diagonal : session.diagonal
         return {
             flat: change === 'diagonal' && diagonal ? false : flat,
             square: change === 'shapedPieces' ? !session.squarePieces : session.squarePieces,
             turns: typeof change === 'number' ? (session.turns + change + 4) % 4 : session.turns,
-            diagonal: change === 'flatBoard' && flat ? false : diagonal,
+            diagonal: change === 'topDownView' && flat ? false : diagonal,
             points: change === 'onPoints' ? !session.onPoints : session.onPoints
         }
     }
@@ -116,7 +116,7 @@
     const togglePlace = $derived.by(() => {
         const view = viewFor(
             session.gameState.board.size,
-            session.flatBoard,
+            session.topDownView,
             session.turns,
             session.diagonal,
             session.showCoordinates,
@@ -174,10 +174,11 @@
         </svg>
     </OverlayToggle>
     <OverlayToggle
-        label="Flat view"
-        pressed={session.flatBoard}
-        onPrepare={() => prepare('flatBoard')}
-        onToggle={() => changeView('flatBoard')}
+        label="Top-down view"
+        title={session.topDownView ? 'Show tilted view' : 'Show top-down view'}
+        pressed={session.topDownView}
+        onPrepare={() => prepare('topDownView')}
+        onToggle={() => changeView('topDownView')}
     >
         <!-- The board seen straight down: a square grid. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">

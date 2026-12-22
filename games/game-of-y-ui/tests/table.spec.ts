@@ -107,10 +107,10 @@ test('a hex board is played in cells named as on a Hex board', async ({ page }) 
     await expect.poll(() => actionCount(page)).toBe(1)
 })
 
-test('the board turns flat or tilted and the stones lie loose, mid-game', async ({ page }) => {
+test('the board turns top-down or tilted and the stones lie loose, mid-game', async ({ page }) => {
     await openScenario(page, 'Crowded board')
     const stones = await page.locator('svg.y-board g.stone').count()
-    for (const toggle of ['Flat board', 'Loose stones', 'Coordinates']) {
+    for (const toggle of ['Top-down view', 'Loose stones', 'Coordinates']) {
         await page.getByRole('button', { name: toggle }).click()
         await settle(page)
         await page.getByRole('button', { name: toggle }).click()

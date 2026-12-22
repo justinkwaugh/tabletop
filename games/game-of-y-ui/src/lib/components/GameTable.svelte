@@ -114,9 +114,10 @@
         </OverlayToggle>
     {/if}
     <OverlayToggle
-        label="Flat board"
-        pressed={session.flatBoard}
-        onToggle={() => session.toggleFlatBoard()}
+        label="Top-down view"
+        title={session.topDownView ? 'Show tilted view' : 'Show top-down view'}
+        pressed={session.topDownView}
+        onToggle={() => session.toggleTopDownView()}
     >
         <!-- The board's outline seen from straight above. -->
         <svg

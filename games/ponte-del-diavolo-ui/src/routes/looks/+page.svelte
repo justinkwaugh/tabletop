@@ -181,7 +181,7 @@
         looks = JSON.stringify(out)
     })
 
-    // The player cards' name bands paved in each side's tiles, lit as the flat board is: a
+    // The player cards' name bands paved in each side's tiles, lit as the top-down view is: a
     // square of brick, which runs on into the next square, and a strip of stone a card wide
     // (BAND.stone pixels across 320 on screen), cut from the middle of a square.
     const BAND = { brick: 128, stone: 640, stoneRows: 96 }

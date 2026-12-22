@@ -59,7 +59,7 @@ const undo = (page: Page) => () => page.evaluate(() => void window.takSession.un
 const history = (page: Page, step: 'goToPreviousAction' | 'goToBeginning' | 'goToEnd') => () =>
     page.evaluate((name) => void window.takSession.history[name](), step)
 
-for (const view of ['tilted', 'Flat view', 'Corner on'] as const) {
+for (const view of ['tilted', 'Top-down view', 'Corner on'] as const) {
     test(`placements, moves, a flattening, Undo and history move without an offset matrix(), ${view}`, async ({
         page
     }) => {

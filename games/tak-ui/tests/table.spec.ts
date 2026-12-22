@@ -291,7 +291,7 @@ for (const [width, height] of [
     })
 }
 
-const TOGGLES = ['Coordinates', 'Shaped pieces', 'On the points', 'Flat view', 'Corner on']
+const TOGGLES = ['Coordinates', 'Shaped pieces', 'On the points', 'Top-down view', 'Corner on']
 
 test("the last move's space is shaded, in the squares and on the points", async ({ page }) => {
     await openScenario(page, 'Midgame')
@@ -323,7 +323,7 @@ test('every toggle and both turns redraw the board whole, mid-game', async ({ pa
     expect(await page.evaluate(() => window.takSession.turns)).toBe(0)
 })
 
-for (const view of ['tilted', 'Flat view', 'Corner on', 'On the points'] as const) {
+for (const view of ['tilted', 'Top-down view', 'Corner on', 'On the points'] as const) {
     test(`a tap on a space's centre acts there, among stacks, ${view}`, async ({ page }) => {
         await openScenario(page, 'Midgame')
         if (view !== 'tilted') {
@@ -358,13 +358,13 @@ for (const view of ['tilted', 'Flat view', 'Corner on', 'On the points'] as cons
 test.describe('the view toggles in a short, wide window', () => {
     test.use({ viewport: { width: 1000, height: 800 } })
 
-    for (const view of ['tilted', 'Corner on', 'Flat view'] as const) {
+    for (const view of ['tilted', 'Corner on', 'Top-down view'] as const) {
         test(`keep clear of the coordinates, ${view}`, async ({ page }) => {
             await openScenario(page, 'Midgame')
             const toggles = {
                 tilted: ['On the points'],
                 'Corner on': ['On the points', view],
-                'Flat view': [view]
+                'Top-down view': [view]
             }[view]
             for (const toggle of toggles) {
                 const button = page.getByRole('button', { name: toggle })
@@ -395,7 +395,7 @@ test.describe('the view toggles in a short, wide window', () => {
                 }
             }
             const rows = new Set(boxes.toggles.map((toggle) => Math.round(toggle.top)))
-            expect(rows.size).toBe({ tilted: 1, 'Corner on': 2, 'Flat view': 4 }[view])
+            expect(rows.size).toBe({ tilted: 1, 'Corner on': 2, 'Top-down view': 4 }[view])
         })
     }
 })

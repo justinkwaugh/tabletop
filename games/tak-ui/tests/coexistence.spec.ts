@@ -105,7 +105,7 @@ for (const toggle of [
     'Coordinates',
     'Shaped pieces',
     'On the points',
-    'Flat view',
+    'Top-down view',
     'Corner on',
     'Turn clockwise'
 ]) {

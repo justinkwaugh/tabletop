@@ -2,10 +2,12 @@
     import type { Snippet } from 'svelte'
 
     // A text glyph, or an icon drawn by the caller. Without `pressed` it is a plain button that
-    // acts each time it is pressed.
+    // acts each time it is pressed. `title` replaces the Show/Hide tooltip where the toggle
+    // switches between two views rather than showing or hiding something.
     let {
         glyph,
         label,
+        title,
         pressed,
         onToggle,
         onPrepare,
@@ -13,6 +15,7 @@
     }: {
         glyph?: string
         label: string
+        title?: string
         pressed?: boolean
         onToggle: () => void
         // Called as the button is pressed down, ahead of the click: to start loading what the
@@ -26,11 +29,12 @@
     type="button"
     class="toggle"
     aria-pressed={pressed}
-    title={pressed === undefined
-        ? label
-        : pressed
-          ? `Hide ${label.toLowerCase()}`
-          : `Show ${label.toLowerCase()}`}
+    title={title ??
+        (pressed === undefined
+            ? label
+            : pressed
+              ? `Hide ${label.toLowerCase()}`
+              : `Show ${label.toLowerCase()}`)}
     aria-label={label}
     onclick={onToggle}
     onpointerdown={onPrepare}

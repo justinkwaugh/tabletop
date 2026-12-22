@@ -70,7 +70,7 @@
     const view: BoardView = $derived(
         viewFor(
             size,
-            session.flatBoard,
+            session.topDownView,
             session.turns,
             session.diagonal,
             session.showCoordinates,
@@ -79,7 +79,7 @@
     )
 
     const options = $derived({
-        flat: session.flatBoard,
+        flat: session.topDownView,
         square: session.squarePieces,
         turns: session.turns,
         diagonal: view.diagonal,
@@ -583,7 +583,7 @@
         {@attach animator.attach}
         {@attach takCallout.attach}
         {@attach animator.frame}
-        {@attach layTable(() => ({ size, flat: session.flatBoard }))}
+        {@attach layTable(() => ({ size, flat: session.topDownView }))}
         class="tak-board"
         role="group"
         aria-label="Tak board"

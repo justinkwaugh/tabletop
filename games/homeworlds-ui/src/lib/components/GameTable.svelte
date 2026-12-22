@@ -164,8 +164,11 @@
                         >
                             <OverlayToggle
                                 label="Top-down view"
-                                pressed={session.flatBoard}
-                                onToggle={() => session.toggleFlatBoard()}
+                                title={session.topDownView
+                                    ? 'Show tilted view'
+                                    : 'Show top-down view'}
+                                pressed={session.topDownView}
+                                onToggle={() => session.toggleTopDownView()}
                             >
                                 <!-- A pyramid seen from straight above: a square crossed corner to corner. -->
                                 <svg

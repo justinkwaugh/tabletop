@@ -41,11 +41,11 @@
             onToggle: () => session.toggleUprightBoard()
         },
         {
-            label: 'Flat board',
+            label: 'Top-down view',
             icon: 'flat',
             shown: () => true,
-            pressed: () => session.flatBoard,
-            onToggle: () => session.toggleFlatBoard()
+            pressed: () => session.topDownView,
+            onToggle: () => session.toggleTopDownView()
         }
     ]
 

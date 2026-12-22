@@ -130,9 +130,12 @@
                                 onToggle={() => gameSession.toggleCoordinates()}
                             />
                             <OverlayToggle
-                                label="Flat board"
-                                pressed={gameSession.flat}
-                                onToggle={() => gameSession.toggleFlat()}
+                                label="Top-down view"
+                                title={gameSession.topDownView
+                                    ? 'Show tilted view'
+                                    : 'Show top-down view'}
+                                pressed={gameSession.topDownView}
+                                onToggle={() => gameSession.toggleTopDownView()}
                             >
                                 <!-- A square seen straight down. -->
                                 <svg

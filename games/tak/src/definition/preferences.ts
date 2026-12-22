@@ -3,7 +3,7 @@ import type { TitlePreferenceDefinition } from '@tabletop/common'
 
 export const TakPreferences = Type.Object(
     {
-        flatBoard: Type.Boolean(),
+        topDownView: Type.Boolean(),
         showCoordinates: Type.Boolean(),
         // Quarter turns anticlockwise seen from above, and the board turned a further eighth.
         turns: Type.Integer({ minimum: 0, maximum: 3 }),
@@ -19,13 +19,18 @@ export const TakPreferenceDefinition = {
     title: {
         schema: TakPreferences,
         defaults: {
-            flatBoard: false,
+            topDownView: false,
             showCoordinates: true,
             turns: 0,
             diagonal: false,
             shapedPieces: false,
             onPoints: false
         },
-        version: 1
+        version: 2,
+        // Version 1 kept the top-down view as `flatBoard`.
+        migrations: {
+            1: ({ flatBoard, ...values }) =>
+                flatBoard === undefined ? values : { ...values, topDownView: flatBoard }
+        }
     }
 } satisfies TitlePreferenceDefinition<typeof TakPreferences>

@@ -1,5 +1,5 @@
 """Writes src/lib/board/labelGlyphs.ts: the outlines of the characters Tak's coordinate labels
-and the flat view's stack counts use (A-G, 0-9), from Inter SemiBold (SIL Open Font License, @fontsource/inter, a dev dependency
+and the top-down view's stack counts use (A-G, 0-9), from Inter SemiBold (SIL Open Font License, @fontsource/inter, a dev dependency
 of this package), in thousandths of an em, y down, origin on the baseline at the glyph's left. The
 board draws them as paths: SVG text cost a phone a relayout of every label whenever the board
 changed.
