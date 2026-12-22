@@ -330,20 +330,4 @@ describe('LibraryService', () => {
         expect(await service.loadTitle('lowenherz')).toBe(def)
         expect(calls).toBe(3)
     })
-
-    it('preloads distinct title IDs once via preloadTitles', async () => {
-        const imported: string[] = []
-        const { service } = createFixture(
-            [manifestGame('lowenherz'), manifestGame('bridges')],
-            async (url) => {
-                const id = gameIdFromUrl(url)
-                imported.push(id)
-                return { UiDefinition: uiDefinition(id) }
-            }
-        )
-
-        service.preloadTitles(['lowenherz', 'lowenherz', 'bridges'])
-        await vi.waitFor(() => expect(imported).toHaveLength(2))
-        expect(new Set(imported)).toEqual(new Set(['lowenherz', 'bridges']))
-    })
 })

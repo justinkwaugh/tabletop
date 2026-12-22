@@ -56,20 +56,3 @@ export class TitleDefinitionLoader {
         this.load('')
     }
 }
-
-export function useTitleDefinition(
-    library: TitleLibrary,
-    getTitleId: () => string | undefined
-): { readonly current: TitleDefinition | undefined } {
-    $effect(() => {
-        const id = getTitleId()
-        if (id) void library.loadTitle(id)
-    })
-
-    return {
-        get current() {
-            const id = getTitleId()
-            return id ? library.titlesById[id] : undefined
-        }
-    }
-}

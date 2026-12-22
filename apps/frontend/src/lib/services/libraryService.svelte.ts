@@ -69,15 +69,6 @@ export class LibraryService {
         return promise
     }
 
-    preloadTitles(ids: Iterable<string>): void {
-        const uniqueIds = new Set(ids)
-        untrack(() => {
-            for (const id of uniqueIds) {
-                void this.loadTitle(id)
-            }
-        })
-    }
-
     getTitle(id: string): GameUiDefinition<GameState, HydratedGameState> | undefined {
         return this.titlesById[id]
     }

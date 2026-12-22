@@ -12,7 +12,6 @@
         type LeagueSignUpOperation
     } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { useTitleDefinition } from '$lib/utils/titleDefinitionLoader.svelte'
     import {
         leagueLevelText,
         leagueSeasonStatusColor,
@@ -28,8 +27,7 @@
     import { m } from '$lib/paraglide/messages'
 
     let { id, season: seasonNumber }: { id: string; season?: number } = $props()
-    const { api, authorizationService, catalogService, libraryService, notificationService } =
-        getAppContext()
+    const { api, authorizationService, catalogService, notificationService } = getAppContext()
     let user = $derived(authorizationService.getSessionUser())
     let isAdmin = $derived(user?.roles.includes(Role.Admin))
     let now = $state(Date.now())
@@ -37,8 +35,6 @@
     let league = $derived(detail?.league)
     let season = $derived(detail?.season)
     let titleInfo = $derived(league ? catalogService.getEntry(league.rules.titleId) : undefined)
-    const loadedTitle = useTitleDefinition(libraryService, () => league?.rules.titleId)
-    let title = $derived(loadedTitle.current)
     let isCurrent = $derived(season !== undefined && season.number === league?.currentSeason)
     let seasonProgress = $derived.by(() => {
         const groups = detail?.groups ?? []
@@ -153,7 +149,7 @@
             <LeagueFormatCard
                 {league}
                 titleName={titleInfo?.metadata.name ?? league.rules.titleId}
-                configurator={title?.info.configurator}
+                configOptions={titleInfo?.configOptions}
             />
         {/snippet}
         <header class="mt-4 border-b border-gray-200 pb-4 dark:border-gray-700/60">

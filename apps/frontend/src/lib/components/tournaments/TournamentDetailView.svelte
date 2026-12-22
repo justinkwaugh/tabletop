@@ -20,7 +20,6 @@
         knockoutPlayerStatus
     } from '$lib/utils/knockoutView'
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { useTitleDefinition } from '$lib/utils/titleDefinitionLoader.svelte'
     import {
         tournamentLeagueHref,
         tournamentRosterText,
@@ -47,8 +46,7 @@
     import { getLocale } from '$lib/paraglide/runtime'
 
     let { id }: { id: string } = $props()
-    const { api, authorizationService, catalogService, libraryService, notificationService } =
-        getAppContext()
+    const { api, authorizationService, catalogService, notificationService } = getAppContext()
     let user = $derived(authorizationService.getSessionUser())
     let isAdmin = $derived(user?.roles.includes(Role.Admin))
     let now = $state(Date.now())
@@ -126,8 +124,6 @@
     let titleInfo = $derived(
         tournament ? catalogService.getEntry(tournament.rules.titleId) : undefined
     )
-    const loadedTitle = useTitleDefinition(libraryService, () => tournament?.rules.titleId)
-    let title = $derived(loadedTitle.current)
     let joined = $derived(
         !!detail && !!user && tournamentAccountIds(detail.tournament).includes(user.id)
     )
@@ -769,14 +765,14 @@
                 </section>
                 <TournamentGameOptions
                     config={tournament.rules.gameConfig}
-                    configurator={title?.info.configurator}
+                    configOptions={titleInfo?.configOptions}
                 />
                 {#if tournament.format.kind === 'knockout'}
                     <TournamentGameOptions
                         heading={m.tournaments_detail_decider_options()}
                         seated={false}
                         config={tournament.format.deciderGameConfig}
-                        configurator={title?.info.configurator}
+                        configOptions={titleInfo?.configOptions}
                     />
                 {/if}
                 <section

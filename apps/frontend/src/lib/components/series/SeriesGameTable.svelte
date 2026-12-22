@@ -46,7 +46,7 @@
         label: string
         highlightId?: string
     } = $props()
-    const { authorizationService, libraryService, gameService } = getAppContext()
+    const { authorizationService, gameService } = getAppContext()
     const userId = $derived(authorizationService.getSessionUser()?.id)
     const panelIdPrefix = $props.id()
     const expanded = new SvelteSet<string>()
@@ -90,15 +90,11 @@
     )
     const ageLabel = $derived(headings.find((heading) => heading.area === 'age')?.label())
 
-    $effect(() => {
-        libraryService.preloadTitles(games.map((game) => game.typeId))
-    })
-
-    // Undefined until the title loads, so a game with options never shows as Standard.
+    // Undefined until catalog options arrive, so a game with options never shows as Standard.
     function options(game: Game) {
-        const title = libraryService.getTitle(game.typeId)
-        if (!title) return undefined
-        return gameCardOptions(game.config ?? {}, title.info.configurator ?? [])
+        const configOptions = titlesById.get(game.typeId)?.configOptions
+        if (!configOptions) return undefined
+        return gameCardOptions(game.config ?? {}, configOptions)
     }
 
     function age(game: Game): string {

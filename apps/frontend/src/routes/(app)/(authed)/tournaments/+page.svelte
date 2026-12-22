@@ -22,8 +22,7 @@
     import RichMessage from '$lib/components/RichMessage.svelte'
 
     let { data } = $props()
-    const { api, authorizationService, catalogService, libraryService, notificationService } =
-        getAppContext()
+    const { api, authorizationService, catalogService, notificationService } = getAppContext()
     let isAdmin = $derived(authorizationService.getSessionUser()?.roles.includes(Role.Admin))
     let scope = $state<TournamentListQuery['scope']>('mine')
     let chooseInitialScope = true
@@ -33,9 +32,6 @@
     let titles = $derived.by(() => {
         const user = authorizationService.getSessionUser()
         return user ? catalogService.getEntries(user) : []
-    })
-    $effect(() => {
-        libraryService.preloadTitles(tournaments.map((tournament) => tournament.rules.titleId))
     })
     const selectedTabClasses: Record<TournamentListQuery['scope'], string> = {
         mine: 'border-orange-500 text-orange-700 dark:text-orange-400',
@@ -275,7 +271,7 @@
                 {@const thumbnail = catalogService.getThumbnailForTitle(tournament.rules.titleId)}
                 {@const options = gameCardOptions(
                     tournament.rules.gameConfig,
-                    libraryService.getTitle(tournament.rules.titleId)?.info.configurator ?? []
+                    catalogService.getEntry(tournament.rules.titleId)?.configOptions ?? []
                 )}
                 <a
                     href={`/tournaments/${tournament.id}`}

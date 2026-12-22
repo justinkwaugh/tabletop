@@ -58,7 +58,8 @@ describe('LibraryService reactivity', () => {
         const cleanup = $effect.root(() => {
             $effect(() => {
                 effectRuns += 1
-                service.preloadTitles(['ok', 'broken'])
+                void service.loadTitle('ok')
+                void service.loadTitle('broken')
             })
         })
 

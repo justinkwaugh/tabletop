@@ -44,7 +44,6 @@
     import CopyGameLinkButton from './CopyGameLinkButton.svelte'
     import { GameEditForm } from '@tabletop/frontend-components'
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { useTitleDefinition } from '$lib/utils/titleDefinitionLoader.svelte'
     import { m } from '$lib/paraglide/messages'
     import { getLocale } from '$lib/paraglide/runtime'
     import RichMessage from './RichMessage.svelte'
@@ -90,8 +89,7 @@
     let metadata = $derived(catalogEntry?.metadata)
     let thumbnailUrl = $derived(catalogEntry?.thumbnailUrl)
     let loading = $derived(catalogService.loading)
-    const loadedTitle = useTitleDefinition(libraryService, () => game.typeId)
-    let title = $derived(loadedTitle.current)
+    let title = $derived(libraryService.getTitle(game.typeId))
 
     let editing = $state(false)
     let continuing = $state(false)
@@ -379,7 +377,7 @@
     let finalScores = $derived(recordedFinalScores(game, metadata))
     let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser))
     let displayableConfigs = $derived(
-        gameCardOptions(game.config ?? {}, title?.info.configurator ?? [])
+        gameCardOptions(game.config ?? {}, catalogEntry?.configOptions ?? [])
     )
 </script>
 

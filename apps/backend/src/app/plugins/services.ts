@@ -235,11 +235,13 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
     const lobbyPostQueue = useLobbyPosts
         ? new LobbyPostQueue(taskService, postedLobbies)
         : undefined
+    const configNormalizer = (titleId: string) => availableTitles.get(titleId)?.info.configurator
     const gameStore = new FirestoreGameStore(redisCacheService, fastify.firestore, {
         titleActivity: new ActivityCache(redisService.client, TitleActivityScope),
         seriesActivity: new ActivityCache(redisService.client, SeriesActivityScope),
         siteActivity: new ActivityCache(redisService.client, SiteActivityScope),
-        gameChanges: lobbyPostQueue
+        gameChanges: lobbyPostQueue,
+        configNormalizer
     })
     const gameFollowStore = new FirestoreGameFollowStore(redisCacheService, fastify.firestore)
     const chatStore = new FirestoreChatStore(redisCacheService, fastify.firestore)
@@ -357,7 +359,9 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
     const chatService = new ChatService(gameService, chatStore, gameStore, notificationService)
 
     fastify.decorate('taskService', taskService)
-    const tournamentStore = new FirestoreTournamentStore(redisCacheService, fastify.firestore)
+    const tournamentStore = new FirestoreTournamentStore(redisCacheService, fastify.firestore, {
+        configNormalizer
+    })
     const tournamentService = new TournamentService(
         tournamentStore,
         userService,
@@ -434,7 +438,9 @@ export default fp(async (fastify: FastifyInstance, options: ServicesOptions) => 
     fastify.decorate(
         'leagueService',
         new LeagueService(
-            new FirestoreLeagueStore(redisCacheService, fastify.firestore),
+            new FirestoreLeagueStore(redisCacheService, fastify.firestore, {
+                configNormalizer
+            }),
             tournamentService,
             userService,
             taskService,
