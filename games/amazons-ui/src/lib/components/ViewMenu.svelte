@@ -43,9 +43,6 @@
         }
     ]
 
-    // The turn row stands between Red dust and Top-down view.
-    const TURN_AT = 4
-
     let open = $state(false)
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {
         const away = (event: PointerEvent) => {
@@ -139,7 +136,7 @@
     </button>
     {#if open}
         <div class="list" class:down={opens === 'down'} role="menu">
-            {#each options.slice(0, TURN_AT) as option (option.label)}
+            {#each options as option (option.label)}
                 {@render toggle(option)}
             {/each}
             <div class="turn">
@@ -147,15 +144,16 @@
                 <span>Turn board 90°</span>
                 {@render turnButton(1)}
             </div>
-            {#each options.slice(TURN_AT) as option (option.label)}
-                {@render toggle(option)}
-            {/each}
         </div>
     {/if}
 </div>
 
 <style>
+    /* The board's pale stone on a ledge, as the prompt's lintel. */
     .view-menu {
+        --stone-edge:
+            inset 0 0 0 1px rgb(60 50 30 / 0.35), inset 0 1px 0 rgb(255 250 230 / 0.45),
+            0 2px 0 #6d6350, 0 3px 6px rgb(10 15 5 / 0.35);
         position: relative;
         display: flex;
     }
@@ -166,11 +164,9 @@
         justify-content: center;
         width: 36px;
         height: 32px;
-        border-radius: 8px;
-        background: var(--amazons-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--amazons-panel-edge),
-            var(--amazons-panel-shadow);
+        border-radius: 4px;
+        background: var(--amazons-slab);
+        box-shadow: var(--stone-edge);
         color: var(--amazons-ink-quiet);
     }
 
@@ -178,7 +174,8 @@
         color: var(--amazons-ink);
         box-shadow:
             inset 0 0 0 1.5px var(--amazons-toggle-on),
-            var(--amazons-panel-shadow);
+            0 2px 0 #6d6350,
+            0 3px 6px rgb(10 15 5 / 0.35);
     }
 
     .list {
@@ -190,13 +187,11 @@
         display: flex;
         flex-direction: column;
         padding: 4px;
-        border-radius: 8px;
-        background: var(--amazons-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--amazons-panel-edge),
-            var(--amazons-panel-shadow);
+        border-radius: 4px;
+        background: var(--amazons-slab);
+        box-shadow: var(--stone-edge);
         color: var(--amazons-ink-quiet);
-        font-size: 13px;
+        font-size: 14px;
         white-space: nowrap;
     }
 
@@ -215,9 +210,13 @@
 
     /* Only where a pointer really hovers: on touch, a tap would leave the hover stuck on. */
     @media (hover: hover) {
-        .opener:hover,
+        .opener:hover {
+            background:
+                linear-gradient(rgb(60 45 20 / 0.1), rgb(60 45 20 / 0.1)), var(--amazons-slab);
+        }
+
         .list button:hover {
-            background: var(--amazons-panel-hover);
+            background: rgb(60 45 20 / 0.1);
         }
     }
 
@@ -226,6 +225,11 @@
         align-items: center;
         gap: 4px;
         padding: 2px 0;
+    }
+
+    /* An action, not a setting: in full ink. */
+    .turn {
+        color: var(--amazons-ink);
     }
 
     .turn span {
@@ -237,12 +241,17 @@
         padding: 4px 6px;
     }
 
+    /* Off, the coin's empty socket cut in the stone. */
     .dot {
-        width: 8px;
-        height: 8px;
+        width: 10px;
+        height: 10px;
         margin-left: auto;
+        margin-right: -1px;
         border-radius: 999px;
-        box-shadow: inset 0 0 0 1.5px var(--amazons-ink-quiet);
+        background: rgb(60 45 20 / 0.18);
+        box-shadow:
+            inset 0 1px 1.5px rgb(40 25 5 / 0.55),
+            0 1px 0 rgb(255 250 230 / 0.5);
     }
 
     .list button[aria-checked='true'] {
@@ -266,7 +275,9 @@
         stroke-linejoin: round;
     }
 
+    /* A book face's figures: the inscription's 1 reads as I. */
     .glyph {
+        font-family: Georgia, 'Times New Roman', serif;
         fill: currentColor;
         font-size: 8.5px;
         font-weight: 700;
