@@ -98,7 +98,7 @@
         overflow-wrap: anywhere;
     }
     .latest {
-        width: min(100%, 520px);
+        max-width: min(100%, 520px);
         font-size: 13.5px;
         text-align: left;
     }
