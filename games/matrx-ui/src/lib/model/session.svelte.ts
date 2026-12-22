@@ -122,11 +122,10 @@ export class MatrxGameSession extends GameSession<MatrxGameState, HydratedMatrxG
 
     lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
 
-    // Shown until the player turns it off with its board toggle.
-    showLastTurn: boolean = $state(true)
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
     toggleLastTurn() {
-        this.showLastTurn = !this.showLastTurn
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     view: BoardView = $derived(viewOf(this.gameState.board.shape, this.turned))

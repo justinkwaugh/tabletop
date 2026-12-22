@@ -5,7 +5,8 @@ export const GipfPreferences = Type.Object(
     {
         showCoordinates: Type.Boolean(),
         turned: Type.Boolean(),
-        pieceBadges: Type.Boolean()
+        pieceBadges: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -16,7 +17,8 @@ export const GipfPreferenceDefinition = {
         defaults: {
             showCoordinates: true,
             turned: false,
-            pieceBadges: false
+            pieceBadges: false,
+            showLastTurn: true
         },
         version: 1
     }

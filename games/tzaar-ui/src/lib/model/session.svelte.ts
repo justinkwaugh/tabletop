@@ -106,11 +106,10 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
 
     lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
 
-    // Shown until the player turns it off with its board toggle.
-    showLastTurn: boolean = $state(true)
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
     toggleLastTurn() {
-        this.showLastTurn = !this.showLastTurn
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)

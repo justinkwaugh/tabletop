@@ -206,11 +206,10 @@ export class ZertzGameSession extends GameSession<ZertzGameState, HydratedZertzG
 
     lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
 
-    // Shown until the player turns it off with its board toggle.
-    showLastTurn: boolean = $state(true)
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
 
     toggleLastTurn() {
-        this.showLastTurn = !this.showLastTurn
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     // Only a placement that removed a ring stood staged before it went in, so only it restages.
