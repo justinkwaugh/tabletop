@@ -621,8 +621,8 @@ extend C4 only if a Sheng Ji title is planned.
 
 ## Open questions
 
-1. Card IDs: keep readable `suit-rank[-copy]` strings (both games use regex-checked
-   readable IDs) or allow opaque keys? C1 must decide, because IDs are stored.
+1. _Settled in C1:_ card IDs are readable `suit-rank[-copy]` strings in each title's own
+   words, so Königrufen's and Doppelkopf's stored IDs stay as they are.
 2. Should the ranking context be built once per hand and updated by declarations
    (Schweinchen), or recomputed per play?
 3. Is last-trick review a rule in logic or a presentation policy in the UI? The

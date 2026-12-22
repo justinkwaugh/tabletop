@@ -1,7 +1,7 @@
 # @tabletop/card-games
 
-Shared deterministic logic for the card-game family, built on `@tabletop/common`. It is
-empty for now: modules arrive slice by slice, following the
+Shared deterministic logic for the card-game family, built on `@tabletop/common`. Modules
+arrive slice by slice, following the
 [development slices](../../research/card-games/development-slices.md).
 
 The library supplies Actions and Machine State Handlers in two layers
@@ -17,6 +17,32 @@ scoring formulas and special cards. The vocabulary is in [CONTEXT.md](CONTEXT.md
 design follows the [card-games design rule](../../docs/agents/card-games-design.md).
 Königrufen and Doppelkopf are the first consumers, and Hearts is the first title to be built
 from the library.
+
+## Cards and Decks
+
+A title describes its Card Definitions as constants, with whatever facts of its own it needs,
+and builds a `Deck` from them:
+
+```ts
+const Pack = new Deck([
+    { suit: 'clubs', rank: 'Q', copies: 2, points: 3 },
+    { rank: 'joker', points: 0 }
+])
+
+Pack.cards // clubs-Q-1, clubs-Q-2, joker, in the order of the definitions
+Pack.card('clubs-Q-2').points
+Pack.cardIdSchema // accepts exactly these IDs, for Game State and Actions
+```
+
+Saved games store Card IDs, so once a title is released, renaming a suit or rank or going from
+one Copy to several makes its stored games unreadable. Shuffling starts from the order of
+`cards`, so reordering the definitions changes what a seed deals. A title whose options strip cards or packs builds its largest Deck
+once and filters `cards`, so every Card keeps its ID.
+
+Strength, trumps and point counting depend on more than the Card, so the `Deck` leaves them to
+the title.
+
+## Development
 
 This package has no browser or UI dependencies; serialized Game State and Actions remain
 JSON-compatible.
