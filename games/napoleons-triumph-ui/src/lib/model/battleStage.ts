@@ -583,11 +583,10 @@ function occupationStage(
         candidate !== undefined &&
         isLegal(() => occupyAfterRetreat(copyOf(state), candidate, gunsStay))
     const named = picking.attackers.map((id) => state.unit(id))
-    const rideable = byRoad
-        ? []
-        : roadAttackOrders(state, attack, named).filter(
-              (order) => picking.commandOptions.includes(order.kind) && legalWith([order], false)
-          )
+    const rides = byRoad ? [] : roadAttackOrders(state, attack, named)
+    const rideable = rides.filter(
+        (order) => picking.commandOptions.includes(order.kind) && legalWith([order], false)
+    )
     // Only the command on the switch rides in; a Detach Move cannot go by road, so it has no ride.
     const roadOrder = rideable.find((order) => order.kind === picking.command)
     return {
@@ -598,7 +597,7 @@ function occupationStage(
         byRoad,
         roadOrders: roadOrder ? [roadOrder] : undefined,
         roadCommands: rideable.map((order) => order.kind),
-        otherRoad: byRoad ? undefined : otherRoadTaken(state, attack, named),
+        otherRoad: byRoad || rides.length > 0 ? undefined : otherRoadTaken(state, attack, named),
         gunsMayStay: legalWith(orders, true)
     }
 }

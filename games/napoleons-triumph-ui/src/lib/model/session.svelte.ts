@@ -76,7 +76,7 @@ import {
     curvedShaft,
     roadSignArrow,
     roadSignOutlines,
-    straightShaft,
+    roadShaft,
     waySignArrow,
     waySignOutline
 } from '$lib/utils/waySign.js'
@@ -748,7 +748,7 @@ export class NapoleonsTriumphGameSession extends GameSession<
             return {
                 target,
                 at,
-                shaft: straightShaft(arrow),
+                shaft: roadShaft(arrow),
                 tip: arrow.tip,
                 angle: arrow.angle,
                 outlines: roadSignOutlines(at, arrow, scale)

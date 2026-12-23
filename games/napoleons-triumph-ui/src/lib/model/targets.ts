@@ -285,7 +285,7 @@ function roadMoves(
     return marches
 }
 
-/** Rule 10: whether a way goes on by the same roads as another and closes everything it closes, if not more. Only the player's own units are kept out of a closed reserve, so such a way is never the better one. */
+/** Rule 10: a closed reserve keeps out only the player's own units, so a way that goes on by the same roads and closes no less is never the better one. */
 function closesNoLessThan(march: March, other: March): boolean {
     const closedByEither = [
         ...new Set([...march.wake.closedReserves, ...other.wake.closedReserves])

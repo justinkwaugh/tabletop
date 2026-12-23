@@ -1,6 +1,7 @@
-import type { Point } from '@tabletop/common'
+import { assertExists, type Point } from '@tabletop/common'
 import { strokeOutline, type ConvexOutline } from './convexOutline.js'
 import { cornersOf, squareAround } from './orientedBox.js'
+import { span, towards as pointAlong, type DrawnArrow } from './wayArrow.js'
 
 /** How far from the sign's centre the arrow's centre line reaches. */
 export const WAY_SIGN_REACH = 27
@@ -13,7 +14,7 @@ const SHAFT_INTO_HEAD = 6
 const ROAD_SIGN_LENGTH = 66
 /** On the board: at any zoom the arrow of an entry road is long enough to show which way its road goes. */
 const SHORTEST_ROAD_SIGN = 110
-/** Just under the distance between the two entries printed closest together, when the whole board is in view. */
+/** On a small screen the tap areas of entries printed close together overlap by their entry marks, but none covers another's arrow beyond its first stretch. */
 export const ROAD_SIGN_TAP_WIDTH = 34
 
 export const WAY_SIGN_HEAD = `M0 0 L${-HEAD_LENGTH} ${-HEAD_HALF_WIDTH} L${-HEAD_LENGTH} ${HEAD_HALF_WIDTH} Z`
@@ -87,13 +88,9 @@ function firstStretch(line: readonly Point[], length: number): Point[] {
     let left = length
     for (const [index, to] of line.slice(1).entries()) {
         const from = line[index]
-        const step = Math.hypot(to.x - from.x, to.y - from.y)
+        const step = span(from, to)
         if (step >= left) {
-            const share = left / step
-            return [
-                ...stretch,
-                { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
-            ]
+            return [...stretch, pointAlong(from, to, left)]
         }
         stretch.push(to)
         left -= step
@@ -102,11 +99,7 @@ function firstStretch(line: readonly Point[], length: number): Point[] {
 }
 
 /** An arrow lying along the road it stands for, about the point where that road comes onto the board. */
-export interface RoadSignArrow {
-    shaft: Point[]
-    tip: Point
-    angle: number
-}
+export type RoadSignArrow = Omit<DrawnArrow, 'scale'>
 
 export function roadSignArrow(road: readonly Point[], scale: number): RoadSignArrow {
     const [start] = road
@@ -115,9 +108,13 @@ export function roadSignArrow(road: readonly Point[], scale: number): RoadSignAr
         y: (y - start.y) / scale
     }))
     const length = Math.max(ROAD_SIGN_LENGTH, SHORTEST_ROAD_SIGN / scale)
-    const end = (reach: number) => firstStretch(aboutItsStart, reach).at(-1) ?? aboutItsStart[0]
-    const tip = end(length)
-    const headBase = end(length - HEAD_LENGTH)
+    const endOf = (reach: number): Point => {
+        const end = firstStretch(aboutItsStart, reach).at(-1)
+        assertExists(end, 'An entry road has a course')
+        return end
+    }
+    const tip = endOf(length)
+    const headBase = endOf(length - HEAD_LENGTH)
     return {
         shaft: firstStretch(aboutItsStart, length - HEAD_LENGTH + SHAFT_INTO_HEAD),
         tip,
@@ -125,7 +122,7 @@ export function roadSignArrow(road: readonly Point[], scale: number): RoadSignAr
     }
 }
 
-export function straightShaft({ shaft }: RoadSignArrow): string {
+export function roadShaft({ shaft }: RoadSignArrow): string {
     return `M${shaft.map(({ x, y }) => `${x} ${y}`).join(' L')}`
 }
 

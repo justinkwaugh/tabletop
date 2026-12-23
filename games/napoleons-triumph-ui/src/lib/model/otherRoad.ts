@@ -6,11 +6,11 @@ import {
 } from '@tabletop/napoleons-triumph'
 import { copyOf } from './stateCopy.js'
 
-/** Rule 10: a road move earlier in the turn brought the cavalry by a road that does not join the one its attack would take. */
+/** Rule 10: the cavalry came earlier in the turn by a road that does not join the one its attack would take. */
 export interface OtherRoad {
     /** The locales the road it came by goes on to. */
     cameBy: number[]
-    needed: number
+    neededLocale: number
 }
 
 function mayAttackFreeOfItsRoad(
@@ -26,23 +26,20 @@ function mayAttackFreeOfItsRoad(
     return roadAttackOrders(freed, site, riders).length > 0
 }
 
+/** For units with no road attack to make: whether the road they came by is what stops them. */
 export function otherRoadTaken(
     state: HydratedNapoleonsTriumphGameState,
     site: AttackSite,
     units: readonly ProjectedUnit[]
 ): OtherRoad | undefined {
     const arrival = units.find((unit) => unit.arrivedByRoad)?.arrivedByRoad
-    if (
-        !arrival ||
-        roadAttackOrders(state, site, units).length > 0 ||
-        !mayAttackFreeOfItsRoad(state, site, units)
-    ) {
+    if (!arrival || !mayAttackFreeOfItsRoad(state, site, units)) {
         return undefined
     }
     return {
         cameBy: state.map
             .adjacentLocales(arrival.locale)
             .filter((next) => state.map.traceRoad(arrival, [next]).length > 0),
-        needed: state.map.approach(site.attackApproach).neighbour
+        neededLocale: state.map.approach(site.attackApproach).neighbour
     }
 }

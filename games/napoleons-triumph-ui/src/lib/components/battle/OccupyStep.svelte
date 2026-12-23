@@ -20,7 +20,7 @@
         }
         const { map } = gameSession.gameState
         const cameBy = stage.otherRoad.cameBy.map((locale) => map.label(locale)).join(' and ')
-        return `This cavalry came in this turn by the road to ${cameBy}, which does not join the road to ${map.label(stage.otherRoad.needed)}, so it cannot ride in by road.`
+        return `This cavalry came in this turn by the road to ${cameBy}, which does not join the road to ${map.label(stage.otherRoad.neededLocale)}, so it cannot ride in by road.`
     })
 </script>
 

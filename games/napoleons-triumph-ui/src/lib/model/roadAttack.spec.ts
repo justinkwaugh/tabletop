@@ -173,7 +173,7 @@ describe('following up a retreat with a reinforcement that came on by another ro
     it('says which road the cavalry came by when that road does not join the one it would ride in by', () => {
         expect(stageOf(followingUp('F11'))).toMatchObject({
             roadCommands: [],
-            otherRoad: { cameBy: [147], needed: RETREATED_FROM }
+            otherRoad: { cameBy: [147], neededLocale: RETREATED_FROM }
         })
     })
 
