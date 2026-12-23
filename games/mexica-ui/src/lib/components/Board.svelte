@@ -43,7 +43,9 @@
     import {
         bridgeLook,
         CANAL_LOOK,
+        CANAL_OVER_BANK_LOOK,
         LAKE_LOOK,
+        LAKE_OVER_BANK_LOOK,
         PAVING_LOOK,
         PINCH_LOOK,
         SHORE_LOOK,
@@ -209,8 +211,6 @@
     const pinches = $derived(pinchesOf(drawn.canals))
     const outlines = $derived(outlinesOf(works, drawn.canals))
     const BANK = BANK_WIDTH
-    // How much of the brick under the water is hidden by it.
-    const WATER_OVER_BANK = 0.82
 
     const playerFill = (playerId?: string) =>
         playerId === undefined ? 'var(--mx-neutral)' : session.playerFill(playerId)
@@ -846,7 +846,16 @@
                     preserveAspectRatio="none"
                     class="surface"
                 >
-                    <image href={LOOK_URLS[PINCH_LOOK]} {...PINCH_SHEET} preserveAspectRatio="none"
+                    <!-- The sheet clipped to its frame, so WebKit sizes the patch to the frame,
+                         not the sheet. -->
+                    <clipPath id="mx-pinch-{corner.key}">
+                        <rect {...frame}></rect>
+                    </clipPath>
+                    <image
+                        href={LOOK_URLS[PINCH_LOOK]}
+                        {...PINCH_SHEET}
+                        preserveAspectRatio="none"
+                        clip-path="url(#mx-pinch-{corner.key})"
                     ></image>
                 </svg>
             {/each}
@@ -884,19 +893,17 @@
             <!-- The water standing up the banks, over their feet: under a canal being dug's earth,
                  so it shows as the water runs in. -->
             <image
-                href={LOOK_URLS[CANAL_LOOK]}
+                href={LOOK_URLS[CANAL_OVER_BANK_LOOK]}
                 {...PLAN}
                 preserveAspectRatio="none"
                 clip-path="url(#mx-water-surface)"
-                opacity={WATER_OVER_BANK}
                 class="surface"
             ></image>
             <image
-                href={LOOK_URLS[LAKE_LOOK]}
+                href={LOOK_URLS[LAKE_OVER_BANK_LOOK]}
                 {...WATERS}
                 preserveAspectRatio="none"
                 clip-path="url(#mx-mouth-surface)"
-                opacity={WATER_OVER_BANK}
                 class="surface"
             ></image>
             <!-- The earth at the bottom of a canal being dug, which the water runs in over. -->
@@ -906,12 +913,11 @@
                     <path d={flood.footPath} fill="url(#mx-canal-grit)"></path>
                 </g>
                 <image
-                    href={LOOK_URLS[CANAL_LOOK]}
+                    href={LOOK_URLS[CANAL_OVER_BANK_LOOK]}
                     {...PLAN}
                     preserveAspectRatio="none"
                     clip-path="url(#mx-wet-clip-{flood.key})"
                     mask="url(#mx-wet-{flood.key})"
-                    opacity={WATER_OVER_BANK}
                     class="surface"
                 ></image>
             {/each}

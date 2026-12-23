@@ -15,8 +15,13 @@ const browser = await chromium.launch()
 const page = await browser.newPage()
 await page.goto(`http://localhost:${process.env.PORT ?? 5217}/looks`, { waitUntil: 'networkidle' })
 const section = page.locator('[data-looks]')
-const drawn = await section.getAttribute('data-looks', { timeout: 180_000 })
-const traced = await section.getAttribute('data-outlines')
+// Drawing every look takes minutes, and more on a busy machine.
+await section.waitFor({ state: 'attached', timeout: 600_000 })
+// Both read at once, from the one drawing.
+const [drawn, traced] = await section.evaluate((node) => [
+    node.getAttribute('data-looks'),
+    node.getAttribute('data-outlines')
+])
 await browser.close()
 
 const looks = Object.entries(JSON.parse(drawn)).toSorted(([a], [b]) => a.localeCompare(b))

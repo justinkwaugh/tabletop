@@ -2,6 +2,10 @@ export const PAVING_LOOK = 'paving'
 export const LAKE_LOOK = 'lake'
 export const CANAL_LOOK = 'canal'
 export const SHORE_LOOK = 'shore'
+// The water standing over the canals' brick banks, which shows a little of the brick through.
+export const WATER_OVER_BANK = 0.82
+export const CANAL_OVER_BANK_LOOK = 'canal-over-bank'
+export const LAKE_OVER_BANK_LOOK = 'lake-over-bank'
 // The sheet of patches for the coast at a pinch: see pinches.ts.
 export const PINCH_LOOK = 'pinches'
 // The action point's mask (routes/looks/MaskDrawing.svelte), in that drawing's units: the box

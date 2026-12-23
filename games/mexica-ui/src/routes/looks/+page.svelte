@@ -11,12 +11,17 @@
         renderSlope,
         renderSlopeCorner,
         renderSlopeCove,
+        LAKE_PIXELS,
         PAVING,
         TURQUOISE
     } from '$lib/board/surfaceTexture.js'
+    import { WATERS } from '$lib/board/plan.js'
     import {
         CANAL_LOOK,
+        CANAL_OVER_BANK_LOOK,
         LAKE_LOOK,
+        LAKE_OVER_BANK_LOOK,
+        WATER_OVER_BANK,
         MASK_BOX,
         MASK_LOOK,
         PAVING_LOOK,
@@ -180,6 +185,14 @@
         drawn[PAVING_LOOK] = toUrl(renderPaving(PAVING), 0.86)
         drawn[LAKE_LOOK] = toUrl(renderLake(TURQUOISE), 0.86)
         drawn[CANAL_LOOK] = toUrl(renderCanal(TURQUOISE), 0.86)
+        drawn[LAKE_OVER_BANK_LOOK] = toUrl(
+            renderLake(TURQUOISE, LAKE_PIXELS, WATERS, WATER_OVER_BANK),
+            0.86
+        )
+        drawn[CANAL_OVER_BANK_LOOK] = toUrl(
+            renderCanal(TURQUOISE, LAKE_PIXELS, WATER_OVER_BANK),
+            0.86
+        )
         drawn[SHORE_LOOK] = toUrl(renderShore(), 0.86)
         drawn[PINCH_LOOK] = toUrl(renderPinchSheet(2), 0.9)
         for (const side of SLOPE_SIDES) drawn[slopeLook(side)] = toUrl(renderSlope(side), 0.9)

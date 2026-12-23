@@ -6,7 +6,9 @@ import bridgeEwFrontFlat from '../images/looks/bridge-ew-front-flat.webp'
 import bridgeNs from '../images/looks/bridge-ns.webp'
 import bridgeNsFlat from '../images/looks/bridge-ns-flat.webp'
 import canal from '../images/looks/canal.webp'
+import canalOverBank from '../images/looks/canal-over-bank.webp'
 import lake from '../images/looks/lake.webp'
+import lakeOverBank from '../images/looks/lake-over-bank.webp'
 import mask from '../images/looks/mask.webp'
 import palace from '../images/looks/palace.webp'
 import palaceFlat from '../images/looks/palace-flat.webp'
@@ -112,7 +114,9 @@ export const LOOK_URLS: Record<string, string> = {
     'bridge-ns': bridgeNs,
     'bridge-ns-flat': bridgeNsFlat,
     canal: canal,
+    'canal-over-bank': canalOverBank,
     lake: lake,
+    'lake-over-bank': lakeOverBank,
     mask: mask,
     palace: palace,
     'palace-flat': palaceFlat,

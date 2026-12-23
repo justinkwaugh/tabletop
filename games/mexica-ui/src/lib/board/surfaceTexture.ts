@@ -269,7 +269,12 @@ function water(style: WaterStyle): (x: number, y: number, shallows: number) => R
     }
 }
 
-export function renderLake(style: WaterStyle, pixels = LAKE_PIXELS, box = WATERS): Bitmap {
+export function renderLake(
+    style: WaterStyle,
+    pixels = LAKE_PIXELS,
+    box = WATERS,
+    alpha = 1
+): Bitmap {
     const at = water(style)
     return paint(box, pixels, (x, y) => ({
         color: at(
@@ -277,7 +282,7 @@ export function renderLake(style: WaterStyle, pixels = LAKE_PIXELS, box = WATERS
             y,
             SHORE_SHALLOWS * Math.exp(-Math.max(0, offshore(x, y) - shoreWidth(x, y)) / 24)
         ),
-        alpha: 1
+        alpha
     }))
 }
 
@@ -287,9 +292,9 @@ const SHORE_SHALLOWS = 0.78
 // colour; its sloping banks give it its depth.
 const CANAL_SHALLOWS = SHORE_SHALLOWS
 
-export function renderCanal(style: WaterStyle, pixels = LAKE_PIXELS): Bitmap {
+export function renderCanal(style: WaterStyle, pixels = LAKE_PIXELS, alpha = 1): Bitmap {
     const at = water(style)
-    return paint(PLAN, pixels, (x, y) => ({ color: at(x, y, CANAL_SHALLOWS), alpha: 1 }))
+    return paint(PLAN, pixels, (x, y) => ({ color: at(x, y, CANAL_SHALLOWS), alpha }))
 }
 
 export const SLOPE_PIXELS = 3
