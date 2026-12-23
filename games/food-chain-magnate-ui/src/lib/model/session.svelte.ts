@@ -17,7 +17,6 @@ import {
     ChooseReserve,
     CollectDrinks,
     DRINKS,
-    EMPLOYEES,
     EndTurn,
     EmployeeType,
     FREEZER_SIZE,
@@ -192,6 +191,7 @@ import {
     type OutOfTown,
     type OutOfTownLayout
 } from '../utils/geometry.js'
+import { hireOffers, mayHire, type HireOffer } from '../utils/hiring.js'
 import { capacityToday, priceNotes, workdayOf, type PriceNote } from '../utils/today.js'
 import { reserveView, type ReserveView } from '../utils/reserve.js'
 import { turnRestart, type TurnRestart } from '../utils/turnRestart.js'
@@ -798,23 +798,9 @@ export class FoodChainGameSession extends GameSession<
         return me.hired.map((id) => me.employee(id))
     })
 
-    hirable: { type: EmployeeType; stock: number; borrowed: boolean }[] = $derived.by(() => {
-        const me = this.me
-        const turn = this.turn
-        if (!me || !turn) return []
-        const spare = trainingsLeft(me, turn) > turn.mustTrain.length
-        const offered = EMPLOYEES.filter(
-            (employee) => employee.entry && this.gameState.inPlay(employee.type)
-        )
-        return offered.map((employee) => {
-            const stock = this.gameState.stockOf(employee.type)
-            return {
-                type: employee.type,
-                stock,
-                borrowed: stock === 0 && spare && employee.trainsTo.length > 0
-            }
-        })
-    })
+    hirable: HireOffer[] = $derived(
+        this.me && this.turn ? hireOffers(this.gameState, this.me, this.turn) : []
+    )
 
     hireToTrain: { spare: number; cannot: EmployeeType[] } | undefined = $derived.by(() => {
         const me = this.me
@@ -824,7 +810,7 @@ export class FoodChainGameSession extends GameSession<
         const spare = room.trainings - room.taken
         if (spare <= 0) return undefined
         const cannot = this.hirable
-            .filter((offer) => offer.stock > 0 || offer.borrowed)
+            .filter(mayHire)
             .map((offer) => offer.type)
             .filter((type) => !takesTraining(this.gameState, me, type, spare))
         return { spare, cannot }

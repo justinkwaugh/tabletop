@@ -57,7 +57,7 @@
   step on screen is mustard, a step already passed is struck through and takes no press, a step
   with nothing to do today is soft ink and takes no press either (it comes alive the moment
   something earlier in the day gives it work, as a hire does for Train), and a step with work in it carries a count of the cards
-  that can still act; Train adds the coffee shops a training still owes. With nothing chosen, the step on screen is the first with work left.
+  that can still act; Train adds the coffee shops a training still owes that have somewhere to go. With nothing chosen, the step on screen is the first with work left.
   On a phone the rail alone shortens Advertise to "Ads" to give the other steps room; the
   buttons and the warning under it keep the full name.
   Pressing a later step shows it without sending anything; the first action sent from there
@@ -150,6 +150,9 @@
   and each good held with its count, or Nothing, so an order is weighed against what is
   already on the shelf without leaving the step. Under it each cook and errand boy has a line
   of the goods they can add, and the prompt says what the choices so far add to the stock.
+- **One per chain.** A card a chain may hold only one of is dimmed in the Hire step once the
+  chain holds it, takes no press, and says "One per chain" in place of what it does; its count
+  still shows what the supply has for the other chains.
 - **Hired today.** Once a card has been hired this turn the Hire step lists the turn's hires
   under the cards on offer, headed "Hired today": one small card each, in the order hired and
   never stacked, so a player with several hires sees what they have taken before choosing the
@@ -521,7 +524,7 @@ play its module.
   chosen, since it must open before the day moves on: a barista’s within reach of the chain and
   first, a lead barista’s anywhere in town, and the prompt says which; the one a milestone brings is an errand
   of the clean-up with Pass. Train stays on screen, with work left, until the shop is placed or the player moves on,
-  even when the shop came with the last training of the day; with nobody left to train the step shows the shop alone. Marks show where a shop may open, and a shop is drawn in its
+  even when the shop came with the last training of the day; with nobody left to train the step shows the shop alone. A shop that fits nowhere is not counted and holds nothing up. Marks show where a shop may open, and a shop is drawn in its
   chain's color. A company's check counts the coffee shops it has left.
 - **Coffee on the way.** The dinnertime summary adds each chain's coffee earnings under its
   name; the bills list every coffee a house bought on its way, to whom and for how much, and
@@ -735,7 +738,10 @@ run under `pnpm run test:integration`; the staged selections' rules are in
   **Ketchup free mailbox**: the errand stands in the panel with its commit button and Skip, and
   the rail takes no press.
 - **Ketchup coffee shop.** The Train step offers the shop first; a marked square, Open coffee
-  shop. **Ketchup pizza radio**: the good and the two turns are plain capitals.
+  shop. `workDay.spec.ts` checks that a shop from the day's last training keeps the step open. **Ketchup pizza radio**: the good and the two turns are plain capitals.
+- **Ketchup mid game.** Hire a kimchi master: with a hire left, the card dims and says "One per
+  chain", and the night shift manager beside it can still be hired. `hiring.spec.ts` checks which
+  cards may be hired.
 - **Ketchup coffee shop to move.** All three shops are on the map, so the Train step asks for
   one to move: choose a shop, then a marked square within 2 of the restaurants and the other
   shops.
