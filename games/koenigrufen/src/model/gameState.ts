@@ -1,4 +1,4 @@
-import { Zone } from '@tabletop/card-games'
+import { dealPackets, packetForEach, Zone } from '@tabletop/card-games'
 import {
     assert,
     assertExists,
@@ -10,6 +10,7 @@ import {
     PrngState,
     RoundManager,
     shuffle,
+    turnOrderFrom,
     Visibility,
     type RandomFunction
 } from '@tabletop/common'
@@ -205,9 +206,7 @@ export class HydratedKoenigrufenGameState
 
     // Everyone in turn order from Forehand, which is also bidding priority.
     seats(): string[] {
-        const order = this.turnManager.turnOrder
-        const start = order.indexOf(this.forehandId())
-        return [...order.slice(start), ...order.slice(0, start)]
+        return turnOrderFrom(this.turnManager.turnOrder, this.forehandId())
     }
 
     beginTurn(playerId: string) {
@@ -224,22 +223,22 @@ export class HydratedKoenigrufenGameState
     dealHand(random: RandomFunction) {
         const deck = Deck.map((card) => card.id)
         shuffle(deck, random)
-        const seats = this.seats()
         for (const player of this.players) {
             player.clearCards()
         }
-        const packets = Array.from({ length: deck.length / PacketSize }, (_, index) =>
-            deck.slice(index * PacketSize, (index + 1) * PacketSize)
-        )
-        const talonPacket = seats.length
-        packets.forEach((packet, index) => {
-            if (index === talonPacket) {
-                Talon.replace(this, packet)
-                return
+        const round = packetForEach(this.seats(), PacketSize)
+        const { packets } = dealPackets<string | typeof Talon>(deck, [
+            ...round,
+            { to: Talon, size: TalonSize },
+            ...round
+        ])
+        for (const { to, cardIds } of packets) {
+            if (typeof to === 'string') {
+                this.player(to).takeIntoHand(cardIds)
+            } else {
+                to.replace(this, cardIds)
             }
-            const seat = index < talonPacket ? index : index - talonPacket - 1
-            this.player(seats[seat]).takeIntoHand(packet)
-        })
+        }
         this.talonHalves = undefined
         this.rejectedTalonHalf = undefined
         this.auction = newAuction()
