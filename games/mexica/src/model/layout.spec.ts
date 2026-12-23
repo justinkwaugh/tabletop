@@ -5,6 +5,9 @@ import type { HydratedMexicaGameState } from './gameState.js'
 import { Layout, type LayoutChange } from './layout.js'
 import { DISTRICT_SIZES } from './pieces.js'
 
+// Each sweep compares thousands of positions, several seconds on a slow machine.
+const SWEEP_TIMEOUT = 30_000
+
 // A seeded run of positions from the opening on: canals, temples, bridges and walks, played on
 // the state directly so the positions reach well past what a turn allows.
 function* positions(games: number, steps: number) {
@@ -111,7 +114,7 @@ function contents(layout: Layout) {
 }
 
 describe('a change laid over a layout', () => {
-    it('gives the layout the action leaves, districts and all', () => {
+    it('gives the layout the action leaves, districts and all', { timeout: SWEEP_TIMEOUT }, () => {
         let compared = 0
         const kinds = new Set<string>()
         for (const { state, pick } of positions(12, 50)) {
@@ -127,25 +130,29 @@ describe('a change laid over a layout', () => {
         expect([...kinds].sort()).toEqual(['bridge', 'dug', 'pilli', 'temple', 'token'])
     })
 
-    it('frees and shuts in the Pilli Mexica as the action played out would', () => {
-        let shutIn = 0
-        for (const { state, pick } of positions(12, 50)) {
-            const layout = state.layout()
-            for (const { change, play } of changes(state, pick)) {
-                const played = hydrate(structuredClone(state.dehydrate()))
-                play(played)
-                for (const { playerId } of state.players) {
-                    if (change.pilli?.playerId === playerId) continue
-                    const free = played.isFree(playerId)
-                    expect(state.isFree(playerId, layout.after(change))).toBe(free)
-                    if (!free) shutIn++
+    it(
+        'frees and shuts in the Pilli Mexica as the action played out would',
+        { timeout: SWEEP_TIMEOUT },
+        () => {
+            let shutIn = 0
+            for (const { state, pick } of positions(12, 50)) {
+                const layout = state.layout()
+                for (const { change, play } of changes(state, pick)) {
+                    const played = hydrate(structuredClone(state.dehydrate()))
+                    play(played)
+                    for (const { playerId } of state.players) {
+                        if (change.pilli?.playerId === playerId) continue
+                        const free = played.isFree(playerId)
+                        expect(state.isFree(playerId, layout.after(change))).toBe(free)
+                        if (!free) shutIn++
+                    }
                 }
             }
+            expect(shutIn).toBeGreaterThan(50)
         }
-        expect(shutIn).toBeGreaterThan(50)
-    })
+    )
 
-    it('finds the squares a district hangs together through', () => {
+    it('finds the squares a district hangs together through', { timeout: SWEEP_TIMEOUT }, () => {
         let cuts = 0
         for (const { state } of positions(4, 40)) {
             const layout = state.layout()
