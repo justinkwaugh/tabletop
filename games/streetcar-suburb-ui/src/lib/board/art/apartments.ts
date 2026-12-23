@@ -1,11 +1,11 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
-// The town's buildings, as main-street shops in simple masses: a shop front on the ground floor,
-// with a wide window, a door, a pale sign band and an awning, and a storey of flats for each cube
-// above, with windows let into the wall and a pale band along the walls at each floor, so the
-// storeys can be counted. They stand taller and fill more of their lots than the houses do. A false
-// front rises over the flat roof at the street side, shaped for each colour: blue level with a
-// cornice, yellow stepped, black with two corner piers, white curved.
+// The town's buildings, as blocks of flats in simple masses, as the designer's own cubes are
+// printed: a storey of flats for each cube, every one alike, with windows let into the walls and a
+// pale band round the walls at each floor, so the storeys count as the cubes do, and a door with a
+// hood over it in the middle of the ground floor's front. They stand tall and narrow on their lots,
+// as a stack of cubes does. A false front rises over the flat roof at the street side, shaped for
+// each colour: blue level with a cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { clamp, linear, type Raster, type Vec } from './noise.js'
 import {
@@ -22,7 +22,7 @@ import {
 import { PANE, softTexture } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
-const S = { wall: 0, trim: 1, pane: 2, roof: 3, awning: 4, door: 5, plant: 6 } as const
+const S = { wall: 0, trim: 1, pane: 2, roof: 3, door: 4, plant: 5 } as const
 
 const soft = (hex: string): Material => ({
     albedo: linear(hex),
@@ -33,6 +33,7 @@ const soft = (hex: string): Material => ({
 })
 
 const PLANT = soft('#a3a29d')
+const PALE_PANE: Material = { ...PANE, albedo: linear('#aeb8c2') }
 
 type Front = 'cornice' | 'stepped' | 'piers' | 'curved'
 
@@ -41,12 +42,13 @@ type Style = {
     wall: string
     trim: string
     roof: string
-    awning: string
     door: string
     // Windows to a storey on the street front, and each one's half width and half height.
     windows: number
     half: number
     tall: number
+    // Glass lit pale, where the usual dark glass would vanish into the walls.
+    pale?: boolean
 }
 
 const STYLES: Record<HouseColor, Style> = {
@@ -55,7 +57,6 @@ const STYLES: Record<HouseColor, Style> = {
         wall: '#5f86b8',
         trim: '#e3e6ea',
         roof: '#3f5f88',
-        awning: '#34547d',
         door: '#34547d',
         windows: 3,
         half: 0.042,
@@ -66,7 +67,6 @@ const STYLES: Record<HouseColor, Style> = {
         wall: '#e0bd62',
         trim: '#f4eddb',
         roof: '#b38a3c',
-        awning: '#a5482f',
         door: '#7a5a2a',
         windows: 3,
         half: 0.03,
@@ -77,18 +77,17 @@ const STYLES: Record<HouseColor, Style> = {
         wall: '#46484e',
         trim: '#b9b5ac',
         roof: '#2e2f33',
-        awning: '#8c2f2a',
         door: '#24252a',
         windows: 2,
         half: 0.032,
-        tall: 0.058
+        tall: 0.058,
+        pale: true
     },
     [HouseColor.White]: {
         front: 'curved',
         wall: '#ebe7dd',
         trim: '#ffffff',
         roof: '#a9a59c',
-        awning: '#2f6f5e',
         door: '#2f6f5e',
         windows: 2,
         half: 0.05,
@@ -96,12 +95,11 @@ const STYLES: Record<HouseColor, Style> = {
     }
 }
 
-// In space widths: the block's half width and half depth, the shop's height, each storey's, and how
-// far the false front rises over the roof.
-const HALF_W = 0.31
-const HALF_D = 0.23
-const SHOP = 0.31
-const STOREY = 0.2
+// In space widths: the block's half width and half depth, each storey's height, and how far the
+// false front rises over the roof.
+const HALF_W = 0.22
+const HALF_D = 0.17
+const STOREY = 0.29
 // The most any false front rises.
 const RISE = 0.14
 const RECESS = 0.014
@@ -110,7 +108,7 @@ const PARAPET = 0.022
 const WALL = 0.022
 
 export function buildingTop(height: number): number {
-    return SHOP + (height - 1) * STOREY
+    return height * STOREY
 }
 
 // How far over the roof the false front rises at `x` across it (its own outline, a 2D distance
@@ -121,11 +119,11 @@ function frontOutline(front: Front, x: number, z: number): number {
         case 'cornice':
             return Math.max(across, z - 0.09)
         case 'stepped':
-            return Math.min(Math.max(across, z - 0.07), Math.max(Math.abs(x) - 0.12, z - 0.13))
+            return Math.min(Math.max(across, z - 0.07), Math.max(Math.abs(x) - 0.08, z - 0.13))
         case 'piers':
             return Math.min(
                 Math.max(across, z - 0.07),
-                Math.max(across, -Math.abs(x) + HALF_W - 0.05, z - 0.12)
+                Math.max(across, -Math.abs(x) + HALF_W - 0.04, z - 0.12)
             )
         case 'curved': {
             // A circle's cap, from the corners at 0.06 to the middle at 0.14.
@@ -174,11 +172,11 @@ function massOf(style: Style, height: number, p: Vec): Hit {
         )
     )
     // A plant box on the roof, toward the back.
-    const unit = box(p, 0.06, 0.16, 0.02, 0.1, top - 0.01, top + 0.045)
+    const unit = box(p, 0.04, 0.13, 0.01, 0.09, top - 0.01, top + 0.045)
     result = nearer(result, hit(unit, S.plant))
-    // A band standing a little out of the walls at each floor over the shop.
-    for (let floor = 0; floor < height - 1; floor++) {
-        const z = SHOP + floor * STOREY
+    // A band standing a little out of the walls at each floor.
+    for (let floor = 1; floor < height; floor++) {
+        const z = floor * STOREY
         const band = box(
             p,
             -HALF_W - 0.007,
@@ -254,37 +252,19 @@ function carve(result: Hit, outline: number, into: number, depth: number, materi
     return -cut > result.distance ? hit(-cut, material) : result
 }
 
-// The shop front: a wide window, a door to one side, and the sign band over them.
-const DOOR_AT = 0.2
-const WINDOW_AT = -0.08
-const SIGN = { z0: SHOP - 0.06, z1: SHOP - 0.02 }
+// The entrance, in the middle of the ground floor's front, with a hood over it.
+const DOOR = { half: 0.03, head: 0.2 }
 
-function shopFront(p: Vec, face: Face, result: Hit): Hit {
-    const x = face.across
-    const window = Math.max(Math.abs(x - WINDOW_AT) - 0.19, Math.abs(p.z - 0.13) - 0.095)
-    const door = Math.max(Math.abs(x - DOOR_AT) - 0.033, p.z - 0.21)
-    result = carve(result, window, face.into, RECESS, S.pane)
+function entrance(p: Vec, face: Face, result: Hit): Hit {
+    const door = Math.max(Math.abs(face.across) - DOOR.half, p.z - DOOR.head)
     result = carve(result, door, face.into, RECESS, S.door)
-    // The sign band, standing a little out from the wall.
-    const sign = Math.max(
-        Math.abs(x) - (HALF_W - 0.02),
-        Math.abs(p.z - (SIGN.z0 + SIGN.z1) / 2) - (SIGN.z1 - SIGN.z0) / 2,
-        -face.into - 0.008,
-        face.into - 0.002
+    const hood = Math.max(
+        Math.abs(face.across) - DOOR.half - 0.018,
+        Math.abs(p.z - DOOR.head - 0.016) - 0.008,
+        -face.into - 0.03,
+        face.into
     )
-    return nearer(result, hit(sign - 0.002, S.trim))
-}
-
-function awning(p: Vec): number {
-    // Sloping out and down from under the sign band, over the window, not the door.
-    const out = -(p.y + HALF_D)
-    const surface = SIGN.z0 - 0.004 - clamp(out / 0.05) * 0.025
-    return Math.max(
-        Math.abs(p.z - surface) - 0.007,
-        -out,
-        out - 0.05,
-        Math.abs(p.x - WINDOW_AT) - 0.195
-    )
+    return nearer(result, hit(hood - 0.002, S.trim))
 }
 
 function buildingField(color: HouseColor, height: number): Field {
@@ -292,34 +272,26 @@ function buildingField(color: HouseColor, height: number): Field {
     const top = buildingTop(height)
     return (p) => {
         let result = massOf(style, height, p)
-        if (p.z < top) {
-            for (const [k, face] of faces(p).entries()) {
-                if (face.into > RECESS + 0.02 || face.into < -0.03) continue
-                if (p.z < SHOP) {
-                    if (k === 0) {
-                        result = shopFront(p, face, result)
-                    } else {
-                        const side = windowRow(face.across, p.z, face.width, 2, 0.03, 0.055, 0.15)
-                        result = carve(result, side, face.into, RECESS, S.pane)
-                    }
-                    continue
-                }
-                const storey = clamp(Math.floor((p.z - SHOP) / STOREY), 0, height - 2)
-                const mid = SHOP + (storey + 0.5) * STOREY
-                const count = k < 2 ? style.windows : 2
-                const outline = windowRow(
-                    face.across,
-                    p.z,
-                    face.width,
-                    count,
-                    k < 2 ? style.half : 0.03,
-                    style.tall,
-                    mid
-                )
-                result = carve(result, outline, face.into, RECESS, S.pane)
-            }
+        if (p.z >= top) return result
+        const storey = clamp(Math.floor(p.z / STOREY), 0, height - 1)
+        const mid = (storey + 0.5) * STOREY
+        for (const [k, face] of faces(p).entries()) {
+            if (face.into > RECESS + 0.04 || face.into < -0.03) continue
+            // The ground floor's front has two windows, either side of the door.
+            const front = k < 2 && !(k === 0 && storey === 0)
+            const outline = windowRow(
+                face.across,
+                p.z,
+                face.width,
+                front ? style.windows : 2,
+                front ? style.half : 0.03,
+                style.tall + 0.02,
+                mid
+            )
+            result = carve(result, outline, face.into, RECESS, S.pane)
+            if (k === 0 && storey === 0) result = entrance(p, face, result)
         }
-        return nearer(result, hit(awning(p), S.awning))
+        return result
     }
 }
 
@@ -332,15 +304,14 @@ export function drawBuilding(
 ): Raster {
     const style = STYLES[color]
     const top = buildingTop(height) + RISE + 0.01
-    const reach = 0.42
+    const reach = 0.36
     return renderSdf({
         field: buildingField(color, height),
         materials: [
             soft(style.wall),
             soft(style.trim),
-            PANE,
+            style.pale ? PALE_PANE : PANE,
             soft(style.roof),
-            soft(style.awning),
             soft(style.door),
             PLANT
         ],

@@ -139,8 +139,8 @@ const WINDOWS = (at: readonly number[], z0 = 0.07, z1 = 0.14): Pane[] =>
     at.map((x) => ({ at: x, z0, z1, half: 0.028 }))
 const DOOR = (at: number): Pane => ({ at, z0: 0, z1: 0.13, half: 0.026 })
 
-// The houses are modelled small; this fills their lots, the hedge keeping to the lot's edge.
-const HOUSE_SCALE = 1.06
+// The houses stand small on their lots, as the discs do, the hedge keeping to the lot's edge.
+const HOUSE_SCALE = 0.86
 
 function houseField(color: HouseColor, settled: boolean): Field {
     const yard = (p: Vec): Hit =>

@@ -13,7 +13,7 @@ export const STREET = 0.17
 export const VERGE = 0.3
 export const PLATE_DEPTH = 0.16
 // The tallest thing on the board, a building of three storeys, with room above it.
-export const TALLEST = 0.95
+export const TALLEST = 1.05
 
 export const LABEL_SIZE = 12
 const MARGIN = 8

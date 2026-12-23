@@ -2,7 +2,7 @@
 import { HOUSE_COLORS, MAX_HEIGHT } from '@tabletop/streetcar-suburb'
 import type { Raster } from './noise.js'
 import { drawGround, drawPrintedBoard } from './ground.js'
-import { drawBuilding } from './shops.js'
+import { drawBuilding } from './apartments.js'
 import { drawHouse } from './houses.js'
 import { drawCube, drawDisc, drawStack } from './abstract.js'
 import {
