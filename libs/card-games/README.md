@@ -42,6 +42,32 @@ once and filters `cards`, so every Card keeps its ID.
 Strength, trumps and point counting depend on more than the Card, so the `Deck` leaves them to
 the title.
 
+## Zones
+
+A title declares each Zone's Cards in its own state schema, with the Visibility its rules
+need, and a `Zone` names those fields and moves the Cards:
+
+```ts
+const PlayerState = Type.Object({
+    hand: Visibility.protect(Type.Array(CardIdSchema), { policy: Visibility.Policy.Owner }),
+    handCount: Type.Integer({ minimum: 0 })
+})
+
+const Hand = new Zone({ cards: 'hand', count: 'handCount' })
+
+Hand.add(player, ['clubs-Q-1']) // handCount follows
+Hand.remove(player, ['clubs-Q-1']) // fails if a Card isn't there
+Hand.knownCards(player) // fails if the viewer can't see the Cards
+```
+
+Give a hidden Zone a public count when players may know how many Cards it holds; the count is
+optional. When part of a hidden Zone is public, such as laid-away trumps or melds, keep those
+Card IDs in a second, public Zone beside it. A hand that opens during play needs only a policy with
+a condition, such as `Visibility.Policy.stateEquals`.
+
+Common's `DrawBag` suits a bag of pieces, but it always hides its contents from everyone and
+stores its own shape, so Cards use Zones.
+
 ## Development
 
 This package has no browser or UI dependencies; serialized Game State and Actions remain
