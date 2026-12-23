@@ -579,7 +579,8 @@ play its module.
   pressing Undo leaves the Kitchen step open with that buyer chosen and both still to send.
   The next Undo lets go of the employee, the one after returns to the first step with work
   if the player had moved on from it, and only then does Undo reach the action before.
-  Restart turn undoes the whole day and leaves nothing chosen.
+  Restart turn undoes the whole day, the coffee shops and milestone placements in it included, and
+  leaves nothing chosen; it never reaches back past the end of a day.
 - In History View nothing on the map takes a press and no marks, frames or ghosts are drawn;
   the panel gives way to the history position.
 - In the History tab every line is in the past tense, and lines draw what they can: chain
