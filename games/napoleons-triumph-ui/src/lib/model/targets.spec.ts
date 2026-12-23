@@ -146,6 +146,29 @@ describe('the ways to a place by road (rule 10)', () => {
         ])
     })
 
+    it('leave out a road that goes on as another does and only closes more on the way', () => {
+        const ENTRY_LOCALE = 140
+        const game = frenchTurn([{ id: 'A-far', side: Side.Allied, face: infantry(1), locale: 20 }])
+        waitOffMap(game, 'bernadotte', [
+            { id: 'F-1', face: infantry(2) },
+            { id: 'F-2', face: infantry(2) }
+        ])
+        const state = game.hydrated
+        const order = {
+            kind: CommandKind.Corps,
+            commanderId: 'bernadotte',
+            unitIds: ['F-1', 'F-2']
+        }
+        const entries = state.map.entries(Side.French).map((entry) => entry.id)
+        const targets = moveTargets(state, game.playerOf(Side.French), order, entries)
+        const comingOn = placeReachedSeveralWays(targets, reserveTarget(ENTRY_LOCALE).key)
+        expect(comingOn?.ways).toEqual([
+            { entryId: 'F10', road: [ENTRY_LOCALE] },
+            { entryId: 'F11', road: [ENTRY_LOCALE] },
+            { entryId: 'F20', road: [139, ENTRY_LOCALE] }
+        ])
+    })
+
     it('are drawn as steps to tap, each a road march', () => {
         const through: WayStep = { kind: WayStepKind.Locale, key: 'locale:39', locale: 39 }
         const comingOn: WayStep = {

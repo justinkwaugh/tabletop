@@ -20,6 +20,15 @@ CAPACITY_BOXES_BY_HAND = {23: (170.0, 578.3)}
 # Stars read off the board scan, which lies on the 5100x6600 render; the fainter hits are pieces of the red set-up marks.
 STAR_LEAST_FILL = 0.1
 
+# Entry roads are drawn at most this far from their entry arrow, which is as long as a road-choice arrow gets.
+ENTRY_ROAD_LENGTH = 205
+# How far along a road its direction is read, and how far past its entry arrow a road coming onto the board is clear of the frame.
+HEADING_REACH = 15
+CLEAR_OF_THE_FRAME = 35
+# How near the end of one path of the public map file another must pass for the road to go on along it, and how far a simplified road may stray.
+JOINED_WITHIN = 3
+ROAD_TOLERANCE = 1
+
 
 def inside(x, y, polygon):
     result = False
@@ -104,6 +113,73 @@ def fmt(value):
 
 def fmt_unit(value):
     return ('%.4f' % (round(value, 4) + 0.0)).rstrip('0').rstrip('.')
+
+
+def nearest(path, at):
+    return min(range(len(path)), key=lambda index: math.dist(path[index], at))
+
+
+def first_stretch(path, length):
+    stretch = [path[0]]
+    left = length
+    for start, end in zip(path, path[1:]):
+        step = math.dist(start, end)
+        if step >= left:
+            share = left / step
+            return stretch + [(start[0] + (end[0] - start[0]) * share, start[1] + (end[1] - start[1]) * share)]
+        stretch.append(end)
+        left -= step
+    return stretch
+
+
+def path_length(path):
+    return sum(math.dist(start, end) for start, end in zip(path, path[1:]))
+
+
+def ways_along(path, at):
+    index = nearest(path, at)
+    return [way for way in (path[index:], path[index::-1]) if len(way) > 1]
+
+
+def heading(way):
+    end = first_stretch(way, HEADING_REACH)[-1]
+    return math.atan2(end[1] - way[0][1], end[0] - way[0][0])
+
+
+def bend(path, onwards):
+    back = heading(path[::-1]) + math.pi
+    return abs(math.remainder(heading(onwards) - back, math.tau))
+
+
+def entry_road(at, paths, on_board):
+    """The road from its entry arrow onto the board; where its path ends at another, it goes on by the way that bends least."""
+    def on_board_after(way, reach):
+        return on_board(first_stretch(way, reach)[-1])
+
+    path = min(paths, key=lambda path: math.dist(path[nearest(path, at)], at))
+    [road] = [way for way in ways_along(path, at) if on_board_after(way, CLEAR_OF_THE_FRAME)]
+    while path_length(road) < ENTRY_ROAD_LENGTH:
+        end = road[-1]
+        left = ENTRY_ROAD_LENGTH - path_length(road)
+        onwards = [
+            way
+            for other in paths
+            if math.dist(other[nearest(other, end)], end) <= JOINED_WITHIN
+            for way in ways_along(other, end)
+            if path_length(way) >= CLEAR_OF_THE_FRAME and on_board_after(way, left)
+        ]
+        road = road + min(onwards, key=lambda way: bend(road, way))
+    return simplified(first_stretch(road, ENTRY_ROAD_LENGTH))
+
+
+def simplified(path):
+    (ax, ay), (bx, by) = path[0], path[-1]
+    length = math.dist(path[0], path[-1]) or 1
+    offsets = [abs((x - ax) * (by - ay) - (y - ay) * (bx - ax)) / length for x, y in path]
+    farthest = max(range(len(path)), key=offsets.__getitem__)
+    if offsets[farthest] <= ROAD_TOLERANCE:
+        return [path[0], path[-1]]
+    return simplified(path[: farthest + 1])[:-1] + simplified(path[farthest:])
 
 
 def main(source):
@@ -200,6 +276,8 @@ def main(source):
         '',
         'export interface EntryGeometry {',
         '    at: Point',
+        '    /** The course of its road from the edge of the battlefield onto the board. */',
+        '    road: Point[]',
         '}',
         '',
         'const p = (x: number, y: number): Point => ({ x, y })',
@@ -221,8 +299,12 @@ def main(source):
             sign = 1 if (ax - cx) * normal[0] + (ay - cy) * normal[1] >= 0 else -1
             lines.append(f"    {approach['id'] * 2 + side}: {{ centre: p({fmt(cx)}, {fmt(cy)}), angle: {fmt(bar['angle'] % 180)}, length: {fmt(length)}, inward: p({fmt_unit(sign * normal[0])}, {fmt_unit(sign * normal[1])}) }},")
     lines += ['}', '', 'export const ENTRY_GEOMETRY: Record<string, EntryGeometry> = {']
+    road_paths = [path['points'] for path in json.load(open(os.path.join(source, 'public-map-derived', 'pdf-roads.json')))['paths']]
+    on_board = lambda at: any(inside(*at, outline) for outline in outlines.values())
     for entry in roads['entries']:
-        lines.append(f"    {entry['id']}: {{ at: p({fmt(entry['at'][0] * SCALE)}, {fmt(entry['at'][1] * SCALE)}) }},")
+        at = (entry['at'][0] * SCALE, entry['at'][1] * SCALE)
+        course = ', '.join(f'p({fmt(x)}, {fmt(y)})' for x, y in entry_road(at, road_paths, on_board))
+        lines.append(f"    {entry['id']}: {{ at: p({fmt(at[0])}, {fmt(at[1])}), road: [{course}] }},")
     lines += [
         '}',
         '',

@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { TestGame } from '@tabletop/napoleons-triumph/testing'
 import { commandDiscs } from '$lib/utils/commandTrack.js'
-import { inwardsFromTheEdge, onBattlefield } from './battlefield.js'
-import { BOARD_HEIGHT, BOARD_WIDTH, LOCALE_GEOMETRY, PRINTED_BARS } from './boardGeometry.js'
+import { onBattlefield } from './battlefield.js'
+import {
+    BOARD_HEIGHT,
+    BOARD_WIDTH,
+    ENTRY_GEOMETRY,
+    LOCALE_GEOMETRY,
+    PRINTED_BARS
+} from './boardGeometry.js'
 
 describe('the battlefield on the printed board', () => {
     it('holds every locale', () => {
@@ -35,17 +41,12 @@ describe('the battlefield on the printed board', () => {
     })
 })
 
-describe('the way onto the board from its edge', () => {
-    it('is straight in from whichever edge is nearest', () => {
-        expect(inwardsFromTheEdge({ x: 40, y: BOARD_HEIGHT / 2 })).toEqual({ x: 1, y: 0 })
-        expect(inwardsFromTheEdge({ x: BOARD_WIDTH - 40, y: BOARD_HEIGHT / 2 })).toEqual({
-            x: -1,
-            y: 0
-        })
-        expect(inwardsFromTheEdge({ x: BOARD_WIDTH / 3, y: 40 })).toEqual({ x: 0, y: 1 })
-        expect(inwardsFromTheEdge({ x: BOARD_WIDTH / 3, y: BOARD_HEIGHT - 40 })).toEqual({
-            x: 0,
-            y: -1
-        })
+describe('the roads that come on at the map edge', () => {
+    it('run from their printed arrows onto the battlefield', () => {
+        for (const { at, road } of Object.values(ENTRY_GEOMETRY)) {
+            const [start, ...onwards] = road
+            expect(Math.hypot(start.x - at.x, start.y - at.y)).toBeLessThan(6)
+            expect(onwards.every(onBattlefield)).toBe(true)
+        }
     })
 })

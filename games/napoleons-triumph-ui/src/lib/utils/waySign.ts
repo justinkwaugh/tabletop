@@ -1,4 +1,5 @@
 import type { Point } from '@tabletop/common'
+import { strokeOutline, type ConvexOutline } from './convexOutline.js'
 import { cornersOf, squareAround } from './orientedBox.js'
 
 /** How far from the sign's centre the arrow's centre line reaches. */
@@ -9,6 +10,11 @@ export const WAY_SIGN_EDGE = 3
 const HEAD_LENGTH = 21
 const HEAD_HALF_WIDTH = 15
 const SHAFT_INTO_HEAD = 6
+const ROAD_SIGN_LENGTH = 66
+/** On the board: at any zoom the arrow of an entry road is long enough to show which way its road goes. */
+const SHORTEST_ROAD_SIGN = 110
+/** Just under the distance between the two entries printed closest together, when the whole board is in view. */
+export const ROAD_SIGN_TAP_WIDTH = 34
 
 export const WAY_SIGN_HEAD = `M0 0 L${-HEAD_LENGTH} ${-HEAD_HALF_WIDTH} L${-HEAD_LENGTH} ${HEAD_HALF_WIDTH} Z`
 
@@ -67,7 +73,68 @@ export function waySignArrow(
     }
 }
 
+export function curvedShaft({ tail, knee, shaftEnd }: WaySignArrow): string {
+    return `M${tail.x} ${tail.y} Q${knee.x} ${knee.y} ${shaftEnd.x} ${shaftEnd.y}`
+}
+
 /** All the sign can cover: the circle of its tap area, which holds the arrow and its edge. */
 export function waySignOutline(at: Point, scale: number): Point[] {
     return cornersOf(squareAround(at, (WAY_SIGN_REACH + WAY_SIGN_EDGE) * scale))
+}
+
+function firstStretch(line: readonly Point[], length: number): Point[] {
+    const stretch = line.slice(0, 1)
+    let left = length
+    for (const [index, to] of line.slice(1).entries()) {
+        const from = line[index]
+        const step = Math.hypot(to.x - from.x, to.y - from.y)
+        if (step >= left) {
+            const share = left / step
+            return [
+                ...stretch,
+                { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share }
+            ]
+        }
+        stretch.push(to)
+        left -= step
+    }
+    return stretch
+}
+
+/** An arrow lying along the road it stands for, about the point where that road comes onto the board. */
+export interface RoadSignArrow {
+    shaft: Point[]
+    tip: Point
+    angle: number
+}
+
+export function roadSignArrow(road: readonly Point[], scale: number): RoadSignArrow {
+    const [start] = road
+    const aboutItsStart = road.map(({ x, y }) => ({
+        x: (x - start.x) / scale,
+        y: (y - start.y) / scale
+    }))
+    const length = Math.max(ROAD_SIGN_LENGTH, SHORTEST_ROAD_SIGN / scale)
+    const end = (reach: number) => firstStretch(aboutItsStart, reach).at(-1) ?? aboutItsStart[0]
+    const tip = end(length)
+    const headBase = end(length - HEAD_LENGTH)
+    return {
+        shaft: firstStretch(aboutItsStart, length - HEAD_LENGTH + SHAFT_INTO_HEAD),
+        tip,
+        angle: (Math.atan2(tip.y - headBase.y, tip.x - headBase.x) * 180) / Math.PI
+    }
+}
+
+export function straightShaft({ shaft }: RoadSignArrow): string {
+    return `M${shaft.map(({ x, y }) => `${x} ${y}`).join(' L')}`
+}
+
+export function roadSignOutlines(
+    at: Point,
+    { shaft, tip }: RoadSignArrow,
+    scale: number
+): ConvexOutline[] {
+    const line = [...shaft, tip].map(({ x, y }) => ({ x: at.x + x * scale, y: at.y + y * scale }))
+    const halfWidth = (HEAD_HALF_WIDTH + WAY_SIGN_EDGE) * scale
+    return line.slice(1).map((to, index) => strokeOutline(line[index], to, halfWidth))
 }
