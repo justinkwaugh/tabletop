@@ -223,6 +223,9 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly marks = new Set<SVGElement>()
     // Marks faded by a move, kept hidden until the state the move leads to is shown.
     private readonly fadedMarks = new Set<SVGElement>()
+    // From a move's start until the state it leads to is shown: a mark put up meanwhile, such as
+    // the cost badges switched on or a square hovered again, belongs to the state being left.
+    private holdingMarks = false
     private readonly springNodes = new Map<string, SVGCircleElement>()
     private readonly floodPavings = new Map<string, SVGImageElement>()
     private readonly boatNodes = new Map<string, SVGGElement>()
@@ -343,10 +346,15 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A choice mark, which fades as a move starts and stays hidden until the state the move
-    // leads to is shown: its choices belong to the state it leaves.
+    // leads to is shown: its choices belong to the state it leaves. One put up during the move
+    // starts hidden.
     mark(): Attachment<SVGElement> {
         return (node) => {
             this.marks.add(node)
+            if (this.holdingMarks) {
+                gsap.set(node, { opacity: 0 })
+                this.fadedMarks.add(node)
+            }
             return () => {
                 this.marks.delete(node)
                 this.fadedMarks.delete(node)
@@ -355,6 +363,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private revealMarks() {
+        this.holdingMarks = false
         gsap.set([...this.fadedMarks], { clearProps: 'opacity' })
         this.fadedMarks.clear()
     }
@@ -545,6 +554,7 @@ export class BoardAnimator implements MoveInterrupter {
 
         const marks = [...this.marks]
         for (const mark of marks) this.fadedMarks.add(mark)
+        this.holdingMarks = true
         if (marks.length > 0) {
             timeline.to(marks, { opacity: 0, duration: quick ? QUICK : MARK_FADE, ease: 'none' }, 0)
         }

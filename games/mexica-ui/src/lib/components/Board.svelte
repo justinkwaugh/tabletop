@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { untrack } from 'svelte'
     import {
         BoardAnimator,
         BREAK_SIDES,
@@ -332,15 +331,9 @@
     // The radius of a walk's cost badge.
     const BADGE_RADIUS = 5.2
 
+    // The square under the pointer, whose move's cost shows in a pill: a mark like the others,
+    // which fades with them as a move starts, and starts hidden when put up during one.
     let hovered: Cell | undefined = $state()
-    // A cost pill showing as a move starts fades with the other marks; no other shows until
-    // the state the move leads to is.
-    const pillAtMove: Cell | undefined = $derived(
-        session.updatingVisibleState ? untrack(() => hovered) : undefined
-    )
-    const pillCell: Cell | undefined = $derived(
-        !session.updatingVisibleState || hovered === pillAtMove ? hovered : undefined
-    )
 
     function onKey(event: KeyboardEvent, cell: Cell) {
         if (event.key === 'Enter' || event.key === ' ') {
@@ -1319,12 +1312,12 @@
             {/each}
         {/if}
         <!-- With Move costs on, the badges already say it. -->
-        {#if pillCell !== undefined && session.moves.get(pillCell) && !session.moveCosts}
-            {@const move = session.moves.get(pillCell)}
-            {@const centre = view.centre(pillCell)}
+        {#if hovered !== undefined && session.moves.get(hovered) && !session.moveCosts}
+            {@const move = session.moves.get(hovered)}
+            {@const centre = view.centre(hovered)}
             {@const cost = move?.cost ?? 0}
             {@const x = centre.x}
-            {@const y = centre.y - markLift(pillCell) - CELL * 0.42}
+            {@const y = centre.y - markLift(hovered) - CELL * 0.42}
             <!-- An ivory pill holding an action point's mask and the cost. -->
             <g class="hover-cost" {@attach animator.mark()}>
                 <rect x={x - 15} y={y - 8.5} width="30" height="17" rx="8.5" class="pill-rim"

@@ -34,8 +34,10 @@ const EDGE = 14
 
 type Step = TransitionStep<HydratedMexicaGameState, AnimationContext>
 
-// A mask in flight: where it sets off and lands, centres and sizes in screen pixels.
-export type Flier = { id: number; from: Spot; to: Spot }
+// A mask in flight between two masks on the page, and where they were as it set off: centres
+// and sizes in screen pixels.
+export type Flier = { id: number; from: End; to: End }
+type End = { node: Element; spot: Spot }
 type Spot = { x: number; y: number; size: number }
 
 const KEY = Symbol('mexica-token-flights')
@@ -112,12 +114,16 @@ export class TokenFlights implements MoveInterrupter {
     private async onGameStateChange({ kind, from, to, action, animationContext }: Step) {
         if (from === undefined || !ANIMATED_KINDS.has(kind)) return
         if (this.session.presentationAbandoned) return
-        const supply = this.spotOf(this.supply)
-        if (supply === undefined) return
-        const flights: { from: Spot; to: Spot }[] = []
+        const supplyNode = this.supply
+        const supplySpot = this.spotOf(supplyNode)
+        if (supplyNode === undefined || supplySpot === undefined) return
+        const supply = { node: supplyNode, spot: supplySpot }
+        const flights: { from: End; to: End }[] = []
         for (const player of to.players) {
-            const card = this.spotOf(this.cards.get(player.playerId))
-            if (card === undefined) continue
+            const cardNode = this.cards.get(player.playerId)
+            const cardSpot = this.spotOf(cardNode)
+            if (cardNode === undefined || cardSpot === undefined) continue
+            const card = { node: cardNode, spot: cardSpot }
             const change = player.actionTokens - from.getPlayerState(player.playerId).actionTokens
             for (let n = 0; n < Math.abs(change); n++) {
                 flights.push(change > 0 ? { from: supply, to: card } : { from: card, to: supply })
@@ -146,20 +152,27 @@ export class TokenFlights implements MoveInterrupter {
         timeline: gsap.core.Timeline,
         at: number
     ) {
-        const dx = to.x - from.x
-        const dy = to.y - from.y
-        const arc = quick ? 0 : Math.min(ARC.most, Math.hypot(dx, dy) * ARC.share)
+        const arc = quick
+            ? 0
+            : Math.min(
+                  ARC.most,
+                  Math.hypot(to.spot.x - from.spot.x, to.spot.y - from.spot.y) * ARC.share
+              )
         // Drawn at its largest and scaled down, so its layer is never stretched.
-        const largest = Math.max(from.size, to.size) * (quick ? 1 : 1 + ARC.swell)
+        const largest = Math.max(from.spot.size, to.spot.size) * (quick ? 1 : 1 + ARC.swell)
         node.style.width = `${largest}px`
         node.style.height = `${largest}px`
         const progress = { u: 0 }
         const write = () => {
+            // Each end where it is now: a zoom, a pan or a scroll moves the mask it flies from or
+            // to while it is on its way.
+            const a = this.spotOf(from.node) ?? from.spot
+            const b = this.spotOf(to.node) ?? to.spot
             const u = progress.u
-            const x = from.x + dx * u
-            const y = from.y + dy * u - arc * 4 * u * (1 - u)
+            const x = a.x + (b.x - a.x) * u
+            const y = a.y + (b.y - a.y) * u - arc * 4 * u * (1 - u)
             const swell = quick ? 1 : 1 + ARC.swell * 4 * u * (1 - u)
-            const size = (from.size + (to.size - from.size) * u) * swell
+            const size = (a.size + (b.size - a.size) * u) * swell
             node.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px) scale(${size / largest})`
         }
         write()
