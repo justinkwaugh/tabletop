@@ -42,7 +42,11 @@ export function getScoreTicker(): ScoreTicker | undefined {
 export class ScoreTicker implements MoveInterrupter {
     private readonly scores = new Map<string, HTMLElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
-    private readonly tweened = new Set<object>()
+    // The counts under way, each its own timeline in the move's, so landing can stop them before
+    // the move's timelines have started.
+    private running: gsap.core.Timeline[] = []
+    // The score each card is counting to.
+    private counting = new Map<string, number>()
 
     constructor(private readonly session: MexicaGameSession) {}
 
@@ -56,18 +60,26 @@ export class ScoreTicker implements MoveInterrupter {
         }
     }
 
-    // The cards are the same in any view of the board.
-    interrupt() {}
+    // A change of the board's view lands its move, scorings and all: the cards show the totals
+    // the move counts to.
+    interrupt() {
+        const totals = this.counting
+        this.land()
+        for (const [playerId, score] of totals) this.write(playerId, score)
+    }
 
     // Svelte rewrites a score only when it differs from the one Svelte last wrote, so a count cut
     // short goes back to that score, the published one, before the switch's state is shown.
     abandon() {
         this.land()
-        for (const [playerId, node] of this.scores) {
-            const text = node.firstChild
-            if (text?.nodeType !== Node.TEXT_NODE) continue
-            text.nodeValue = String(this.session.gameState.getPlayerState(playerId).score)
+        for (const playerId of this.scores.keys()) {
+            this.write(playerId, this.session.gameState.getPlayerState(playerId).score)
         }
+    }
+
+    private write(playerId: string, score: number) {
+        const text = this.scores.get(playerId)?.firstChild
+        if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(score)
     }
 
     // The node a player's score is written in; its text is counted directly while it ticks.
@@ -90,6 +102,7 @@ export class ScoreTicker implements MoveInterrupter {
                 : [{ playerId: player.playerId, was, now: player.score }]
         })
         if (changes.length === 0) return
+        this.counting = new Map(changes.map(({ playerId, now }) => [playerId, now]))
         const quick = action === undefined
         const scored = isScorePeriod(action) ? action.metadata : undefined
         if (scored !== undefined) {
@@ -105,18 +118,21 @@ export class ScoreTicker implements MoveInterrupter {
                     at: schedule.palaceAt
                 }))
             ]
+            const counts = this.timelineIn(animationContext.actionTimeline)
             for (const { playerId, was } of changes) {
                 this.countInSteps(
                     playerId,
                     was,
                     steps.filter((step) => step.playerId === playerId),
-                    animationContext.actionTimeline
+                    counts
                 )
             }
             animationContext.afterAnimations(() => this.land())
             return
         }
-        const timeline = quick ? animationContext.actionTimeline : animationContext.finalTimeline
+        const timeline = this.timelineIn(
+            quick ? animationContext.actionTimeline : animationContext.finalTimeline
+        )
         for (const { playerId, was, now } of changes) {
             const node = this.scores.get(playerId)
             const text = node?.firstChild
@@ -125,7 +141,6 @@ export class ScoreTicker implements MoveInterrupter {
             const duration = quick
                 ? QUICK
                 : Math.min(COUNT.most, Math.max(COUNT.least, COUNT.each * Math.abs(now - was)))
-            this.tweened.add(count)
             timeline.to(
                 count,
                 {
@@ -139,7 +154,6 @@ export class ScoreTicker implements MoveInterrupter {
                 0
             )
             if (quick || now < was || node === undefined) continue
-            this.tweened.add(node)
             timeline.to(
                 node,
                 {
@@ -171,8 +185,6 @@ export class ScoreTicker implements MoveInterrupter {
         const text = node?.firstChild
         if (node === undefined || text?.nodeType !== Node.TEXT_NODE || steps.length === 0) return
         const count = { value: was }
-        this.tweened.add(count)
-        this.tweened.add(node)
         let total = was
         for (const { points, at } of steps) {
             total += points
@@ -203,9 +215,17 @@ export class ScoreTicker implements MoveInterrupter {
         )
     }
 
+    private timelineIn(parent: gsap.core.Timeline): gsap.core.Timeline {
+        const timeline = gsap.timeline()
+        parent.add(timeline, 0)
+        this.running.push(timeline)
+        return timeline
+    }
+
     private land() {
-        gsap.killTweensOf([...this.tweened])
+        for (const timeline of this.running) timeline.kill()
+        this.running = []
         for (const node of this.scores.values()) gsap.set(node, { clearProps: 'transform,color' })
-        this.tweened.clear()
+        this.counting = new Map()
     }
 }

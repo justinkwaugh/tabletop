@@ -68,6 +68,8 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     )
 
     readonly moveInterrupters = new Set<MoveInterrupter>()
+    // Called as the state a presentation leads to is shown.
+    readonly stateShownListeners = new Set<() => void>()
     // The state a presentation was leading to when a view switch cut it short. The presenter
     // still steps through the rest of its replay, which nothing may show.
     private abandonedState: HydratedMexicaGameState | undefined
@@ -156,6 +158,7 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     }
 
     override beforeNewState({ kind, actions }: PresentedTransition): void {
+        for (const listener of this.stateShownListeners) listener()
         const dug = actions.some((action) => action.id === this.keepsCanalAfter)
         if (kind === 'own-action' && dug) this.select(keptCanal())
         this.keepsCanalAfter = undefined

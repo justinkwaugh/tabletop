@@ -17,7 +17,16 @@ type Step = { action: string; end: number }
 declare global {
     interface Window {
         replay: Step[]
+        toggled: { landedIn: number } | undefined
+        marksAtSecondStep: string[]
     }
+}
+
+// Every kind of choice mark on the board.
+const MARKS = 'svg.mx-board :is(.wash, .mark, .walk, .span, .teleport, .mark-band, .chosen)'
+
+function markOpacities(marks: string) {
+    return [...document.querySelectorAll(marks)].map((node) => getComputedStyle(node).opacity)
 }
 
 test.beforeEach(({ page }) => watchErrors(page))
@@ -76,4 +85,62 @@ test('a view switch between two replayed actions drops the second', async ({ pag
     // Nothing animates the dropped step: the board, the token flights and the score ticker all
     // leave its context empty.
     expect(steps[1].end).toBe(0)
+})
+
+test('marks stay hidden between replayed actions until the new state shows', async ({ page }) => {
+    await openScenario(page, 'Ruled out')
+    await page.evaluate((marks) => {
+        window.marksAtSecondStep = []
+        window.mexicaSession.addGameStateChangeListener(async ({ action }) => {
+            if (action?.type !== 'removeTokens') return
+            window.marksAtSecondStep = [...document.querySelectorAll(marks)].map(
+                (node) => getComputedStyle(node).opacity
+            )
+        })
+    }, MARKS)
+    await pickTool(page, '3-level temple (3 AP)')
+    const square = (await choices(page)).find((name) => name.startsWith('F1'))
+    await press(page, square ?? '')
+    await settle(page)
+    const between = await page.evaluate(() => window.marksAtSecondStep)
+    expect(between.length).toBeGreaterThan(0)
+    expect(new Set(between)).toEqual(new Set(['0']))
+    // The new state's marks show once it is published: its temples are spent, but a bridge
+    // can still move.
+    await pickTool(page, 'Move a bridge (1 AP)')
+    const shown = await page.evaluate(markOpacities, MARKS)
+    expect(shown.length).toBeGreaterThan(0)
+    expect(new Set(shown)).toEqual(new Set(['1']))
+})
+
+test('a view toggle mid-founding lands the board, the masks and the counts at once', async ({
+    page
+}) => {
+    await openScenario(page, 'Founding')
+    await page.evaluate(() => {
+        window.toggled = undefined
+        const session = window.mexicaSession
+        session.addGameStateChangeListener(async ({ action }) => {
+            if (action?.type !== 'foundDistrict') return
+            // Within the founding, once it plays: its token landing, its "+N" rising, the card
+            // counting. The presenter waits for its listeners before it plays.
+            setTimeout(async () => {
+                const start = performance.now()
+                session.toggleFlatBoard()
+                await session.waitForVisibleTransitionSettled()
+                window.toggled = { landedIn: performance.now() - start }
+            }, 400)
+        })
+    })
+    await press(page, 'Found the district with this token')
+    await press(page, 'D3')
+    await expect.poll(() => page.evaluate(() => window.toggled)).toBeDefined()
+    await settle(page)
+    const landedIn = await page.evaluate(() => window.toggled?.landedIn ?? Infinity)
+    expect(landedIn).toBeLessThan(300)
+    expect(await page.locator('.flier').count()).toBe(0)
+    const scores = await page.evaluate(() =>
+        window.mexicaSession.gameState.players.map((player) => String(player.score))
+    )
+    expect(await page.locator('.score b').allTextContents()).toEqual(expect.arrayContaining(scores))
 })

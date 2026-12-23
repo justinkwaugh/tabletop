@@ -55,7 +55,9 @@ export class TokenFlights implements MoveInterrupter {
     private readonly cards = new Map<string, Element>()
     private readonly nodes = new Map<number, HTMLElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
-    private readonly tweened = new Set<object>()
+    // The flights under way, their own timeline in the move's, so landing can stop them before
+    // the move's timeline has started.
+    private running: gsap.core.Timeline | undefined
     private made = 0
 
     constructor(private readonly session: MexicaGameSession) {}
@@ -70,8 +72,11 @@ export class TokenFlights implements MoveInterrupter {
         }
     }
 
-    // The masks fly over the page, which a change of the board's view leaves where it was.
-    interrupt() {}
+    // A change of the board's view moves the supply the masks fly to or from: they land at once,
+    // as the board's move does.
+    interrupt() {
+        this.land()
+    }
 
     abandon() {
         this.land()
@@ -123,7 +128,9 @@ export class TokenFlights implements MoveInterrupter {
         this.fliers = flights.map((flight) => ({ id: this.made++, ...flight }))
         await tick()
         const quick = action === undefined
-        const timeline = animationContext.actionTimeline
+        const timeline = gsap.timeline()
+        animationContext.actionTimeline.add(timeline, 0)
+        this.running = timeline
         for (const [index, flier] of this.fliers.entries()) {
             const node = this.nodes.get(flier.id)
             if (node === undefined) continue
@@ -142,21 +149,20 @@ export class TokenFlights implements MoveInterrupter {
         const dx = to.x - from.x
         const dy = to.y - from.y
         const arc = quick ? 0 : Math.min(ARC.most, Math.hypot(dx, dy) * ARC.share)
+        // Drawn at its largest and scaled down, so its layer is never stretched.
+        const largest = Math.max(from.size, to.size) * (quick ? 1 : 1 + ARC.swell)
+        node.style.width = `${largest}px`
+        node.style.height = `${largest}px`
         const progress = { u: 0 }
         const write = () => {
             const u = progress.u
             const x = from.x + dx * u
             const y = from.y + dy * u - arc * 4 * u * (1 - u)
-            const size = from.size + (to.size - from.size) * u
             const swell = quick ? 1 : 1 + ARC.swell * 4 * u * (1 - u)
-            node.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px)`
-            node.style.width = `${size * swell}px`
-            node.style.height = `${size * swell}px`
-            node.style.marginLeft = `${(-size * (swell - 1)) / 2}px`
-            node.style.marginTop = `${(-size * (swell - 1)) / 2}px`
+            const size = (from.size + (to.size - from.size) * u) * swell
+            node.style.transform = `translate(${x - size / 2}px, ${y - size / 2}px) scale(${size / largest})`
         }
         write()
-        this.tweened.add(progress)
         timeline.to(
             progress,
             {
@@ -170,8 +176,8 @@ export class TokenFlights implements MoveInterrupter {
     }
 
     private land() {
-        gsap.killTweensOf([...this.tweened])
-        this.tweened.clear()
+        this.running?.kill()
+        this.running = undefined
         this.fliers = []
     }
 

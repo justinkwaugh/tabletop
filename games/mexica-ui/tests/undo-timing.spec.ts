@@ -115,3 +115,20 @@ test('Undo of a dug canal', async ({ page }) => {
     expect(await page.evaluate(() => window.mexicaSession.gameState.actionCount)).toBe(0)
     await expectActionlessWithin(page, ACTIONLESS_BUDGET)
 })
+
+// Ending the first period's last turn scores it and brings the reserve onto the display; history
+// over that change swaps every token on the display.
+test("history steps across the second period's start", async ({ page }) => {
+    await openScenario(page, 'First scoring')
+    await page.getByRole('button', { name: 'End turn', exact: true }).click()
+    await settle(page)
+    expect(await page.evaluate(() => window.mexicaSession.gameState.period)).toBe(2)
+    await timeSteps(page)
+    await act(page, () => window.mexicaSession.history.goToBeginning())
+    expect(await page.evaluate(() => window.mexicaSession.gameState.period)).toBe(1)
+    await act(page, () => window.mexicaSession.history.goToEnd())
+    await act(page, () => window.mexicaSession.history.goToPreviousAction())
+    await act(page, () => window.mexicaSession.history.goToNextAction())
+    expect(await page.evaluate(() => window.mexicaSession.gameState.period)).toBe(2)
+    await expectActionlessWithin(page, ACTIONLESS_BUDGET)
+})

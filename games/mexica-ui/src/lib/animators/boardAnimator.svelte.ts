@@ -117,10 +117,12 @@ const KERB_REACH = 3
 const DRAW_WAIT = 0.01
 
 export type DrawnPilli = { playerId: string; cell: Cell }
+// A token on the Emperor's display, in the slot it is drawn in.
+export type DisplayToken = { tokenId: number; slot: number }
 // What the board draws: the state shown, or while a step plays, everything on screen during it.
 export type DrawnBoard = {
     districts: readonly District[]
-    display: readonly number[]
+    display: readonly DisplayToken[]
     canals: ReadonlySet<Cell>
     temples: readonly Temple[]
     bridges: readonly Bridge[]
@@ -219,6 +221,8 @@ export class BoardAnimator implements MoveInterrupter {
     private readonly gainNodes = new Map<string, SVGGElement>()
     private readonly scoringNodes = new Map<string, SVGGElement>()
     private readonly marks = new Set<SVGElement>()
+    // Marks faded by a move, kept hidden until the state the move leads to is shown.
+    private readonly fadedMarks = new Set<SVGElement>()
     private readonly springNodes = new Map<string, SVGCircleElement>()
     private readonly floodPavings = new Map<string, SVGImageElement>()
     private readonly boatNodes = new Map<string, SVGGElement>()
@@ -227,9 +231,10 @@ export class BoardAnimator implements MoveInterrupter {
     // Figures clipped to the canoe they stand in.
     private readonly clipped = new Set<SVGGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
-    private timeline: Timeline | undefined
+    // The move's own motion, and the points it earns rising after the action's motion.
+    private running: Timeline[] = []
     private landMove: (() => void) | undefined
-    // The state of a presentation a switch of view left behind.
+    private readonly revealListener = () => this.revealMarks()
 
     constructor(
         private readonly session: MexicaGameSession,
@@ -241,9 +246,11 @@ export class BoardAnimator implements MoveInterrupter {
     readonly attach: Attachment = () => {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupters.add(this)
+        this.session.stateShownListeners.add(this.revealListener)
         return () => {
             this.session.removeGameStateChangeListener(this.listener)
             this.session.moveInterrupters.delete(this)
+            this.session.stateShownListeners.delete(this.revealListener)
             this.stop()
         }
     }
@@ -335,38 +342,49 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
-    // A choice mark, which fades as a move starts: its choices belong to the state it leaves.
+    // A choice mark, which fades as a move starts and stays hidden until the state the move
+    // leads to is shown: its choices belong to the state it leaves.
     mark(): Attachment<SVGElement> {
         return (node) => {
             this.marks.add(node)
             return () => {
                 this.marks.delete(node)
+                this.fadedMarks.delete(node)
             }
         }
+    }
+
+    private revealMarks() {
+        gsap.set([...this.fadedMarks], { clearProps: 'opacity' })
+        this.fadedMarks.clear()
     }
 
     private stop(): boolean {
         const land = this.landMove
         if (land === undefined) return false
-        this.timeline?.kill()
+        for (const timeline of this.running) timeline.kill()
         land()
         return true
+    }
+
+    private clearTransients() {
+        this.walking = new Map()
+        this.ahead = new Set()
+        this.floods = []
+        this.boats = []
+        this.leaveCanoes()
+        this.flights = []
+        this.breaking = []
+        this.gains = []
+        this.scorings = []
     }
 
     private async onGameStateChange(step: Step) {
         try {
             await this.present(step)
         } catch (error) {
+            if (!this.stop()) this.clearTransients()
             this.drawn = this.boardOf(this.session.gameState)
-            this.walking = new Map()
-            this.ahead = new Set()
-            this.floods = []
-            this.boats = []
-            this.leaveCanoes()
-            this.flights = []
-            this.breaking = []
-            this.gains = []
-            this.scorings = []
             throw error
         }
     }
@@ -396,16 +414,19 @@ export class BoardAnimator implements MoveInterrupter {
         const unfounded = before.districts.filter(
             (district) => !after.districts.some((other) => other.tokenId === district.tokenId)
         )
-        // Tokens that leave the display without being founded, ruled out, and ones that come
-        // onto it unfounded: put back by an undo, or the reserve at the second period.
-        const withdrawn = before.display.filter(
+        const shownBefore = before.display.map(({ tokenId }) => tokenId)
+        const shownAfter = after.display.map(({ tokenId }) => tokenId)
+        // Tokens that leave the display without being founded, ruled out or gone back to the
+        // reserve, and ones that come onto it unfounded: put back by an undo, or the reserve at
+        // the second period.
+        const withdrawn = shownBefore.filter(
             (tokenId) =>
-                !after.display.includes(tokenId) &&
+                !shownAfter.includes(tokenId) &&
                 !founded.some((district) => district.tokenId === tokenId)
         )
-        const arriving = after.display.filter(
+        const arriving = shownAfter.filter(
             (tokenId) =>
-                !before.display.includes(tokenId) &&
+                !shownBefore.includes(tokenId) &&
                 !unfounded.some((district) => district.tokenId === tokenId)
         )
         if (
@@ -428,8 +449,15 @@ export class BoardAnimator implements MoveInterrupter {
         // A token on its way is drawn as a flight over everything; the display keeps its slot
         // until the move ends.
         // Dropped onto its square, a founded token is in the board's layer from the start; one
-        // sliding between the display and the board goes over everything.
-        const flying = [...(quick ? founded : []), ...unfounded]
+        // sliding between the display and the board goes over everything. A step across the
+        // second period's start can found a token never on the display it leaves, or put one
+        // back in the reserve: that one appears on its square, or leaves it, where it lies.
+        const viaDisplay = (district: District, board: DrawnBoard) =>
+            slotIn(board, district.tokenId) !== undefined
+        const flying = [
+            ...(quick ? founded.filter((district) => viaDisplay(district, before)) : []),
+            ...unfounded.filter((district) => viaDisplay(district, after))
+        ]
         this.flights = flying
         this.breaking = quick ? [] : withdrawn
         const scored = !quick && isScorePeriod(action) ? action.metadata : undefined
@@ -442,8 +470,15 @@ export class BoardAnimator implements MoveInterrupter {
                   ? []
                   : this.gainsOf(from, to, after)
         this.drawn = {
-            districts: after.districts.filter((district) => !flying.includes(district)),
-            display: before.display.length >= after.display.length ? before.display : after.display,
+            districts: [...after.districts, ...unfounded].filter(
+                (district) => !flying.includes(district)
+            ),
+            // The display as it was, and the tokens coming onto it in the slots they end in:
+            // across the second period's start, the reserve comes in over the first period's.
+            display: [
+                ...before.display,
+                ...after.display.filter(({ tokenId }) => !shownBefore.includes(tokenId))
+            ],
             canals: new Set([...before.canals, ...after.canals]),
             temples: [...before.temples, ...temples.added],
             bridges: [...before.bridges, ...bridges.added],
@@ -478,14 +513,38 @@ export class BoardAnimator implements MoveInterrupter {
                       ? [`boat-${move.playerId}`]
                       : []
               })
+
+        // The move can be stopped as soon as its pieces are drawn for it, before they are there
+        // to move: a switch of view during the wait shows another state.
+        const land = () => {
+            if (this.landMove !== land) return
+            this.landMove = undefined
+            this.running = []
+            this.clearTransients()
+            for (const node of touched) {
+                setPose(node, { x: 0, y: 0, scale: 1 })
+                gsap.set(node, { opacity: 1 })
+            }
+            gsap.set([...this.fadedMarks], { opacity: 0 })
+            // A switch of view while the move played has already shown another state, which
+            // this move's board must not cover.
+            if (this.session.gameState !== shown || this.session.presentationAbandoned) return
+            this.drawn = after
+        }
+        this.landMove = land
         const drawing = performance.now()
         await tick()
+        if (this.landMove !== land) return
         const timeline = gsap.timeline()
-        this.timeline = timeline
+        const settling = gsap.timeline()
+        this.running = [timeline, settling]
         const waited = (performance.now() - drawing) / 1000
         animationContext.actionTimeline.add(timeline, Math.min(waited, DRAW_WAIT))
+        animationContext.finalTimeline.add(settling, 0)
+        animationContext.afterAnimations(land)
 
         const marks = [...this.marks]
+        for (const mark of marks) this.fadedMarks.add(mark)
         if (marks.length > 0) {
             timeline.to(marks, { opacity: 0, duration: quick ? QUICK : MARK_FADE, ease: 'none' }, 0)
         }
@@ -513,17 +572,27 @@ export class BoardAnimator implements MoveInterrupter {
             this.liftOff(`pilli-${pilli.playerId}`, timeline, touched, lift)
         }
         for (const district of founded) {
-            this.found(district, before.display.indexOf(district.tokenId), timeline, touched, quick)
+            const slot = slotIn(before, district.tokenId)
+            if (slot === undefined) {
+                this.drop(`token-${district.tokenId}`, timeline, touched, fall, !quick, 0)
+            } else {
+                this.found(district, slot, timeline, touched, quick)
+            }
         }
         for (const district of unfounded) {
-            this.unfound(district, after.display.indexOf(district.tokenId), timeline, touched)
+            const slot = slotIn(after, district.tokenId)
+            if (slot === undefined) {
+                this.liftOff(`token-${district.tokenId}`, timeline, touched, lift)
+            } else {
+                this.unfound(district, slot, timeline, touched)
+            }
         }
         for (const gain of this.gains) {
             const node = this.gainNodes.get(gain.playerId)
             if (node === undefined) continue
             // A founding's points show once its token has landed; the palace bonus after the
             // districts have scored.
-            const final = schedule === undefined ? animationContext.finalTimeline : timeline
+            const final = schedule === undefined ? settling : timeline
             const gainAt = schedule === undefined ? 0 : schedule.palaceAt
             final.fromTo(
                 poseOf(node),
@@ -589,35 +658,28 @@ export class BoardAnimator implements MoveInterrupter {
         // The tokens left on the display close up behind one that leaves, and open up for one
         // put back.
         if (founded.length + unfounded.length + withdrawn.length + arriving.length > 0) {
-            const drawnDisplay = this.drawn.display
-            const ends = after.display
             const closeAt = quick
                 ? 0
                 : withdrawn.length > 0 && founded.length === 0
                   ? BREAK.closeAt
                   : CLOSE_UP.at
-            drawnDisplay.forEach((tokenId, index) => {
-                if (flying.some((district) => district.tokenId === tokenId)) return
-                const goes = ends.indexOf(tokenId)
-                const was = before.display.indexOf(tokenId)
-                if (goes === was || goes < 0 || was < 0) return
+            for (const { tokenId, slot: was } of before.display) {
+                const goes = slotIn(after, tokenId)
+                if (goes === undefined || goes === was) continue
                 const { body } = this.partsOf(`display-${tokenId}`, touched)
-                const shown = this.slot(index)
                 const from = this.slot(was)
                 const to = this.slot(goes)
-                timeline.fromTo(
+                timeline.to(
                     poseOf(body),
-                    { x: from.x - shown.x, y: from.y - shown.y },
                     {
-                        x: to.x - shown.x,
-                        y: to.y - shown.y,
+                        x: to.x - from.x,
+                        y: to.y - from.y,
                         duration: quick ? QUICK : CLOSE_UP.duration,
-                        ease: 'power2.inOut',
-                        immediateRender: false
+                        ease: 'power2.inOut'
                     },
                     closeAt
                 )
-            })
+            }
         }
         const view = this.view()
         const decks = decksOf(before, after)
@@ -651,31 +713,6 @@ export class BoardAnimator implements MoveInterrupter {
                 )
             }
         }
-
-        const land = () => {
-            if (this.landMove === land) this.landMove = undefined
-            if (this.timeline === timeline) this.timeline = undefined
-            this.walking = new Map()
-            this.ahead = new Set()
-            this.floods = []
-            this.boats = []
-            this.leaveCanoes()
-            this.flights = []
-            this.breaking = []
-            this.gains = []
-            this.scorings = []
-            for (const node of touched) {
-                setPose(node, { x: 0, y: 0, scale: 1 })
-                gsap.set(node, { opacity: 1 })
-            }
-            for (const node of marks) gsap.set(node, { clearProps: 'opacity' })
-            // A switch of view while the move played has already shown another state, which
-            // this move's board must not cover.
-            if (this.session.gameState !== shown || this.session.presentationAbandoned) return
-            this.drawn = after
-        }
-        this.landMove = land
-        animationContext.afterAnimations(land)
     }
 
     // Each player a founding scored, with where the "+N" rises from: above their Pilli Mexica's
@@ -1450,7 +1487,9 @@ export class BoardAnimator implements MoveInterrupter {
         return {
             districts: state.districts,
             // The display reads by value, smallest first, left to right then down.
-            display: state.display.toSorted((a, b) => tokenSize(a) - tokenSize(b) || a - b),
+            display: state.display
+                .toSorted((a, b) => tokenSize(a) - tokenSize(b) || a - b)
+                .map((tokenId, slot) => ({ tokenId, slot })),
             canals: state.layout().canals,
             temples: state.temples,
             bridges: state.bridges,
@@ -1787,4 +1826,8 @@ function cornerPoint(corner: Point, into: Point, out: Point, round: number, k: n
 
 function blendHeading(a: Point, b: Point, k: number): Point {
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k }
+}
+
+function slotIn(board: DrawnBoard, tokenId: number): number | undefined {
+    return board.display.find((token) => token.tokenId === tokenId)?.slot
 }
