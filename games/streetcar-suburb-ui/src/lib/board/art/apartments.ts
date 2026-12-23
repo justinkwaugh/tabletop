@@ -8,6 +8,7 @@
 // each colour: blue level with a cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { clamp, linear, type Raster, type Vec } from './noise.js'
+import { BLOCK } from '../townSizes.js'
 import {
     block,
     hit,
@@ -97,9 +98,7 @@ const STYLES: Record<HouseColor, Style> = {
 
 // In space widths: the block's half width and half depth, each storey's height, and how far the
 // false front rises over the roof.
-const HALF_W = 0.22
-const HALF_D = 0.17
-const STOREY = 0.29
+const { halfWidth: HALF_W, halfDepth: HALF_D, storey: STOREY } = BLOCK
 // The most any false front rises.
 const RISE = 0.14
 const RECESS = 0.014

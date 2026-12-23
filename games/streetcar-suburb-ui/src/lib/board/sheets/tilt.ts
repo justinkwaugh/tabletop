@@ -21,7 +21,7 @@ export const sheet: LookSheet = {
             y: -0.527,
             width: 1.28,
             height: 0.696,
-            sheetX: 5.72,
+            sheetX: 5.784,
             sheetY: 0.96
         },
         'building-black-3': {
@@ -45,7 +45,7 @@ export const sheet: LookSheet = {
             y: -0.527,
             width: 1.28,
             height: 0.696,
-            sheetX: 3.064,
+            sheetX: 3.128,
             sheetY: 0.96
         },
         'building-blue-3': {
@@ -93,7 +93,7 @@ export const sheet: LookSheet = {
             y: -0.527,
             width: 1.28,
             height: 0.696,
-            sheetX: 4.392,
+            sheetX: 4.456,
             sheetY: 0.96
         },
         'building-yellow-3': {
@@ -131,7 +131,7 @@ export const sheet: LookSheet = {
         'house-blue-settled': {
             x: -0.454,
             y: -0.392,
-            width: 0.92,
+            width: 0.984,
             height: 0.764,
             sheetX: 6.296,
             sheetY: 0.024
@@ -147,7 +147,7 @@ export const sheet: LookSheet = {
         'house-white-settled': {
             x: -0.454,
             y: -0.392,
-            width: 0.92,
+            width: 0.984,
             height: 0.764,
             sheetX: 2.096,
             sheetY: 0.96

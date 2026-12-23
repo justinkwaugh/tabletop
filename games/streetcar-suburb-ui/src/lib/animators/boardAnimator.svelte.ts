@@ -45,6 +45,13 @@ const LIVE = {
 // a stack flip over to their plain side once it stands, as the players turn them.
 const DROP = { at: 0.4, height: 0.6, fall: 0.2, hop: 0.1, hopHeight: 0.05, stagger: 0.14 }
 const FLIP = { up: 0.13, down: 0.17, lift: 0.24, hop: 0.1, hopHeight: 0.03 }
+// The town's taken house shakes, then falls in on itself in a cloud of dust; the blocks it makes
+// room for go up a storey at a time, a floor's slab rising with the walls, then the roof goes on;
+// and as each block is finished, the houses it settles grow a garden and a hedge round them.
+const BULLDOZE = { shake: 0.14, sway: 0.04, fall: 0.22 }
+const DUST = { swell: 0.55, drift: 0.12, stagger: 0.03, opacity: 0.7 }
+const BUILD = { at: 0.4, storey: 0.15, pause: 0.03, roof: 0.12, stagger: 0.12 }
+const GROW = 0.45
 // Steps without an action finish within the 0.2 s actionless budget.
 const QUICK = 0.18
 const MARK_FADE = 0.12
@@ -75,6 +82,13 @@ export function partKey(key: string, part: 'shadow' | 'base' | 'cube', level: nu
     return `${key}:${part}-${level}`
 }
 
+// The puffs of dust round a house knocked down.
+export const DUST_PUFFS = 6
+
+export function dustKey(key: string, puff: number): string {
+    return `${key}:dust-${puff}`
+}
+
 function linesOf(state: HydratedStreetcarGameState): ReadonlyMap<string, readonly EdgeId[]> {
     return new Map(state.players.map((player) => [player.playerId, player.lines]))
 }
@@ -101,9 +115,24 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
+    // The town's houses knocked down, its blocks going up a storey at a time, and the houses
+    // growing a garden round them, each drawn in its parts.
+    bulldozing: ReadonlySet<number> = $derived.by(() => {
+        void this.session.gameState
+        return new Set<number>()
+    })
+    constructing: ReadonlySet<number> = $derived.by(() => {
+        void this.session.gameState
+        return new Set<number>()
+    })
+    settling: ReadonlySet<number> = $derived.by(() => {
+        void this.session.gameState
+        return new Set<number>()
+    })
 
     private readonly nodes = new Map<string, SVGGElement>()
     private readonly layers = new Map<string, (along: number) => void>()
+    private readonly stages = new Map<string, (at: number) => void>()
     private readonly markNodes = new Set<SVGElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     private readonly tweened = new Set<object>()
@@ -154,6 +183,21 @@ export class BoardAnimator implements MoveInterrupter {
         }
     }
 
+    // A piece drawn part way through being made: `drawAt` draws it `at` along, in the piece's own
+    // measure (a block's storeys, a garden's share of its spread).
+    stage(
+        key: string,
+        drawAt: (element: SVGGElement, at: number) => void
+    ): Attachment<SVGGElement> {
+        return (element) => {
+            const draw = (at: number) => drawAt(element, at)
+            this.stages.set(key, draw)
+            return () => {
+                if (this.stages.get(key) === draw) this.stages.delete(key)
+            }
+        }
+    }
+
     mark: Attachment<SVGElement> = (element) => {
         this.markNodes.add(element)
         return () => {
@@ -186,6 +230,9 @@ export class BoardAnimator implements MoveInterrupter {
         this.laying = []
         this.rising = new Set()
         this.stacking = new Set()
+        this.bulldozing = new Set()
+        this.constructing = new Set()
+        this.settling = new Set()
     }
 
     private async present({ kind, to, from, action, animationContext }: Step) {
@@ -229,6 +276,12 @@ export class BoardAnimator implements MoveInterrupter {
         this.rising = new Set(raised.map((building) => building.id))
         const stacking = abstract && !quick && taken.length > 0
         this.stacking = new Set(stacking ? raised.map((building) => building.id) : [])
+        // In the town a taken house is knocked down to make room for the blocks.
+        const developing = !abstract && !quick && taken.length > 0
+        const settledBy = developing ? this.settledBy(to, raised) : new Map<number, House[]>()
+        this.bulldozing = new Set(developing ? taken.map((house) => house.id) : [])
+        this.constructing = new Set(developing ? raised.map((building) => building.id) : [])
+        this.settling = new Set([...settledBy.values()].flat().map((house) => house.id))
 
         const drawing = performance.now()
         await tick()
@@ -245,10 +298,21 @@ export class BoardAnimator implements MoveInterrupter {
         }
         for (const lay of laying)
             this.lay(lay, quick ? QUICK : abstract ? LIVE.draw : LIVE.lay, timeline)
-        for (const house of taken) this.lift(houseKey(house), quick, timeline, touched)
+        for (const house of taken) {
+            if (developing) this.bulldoze(houseKey(house), timeline, touched)
+            else this.lift(houseKey(house), quick, timeline, touched)
+        }
         for (const house of returned) this.drop(houseKey(house), timeline, touched)
         if (stacking) {
             this.stackAll(to, raised, timeline, touched)
+        } else if (developing) {
+            raised.forEach((building, index) => {
+                const done = this.construct(building, index, timeline, touched)
+                this.stands(building, done, timeline)
+                for (const house of settledBy.get(building.id) ?? []) {
+                    this.grow(houseKey(house), done - BUILD.roof / 2, timeline)
+                }
+            })
         } else {
             raised.forEach((building, index) =>
                 this.raise(building, index, quick || !taken.length, timeline, touched)
@@ -270,6 +334,9 @@ export class BoardAnimator implements MoveInterrupter {
                 this.laying = []
                 this.rising = new Set()
                 this.stacking = new Set()
+                this.bulldozing = new Set()
+                this.constructing = new Set()
+                this.settling = new Set()
                 return
             }
             this.rest(to)
@@ -319,28 +386,34 @@ export class BoardAnimator implements MoveInterrupter {
     private lay(lay: Laying, duration: number, timeline: Timeline) {
         const draw = this.layers.get(lay.key)
         if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
-        const progress = {
-            at: lay.laid ? 0 : 1,
-            get along() {
-                return this.at
-            },
-            set along(along: number) {
-                this.at = along
-                draw(along)
-            }
-        }
-        this.tweened.add(progress)
+        const progress = this.progress(draw, lay.laid ? 0 : 1)
         timeline.fromTo(
             progress,
-            { along: lay.laid ? 0 : 1 },
+            { at: lay.laid ? 0 : 1 },
             {
-                along: lay.laid ? 1 : 0,
+                at: lay.laid ? 1 : 0,
                 duration,
                 ease: duration === QUICK ? 'power1.out' : 'power2.inOut',
                 immediateRender: true
             },
             0
         )
+    }
+
+    // A value to tween that draws as it is set.
+    private progress(draw: (at: number) => void, start: number): { at: number } {
+        let now = start
+        const progress = {
+            get at() {
+                return now
+            },
+            set at(at: number) {
+                now = at
+                draw(at)
+            }
+        }
+        this.tweened.add(progress)
+        return progress
     }
 
     private nodeOf(key: string, touched: Set<SVGElement>): SVGGElement {
@@ -468,6 +541,23 @@ export class BoardAnimator implements MoveInterrupter {
         timeline: Timeline,
         touched: Set<SVGElement>
     ) {
+        const settledBy = this.settledBy(to, raised)
+        raised.forEach((building, index) => {
+            const at = this.stack(building, index, timeline, touched)
+            for (const house of settledBy.get(building.id) ?? []) {
+                this.flip(houseKey(house), at, timeline, touched)
+            }
+            // The flipped discs show their plain side from the moment they stand edge on.
+            this.stands(building, at + FLIP.up, timeline)
+        })
+    }
+
+    // The houses each new building settles, by the building that does so first. New buildings
+    // are finished in the order they are built.
+    private settledBy(
+        to: HydratedStreetcarGameState,
+        raised: readonly Building[]
+    ): Map<number, House[]> {
         const fresh = new Set(raised.map((building) => building.id))
         const settled = new Set(
             to.board.buildings
@@ -475,22 +565,18 @@ export class BoardAnimator implements MoveInterrupter {
                 .flatMap((building) => TOWN.neighboursOf(building.cell))
         )
         const houseAt = new Map(to.board.houses.map((house) => [house.cell, house]))
-        const standing = raised
-            .map((building, index) => ({
-                building,
-                at: this.stack(building, index, timeline, touched)
-            }))
-            .toSorted((a, b) => a.at - b.at)
-        for (const { building, at } of standing) {
-            for (const cell of TOWN.neighboursOf(building.cell)) {
-                const house = houseAt.get(cell)
-                if (house === undefined || settled.has(cell)) continue
-                settled.add(cell)
-                this.flip(houseKey(house), at, timeline, touched)
-            }
-            // The flipped discs show their plain side from the moment they stand edge on.
-            this.stands(building, at + FLIP.up, timeline)
-        }
+        return new Map(
+            raised.map((building) => {
+                const houses: House[] = []
+                for (const cell of TOWN.neighboursOf(building.cell)) {
+                    const house = houseAt.get(cell)
+                    if (house === undefined || settled.has(cell)) continue
+                    settled.add(cell)
+                    houses.push(house)
+                }
+                return [building.id, houses]
+            })
+        )
     }
 
     // Drops each cube of the stack in turn, returning when the last has settled.
@@ -593,5 +679,96 @@ export class BoardAnimator implements MoveInterrupter {
         this.tweened.add(pose)
         timeline.fromTo(pose, { stretch: 1 }, { stretch: 0, duration: QUICK, ease: 'power1.in' }, 0)
         this.fadeShadow(key, 1, 0, 0, QUICK, timeline, touched)
+    }
+
+    // The town's taken house shakes, and falls in on itself as its dust rises.
+    private bulldoze(key: string, timeline: Timeline, touched: Set<SVGElement>) {
+        const node = this.nodeOf(key, touched)
+        const pose = poseOf(node)
+        this.tweened.add(pose)
+        this.tweened.add(node)
+        const sway = BULLDOZE.sway * CELL
+        const shakes = [sway, -sway, sway * 0.7, -sway * 0.5, 0]
+        shakes.forEach((x, k) => {
+            const each = BULLDOZE.shake / shakes.length
+            timeline.to(pose, { x, duration: each, ease: 'sine.inOut' }, k * each)
+        })
+        const falls = BULLDOZE.shake
+        timeline.fromTo(
+            pose,
+            { stretch: 1, scale: 1 },
+            { stretch: 0, scale: 1.12, duration: BULLDOZE.fall, ease: 'power2.in' },
+            falls
+        )
+        timeline.to(
+            node,
+            { opacity: 0, duration: 0.06, ease: 'none' },
+            falls + BULLDOZE.fall - 0.06
+        )
+        for (let puff = 0; puff < DUST_PUFFS; puff++) {
+            const dust = this.nodeOf(dustKey(key, puff), touched)
+            const pose = poseOf(dust)
+            this.tweened.add(pose)
+            this.tweened.add(dust)
+            const at = falls + BULLDOZE.fall * 0.5 + puff * DUST.stagger
+            timeline.fromTo(
+                pose,
+                { scale: 0.5, y: 0 },
+                { scale: 1.3, y: -DUST.drift * CELL, duration: DUST.swell, ease: 'power2.out' },
+                at
+            )
+            timeline.fromTo(
+                dust,
+                { opacity: 0 },
+                { opacity: DUST.opacity, duration: DUST.swell * 0.25, ease: 'power1.out' },
+                at
+            )
+            timeline.to(
+                dust,
+                { opacity: 0, duration: DUST.swell * 0.75, ease: 'power1.in' },
+                at + DUST.swell * 0.25
+            )
+        }
+    }
+
+    // A block goes up a storey at a time once the lot is clear, then its roof goes on; it returns
+    // when the block is finished.
+    private construct(
+        building: Building,
+        index: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ): number {
+        const key = buildingKey(building)
+        const draw = this.stages.get(key)
+        if (draw === undefined) throw Error(`${key} is drawn before it is built`)
+        const progress = this.progress(draw, 0)
+        draw(0)
+        const start = BUILD.at + index * BUILD.stagger
+        const each = BUILD.storey + BUILD.pause
+        this.fadeShadow(key, 0, 1, start - 0.1, 0.16, timeline, touched, true)
+        for (let level = 0; level < building.height; level++) {
+            timeline.to(
+                progress,
+                { at: level + 1, duration: BUILD.storey, ease: 'power1.inOut' },
+                start + level * each
+            )
+        }
+        const roof = start + building.height * each
+        timeline.to(
+            progress,
+            { at: building.height + 1, duration: BUILD.roof, ease: 'power1.out' },
+            roof
+        )
+        return roof + BUILD.roof
+    }
+
+    // A settled house's garden spreads out from it to the hedge.
+    private grow(key: string, at: number, timeline: Timeline) {
+        const draw = this.stages.get(key)
+        if (draw === undefined) throw Error(`${key} is drawn before its garden grows`)
+        const progress = this.progress(draw, 0)
+        draw(0)
+        timeline.to(progress, { at: 1, duration: GROW, ease: 'power1.out' }, at)
     }
 }

@@ -2,10 +2,12 @@
 //
 // The town's single-family houses, in simple masses: walls in the house's colour, a pitched roof
 // in a deeper tone of it with a chimney through it, a door and two windows, in one shape for each
-// colour. A settled house, next to a building, stands in a garden of deeper lawn with a dark hedge right round it, open only at the gate, so the houses that
-// may still be taken stand out as the bare ones.
+// colour. A settled house, next to a building, stands in a garden of deep lawn with a dark hedge
+// right round it, open only at the gate, a paved path from the gate to the door and a protest sign
+// against the development out front, so the houses that may still be taken stand out as the bare
+// ones.
 import { HouseColor } from '@tabletop/streetcar-suburb'
-import { fractal3, linear, noise3, type Raster, type Vec } from './noise.js'
+import { fractal3, linear, linearChannel, noise3, type Raster, type Vec } from './noise.js'
 import {
     block,
     gableEnd,
@@ -21,8 +23,19 @@ import {
     type Texture
 } from './sdf.js'
 import { TOWN_LIGHT } from './townLight.js'
+import { HEDGE_AT, HEDGE_HEIGHT } from '../townSizes.js'
 
-const M = { wall: 0, roof: 1, pane: 2, hedge: 3, garden: 4 } as const
+const M = {
+    wall: 0,
+    roof: 1,
+    pane: 2,
+    hedge: 3,
+    garden: 4,
+    paving: 5,
+    joint: 6,
+    sign: 7,
+    placard: 8
+} as const
 
 const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
     albedo: linear(hex),
@@ -41,8 +54,12 @@ export const PANE: Material = {
     reflect: 0.35,
     mirror: 0.25
 }
-export const HEDGE = soft('#3d5f33')
-const GARDEN = soft('#7a8a5c')
+export const HEDGE = soft('#34552d')
+const GARDEN = soft('#66813f')
+const PAVING = '#d8d0bc'
+const JOINT = soft('#7f7869')
+const SIGN = soft('#c23a2e')
+const PLACARD = soft('#f3f0e8')
 
 const PALETTES: Record<HouseColor, { wall: string; roof: string }> = {
     [HouseColor.Blue]: { wall: '#6c90bd', roof: '#3f5f88' },
@@ -120,17 +137,82 @@ function gardenEdge(p: Vec, apothem: number): number {
     return edge
 }
 
-const HEDGE_AT = 0.36
-
 // Right round the lot's edge, open only at the gate in front.
 function hedge(p: Vec): number {
     const across = Math.abs(gardenEdge(p, HEDGE_AT))
-    const tube = Math.hypot(Math.max(across - 0.014, 0), Math.max(p.z - 0.045, 0)) - 0.022
+    const tube = Math.hypot(Math.max(across - 0.014, 0), Math.max(p.z - HEDGE_HEIGHT, 0)) - 0.022
     const gate = 0.055 - Math.abs(p.x)
     return Math.max(tube, -p.z, p.y < 0 ? gate : -Infinity)
 }
 
-// The garden's lawn, a shade deeper than the lot's, laid inside the hedge.
+// The front door, on the house's own scale: its centre across and the front wall's line.
+type Door = { x: number; y: number }
+
+// A paved path from the gate, square across the hedge's opening, to the door: square slabs, a
+// little proud of a darker bed that shows between them and round their edge as the joins. A door
+// off the middle is reached by a soft S, so the path leaves the gate and meets the door head on.
+const PATH = { half: 0.032, slab: 0.046, joint: 0.0035, rim: 0.005 }
+// The S takes the middle of the way; the path runs straight before and after it.
+const BEND = { from: 0.2, to: 0.8 }
+
+function pathway(door: Door): (p: Vec) => Hit {
+    const start = -HEDGE_AT / Math.cos(Math.PI / 6)
+    const end = door.y * HOUSE_SCALE
+    const shift = door.x * HOUSE_SCALE
+    const span = (BEND.to - BEND.from) * (end - start)
+    // The centre line's x and slope at y.
+    const centre = (y: number) => {
+        const u = Math.min(
+            1,
+            Math.max(0, ((y - start) / (end - start) - BEND.from) / (BEND.to - BEND.from))
+        )
+        return { x: shift * u * u * (3 - 2 * u), slope: (shift * 6 * u * (1 - u)) / span }
+    }
+    // The distance along the centre line from the gate, at even steps of y.
+    const STEPS = 64
+    const step = (end - start) / STEPS
+    const run = [0]
+    for (let k = 0; k < STEPS; k++) {
+        run.push(run[k] + step * Math.hypot(1, centre(start + (k + 0.5) * step).slope))
+    }
+    const length = run[STEPS]
+    const runAt = (y: number) => {
+        const k = (y - start) / step
+        if (k <= 0) return k * step
+        if (k >= STEPS) return length + (k - STEPS) * step
+        const whole = Math.floor(k)
+        return run[whole] + (run[whole + 1] - run[whole]) * (k - whole)
+    }
+    return (p) => {
+        const { x, slope } = centre(p.y)
+        const stretch = Math.hypot(1, slope)
+        const across = Math.abs(p.x - x) / stretch
+        const along = runAt(p.y) + ((p.x - x) * slope) / stretch
+        const inside = Math.max(-along, along - length)
+        const bed = Math.max(across - PATH.half, inside, p.z - 0.005, -p.z - 0.01)
+        const local = along - PATH.slab * (Math.floor(along / PATH.slab) + 0.5)
+        const slabs = Math.max(
+            across - (PATH.half - PATH.rim),
+            Math.abs(local) - (PATH.slab / 2 - PATH.joint),
+            inside,
+            p.z - 0.009,
+            -p.z - 0.01
+        )
+        return nearer(hit(bed, M.joint), hit(slabs, M.paving))
+    }
+}
+
+// A protest sign on a post in the front garden, facing the street: a red board, a white placard.
+function sign(p: Vec): Hit {
+    const x = 0.19
+    const y = -0.23
+    const post = block(p, x - 0.008, x + 0.008, y - 0.008, y + 0.008, 0, 0.12, 0.002)
+    const board = block(p, x - 0.085, x + 0.085, y - 0.006, y + 0.006, 0.1, 0.2, 0.003)
+    const placard = block(p, x - 0.065, x + 0.065, y - 0.009, y, 0.118, 0.182, 0.002)
+    return nearer(nearer(hit(post, M.placard), hit(board, M.sign)), hit(placard, M.placard))
+}
+
+// The garden's lawn, deeper than the lot's but lighter than the hedge, laid inside the hedge.
 function garden(p: Vec): number {
     return Math.max(gardenEdge(p, HEDGE_AT - 0.01), p.z - 0.004, -p.z - 0.01)
 }
@@ -143,9 +225,15 @@ const DOOR = (at: number): Pane => ({ at, z0: 0, z1: 0.13, half: 0.026 })
 const HOUSE_SCALE = 0.86
 
 function houseField(color: HouseColor, settled: boolean): Field {
+    const { door, field: body } = SHAPES[color]()
+    const path = pathway(door)
     const yard = (p: Vec): Hit =>
-        settled ? nearer(hit(hedge(p), M.hedge), hit(garden(p), M.garden)) : hit(Infinity, M.hedge)
-    const body = SHAPES[color]()
+        settled
+            ? nearer(
+                  nearer(hit(hedge(p), M.hedge), hit(garden(p), M.garden)),
+                  nearer(path(p), sign(p))
+              )
+            : hit(Infinity, M.hedge)
     return (p) => {
         const s = HOUSE_SCALE
         const own = body({ x: p.x / s, y: p.y / s, z: p.z / s })
@@ -172,7 +260,7 @@ function hipped(p: Vec, m: Hipped): Hit {
 
 // Each colour's houses keep one shape: black with its long side to the street, blue with its gable
 // end to the street, yellow with a wing forward, white under a hipped roof.
-const SHAPES: Record<HouseColor, () => Field> = {
+const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
     [HouseColor.Black]: () => {
         const body: Mass = {
             x0: -0.19,
@@ -184,7 +272,10 @@ const SHAPES: Record<HouseColor, () => Field> = {
             alongY: false
         }
         const front = [...WINDOWS([-0.11, 0.11]), DOOR(0)]
-        return (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05))
+        return {
+            door: { x: 0, y: body.y0 },
+            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05))
+        }
     },
     [HouseColor.Blue]: () => {
         const body: Mass = {
@@ -197,7 +288,10 @@ const SHAPES: Record<HouseColor, () => Field> = {
             alongY: true
         }
         const front = [...WINDOWS([-0.07]), DOOR(0.07), ...WINDOWS([0], 0.235, 0.28)]
-        return (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08))
+        return {
+            door: { x: 0.07, y: body.y0 },
+            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08))
+        }
     },
     [HouseColor.Yellow]: () => {
         const main: Mass = {
@@ -220,19 +314,25 @@ const SHAPES: Record<HouseColor, () => Field> = {
         }
         const mainFront = [...WINDOWS([0.11]), DOOR(0.03)]
         const wingFront = WINDOWS([-0.12])
-        return (p) =>
-            nearer(
+        return {
+            door: { x: 0.03, y: main.y0 },
+            field: (p) =>
                 nearer(
-                    panes(p, main.y0, mainFront, mass(p, main)),
-                    panes(p, wing.y0, wingFront, mass(p, wing))
-                ),
-                chimney(p, 0.1, 0.06)
-            )
+                    nearer(
+                        panes(p, main.y0, mainFront, mass(p, main)),
+                        panes(p, wing.y0, wingFront, mass(p, wing))
+                    ),
+                    chimney(p, 0.1, 0.06)
+                )
+        }
     },
     [HouseColor.White]: () => {
         const body: Hipped = { x0: -0.18, x1: 0.18, y0: -0.15, y1: 0.15, eaves: 0.2, slope: 0.85 }
         const front = [...WINDOWS([-0.1, 0.1]), DOOR(0)]
-        return (p) => nearer(panes(p, body.y0, front, hipped(p, body)), chimney(p, 0.08, 0.04))
+        return {
+            door: { x: 0, y: body.y0 },
+            field: (p) => nearer(panes(p, body.y0, front, hipped(p, body)), chimney(p, 0.08, 0.04))
+        }
     }
 }
 
@@ -250,9 +350,30 @@ export function softTexture(roof: number): Texture {
     }
 }
 
+// The path's slabs are washed in the house's colour, mixed as paint is, before the light.
+const WASH = 0.65
+const mixed = (a: string, b: string, t: number): Rgb => {
+    const channels = (hex: string) =>
+        [16, 8, 0].map((shift) => ((Number.parseInt(hex.slice(1), 16) >> shift) & 255) / 255)
+    const [from, to] = [channels(a), channels(b)]
+    const at = (c: number) => linearChannel(from[c] * (1 - t) + to[c] * t)
+    return [at(0), at(1), at(2)]
+}
+
 function materials(color: HouseColor): Material[] {
     const palette = PALETTES[color]
-    return [soft(palette.wall), soft(palette.roof), PANE, HEDGE, GARDEN]
+    const paving: Material = { ...soft(PAVING), albedo: mixed(PAVING, palette.wall, WASH) }
+    return [
+        soft(palette.wall),
+        soft(palette.roof),
+        PANE,
+        HEDGE,
+        GARDEN,
+        paving,
+        JOINT,
+        SIGN,
+        PLACARD
+    ]
 }
 
 export function drawHouse(

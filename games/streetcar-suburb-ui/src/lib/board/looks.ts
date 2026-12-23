@@ -30,7 +30,7 @@ export function lookSheetOf(style: BoardStyle, view: LookView): string {
     return style === 'town' ? view : `abstract-${view}`
 }
 
-// A settled house, next to a building, stands in a garden with a hedge round it: it may no longer
+// A settled house, next to a building, stands in a garden with a hedge round it and a protest sign: it may no longer
 // be taken.
 export function houseLook(color: HouseColor, settled: boolean): string {
     return `house-${color}${settled ? '-settled' : ''}`

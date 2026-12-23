@@ -20,6 +20,7 @@
         houseLook,
         lookSheetOf,
         lookViewOf,
+        PROJECTIONS,
         stackLook,
         stackShadowLook,
         stackVariant
@@ -30,9 +31,12 @@
     import { edgeTarget, runs } from '$lib/board/shapes.js'
     import { lineColors, shadeOf } from '$lib/board/palette.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
+    import { BLOCK, HEDGE_HEIGHT } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
+        DUST_PUFFS,
+        dustKey,
         houseKey,
         partKey,
         shadowKey,
@@ -61,6 +65,49 @@
         })
     }
     const ready = $derived(isDecoded(groundUrl) && isDecoded(sheet.url))
+    const uid = $props.id()
+
+    // The town's pieces being made, drawn as the pictures are: in space widths, on the ground at
+    // `depth` of a width and up at `rise` of a height.
+    const projection = $derived(PROJECTIONS[lookView])
+    // How far the roof's false front and parapet rise over the top storey.
+    const ROOF = 0.18
+    // A block `level` storeys up: its walls show below the floor going on, that floor's slab over
+    // them; past the top storey the roof goes on as the slab goes. Its shadow on the ground beside
+    // it deepens as it rises.
+    function buildTo(element: SVGGElement, height: number, level: number) {
+        const { depth, rise } = projection
+        const walls = Math.min(level, height) * BLOCK.storey * rise * CELL
+        const deck = 2 * BLOCK.halfDepth * depth * CELL
+        const roof = Math.max(0, level - height) * (deck + ROOF * rise * CELL)
+        const front = BLOCK.halfDepth * depth * CELL
+        const cut = level <= 0 ? CELL : front - walls - roof
+        element.querySelector('.cut')?.setAttribute('y', String(round(cut)))
+        const shade = Math.min(level, height + 1) / (height + 1)
+        element.querySelector('.shade')?.setAttribute('opacity', String(round(shade)))
+        const slab = element.querySelector('.slab')
+        slab?.setAttribute('transform', `translate(0 ${round(front - walls - deck)})`)
+        slab?.setAttribute('opacity', String(level <= 0 ? 0 : Math.min(1, height + 1 - level)))
+    }
+    // A settled house's garden spread `at` of the way out from it: the lot's hexagon, raised at the
+    // back by the hedge's height, reaching past the hedge and its shadow when it is done.
+    const GARDEN_REACH = 0.64
+    function gardenTo(element: SVGGElement, at: number) {
+        const { depth, rise } = projection
+        const r = (0.12 + (GARDEN_REACH - 0.12) * at) * CELL
+        const points = Array.from({ length: 6 }, (_, k) => {
+            const angle = Math.PI / 2 + (k * Math.PI) / 3
+            const back = Math.sin(angle) > 0.1 ? 1.5 * HEDGE_HEIGHT * rise * CELL : 0
+            return { x: r * Math.cos(angle), y: -r * Math.sin(angle) * depth - back }
+        })
+        element.querySelector('.spread')?.setAttribute('d', pathOf(points))
+    }
+    // The dust round a house knocked down, in a ring about its foot.
+    const DUST = Array.from({ length: DUST_PUFFS }, (_, k) => {
+        const angle = (k * 2 * Math.PI) / DUST_PUFFS + 0.4
+        const reach = k % 2 === 0 ? 0.2 : 0.13
+        return { x: reach * Math.cos(angle), y: reach * Math.sin(angle), r: 0.08 + (k % 3) * 0.02 }
+    })
 
     // Settled houses stand beside a building that is up.
     const standing = $derived(
@@ -211,7 +258,28 @@
 {#snippet house(item: House)}
     {@const color = houseColor(item.id)}
     {@const isSettled = settled.has(item.cell)}
-    <LookImage {sheet} look={town ? houseLook(color, isSettled) : discLook(color, !isSettled)} />
+    {#if town && animator.settling.has(item.id)}
+        {@render growing(item)}
+    {:else}
+        <LookImage
+            {sheet}
+            look={town ? houseLook(color, isSettled) : discLook(color, !isSettled)}
+        />
+    {/if}
+{/snippet}
+
+<!-- A house the town settles: its garden and hedge spread out from it over the lawn, the settled
+     picture shown through a hexagon that grows. -->
+{#snippet growing(item: House)}
+    {@const color = houseColor(item.id)}
+    {@const clipId = `${uid}-garden-${item.id}`}
+    <g {@attach animator.stage(houseKey(item), gardenTo)}>
+        <LookImage {sheet} look={houseLook(color, false)} />
+        <clipPath id={clipId}><path class="spread" d=""></path></clipPath>
+        <g clip-path="url(#{clipId})">
+            <LookImage {sheet} look={houseLook(color, true)} />
+        </g>
+    </g>
 {/snippet}
 
 {#snippet building(item: Building)}
@@ -243,6 +311,51 @@
     {#each levels as level (level)}
         <g opacity="0" {@attach animator.node(partKey(key, 'cube', level))}>
             <LookImage {sheet} look={cubeLook(item.color, variant, level)} />
+        </g>
+    {/each}
+{/snippet}
+
+<!-- A block going up a storey at a time: the block drawn below a line that rises, and the slab of
+     the floor going on at the line; and beside it, its shadow on the ground, fading in. The
+     animator moves them. -->
+{#snippet construction(item: Building)}
+    {@const clipId = `${uid}-build-${item.id}`}
+    {@const half = (BLOCK.halfWidth + 0.012) * CELL}
+    {@const side = (BLOCK.halfWidth + 0.03) * CELL}
+    {@const deck = round(2 * BLOCK.halfDepth * projection.depth * CELL)}
+    <g
+        {@attach animator.stage(buildingKey(item), (element, level) =>
+            buildTo(element, item.height, level)
+        )}
+    >
+        <clipPath id="{clipId}-shade">
+            <rect x={side} y={-2 * CELL} width={2 * CELL} height={4 * CELL}></rect>
+        </clipPath>
+        <clipPath id={clipId}>
+            <rect class="cut" x={-CELL} y={CELL} width={CELL + side} height={3 * CELL}></rect>
+        </clipPath>
+        <g class="shade" opacity="0" clip-path="url(#{clipId}-shade)">{@render building(item)}</g>
+        <g clip-path="url(#{clipId})">{@render building(item)}</g>
+        <g class="slab" opacity="0">
+            <rect class="deck" x={-half} y={0} width={2 * half} height={deck}></rect>
+            <rect
+                class="slab-edge"
+                x={-half}
+                y={deck}
+                width={2 * half}
+                height={round(0.03 * projection.rise * CELL) + 1}
+            ></rect>
+        </g>
+    </g>
+{/snippet}
+
+<!-- The puffs of dust a house knocked down raises. -->
+{#snippet dust(key: string)}
+    {#each DUST as puff, k (k)}
+        <g transform="translate({round(puff.x * CELL)} {round(-puff.y * projection.depth * CELL)})">
+            <g opacity="0" {@attach animator.node(dustKey(key, k))}>
+                <circle r={round(puff.r * CELL)} class="dust"></circle>
+            </g>
         </g>
     {/each}
 {/snippet}
@@ -400,6 +513,8 @@
                 {@const at = view.centre(item.cell)}
                 {@const stacked =
                     item.kind === 'building' && animator.stacking.has(item.building.id)}
+                {@const built =
+                    town && item.kind === 'building' && animator.constructing.has(item.building.id)}
                 <g transform="translate({round(at.x)} {round(at.y)})">
                     <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
                          as the piece is lifted. -->
@@ -422,10 +537,15 @@
                             {@render house(item.house)}
                         {:else if stacked}
                             {@render stacking(item.building)}
+                        {:else if built}
+                            {@render construction(item.building)}
                         {:else}
                             {@render building(item.building)}
                         {/if}
                     </g>
+                    {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
+                        {@render dust(item.key)}
+                    {/if}
                 </g>
             {/each}
 
@@ -562,6 +682,23 @@
     .recent-lot,
     .lot-hover {
         fill: none;
+        pointer-events: none;
+    }
+
+    .slab {
+        pointer-events: none;
+    }
+
+    .deck {
+        fill: #cdc7bb;
+    }
+
+    .slab-edge {
+        fill: #8e877a;
+    }
+
+    .dust {
+        fill: #d8cdb4;
         pointer-events: none;
     }
 
