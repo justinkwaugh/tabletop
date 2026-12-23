@@ -31,13 +31,13 @@ export type Amazon = Type.Static<typeof Amazon>
 // She faces the way she last moved or shot.
 export const Amazon = Type.Object({ id: AmazonId, square: Square, facing: Facing })
 
-// An arrow's id is its place in the order shot; an arrow never moves. It lies leaning back towards
-// the square it was shot from.
+// An arrow's id is its place in the order shot; an arrow never moves. It points the way
+// it was shot, and so leans back towards the amazon who shot it.
 export type Arrow = Type.Static<typeof Arrow>
 export const Arrow = Type.Object({
     id: Type.Integer({ minimum: 0, maximum: MOST_ARROWS - 1 }),
     square: Square,
-    from: Square
+    facing: Facing
 })
 
 export type AmazonsBoard = Type.Static<typeof AmazonsBoard>
@@ -150,8 +150,9 @@ export class HydratedAmazonsBoard extends Hydratable<typeof AmazonsBoard> implem
         assert(this.canReach(from, to), `No arrow from ${from} reaches ${to}`)
         const shooter = this.amazonAt(from)
         assertExists(shooter, `An amazon shoots from ${from}`)
-        shooter.facing = facingAlong(from, to)
-        const arrow = { id: this.arrows.length, square: to, from }
+        const facing = facingAlong(from, to)
+        shooter.facing = facing
+        const arrow = { id: this.arrows.length, square: to, facing }
         this.arrows.push(arrow)
         derived.delete(this)
         return arrow

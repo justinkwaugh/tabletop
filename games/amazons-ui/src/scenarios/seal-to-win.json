@@ -132,47 +132,47 @@
                 {
                     "id": 0,
                     "square": 50,
-                    "from": 90
+                    "facing": 6
                 },
                 {
                     "id": 1,
                     "square": 51,
-                    "from": 1
+                    "facing": 2
                 },
                 {
                     "id": 2,
                     "square": 52,
-                    "from": 92
+                    "facing": 6
                 },
                 {
                     "id": 3,
                     "square": 53,
-                    "from": 3
+                    "facing": 2
                 },
                 {
                     "id": 4,
                     "square": 54,
-                    "from": 94
+                    "facing": 6
                 },
                 {
                     "id": 5,
                     "square": 55,
-                    "from": 5
+                    "facing": 2
                 },
                 {
                     "id": 6,
                     "square": 56,
-                    "from": 96
+                    "facing": 6
                 },
                 {
                     "id": 7,
                     "square": 57,
-                    "from": 7
+                    "facing": 2
                 },
                 {
                     "id": 8,
                     "square": 58,
-                    "from": 98
+                    "facing": 6
                 }
             ]
         }

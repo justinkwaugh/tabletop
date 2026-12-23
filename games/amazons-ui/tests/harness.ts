@@ -23,6 +23,14 @@ export function expectNoErrors(page: Page) {
     expect(pageErrors.get(page)).toEqual([])
 }
 
+// Takes the errors a test provoked, all of them naming `cause`, off those it answers for.
+export function expectOnlyErrors(page: Page, cause: string) {
+    const errors = pageErrors.get(page) ?? []
+    expect(errors.length).toBeGreaterThan(0)
+    expect(errors.filter((error) => !error.includes(cause))).toEqual([])
+    errors.length = 0
+}
+
 // Exposes the session on the window, as the harness keeps it in a Svelte context.
 async function exposeSession(page: Page) {
     await page.route('**/model/sessionContext.svelte.ts*', async (route) => {

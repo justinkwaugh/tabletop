@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import { devicePixelRatio } from 'svelte/reactivity/window'
     import { MediaQuery } from 'svelte/reactivity'
@@ -28,8 +29,10 @@
 
     let { gameSession }: { gameSession: GameSession<AmazonsGameState, HydratedAmazonsGameState> } =
         $props()
-    assert(gameSession instanceof AmazonsGameSession, 'Amazons needs its own game session')
-    setGameSession(gameSession)
+    // The table keeps the session it is mounted with: another game mounts another table.
+    const mounted = untrack(() => gameSession)
+    assert(mounted instanceof AmazonsGameSession, 'Amazons needs its own game session')
+    setGameSession(mounted)
     const session = getGameSession()
 
     // Zoomed in, the board is drawn whole at its size on screen, so the screen's pixel ratio sets

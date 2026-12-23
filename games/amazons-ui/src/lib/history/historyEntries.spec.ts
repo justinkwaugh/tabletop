@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, Color, type GameAction } from '@tabletop/common'
-import { ActionType, parseSquare as sq } from '@tabletop/amazons'
+import { ActionType, facingAlong, parseSquare as sq } from '@tabletop/amazons'
 import { historyEntries } from './historyEntries.js'
 import { lastTurn } from './lastTurn.js'
 
@@ -21,7 +21,10 @@ const shoot = (playerId: string, amazonId: number, from: string, to: string) =>
     action(playerId, {
         type: ActionType.ShootArrow,
         to: sq(to),
-        metadata: { amazonId, arrow: { id: 0, square: sq(to), from: sq(from) } }
+        metadata: {
+            amazonId,
+            arrow: { id: 0, square: sq(to), facing: facingAlong(sq(from), sq(to)) }
+        }
     })
 
 describe('historyEntries', () => {

@@ -2,7 +2,7 @@ import { visualClientRect } from '@tabletop/frontend-components'
 import { BOARD_DEPTH, CELL, type BoardView } from '$lib/board/view.js'
 import tile from '$lib/images/table/table-terracotta.webp'
 
-// The terracotta floor the temple's board stands on (tmp/amazons/table/gen.py): a seamless tile
+// The terracotta floor the temple's board stands on: a seamless tile
 // of four clay tiles, each three squares across, lying flat on the table and so foreshortened
 // by the view's tilt.
 const TILE = 6 * CELL

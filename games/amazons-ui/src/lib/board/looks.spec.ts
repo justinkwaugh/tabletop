@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { facingAlong, parseSquare as sq } from '@tabletop/amazons'
 import { boardView, quarterTurnsOf } from './view.js'
-import { amazonHeading, headingOf } from './looks.js'
+import { amazonHeading, ARROW_HEADINGS, arrowHeading } from './looks.js'
 
 describe('An amazon on screen', () => {
     it('faces right towards J, and away up the board towards the tenth rank, as White sees it', () => {
@@ -18,7 +18,7 @@ describe('An amazon on screen', () => {
         expect(amazonHeading(view, facingAlong(sq('D4'), sq('D8')))).toBe(0)
     })
 
-    it('faces along her shot, the way opposite her arrow leans, in every view', () => {
+    it('is leaned back towards by her arrow, in every view', () => {
         const shots = [
             ['D4', 'H4'],
             ['D4', 'G7'],
@@ -33,8 +33,15 @@ describe('An amazon on screen', () => {
             for (const turns of [0, 1, 2, 3]) {
                 const view = boardView(flat, quarterTurnsOf(turns))
                 for (const [from, to] of shots) {
-                    const heading = amazonHeading(view, facingAlong(sq(from), sq(to)))
-                    expect(heading).toBe((headingOf(view, sq(from), sq(to)) + 4) % 8)
+                    const { dx, dy } =
+                        ARROW_HEADINGS[arrowHeading(view, facingAlong(sq(from), sq(to)))]
+                    const shooter = view.centre(sq(from))
+                    const struck = view.centre(sq(to))
+                    const x = shooter.x - struck.x
+                    const y = (shooter.y - struck.y) / view.tilt
+                    const far = Math.max(Math.abs(x), Math.abs(y))
+                    expect(Math.round(dx)).toBeCloseTo(x / far)
+                    expect(Math.round(dy)).toBeCloseTo(y / far)
                 }
             }
         }

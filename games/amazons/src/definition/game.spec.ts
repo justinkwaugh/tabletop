@@ -20,7 +20,7 @@ import {
 import { amazonColor, HydratedAmazonsBoard } from '../model/board.js'
 import { EndReason } from '../model/ending.js'
 import { startingSquares } from '../model/setups.js'
-import { parseSquare as sq, squareName, SQUARE_COUNT } from '../model/squares.js'
+import { facingAlong, parseSquare as sq, squareName, SQUARE_COUNT } from '../model/squares.js'
 import { isMoveAmazon, type MoveAmazon } from '../actions/moveAmazon.js'
 import { isShootArrow, type ShootArrow } from '../actions/shootArrow.js'
 import type { SwapColors } from '../actions/swapColors.js'
@@ -100,7 +100,7 @@ function position(
         square: sq(square),
         facing: 0
     }))
-    state.board.arrows = arrows.map((square, id) => ({ id, square: sq(square), from: sq(square) }))
+    state.board.arrows = arrows.map((square, id) => ({ id, square: sq(square), facing: 0 }))
     assert(AmazonsGameStateValidator.Check(state), 'The position is canonical')
     return state
 }
@@ -158,7 +158,9 @@ describe('A turn', () => {
         expect(state.activePlayerIds).toEqual([W])
         expect(state.shooterId).toBe(idAt(state, 'D7'))
         state = execute(game, state, shootAction(game, W, 'G7'))
-        expect(state.board.arrows).toEqual([{ id: 0, square: sq('G7'), from: sq('D7') }])
+        expect(state.board.arrows).toEqual([
+            { id: 0, square: sq('G7'), facing: facingAlong(sq('D7'), sq('G7')) }
+        ])
         expect(state.shooterId).toBeUndefined()
         expect(state.machineState).toBe(MachineState.MovingAmazon)
         expect(state.activePlayerIds).toEqual([B])
@@ -184,7 +186,7 @@ describe('A turn', () => {
         assert(isShootArrow(arrow), 'The shot is recorded')
         expect(arrow.metadata).toEqual({
             amazonId: id,
-            arrow: { id: 0, square: sq('D1'), from: sq('D7') }
+            arrow: { id: 0, square: sq('D1'), facing: facingAlong(sq('D7'), sq('D1')) }
         })
     })
 
@@ -593,7 +595,7 @@ describe('The game state', () => {
         expect(
             AmazonsGameStateValidator.Check({
                 ...state,
-                board: { ...state.board, arrows: [{ id: 0, square: 10.5, from: 0 }] }
+                board: { ...state.board, arrows: [{ id: 0, square: 10.5, facing: 0 }] }
             })
         ).toBe(false)
     })

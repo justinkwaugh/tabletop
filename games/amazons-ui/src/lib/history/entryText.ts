@@ -1,5 +1,11 @@
 import { Color } from '@tabletop/common'
-import { EndReason, squareName, type AmazonColor, type GameEnding } from '@tabletop/amazons'
+import {
+    EndReason,
+    otherColor,
+    squareName,
+    type AmazonColor,
+    type GameEnding
+} from '@tabletop/amazons'
 import type { ShotEntry, SwapEntry, TurnEntry } from './historyEntries.js'
 
 export type Segment = { kind: 'text'; text: string } | { kind: 'square'; square: string }
@@ -8,16 +14,14 @@ const text = (value: string): Segment => ({ kind: 'text', text: value })
 const square = (value: number): Segment => ({ kind: 'square', square: squareName(value) })
 
 const colorName = (color: AmazonColor) => (color === Color.White ? 'White' : 'Black')
-const other = (color: AmazonColor): AmazonColor =>
-    color === Color.White ? Color.Black : Color.White
 
 function endingSegments(ending: GameEnding, mover: AmazonColor, brief: boolean): Segment[] {
     if (ending.reason === EndReason.Blocked) {
         return [
             text(
                 brief
-                    ? `; ${colorName(other(mover))} cannot move`
-                    : `, leaving ${colorName(other(mover))} no move`
+                    ? `; ${colorName(otherColor(mover))} cannot move`
+                    : `, leaving ${colorName(otherColor(mover))} no move`
             )
         ]
     }

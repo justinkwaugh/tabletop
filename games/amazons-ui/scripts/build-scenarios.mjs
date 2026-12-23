@@ -9,11 +9,14 @@ import {
     ActionType,
     AmazonsInfo,
     AmazonsRuntime,
+    columnOf,
     Definition,
     facingInwards,
     HydratedAmazonsGameState,
     MachineState,
-    parseSquare
+    parseSquare,
+    QUEEN_STEPS,
+    rowOf
 } from '@tabletop/amazons'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
@@ -78,7 +81,7 @@ function turn(game, state, from, to, arrow) {
 }
 
 // A position set down by hand: White's amazons on `white`, Black's on `black`, arrows on `arrows`
-// as [square, the square it came from], `toMove` to play.
+// as [square, a square it was shot from the way of], `toMove` to play.
 function position({ white, black, arrows, toMove = ALICE, config = {} }) {
     const { startedGame, initialState: state } = newGame(config)
     state.board.amazons = [...white, ...black].map((name, id) => ({
@@ -89,12 +92,18 @@ function position({ white, black, arrows, toMove = ALICE, config = {} }) {
     state.board.arrows = arrows.map(([square, from], id) => ({
         id,
         square: parseSquare(square),
-        from: parseSquare(from)
+        facing: facingTowards(parseSquare(from), parseSquare(square))
     }))
     state.activePlayerIds = [toMove]
     state.turnManager.series = [{ ...state.turnManager.series[0], playerId: toMove }]
     new HydratedAmazonsGameState(state)
     return { game: startedGame, state }
+}
+
+// The way nearest to the line from one square to another, which need not be a queen's.
+function facingTowards(from, to) {
+    const angle = Math.atan2(rowOf(to) - rowOf(from), columnOf(to) - columnOf(from))
+    return (Math.round(angle / (Math.PI / 4)) + QUEEN_STEPS.length) % QUEEN_STEPS.length
 }
 
 function write(slug, name, scenario) {

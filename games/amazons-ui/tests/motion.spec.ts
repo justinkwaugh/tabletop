@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoErrors, openScenario, press, settle, watchErrors } from './harness.js'
+import {
+    actionCount,
+    expectNoErrors,
+    expectOnlyErrors,
+    openScenario,
+    press,
+    settle,
+    watchErrors
+} from './harness.js'
 
 // Firefox 140 leaves the offset of an SVG matrix() transform out of a CSS zoom, and the board is
 // drawn under one at view scale, so nothing on the board may move by a matrix() with an offset.
@@ -84,6 +92,36 @@ test('a move that ends the game lands without an offset matrix()', async ({ page
     await expectNoOffsetMatrix(page, () => press(page, 'move to G8'))
     await settle(page)
     await expectNoOffsetMatrix(page, () => press(page, 'shoot at E10'))
+})
+
+test('a step that fails to play leaves the next choices on show', async ({ page }) => {
+    await openScenario(page, 'Swap or move')
+    await press(page, 'amazon D10')
+    await press(page, 'move to D8')
+    await settle(page)
+    await page.evaluate(() => {
+        const animator = window.amazonsSession.moveInterrupter
+        if (animator === undefined) throw Error('The board animates')
+        const shoot = () => {
+            Reflect.deleteProperty(animator, 'shoot')
+            throw Error('A failure to play the shot')
+        }
+        Object.assign(animator, { shoot })
+    })
+    const before = await actionCount(page)
+    await press(page, 'shoot at B6')
+    await settle(page)
+    expect(await actionCount(page)).toBe(before + 1)
+    await press(page, 'amazon G1')
+    const marks = page.locator('svg.amazons-board .mark')
+    expect(await marks.count()).toBeGreaterThan(1)
+    // The laurels not chosen rest faded, by a transition of their own.
+    await expect
+        .poll(() =>
+            marks.evaluateAll((nodes) => nodes.map((node) => node.style.opacity).filter(Boolean))
+        )
+        .toEqual([])
+    expectOnlyErrors(page, 'A failure to play the shot')
 })
 
 test.describe('with reduced motion', () => {

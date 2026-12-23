@@ -132,32 +132,32 @@
                 {
                     "id": 0,
                     "square": 80,
-                    "from": 30
+                    "facing": 2
                 },
                 {
                     "id": 1,
                     "square": 81,
-                    "from": 63
+                    "facing": 3
                 },
                 {
                     "id": 2,
                     "square": 82,
-                    "from": 12
+                    "facing": 2
                 },
                 {
                     "id": 3,
                     "square": 83,
-                    "from": 33
+                    "facing": 2
                 },
                 {
                     "id": 4,
                     "square": 84,
-                    "from": 57
+                    "facing": 3
                 },
                 {
                     "id": 5,
                     "square": 95,
-                    "from": 25
+                    "facing": 2
                 }
             ]
         }

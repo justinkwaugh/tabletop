@@ -86,8 +86,6 @@ const TURN_STEP = 0.045
 const QUICK = 0.18
 // A quick arrow taken back rises this far as it fades.
 const LIFT = 18
-// The motion waits for the board to draw what it moves, but never longer than this.
-const DRAW_WAIT = 0.01
 
 type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedAmazonsGameState, AnimationContext>
@@ -143,7 +141,7 @@ export class BoardAnimator implements MoveInterrupter {
     private landMove: (() => void) | undefined
     private timeline: Timeline | undefined
     // The state of a presentation a switch of view left behind.
-    private abandoned: HydratedAmazonsGameState | undefined
+    private abandoned: object | undefined
     private piecesDrawn = false
 
     constructor(private readonly session: AmazonsGameSession) {}
@@ -163,7 +161,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     abandon() {
-        if (this.stop()) this.abandoned = this.session.presentingState
+        if (this.stop()) this.abandoned = this.session.presenting
     }
 
     private stop(): boolean {
@@ -255,6 +253,8 @@ export class BoardAnimator implements MoveInterrupter {
         try {
             await this.present(step)
         } catch (error) {
+            // Whatever part of the step's motion was built goes with it.
+            this.stop()
             this.rest(this.session.gameState)
             throw error
         }
@@ -284,7 +284,7 @@ export class BoardAnimator implements MoveInterrupter {
         ) {
             return
         }
-        const presenting = this.session.presentingState
+        const presenting = this.session.presenting
         if (presenting !== undefined && presenting === this.abandoned) return
         this.abandoned = undefined
         const shown = this.session.gameState
@@ -323,34 +323,11 @@ export class BoardAnimator implements MoveInterrupter {
                     ]
                 })
               : []
-        const drawing = performance.now()
         await tick()
-        // The context's timelines run from the moment it is made, just before this listener.
         const timeline = gsap.timeline()
-        const wait = Math.min(DRAW_WAIT, (performance.now() - drawing) / 1000)
-        animationContext.actionTimeline.add(timeline, wait)
+        animationContext.actionTimeline.add(timeline, 0)
         this.timeline = timeline
         const touched = new Set<SVGElement>()
-
-        this.clearMarks(timeline, touched)
-        // The move or the shot sets off once she faces it.
-        const lead = this.turn(from, to, gliding || shooting, view, timeline)
-        const after = gsap.timeline()
-        timeline.add(after, lead)
-        for (const amazon of moved) {
-            const start = before.get(amazon.id)
-            if (start === undefined) throw Error(`Amazon ${amazon.id} stands somewhere before`)
-            const distance = this.squaresBetween(start, amazon.square)
-            const delta = this.offset(view, start, amazon.square)
-            if (gliding) this.glide(amazon.id, delta, distance, view, after, touched)
-            else this.slide(amazon.id, delta, timeline, touched)
-        }
-        for (const arrow of struck) {
-            if (shooting) this.shoot(arrow, to.board.amazonAt(arrow.from), view, after, touched)
-            else this.dropIn(arrow, timeline, touched)
-        }
-        for (const arrow of pulled) this.pullOut(arrow, timeline, touched)
-
         const land = () => {
             if (this.landMove === land) this.landMove = undefined
             if (this.timeline === timeline) this.timeline = undefined
@@ -370,7 +347,31 @@ export class BoardAnimator implements MoveInterrupter {
             }
             this.rest(to)
         }
+        // Before any motion is added, so a step that fails partway is put back at rest too.
         this.landMove = land
+
+        this.clearMarks(timeline, touched)
+        // The move or the shot sets off once she faces it.
+        const lead = this.turn(from, to, gliding || shooting, view, timeline)
+        const after = gsap.timeline()
+        timeline.add(after, lead)
+        for (const amazon of moved) {
+            const start = before.get(amazon.id)
+            if (start === undefined) throw Error(`Amazon ${amazon.id} stands somewhere before`)
+            const distance = this.squaresBetween(start, amazon.square)
+            const delta = this.offset(view, start, amazon.square)
+            if (gliding) this.glide(amazon.id, delta, distance, view, after, touched)
+            else this.slide(amazon.id, delta, timeline, touched)
+        }
+        const shooter = shooting ? action.metadata?.amazonId : undefined
+        for (const arrow of struck) {
+            if (shooting) {
+                assertExists(shooter, 'A shot records the amazon who shot it')
+                this.shoot(arrow, to.board.amazon(shooter), view, after, touched)
+            } else this.dropIn(arrow, timeline, touched)
+        }
+        for (const arrow of pulled) this.pullOut(arrow, timeline, touched)
+
         animationContext.afterAnimations(land)
     }
 
@@ -569,7 +570,7 @@ export class BoardAnimator implements MoveInterrupter {
     // The arrow's flight, written to its flier and shadow as its progress is set.
     private shoot(
         arrow: Arrow,
-        shooter: Amazon | undefined,
+        shooter: Amazon,
         view: BoardView,
         timeline: Timeline,
         touched: Set<SVGElement>
@@ -585,12 +586,11 @@ export class BoardAnimator implements MoveInterrupter {
             touched.add(node)
             this.tweened.add(node).add(poseOf(node))
         }
-        assertExists(shooter, 'An arrow is shot by the amazon standing where it came from')
-        const distance = this.squaresBetween(arrow.from, arrow.square)
+        const distance = this.squaresBetween(shooter.square, arrow.square)
         const time = Math.min(SHOT.most, SHOT.base + SHOT.perSquare * distance)
         // It leaves from the arrow on her string, facing the shot as she now does.
         const nocked = nockedArrowAt(view, amazonHeading(view, shooter.facing))
-        const feet = view.centre(arrow.from)
+        const feet = view.centre(shooter.square)
         const start = { x: feet.x + nocked.ground.x, y: feet.y + nocked.ground.y }
         const from = nocked.height
         const centre = view.centre(arrow.square)

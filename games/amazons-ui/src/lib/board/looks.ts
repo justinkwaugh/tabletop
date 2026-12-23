@@ -34,10 +34,10 @@ export function arrowLook(heading: number, flat: boolean): string {
     return `arrow-${heading}${flat ? '-flat' : ''}`
 }
 
-// The heading an arrow landing on `to` leans back along, towards the amazon on `from` that shot
-// it, in this view.
-export function headingOf(view: BoardView, from: Square, to: Square): number {
-    return headingBetween(view, view.centre(to), view.centre(from))
+// The heading on screen an arrow shot along `facing` leans back along, towards the amazon that
+// shot it, in this view.
+export function arrowHeading(view: BoardView, facing: Facing): number {
+    return (amazonHeading(view, facing) + 4) % 8
 }
 
 // The nearest of the eight headings from one point on screen to another, the tilt taken out.
@@ -53,10 +53,10 @@ export function craterLook(dark: boolean, heading: number, flat: boolean): strin
     return `crater-${dark ? 'dark' : 'pale'}-${heading}${flat ? '-flat' : ''}`
 }
 
-export function craterLookAt(view: BoardView, from: Square, square: Square): string {
+export function craterLookAt(view: BoardView, facing: Facing, square: Square): string {
     const { column, row } = view.screenCell(square)
     const dark = (column + row + (view.quarterTurns % 2)) % 2 === 1
-    return craterLook(dark, headingOf(view, from, square), view.flat)
+    return craterLook(dark, arrowHeading(view, facing), view.flat)
 }
 
 export function boardTopLook(view: BoardView): string {

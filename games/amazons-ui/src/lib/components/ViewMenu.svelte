@@ -5,8 +5,6 @@
     // The board's view options in one menu over its corner, so only its button covers the
     // board. It stays open while options are changed, closing on a tap anywhere else or Escape.
     // Turning the board takes a row of its own, a button each way round.
-    let { opens = 'up' }: { opens?: 'up' | 'down' } = $props()
-
     const session = getGameSession()
 
     type Icon = 'coordinates' | 'territory' | 'room' | 'dust' | 'flat'
@@ -135,7 +133,7 @@
         </svg>
     </button>
     {#if open}
-        <div class="list" class:down={opens === 'down'} role="menu">
+        <div class="list" role="menu">
             {#each options as option (option.label)}
                 {@render toggle(option)}
             {/each}
@@ -198,11 +196,6 @@
            the board covered it; a layer of its own keeps it in paint order above the board. It
            is only menu-sized. */
         will-change: transform;
-    }
-
-    .list.down {
-        top: calc(100% + 4px);
-        bottom: auto;
     }
 
     .list button {

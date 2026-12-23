@@ -32,7 +32,7 @@
         wallShadeLook,
         FLYING_ARROW,
         craterLookAt,
-        headingOf
+        arrowHeading
     } from '$lib/board/looks.js'
     import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
     import { layTable } from './tableView.js'
@@ -306,7 +306,7 @@
                 <g transform="translate({round(at.x)} {round(at.y)})" class="still">
                     <g {@attach animator.scar(arrow)}>
                         <LookImage
-                            look={craterLookAt(view, arrow.from, arrow.square)}
+                            look={craterLookAt(view, arrow.facing, arrow.square)}
                             sheet={crater.sheet}
                             looks={crater.looks}
                         />
@@ -364,10 +364,7 @@
                     <g transform="translate({round(at.x)} {round(at.y + sink)})" class="piece">
                         <g {@attach animator.arrow(piece.arrow)}>
                             <LookImage
-                                look={arrowLook(
-                                    headingOf(view, piece.arrow.from, piece.arrow.square),
-                                    view.flat
-                                )}
+                                look={arrowLook(arrowHeading(view, piece.arrow.facing), view.flat)}
                             />
                         </g>
                     </g>
@@ -392,7 +389,7 @@
                 <g transform="translate({round(at.x)} {round(at.y)})" class="ghost">
                     <LookImage
                         look={arrowLook(
-                            headingOf(view, session.shooter.square, hoveredTarget),
+                            arrowHeading(view, facingAlong(session.shooter.square, hoveredTarget)),
                             view.flat
                         )}
                     />

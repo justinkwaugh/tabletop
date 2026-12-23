@@ -4,7 +4,7 @@ import {
     type PresentedTransition,
     type TitlePreferences
 } from '@tabletop/frontend-components'
-import { Color, type GameAction } from '@tabletop/common'
+import type { GameAction } from '@tabletop/common'
 import {
     ActionType,
     AmazonsPreferenceDefinition,
@@ -156,15 +156,13 @@ export class AmazonsGameSession extends GameSession<AmazonsGameState, HydratedAm
         return this.gameState.colorOf(playerId)
     }
 
-    colorName(color: AmazonColor): string {
-        return color === Color.White ? 'White' : 'Black'
-    }
-
     override willUndo(action: GameAction): void {
         this.undoingMove = isMoveAmazon(action) ? action : undefined
     }
 
-    get presentingState(): HydratedAmazonsGameState | undefined {
+    // The state being presented, as no more than its identity: nothing may show it before it is
+    // published.
+    get presenting(): object | undefined {
         return this.incomingGameState
     }
 
@@ -179,7 +177,7 @@ export class AmazonsGameSession extends GameSession<AmazonsGameState, HydratedAm
     // Undoing your move sends the amazon home and leaves her chosen; the next Undo lets her go.
     override beforeNewState({ kind }: PresentedTransition): void {
         if (kind === 'view-switch') this.moveInterrupter?.abandon()
-        const incoming = this.presentingState
+        const incoming = this.incomingGameState
         const move = kind === 'undo' && incoming ? this.restagedMove(incoming) : undefined
         if (move) {
             this.selection = setAmazonsSelection({}, 'amazon', move.amazonId)

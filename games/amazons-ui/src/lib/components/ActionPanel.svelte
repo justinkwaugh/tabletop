@@ -125,9 +125,6 @@
         height: 24px;
         opacity: 0.35;
         filter: grayscale(0.7);
-        transition:
-            opacity 0.2s,
-            filter 0.2s;
     }
 
     .step.now {

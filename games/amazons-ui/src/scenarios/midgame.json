@@ -132,152 +132,152 @@
                 {
                     "id": 0,
                     "square": 14,
-                    "from": 4
+                    "facing": 2
                 },
                 {
                     "id": 1,
                     "square": 86,
-                    "from": 42
+                    "facing": 1
                 },
                 {
                     "id": 2,
                     "square": 73,
-                    "from": 3
+                    "facing": 2
                 },
                 {
                     "id": 3,
                     "square": 42,
-                    "from": 60
+                    "facing": 7
                 },
                 {
                     "id": 4,
                     "square": 56,
-                    "from": 23
+                    "facing": 1
                 },
                 {
                     "id": 5,
                     "square": 11,
-                    "from": 61
+                    "facing": 6
                 },
                 {
                     "id": 6,
                     "square": 62,
-                    "from": 26
+                    "facing": 3
                 },
                 {
                     "id": 7,
                     "square": 51,
-                    "from": 31
+                    "facing": 2
                 },
                 {
                     "id": 8,
                     "square": 33,
-                    "from": 36
+                    "facing": 4
                 },
                 {
                     "id": 9,
                     "square": 76,
-                    "from": 32
+                    "facing": 1
                 },
                 {
                     "id": 10,
                     "square": 52,
-                    "from": 25
+                    "facing": 3
                 },
                 {
                     "id": 11,
                     "square": 61,
-                    "from": 50
+                    "facing": 1
                 },
                 {
                     "id": 12,
                     "square": 26,
-                    "from": 16
+                    "facing": 2
                 },
                 {
                     "id": 13,
                     "square": 50,
-                    "from": 60
+                    "facing": 6
                 },
                 {
                     "id": 14,
                     "square": 18,
-                    "from": 17
+                    "facing": 0
                 },
                 {
                     "id": 15,
                     "square": 70,
-                    "from": 71
+                    "facing": 4
                 },
                 {
                     "id": 16,
                     "square": 88,
-                    "from": 97
+                    "facing": 7
                 },
                 {
                     "id": 17,
                     "square": 81,
-                    "from": 80
+                    "facing": 0
                 },
                 {
                     "id": 18,
                     "square": 78,
-                    "from": 77
+                    "facing": 0
                 },
                 {
                     "id": 19,
                     "square": 72,
-                    "from": 71
+                    "facing": 0
                 },
                 {
                     "id": 20,
                     "square": 47,
-                    "from": 44
+                    "facing": 0
                 },
                 {
                     "id": 21,
                     "square": 71,
-                    "from": 60
+                    "facing": 1
                 },
                 {
                     "id": 22,
                     "square": 24,
-                    "from": 84
+                    "facing": 6
                 },
                 {
                     "id": 23,
                     "square": 67,
-                    "from": 87
+                    "facing": 6
                 },
                 {
                     "id": 24,
                     "square": 85,
-                    "from": 75
+                    "facing": 2
                 },
                 {
                     "id": 25,
                     "square": 59,
-                    "from": 58
+                    "facing": 0
                 },
                 {
                     "id": 26,
                     "square": 15,
-                    "from": 25
+                    "facing": 6
                 },
                 {
                     "id": 27,
                     "square": 96,
-                    "from": 98
+                    "facing": 4
                 },
                 {
                     "id": 28,
                     "square": 23,
-                    "from": 34
+                    "facing": 5
                 },
                 {
                     "id": 29,
                     "square": 89,
-                    "from": 99
+                    "facing": 6
                 }
             ]
         }
