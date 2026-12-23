@@ -63,9 +63,9 @@ hidden-information policies) where its semantics actually match.
 
 ## Stored games
 
-Königrufen is live with stored games. Moving a released title onto a family module
-must keep its serialized Game State and Actions loadable (same shapes and type names,
-or an explicit migration), and identify the Logic and UI releases it needs.
+Königrufen and Doppelkopf are live with stored games. Moving a released title onto a
+family module must keep its serialized Game State and Actions loadable (same shapes and
+type names, or an explicit migration), and identify the Logic and UI releases it needs.
 Title-chosen move names keep most stored Action types unchanged. One Königrufen major
 release with a stored-game conversion is acceptable where the family shape is
 clearly better; batch such changes into it.
