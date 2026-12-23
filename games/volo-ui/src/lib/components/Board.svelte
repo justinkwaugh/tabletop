@@ -296,7 +296,7 @@
             ></ellipse>
         {/each}
 
-        <LastMove layer="board" />
+        <LastMove layer="board" hidden={animator.playing} />
 
         <!-- Every piece's shadow under all the pieces, so one never falls across a neighbour. -->
         {#each birds as bird (bird.id)}
@@ -310,7 +310,7 @@
             </g>
         {/each}
 
-        <LastMove layer="feet" />
+        <LastMove layer="feet" hidden={animator.playing} />
 
         <!-- Rings on the board round each piece's foot, under the pieces; one loop round the
         whole held line. -->

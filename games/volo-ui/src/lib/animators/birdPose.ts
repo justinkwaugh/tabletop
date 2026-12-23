@@ -138,7 +138,7 @@ function showTurn(
     }
     rest.style.display = 'none'
     turning.style.display = ''
-    // The window onto the looks' sheet, moved to the look.
+    // The window onto the looks' sheet, and the image's clip, moved to the look.
     const viewBox = `${look.sheetX} ${look.sheetY} ${look.width} ${look.height}`
     if (frame.getAttribute('viewBox') !== viewBox) {
         frame.setAttribute('viewBox', viewBox)
@@ -146,6 +146,11 @@ function showTurn(
         frame.setAttribute('y', String(look.y))
         frame.setAttribute('width', String(look.width))
         frame.setAttribute('height', String(look.height))
+        const clip = frame.querySelector<SVGRectElement>('clipPath rect')
+        clip?.setAttribute('x', String(look.sheetX))
+        clip?.setAttribute('y', String(look.sheetY))
+        clip?.setAttribute('width', String(look.width))
+        clip?.setAttribute('height', String(look.height))
     }
     if (Math.abs(residual) < 0.01) {
         turning.removeAttribute('transform')
