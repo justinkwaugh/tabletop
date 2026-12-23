@@ -1121,8 +1121,9 @@ which side or target, double levels, and validity windows expressed as hooks
 first card" (Tarot, Tichu) are both "while the speaker's own hand count ≥ n". Weis
 and Belote declarations reveal held cards: a reveal to the opponents, though not to
 the declarer. Silent bonuses are computed from tricks at the end and need no ledger
-entry. What a call records must not reveal a hidden side: DK's forced announcement
-names the side only when it announces something.
+entry. The record of a call names a side only when the call makes that side public: DK's
+forced announcement records the side when it announces Re or Kontra, and leaves it out
+when it announces nothing.
 
 **Existing implementation.** K `model/announcements.ts` (bonuses, sides, doubles,
 `AnnouncingContext`, turn-based round with `passesInRow`),

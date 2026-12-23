@@ -350,7 +350,8 @@ not a universal auction. Use Common's auctions where their meaning fits (Dou
 Dizhu's once-around bids). For announcements, a ledger of calls by side or target,
 double levels, and a validity window as a hook (for example "while the speaker holds
 at least n cards"), supporting out-of-turn sequenced calls as Doppelkopf already
-does. What a call records must not reveal a hidden side [F §3.4–3.5, §3.17].
+does. The record of a call names a side only when the call itself makes that side public
+[F §3.4–3.5, §3.17].
 
 **Bidding for tricks** is its own shape, distinct from competitive auctions
 [F §3.4]: everyone bids once (in turn, or simultaneously with actor-only bids until
