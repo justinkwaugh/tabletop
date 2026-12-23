@@ -1,8 +1,10 @@
 import type { GameAction } from '@tabletop/common'
 import {
     ActionType,
+    Board,
     WORK_STEPS,
     WorkStep,
+    coffeeShopDue,
     hiresLeft,
     isCollectDrinks,
     isDeveloperCard,
@@ -64,6 +66,24 @@ export function workSetup(action: GameAction): WorkSetup | undefined {
     return chose ? { step, subject: action.employeeId } : { step }
 }
 
+function openTrainings(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    turn: WorkTurn
+): number {
+    return trainees(state, player, turn).length > 0 ? trainingsLeft(player, turn) : 0
+}
+
+function coffeeShopsToOpen(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    turn: WorkTurn
+): number {
+    const { ranged, anywhere } = turn.coffeeShopsDue
+    if (ranged + anywhere === 0) return 0
+    return coffeeShopDue(state, new Board(state), player.playerId, turn)?.due ?? 0
+}
+
 export function openWork(
     state: HydratedFoodChainGameState,
     player: HydratedFoodChainPlayerState,
@@ -74,7 +94,7 @@ export function openWork(
         case WorkStep.Recruit:
             return hiresLeft(player)
         case WorkStep.Train:
-            return trainees(state, player, turn).length > 0 ? trainingsLeft(player, turn) : 0
+            return openTrainings(state, player, turn) + coffeeShopsToOpen(state, player, turn)
         case WorkStep.Marketing:
             return unspent(state, player, isMarketeerCard).length
         case WorkStep.Supplies:

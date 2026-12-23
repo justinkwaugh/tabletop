@@ -57,7 +57,7 @@
   step on screen is mustard, a step already passed is struck through and takes no press, a step
   with nothing to do today is soft ink and takes no press either (it comes alive the moment
   something earlier in the day gives it work, as a hire does for Train), and a step with work in it carries a count of the cards
-  that can still act. With nothing chosen, the step on screen is the first with work left.
+  that can still act; Train adds the coffee shops a training still owes. With nothing chosen, the step on screen is the first with work left.
   On a phone the rail alone shortens Advertise to "Ads" to give the other steps room; the
   buttons and the warning under it keep the full name.
   Pressing a later step shows it without sending anything; the first action sent from there
@@ -520,7 +520,8 @@ play its module.
 - **Coffee shops.** A coffee shop a training brings is placed in the Train step, before a trainee is
   chosen, since it must open before the day moves on: a barista’s within reach of the chain and
   first, a lead barista’s anywhere in town, and the prompt says which; the one a milestone brings is an errand
-  of the clean-up with Pass. Marks show where a shop may open, and a shop is drawn in its
+  of the clean-up with Pass. Train stays on screen, with work left, until the shop is placed or the player moves on,
+  even when the shop came with the last training of the day; with nobody left to train the step shows the shop alone. Marks show where a shop may open, and a shop is drawn in its
   chain's color. A company's check counts the coffee shops it has left.
 - **Coffee on the way.** The dinnertime summary adds each chain's coffee earnings under its
   name; the bills list every coffee a house bought on its way, to whom and for how much, and
