@@ -1,0 +1,110 @@
+import { cardDefinition } from '../components/cards.js'
+import { SpecialAction } from '../components/modes.js'
+import { GIFTS } from '../components/setup.js'
+import type { HydratedPaxGameState } from './gameState.js'
+import { specialProblem } from './limits.js'
+import { marketSlots } from './market.js'
+
+export const ASSASSINATION_COST = 2
+export const BRIBE_COST_PER_RANK = 2
+
+export function costProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    cost: number
+): string | undefined {
+    if (state.getPlayerState(playerId).rupees < cost) return `That costs ${cost} rupees`
+    return marketSlots(state.market).length < cost
+        ? 'The market has too few cards to take the payment'
+        : undefined
+}
+
+export function hasSpyOn(state: HydratedPaxGameState, playerId: string, cardId: number): boolean {
+    return state.spySeats(playerId).some(({ card }) => card.cardId === cardId)
+}
+
+export function bribeCost(cardId: number): number {
+    return cardDefinition(cardId).rank * BRIBE_COST_PER_RANK
+}
+
+export function bribeProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    targetId: number
+): string | undefined {
+    if (!hasSpyOn(state, playerId, targetId)) return 'You need a spy on that card'
+    if (state.ownerOf(targetId)?.playerId === playerId) return 'That card is already yours'
+    return costProblem(state, playerId, bribeCost(targetId))
+}
+
+export function assassinationProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    targetId: number
+): string | undefined {
+    if (!hasSpyOn(state, playerId, targetId)) return 'You need a spy on that card'
+    return costProblem(state, playerId, ASSASSINATION_COST)
+}
+
+export function giftProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    gift: number
+): string | undefined {
+    if (!GIFTS.includes(gift)) return 'There is no such gift'
+    if (state.getPlayerState(playerId).gifts.includes(gift))
+        return 'You have bought that gift already'
+    return costProblem(state, playerId, gift)
+}
+
+export type CardAction = { cardId: number; action: SpecialAction }
+
+// Why a special action that needs something to act on finds nothing. The others may be taken to no
+// effect.
+function outletProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    action: SpecialAction
+): string | undefined {
+    const watched = state.spySeats(playerId)
+    switch (action) {
+        case SpecialAction.Assassinate:
+            if (watched.length === 0) return 'You have no spy on any card'
+            return watched.every(({ card }) => assassinationProblem(state, playerId, card.cardId))
+                ? `You cannot pay the ${ASSASSINATION_COST} rupees`
+                : undefined
+        case SpecialAction.Bribe: {
+            const others = watched.filter(({ ownerId }) => ownerId !== playerId)
+            if (others.length === 0) return 'You have no spy on another player’s card'
+            return others.every(({ card }) => bribeProblem(state, playerId, card.cardId))
+                ? 'You cannot pay for any card your spies are on'
+                : undefined
+        }
+        case SpecialAction.Gift:
+            // Rupees may go to another player instead.
+            return state.getPlayerState(playerId).rupees === 0
+                ? 'You have no rupees to give'
+                : undefined
+        default:
+            return undefined
+    }
+}
+
+// Why a card's special action cannot be taken now.
+export function cardActionProblem(
+    state: HydratedPaxGameState,
+    playerId: string,
+    cardId: number,
+    action: SpecialAction
+): string | undefined {
+    return specialProblem(state, playerId, cardId, action) ?? outletProblem(state, playerId, action)
+}
+
+export function availableSpecials(state: HydratedPaxGameState, playerId: string): CardAction[] {
+    return state
+        .getPlayerState(playerId)
+        .tableau.flatMap(({ cardId }) =>
+            cardDefinition(cardId).actions.map((action) => ({ cardId, action }))
+        )
+        .filter(({ cardId, action }) => !cardActionProblem(state, playerId, cardId, action))
+}
