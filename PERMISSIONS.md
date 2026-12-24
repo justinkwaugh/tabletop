@@ -69,3 +69,7 @@ Permission granted by Martin Ebel to Geoff deRosenroll on 2026-12-21 for non-com
 ### Pax Pamir (first edition)
 
 Permission granted by Cole Wehrle to Justin Waugh for non-commercial use of Pax Pamir, first edition, and its graphical assets when hosted on https://boardtogether.games
+
+### Mexica
+
+Permission granted by Wolfgang Kramer to Geoff deRosenroll on 2026-12-03 for a non-commercial online implementation of Mexica
