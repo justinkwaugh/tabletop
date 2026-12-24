@@ -1,11 +1,17 @@
 import type { GameScoring } from '@tabletop/common'
-import type { PaxProjectedState } from '../model/gameState.js'
+import { FinaleReason, type PaxProjectedState } from '../model/gameState.js'
 
 // Influence in the empire that prevailed or victory points in Nation Building. After a last Topple
-// that failed there is only the tie-breaker, and so no score.
+// that failed, military stars rank the players (H5.1), and only rupees are left to break ties.
 export class PaxScoring implements GameScoring<PaxProjectedState> {
     finalScores(state: PaxProjectedState): Record<string, number> {
-        const standings = state.finale?.standings ?? []
-        return Object.fromEntries(standings.map(({ playerId, score }) => [playerId, score]))
+        if (!state.finale) return {}
+        const { reason, standings } = state.finale
+        return Object.fromEntries(
+            standings.map(({ playerId, score, stars }) => [
+                playerId,
+                reason === FinaleReason.LastToppleFailed ? stars : score
+            ])
+        )
     }
 }

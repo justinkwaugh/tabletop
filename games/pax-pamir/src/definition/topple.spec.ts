@@ -11,6 +11,7 @@ import { lay, openTable, presence, spy } from '../testing/position.js'
 import type { Table } from '../testing/table.js'
 import { ActionType } from './actions.js'
 import { NATION_BUILDING, rulesOf } from './gameConfig.js'
+import { PaxRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 
 const { British, Russian, Afghan } = Empire
@@ -120,6 +121,23 @@ describe('a Topple', () => {
         buyTopple(table)
         expect(table.state.finale?.reason).toBe(FinaleReason.LastToppleFailed)
         expect(table.state.winningPlayerIds).toEqual([other])
+    })
+
+    it('that is the last to fail scores the military stars, so the other places are ranked too', () => {
+        const table = openTable([British, Russian, Afghan], { market: MARKET })
+        const [me, second, third] = table.state.turnManager.turnOrder
+        table.edit((state) => {
+            state.discards = [...THE_OTHERS]
+            lay(state, second, 27)
+            lay(state, third, 26)
+        })
+        buyTopple(table)
+        expect(table.state.winningPlayerIds).toEqual([second])
+        expect(PaxRuntime.scoring.finalScores(table.state)).toEqual({
+            [me]: 0,
+            [second]: 2,
+            [third]: 1
+        })
     })
 
     it('that slips off the market ends the game when it is the last', () => {

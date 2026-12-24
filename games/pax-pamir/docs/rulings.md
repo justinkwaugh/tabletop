@@ -132,6 +132,8 @@ Rupees change hands otherwise only through the Gifts action (E10.4).
   unit of every mode. Tribes and spies count for their owner's loyalty wherever they stand (1531770).
 - The most influence in the supreme empire wins, loyal or not. If the tie-breaker cannot part the leaders
   the game is drawn between them; the Living Rules say that nobody wins.
+- When the last Topple fails, military stars and then rupees rank the players (H5.1). A tournament takes
+  the stars as the final score.
 - After a failed Topple the buyer goes on with the turn.
 - Hands may stay over their size after a purge; the size only limits what can be bought (H4.3, H4.4).
 - In Nation Building a failed Topple still brings a purge, and every success that does not end the game a
