@@ -17,7 +17,8 @@ describe('the scenarios the harness offers', () => {
             'dead-end.json',
             'last-house.json',
             'midgame.json',
-            'one-ends-it.json'
+            'one-ends-it.json',
+            'tall-blocks.json'
         ])
     })
 

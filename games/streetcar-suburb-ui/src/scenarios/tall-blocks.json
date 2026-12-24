@@ -1,0 +1,295 @@
+{
+    "game": {
+        "id": "scenario-tall-blocks",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "streetcar-suburb",
+        "deleted": false,
+        "name": "Tall blocks",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "penalty": "standard",
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-2"],
+        "createdAt": "2026-12-24T07:18:40.997Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-24T07:18:40.997Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 houses taken"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "xiL09jE5w7fzJm1ofcp7v",
+        "gameId": "scenario-tall-blocks",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 52
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-2"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "red",
+                "lines": [133, 132, 32, 31, 46, 45, 47, 49, 75, 54, 11, 12, 8, 9, 119, 98],
+                "taken": [41, 29, 8, 47, 51, 16, 12]
+            },
+            {
+                "playerId": "player-2",
+                "color": "purple",
+                "lines": [88, 70, 179, 153, 170, 144, 108, 110, 149, 126, 64, 84, 127, 123],
+                "taken": [44, 42, 28, 32, 31, 34, 36]
+            }
+        ],
+        "machineState": "Developing",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-2",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 8,
+                "player-2": 7
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "houses": [
+                {
+                    "id": 35,
+                    "cell": 0
+                },
+                {
+                    "id": 30,
+                    "cell": 1
+                },
+                {
+                    "id": 10,
+                    "cell": 2
+                },
+                {
+                    "id": 9,
+                    "cell": 3
+                },
+                {
+                    "id": 43,
+                    "cell": 4
+                },
+                {
+                    "id": 5,
+                    "cell": 5
+                },
+                {
+                    "id": 4,
+                    "cell": 6
+                },
+                {
+                    "id": 23,
+                    "cell": 7
+                },
+                {
+                    "id": 0,
+                    "cell": 9
+                },
+                {
+                    "id": 22,
+                    "cell": 10
+                },
+                {
+                    "id": 50,
+                    "cell": 11
+                },
+                {
+                    "id": 33,
+                    "cell": 13
+                },
+                {
+                    "id": 39,
+                    "cell": 14
+                },
+                {
+                    "id": 38,
+                    "cell": 16
+                },
+                {
+                    "id": 11,
+                    "cell": 17
+                },
+                {
+                    "id": 46,
+                    "cell": 18
+                },
+                {
+                    "id": 20,
+                    "cell": 20
+                },
+                {
+                    "id": 40,
+                    "cell": 21
+                },
+                {
+                    "id": 27,
+                    "cell": 22
+                },
+                {
+                    "id": 45,
+                    "cell": 23
+                },
+                {
+                    "id": 24,
+                    "cell": 24
+                },
+                {
+                    "id": 7,
+                    "cell": 25
+                },
+                {
+                    "id": 6,
+                    "cell": 26
+                },
+                {
+                    "id": 18,
+                    "cell": 27
+                },
+                {
+                    "id": 15,
+                    "cell": 28
+                },
+                {
+                    "id": 3,
+                    "cell": 31
+                },
+                {
+                    "id": 19,
+                    "cell": 35
+                },
+                {
+                    "id": 17,
+                    "cell": 36
+                },
+                {
+                    "id": 49,
+                    "cell": 37
+                },
+                {
+                    "id": 1,
+                    "cell": 38
+                },
+                {
+                    "id": 14,
+                    "cell": 39
+                },
+                {
+                    "id": 25,
+                    "cell": 41
+                },
+                {
+                    "id": 2,
+                    "cell": 42
+                },
+                {
+                    "id": 48,
+                    "cell": 45
+                },
+                {
+                    "id": 26,
+                    "cell": 47
+                },
+                {
+                    "id": 21,
+                    "cell": 48
+                },
+                {
+                    "id": 13,
+                    "cell": 49
+                },
+                {
+                    "id": 37,
+                    "cell": 51
+                }
+            ],
+            "buildings": [
+                {
+                    "id": 0,
+                    "cell": 8,
+                    "color": "black",
+                    "height": 2
+                },
+                {
+                    "id": 1,
+                    "cell": 15,
+                    "color": "yellow",
+                    "height": 1
+                },
+                {
+                    "id": 2,
+                    "cell": 33,
+                    "color": "yellow",
+                    "height": 3
+                },
+                {
+                    "id": 3,
+                    "cell": 43,
+                    "color": "white",
+                    "height": 1
+                },
+                {
+                    "id": 4,
+                    "cell": 50,
+                    "color": "white",
+                    "height": 1
+                },
+                {
+                    "id": 5,
+                    "cell": 30,
+                    "color": "yellow",
+                    "height": 2
+                },
+                {
+                    "id": 6,
+                    "cell": 34,
+                    "color": "yellow",
+                    "height": 3
+                }
+            ]
+        },
+        "penalty": 10,
+        "drawn": [],
+        "removed": false
+    },
+    "actions": []
+}

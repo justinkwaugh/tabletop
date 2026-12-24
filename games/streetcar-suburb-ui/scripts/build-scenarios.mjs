@@ -161,6 +161,22 @@ write(
     (state) => `houses ${names(removable(state))}`
 )
 
+// Three-storey blocks standing among the streets, and a house whose taking raises another: for
+// judging how the tallest pieces sit over the lines behind them.
+const tall = (buildings) => buildings.filter((building) => building.height === 3)
+write(
+    'tall-blocks',
+    'Tall blocks',
+    search('three-storey blocks, and a house that raises another', (state) => {
+        if (tall(state.board.buildings).length < 2) return false
+        return removable(state).some((cell) => tall(builtBy(state, cell)).length > 0)
+    }),
+    (state) => {
+        const raising = removable(state).filter((cell) => tall(builtBy(state, cell)).length > 0)
+        return `three-storey blocks on ${names(tall(state.board.buildings).map((b) => b.cell))}; taking ${names(raising)} raises another`
+    }
+)
+
 // A line whose ends no second line can leave from: the turn moves on to the house.
 write(
     'dead-end',

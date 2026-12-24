@@ -31,7 +31,7 @@
     import { edgeTarget, runs } from '$lib/board/shapes.js'
     import { lineColors, shadeOf } from '$lib/board/palette.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { BLOCK, HEDGE_HEIGHT } from '$lib/board/townSizes.js'
+    import { DRAWN, TOWN_SCALE } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
@@ -72,7 +72,8 @@
     // `depth` of a width and up at `rise` of a height.
     const projection = $derived(PROJECTIONS[lookView])
     // How far the roof's false front and parapet rise over the top storey.
-    const ROOF = 0.18
+    const ROOF = 0.18 * TOWN_SCALE
+    const BLOCK = DRAWN.block
     // A block `level` storeys up: its walls show below the floor going on, that floor's slab over
     // them; past the top storey the roof goes on as the slab goes. Its shadow on the ground beside
     // it deepens as it rises.
@@ -92,13 +93,13 @@
     }
     // A settled house's garden spread `at` of the way out from it: the lot's hexagon, raised at the
     // back by the hedge's height, reaching past the hedge and its shadow when it is done.
-    const GARDEN_REACH = 0.64
+    const GARDEN_REACH = 0.64 * TOWN_SCALE
     function gardenTo(element: SVGGElement, at: number) {
         const { depth, rise } = projection
         const r = (0.12 + (GARDEN_REACH - 0.12) * at) * CELL
         const points = Array.from({ length: 6 }, (_, k) => {
             const angle = Math.PI / 2 + (k * Math.PI) / 3
-            const back = Math.sin(angle) > 0.1 ? 1.5 * HEDGE_HEIGHT * rise * CELL : 0
+            const back = Math.sin(angle) > 0.1 ? 1.5 * DRAWN.hedgeHeight * rise * CELL : 0
             return { x: r * Math.cos(angle), y: -r * Math.sin(angle) * depth - back }
         })
         element.querySelector('.spread')?.setAttribute('d', pathOf(points))
@@ -106,8 +107,9 @@
     // The dust round a house knocked down, in a ring about its foot.
     const DUST = Array.from({ length: DUST_PUFFS }, (_, k) => {
         const angle = (k * 2 * Math.PI) / DUST_PUFFS + 0.4
-        const reach = k % 2 === 0 ? 0.2 : 0.13
-        return { x: reach * Math.cos(angle), y: reach * Math.sin(angle), r: 0.08 + (k % 3) * 0.02 }
+        const reach = (k % 2 === 0 ? 0.26 : 0.17) * TOWN_SCALE
+        const r = (0.1 + (k % 3) * 0.025) * TOWN_SCALE
+        return { x: reach * Math.cos(angle), y: reach * Math.sin(angle), r }
     })
 
     // The streetcar riding a stretch as it is laid, in space widths: a body in the line's colour,
@@ -116,7 +118,7 @@
     // where they face the viewer.
     const TRAM = {
         length: 0.34,
-        width: 0.13,
+        width: 0.11,
         floor: 0.025,
         waist: 0.075,
         eaves: 0.135,
@@ -288,7 +290,9 @@
 
     // Widths in board units. In the town the line is a lane set into the middle of the street; on
     // the printed board, a marker line along the grid.
-    const LANE = 0.13 * CELL
+    const LANE = 0.095 * CELL
+    // A building's forecourt, a little inside its lot's lawn.
+    const FORECOURT = 0.5 - 0.39 * TOWN_SCALE
     const MARKER = 0.11 * CELL
 
     const recent = $derived(
@@ -331,6 +335,98 @@
         hovered = undefined
     }
 
+    // A building under a mouse or pen fades a little, so the streets and lines behind it show
+    // through. Its picture's box, to the left of which its shadow never falls, from its top down
+    // to the front of its lot.
+    let pointer: Point | undefined = $state()
+    function boardPoint(svg: SVGSVGElement, clientX: number, clientY: number): Point | undefined {
+        const ctm = svg.getScreenCTM()
+        if (ctm === null) return undefined
+        const at = new DOMPoint(clientX, clientY).matrixTransform(ctm.inverse())
+        return { x: at.x, y: at.y }
+    }
+    function track(event: PointerEvent) {
+        const svg = event.currentTarget as SVGSVGElement
+        if (event.pointerType !== 'touch') {
+            pointer = boardPoint(svg, event.clientX, event.clientY)
+            return
+        }
+        if (held) {
+            pointer = boardPoint(svg, event.clientX, event.clientY)
+        } else if (
+            press !== undefined &&
+            Math.hypot(event.clientX - press.x, event.clientY - press.y) > HOLD.slop
+        ) {
+            letGo()
+        }
+    }
+    function untrack() {
+        pointer = undefined
+    }
+
+    // On a phone, a finger held still on a building does the same until it lifts, and the tap it
+    // ends in chooses nothing. A press held where no building stands is an ordinary tap.
+    const HOLD = { delay: 350, slop: 8 }
+    let press: { x: number; y: number; timer: ReturnType<typeof setTimeout> } | undefined
+    let held = false
+    function pressDown(event: PointerEvent) {
+        letGo()
+        held = false
+        if (event.pointerType !== 'touch' || !event.isPrimary) return
+        const svg = event.currentTarget as SVGSVGElement
+        const { clientX, clientY } = event
+        press = {
+            x: clientX,
+            y: clientY,
+            timer: setTimeout(() => {
+                press = undefined
+                pointer = boardPoint(svg, clientX, clientY)
+                held = seeThrough.size > 0
+                if (!held) pointer = undefined
+            }, HOLD.delay)
+        }
+    }
+    function pressUp(event: PointerEvent) {
+        if (event.pointerType !== 'touch') return
+        letGo()
+        if (held) pointer = undefined
+    }
+    function pressCancel() {
+        letGo()
+        held = false
+        pointer = undefined
+    }
+    function letGo() {
+        if (press !== undefined) clearTimeout(press.timer)
+        press = undefined
+    }
+    // The tap a hold ends in, and the menu a long press may open, are the hold's.
+    function swallow(event: Event) {
+        if (!held) return
+        event.preventDefault()
+        event.stopPropagation()
+        if (event.type === 'click') held = false
+    }
+    const holding: Attachment = () => () => letGo()
+    const seeThrough: ReadonlySet<number> = $derived.by(() => {
+        const at = pointer
+        if (at === undefined) return new Set()
+        return new Set(
+            animator.buildings
+                .filter((building) => {
+                    const part = sheet.looks[buildingLookOf(building)]
+                    if (part === undefined) return false
+                    const centre = view.centre(building.cell)
+                    return (
+                        Math.abs(at.x - centre.x) <= -part.x * CELL &&
+                        at.y >= centre.y + part.y * CELL &&
+                        at.y <= centre.y + 0.2 * CELL
+                    )
+                })
+                .map((building) => building.id)
+        )
+    })
+
     function chooseEdge(edge: EdgeId) {
         hovered = undefined
         void session.drawLine(edge)
@@ -367,6 +463,12 @@
     }
 
     const faceShade = (facing: number) => 0.55 + 0.35 * facing
+
+    function buildingLookOf(item: Building): string {
+        return town
+            ? buildingLook(item.color, item.height)
+            : stackLook(item.color, item.height, stackVariant(item.id))
+    }
 </script>
 
 {#snippet house(item: House)}
@@ -397,12 +499,7 @@
 {/snippet}
 
 {#snippet building(item: Building)}
-    <LookImage
-        {sheet}
-        look={town
-            ? buildingLook(item.color, item.height)
-            : stackLook(item.color, item.height, stackVariant(item.id))}
-    />
+    <LookImage {sheet} look={buildingLookOf(item)} />
 {/snippet}
 
 <!-- A stack going up a cube at a time: under each count of cubes, its shadow and the stack drawn
@@ -511,6 +608,14 @@
         height={view.frame.height}
         role="group"
         aria-label="Streetcar Suburb board"
+        onpointermove={track}
+        onpointerleave={untrack}
+        onpointerdown={pressDown}
+        onpointerup={pressUp}
+        onpointercancel={pressCancel}
+        onclickcapture={swallow}
+        oncontextmenu={swallow}
+        {@attach holding}
     >
         <!-- The plate's shadow on the table, two steps of a shape. -->
         <path
@@ -556,7 +661,7 @@
             {#each things as item (item.key)}
                 {#if item.kind === 'building'}
                     <path
-                        d={pathOf(view.hexagon(item.cell, 0.11))}
+                        d={pathOf(view.hexagon(item.cell, FORECOURT))}
                         class="forecourt"
                         {@attach animator.node(shadowKey(item.key))}
                     ></path>
@@ -649,7 +754,12 @@
                         town &&
                         item.kind === 'building' &&
                         animator.constructing.has(item.building.id)}
-                    <g transform="translate({round(at.x)} {round(at.y)})">
+                    <g
+                        transform="translate({round(at.x)} {round(at.y)})"
+                        class="piece"
+                        class:see-through={item.kind === 'building' &&
+                            seeThrough.has(item.building.id)}
+                    >
                         <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
                          as the piece is lifted. -->
                         {#if !town && !stacked}
@@ -736,6 +846,7 @@
         overflow: visible;
         user-select: none;
         -webkit-user-select: none;
+        -webkit-touch-callout: none;
     }
 
     .plate-shadow {
@@ -747,7 +858,7 @@
     }
 
     .plate-under {
-        fill: #a8b989;
+        fill: #bcd58a;
     }
 
     .plate-under.abstract {
@@ -871,6 +982,14 @@
     .ghost {
         opacity: 0.55;
         pointer-events: none;
+    }
+
+    .piece {
+        transition: opacity 0.15s ease-out;
+    }
+
+    .see-through {
+        opacity: 0.4;
     }
 
     .target {

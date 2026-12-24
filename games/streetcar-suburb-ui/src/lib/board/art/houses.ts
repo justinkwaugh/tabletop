@@ -31,7 +31,7 @@ import {
     type Texture
 } from './sdf.js'
 import { TOWN_LIGHT } from './townLight.js'
-import { HEDGE_AT, HEDGE_HEIGHT } from '../townSizes.js'
+import { HEDGE_AT, HEDGE_HEIGHT, TOWN_SCALE } from '../townSizes.js'
 
 const M = {
     wall: 0,
@@ -62,18 +62,18 @@ export const PANE: Material = {
     reflect: 0.35,
     mirror: 0.25
 }
-export const HEDGE = soft('#34552d')
-const GARDEN = soft('#66813f')
+export const HEDGE = soft('#1f4d1c')
+const GARDEN = soft('#4a8a2a')
 const PAVING = '#d8d0bc'
 const JOINT = soft('#7f7869')
 const SIGN = soft('#c23a2e')
 const PLACARD = soft('#f3f0e8')
 
 const PALETTES: Record<HouseColor, { wall: string; roof: string }> = {
-    [HouseColor.Blue]: { wall: '#6c90bd', roof: '#3f5f88' },
-    [HouseColor.Yellow]: { wall: '#e4c46c', roof: '#b38a3c' },
-    [HouseColor.Black]: { wall: '#4a4c52', roof: '#2a2b2f' },
-    [HouseColor.White]: { wall: '#ece8de', roof: '#a9a59c' }
+    [HouseColor.Blue]: { wall: '#4a87d8', roof: '#22549a' },
+    [HouseColor.Yellow]: { wall: '#f5c533', roof: '#c27f17' },
+    [HouseColor.Black]: { wall: '#33353b', roof: '#18191c' },
+    [HouseColor.White]: { wall: '#faf8f2', roof: '#959ca6' }
 }
 
 type Mass = {
@@ -229,8 +229,18 @@ const WINDOWS = (at: readonly number[], z0 = 0.07, z1 = 0.14): Pane[] =>
     at.map((x) => ({ at: x, z0, z1, half: 0.028 }))
 const DOOR = (at: number): Pane => ({ at, z0: 0, z1: 0.13, half: 0.026 })
 
-// The houses stand small on their lots, as the discs do, the hedge keeping to the lot's edge.
-const HOUSE_SCALE = 0.86
+// The houses fill much of their lots, as the discs do, the hedge keeping to the lot's edge, but
+// stand low, so the lines in the streets behind them show over their roofs.
+const HOUSE_SCALE = 1.12
+const HOUSE_HEIGHT = 0.86
+
+// A field drawn `by` times its size.
+export function grown(field: Field, by: number): Field {
+    return (p) => {
+        const own = field({ x: p.x / by, y: p.y / by, z: p.z / by })
+        return hit(own.distance * by, own.material)
+    }
+}
 
 function houseField(color: HouseColor, settled: boolean): Field {
     const { door, field: body } = SHAPES[color]()
@@ -244,8 +254,9 @@ function houseField(color: HouseColor, settled: boolean): Field {
             : hit(Infinity, M.hedge)
     return (p) => {
         const s = HOUSE_SCALE
-        const own = body({ x: p.x / s, y: p.y / s, z: p.z / s })
-        return nearer(hit(own.distance * s, own.material), yard(p))
+        const own = body({ x: p.x / s, y: p.y / s, z: p.z / HOUSE_HEIGHT })
+        // Squashed, a distance holds only at the smaller scale.
+        return nearer(hit(own.distance * Math.min(s, HOUSE_HEIGHT), own.material), yard(p))
     }
 }
 
@@ -391,10 +402,10 @@ export function drawHouse(
     pixels: number,
     supersample?: number
 ): Raster {
-    const top = 0.38 * HOUSE_SCALE
-    const reach = settled ? 0.44 : 0.27 * HOUSE_SCALE
+    const top = 0.38 * HOUSE_HEIGHT * TOWN_SCALE
+    const reach = (settled ? 0.44 : 0.27 * HOUSE_SCALE) * TOWN_SCALE
     return renderSdf({
-        field: houseField(color, settled),
+        field: grown(houseField(color, settled), TOWN_SCALE),
         materials: materials(color),
         texture: softTexture(M.roof),
         projection,

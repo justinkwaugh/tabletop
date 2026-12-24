@@ -8,7 +8,7 @@
 // each colour: blue level with a cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { clamp, linear, type Raster, type Vec } from './noise.js'
-import { BLOCK } from '../townSizes.js'
+import { BLOCK, TOWN_SCALE } from '../townSizes.js'
 import {
     block,
     hit,
@@ -20,7 +20,7 @@ import {
     type Material,
     type Projection
 } from './sdf.js'
-import { PANE, softTexture } from './houses.js'
+import { grown, PANE, softTexture } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
 const S = { wall: 0, trim: 1, pane: 2, roof: 3, door: 4, plant: 5 } as const
@@ -55,30 +55,30 @@ type Style = {
 const STYLES: Record<HouseColor, Style> = {
     [HouseColor.Blue]: {
         front: 'cornice',
-        wall: '#5f86b8',
-        trim: '#e3e6ea',
-        roof: '#3f5f88',
-        door: '#34547d',
+        wall: '#4583d4',
+        trim: '#e8edf3',
+        roof: '#22549a',
+        door: '#1f4884',
         windows: 3,
         half: 0.042,
         tall: 0.045
     },
     [HouseColor.Yellow]: {
         front: 'stepped',
-        wall: '#e0bd62',
-        trim: '#f4eddb',
-        roof: '#b38a3c',
-        door: '#7a5a2a',
+        wall: '#f3c232',
+        trim: '#fbf3dc',
+        roof: '#c27f17',
+        door: '#7a5416',
         windows: 3,
         half: 0.03,
         tall: 0.05
     },
     [HouseColor.Black]: {
         front: 'piers',
-        wall: '#46484e',
-        trim: '#b9b5ac',
-        roof: '#2e2f33',
-        door: '#24252a',
+        wall: '#33353b',
+        trim: '#c4c0b6',
+        roof: '#1d1e22',
+        door: '#16171a',
         windows: 2,
         half: 0.032,
         tall: 0.058,
@@ -86,9 +86,9 @@ const STYLES: Record<HouseColor, Style> = {
     },
     [HouseColor.White]: {
         front: 'curved',
-        wall: '#ebe7dd',
+        wall: '#f8f6ef',
         trim: '#ffffff',
-        roof: '#a9a59c',
+        roof: '#959ca6',
         door: '#2f6f5e',
         windows: 2,
         half: 0.05,
@@ -302,10 +302,10 @@ export function drawBuilding(
     supersample?: number
 ): Raster {
     const style = STYLES[color]
-    const top = buildingTop(height) + RISE + 0.01
-    const reach = 0.36
+    const top = (buildingTop(height) + RISE + 0.01) * TOWN_SCALE
+    const reach = 0.36 * TOWN_SCALE
     return renderSdf({
-        field: buildingField(color, height),
+        field: grown(buildingField(color, height), TOWN_SCALE),
         materials: [
             soft(style.wall),
             soft(style.trim),

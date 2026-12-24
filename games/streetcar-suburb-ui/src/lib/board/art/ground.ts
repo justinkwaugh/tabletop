@@ -17,18 +17,18 @@ import {
     type Rgb
 } from './noise.js'
 import { TOWN_LIGHT } from './townLight.js'
+import { STREET_HALF } from '../townSizes.js'
 
 // In space widths: half a street's width, and a lot tile's height and the width of its rounded
 // edge.
-export const STREET_HALF = 0.085
 const TILE_HEIGHT = 0.014
 const BEVEL = 0.016
 const CORNER = 0.07
 
-const STREET = linear('#8a8782')
-const LAWN = linear('#9fb27c')
-const LAWN_DEEP = linear('#8aa06a')
-const VERGE = linear('#a8b989')
+const STREET = linear('#a19d95')
+const LAWN = linear('#b4d376')
+const LAWN_DEEP = linear('#a5c967')
+const VERGE = linear('#bcd58a')
 const COPING = linear('#b3a991')
 
 const ROW_STEP = Math.sqrt(3) / 2
