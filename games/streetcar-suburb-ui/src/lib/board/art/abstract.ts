@@ -5,6 +5,7 @@
 // stacked by hand. Each piece is drawn apart from its shadow, so the board can lift a piece off the
 // shadow it leaves on the board; each cube of a stack is drawn alone too, to drop onto the stack.
 import { HouseColor } from '@tabletop/streetcar-suburb'
+import { CUBE } from '../looks.js'
 import { fractal2, linear, mix, noise2, random, scale, type Raster, type Rgb } from './noise.js'
 import {
     hit,
@@ -23,11 +24,10 @@ import {
     type Texture
 } from './sdf.js'
 
-// As shapes.ts: a disc's radius, and a cube's side, in space widths.
+// As shapes.ts: a disc's radius, in space widths; a cube's side is looks.ts's CUBE.
 export const DISC_RADIUS = 0.31
 export const DISC_HEIGHT = 0.13
 const DISC_EDGE = 0.032
-export const CUBE = 0.29
 const CUBE_EDGE = 0.024
 
 const plastic = (hex: string, rest: Partial<Material> = {}): Material => ({

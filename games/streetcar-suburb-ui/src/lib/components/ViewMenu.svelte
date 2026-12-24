@@ -3,11 +3,12 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // Open until a tap elsewhere or Escape, so several choices can be changed in one go. Under the
-    // board it opens upward; beside it, from the top of a panel that scrolls and so clips anything
-    // drawn outside it, downward.
+    // board it opens upward; beside it, at the top of the panel, downward.
     let { drop = 'up' }: { drop?: 'up' | 'down' } = $props()
 
     const session = getGameSession()
+
+    const GAP = 6
 
     type Icon = 'coordinates' | 'top' | 'abstract'
     const switches: {
@@ -38,6 +39,26 @@
     ]
 
     let open = $state(false)
+    let opener: HTMLButtonElement
+
+    // The list stands in the top layer, beside its button: there the board, whose zoomed and
+    // composited layers iOS Safari may paint over a sibling, cannot draw over it, nor a panel that
+    // scrolls clip it.
+    const pop: Attachment<HTMLElement> = (node) => {
+        const at = opener.getBoundingClientRect()
+        const page = document.documentElement
+        node.style.right = `${page.clientWidth - at.right}px`
+        if (drop === 'down') node.style.top = `${at.bottom + GAP}px`
+        else node.style.bottom = `${page.clientHeight - at.top + GAP}px`
+        node.showPopover()
+        const close = () => (open = false)
+        window.addEventListener('resize', close)
+        window.addEventListener('scroll', close, true)
+        return () => {
+            window.removeEventListener('resize', close)
+            window.removeEventListener('scroll', close, true)
+        }
+    }
     const closeOnTapOff: Attachment<HTMLElement> = (node) => {
         const away = (event: PointerEvent) => {
             if (!(event.target instanceof Node) || !node.contains(event.target)) open = false
@@ -83,6 +104,7 @@
     <button
         type="button"
         class="opener"
+        bind:this={opener}
         aria-label="View options"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -105,7 +127,7 @@
         </svg>
     </button>
     {#if open}
-        <div class="list" class:down={drop === 'down'} role="menu">
+        <div class="list" role="menu" popover="manual" {@attach pop}>
             {#each switches as choice (choice.label)}
                 <button
                     type="button"
@@ -146,10 +168,11 @@
     }
 
     .list {
-        position: absolute;
-        right: 0;
-        bottom: calc(100% + 6px);
-        z-index: 20;
+        position: fixed;
+        inset: auto;
+        margin: 0;
+        border: 0;
+        overflow: visible;
         display: flex;
         flex-direction: column;
         padding: 6px;
@@ -160,11 +183,6 @@
         font-size: 14px;
         letter-spacing: 0.02em;
         white-space: nowrap;
-    }
-
-    .list.down {
-        top: calc(100% + 6px);
-        bottom: auto;
     }
 
     .list button {

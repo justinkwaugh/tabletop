@@ -49,6 +49,9 @@ export function discLook(color: HouseColor, marked: boolean): string {
 // Every disc casts the same shadow.
 export const DISC_SHADOW = 'disc-shadow'
 
+// A cube's side, as the abstract set's stacks are modelled, in space widths.
+export const CUBE = 0.29
+
 export const STACK_VARIANTS = 4
 
 export function stackVariant(id: BuildingId): number {

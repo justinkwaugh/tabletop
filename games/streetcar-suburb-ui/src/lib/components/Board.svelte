@@ -14,6 +14,7 @@
     import {
         boardLook,
         buildingLook,
+        CUBE,
         cubeLook,
         DISC_SHADOW,
         discLook,
@@ -29,7 +30,7 @@
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { edgeTarget, runs } from '$lib/board/shapes.js'
-    import { lineColors, shadeOf } from '$lib/board/palette.js'
+    import { lineColors, PIECE_COLORS, shadeOf } from '$lib/board/palette.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
     import { DRAWN, TOWN_SCALE } from '$lib/board/townSizes.js'
     import {
@@ -71,6 +72,9 @@
     // The town's pieces being made, drawn as the pictures are: in space widths, on the ground at
     // `depth` of a width and up at `rise` of a height.
     const projection = $derived(PROJECTIONS[lookView])
+    // A stack's count, set ten times larger inside scale(0.1): small text is snapped to whole
+    // pixels on phones and drifts off its face.
+    const COUNT_SIZE = 0.2 * CELL * 10
     // How far the roof's false front and parapet rise over the top storey.
     const ROOF = 0.18 * TOWN_SCALE
     const BLOCK = DRAWN.block
@@ -498,6 +502,18 @@
     </g>
 {/snippet}
 
+<!-- Seen straight down a stack's sides show as thin bands, so its top cube carries its count. -->
+{#snippet count(item: Building)}
+    {@const top = item.height * CUBE * projection.rise * CELL}
+    <text
+        class="count"
+        transform="translate(0 {round(-top)}) scale(0.1)"
+        dy={COUNT_SIZE * 0.35}
+        font-size={COUNT_SIZE}
+        fill={PIECE_COLORS[item.color].ink}>{item.height}</text
+    >
+{/snippet}
+
 {#snippet building(item: Building)}
     <LookImage {sheet} look={buildingLookOf(item)} />
 {/snippet}
@@ -787,6 +803,9 @@
                                 {@render building(item.building)}
                             {/if}
                         </g>
+                        {#if !town && view.topDown && item.kind === 'building' && !stacked && !animator.rising.has(item.building.id)}
+                            {@render count(item.building)}
+                        {/if}
                         {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
                             {@render dust(item.key)}
                         {/if}
@@ -866,6 +885,13 @@
     }
 
     /* Outlined, to read over lawn, street and verge alike. */
+    .count {
+        text-anchor: middle;
+        font-weight: 800;
+        letter-spacing: 0;
+        pointer-events: none;
+    }
+
     .labels text {
         fill: var(--sc-label);
         stroke: rgb(20 24 20 / 0.7);
