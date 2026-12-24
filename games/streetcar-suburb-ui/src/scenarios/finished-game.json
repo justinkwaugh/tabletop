@@ -1,0 +1,4165 @@
+{
+    "game": {
+        "id": "scenario-finished-game",
+        "isPublic": false,
+        "status": "finished",
+        "typeId": "streetcar-suburb",
+        "deleted": false,
+        "name": "Finished game",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "penalty": "standard",
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": ["player-2"],
+        "seed": 3367980177,
+        "activePlayerIds": [],
+        "createdAt": "2026-12-24T18:17:45.062Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-24T18:17:45.062Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 houses taken"
+        },
+        "finishedAt": "2026-12-24T18:17:45.062Z",
+        "result": "Win"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "m2r9tDq-aKCmB98HmOe0j",
+        "gameId": "scenario-finished-game",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 52
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": [],
+        "winningPlayerIds": ["player-2"],
+        "actionCount": 83,
+        "actionChecksum": -1714251230,
+        "result": "Win",
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "red",
+                "lines": [
+                    98, 101, 86, 90, 125, 123, 146, 148, 104, 106, 140, 142, 147, 151, 89, 93, 92,
+                    94, 96, 110, 112, 131, 129, 133, 47, 45, 12, 11
+                ],
+                "taken": [6, 13, 43, 29, 1, 50, 41, 26, 18, 9, 48, 31, 42]
+            },
+            {
+                "playerId": "player-2",
+                "color": "purple",
+                "lines": [
+                    78, 80, 56, 58, 54, 75, 73, 74, 32, 26, 70, 72, 71, 69, 67, 85, 82, 100, 83, 84,
+                    118, 117, 143, 145, 121, 120, 48, 50
+                ],
+                "taken": [23, 49, 25, 24, 46, 17, 27, 12, 20, 5, 8, 4, 7, 33]
+            }
+        ],
+        "machineState": "EndOfGame",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 76,
+                    "end": 80
+                },
+                {
+                    "type": "turn",
+                    "playerId": "player-2",
+                    "start": 79,
+                    "end": 83
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 14,
+                "player-2": 14
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "houses": [
+                {
+                    "id": 28,
+                    "cell": 2
+                },
+                {
+                    "id": 14,
+                    "cell": 4
+                },
+                {
+                    "id": 30,
+                    "cell": 6
+                },
+                {
+                    "id": 39,
+                    "cell": 7
+                },
+                {
+                    "id": 40,
+                    "cell": 8
+                },
+                {
+                    "id": 0,
+                    "cell": 9
+                },
+                {
+                    "id": 15,
+                    "cell": 11
+                },
+                {
+                    "id": 16,
+                    "cell": 13
+                },
+                {
+                    "id": 2,
+                    "cell": 17
+                },
+                {
+                    "id": 32,
+                    "cell": 19
+                },
+                {
+                    "id": 3,
+                    "cell": 21
+                },
+                {
+                    "id": 44,
+                    "cell": 25
+                },
+                {
+                    "id": 34,
+                    "cell": 27
+                },
+                {
+                    "id": 45,
+                    "cell": 28
+                },
+                {
+                    "id": 19,
+                    "cell": 32
+                },
+                {
+                    "id": 47,
+                    "cell": 35
+                },
+                {
+                    "id": 21,
+                    "cell": 36
+                },
+                {
+                    "id": 22,
+                    "cell": 37
+                },
+                {
+                    "id": 10,
+                    "cell": 38
+                },
+                {
+                    "id": 11,
+                    "cell": 39
+                },
+                {
+                    "id": 35,
+                    "cell": 40
+                },
+                {
+                    "id": 36,
+                    "cell": 42
+                },
+                {
+                    "id": 37,
+                    "cell": 45
+                },
+                {
+                    "id": 51,
+                    "cell": 48
+                },
+                {
+                    "id": 38,
+                    "cell": 50
+                }
+            ],
+            "buildings": [
+                {
+                    "id": 0,
+                    "cell": 43,
+                    "color": "black",
+                    "height": 2
+                },
+                {
+                    "id": 1,
+                    "cell": 46,
+                    "color": "blue",
+                    "height": 2
+                },
+                {
+                    "id": 2,
+                    "cell": 47,
+                    "color": "yellow",
+                    "height": 1
+                },
+                {
+                    "id": 3,
+                    "cell": 3,
+                    "color": "yellow",
+                    "height": 2
+                },
+                {
+                    "id": 4,
+                    "cell": 49,
+                    "color": "black",
+                    "height": 2
+                },
+                {
+                    "id": 5,
+                    "cell": 1,
+                    "color": "yellow",
+                    "height": 1
+                },
+                {
+                    "id": 6,
+                    "cell": 14,
+                    "color": "blue",
+                    "height": 1
+                },
+                {
+                    "id": 7,
+                    "cell": 20,
+                    "color": "blue",
+                    "height": 1
+                },
+                {
+                    "id": 8,
+                    "cell": 31,
+                    "color": "yellow",
+                    "height": 2
+                },
+                {
+                    "id": 9,
+                    "cell": 22,
+                    "color": "blue",
+                    "height": 2
+                },
+                {
+                    "id": 10,
+                    "cell": 26,
+                    "color": "white",
+                    "height": 1
+                },
+                {
+                    "id": 11,
+                    "cell": 5,
+                    "color": "yellow",
+                    "height": 2
+                },
+                {
+                    "id": 12,
+                    "cell": 30,
+                    "color": "white",
+                    "height": 2
+                },
+                {
+                    "id": 13,
+                    "cell": 34,
+                    "color": "white",
+                    "height": 2
+                },
+                {
+                    "id": 14,
+                    "cell": 15,
+                    "color": "blue",
+                    "height": 2
+                },
+                {
+                    "id": 15,
+                    "cell": 16,
+                    "color": "blue",
+                    "height": 3
+                },
+                {
+                    "id": 16,
+                    "cell": 18,
+                    "color": "white",
+                    "height": 1
+                },
+                {
+                    "id": 17,
+                    "cell": 23,
+                    "color": "yellow",
+                    "height": 1
+                },
+                {
+                    "id": 18,
+                    "cell": 24,
+                    "color": "white",
+                    "height": 2
+                },
+                {
+                    "id": 19,
+                    "cell": 29,
+                    "color": "white",
+                    "height": 3
+                }
+            ]
+        },
+        "penalty": 10,
+        "drawn": [],
+        "removed": false
+    },
+    "actions": [
+        {
+            "id": "finished-game-0",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 98,
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-1",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 101,
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 481469758
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/drawn/0",
+                    "value": 98
+                }
+            ]
+        },
+        {
+            "id": "finished-game-2",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 78,
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 73802615
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-3",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 80,
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 400280132
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-4",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 43,
+            "metadata": {
+                "houseId": 23,
+                "built": []
+            },
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 425642228
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/43",
+                    "value": {
+                        "id": 23,
+                        "cell": 43
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [78, 80]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-5",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 86,
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 270430305
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-6",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 90,
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 335671777
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-7",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 26,
+            "metadata": {
+                "houseId": 6,
+                "built": []
+            },
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 340606091
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/0"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 0,
+                        "end": 2
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/26",
+                    "value": {
+                        "id": 6,
+                        "cell": 26
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [86, 90]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-8",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 56,
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -278997924
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-9",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 58,
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 446930549
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-10",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 46,
+            "metadata": {
+                "houseId": 49,
+                "built": []
+            },
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -368173102
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/1"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 1,
+                        "end": 5
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/44",
+                    "value": {
+                        "id": 49,
+                        "cell": 46
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [56, 58]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-11",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 125,
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1373326836
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/4"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-12",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 123,
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1391714826
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-13",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 3,
+            "metadata": {
+                "houseId": 13,
+                "built": []
+            },
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 596888319
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/1"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 4,
+                        "end": 8
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/3",
+                    "value": {
+                        "id": 13,
+                        "cell": 3
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [125, 123]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-14",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 54,
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1937518872
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/4"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-15",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 75,
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1931893459
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-16",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 51,
+            "metadata": {
+                "houseId": 25,
+                "built": [
+                    {
+                        "id": 0,
+                        "cell": 43,
+                        "color": "black",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1967075936
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/2"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 7,
+                        "end": 11
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/47",
+                    "value": {
+                        "id": 25,
+                        "cell": 51
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [54, 75]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-17",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 146,
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -153921527
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/6"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-18",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 148,
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1385154878
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-19",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 18,
+            "metadata": {
+                "houseId": 43,
+                "built": []
+            },
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1529819713
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/2"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 10,
+                        "end": 14
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/17",
+                    "value": {
+                        "id": 43,
+                        "cell": 18
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [146, 148]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-20",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 73,
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1719229268
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/6"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-21",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 74,
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 81406757
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-22",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 49,
+            "metadata": {
+                "houseId": 24,
+                "built": []
+            },
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1583483740
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/3"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 13,
+                        "end": 17
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/44",
+                    "value": {
+                        "id": 24,
+                        "cell": 49
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [73, 74]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-23",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 104,
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -389172085
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/8"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-24",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 106,
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1047531115
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-25",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 5,
+            "metadata": {
+                "houseId": 29,
+                "built": []
+            },
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -578778214
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/3"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 16,
+                        "end": 20
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/4",
+                    "value": {
+                        "id": 29,
+                        "cell": 5
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [104, 106]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-26",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 32,
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1130466086
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/8"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-27",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 26,
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -392312323
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-28",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 30,
+            "metadata": {
+                "houseId": 46,
+                "built": []
+            },
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 620417056
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/4"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 19,
+                        "end": 23
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/26",
+                    "value": {
+                        "id": 46,
+                        "cell": 30
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [32, 26]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-29",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 140,
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 204200288
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/10"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-30",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 142,
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 751654536
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-31",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 16,
+            "metadata": {
+                "houseId": 1,
+                "built": []
+            },
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -617362289
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/4"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 22,
+                        "end": 26
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/14",
+                    "value": {
+                        "id": 1,
+                        "cell": 16
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [140, 142]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-32",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 70,
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 215546333
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/10"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-33",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 72,
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1907609329
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-34",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 14,
+            "metadata": {
+                "houseId": 17,
+                "built": []
+            },
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -227676176
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/5"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 25,
+                        "end": 29
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/12",
+                    "value": {
+                        "id": 17,
+                        "cell": 14
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [70, 72]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-35",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 147,
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 533337920
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/12"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-36",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 151,
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -755121018
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-37",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 47,
+            "metadata": {
+                "houseId": 50,
+                "built": [
+                    {
+                        "id": 1,
+                        "cell": 46,
+                        "color": "blue",
+                        "height": 2
+                    },
+                    {
+                        "id": 2,
+                        "cell": 47,
+                        "color": "yellow",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 326023046
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/5"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 28,
+                        "end": 32
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/38",
+                    "value": {
+                        "id": 50,
+                        "cell": 47
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [147, 151]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-38",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 71,
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1782844131
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/12"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-39",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 69,
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1489791624
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-40",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 1,
+            "metadata": {
+                "houseId": 27,
+                "built": []
+            },
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1255428398
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/6"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 31,
+                        "end": 35
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/1",
+                    "value": {
+                        "id": 27,
+                        "cell": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [71, 69]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-41",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 89,
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1523611845
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/14"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-42",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 93,
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 560067234
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-43",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 10,
+            "metadata": {
+                "houseId": 41,
+                "built": [
+                    {
+                        "id": 3,
+                        "cell": 3,
+                        "color": "yellow",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1156550855
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/6"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 34,
+                        "end": 38
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/7",
+                    "value": {
+                        "id": 41,
+                        "cell": 10
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [89, 93]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-44",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 67,
+            "index": 44,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 44
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1504514636
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/14"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-45",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 85,
+            "index": 45,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 45
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1601641342
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-46",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 41,
+            "metadata": {
+                "houseId": 12,
+                "built": [
+                    {
+                        "id": 4,
+                        "cell": 49,
+                        "color": "black",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 46,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 46
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 775190620
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/7"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 37,
+                        "end": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/32",
+                    "value": {
+                        "id": 12,
+                        "cell": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [67, 85]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-47",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 92,
+            "index": 47,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 47
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1959135595
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/16"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-48",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 94,
+            "index": 48,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 48
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 362145430
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-49",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 0,
+            "metadata": {
+                "houseId": 26,
+                "built": [
+                    {
+                        "id": 5,
+                        "cell": 1,
+                        "color": "yellow",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 49,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 49
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1069372030
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/7"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 40,
+                        "end": 44
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 8
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/0",
+                    "value": {
+                        "id": 26,
+                        "cell": 0
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [92, 94]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-50",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 82,
+            "index": 50,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 50
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1975606422
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/16"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-51",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 100,
+            "index": 51,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 51
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1894572293
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-52",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 34,
+            "metadata": {
+                "houseId": 20,
+                "built": []
+            },
+            "index": 52,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 52
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 37608720
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/8"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 43,
+                        "end": 47
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 8
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/24",
+                    "value": {
+                        "id": 20,
+                        "cell": 34
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [82, 100]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-53",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 96,
+            "index": 53,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 53
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2012219772
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/18"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-54",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 110,
+            "index": 54,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 54
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 582401316
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/19"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-55",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 20,
+            "metadata": {
+                "houseId": 18,
+                "built": [
+                    {
+                        "id": 6,
+                        "cell": 14,
+                        "color": "blue",
+                        "height": 1
+                    },
+                    {
+                        "id": 7,
+                        "cell": 20,
+                        "color": "blue",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 55,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 55
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -369648761
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/8"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 46,
+                        "end": 50
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 9
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/12",
+                    "value": {
+                        "id": 18,
+                        "cell": 20
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/6"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [96, 110]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-56",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 83,
+            "index": 56,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 56
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1801748962
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/18"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-57",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 84,
+            "index": 57,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 57
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 118594304
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/19"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-58",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 23,
+            "metadata": {
+                "houseId": 5,
+                "built": []
+            },
+            "index": 58,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 58
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1259207415
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/9"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 49,
+                        "end": 53
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 9
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/14",
+                    "value": {
+                        "id": 5,
+                        "cell": 23
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [83, 84]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-59",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 112,
+            "index": 59,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 59
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1951820503
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/20"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-60",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 131,
+            "index": 60,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 60
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1286122930
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/21"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-61",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 33,
+            "metadata": {
+                "houseId": 9,
+                "built": []
+            },
+            "index": 61,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 61
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2021717677
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/9"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 52,
+                        "end": 56
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 10
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/21",
+                    "value": {
+                        "id": 9,
+                        "cell": 33
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [112, 131]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-62",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 118,
+            "index": 62,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 62
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 64974516
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/20"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-63",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 117,
+            "index": 63,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 63
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1947535439
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/21"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-64",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 31,
+            "metadata": {
+                "houseId": 8,
+                "built": [
+                    {
+                        "id": 8,
+                        "cell": 31,
+                        "color": "yellow",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 64,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 64
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 593642480
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/10"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 55,
+                        "end": 59
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 10
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/19",
+                    "value": {
+                        "id": 8,
+                        "cell": 31
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/8"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [118, 117]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-65",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 129,
+            "index": 65,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 65
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 506579736
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/22"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-66",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 133,
+            "index": 66,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 66
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 683735078
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/23"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-67",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 44,
+            "metadata": {
+                "houseId": 48,
+                "built": []
+            },
+            "index": 67,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 67
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1173170460
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/10"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 58,
+                        "end": 62
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 11
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/27",
+                    "value": {
+                        "id": 48,
+                        "cell": 44
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [129, 133]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-68",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 143,
+            "index": 68,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 68
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 155199899
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/22"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-69",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 145,
+            "index": 69,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 69
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -256160377
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/23"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-70",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 22,
+            "metadata": {
+                "houseId": 4,
+                "built": [
+                    {
+                        "id": 9,
+                        "cell": 22,
+                        "color": "blue",
+                        "height": 2
+                    },
+                    {
+                        "id": 10,
+                        "cell": 26,
+                        "color": "white",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 70,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 70
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1334932565
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/11"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 61,
+                        "end": 65
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 11
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/13",
+                    "value": {
+                        "id": 4,
+                        "cell": 22
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/10"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/9"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [143, 145]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-71",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 47,
+            "index": 71,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 71
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2040992844
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/24"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-72",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 45,
+            "index": 72,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 72
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -791194292
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/25"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-73",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 12,
+            "metadata": {
+                "houseId": 31,
+                "built": [
+                    {
+                        "id": 11,
+                        "cell": 5,
+                        "color": "yellow",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 73,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 73
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1282874604
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/11"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 64,
+                        "end": 68
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 12
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/7",
+                    "value": {
+                        "id": 31,
+                        "cell": 12
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/11"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [47, 45]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-74",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 121,
+            "index": 74,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 74
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 420793658
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/24"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-75",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 120,
+            "index": 75,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 75
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1367867380
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/25"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-76",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 29,
+            "metadata": {
+                "houseId": 7,
+                "built": [
+                    {
+                        "id": 12,
+                        "cell": 30,
+                        "color": "white",
+                        "height": 2
+                    },
+                    {
+                        "id": 13,
+                        "cell": 34,
+                        "color": "white",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 76,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 76
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -443866710
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/12"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 67,
+                        "end": 71
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 12
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/16",
+                    "value": {
+                        "id": 7,
+                        "cell": 29
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/12"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [121, 120]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-77",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 12,
+            "index": 77,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 77
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1111933773
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/26"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-78",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 11,
+            "index": 78,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 78
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -498693025
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/27"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-79",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 15,
+            "metadata": {
+                "houseId": 42,
+                "built": [
+                    {
+                        "id": 14,
+                        "cell": 15,
+                        "color": "blue",
+                        "height": 2
+                    },
+                    {
+                        "id": 15,
+                        "cell": 16,
+                        "color": "blue",
+                        "height": 3
+                    }
+                ]
+            },
+            "index": 79,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 79
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -505568725
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/12"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 70,
+                        "end": 74
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 13
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/8",
+                    "value": {
+                        "id": 42,
+                        "cell": 15
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/14"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [12, 11]
+                }
+            ]
+        },
+        {
+            "id": "finished-game-80",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 48,
+            "index": 80,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 80
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 43990858
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/26"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-81",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "drawLine",
+            "edge": 50,
+            "index": 81,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 81
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 226938368
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/27"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "finished-game-82",
+            "gameId": "scenario-finished-game",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-24T18:17:45.062Z",
+            "type": "removeHouse",
+            "cell": 24,
+            "metadata": {
+                "houseId": 33,
+                "built": [
+                    {
+                        "id": 16,
+                        "cell": 18,
+                        "color": "white",
+                        "height": 1
+                    },
+                    {
+                        "id": 17,
+                        "cell": 23,
+                        "color": "yellow",
+                        "height": 1
+                    },
+                    {
+                        "id": 18,
+                        "cell": 24,
+                        "color": "white",
+                        "height": 2
+                    },
+                    {
+                        "id": 19,
+                        "cell": 29,
+                        "color": "white",
+                        "height": 3
+                    }
+                ]
+            },
+            "index": 82,
+            "undoPatch": [
+                {
+                    "op": "add",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/winningPlayerIds/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 82
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 584254615
+                },
+                {
+                    "op": "remove",
+                    "path": "/result"
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/13"
+                },
+                {
+                    "op": "replace",
+                    "path": "/machineState",
+                    "value": "Developing"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 73,
+                        "end": 77
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 13
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/11",
+                    "value": {
+                        "id": 33,
+                        "cell": 24
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/19"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/18"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/16"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [48, 50]
+                }
+            ]
+        }
+    ]
+}

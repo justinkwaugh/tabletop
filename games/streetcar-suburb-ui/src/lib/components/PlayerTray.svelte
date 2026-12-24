@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { HydratedStreetcarPlayerState } from '@tabletop/streetcar-suburb'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { COLOR_NAMES, lineColors, PIECE_COLORS } from '$lib/board/palette.js'
+    import { COLOR_NAMES, lineColors, PIECE_COLORS, transitOf } from '$lib/board/palette.js'
     import PieceGlyph from './PieceGlyph.svelte'
 
     let { playerState }: { playerState: HydratedStreetcarPlayerState } = $props()
@@ -15,6 +15,7 @@
             session.gameState.winningPlayerIds.includes(playerId)
     )
     const line = $derived(lineColors(playerState.color))
+    const transit = $derived(transitOf(playerState.color))
     const score = $derived(session.score(playerId))
     const spoken = $derived(
         `${session.lineName(playerId)} line${isWinner ? ', winner' : isActive ? ', playing' : ''}, ${score.total} points`
@@ -31,16 +32,30 @@
     style:--line-dark={line.dark}
 >
     <div class="band">
-        <svg class="tram" viewBox="0 0 26 16" aria-hidden="true">
-            <path d="M9 4 L15 0.8" stroke="#fff" stroke-width="1.2" stroke-linecap="round"></path>
-            <rect x="1" y="4" width="24" height="10" rx="2.5" fill="#fff"></rect>
-            <rect x="3.5" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
-            <rect x="9.2" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
-            <rect x="14.9" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
-            <rect x="20.6" y="6" width="2.6" height="6" rx="0.6" fill={line.dark}></rect>
-            <circle cx="6.5" cy="14.4" r="1.4" fill={line.dark}></circle>
-            <circle cx="19.5" cy="14.4" r="1.4" fill={line.dark}></circle>
-        </svg>
+        {#if transit === 'bike'}
+            <svg class="ride" viewBox="0 0 26 16" aria-hidden="true">
+                <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="6.5" cy="10.4" r="4.4" stroke-width="1.6"></circle>
+                    <circle cx="19.5" cy="10.4" r="4.4" stroke-width="1.6"></circle>
+                    <path
+                        d="M6.5 10.4 L10 4 L17.6 4 L12.6 10.4 Z M12.6 10.4 L9.2 2.4 M7.6 2.2 H10.8 M19.5 10.4 L17 1.6 H19.8"
+                        stroke-width="1.5"
+                    ></path>
+                </g>
+            </svg>
+        {:else}
+            <svg class="ride" viewBox="0 0 26 16" aria-hidden="true">
+                <path d="M9 4 L15 0.8" stroke="#fff" stroke-width="1.2" stroke-linecap="round"
+                ></path>
+                <rect x="1" y="4" width="24" height="10" rx="2.5" fill="#fff"></rect>
+                <rect x="3.5" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
+                <rect x="9.2" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
+                <rect x="14.9" y="6" width="4" height="3.4" rx="0.6" fill={line.dark}></rect>
+                <rect x="20.6" y="6" width="2.6" height="6" rx="0.6" fill={line.dark}></rect>
+                <circle cx="6.5" cy="14.4" r="1.4" fill={line.dark}></circle>
+                <circle cx="19.5" cy="14.4" r="1.4" fill={line.dark}></circle>
+            </svg>
+        {/if}
         <span class="name truncate">{session.getPlayerName(playerId)}</span>
         {#if isWinner}<span class="badge">Winner</span>{/if}
         <span class="total" aria-hidden="true">{score.total}</span>
@@ -129,7 +144,7 @@
         text-shadow: 0 1px 0 rgb(0 0 0 / 0.25);
     }
 
-    .tram {
+    .ride {
         width: 26px;
         height: 16px;
         flex-shrink: 0;

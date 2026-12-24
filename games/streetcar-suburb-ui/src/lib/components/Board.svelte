@@ -30,7 +30,8 @@
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
     import { edgeTarget, runs } from '$lib/board/shapes.js'
-    import { lineColors, PIECE_COLORS, shadeOf } from '$lib/board/palette.js'
+    import { PIECE_COLORS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
+    import { cyclist } from '$lib/board/cyclist.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
     import { DRAWN, TOWN_SCALE } from '$lib/board/townSizes.js'
     import {
@@ -132,8 +133,9 @@
     const GLASS = '#3a4856'
     const CLERESTORY = '#ece6d6'
     type Face = { points: string; fill: string }
-    function tramShape(lay: Laying): { faces: Face[]; pole: string } {
-        const colors = colorsOf(lay.playerId)
+    // A stretch's directions, along it and across it, and where a point beside its first corner is
+    // drawn, from that corner.
+    function stretchFrame(lay: Laying) {
         const [a, b] = TOWN.edgeCorners(lay.edge)
         const from = TOWN.corners[lay.from].at
         const to = TOWN.corners[lay.from === a ? b : a].at
@@ -148,7 +150,17 @@
                 from.y + u.y * along + n.y * across,
                 height
             )
-            return `${round(p.x - origin.x)},${round(p.y - origin.y)}`
+            return { x: p.x - origin.x, y: p.y - origin.y }
+        }
+        return { u, n, point }
+    }
+    function tramShape(lay: Laying): { faces: Face[]; pole: string } {
+        const colors = colorsOf(lay.playerId)
+        const frame = stretchFrame(lay)
+        const { u, n } = frame
+        const point = (along: number, across: number, height: number) => {
+            const p = frame.point(along, across, height)
+            return `${round(p.x)},${round(p.y)}`
         }
         const l = TRAM.length / 2
         const w = TRAM.width / 2
@@ -200,7 +212,7 @@
         const pole = `M${point(-l * 0.2, 0, TRAM.roof)} L${point(-l * 1.05, 0, TRAM.roof + TRAM.pole)}`
         return { faces, pole }
     }
-    // The streetcar `at` along: 0 to 1 riding the stretch with the lane's head, fading in as it sets
+    // The streetcar, or the cyclist, `at` along: 0 to 1 riding the stretch with the lane's head, fading in as it sets
     // off; 1 to 2 stopped at its end, fading away.
     function tramTo(element: SVGGElement, lay: Laying, at: number) {
         const [a, b] = TOWN.edgeCorners(lay.edge)
@@ -587,28 +599,47 @@
     {/each}
 {/snippet}
 
-<!-- A streetcar riding a stretch as it is laid; the animator moves it. -->
+<!-- A streetcar, or a cyclist on a bike path, riding a stretch as it is laid; the animator moves
+     it. -->
 {#snippet tram(lay: Laying)}
-    {@const shape = tramShape(lay)}
     <g
         class="tram"
         opacity="0"
         {@attach animator.stage(tramKey(lay.key), (element, at) => tramTo(element, lay, at))}
     >
-        {#each shape.faces as face, k (k)}
-            <polygon points={face.points} fill={face.fill}></polygon>
-        {/each}
-        <path d={shape.pole} class="trolley-pole"></path>
+        {#if transitOf(session.colorOf(lay.playerId)) === 'bike'}
+            {@const rider = cyclist(stretchFrame(lay).point)}
+            <path d={rider.wheels} class="bike wheels"></path>
+            <path d={rider.frame} class="bike frame"></path>
+            <path d={rider.limbs} class="bike limbs"></path>
+            <path d={rider.body} class="bike body-edge"></path>
+            <path d={rider.body} class="bike body" stroke={colorsOf(lay.playerId).light}></path>
+            <circle cx={round(rider.head.x)} cy={round(rider.head.y)} r="1.8" class="helmet"
+            ></circle>
+        {:else}
+            {@const shape = tramShape(lay)}
+            {#each shape.faces as face, k (k)}
+                <polygon points={face.points} fill={face.fill}></polygon>
+            {/each}
+            <path d={shape.pole} class="trolley-pole"></path>
+        {/if}
     </g>
 {/snippet}
 
-{#snippet line(d: string, playerId: string)}
+<!-- `stretches` is the same line with each stretch a path of its own, where a bike path's dashes
+     start afresh, so they keep their places as the line grows. -->
+{#snippet line(d: string, playerId: string, stretches: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
-        <!-- A lane set into the street, its slot for the wheels down its middle. -->
+        <!-- A lane set into the street: down its middle a streetcar's slot for the wheels, or a
+             bike path's white dashes. -->
         <path {d} class="lane-edge" stroke={colors.dark} stroke-width={LANE + 1.2}></path>
         <path {d} class="lane" stroke={colors.lane} stroke-width={LANE}></path>
-        <path {d} class="lane-slot" stroke={colors.dark} stroke-width={0.9}></path>
+        {#if transitOf(session.colorOf(playerId)) === 'bike'}
+            <path d={stretches} class="lane-dashes" stroke-width={0.9}></path>
+        {:else}
+            <path {d} class="lane-slot" stroke={colors.dark} stroke-width={0.9}></path>
+        {/if}
     {:else}
         <path {d} class="marker-edge" stroke={colors.dark} stroke-width={MARKER + 0.9}></path>
         <path {d} class="marker" stroke={colors.line} stroke-width={MARKER}></path>
@@ -709,7 +740,13 @@
             {#each players as player (player.playerId)}
                 {@const edges = animator.lines.get(player.playerId) ?? []}
                 {#if edges.length > 0}
-                    <g class="lines">{@render line(linePath(edges), player.playerId)}</g>
+                    <g class="lines"
+                        >{@render line(
+                            linePath(edges),
+                            player.playerId,
+                            edges.map(segment).join(' ')
+                        )}</g
+                    >
                 {/if}
             {/each}
             {#each animator.laying as lay (lay.key)}
@@ -717,7 +754,11 @@
                     class="lines"
                     {@attach animator.layer(lay.key, (along) => layingPath(lay, along))}
                 >
-                    {@render line(layingPath(lay, lay.laid ? 0 : 1), lay.playerId)}
+                    {@render line(
+                        layingPath(lay, lay.laid ? 0 : 1),
+                        lay.playerId,
+                        layingPath(lay, lay.laid ? 0 : 1)
+                    )}
                 </g>
             {/each}
 
@@ -932,6 +973,51 @@
         stroke: #2b2b2b;
         stroke-width: 0.6;
         stroke-linecap: round;
+    }
+
+    .bike {
+        fill: none;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    .wheels {
+        stroke: #26272b;
+        stroke-width: 0.95;
+    }
+
+    .frame {
+        stroke: #f4f1e8;
+        stroke-width: 1;
+    }
+
+    .limbs {
+        stroke: #3a3140;
+        stroke-width: 1.2;
+    }
+
+    .body-edge {
+        stroke: #26272b;
+        stroke-width: 3.2;
+    }
+
+    .body {
+        stroke-width: 2.3;
+    }
+
+    .helmet {
+        fill: #f4f1e8;
+        stroke: #26272b;
+        stroke-width: 0.4;
+    }
+
+    /* Three dashes to a stretch, with half a gap at each end, so they fall alike from either. */
+    .lane-dashes {
+        stroke: #f4f1e8;
+        stroke-opacity: 0.85;
+        stroke-linecap: butt;
+        stroke-dasharray: 4.2 3.498;
+        stroke-dashoffset: 5.949;
     }
 
     .lane-slot {

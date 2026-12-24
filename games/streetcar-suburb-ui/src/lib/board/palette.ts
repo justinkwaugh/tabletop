@@ -11,6 +11,13 @@ export const LINE_COLORS: Record<
     [Color.Purple]: { line: '#7d3fa0', dark: '#3e1854', light: '#c79be0', lane: '#7c409e' }
 }
 
+// What runs along a company's lines in the town: red's are streetcar tracks, purple's bike paths.
+export type Transit = 'streetcar' | 'bike'
+
+export function transitOf(color: Color): Transit {
+    return color === Color.Purple ? 'bike' : 'streetcar'
+}
+
 export function lineColors(color: Color) {
     return LINE_COLORS[color] ?? LINE_COLORS[Color.Red]
 }

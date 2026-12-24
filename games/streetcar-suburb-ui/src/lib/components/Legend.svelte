@@ -48,8 +48,9 @@
         <section>
             <h3>Goal</h3>
             <p>
-                Run your streetcar line to the buildings whose colours match the houses you take.
-                Each house you take scores a point for every cube of its colour your lines reach.
+                Run your line, the red streetcar's or the purple bike path, to the buildings whose
+                colours match the houses you take. Each house you take scores a point for every cube
+                of its colour your lines reach.
             </p>
         </section>
         <section>

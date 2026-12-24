@@ -5,11 +5,21 @@
 import { readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ActionSource, defaultGameConfig, GameEngine, PlayerStatus } from '@tabletop/common'
+import {
+    ActionSource,
+    defaultGameConfig,
+    GameEngine,
+    GameStatus,
+    omitGameState,
+    PlayerStatus,
+    scenarioJson
+} from '@tabletop/common'
 import { startingPositionFile } from '@tabletop/common/testing'
 import {
     ActionType,
     Definition,
+    HOUSE_COLORS,
+    HOUSES_PER_COLOR,
     HydratedStreetcarBoard,
     HydratedStreetcarGameState,
     MachineState,
@@ -201,5 +211,115 @@ write(
         return `dead ends ${dead.map((edge) => TOWN.edgeName(edge)).join(', ')}`
     }
 )
+
+// A finished game photographed on the published board, for the cover. The photo fixes every house,
+// building and line but two lines hidden by stacks of cubes, A3NE and D2W: each player laid two
+// lines on each of their fourteen turns. The colours of the houses taken are those of the piles
+// beside the board; where each stood, and the order of play, are one legal game that ends so.
+const PHOTOGRAPHED_HOUSES = {
+    A: 'kkkyykkw',
+    B: 'wbwykyy',
+    C: 'wbbwky',
+    D: 'bbbkw',
+    E: 'bkwbw',
+    F: 'bybywy',
+    G: 'ybbkbky',
+    H: 'wkwwwyky'
+}
+// Each turn's two lines and house, Alice and Bob in turn; Alice opens with lines alone.
+const PHOTOGRAPHED_TURNS = [
+    'E3NE E3E',
+    'C6E C7NW G8',
+    'D3NE D4NW E3',
+    'B5E B6NW H3',
+    'F4E F4NE A4',
+    'B5NE C5E H8',
+    'G4E G5NW C5',
+    'C5NE C5NW H6',
+    'E4E E5NW A6',
+    'A7NW A6NE E7',
+    'G2E G3NW C3',
+    'C4NE C4E B7',
+    'G5NE G6NW H4',
+    'C4NW C3E A2',
+    'D4NE D5NW B3',
+    'C3NE D2E G6',
+    'D5NE D5E A1',
+    'D2NE E3W F5',
+    'D6NW E6E C7',
+    'D2NW D2W D4',
+    'E7NW F6E F4',
+    'F2SW F2W F2',
+    'F6NE F7NW H1',
+    'G3E G4NW D3',
+    'B2E B2NE B5',
+    'F3NW F3NE E6',
+    'A3NW A3NE C2',
+    'B3NE B3E D5'
+]
+
+function photographedGame(slug, name) {
+    const id = `scenario-${slug}`
+    const { startedGame, initialState } = newGame()
+    const letters = Object.values(PHOTOGRAPHED_HOUSES).join('')
+    const placed = new Map(HOUSE_COLORS.map((color) => [color, 0]))
+    const houses = [...letters].map((letter, cell) => {
+        const index = ['b', 'y', 'k', 'w'].indexOf(letter)
+        const nth = placed.get(HOUSE_COLORS[index])
+        placed.set(HOUSE_COLORS[index], nth + 1)
+        return { id: index * HOUSES_PER_COLOR + nth, cell }
+    })
+    const game = { ...startedGame, id, name }
+    let state = { ...initialState, gameId: id, board: { ...initialState.board, houses } }
+    const actions = []
+    const act = (playerId, fields) => {
+        const action = {
+            id: `${slug}-${actions.length}`,
+            gameId: id,
+            source: ActionSource.User,
+            playerId,
+            createdAt: game.startedAt,
+            ...fields
+        }
+        const result = engine.executeCanonicalAction({ game, state, action })
+        actions.push(...result.processedActions)
+        state = result.updatedState
+    }
+    PHOTOGRAPHED_TURNS.forEach((turn, index) => {
+        const playerId = index % 2 === 0 ? ALICE : BOB
+        const [first, second, house] = turn.split(' ')
+        for (const line of [first, second]) {
+            act(playerId, { type: ActionType.DrawLine, edge: TOWN.edgeNamed(line) })
+        }
+        if (house !== undefined) {
+            act(playerId, { type: ActionType.RemoveHouse, cell: TOWN.cellNamed(house) })
+        }
+    })
+    return {
+        game: {
+            ...omitGameState(game),
+            status: GameStatus.Finished,
+            finishedAt: game.startedAt,
+            activePlayerIds: [],
+            result: state.result,
+            winningPlayerIds: state.winningPlayerIds
+        },
+        state,
+        actions
+    }
+}
+
+const finished = photographedGame('finished-game', 'Finished game')
+writeFileSync(join(OUT, 'finished-game.json'), scenarioJson(finished))
+{
+    const state = new HydratedStreetcarGameState(finished.state)
+    const totals = [ALICE, BOB].map((playerId) => state.score(playerId).total)
+    const blocks = state.board.buildings.map(
+        (building) => `${TOWN.cellName(building.cell)} ${building.color} ${building.height}`
+    )
+    console.log(
+        `Finished game: ${state.machineState}, ${totals.join(' to ')}; ${blocks.join(', ')}`
+    )
+}
 
 console.log('Scenarios written')

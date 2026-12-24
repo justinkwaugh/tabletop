@@ -66,7 +66,8 @@ type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedStreetcarGameState, AnimationContext>
 
 // A stretch of line being laid or taken up, from the corner `from`; `laid` is false while Undo
-// takes it up. In the town a streetcar rides a stretch laid by a player's action.
+// takes it up. In the town a streetcar, or a cyclist on a bike path, rides a
+// stretch laid by a player's action: its `tram`.
 export type Laying = {
     key: string
     playerId: string
@@ -93,7 +94,7 @@ export function partKey(key: string, part: 'shadow' | 'base' | 'cube', level: nu
     return `${key}:${part}-${level}`
 }
 
-// The streetcar riding a stretch being laid.
+// The streetcar or cyclist riding a stretch being laid.
 export function tramKey(key: string): string {
     return `${key}:tram`
 }
