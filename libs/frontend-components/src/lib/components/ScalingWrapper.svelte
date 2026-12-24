@@ -89,6 +89,7 @@
         children,
         overlay,
         toolbar,
+        footer,
         justify = 'center',
         controls = 'top-left',
         controlsYieldToTouch = false,
@@ -106,6 +107,11 @@
         children: Snippet
         overlay?: Snippet<[HTMLDivElement]>
         toolbar?: Snippet
+        /**
+         * Drawn below the content, as the toolbar is above it, and inside the full-screen view
+         * too: what the player must reach to play, such as a hand of cards, goes here while expanded.
+         */
+        footer?: Snippet
         justify?: 'center' | 'left' | 'right'
         controls: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none'
         /**
@@ -151,6 +157,7 @@
     let wrapperWidth = $state(0)
     let wrapperHeight = $state(0)
     let toolbarHeight = $state(0)
+    let footerHeight = $state(0)
 
     let contentWidth = $state(0)
     let contentHeight = $state(0)
@@ -1553,7 +1560,7 @@
         class="scaling-surface box-border"
         class:w-full={!isExpanded}
         class:h-full={!isExpanded}
-        style={`overflow: clip; ${isExpanded ? 'width: 100%; padding: 8px;' : ''} height: calc(100% - ${toolbar ? toolbarHeight : 0}px); touch-action: none; user-select: none; cursor: ${mouseDragging ? 'grabbing' : 'grab'};`}
+        style={`overflow: clip; ${isExpanded ? 'width: 100%; padding: 8px;' : ''} height: calc(100% - ${(toolbar ? toolbarHeight : 0) + (footer ? footerHeight : 0)}px); touch-action: none; user-select: none; cursor: ${mouseDragging ? 'grabbing' : 'grab'};`}
         onwheel={handleWheel}
     >
         <div
@@ -1583,6 +1590,7 @@
             </div>
         </div>
     </div>
+    {#if footer}<div bind:clientHeight={footerHeight}>{@render footer()}</div>{/if}
     <div
         class="{zoomLevels > 0 || controls !== 'none'
             ? isExpanded
@@ -1590,6 +1598,7 @@
                 : ''
             : 'hidden'} absolute flex flex-row justify-center items-center {controlsPosition} touch-manipulation bg-black/70 border-gray-700 border-2 px-2 py-1 rounded-lg text-gray-300"
         style:visibility={controlsYieldToTouch && contentHeld ? 'hidden' : undefined}
+        style:bottom={footer && controls.startsWith('bottom') ? `${footerHeight}px` : undefined}
     >
         <button aria-label="Zoom in" onclick={() => zoomIn()}
             ><svg
