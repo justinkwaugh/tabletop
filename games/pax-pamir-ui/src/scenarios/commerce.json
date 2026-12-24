@@ -1,0 +1,4842 @@
+{
+ "game": {
+  "id": "scenario-commerce",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "pax-pamir",
+  "deleted": false,
+  "name": "Good Game",
+  "ownerId": "p1",
+  "players": [
+   {
+    "id": "p1",
+    "name": "MargaretThistlewood",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "the_railroad_baron_42",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p3",
+    "name": "Bartholomew K.",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p4",
+    "name": "Aoife",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [],
+  "createdAt": "2026-12-24T04:22:01.785Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-24T04:22:01.786Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0.158,
+   "label": "Political Fragmentation · 4 Topples left"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "4OWMVRLqRMmBqbFpU5tJF",
+  "gameId": "scenario-commerce",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 567
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 166
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p4"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 69,
+  "actionChecksum": 693030431,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "black",
+    "rupees": 2,
+    "hand": [
+     90
+    ],
+    "tableau": [
+     {
+      "cardId": 24,
+      "spies": [
+       {
+        "playerId": "p3",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 33,
+      "spies": [
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 73,
+      "spies": [
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "russian",
+    "loyaltyCard": 95
+   },
+   {
+    "playerId": "p2",
+    "color": "purple",
+    "rupees": 3,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 18,
+      "spies": [
+       {
+        "playerId": "p2",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 6,
+      "spies": [
+       {
+        "playerId": "p2",
+        "post": "card"
+       },
+       {
+        "playerId": "p3",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "british"
+   },
+   {
+    "playerId": "p3",
+    "color": "white",
+    "rupees": 5,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 1,
+      "spies": [
+       {
+        "playerId": "p2",
+        "post": "patriot"
+       },
+       {
+        "playerId": "p3",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 17,
+      "spies": [
+       {
+        "playerId": "p4",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "british"
+   },
+   {
+    "playerId": "p4",
+    "color": "orange",
+    "rupees": 3,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 93,
+      "spies": []
+     },
+     {
+      "cardId": 21,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "british"
+   }
+  ],
+  "machineState": "Acting",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 4,
+     "end": 9
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 8,
+     "end": 13
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 12,
+     "end": 17
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 16,
+     "end": 21
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 20,
+     "end": 25
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 24,
+     "end": 29
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 28,
+     "end": 33
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 32,
+     "end": 37
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 36,
+     "end": 41
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 40,
+     "end": 45
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 44,
+     "end": 49
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 48,
+     "end": 55
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 54,
+     "end": 61
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 60,
+     "end": 65
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 64,
+     "end": 69
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 68
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ],
+   "turnCounts": {
+    "p1": 4,
+    "p2": 4,
+    "p3": 4,
+    "p4": 3
+   }
+  },
+  "deck": {
+   "items": [
+    7,
+    23,
+    50,
+    64,
+    87,
+    88,
+    102,
+    20,
+    53,
+    76,
+    15,
+    54,
+    16,
+    60,
+    86,
+    55,
+    47,
+    101,
+    43,
+    61,
+    19,
+    69,
+    72,
+    80,
+    75,
+    40,
+    84,
+    49,
+    25,
+    63,
+    62,
+    66,
+    4,
+    8,
+    100,
+    3,
+    29,
+    48,
+    28,
+    39,
+    99,
+    10,
+    9,
+    2,
+    82,
+    5,
+    27,
+    91,
+    71,
+    38,
+    42
+   ],
+   "remaining": 51
+  },
+  "market": [
+   [
+    {
+     "cardId": 30,
+     "rupees": 4
+    },
+    {
+     "cardId": 59,
+     "rupees": 0
+    },
+    {
+     "cardId": 26,
+     "rupees": 0
+    },
+    {
+     "cardId": 78,
+     "rupees": 0
+    },
+    {
+     "cardId": 36,
+     "rupees": 0
+    },
+    {
+     "cardId": 56,
+     "rupees": 0
+    }
+   ],
+   [
+    {
+     "cardId": 37,
+     "rupees": 2
+    },
+    {
+     "cardId": 34,
+     "rupees": 0
+    },
+    {
+     "cardId": 14,
+     "rupees": 1
+    },
+    {
+     "cardId": 52,
+     "rupees": 0
+    },
+    {
+     "cardId": 32,
+     "rupees": 0
+    },
+    {
+     "cardId": 35,
+     "rupees": 0
+    }
+   ]
+  ],
+  "discards": [
+   41,
+   89,
+   31
+  ],
+  "regime": "military",
+  "units": {
+   "armies": {
+    "punjab": {},
+    "transcaspian": {},
+    "kabul": {
+     "russian": 2
+    },
+    "persia": {
+     "russian": 3
+    }
+   },
+   "roads": {
+    "transcaspian-persia": {},
+    "persia-herat": {},
+    "punjab-kandahar": {
+     "russian": 1
+    }
+   },
+   "tribes": {}
+  },
+  "turn": {
+   "actionsLeft": 2,
+   "taken": 0,
+   "used": [],
+   "paid": [],
+   "discards": 0,
+   "agreed": [],
+   "refused": [],
+   "offers": [],
+   "ended": false
+  },
+  "tasks": []
+ },
+ "actions": [
+  {
+   "id": "bot-0",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.793Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-1",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.794Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1222549003
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-2",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 192620780
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-3",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "ChooseLoyalty",
+   "empire": "afghan",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 7
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1480576150
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "xbg1z7cets1nPj2H8lIrz",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "DeclareLoyalties",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "metadata": {
+    "declared": [
+     {
+      "playerId": "p1",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p2",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p3",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p4",
+      "empire": "afghan"
+     }
+    ]
+   },
+   "revealsInfo": true,
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 371014351
+    },
+    {
+     "op": "replace",
+     "path": "/players",
+     "value": [
+      {
+       "playerId": "p1",
+       "color": "black",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 95,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p2",
+       "color": "purple",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 98,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p3",
+       "color": "white",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 96,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p4",
+       "color": "orange",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 97,
+       "chosenEmpire": "afghan"
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "ChoosingLoyalty"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "p2",
+      "p1",
+      "p4",
+      "p3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-5",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 24,
+   "createdAt": "2026-12-24T04:22:01.798Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1764257775
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 24,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-6",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 24,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.799Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "army",
+      "count": 2,
+      "region": "punjab",
+      "cardId": 24,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1044361131
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 24
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/punjab"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-7",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.802Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1485415434
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "v9NQuyIv6GgFj8xNnwdo0",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.802Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     21
+    ]
+   },
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -972028540
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/63",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 64
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-9",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 41,
+   "createdAt": "2026-12-24T04:22:01.803Z",
+   "metadata": {
+    "price": 1,
+    "collected": 0,
+    "column": 1,
+    "row": 0,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 93,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 347359992
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/1",
+     "value": {
+      "cardId": 41,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/paid/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-10",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 41,
+   "side": "left",
+   "createdAt": "2026-12-24T04:22:01.804Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "army",
+      "count": 2,
+      "region": "transcaspian",
+      "cardId": 41,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 138677418
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": 41
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/0"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/transcaspian"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-11",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1215766548
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "tXcGAM4hhN24pqazHkA9Y",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     30
+    ]
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1663727620
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/62",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 63
+    },
+    {
+     "op": "add",
+     "path": "/market/0/1",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       93
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-13",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 1,
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "metadata": {
+    "price": 2,
+    "collected": 0,
+    "column": 2,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1679128277
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/1/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/2",
+     "value": {
+      "cardId": 1,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-14",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 1,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "loyalty",
+      "playerId": "p3",
+      "empire": "british"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 1,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1286490882
+    },
+    {
+     "op": "replace",
+     "path": "/players/2",
+     "value": {
+      "playerId": "p3",
+      "color": "white",
+      "rupees": 2,
+      "hand": [
+       1
+      ],
+      "tableau": [],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "loyalty": "russian",
+      "loyaltyCard": 96
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-15",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 112
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2043799956
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "2TiGAiIvQbwUvCkxANmcd",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     34
+    ]
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -742274004
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/61",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 62
+    },
+    {
+     "op": "add",
+     "path": "/market/1/2",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       18,
+       17
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-17",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 21,
+   "createdAt": "2026-12-24T04:22:01.807Z",
+   "metadata": {
+    "price": 4,
+    "collected": 0,
+    "column": 4,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 37,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 33,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1872212283
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 18,
+       "rupees": 1
+      },
+      {
+       "cardId": 17,
+       "rupees": 1
+      },
+      {
+       "cardId": 37,
+       "rupees": 0
+      },
+      {
+       "cardId": 33,
+       "rupees": 0
+      },
+      {
+       "cardId": 21,
+       "rupees": 0
+      },
+      {
+       "cardId": 34,
+       "rupees": 0
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-18",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlayCard",
+   "cardId": 21,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "regime",
+      "regime": "economic"
+     },
+     {
+      "kind": "loyalty",
+      "playerId": "p4",
+      "empire": "british"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p4",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 21,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1905267626
+    },
+    {
+     "op": "replace",
+     "path": "/players/3",
+     "value": {
+      "playerId": "p4",
+      "color": "orange",
+      "rupees": 0,
+      "hand": [
+       21
+      ],
+      "tableau": [],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "loyalty": "afghan",
+      "loyaltyCard": 97
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "political"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-19",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 147
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -200339576
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "wFN0HgvMy43YGK6bacMbT",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     14
+    ]
+   },
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1860046295
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/60",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 61
+    },
+    {
+     "op": "add",
+     "path": "/market/1/4",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       18,
+       17,
+       37,
+       33
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-21",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Campaign",
+   "cardId": 24,
+   "from": "punjab",
+   "to": "kabul",
+   "armies": 2,
+   "payeeId": 14,
+   "createdAt": "2026-12-24T04:22:01.810Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 14,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -223144758
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/units/armies",
+     "value": {
+      "punjab": {
+       "russian": 2
+      },
+      "transcaspian": {
+       "russian": 2
+      }
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-22",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 33,
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "metadata": {
+    "price": 3,
+    "collected": 1,
+    "column": 3,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 37,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -745131428
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 18,
+       "rupees": 2
+      },
+      {
+       "cardId": 17,
+       "rupees": 2
+      },
+      {
+       "cardId": 37,
+       "rupees": 1
+      },
+      {
+       "cardId": 33,
+       "rupees": 1
+      },
+      {
+       "cardId": 34,
+       "rupees": 0
+      },
+      {
+       "cardId": 14,
+       "rupees": 1
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": [
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-23",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 182
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -348610090
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "pfkzxSPnInCmLcy625Dfj",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     52
+    ]
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1800986825
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/59",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 60
+    },
+    {
+     "op": "add",
+     "path": "/market/1/3",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       24
+      ],
+      "paid": [
+       14,
+       18,
+       17,
+       37
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-25",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Campaign",
+   "cardId": 41,
+   "from": "transcaspian",
+   "to": "persia",
+   "armies": 2,
+   "payeeId": 30,
+   "createdAt": "2026-12-24T04:22:01.812Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 30,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1263792913
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/units/armies/transcaspian/russian",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/persia"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-26",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 18,
+   "createdAt": "2026-12-24T04:22:01.812Z",
+   "metadata": {
+    "price": 0,
+    "collected": 3,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1613247570
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 18,
+      "rupees": 3
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-27",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.813Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 217
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -566725317
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "WLrSPQil8tjeAeWL075yK",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.813Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     32
+    ]
+   },
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1900962617
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/58",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 59
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       41
+      ],
+      "paid": [
+       30
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-29",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Travel",
+   "cardId": 1,
+   "legs": [
+    {
+     "from": {
+      "cardId": 1,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 21,
+      "post": "prize"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.814Z",
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1329212706
+    },
+    {
+     "op": "add",
+     "path": "/players/2/tableau/0/spies/0",
+     "value": {
+      "playerId": "p3",
+      "post": "card"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/0/spies/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-30",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 17,
+   "createdAt": "2026-12-24T04:22:01.815Z",
+   "metadata": {
+    "price": 0,
+    "collected": 3,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1469514856
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 17,
+      "rupees": 3
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-31",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.815Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 252
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1073047993
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "W8nkFviujYeOdOTs8Lo3y",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.815Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     35
+    ]
+   },
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1578811828
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/57",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 58
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       1
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-33",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 93,
+   "createdAt": "2026-12-24T04:22:01.816Z",
+   "metadata": {
+    "price": 0,
+    "collected": 1,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 273728044
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 93,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-34",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Travel",
+   "cardId": 21,
+   "legs": [
+    {
+     "from": {
+      "cardId": 21,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 1,
+      "post": "prize"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.817Z",
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -471861530
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0/spies/0"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/tableau/0/spies/0",
+     "value": {
+      "playerId": "p4",
+      "post": "card"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-35",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.817Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 287
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1073568322
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "PST7CdgfH5Bvplzk998Mm",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.817Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     6
+    ]
+   },
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1422708750
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/56",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 57
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       21
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-37",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 33,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.818Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "army",
+      "count": 1,
+      "region": "persia",
+      "cardId": 33,
+      "empire": "russian"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "spy",
+      "count": 1,
+      "region": "persia",
+      "cardId": 33,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 823852233
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 33
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/units/armies/persia/russian",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-38",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 73,
+   "createdAt": "2026-12-24T04:22:01.818Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -641640857
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 73,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-39",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.819Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 322
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 145640111
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "xCcwWdf6y16byoVL1LT3u",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.819Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     59
+    ]
+   },
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1800224155
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/55",
+     "value": 59
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 56
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-41",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 18,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.820Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "rupees",
+      "playerId": "p2",
+      "amount": 2,
+      "reason": "leveraged"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "spy",
+      "count": 2,
+      "region": "herat",
+      "cardId": 18,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2058571969
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 5
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": 18
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-42",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 6,
+   "createdAt": "2026-12-24T04:22:01.820Z",
+   "metadata": {
+    "price": 4,
+    "collected": 0,
+    "column": 4,
+    "row": 0,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 90,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 89,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 31,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 30,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 42,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1533984399
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 7
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0",
+     "value": [
+      {
+       "cardId": 90,
+       "rupees": 0
+      },
+      {
+       "cardId": 89,
+       "rupees": 0
+      },
+      {
+       "cardId": 31,
+       "rupees": 0
+      },
+      {
+       "cardId": 30,
+       "rupees": 1
+      },
+      {
+       "cardId": 6,
+       "rupees": 0
+      },
+      {
+       "cardId": 59,
+       "rupees": 0
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-43",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.821Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 43,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 357
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 43
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1676835920
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "m5RSgpGFcym4PVpg9nhT0",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.821Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     26
+    ]
+   },
+   "index": 44,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 44
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 993251466
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/54",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 55
+    },
+    {
+     "op": "add",
+     "path": "/market/0/4",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       90,
+       89,
+       31,
+       30
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-45",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Travel",
+   "cardId": 1,
+   "legs": [
+    {
+     "from": {
+      "cardId": 21,
+      "post": "prize"
+     },
+     "to": {
+      "cardId": 24,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.822Z",
+   "index": 45,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 45
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1795055455
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0/spies/0"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/tableau/0/spies/0",
+     "value": {
+      "playerId": "p3",
+      "post": "prize"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-46",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 17,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.822Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "regime",
+      "regime": "military"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "spy",
+      "count": 2,
+      "region": "kabul",
+      "cardId": 17,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 46,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1221198241
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": 17
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "economic"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-47",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.823Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 47,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 392
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1724526892
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "aBuWFf9ACm1zz5izZev6G",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.823Z",
+   "metadata": {
+    "drawn": []
+   },
+   "index": 48,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 681162037
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       1
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-49",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Travel",
+   "cardId": 21,
+   "legs": [
+    {
+     "from": {
+      "cardId": 1,
+      "post": "prize"
+     },
+     "to": {
+      "cardId": 17,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.823Z",
+   "index": 49,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 49
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -3060119
+    },
+    {
+     "op": "add",
+     "path": "/players/2/tableau/0/spies/0",
+     "value": {
+      "playerId": "p4",
+      "post": "prize"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/1/spies/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-50",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlayCard",
+   "cardId": 93,
+   "side": "left",
+   "createdAt": "2026-12-24T04:22:01.824Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "rupees",
+      "playerId": "p4",
+      "amount": 2,
+      "reason": "leveraged"
+     }
+    ]
+   },
+   "index": 50,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 50
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1535241657
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/3/hand/0",
+     "value": 93
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/tasks/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-51",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlaceUnit",
+   "connection": "transcaspian-persia",
+   "createdAt": "2026-12-24T04:22:01.826Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 93
+    },
+    "effects": []
+   },
+   "index": 51,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 51
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1259170253
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/transcaspian-persia"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks/0/count",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "bot-52",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlaceUnit",
+   "connection": "persia-herat",
+   "createdAt": "2026-12-24T04:22:01.827Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 93
+    },
+    "effects": []
+   },
+   "index": 52,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -316326411
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingUnits"
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/persia-herat"
+    },
+    {
+     "op": "add",
+     "path": "/tasks/0",
+     "value": {
+      "kind": "place",
+      "playerId": "p4",
+      "unit": "road",
+      "count": 1,
+      "cardId": 93
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-53",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.827Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 53,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 427
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 53
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 306696062
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "2eiYuEkVlmIUZWldr7g6G",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.827Z",
+   "metadata": {
+    "drawn": []
+   },
+   "index": 54,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 54
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 402138263
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       21
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-55",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 73,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.828Z",
+   "metadata": {
+    "effects": []
+   },
+   "index": 55,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 55
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1278214936
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 73
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/2"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-56",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlaceUnit",
+   "connection": "punjab-kandahar",
+   "createdAt": "2026-12-24T04:22:01.829Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 73
+    },
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 73,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 56,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 56
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -480077431
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/2/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingUnits"
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/punjab-kandahar"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": [
+      {
+       "kind": "place",
+       "playerId": "p1",
+       "unit": "road",
+       "count": 1,
+       "cardId": 73
+      },
+      {
+       "kind": "place",
+       "playerId": "p1",
+       "unit": "spy",
+       "count": 1,
+       "cardId": 73
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-57",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 90,
+   "createdAt": "2026-12-24T04:22:01.830Z",
+   "metadata": {
+    "price": 0,
+    "collected": 1,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 57,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 57
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1609064432
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 90,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-58",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Campaign",
+   "cardId": 24,
+   "from": "persia",
+   "defender": "british",
+   "targets": [
+    {
+     "kind": "road",
+     "connection": "transcaspian-persia"
+    },
+    {
+     "kind": "road",
+     "connection": "persia-herat"
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.831Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 0,
+    "effects": []
+   },
+   "index": 58,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 58
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1530167572
+    },
+    {
+     "op": "add",
+     "path": "/units/roads/transcaspian-persia/british",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/units/roads/persia-herat/british",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-59",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.832Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 59,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 462
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 59
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -273094902
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "Q9kwII6Lt81jkJfkDAmj6",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.832Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     78
+    ]
+   },
+   "index": 60,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 60
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2076019567
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/53",
+     "value": 78
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 54
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 3,
+      "used": [
+       24
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-61",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Travel",
+   "cardId": 18,
+   "legs": [
+    {
+     "from": {
+      "cardId": 18,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 1,
+      "post": "patriot"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.834Z",
+   "index": 61,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 61
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 268249138
+    },
+    {
+     "op": "add",
+     "path": "/players/1/tableau/1/spies/1",
+     "value": {
+      "playerId": "p2",
+      "post": "card"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-62",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 6,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.834Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "loyalty",
+      "playerId": "p2",
+      "empire": "british"
+     },
+     {
+      "kind": "cardLost",
+      "playerId": "p2",
+      "cardId": 41,
+      "reason": "loyalty"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "spy",
+      "count": 1,
+      "region": "kandahar",
+      "cardId": 6,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 62,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 62
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -751348885
+    },
+    {
+     "op": "replace",
+     "path": "/players/1",
+     "value": {
+      "playerId": "p2",
+      "color": "purple",
+      "rupees": 3,
+      "hand": [
+       6
+      ],
+      "tableau": [
+       {
+        "cardId": 41,
+        "spies": []
+       },
+       {
+        "cardId": 18,
+        "spies": [
+         {
+          "playerId": "p2",
+          "post": "card"
+         }
+        ]
+       }
+      ],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "loyalty": "russian",
+      "loyaltyCard": 98
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-63",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.836Z",
+   "metadata": {
+    "lapsed": [
+     89
+    ],
+    "effects": []
+   },
+   "index": 63,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 497
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 63
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1241667803
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 89,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/1/rupees",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/discards/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "N74E1TTRvHLkUypzbuyTQ",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.836Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     36
+    ]
+   },
+   "index": 64,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 64
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -711654227
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/52",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 53
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       18
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-65",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Travel",
+   "cardId": 1,
+   "legs": [
+    {
+     "from": {
+      "cardId": 17,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 1,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.837Z",
+   "index": 65,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 65
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1183820795
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0/spies/1"
+    },
+    {
+     "op": "add",
+     "path": "/players/2/tableau/1/spies/1",
+     "value": {
+      "playerId": "p3",
+      "post": "card"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-66",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Travel",
+   "cardId": 17,
+   "legs": [
+    {
+     "from": {
+      "cardId": 17,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 6,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T04:22:01.838Z",
+   "index": 66,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 66
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1802532452
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/1/spies/1"
+    },
+    {
+     "op": "add",
+     "path": "/players/2/tableau/1/spies/0",
+     "value": {
+      "playerId": "p3",
+      "post": "card"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/1"
+    }
+   ]
+  },
+  {
+   "id": "bot-67",
+   "gameId": "scenario-commerce",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.838Z",
+   "metadata": {
+    "lapsed": [
+     31
+    ],
+    "effects": []
+   },
+   "index": 67,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 532
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 67
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -921681883
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 31,
+      "rupees": 2
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/1/rupees",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/discards/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "27GAku7HwnqewQSBSxZSf",
+   "gameId": "scenario-commerce",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.838Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     56
+    ]
+   },
+   "index": 68,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 68
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1841777546
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/51",
+     "value": 56
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 52
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       1,
+       17
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -65,3 +65,7 @@ Permission granted by Mitsuo Yamamoto (Logy Games) to Geoff deRosenroll on 2026-
 ### Ponte del Diavolo
 
 Permission granted by Martin Ebel to Geoff deRosenroll on 2026-12-21 for non-commercial use of Ponte del Diavolo when hosted on https://boardtogether.games, on the published 10 × 10 board only, crediting Martin Ebel as its designer and telling that the game is an homage to Alex Randolph.
+
+### Pax Pamir (first edition)
+
+Permission granted by Cole Wehrle to Justin Waugh for non-commercial use of Pax Pamir, first edition, and its graphical assets when hosted on https://boardtogether.games
