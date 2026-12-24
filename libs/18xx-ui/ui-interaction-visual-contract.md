@@ -2176,7 +2176,7 @@ A title's location power with a `stationStepLabel` (1832's Port and Cotton token
 
 Entering station placement with no legal token/location choice automatically finishes the step. This uses full placement validation, including available tokens, costs, connectivity, reservations and the title’s placement limit.
 
-Earnings choices are direct-submit cards. Each shows per-share dividends, retained income, recipient payments and market-price movement before selection. Clicking Pay, Half-pay or Withhold commits the existing validated action immediately; there is no confirmation or manual selection to unwind afterward.
+Earnings choices are direct-submit cards. Each shows per-share dividends, retained income, recipient payments and market-price movement before selection. The movement draws one arrow for each step the payout moves the price: → for a rise, a red ↓ for a fall, and “stays at” with the price when it does not move. Clicking Pay, Half-pay or Withhold commits the existing validated action immediately; there is no confirmation or manual selection to unwind afterward.
 
 Leaving RunningTrains, including Undo, restores the viewport saved before its
 first automatic route focus. The saved view belongs to that company's running

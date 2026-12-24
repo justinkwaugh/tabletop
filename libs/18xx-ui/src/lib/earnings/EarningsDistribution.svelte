@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { EarningsChoice } from '@tabletop/18xx'
     import EarningsCard from './EarningsCard.svelte'
+    import { companySharePrice } from '../table/companyPresentation.js'
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     let { session, showUndo = true }: { showUndo?: boolean; session: EighteenXXSessionView } =
         $props()
@@ -55,6 +56,11 @@
                     label={names[choice]}
                     companyId={result.companyId}
                     chart={session.stockMarketChart}
+                    sharePrice={companySharePrice(
+                        session.stockMarketChart,
+                        session.gameState.stockMarket,
+                        result.companyId
+                    )}
                     ownerName={(owner) => session.ownerName(owner)}
                     reason={evaluation.reason}
                     disabled={!session.earnings.canDistribute || !details}

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { MoneyFormat } from '../presentation/money.js'
     import { isTreasuryPayment, paymentsInDisplayOrder } from './earningsPayments.js'
+    import DividendMarketMove from './DividendMarketMove.svelte'
     import type { EarningsChoice, EarningsDetails, Owner, StockMarketChart } from '@tabletop/18xx'
     let {
         money,
@@ -9,6 +10,7 @@
         label,
         companyId,
         chart,
+        sharePrice,
         ownerName,
         reason,
         onclick,
@@ -20,6 +22,8 @@
         label: string
         companyId: string
         chart: StockMarketChart
+        /** The company's price before the payout, when it has a marker on the market. */
+        sharePrice?: number
         ownerName: (owner: Owner) => string
         reason?: string
         onclick?: () => void
@@ -60,14 +64,14 @@
                     >
                 {/each}
             </span>{/if}
-        {#if details.marketMove}
+        {#if sharePrice !== undefined}
             <span class="market"
-                >Market
-                <b
-                    >{chart.space(details.marketMove.fromMarketSpaceId).price}
-                    → {chart.space(details.marketMove.toMarketSpaceId).price}</b
-                >
-            </span>
+                >Market <DividendMarketMove
+                    {chart}
+                    price={sharePrice}
+                    move={details.marketMove}
+                /></span
+            >
         {/if}
     {:else}<small>{reason}</small>{/if}
 {/snippet}
