@@ -93,6 +93,10 @@ export class BoardAnimator implements MoveInterrupter {
         return this.drawnBirds(landed !== undefined && landed.from === shown ? landed.to : shown)
     })
 
+    // Whether a step is moving birds, or one stopped part way has yet to show its state: the last
+    // move's marks give way meanwhile, and come back with the choices' marks.
+    playing = $state(false)
+
     private readonly poses = new Map<number, BirdPose>()
     private readonly markNodes = new Map<SVGElement, MarkFade>()
     // The birds held up in their hover, and the tweens that raise or lower them.
@@ -114,6 +118,8 @@ export class BoardAnimator implements MoveInterrupter {
     private marksWaitFor: ((landing: Landing) => void) | undefined
     // The state the held birds were last followed in: a new one has let go of them itself.
     private followedState: HydratedVoloGameState | undefined
+    // Set once the board has gone, so a step still waiting for its first draw adds nothing.
+    private disposed = false
 
     constructor(private readonly session: VoloGameSession) {}
 
@@ -121,7 +127,9 @@ export class BoardAnimator implements MoveInterrupter {
         this.session.addGameStateChangeListener(this.listener)
         this.session.moveInterrupters.add(this)
         this.session.heldFollowers.add(this.follower)
+        this.disposed = false
         return () => {
+            this.disposed = true
             this.session.removeGameStateChangeListener(this.listener)
             this.session.moveInterrupters.delete(this)
             this.session.heldFollowers.delete(this.follower)
@@ -189,6 +197,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     private showMarks() {
+        this.playing = false
         this.marksHiddenOn = undefined
         this.marksWaitFor = undefined
         for (const [node, fade] of this.markNodes) {
@@ -294,6 +303,7 @@ export class BoardAnimator implements MoveInterrupter {
             await this.present(step)
         } catch (error) {
             this.stop('ended')
+            this.playing = false
             throw error
         }
     }
@@ -333,8 +343,10 @@ export class BoardAnimator implements MoveInterrupter {
         const touched = new Set<number>([...moved, ...lowered])
         for (const id of touched) this.stopHover(id)
 
+        this.playing = true
         this.moving = [...before, ...appeared]
         await tick()
+        if (this.disposed) return
         const motion = gsap.timeline()
         this.motion = motion
         const headings = new Map(after.map((bird) => [bird.id, bird.heading]))
