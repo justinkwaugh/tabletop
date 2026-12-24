@@ -105,6 +105,13 @@ function flierCentre() {
         : { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
 }
 
+type Centre = { x: number; y: number }
+
+function distance(from: Centre | undefined, to: Centre | undefined): number {
+    if (from === undefined || to === undefined) throw new Error('Nothing drawn to measure')
+    return Math.hypot(to.x - from.x, to.y - from.y)
+}
+
 test('a mask flying back to the supply lands on it after the page changes size', async ({
     page
 }) => {
@@ -122,20 +129,15 @@ test('a mask flying back to the supply lands on it after the page changes size',
     // moves it the same way over its own frames.
     const size = page.viewportSize()
     await page.setViewportSize({ width: (size?.width ?? 1280) - 300, height: size?.height ?? 900 })
+    // The board lays itself out again a moment after the page has its new size.
+    await expect
+        .poll(async () => distance(before, await page.evaluate(supplyCentre)))
+        .toBeGreaterThan(20)
     await page.clock.runFor(120)
     const supply = await page.evaluate(supplyCentre)
     const flier = await page.evaluate(flierCentre)
     await page.clock.resume()
     await settle(page)
-    expect(before).toBeDefined()
-    expect(supply).toBeDefined()
-    expect(flier).toBeDefined()
-    const moved = Math.hypot(
-        (supply?.x ?? 0) - (before?.x ?? 0),
-        (supply?.y ?? 0) - (before?.y ?? 0)
-    )
-    const gap = Math.hypot((flier?.x ?? 0) - (supply?.x ?? 0), (flier?.y ?? 0) - (supply?.y ?? 0))
-    // The resize moved the supply; the mask, nearly landed, is over where it is now.
-    expect(moved).toBeGreaterThan(20)
-    expect(gap).toBeLessThan(12)
+    // The mask, nearly landed, is over where the supply is now.
+    expect(distance(flier, supply)).toBeLessThan(12)
 })

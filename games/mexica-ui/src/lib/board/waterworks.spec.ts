@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Cell, cellAt, columnOf, isLand, LAND_CELLS, rowOf } from '@tabletop/mexica'
-import { canalSurface, lastWaterworks, waterworks } from './waterworks.js'
+import { LOOK_URLS } from './lookUrls.js'
+import { canalSurface, lastWaterworks, spillLooks, waterworks } from './waterworks.js'
 import { CELL } from './view.js'
 
 const landAt = (column: number, row: number) => {
@@ -118,5 +119,12 @@ describe('the last waterworks', () => {
         expect(part.length).toBeGreaterThan(0)
         expect(part.length).toBeLessThan(all.length)
         expect(canalSurface(works, new Set([a, b]))).toBe('')
+    })
+})
+
+describe('the spill looks', () => {
+    it('are saved for every spill the island can have, and no others', () => {
+        const saved = Object.keys(LOOK_URLS).filter((look) => look.startsWith('spill-'))
+        expect(saved.toSorted()).toEqual([...spillLooks(LAND_CELLS)].toSorted())
     })
 })

@@ -10,8 +10,7 @@ import {
 
 // A step without an action (Undo, another player's Undo, a history step) must finish its motion
 // within 0.2 s; a canal's included, the paving closing from halfway through the water draining.
-// Each may wait up to DRAW_WAIT for the board to draw first. Each AnimationContext the
-// presenter makes records when its motion ends.
+// Each AnimationContext the presenter makes records when its motion ends.
 
 type Step = { kind: string; action: string; end: number }
 
@@ -22,7 +21,6 @@ declare global {
 }
 
 const ACTIONLESS_BUDGET = 0.2
-const DRAW_WAIT = 0.01
 
 test.beforeEach(({ page }) => watchErrors(page))
 test.afterEach(({ page }) => expectNoErrors(page))
@@ -68,7 +66,7 @@ async function expectActionlessWithin(page: Page, budget: number) {
     const actionless = steps.filter((step) => step.action === '-' && step.kind !== '')
     expect(actionless.length).toBeGreaterThan(0)
     for (const step of actionless) {
-        expect(step.end, `${step.kind} step`).toBeLessThanOrEqual(budget + DRAW_WAIT)
+        expect(step.end, `${step.kind} step`).toBeLessThanOrEqual(budget)
     }
 }
 

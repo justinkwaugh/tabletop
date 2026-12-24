@@ -1,7 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte'
     import { Color } from '@tabletop/common'
-    import { Axis, type Level } from '@tabletop/mexica'
+    import { Axis, LAND_CELLS, type Level } from '@tabletop/mexica'
     import {
         renderCanal,
         renderLake,
@@ -47,6 +47,7 @@
     import { palaceLook } from '$lib/board/palaceShape.js'
     import { tokenLook } from '$lib/board/tokenShape.js'
     import { SPILL_DEPTHS, type SpillKind } from '$lib/board/spillShape.js'
+    import { spillLooks } from '$lib/board/waterworks.js'
     import { DESIGN, type TempleDesign, templeBounds } from '$lib/board/templeShape.js'
     import { ownerMark } from '$lib/board/templeMarks.js'
     import { renderPilli } from '$lib/board/pilliLight.js'
@@ -199,6 +200,7 @@
         drawn[SHORE_LOOK] = toUrl(renderShore(), 0.86)
         drawn[PINCH_LOOK] = toUrl(renderPinchSheet(2), 0.9)
         for (const side of SLOPE_SIDES) drawn[slopeLook(side)] = toUrl(renderSlope(side), 0.9)
+        const spills = spillLooks(LAND_CELLS)
         for (const out of SLOPE_SIDES) {
             for (const end of SLOPE_SIDES) {
                 if (end === out || SLOPE_SIDES.indexOf(end) % 2 === SLOPE_SIDES.indexOf(out) % 2) {
@@ -206,10 +208,9 @@
                 }
                 for (const kind of SPILL_KINDS) {
                     for (const depth of SPILL_DEPTHS) {
-                        drawn[spillLook(out, end, kind, depth)] = toUrl(
-                            renderSpill(out, end, kind, depth),
-                            0.9
-                        )
+                        const look = spillLook(out, end, kind, depth)
+                        if (!spills.has(look)) continue
+                        drawn[look] = toUrl(renderSpill(out, end, kind, depth), 0.9)
                     }
                 }
             }

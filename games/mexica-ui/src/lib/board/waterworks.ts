@@ -381,6 +381,16 @@ function spillsOf(island: Island, grounds: readonly Spot[]): Spill[] {
     return spills
 }
 
+// Every look a spill can have on this island. Each cut in a shore is made by a single canal, and
+// its depth is the coast's, so the canals one at a time show them all.
+export function spillLooks(landCells: readonly Cell[]): Set<string> {
+    return new Set(
+        landCells.flatMap((cell) =>
+            waterworks(landCells, new Set([cell])).spills.map((spill) => spill.look)
+        )
+    )
+}
+
 // A kerb along every edge where a square of land meets water.
 function kerbsOf(island: Island, spot: Spot): Kerb[] {
     return SIDES.filter((side) => island.water(plus(spot, STEP[side]))).map((side) => {

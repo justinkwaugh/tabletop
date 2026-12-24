@@ -113,8 +113,6 @@ const DIG_QUICK = { build: QUICK / 1.5, water: QUICK / 1.5, waterAt: 0.5 }
 // The paving over a flooding square reaches this far into the land beside it, over the kerb the
 // canal brings there.
 const KERB_REACH = 3
-// The motion waits at most this long for its pieces to be drawn; any longer skips its start.
-const DRAW_WAIT = 0.01
 
 export type DrawnPilli = { playerId: string; cell: Cell }
 // A token on the Emperor's display, in the slot it is drawn in.
@@ -541,14 +539,12 @@ export class BoardAnimator implements MoveInterrupter {
             this.drawn = after
         }
         this.landMove = land
-        const drawing = performance.now()
         await tick()
         if (this.landMove !== land) return
         const timeline = gsap.timeline()
         const settling = gsap.timeline()
         this.running = [timeline, settling]
-        const waited = (performance.now() - drawing) / 1000
-        animationContext.actionTimeline.add(timeline, Math.min(waited, DRAW_WAIT))
+        animationContext.actionTimeline.add(timeline, 0)
         animationContext.finalTimeline.add(settling, 0)
         animationContext.afterAnimations(land)
 
