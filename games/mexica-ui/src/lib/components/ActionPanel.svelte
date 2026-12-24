@@ -1,10 +1,11 @@
 <script lang="ts">
-    import { Axis, tokenSize } from '@tabletop/mexica'
+    import { tokenSize } from '@tabletop/mexica'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries } from '$lib/history/historyEntries.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
     import GameEndPanel from './GameEndPanel.svelte'
     import { holdTallest } from './holdTallest.js'
+    import { axisButtons } from '$lib/model/axisButtons.js'
 
     const session = getGameSession()
 
@@ -18,10 +19,7 @@
     const ended = $derived(session.gameState.result !== undefined && !session.isViewingHistory)
     const tool = $derived(session.tool)
     const singles = $derived(session.gameState.singleCanalsLeft())
-    const AXIS_NAMES: Record<Axis, string> = {
-        [Axis.NorthSouth]: '↕',
-        [Axis.EastWest]: '↔'
-    }
+    const axisChoices = $derived(axisButtons(session.axisChoices, session.view))
 </script>
 
 <!-- One row: the prompt on your turn, the winner at the end. Held at its tallest, so the board stays
@@ -35,10 +33,10 @@
         <span>Choose a palace space to start</span>
     {:else if session.axisChoices.length > 1}
         <span
-            >Which way does it run? {#each session.axisChoices as axis (axis)}<button
+            >Which way does it run? {#each axisChoices as { axis, label } (axis)}<button
                     type="button"
                     class="inline"
-                    onclick={() => session.chooseAxis(axis)}>{AXIS_NAMES[axis]}</button
+                    onclick={() => session.chooseAxis(axis)}>{label}</button
                 >{/each}</span
         >
     {:else if tool === 'canal' && session.chosenCell !== undefined && session.canDigChosenAlone}
