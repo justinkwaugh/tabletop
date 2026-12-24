@@ -159,11 +159,11 @@
                             of a turn happens too, and nobody can stop it.
                         </p>
                         <p>
-                            Keep a <b>Capability</b> beside your tableau, where it takes no room, or give
-                            it to a card there: one more star, up to three, and a unit of its kind at
-                            once. One you keep becomes active as soon as you meet what it asks for, in
-                            anyone’s turn, and stays active. Those still inactive when a Topple is bought
-                            are discarded.
+                            Keep a <b>Capability</b>, which takes no room in your tableau, or give
+                            it to a card there: one more star, up to three, and a unit of its kind
+                            at once. One you keep becomes active as soon as you meet what it asks
+                            for, in anyone’s turn, and stays active. Those still inactive when a
+                            Topple is bought are discarded.
                         </p>
                         <p>
                             Each empire has a reserve of cylinders for its armies and roads. When it

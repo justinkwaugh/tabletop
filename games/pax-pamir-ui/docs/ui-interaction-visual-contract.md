@@ -36,16 +36,19 @@
   An action started from its plate asks for the card that hosts it; started from a card's sheet, that
   card does. A tribe or an army bought in its region has a button, since the region could mean either; a
   road is pressed on its connection and a spy on its card.
-- **Capabilities.** They stand in the ring beside their owner's cards as slips: on paper once active, and
-  until then dark with what they need. One that is an action, or can be paid for, has its button on the
-  slip, and one that can stop another player's action has its setting there. Prisoners show on the Dungeon,
-  or on a slip of their own once it is gone. An augment shows only as a star of its card.
+- **Capabilities.** All of a player's stand on their faction panel as slips: on paper once active, and until then
+  dark with what they need. One that can stop another player's action has its setting there. The player's
+  own that can be used or paid for now also stand in a row over their tableau, each with its button. The row
+  is there only when it holds one, and keeps its place through the turn, its buttons dull while something
+  else has to be done first. Capabilities are not in the ring, as no spy travels to them, and their slips on
+  the faction panels never recede. There, prisoners show on the Dungeon, or on a slip of their own once it is
+  gone. In the row they have a slip with a button to release one. An augment shows only as a star of its card.
 - **Regions a capability is aimed at** are pressed on the map, with the ring of a campaign's.
 - **Badal tokens.** They lie with their owner's rupees. While an action that counts stars is in hand its panel
   offers one more star for a token, each press one token, and only those the action needs are sent.
 - **Lasting Headlines.** Those in force are named in a red band over the map, each opening its sheet. Bad
   Weather shows how many Headlines are left, and a fund the rupees it holds.
-- **Stopping an action.** The player who asked to be told sees the whole plan in words, what stopping it costs,
+- **Stopping an action.** The player who can stop it, and whose setting says to ask, sees the whole plan in words, what stopping it costs,
   and a button to let it happen. The others see only that the game waits for that player.
 - **Pressing a unit.** A press counts for 22 pixels around a unit on a phone, less where the next
   unit that can be pressed is closer. The discs of a region all lie under its units, so none hides

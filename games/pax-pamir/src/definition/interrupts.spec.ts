@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionSource, Visibility, assert, type GameAction } from '@tabletop/common'
+import { ActionSource, Prng, Visibility, assert, type GameAction } from '@tabletop/common'
 import { isAnswerPlan, isOrderCapability } from '../actions/interrupts.js'
 import { isCampaign } from '../actions/campaign.js'
 import { isAssassinate, isTravel } from '../actions/special.js'
@@ -10,6 +10,7 @@ import { Mode } from '../components/modes.js'
 import { Connection, Region } from '../components/regions.js'
 import { TargetKind } from '../model/campaign.js'
 import type { HydratedPaxGameState } from '../model/gameState.js'
+import { STARTING_ORDERS } from '../model/interrupts.js'
 import { SpyPost } from '../model/pieces.js'
 import { StandingOrder } from '../model/playerState.js'
 import { TaskKind } from '../model/tasks.js'
@@ -94,7 +95,7 @@ describe('an order for a capability', () => {
         order(table, rival, Capability.SupplyRaid, StandingOrder.Always)
         const player = table.hydrated.getPlayerState(rival)
         expect(player.orderFor(Capability.SupplyRaid)).toBe(StandingOrder.Always)
-        expect(player.orderFor(Capability.ManOnTheInside)).toBe(StandingOrder.None)
+        expect(player.orderFor(Capability.ManOnTheInside)).toBe(StandingOrder.Mine)
         expect(table.active).toBe(me)
         expect(table.state.machineState).toBe(MachineState.Acting)
     })
@@ -104,7 +105,7 @@ describe('an order for a capability', () => {
         const { SupplyRaid } = Capability
         expect(() => order(table, me, SupplyRaid, StandingOrder.Always)).toThrow('no capability')
         expect(() => order(table, rival, SupplyRaid, StandingOrder.Pay)).toThrow('no such order')
-        expect(() => order(table, rival, SupplyRaid, StandingOrder.None)).toThrow('already')
+        expect(() => order(table, rival, SupplyRaid, StandingOrder.Mine)).toThrow('already')
     })
 
     it('is offered only to those who can give one', () => {
@@ -117,7 +118,7 @@ describe('an order for a capability', () => {
 
     it('stays between the player and the game', () => {
         const { table, rival, third } = around()
-        const [given] = order(table, rival, Capability.SupplyRaid, StandingOrder.Mine)
+        const [given] = order(table, rival, Capability.SupplyRaid, StandingOrder.Always)
         const { state, actions } = PaxRuntime.visibility
         const seenBy = (playerId: string) => {
             const perspective: Visibility.Perspective = { kind: 'player', playerId }
@@ -130,10 +131,13 @@ describe('an order for a capability', () => {
                 capability: isOrderCapability(told) ? told.capability : undefined
             }
         }
-        const { Mine } = StandingOrder
+        const { Always, Mine } = StandingOrder
         expect(seenBy(rival)).toEqual({
-            orders: [{ capability: Capability.SupplyRaid, order: Mine }],
-            order: Mine,
+            orders: [
+                { capability: Capability.ManOnTheInside, order: Mine },
+                { capability: Capability.SupplyRaid, order: Always }
+            ],
+            order: Always,
             capability: Capability.SupplyRaid
         })
         expect(seenBy(third)).toEqual({
@@ -151,7 +155,7 @@ describe('whether a player is asked', () => {
         change?: Parameters<typeof around>[0]
     ) => {
         const { table, me, rival } = around(change)
-        if (given !== StandingOrder.None) {
+        if (given !== StandingOrder.Mine) {
             order(table, rival, Capability.SupplyRaid, given)
             order(table, rival, Capability.ManOnTheInside, given)
         }
@@ -160,9 +164,17 @@ describe('whether a player is asked', () => {
     }
     const { None, Mine, Always } = StandingOrder
 
-    it('not without having said so', () => {
+    it('not after saying not to', () => {
         expect(asks(None, march(Russian))).toBe(false)
         expect(asks(None, kill(TRADER))).toBe(false)
+    })
+
+    it('not in a game begun before the orders were dealt', () => {
+        const { table, me } = around((state, [, rival]) => {
+            state.getPlayerState(rival).orders = undefined
+        })
+        table.act(me, march(Russian))
+        expect(table.state.machineState).toBe(MachineState.Acting)
     })
 
     it('about a campaign against their empire, or any at all', () => {
@@ -233,7 +245,8 @@ describe('a plan another player may stop', () => {
     })
 
     it('is never taken for one that waited on the word of whoever sends it', () => {
-        const { table, me } = around()
+        const { table, me, rival } = around()
+        order(table, rival, Capability.SupplyRaid, StandingOrder.None)
         table.act(me, { ...march(Russian), heldUp: true })
         const campaign = table.lastAction()
         assert(isCampaign(campaign), 'It is carried out')
@@ -254,7 +267,7 @@ describe('a plan another player may stop', () => {
 
         // Just as if nobody had been asked.
         const plain = around()
-        order(plain.table, plain.rival, Capability.ManOnTheInside, StandingOrder.Always)
+        order(plain.table, plain.rival, Capability.SupplyRaid, StandingOrder.None)
         plain.table.act(plain.me, march(Russian))
         expect(table.state.units).toEqual(plain.table.state.units)
         expect(table.state.turn).toEqual(plain.table.state.turn)
@@ -326,12 +339,26 @@ describe('the devices of the players', () => {
         return { attempt, project }
     }
 
+    it('ask as a new game does when a player explores', () => {
+        const { table, me, rival } = around()
+        order(table, rival, Capability.SupplyRaid, StandingOrder.Always)
+        const perspective: Visibility.Perspective = { kind: 'player', playerId: me }
+        const { config } = table.game
+        const explored = PaxRuntime.exploration.createFromProjectedState({
+            game: table.game,
+            state: PaxRuntime.visibility.state.project(table.state, perspective, { config }),
+            actions: [],
+            perspective,
+            random: new Prng({ seed: 7, invocations: 0 }).random
+        })
+        const player = explored.players.find((each) => each.playerId === rival)
+        expect(player?.orders).toEqual(STARTING_ORDERS)
+    })
+
     it('leave a plan somebody may stop to the host, whether or not they were asked', () => {
         for (const given of [StandingOrder.None, StandingOrder.Always]) {
             const { table, me, rival } = around()
-            if (given !== StandingOrder.None) {
-                order(table, rival, Capability.ManOnTheInside, given)
-            }
+            order(table, rival, Capability.ManOnTheInside, given)
             for (const plan of [kill(TRADER), march(Russian)]) {
                 const { attempt } = onDevice(table, plan)
                 expect(attempt).toThrow(Visibility.UnavailableProjectedValueError)

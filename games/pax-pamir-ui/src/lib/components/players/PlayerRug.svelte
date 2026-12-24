@@ -11,6 +11,7 @@
     import Pictogram from '../pieces/Pictogram.svelte'
     import Rupees from '../pieces/Rupees.svelte'
     import CardName from '../story/CardName.svelte'
+    import Capabilities from './Capabilities.svelte'
     import Tableau from './Tableau.svelte'
     import WovenBand from './WovenBand.svelte'
 
@@ -141,6 +142,8 @@
                 />{/each}
         </p>
     {/if}
+
+    <Capabilities playerId={player.playerId} />
 
     <h4>
         Hand <span>{roomText(player.hand.length, player.handSize())}</span>

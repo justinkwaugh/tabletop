@@ -17,6 +17,7 @@ import {
     Campaign,
     Capability,
     CapabilityKind,
+    type KeptCapability,
     ChangeRegime,
     ChooseLoyalty,
     Commerce,
@@ -92,14 +93,17 @@ import {
     isPlacing,
     isWhereItGoes,
     kohINoorProblem,
+    kohINoorShortage,
     loyaltyCard,
     lapsingCards,
     mustAct,
     overthrowOptions,
     playProblem,
     powerProblem,
+    powerShortage,
     purchasePrice,
     releaseProblem,
+    releaseShortage,
     rightmostDue,
     rulesOf,
     rupeeSources,
@@ -244,12 +248,11 @@ export class PaxGameSession extends GameSession<PaxGameState, HydratedPaxGameSta
     rules = $derived(rulesOf(this.game.config))
     myPlayerId = $derived(this.myPlayer?.id)
 
-    private myStep = $derived(
-        this.isMyTurn &&
-            !this.isViewingHistory &&
-            !this.gameState.result &&
-            this.gameCall === undefined
+    private underWay = $derived(
+        !this.isViewingHistory && !this.gameState.result && this.gameCall === undefined
     )
+
+    private myStep = $derived(this.isMyTurn && this.underWay)
 
     canAct = $derived(this.myStep && !this.busy)
 
@@ -465,6 +468,10 @@ export class PaxGameSession extends GameSession<PaxGameState, HydratedPaxGameSta
         return this.gameState.getPlayerState(playerId).capabilities ?? []
     }
 
+    prisonersOf(playerId: string): readonly string[] {
+        return this.gameState.getPlayerState(playerId).prisoners ?? []
+    }
+
     // Whether a capability of the player's is one to use, by an action or by paying for it.
     hasPower(cardId: number): boolean {
         const capability = asCapability(cardId)
@@ -473,6 +480,27 @@ export class PaxGameSession extends GameSession<PaxGameState, HydratedPaxGameSta
             ? !this.myState.commands(capability)
             : CAPABILITY_CARDS[capability].kind === CapabilityKind.Action
     }
+
+    private inOwnTurn = $derived(this.underWay && this.gameState.turnPlayerId() === this.myPlayerId)
+
+    // These hold through all of the player's turn, also while it waits for something else to be
+    // done, so that the map does not move with every card played.
+    readyPowers: readonly KeptCapability[] = $derived.by(() => {
+        const { gameState, myPlayerId } = this
+        if (!myPlayerId || !this.inOwnTurn) return []
+        return this.capabilitiesOf(myPlayerId).filter(({ cardId }) => {
+            if (!this.hasPower(cardId)) return false
+            return cardId === Capability.KohINoor
+                ? !kohINoorShortage(gameState, myPlayerId)
+                : gameState.turn.actionsLeft > 0 && !powerShortage(gameState, myPlayerId, cardId)
+        })
+    })
+
+    readyRelease = $derived(
+        this.myPlayerId !== undefined &&
+            this.inOwnTurn &&
+            !releaseShortage(this.gameState, this.myPlayerId)
+    )
 
     // Why the player cannot use a capability of theirs now, where it is one to be used.
     powerProblem({ capability, release }: Power): string | undefined {

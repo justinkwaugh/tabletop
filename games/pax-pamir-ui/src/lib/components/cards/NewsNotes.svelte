@@ -62,8 +62,8 @@
     {/if}
     {#if slot}
         <p class="note">
-            Its buyer keeps it beside their tableau, where it takes no room, or tucks it behind a
-            card in their tableau to give that one more star, up to three.
+            Its buyer keeps it, which takes no room in their tableau, or tucks it behind a card
+            there to give that one more star, up to three.
         </p>
     {/if}
 {/if}

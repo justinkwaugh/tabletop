@@ -19,11 +19,13 @@ const rupees = (page: Page, playerId: string) =>
     page.evaluate((id) => window.ppSession.gameState.getPlayerState(id).rupees, playerId)
 
 const ring = (page: Page) => page.getByTestId('pp-ring')
+const powers = (page: Page) => page.getByTestId('pp-powers')
+const kept = (page: Page) => page.getByRole('group', { name: /^Capabilities of/ })
 
 test('a capability is used from its slip for one action', async ({ page }) => {
     await openScenario(page, 'Capabilities')
     const before = await actionCount(page)
-    await ring(page).getByRole('button', { name: 'Use Ghilzai Outreach' }).click()
+    await powers(page).getByRole('button', { name: 'Use Ghilzai Outreach' }).click()
     await region(page, 'Kandahar').click()
     await settle(page)
     expect(await actionCount(page)).toBe(before + 1)
@@ -35,9 +37,59 @@ test('a capability is used from its slip for one action', async ({ page }) => {
     ).toBe(1)
 })
 
+test('all capabilities are on the faction panel, and over the tableau those to use now', async ({
+    page
+}) => {
+    await openScenario(page, 'Capabilities')
+    const held = (part: ReturnType<typeof kept>) => part.locator('[data-capability] .name')
+    const all = [
+        'Dungeon',
+        'Spy Recruiter',
+        'Hiding',
+        'Ghilzai Outreach',
+        'Safe House',
+        'Koh-i-Noor'
+    ]
+    await expect(held(kept(page))).toHaveText(all)
+    await expect(held(powers(page))).toHaveText(all.filter((name) => name !== 'Safe House'))
+    await expect(held(ring(page))).toHaveCount(0)
+    await powers(page).getByRole('button', { name: 'Use Spy Recruiter' }).click()
+    await expect(held(powers(page))).toHaveCount(5)
+})
+
+test('the row of capabilities stays, and releases a prisoner, with no action left', async ({
+    page
+}) => {
+    await openScenario(page, 'Capabilities')
+    for (let count = 0; count < 2; count++) {
+        await powers(page).getByRole('button', { name: 'Use Ghilzai Outreach' }).click()
+        await region(page, 'Kandahar').click()
+        await settle(page)
+    }
+    expect(await page.evaluate(() => window.ppSession.gameState.turn.actionsLeft)).toBe(0)
+    await expect(powers(page).getByRole('button', { name: /^Use/ })).toHaveCount(0)
+    await expect(kept(page).getByRole('button', { name: 'Dungeon, active' })).toBeVisible()
+    await expect(powers(page).getByRole('button', { name: 'Release a prisoner' })).toBeEnabled()
+})
+
+test('the row of capabilities waits, in place, while units are placed', async ({ page }) => {
+    await openScenario(page, 'Terror tactics')
+    const names = powers(page).locator('[data-capability] .name')
+    const before = await names.allTextContents()
+    expect(before.length).toBeGreaterThan(0)
+    await page.evaluate(() => {
+        const session = window.ppSession
+        session.buy(217, { augments: 74 })
+    })
+    await expect.poll(() => machineState(page)).toBe('PlacingUnits')
+    await settle(page)
+    await expect(names).toHaveText(before)
+    await expect(powers(page).getByRole('button', { name: /^Use/ }).first()).toBeDisabled()
+})
+
 test('Koh-i-Noor takes a standing order to pay, kept until it is changed', async ({ page }) => {
     await openScenario(page, 'Capabilities')
-    const cover = ring(page).getByRole('button', { name: 'Koh-i-Noor, inactive' })
+    const cover = kept(page).getByRole('button', { name: 'Koh-i-Noor, inactive' })
     await cover.click({ position: { x: 12, y: 8 } })
     const order = page.getByRole('group', { name: 'When a Topple is bought' })
     await order.getByRole('button', { name: /^Pay the 2 rupees/ }).click()
@@ -112,27 +164,27 @@ test('in a player’s own view the setting changes in another player’s turn, u
     expect(await machineState(page)).toBe('Acting')
     expect(await page.evaluate(() => window.ppSession.isMyTurn)).toBe(false)
 
-    const mark = ring(page).getByRole('button', { name: 'Asks if mine' })
+    const mark = kept(page).getByRole('button', { name: 'Supply Raid: Asks if mine' })
     await mark.click()
     await page.getByRole('button', { name: 'Always ask me' }).click()
     await settle(page)
-    await expect(ring(page).getByRole('button', { name: 'Always asks' })).toBeVisible()
+    await expect(kept(page).getByRole('button', { name: 'Supply Raid: Always asks' })).toBeVisible()
 
     await view.selectOption('flo')
     await expect.poll(() => page.evaluate(() => window.ppSession.myPlayerId)).toBe('flo')
     await settle(page)
     await expect(page.getByTestId('pp-map')).toBeVisible()
-    await expect(page.getByRole('button', { name: /^Always asks|^Asks if mine/ })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /Always asks|Asks if mine/ })).toHaveCount(0)
 
     await view.selectOption('vera')
-    await expect(ring(page).getByRole('button', { name: 'Always asks' })).toBeVisible()
+    await expect(kept(page).getByRole('button', { name: 'Supply Raid: Always asks' })).toBeVisible()
 })
 
 test('an order given with a choice in hand leaves the choice alone', async ({ page }) => {
     await openScenario(page, 'Capabilities')
-    await ring(page).getByRole('button', { name: 'Use Ghilzai Outreach' }).click()
+    await powers(page).getByRole('button', { name: 'Use Ghilzai Outreach' }).click()
     await expect(panel(page)).toContainText('Press the region the tribe goes to')
-    await ring(page)
+    await kept(page)
         .getByRole('button', { name: 'Koh-i-Noor, inactive' })
         .click({ position: { x: 12, y: 8 } })
     await page.getByRole('button', { name: /^Pay the 2 rupees/ }).click()
@@ -161,8 +213,8 @@ test('a prisoner can be let go after the Dungeon is lost', async ({ page }) => {
         .click()
     await panel(page).getByRole('button', { name: /^Pay/ }).click()
     await settle(page)
-    await expect(ring(page).getByRole('button', { name: /^Dungeon/ })).toHaveCount(0)
-    await ring(page).getByRole('button', { name: 'Release' }).click()
+    await expect(kept(page).getByRole('button', { name: /^Dungeon/ })).toHaveCount(0)
+    await powers(page).getByRole('button', { name: 'Release a prisoner' }).click()
     await panel(page).getByRole('button', { name: 'Dost Mohammad' }).click()
     await settle(page)
     expect(

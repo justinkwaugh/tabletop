@@ -9,6 +9,7 @@ import { imagineDeck } from '../components/deck.js'
 import { KHYBER_KNIVES_DECK } from '../components/khyberKnives.js'
 import { LOYALTY_CARDS, deckSize, loyaltyCard } from '../components/setup.js'
 import { isExpanded, type PaxProjectedState } from '../model/gameState.js'
+import { STARTING_ORDERS } from '../model/interrupts.js'
 import { MachineState } from './states.js'
 
 function cardsSeen(state: PaxProjectedState): Set<number> {
@@ -35,7 +36,8 @@ export class PaxGameExploration implements GameExploration<PaxProjectedState> {
 
     createFromProjectedState({
         state,
-        random
+        random,
+        perspective
     }: ExplorationPopulation<PaxProjectedState>): PaxProjectedState {
         const result = structuredClone(state)
         const seen = cardsSeen(result)
@@ -49,6 +51,14 @@ export class PaxGameExploration implements GameExploration<PaxProjectedState> {
             result.deck.remaining,
             random
         )
+        if (expanded) {
+            for (const player of result.players) {
+                if (perspective.kind === 'player' && perspective.playerId === player.playerId) {
+                    continue
+                }
+                player.orders ??= STARTING_ORDERS.map((each) => ({ ...each }))
+            }
+        }
         if (result.machineState === MachineState.ChoosingLoyalty) {
             const known = result.players.map((player) => player.dealt)
             const undealt = LOYALTY_CARDS.map((card) => card.id).filter((id) => !known.includes(id))

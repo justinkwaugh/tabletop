@@ -194,7 +194,7 @@ cards change it as they do in any other game.
 
 - An action that is stopped is used up, and so is the card it was taken with (J7.3.3). Supply Raid leaves the armies
   where they were, and the baggage is paid (1896805). By our reading the Badal tokens spent on the action are gone too.
-- An owner is asked only if they said so beforehand, and only if they could pay. "When it touches my cards or
+- An owner is asked as their setting says, and only if they could pay. "When it touches my cards or
   units" means a Campaign that strikes their tribes or their empire's units, a spy that ends its Travel on
   their card, their spy removed, their card bribed, and an Assassinate of their card or one their spy is on.
 - An action that would change nothing is not asked about.

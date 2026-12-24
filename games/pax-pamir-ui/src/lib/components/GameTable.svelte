@@ -33,6 +33,7 @@
     import MarketPane from './market/MarketPane.svelte'
     import MyHand from './players/MyHand.svelte'
     import PlayersPanel from './players/PlayersPanel.svelte'
+    import ReadyPowers from './players/ReadyPowers.svelte'
     import TableauRing from './players/TableauRing.svelte'
     import SupremacyStrip from './SupremacyStrip.svelte'
 
@@ -148,6 +149,7 @@
                 <div class="scroller" data-testid="pp-column">
                     <div class="scrolled">
                         <div class="action-area"><ActionArea /></div>
+                        <ReadyPowers />
                         <TableauRing />
                         <SupremacyStrip />
                         <HeadlineBand />

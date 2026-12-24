@@ -43,10 +43,10 @@
   "activePlayerIds": [
    "vera"
   ],
-  "createdAt": "2026-12-24T06:29:01.149Z",
+  "createdAt": "2026-12-24T15:58:54.304Z",
   "storage": "remote",
   "category": "standard",
-  "startedAt": "2026-12-24T06:29:01.149Z",
+  "startedAt": "2026-12-24T15:58:54.304Z",
   "protectedInformation": true,
   "progress": {
    "fraction": 0.14,
@@ -55,7 +55,7 @@
  },
  "state": {
   "systemVersion": 3,
-  "id": "8nlS1dvWeeSXbqeLukzmg",
+  "id": "RqnHHRJjqgKq-eTTK8bEV",
   "gameId": "scenario-supply-raid",
   "seed": 3367980177,
   "prng": {
@@ -103,6 +103,16 @@
     "gifts": [],
     "points": 0,
     "badal": 0,
+    "orders": [
+     {
+      "capability": 231,
+      "order": "mine"
+     },
+     {
+      "capability": 232,
+      "order": "mine"
+     }
+    ],
     "loyalty": "british",
     "loyaltyCard": 95
    },
@@ -125,6 +135,16 @@
     "gifts": [],
     "points": 0,
     "badal": 0,
+    "orders": [
+     {
+      "capability": 231,
+      "order": "mine"
+     },
+     {
+      "capability": 232,
+      "order": "mine"
+     }
+    ],
     "loyalty": "afghan",
     "loyaltyCard": 98
    },
@@ -161,6 +181,16 @@
     "gifts": [],
     "points": 0,
     "badal": 0,
+    "orders": [
+     {
+      "capability": 231,
+      "order": "mine"
+     },
+     {
+      "capability": 232,
+      "order": "mine"
+     }
+    ],
     "loyalty": "russian",
     "loyaltyCard": 96,
     "capabilities": [
@@ -171,12 +201,6 @@
      {
       "cardId": 232,
       "awake": true
-     }
-    ],
-    "orders": [
-     {
-      "capability": 231,
-      "order": "mine"
      }
     ]
    },
@@ -204,6 +228,16 @@
     "gifts": [],
     "points": 0,
     "badal": 0,
+    "orders": [
+     {
+      "capability": 231,
+      "order": "mine"
+     },
+     {
+      "capability": 232,
+      "order": "mine"
+     }
+    ],
     "loyalty": "russian",
     "loyaltyCard": 97
    }

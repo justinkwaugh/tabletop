@@ -44,7 +44,7 @@ import { buyProblem, playProblem } from '../model/limits.js'
 import { sacrifices, withdrawable } from '../model/headlines.js'
 import { augmentable } from '../model/capabilities.js'
 import { marketSlots, rightmostDue, slotOf, type Due } from '../model/market.js'
-import { StandingOrder, type HydratedPaxPlayerState } from '../model/playerState.js'
+import type { StandingOrder, HydratedPaxPlayerState } from '../model/playerState.js'
 import {
     KOH_I_NOOR_COST,
     OUTREACH_REGIONS,
@@ -491,9 +491,11 @@ function turn(
         return { type: ActionType.BuyCard, cardId: topple }
     }
     const [order] = commandable(state, playerId).filter(
-        (capability) => player.orderFor(capability) === StandingOrder.None
+        (capability) => laterOrders(player, capability).length > 0
     )
-    if (order !== undefined && random.random() < 0.5) return command(order, random)
+    if (order !== undefined && random.random() < 0.1) {
+        return command(order, laterOrders(player, order), random)
+    }
     if (random.random() < 0.05) {
         const asked = request(state, playerId, random)
         if (asked) return asked
@@ -537,16 +539,17 @@ function turn(
     return forced(state, player, random)
 }
 
-function command(capability: Capability, random: Prng): Fields {
+function laterOrders(player: HydratedPaxPlayerState, capability: Capability): StandingOrder[] {
     const orders = ORDERS_FOR.get(capability) ?? []
+    return orders.slice(orders.indexOf(player.orderFor(capability)) + 1)
+}
+
+function command(capability: Capability, orders: StandingOrder[], random: Prng): Fields {
     return {
         type: ActionType.OrderCapability,
         outOfTurn: true,
         capability,
-        order: pick(
-            random,
-            orders.filter((each) => each !== StandingOrder.None)
-        )
+        order: pick(random, orders)
     }
 }
 

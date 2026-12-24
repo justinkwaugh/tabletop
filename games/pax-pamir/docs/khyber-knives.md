@@ -123,9 +123,10 @@ Not included: the solitaire variant (K) and Cole's draft of starting capabilitie
 
 The project owner's, 2026-12-24:
 
-1. **Supply Raid and Man on the Inside ask only on request.** Their owner has a private setting, changed at any time,
-   also in another player's turn: don't ask (the default), ask when it touches their cards or units, always ask. The
-   whole action is laid out first, and the game waits only if the owner asked for it and can pay.
+1. **Supply Raid and Man on the Inside ask when the action touches their owner.** The owner has a private setting,
+   changed at any time, also in another player's turn: don't ask, ask when it touches their cards or units (the
+   default), always ask. Games begun on logic 0.2.0 keep its default, which was not to ask. The
+   whole action is laid out first, and the game waits only if the setting says to ask and the owner can pay.
 2. **Koh-i-Noor is paid in the owner's own turn, without an action, or by a standing order** given at any time to pay
    just before the next Topple is resolved, if the 2 rupees are there. The game never stops for it.
 3. **The Wazir cards are offered alone** as well.

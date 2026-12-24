@@ -21,6 +21,7 @@ import {
     deckSize
 } from '../components/setup.js'
 import { HydratedPaxGameState, newTurn, type PaxGameState } from '../model/gameState.js'
+import { STARTING_ORDERS } from '../model/interrupts.js'
 import { newWazirs } from '../model/wazirs.js'
 import { rulesOf } from './gameConfig.js'
 import { emptyRow } from '../model/market.js'
@@ -55,7 +56,10 @@ export class PaxGameInitializer
                     prizes: [],
                     gifts: [],
                     points: 0,
-                    ...(rules.badal ? { badal: 0 } : {})
+                    ...(rules.badal ? { badal: 0 } : {}),
+                    ...(rules.expanded
+                        ? { orders: STARTING_ORDERS.map((each) => ({ ...each })) }
+                        : {})
                 })
         )
         const turnManager = HydratedTurnManager.generate(players, prng.random, assignment)

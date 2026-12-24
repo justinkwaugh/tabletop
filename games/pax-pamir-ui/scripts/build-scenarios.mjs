@@ -23,7 +23,6 @@ import {
     PieceKind,
     Region,
     SpecialAction,
-    StandingOrder,
     TargetKind,
     TaskKind,
     UnitKind,
@@ -533,8 +532,6 @@ function planToStop(capability) {
         state.addArmies(Region.Kandahar, Afghan, 2)
         clearDeck(state)
     })
-    const order = { type: ActionType.OrderCapability, outOfTurn: true, order: StandingOrder.Mine }
-    table.act(rival, { ...order, capability })
     table.act(
         mine,
         capability === Capability.SupplyRaid

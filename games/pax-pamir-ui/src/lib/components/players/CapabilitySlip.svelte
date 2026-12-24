@@ -12,93 +12,78 @@
     import Requirement from '../cards/Requirement.svelte'
     import Cube from '../pieces/Cube.svelte'
     import Rupees from '../pieces/Rupees.svelte'
+    import Slip from './Slip.svelte'
+    import SlipButton from './SlipButton.svelte'
 
-    // A capability a player keeps, by its name alone: on paper once it is active, and until then
-    // with what it needs.
     let {
         held,
         mine = false,
+        ready = false,
         prisoners = []
-    }: { held: KeptCapability; mine?: boolean; prisoners?: readonly string[] } = $props()
+    }: {
+        held: KeptCapability
+        // The slip shows its owner's private setting.
+        mine?: boolean
+        ready?: boolean
+        prisoners?: readonly string[]
+    } = $props()
 
     const session = getGameSession()
     const capability = $derived(held.cardId)
     const { name, kind } = $derived(CAPABILITY_CARDS[capability])
-    const payable = $derived(capability === Capability.KohINoor && !held.awake)
-    const usable = $derived(
-        mine &&
-            session.canAct &&
-            !session.choosingCards &&
-            (payable || (kind === CapabilityKind.Action && held.awake)) &&
-            session.powerProblem({ capability }) === undefined
-    )
-    // Whether it asks before another player's action, once its owner says so.
-    const asks = $derived(
+    const payable = $derived(capability === Capability.KohINoor)
+    const order = $derived(
         mine && kind === CapabilityKind.Interrupt && session.takesOrders(capability) && held.awake
+            ? session.orderFor(capability)
+            : undefined
     )
-    const inHand = $derived(mine && session.power?.capability === capability)
+    const waiting = $derived(!session.acting || session.choosingCards)
+    const inHand = $derived(
+        ready && session.power?.capability === capability && !session.power.release
+    )
+
+    function openSheet() {
+        session.sheetCardId = capability
+    }
 </script>
 
-<div
-    class="slip"
-    class:awake={held.awake}
-    class:chosen={inHand}
-    class:receding={session.choosingCards && !inHand}
-    data-capability={capability}
+<Slip
+    {capability}
+    awake={held.awake}
+    chosen={inHand}
+    receding={ready && session.choosingCards && !inHand}
 >
     <button
         type="button"
         class="cover"
         aria-label="{name}, {held.awake ? 'active' : 'inactive'}"
-        onclick={() => (session.sheetCardId = capability)}
+        onclick={openSheet}
     ></button>
     <span class="name">{name}</span>
     {#each prisoners as playerId, index (index)}
         <Cube {playerId} size={15} label="Prisoner of {session.nameOf(playerId)}" />
     {/each}
-    {#if usable}
-        <button
-            type="button"
-            class="use"
-            aria-label={payable ? `Pay for ${name}` : `Use ${name}`}
-            onclick={() => session.startPower({ capability })}
+    {#if ready}
+        <SlipButton
+            label={payable ? `Pay for ${name}` : `Use ${name}`}
+            dull={waiting}
+            disabled={waiting || !session.canAct}
+            onpress={() => session.startPower({ capability })}
         >
             {#if payable}Pay <Rupees count={KOH_I_NOOR_COST} size={14} />{:else}Use{/if}
-        </button>
-    {:else if asks}
-        <button
-            type="button"
-            class="use"
-            class:off={session.orderFor(capability) === StandingOrder.None}
-            onclick={() => (session.sheetCardId = capability)}
-            >{ORDER_MARKS[session.orderFor(capability)]}</button
+        </SlipButton>
+    {:else if order}
+        <SlipButton
+            label="{name}: {ORDER_MARKS[order]}"
+            dull={order === StandingOrder.None}
+            onpress={openSheet}>{ORDER_MARKS[order]}</SlipButton
         >
     {:else if !held.awake}
         <span class="needs"><Requirement {capability} size={12} /></span>
     {/if}
-</div>
+</Slip>
 
 <style>
-    .slip {
-        position: relative;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        min-width: 0;
-        padding: 0 5px 0 7px;
-        border-radius: 3px;
-        background: var(--pp-wool-high);
-        color: var(--pp-dim);
-        font-size: 12.5px;
-        line-height: 1;
-        letter-spacing: -0.015em;
-        white-space: nowrap;
-    }
-    .slip.awake {
-        background: var(--pp-paper);
-        color: var(--pp-ink);
-        font-weight: 700;
-    }
     .cover {
         position: absolute;
         inset: 0;
@@ -113,44 +98,10 @@
         flex: 1;
         overflow: hidden;
         text-overflow: ellipsis;
+        line-height: 1.35;
     }
     .needs {
         flex-shrink: 0;
         font-size: 11.5px;
-    }
-    .use {
-        position: relative;
-        z-index: 2;
-        display: inline-flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: 4px;
-        margin-right: -2px;
-        padding: 4px 8px;
-        border-radius: 3px;
-        background: var(--pp-camel);
-        color: var(--pp-camel-ink);
-        font-weight: 700;
-        cursor: pointer;
-    }
-    .use.off {
-        background: var(--pp-paper-edge);
-        color: var(--pp-ink);
-    }
-    .use::after {
-        content: '';
-        position: absolute;
-        inset: -5px;
-    }
-    .chosen {
-        box-shadow: 0 0 0 3px var(--pp-ivory);
-    }
-    .receding::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        border-radius: 3px;
-        background: rgb(29 22 25 / 0.5);
-        pointer-events: none;
     }
 </style>

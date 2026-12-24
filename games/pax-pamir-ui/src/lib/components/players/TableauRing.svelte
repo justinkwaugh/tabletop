@@ -7,7 +7,6 @@
     import Cube from '../pieces/Cube.svelte'
     import WazirTile from '../cards/WazirTile.svelte'
     import { roomText } from '$lib/utils/room.js'
-    import Capabilities from './Capabilities.svelte'
     import Tableau from './Tableau.svelte'
     import WovenBand from './WovenBand.svelte'
 
@@ -115,7 +114,6 @@
                         >
                     </h3>
                     <div class="cards">
-                        <Capabilities {playerId} {mine} />
                         {#each session.wazirsOf(playerId) as { region } (region)}
                             <WazirTile {region} small={!mine} usable={mine} />
                         {/each}

@@ -100,7 +100,7 @@ export const KIND_USE: Record<CapabilityKind, string> = {
     [CapabilityKind.Persistent]: 'Once active, it works all the time.',
     [CapabilityKind.Action]: 'Once active, using it takes one of your two actions.',
     [CapabilityKind.Interrupt]:
-        'Once active, it can be used in another player’s turn. The game asks you only if you tell it to.',
+        'Once active, it can be used in another player’s turn. You choose when the game asks you.',
     [CapabilityKind.Topple]: 'Once active, it counts whenever a Topple is bought.'
 }
 
@@ -127,7 +127,7 @@ export const ORDER_NAMES: Record<StandingOrder, string> = {
 
 // The same on the slip of a capability that asks.
 export const ORDER_MARKS: Record<StandingOrder, string> = {
-    [StandingOrder.None]: 'Ask me?',
+    [StandingOrder.None]: 'Never asks',
     [StandingOrder.Mine]: 'Asks if mine',
     [StandingOrder.Always]: 'Always asks',
     [StandingOrder.Pay]: 'At a Topple'

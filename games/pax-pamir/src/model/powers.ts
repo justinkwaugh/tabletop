@@ -43,10 +43,17 @@ export function powerProblem(
     playerId: string,
     capability: Capability
 ): string | undefined {
+    return standardProblem(state, playerId) ?? powerShortage(state, playerId, capability)
+}
+
+// What a capability lacks to be used, whatever the turn stands at.
+export function powerShortage(
+    state: HydratedPaxGameState,
+    playerId: string,
+    capability: Capability
+): string | undefined {
     const player = state.getPlayerState(playerId)
     if (!player.commands(capability)) return 'You have no such capability awake'
-    const problem = standardProblem(state, playerId)
-    if (problem) return problem
     switch (capability) {
         case Capability.Conscription:
             return REGIONS.some((region) => state.tribes(region, playerId) > 0)
@@ -84,7 +91,12 @@ export function availablePowers(state: HydratedPaxGameState, playerId: string): 
 }
 
 export function releaseProblem(state: HydratedPaxGameState, playerId: string): string | undefined {
-    if (!isActing(state, playerId)) return 'It is not your turn to act'
+    return isActing(state, playerId)
+        ? releaseShortage(state, playerId)
+        : 'It is not your turn to act'
+}
+
+export function releaseShortage(state: HydratedPaxGameState, playerId: string): string | undefined {
     const { prisoners, tableau } = state.getPlayerState(playerId)
     if (!prisoners || prisoners.length === 0) return 'You have no prisoners'
     return tableau.length === 0 ? 'You have no card to release a spy to' : undefined
@@ -92,7 +104,15 @@ export function releaseProblem(state: HydratedPaxGameState, playerId: string): s
 
 // Koh-i-Noor wakes when its owner pays for it, in their own turn and without an action.
 export function kohINoorProblem(state: HydratedPaxGameState, playerId: string): string | undefined {
-    if (!isActing(state, playerId)) return 'It is not your turn to act'
+    return isActing(state, playerId)
+        ? kohINoorShortage(state, playerId)
+        : 'It is not your turn to act'
+}
+
+export function kohINoorShortage(
+    state: HydratedPaxGameState,
+    playerId: string
+): string | undefined {
     const card = state
         .getPlayerState(playerId)
         .capabilities?.find(({ cardId }) => cardId === Capability.KohINoor)

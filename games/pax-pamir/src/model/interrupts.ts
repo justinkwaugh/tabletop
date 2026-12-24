@@ -10,7 +10,7 @@ import type { HydratedPaxGameState } from './gameState.js'
 import type { CampaignPlan, SpecialPlan } from './held.js'
 import { spendSpecial } from './limits.js'
 import { paymentsOf, rightmostDue } from './market.js'
-import { StandingOrder } from './playerState.js'
+import { StandingOrder, type CapabilityOrder } from './playerState.js'
 import { KOH_I_NOOR_COST } from './powers.js'
 import { ASSASSINATION_COST, bribeCost, costProblem } from './specials.js'
 
@@ -24,6 +24,13 @@ export const ORDERS_FOR: ReadonlyMap<Capability, readonly StandingOrder[]> = new
     [Capability.ManOnTheInside, [StandingOrder.None, StandingOrder.Mine, StandingOrder.Always]],
     [Capability.KohINoor, [StandingOrder.None, StandingOrder.Pay]]
 ])
+
+// Dealt with the game instead of assumed where there is no order, so that a game begun without them
+// plays on as it was.
+export const STARTING_ORDERS: readonly CapabilityOrder[] = [
+    { capability: Capability.SupplyRaid, order: StandingOrder.Mine },
+    { capability: Capability.ManOnTheInside, order: StandingOrder.Mine }
+]
 
 // The capabilities a player can leave orders for now. Koh-i-Noor needs none once it is paid for.
 export function commandable(state: HydratedPaxGameState, playerId: string): Capability[] {
