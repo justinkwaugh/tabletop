@@ -1,11 +1,13 @@
 <script lang="ts">
     import {
+        Capability,
         EMPIRES,
         EMPIRE_NAMES,
         MODES,
         Mode,
         REGIME_NAMES,
         UNIT_OF_MODE,
+        cardName,
         influence,
         leaders,
         ratings
@@ -41,6 +43,20 @@
     const tied = $derived(
         !session.rules.nationBuilding &&
             ranked.filter(({ score }) => score === ranked[0]?.score).length > 1
+    )
+
+    // The capabilities that count units twice, each with whose it is.
+    const DOUBLING = [
+        Capability.LegendaryVictory,
+        Capability.DynastyBuilding,
+        Capability.CriticalIntelligence
+    ]
+    const doubled = $derived(
+        state.players.flatMap((player) =>
+            DOUBLING.filter((capability) => player.commands(capability)).map(
+                (capability) => `${cardName(capability)} (${session.nameOf(player.playerId)})`
+            )
+        )
     )
 
     // How the Topples before this one ended, each way once.
@@ -110,6 +126,16 @@
                         </tr>
                     {/each}
                 </tbody>
+                {#if state.pools}
+                    <tfoot>
+                        <tr>
+                            <th scope="row">Reserve</th>
+                            {#each EMPIRES as empire (empire)}
+                                <td>{Math.max(0, state.cylindersLeft(empire))}</td>
+                            {/each}
+                        </tr>
+                    </tfoot>
+                {/if}
             </table>
             {#if supreme}
                 <table class="standing">
@@ -166,6 +192,15 @@
                     together, and at least one of every kind. Tribes and spies count for the empire
                     their owner is loyal to.
                 </p>
+                {#if doubled.length > 0}
+                    <p>Units counted twice by {doubled.join(' and ')} are included.</p>
+                {/if}
+                {#if state.pools}
+                    <p>
+                        A reserve holds the cylinders an empire still has for armies and roads.
+                        Headlines add to it and take from it.
+                    </p>
+                {/if}
                 {#if past}<p>{past}</p>{/if}
             </div>
         </div>
@@ -256,6 +291,16 @@
     }
     .units tbody tr:last-child td {
         border-radius: 0 0 4px 4px;
+    }
+    .units tfoot :is(th, td) {
+        padding: 7px 6px 3px;
+        color: var(--pp-dim);
+        font-size: 15px;
+        font-weight: 400;
+        text-align: center;
+    }
+    .units tfoot th {
+        text-align: left;
     }
     .units td.none {
         color: #f0a08c;

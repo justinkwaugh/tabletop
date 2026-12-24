@@ -3,9 +3,11 @@ import {
     ActionType,
     Connection,
     Empire,
+    PieceKind,
     Region,
     SpyPost,
     TargetKind,
+    cardDefinition,
     type Target
 } from '@tabletop/pax-pamir'
 import { lay, openTable, spy } from '@tabletop/pax-pamir/testing'
@@ -13,6 +15,7 @@ import {
     campaignPlan,
     campaignState,
     commercePlan,
+    consolidatePlan,
     exposurePlan,
     travelPlan,
     type CampaignPlan
@@ -38,7 +41,8 @@ describe('planning a campaign', () => {
             state.addRoads(Connection.PersiaHerat, British, 1)
             state.addTribes(Region.Herat, rival, 1)
         })
-        const plan = (...presses: Press[]) => campaignPlan(table.hydrated, me, 25, false, presses)
+        const plan = (...presses: Press[]) =>
+            campaignPlan(table.hydrated, me, { cardId: 25 }, false, presses)
         return { table, me, rival, plan }
     }
     const send = ({ from, to, armies, defender, targets }: CampaignPlan) => ({
@@ -60,6 +64,17 @@ describe('planning a campaign', () => {
             baggage: 0,
             defender: Russian
         })
+    })
+
+    it('strikes once more for each Badal token spent', () => {
+        const { table, me } = field()
+        const hits = (badal: number) =>
+            campaignPlan(table.hydrated, me, { cardId: 25, badal }, false, [
+                pressRegion(Region.Herat)
+            ]).battle?.hits
+        const plain = hits(0) ?? 0
+        expect(plain).toBe(cardDefinition(25).rank)
+        expect(hits(1)).toBe(plain + 1)
     })
 
     it('takes the march back when its goal is pressed again', () => {
@@ -94,7 +109,7 @@ describe('planning a campaign', () => {
         const { table, me, plan } = field()
         const planned = plan(pressRegion(Region.Herat), { kind: PressKind.Strike, target: army })
         expect(planned.targets).toEqual([army])
-        const shown = campaignState(table.hydrated, planned)
+        const shown = campaignState(table.hydrated, me, planned)
         table.act(me, send(planned))
         const { units } = table.hydrated
         expect(shown.armies(Region.Herat, British)).toBe(2)
@@ -154,11 +169,65 @@ describe('planning Counter-Espionage and Commerce', () => {
             if (card) card.rupees = 2
         })
         const press: Press = { kind: PressKind.Rupee, source: { cardId: 2 } }
-        expect(commercePlan(table.hydrated, 14, [press, press])).toMatchObject({
+        expect(commercePlan(table.hydrated, 3, [press, press])).toMatchObject({
             takings: [{ cardId: 2, rupees: 2 }],
             taken: 2,
             left: 1,
             sources: [{ rupees: 0, taken: 2 }]
         })
+    })
+})
+
+describe('buying units with a Wazir', () => {
+    // Ghaem Magham Farahani, three stars in Persia.
+    const HOST = 4
+    const tribe = {
+        kind: PressKind.Unit,
+        unit: { kind: PieceKind.Tribe, region: Region.Punjab }
+    } as const
+    const army = {
+        kind: PressKind.Unit,
+        unit: { kind: PieceKind.Army, region: Region.Punjab }
+    } as const
+
+    function plan(rupees: number, presses: Press[], { gap = false } = {}) {
+        const table = openTable([British, Russian])
+        const [me = ''] = table.state.turnManager.turnOrder
+        table.edit((state) => {
+            const [top] = state.market
+            if (gap && top) top[top.length - 1] = null
+            state.addTribes(Region.Punjab, me, 1)
+            lay(state, me, HOST)
+            state.getPlayerState(me).rupees = rupees
+        })
+        const tool = { rank: 3, wazir: Region.Punjab }
+        return { me, ...consolidatePlan(table.hydrated, me, tool, presses) }
+    }
+
+    it('stands every unit bought on the map, and counts its price', () => {
+        const { me, state, cost, left, places, problem } = plan(12, [tribe, tribe, army])
+        expect(cost).toBe(6)
+        expect(left).toBe(0)
+        expect(problem).toBe('That is a unit for every star of the card')
+        expect(state.tribes(Region.Punjab, me)).toBe(3)
+        expect(state.armies(Region.Punjab, British)).toBe(1)
+        expect(places.filter(({ bought }) => bought > 0).map(({ bought }) => bought)).toEqual([
+            2, 1
+        ])
+    })
+
+    it('says when the next unit cannot be paid for', () => {
+        expect(plan(3, []).problem).toBeUndefined()
+        expect(plan(3, [tribe]).problem).toBeDefined()
+    })
+
+    it('forgets who takes the last rupee once another unit moves it along', () => {
+        // With one card fewer in a row, an even price ends between two level cards.
+        const { payees } = plan(12, [tribe], { gap: true })
+        expect(payees).toHaveLength(2)
+        const [cardId = 0] = payees
+        const chosen = { kind: PressKind.Payee, cardId } as const
+        expect(plan(12, [tribe, chosen], { gap: true }).payeeId).toBe(cardId)
+        expect(plan(12, [tribe, chosen, tribe], { gap: true }).payeeId).toBeUndefined()
     })
 })

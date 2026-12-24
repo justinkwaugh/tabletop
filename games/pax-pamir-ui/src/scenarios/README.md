@@ -2,7 +2,8 @@
 
 Every file is written by `scripts/build-scenarios.mjs` (build the logic package first, then
 `node scripts/build-scenarios.mjs [slug …]`). Each is the first position in a run of bot games to
-show what its name says. The actions that led there come with it, so Undo and the history work.
+show what its name says. The actions that led there come with it, so Undo and the history work. The
+last three are set up by hand instead, as bots seldom reach them.
 Regenerate them all whenever the shape of the state or of an action changes.
 
 The file names give the menu names: `mid-game.json` is "Mid game". Every game has four players
@@ -37,3 +38,14 @@ unless its name says otherwise.
 | Game end                      | An empire is supreme                                                                           |
 | Game end on stars             | The fourth Topple fails, and military stars decide                                             |
 | Nation building, and its end  | Three players for victory points                                                               |
+| Wazirs                        | Consolidate, or change the regime, with a Wazir and a card of the tableau                      |
+| Wazir without cubes           | Choose the cube that moves for a unit just bought                                              |
+| Badal tokens                  | Spend a token for one more star in a campaign                                                  |
+| Khyber knives                 | Headlines and Capabilities in the market, reserves in the strip over the map                   |
+| Units to remove               | Choose the units a Headline takes off the map                                                  |
+| Half a hand                   | Discard half a hand for Confidence Failure                                                     |
+| Armies for Persia             | Place up to three armies as the ruler of Persia                                                |
+| Terror tactics                | Send a spy home and remove two rupees from the game                                            |
+| Capabilities                  | Use five Capabilities, pay for the Koh-i-Noor or leave a standing order to pay                 |
+| Supply raid                   | Stop a campaign for two rupees or let it happen; change when the game asks                     |
+| Man on the inside             | Stop an assassination by taking home a spy, pressed on its card or named in the prompt         |

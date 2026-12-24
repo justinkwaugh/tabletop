@@ -14,6 +14,11 @@ export function assertNoProblem(problem: string | undefined): asserts problem is
     assert(problem === undefined, problem)
 }
 
+// A copy of part of the state that can outlive the action, which a client runs on a guarded view.
+export function plain<T>(value: T): T {
+    return JSON.parse(JSON.stringify(value))
+}
+
 export function affairsOf(
     state: HydratedPaxGameState,
     context: MachineContext | undefined

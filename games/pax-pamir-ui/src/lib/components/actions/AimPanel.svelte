@@ -15,6 +15,9 @@
     import { PressKind } from '$lib/model/selection.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import LoyaltyWarning from '../cards/LoyaltyWarning.svelte'
+    import CardName from '../story/CardName.svelte'
+    import Choice from './Choice.svelte'
+    import ChoiceRow from './ChoiceRow.svelte'
     import Panel from './Panel.svelte'
     import PayeeChoice from './PayeeChoice.svelte'
     import ToolTitle from './ToolTitle.svelte'
@@ -24,6 +27,7 @@
     const bribes = $derived(session.special?.action === SpecialAction.Bribe)
     const targetId = $derived(session.aimedCardId)
     const target = $derived(targetId === undefined ? undefined : cardDefinition(targetId))
+    const rank = $derived(targetId === undefined ? 0 : session.gameState.rankOf(targetId))
     const owner = $derived(targetId === undefined ? undefined : session.gameState.ownerOf(targetId))
     const ownerName = $derived(
         owner?.playerId === session.myPlayerId ? 'your own' : `${session.nameOf(owner?.playerId)}’s`
@@ -42,7 +46,9 @@
             session.gameState.tribes(target.region, owner.playerId) > 0
     )
     const ready = $derived(
-        session.canAct && (session.payees.length === 0 || session.payeeId !== undefined)
+        session.canAct &&
+            (session.payees.length === 0 || session.payeeId !== undefined) &&
+            (session.refuges.length === 0 || session.refugeId !== undefined)
     )
     const lone = $derived((session.myState?.tableau.length ?? 0) === 0)
 </script>
@@ -53,6 +59,7 @@
         {#if targetId !== undefined && target}
             {#if bribes}
                 Take {cardName(targetId)} from {session.nameOf(owner?.playerId)} for {bribeCost(
+                    session.gameState,
                     targetId
                 )}
                 rupees.{#if turns}
@@ -62,8 +69,7 @@
                 Discard {ownerName}
                 {cardName(targetId)} for {ASSASSINATION_COST} rupees{#if target.prize}, or keep the
                     card as a Loyalty Prize worth one {EMPIRE_ADJECTIVES[target.prize]} influence{/if}.{#if hasImpact(targetId, Impact.Leveraged)}
-                    {' '}It is Leveraged, so its owner pays back {target.rank}{' '}{target.rank ===
-                    1
+                    {' '}It is Leveraged, so its owner pays back {rank}{' '}{rank === 1
                         ? 'rupee'
                         : 'rupees'}.{/if}{#if target.prize && target.prize !== session.myState?.loyalty}
                     {' '}With the prize: <LoyaltyWarning empire={target.prize} />{/if}
@@ -75,6 +81,20 @@
         {/if}
     {/snippet}
     {#if targetId !== undefined && target}
+        {#if session.refuges.length > 0}
+            <ChoiceRow label="Your spy goes to">
+                {#each session.refuges as cardId (cardId)}
+                    <Choice
+                        chosen={session.refugeId === cardId}
+                        disabled={!session.canAct}
+                        onpress={() => session.press({ kind: PressKind.Refuge, cardId })}
+                        ><span
+                            ><CardName {cardId} />{#if cardId === targetId}, and home with it{/if}</span
+                        ></Choice
+                    >
+                {/each}
+            </ChoiceRow>
+        {/if}
         {#if session.payees.length > 0}
             <PayeeChoice
                 cardIds={session.payees}

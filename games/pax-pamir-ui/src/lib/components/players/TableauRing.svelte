@@ -5,6 +5,9 @@
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Cube from '../pieces/Cube.svelte'
+    import WazirTile from '../cards/WazirTile.svelte'
+    import { roomText } from '$lib/utils/room.js'
+    import Capabilities from './Capabilities.svelte'
     import Tableau from './Tableau.svelte'
     import WovenBand from './WovenBand.svelte'
 
@@ -108,10 +111,14 @@
                     <h3>
                         <Cube {playerId} size={15} />{mine ? 'Your tableau' : name}
                         <span class="of" class:full={player.tableau.length > player.tableauSize()}
-                            >{player.tableau.length} of {player.tableauSize()}</span
+                            >{roomText(player.tableau.length, player.tableauSize())}</span
                         >
                     </h3>
                     <div class="cards">
+                        <Capabilities {playerId} {mine} />
+                        {#each session.wazirsOf(playerId) as { region } (region)}
+                            <WazirTile {region} small={!mine} usable={mine} />
+                        {/each}
                         <Tableau
                             {playerId}
                             small={!mine}

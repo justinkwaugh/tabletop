@@ -12,11 +12,15 @@ import { ActionType } from '../definition/actions.js'
 import type { HydratedPaxGameState } from '../model/gameState.js'
 import { cardDefinition } from '../components/cards.js'
 import { Empire } from '../components/empires.js'
+import { Capability, PIRATE_WATERS } from '../components/khyberKnives.js'
+import { Region } from '../components/regions.js'
 import { Mode, SpecialAction } from '../components/modes.js'
-import { EffectKind } from '../model/effects.js'
+import { spendBadal } from '../model/badal.js'
+import { EffectKind, RupeeReason } from '../model/effects.js'
 import { spendSpecial, specialProblem } from '../model/limits.js'
 import { paymentsOf, rightmostDue, slotOf } from '../model/market.js'
-import { SpyPost } from '../model/pieces.js'
+import { Side, SpyPost, type SpyRemoval } from '../model/pieces.js'
+import type { HydratedPaxPlayerState } from '../model/playerState.js'
 import {
     ASSASSINATION_COST,
     assassinationProblem,
@@ -28,16 +32,23 @@ import {
 import { taxBase } from '../model/tax.js'
 import { TaskKind } from '../model/tasks.js'
 import {
-    TravelLeg,
+    type TravelLeg,
     moveSpy,
     postsFor,
     sameSpyPlace,
-    tableauRing,
-    travelDistance
+    travelDistance,
+    travelRoads
 } from '../model/travel.js'
 import { Destination } from '../model/affairs.js'
+import {
+    AssassinatePlan,
+    BribePlan,
+    CounterEspionagePlan,
+    HeldUp,
+    TravelPlan
+} from '../model/held.js'
 import { EffectsMetadata, PlayerAction, affairsOf, assertNoProblem } from './shared.js'
-import { Side } from './standard.js'
+import { applyUnlessHeld } from './holding.js'
 
 export type Taking = Type.Static<typeof Taking>
 export const Taking = Type.Object({
@@ -73,27 +84,16 @@ export function collectTakings(
 
 // Rule E7.5: the card has to outrank every other political card of its owner's.
 export function wouldCoup(state: HydratedPaxGameState, targetId: number): boolean {
-    const card = cardDefinition(targetId)
-    if (card.mode !== Mode.Political) return false
+    if (cardDefinition(targetId).mode !== Mode.Political) return false
     const others = state.ownerOf(targetId)?.tableau.filter(({ cardId }) => cardId !== targetId)
     return (others ?? []).every(({ cardId }) => {
-        const other = cardDefinition(cardId)
-        return other.mode !== Mode.Political || other.rank < card.rank
+        const political = cardDefinition(cardId).mode === Mode.Political
+        return !political || state.rankOf(cardId) < state.rankOf(targetId)
     })
 }
 
 export type Travel = Type.Static<typeof Travel>
-export const Travel = Type.Evaluate(
-    Type.Intersect([
-        PlayerAction,
-        Type.Object({
-            type: Type.Literal(ActionType.Travel),
-            playerId: Type.String(),
-            cardId: Type.Integer(),
-            legs: Type.Array(TravelLeg)
-        })
-    ])
-)
+export const Travel = Type.Evaluate(Type.Intersect([PlayerAction, TravelPlan, HeldUp]))
 
 const TravelValidator = Compile(Travel)
 
@@ -105,18 +105,27 @@ export class HydratedTravel extends HydratableAction<typeof Travel> implements T
     declare type: ActionType.Travel
     declare playerId: string
     declare cardId: number
+    declare wazir?: Region
+    declare badal?: number
     declare legs: TravelLeg[]
+    declare heldUp?: true
 
     constructor(data: Travel) {
         super(data, TravelValidator)
     }
 
-    apply(state: HydratedPaxGameState) {
-        assertNoProblem(specialProblem(state, this.playerId, this.cardId, SpecialAction.Travel))
-        const ring = tableauRing(state)
-        let steps = cardDefinition(this.cardId).rank
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
+        applyUnlessHeld(this, state, context)
+    }
+
+    carryOut(state: HydratedPaxGameState) {
+        assertNoProblem(
+            specialProblem(state, this.playerId, this.cardId, SpecialAction.Travel, this.wazir)
+        )
+        const roads = travelRoads(state, this.playerId)
+        let steps = spendBadal(state, this.playerId, this.cardId, this.badal)
         for (const leg of this.legs) {
-            const distance = travelDistance(ring, leg.from.cardId, leg.to.cardId)
+            const distance = travelDistance(roads, leg.from.cardId, leg.to.cardId)
             assertExists(distance, 'A spy travels between cards in tableaus')
             assert(!sameSpyPlace(leg.from, leg.to), 'That spy is there already')
             assert(
@@ -127,27 +136,17 @@ export class HydratedTravel extends HydratableAction<typeof Travel> implements T
             assert(steps >= 0, 'Your spies cannot travel that far')
             moveSpy(state, this.playerId, leg)
         }
-        spendSpecial(state, this.cardId, SpecialAction.Travel)
+        spendSpecial(state, this.cardId, SpecialAction.Travel, this.wazir)
     }
 }
-
-export type SpyRemoval = Type.Static<typeof SpyRemoval>
-export const SpyRemoval = Type.Object({
-    cardId: Type.Integer(),
-    playerId: Type.String(),
-    post: Type.Enum(SpyPost)
-})
 
 export type CounterEspionage = Type.Static<typeof CounterEspionage>
 export const CounterEspionage = Type.Evaluate(
     Type.Intersect([
         PlayerAction,
-        Type.Object({
-            type: Type.Literal(ActionType.CounterEspionage),
-            playerId: Type.String(),
-            cardId: Type.Integer(),
-            removed: Type.Array(SpyRemoval)
-        })
+        CounterEspionagePlan,
+        HeldUp,
+        Type.Object({ metadata: Type.Optional(EffectsMetadata) })
     ])
 )
 
@@ -164,26 +163,34 @@ export class HydratedCounterEspionage
     declare type: ActionType.CounterEspionage
     declare playerId: string
     declare cardId: number
+    declare badal?: number
     declare removed: SpyRemoval[]
+    declare heldUp?: true
+    declare metadata?: EffectsMetadata
 
     constructor(data: CounterEspionage) {
         super(data, CounterEspionageValidator)
     }
 
-    apply(state: HydratedPaxGameState) {
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
+        applyUnlessHeld(this, state, context)
+    }
+
+    carryOut(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(
             specialProblem(state, this.playerId, this.cardId, SpecialAction.CounterEspionage)
         )
-        assert(
-            this.removed.length <= cardDefinition(this.cardId).rank,
-            'That is more spies than the card can remove'
-        )
+        const rank = spendBadal(state, this.playerId, this.cardId, this.badal)
+        assert(this.removed.length <= rank, 'That is more spies than the card can remove')
         for (const spy of this.removed) {
             assert(spy.playerId !== this.playerId, 'You remove the spies of other players')
             assert(hasSpyOn(state, this.playerId, spy.cardId), 'You need a spy on that card')
             state.removeSpy(spy.cardId, spy.playerId, spy.post)
         }
         spendSpecial(state, this.cardId, SpecialAction.CounterEspionage)
+        const affairs = affairsOf(state, context)
+        affairs.harm(...this.removed.map((spy) => spy.playerId))
+        this.metadata = { effects: affairs.settle() }
     }
 }
 
@@ -198,16 +205,9 @@ export type Bribe = Type.Static<typeof Bribe>
 export const Bribe = Type.Evaluate(
     Type.Intersect([
         PlayerAction,
-        Type.Object({
-            type: Type.Literal(ActionType.Bribe),
-            playerId: Type.String(),
-            cardId: Type.Integer(),
-            targetId: Type.Integer(),
-            side: Type.Enum(Side),
-            // The market card that takes the last rupee, where two stand level for it.
-            payeeId: Type.Optional(Type.Integer()),
-            metadata: Type.Optional(BribeMetadata)
-        })
+        BribePlan,
+        HeldUp,
+        Type.Object({ metadata: Type.Optional(BribeMetadata) })
     ])
 )
 
@@ -224,6 +224,7 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
     declare targetId: number
     declare side: Side
     declare payeeId?: number
+    declare heldUp?: true
     declare metadata?: BribeMetadata
 
     constructor(data: Bribe) {
@@ -231,6 +232,10 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
     }
 
     apply(state: HydratedPaxGameState, context?: MachineContext) {
+        applyUnlessHeld(this, state, context)
+    }
+
+    carryOut(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(specialProblem(state, this.playerId, this.cardId, SpecialAction.Bribe))
         assertNoProblem(bribeProblem(state, this.playerId, this.targetId))
         const player = state.getPlayerState(this.playerId)
@@ -238,14 +243,13 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
         assertExists(victim, 'That card is not in a tableau')
         const target = cardDefinition(this.targetId)
         const coup = wouldCoup(state, this.targetId)
+        const cost = bribeCost(state, this.targetId)
         const affairs = affairsOf(state, context)
-        affairs.payMarket(
-            player,
-            paymentsOf(rightmostDue(state.market, bribeCost(this.targetId)), this.payeeId)
-        )
+        affairs.payMarket(player, paymentsOf(rightmostDue(state.market, cost), this.payeeId))
         spendSpecial(state, this.cardId, SpecialAction.Bribe)
 
-        const { spies } = state.tableauCard(this.targetId)
+        // Its augments go with a card that is bribed.
+        const { spies, augments } = state.tableauCard(this.targetId)
         remove(victim.tableau, state.tableauCard(this.targetId))
         const taken = {
             cardId: this.targetId,
@@ -253,7 +257,8 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
                 spy.playerId === this.playerId
                     ? { playerId: spy.playerId, post: SpyPost.Card }
                     : { playerId: spy.playerId, post: spy.post }
-            )
+            ),
+            ...(augments ? { augments } : {})
         }
         if (this.side === Side.Left) player.tableau.unshift(taken)
         else player.tableau.push(taken)
@@ -263,6 +268,7 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
         affairs.checkDefaultLoyalty(victim)
         if (tribes > 0) {
             state.addTribes(target.region, victim.playerId, -tribes)
+            affairs.harm(victim.playerId)
             affairs.effects.push({
                 kind: EffectKind.Coup,
                 playerId: this.playerId,
@@ -274,7 +280,7 @@ export class HydratedBribe extends HydratableAction<typeof Bribe> implements Bri
         }
         this.metadata = {
             victimId: victim.playerId,
-            cost: bribeCost(this.targetId),
+            cost,
             effects: affairs.settle()
         }
     }
@@ -290,16 +296,9 @@ export type Assassinate = Type.Static<typeof Assassinate>
 export const Assassinate = Type.Evaluate(
     Type.Intersect([
         PlayerAction,
-        Type.Object({
-            type: Type.Literal(ActionType.Assassinate),
-            playerId: Type.String(),
-            cardId: Type.Integer(),
-            targetId: Type.Integer(),
-            takePrize: Type.Boolean(),
-            // The market card that takes the last rupee, where two stand level for it.
-            payeeId: Type.Optional(Type.Integer()),
-            metadata: Type.Optional(AssassinateMetadata)
-        })
+        AssassinatePlan,
+        HeldUp,
+        Type.Object({ metadata: Type.Optional(AssassinateMetadata) })
     ])
 )
 
@@ -319,7 +318,9 @@ export class HydratedAssassinate
     declare cardId: number
     declare targetId: number
     declare takePrize: boolean
+    declare refugeId?: number
     declare payeeId?: number
+    declare heldUp?: true
     declare metadata?: AssassinateMetadata
 
     constructor(data: Assassinate) {
@@ -327,6 +328,10 @@ export class HydratedAssassinate
     }
 
     apply(state: HydratedPaxGameState, context?: MachineContext) {
+        applyUnlessHeld(this, state, context)
+    }
+
+    carryOut(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(
             specialProblem(state, this.playerId, this.cardId, SpecialAction.Assassinate)
         )
@@ -342,6 +347,7 @@ export class HydratedAssassinate
             paymentsOf(rightmostDue(state.market, ASSASSINATION_COST), this.payeeId)
         )
         spendSpecial(state, this.cardId, SpecialAction.Assassinate)
+        this.hideSpy(state, player)
         if (this.takePrize && prize !== undefined) {
             player.prizes.push(this.targetId)
             affairs.changeLoyalty(player, prize)
@@ -358,6 +364,23 @@ export class HydratedAssassinate
         }
         this.metadata = { victimId: victim.playerId, effects: affairs.settle() }
     }
+
+    // The spy goes home before the card is discarded, so that is no loss of it.
+    private hideSpy(state: HydratedPaxGameState, player: HydratedPaxPlayerState) {
+        if (!player.commands(Capability.SafeHouse)) {
+            assert(this.refugeId === undefined, 'You have no Safe House')
+            return
+        }
+        assertExists(this.refugeId, 'Choose the card your spy returns to')
+        const refuge = player.tableauCard(this.refugeId)
+        assertExists(refuge, 'Your spy returns to your own tableau')
+        const spy = state
+            .tableauCard(this.targetId)
+            .spies.find((each) => each.playerId === this.playerId)
+        assertExists(spy, 'You need a spy on that card')
+        state.removeSpy(this.targetId, this.playerId, spy.post)
+        refuge.spies.push({ playerId: this.playerId, post: SpyPost.Card })
+    }
 }
 
 export type Commerce = Type.Static<typeof Commerce>
@@ -368,7 +391,9 @@ export const Commerce = Type.Evaluate(
             type: Type.Literal(ActionType.Commerce),
             playerId: Type.String(),
             cardId: Type.Integer(),
-            takings: Type.Array(Taking)
+            badal: Type.Optional(Type.Integer({ minimum: 1 })),
+            takings: Type.Array(Taking),
+            metadata: Type.Optional(EffectsMetadata)
         })
     ])
 )
@@ -383,24 +408,36 @@ export class HydratedCommerce extends HydratableAction<typeof Commerce> implemen
     declare type: ActionType.Commerce
     declare playerId: string
     declare cardId: number
+    declare badal?: number
     declare takings: Taking[]
+    declare metadata?: EffectsMetadata
 
     constructor(data: Commerce) {
         super(data, CommerceValidator)
     }
 
-    apply(state: HydratedPaxGameState) {
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(specialProblem(state, this.playerId, this.cardId, SpecialAction.Commerce))
-        assert(
-            takenIn(this.takings) <= cardDefinition(this.cardId).rank,
-            'That is more rupees than the card can take'
-        )
+        const rank = spendBadal(state, this.playerId, this.cardId, this.badal)
+        assert(takenIn(this.takings) <= rank, 'That is more rupees than the card can take')
         assert(
             this.takings.every((taking) => taking.playerId === undefined),
             'Commerce takes rupees from the market'
         )
         collectTakings(state, this.playerId, this.takings)
         spendSpecial(state, this.cardId, SpecialAction.Commerce)
+        const affairs = affairsOf(state, context)
+        const { region } = cardDefinition(this.cardId)
+        const pirates = [...PIRATE_WATERS]
+            .filter(([, regions]) => regions.includes(region))
+            .map(([capability]) => state.players.find((player) => player.commands(capability)))
+            .find((player) => player !== undefined && player.playerId !== this.playerId)
+        if (pirates && state.getPlayerState(this.playerId).rupees > 0) {
+            affairs.giveRupees(this.playerId, -1, RupeeReason.Pirates)
+            affairs.giveRupees(pirates.playerId, 1, RupeeReason.Pirates)
+        }
+        const effects = affairs.settle()
+        if (effects.length > 0) this.metadata = { effects }
     }
 }
 
@@ -419,7 +456,6 @@ export const BuyGift = Type.Evaluate(
             playerId: Type.String(),
             cardId: Type.Integer(),
             gift: Type.Integer(),
-            // The market card that takes the last rupee, where two stand level for it.
             payeeId: Type.Optional(Type.Integer()),
             metadata: Type.Optional(BuyGiftMetadata)
         })
@@ -465,8 +501,10 @@ export const GiveRupees = Type.Evaluate(
             type: Type.Literal(ActionType.GiveRupees),
             playerId: Type.String(),
             cardId: Type.Integer(),
+            badal: Type.Optional(Type.Integer({ minimum: 1 })),
             receiverId: Type.String(),
-            rupees: Type.Integer({ minimum: 1 })
+            rupees: Type.Integer({ minimum: 1 }),
+            metadata: Type.Optional(EffectsMetadata)
         })
     ])
 )
@@ -482,25 +520,27 @@ export class HydratedGiveRupees extends HydratableAction<typeof GiveRupees> impl
     declare type: ActionType.GiveRupees
     declare playerId: string
     declare cardId: number
+    declare badal?: number
     declare receiverId: string
     declare rupees: number
+    declare metadata?: EffectsMetadata
 
     constructor(data: GiveRupees) {
         super(data, GiveRupeesValidator)
     }
 
-    apply(state: HydratedPaxGameState) {
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(specialProblem(state, this.playerId, this.cardId, SpecialAction.Gift))
         const player = state.getPlayerState(this.playerId)
         assert(this.receiverId !== this.playerId, 'You give rupees to another player')
-        assert(
-            this.rupees <= cardDefinition(this.cardId).rank,
-            'That is more rupees than the card can give'
-        )
+        const rank = spendBadal(state, this.playerId, this.cardId, this.badal)
+        assert(this.rupees <= rank, 'That is more rupees than the card can give')
         assert(player.rupees >= this.rupees, 'You do not have that many rupees')
         player.rupees -= this.rupees
         state.getPlayerState(this.receiverId).rupees += this.rupees
         spendSpecial(state, this.cardId, SpecialAction.Gift)
+        const effects = affairsOf(state, context).settle()
+        if (effects.length > 0) this.metadata = { effects }
     }
 }
 
@@ -512,7 +552,9 @@ export const Tax = Type.Evaluate(
             type: Type.Literal(ActionType.Tax),
             playerId: Type.String(),
             cardId: Type.Integer(),
-            takings: Type.Array(Taking)
+            badal: Type.Optional(Type.Integer({ minimum: 1 })),
+            takings: Type.Array(Taking),
+            metadata: Type.Optional(EffectsMetadata)
         })
     ])
 )
@@ -527,23 +569,25 @@ export class HydratedTax extends HydratableAction<typeof Tax> implements Tax {
     declare type: ActionType.Tax
     declare playerId: string
     declare cardId: number
+    declare badal?: number
     declare takings: Taking[]
+    declare metadata?: EffectsMetadata
 
     constructor(data: Tax) {
         super(data, TaxValidator)
     }
 
-    apply(state: HydratedPaxGameState) {
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
         assertNoProblem(specialProblem(state, this.playerId, this.cardId, SpecialAction.Tax))
-        const card = cardDefinition(this.cardId)
-        assert(takenIn(this.takings) <= card.rank, 'That is more rupees than the card can take')
+        const rank = spendBadal(state, this.playerId, this.cardId, this.badal)
+        assert(takenIn(this.takings) <= rank, 'That is more rupees than the card can take')
         assert(
             this.takings.every(
                 ({ playerId, cardId }) => (playerId === undefined) !== (cardId === undefined)
             ),
             'Each rupee comes from a player or from a card'
         )
-        const base = taxBase(state, this.playerId, card.region)
+        const base = taxBase(state, this.playerId, cardDefinition(this.cardId).region)
         for (const { playerId, cardId } of this.takings) {
             const source =
                 playerId !== undefined
@@ -557,5 +601,7 @@ export class HydratedTax extends HydratableAction<typeof Tax> implements Tax {
         }
         collectTakings(state, this.playerId, this.takings)
         spendSpecial(state, this.cardId, SpecialAction.Tax)
+        const effects = affairsOf(state, context).settle()
+        if (effects.length > 0) this.metadata = { effects }
     }
 }

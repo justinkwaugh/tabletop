@@ -14,6 +14,8 @@ export const MARKET_COLUMNS = 6
 export const DECK_STACKS = 6
 export const BASE_DECK_SIZE = 40
 export const DECK_CARDS_PER_PLAYER = 8
+// Rule J2.2: ten more with the expansion.
+export const EXPANDED_DECK_SIZE = 50
 export const STARTING_REGIME = Mode.Political
 
 // The gift spaces on the player card, by what each costs.
@@ -81,6 +83,7 @@ export function loyaltySide(cardId: number, empire: Empire): LoyaltySide {
     return chosen
 }
 
-export function deckSize(playerCount: number): number {
-    return BASE_DECK_SIZE + DECK_CARDS_PER_PLAYER * playerCount
+export function deckSize(playerCount: number, expanded = false): number {
+    const base = expanded ? EXPANDED_DECK_SIZE : BASE_DECK_SIZE
+    return base + DECK_CARDS_PER_PLAYER * playerCount
 }

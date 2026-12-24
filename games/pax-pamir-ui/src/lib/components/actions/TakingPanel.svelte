@@ -1,12 +1,9 @@
 <script lang="ts">
-    import { REGION_NAMES, SpecialAction, cardDefinition, cardName } from '@tabletop/pax-pamir'
-    import { PressKind } from '$lib/model/selection.js'
+    import { REGION_NAMES, SpecialAction, cardDefinition } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import Cube from '../pieces/Cube.svelte'
-    import Rupees from '../pieces/Rupees.svelte'
-    import Choice from './Choice.svelte'
-    import ChoiceRow from './ChoiceRow.svelte'
+    import BadalChoice from './BadalChoice.svelte'
     import Panel from './Panel.svelte'
+    import RupeeSources from './RupeeSources.svelte'
     import ToolTitle from './ToolTitle.svelte'
 
     // Tax and Commerce both take rupees one at a time from wherever they lie.
@@ -33,23 +30,8 @@
             {/if}
         {/snippet}
         {#if sources.length > 0}
-            <ChoiceRow>
-                {#each sources as { source, rupees, taken } ('cardId' in source ? source.cardId : source.playerId)}
-                    <Choice
-                        disabled={!session.canAct || plan.left === 0 || rupees === 0}
-                        onpress={() => session.press({ kind: PressKind.Rupee, source })}
-                    >
-                        {#if 'cardId' in source}
-                            {cardName(source.cardId)}
-                        {:else}
-                            <Cube playerId={source.playerId} />
-                            {session.nameOf(source.playerId)}
-                        {/if}
-                        <Rupees count={rupees} size={16} />
-                        {#if taken > 0}<span class="taken">{taken} taken</span>{/if}
-                    </Choice>
-                {/each}
-            </ChoiceRow>
+            <BadalChoice />
+            <RupeeSources {plan} verb="taken" />
         {/if}
         {#snippet buttons()}
             <button
@@ -66,10 +48,3 @@
         {/snippet}
     </Panel>
 {/if}
-
-<style>
-    .taken {
-        font-weight: 400;
-        font-style: italic;
-    }
-</style>

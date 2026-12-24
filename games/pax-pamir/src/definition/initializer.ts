@@ -11,6 +11,7 @@ import {
 } from '@tabletop/common'
 import { CARDS } from '../components/cards.js'
 import { HydratedDeck, buildDeck } from '../components/deck.js'
+import { KHYBER_KNIVES_DECK, STARTING_POOLS } from '../components/khyberKnives.js'
 import {
     LOYALTY_CARDS,
     MARKET_ROWS,
@@ -20,6 +21,8 @@ import {
     deckSize
 } from '../components/setup.js'
 import { HydratedPaxGameState, newTurn, type PaxGameState } from '../model/gameState.js'
+import { newWazirs } from '../model/wazirs.js'
+import { rulesOf } from './gameConfig.js'
 import { emptyRow } from '../model/market.js'
 import { HydratedPaxPlayerState } from '../model/playerState.js'
 import { MachineState } from './states.js'
@@ -38,6 +41,7 @@ export class PaxGameInitializer
         assertExists(state.protectedPrng, 'Dealing requires protectedPrng')
         const prng = new Prng(state.prng)
         const hidden = new Prng(state.protectedPrng)
+        const rules = rulesOf(game.config)
         const colors = [...PlayerColors]
         shuffle(colors, prng.random)
         const players = game.players.map(
@@ -50,7 +54,8 @@ export class PaxGameInitializer
                     tableau: [],
                     prizes: [],
                     gifts: [],
-                    points: 0
+                    points: 0,
+                    ...(rules.badal ? { badal: 0 } : {})
                 })
         )
         const turnManager = HydratedTurnManager.generate(players, prng.random, assignment)
@@ -61,10 +66,13 @@ export class PaxGameInitializer
             player.dealt = loyalties[index]
         })
 
-        const cards = CARDS.map((card) => card.id)
+        const cards = [
+            ...CARDS.map((card) => card.id),
+            ...(rules.expanded ? KHYBER_KNIVES_DECK : [])
+        ]
         shuffle(cards, hidden.random)
         const deck = HydratedDeck.of(
-            buildDeck(cards.slice(0, deckSize(players.length)), hidden.random)
+            buildDeck(cards.slice(0, deckSize(players.length, rules.expanded)), hidden.random)
         )
         const market = Array.from({ length: MARKET_ROWS }, () =>
             emptyRow().map(() => ({ cardId: deck.draw(), rupees: 0 }))
@@ -80,6 +88,8 @@ export class PaxGameInitializer
             units: { armies: {}, roads: {}, tribes: {} },
             turn: newTurn(),
             tasks: [],
+            ...(rules.wazirs ? { wazirs: newWazirs() } : {}),
+            ...(rules.expanded ? { pools: { ...STARTING_POOLS } } : {}),
             activePlayerIds: players.map((player) => player.playerId)
         })
         return new HydratedPaxGameState(gameState)

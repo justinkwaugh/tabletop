@@ -48,10 +48,17 @@ export class Table {
     state: PaxGameState
     processed: GameAction[] = []
 
-    constructor(count: number, seed = 11, seatedPlayerIds?: string[], config: GameConfig = {}) {
+    // Another deal gives another deck and other Loyalty cards.
+    constructor(
+        count: number,
+        seed = 11,
+        seatedPlayerIds?: string[],
+        config: GameConfig = {},
+        deal = 0
+    ) {
         this.game = createGame(count, seed, config)
         const { startedGame, initialState } = engine.startGame(this.game, {
-            masterSeed,
+            masterSeed: deal === 0 ? masterSeed : deal.toString(16).padStart(32, '0'),
             ...(seatedPlayerIds ? { startingPositions: { playerIds: seatedPlayerIds } } : {})
         })
         this.startedGame = startedGame

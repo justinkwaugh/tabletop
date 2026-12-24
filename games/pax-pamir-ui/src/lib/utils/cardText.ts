@@ -2,16 +2,20 @@ import {
     ASSASSINATION_COST,
     BAGGAGE_COST,
     BRIBE_COST_PER_RANK,
+    CONSOLIDATE_COST_PER_UNIT,
     EMPIRE_ADJECTIVES,
     EMPIRE_NAMES,
     Impact,
     Mode,
+    REGIME_CHANGE_COST,
     REGIME_NAMES,
     REGION_NAMES,
     SpecialAction,
     UnitKind,
+    WAZIRS,
     cardDefinition,
-    type CardDefinition
+    type CardDefinition,
+    type Region
 } from '@tabletop/pax-pamir'
 
 export const MODE_NAMES: Record<Mode, string> = {
@@ -95,8 +99,25 @@ export function actionText(action: SpecialAction, card?: CardDefinition): string
         case SpecialAction.Commerce:
             return `Take ${amount('rupee', 'rupees')} from cards in the market.`
         case SpecialAction.Gift:
-            return `Buy a gift for 2, 4 or 6 rupees. Each is worth one influence in your empire, and you can buy each only once. Or give another player ${amount('rupee', 'rupees')}.`
+            return `Buy a gift for 2, 4 or 6 rupees. Each is worth one influence in your empire, or two with Koh-i-Noor active, and you can buy each only once. Or give another player ${amount('rupee', 'rupees')}.`
+        case SpecialAction.Consolidate:
+            return `Buy a unit for each star, for ${CONSOLIDATE_COST_PER_UNIT} rupees each: tribes and armies in the Wazir’s region, roads from it, and spies on cards of that region in any tableau.`
+        case SpecialAction.RegimeChange:
+            return `Change the regime to the one the Wazir shows. Costs ${REGIME_CHANGE_COST} rupees.`
     }
+}
+
+// The same for an action a Wazir lends, which has the rank of the card that hosts it.
+export function lentText(action: SpecialAction, region: Region): string {
+    const { regime } = WAZIRS[region]
+    if (action === SpecialAction.RegimeChange && regime) {
+        return `Change the regime to ${REGIME_NAMES[regime]}. Costs ${REGIME_CHANGE_COST} rupees.`
+    }
+    if (action === SpecialAction.Consolidate) {
+        const place = REGION_NAMES[region]
+        return `For each star of the host, buy one unit for ${CONSOLIDATE_COST_PER_UNIT} rupees: a tribe or an army in ${place}, a road from it, or a spy on any card of ${place} in a tableau.`
+    }
+    return actionText(action)
 }
 
 export type CardNote = {

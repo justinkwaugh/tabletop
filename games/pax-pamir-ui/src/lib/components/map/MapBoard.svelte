@@ -59,6 +59,8 @@
         if (session.strikesArmy(region, empire)) {
             return () => session.strike({ kind: TargetKind.Army })
         }
+        const unit = { kind: PieceKind.Army as const, region, empire }
+        if (session.withdraws(unit)) return () => session.withdraw(unit)
         const piece: Piece = { kind: PieceKind.Army, region }
         return empire === session.myState?.loyalty && choosable(piece)
             ? () => session.choosePiece(piece)
@@ -68,6 +70,8 @@
         if (session.strikesTribe(region, playerId)) {
             return () => session.strike({ kind: TargetKind.Tribe, playerId })
         }
+        const unit = { kind: PieceKind.Tribe as const, region, playerId }
+        if (session.withdraws(unit)) return () => session.withdraw(unit)
         const piece: Piece = { kind: PieceKind.Tribe, region }
         return playerId === session.myPlayerId && choosable(piece)
             ? () => session.choosePiece(piece)
@@ -77,6 +81,8 @@
         if (session.strikesRoad(connection) && empire === session.campaign?.defender) {
             return () => session.strike({ kind: TargetKind.Road, connection })
         }
+        const unit = { kind: PieceKind.Road as const, connection, empire }
+        if (session.withdraws(unit)) return () => session.withdraw(unit)
         const piece: Piece = { kind: PieceKind.Road, connection }
         return empire === session.myState?.loyalty && choosable(piece)
             ? () => session.choosePiece(piece)

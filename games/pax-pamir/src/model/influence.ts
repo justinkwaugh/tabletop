@@ -1,5 +1,6 @@
 import { cardDefinition } from '../components/cards.js'
 import { EMPIRES, type Empire } from '../components/empires.js'
+import { Capability } from '../components/khyberKnives.js'
 import { MODES, Mode, UNIT_OF_MODE } from '../components/modes.js'
 import type { Region } from '../components/regions.js'
 import type { HydratedPaxGameState } from './gameState.js'
@@ -29,11 +30,12 @@ export function influenceSources(
     const spies = state
         .spySeats(player.playerId)
         .filter(({ card, post }) => bandEmpire(card.cardId, post) === empire).length
+    const worth = (doubling: Capability) => (player.commands(doubling) ? 2 : 1)
     return {
         loyaltyCard: loyal && player.loyaltyCard !== undefined ? 1 : 0,
         prizes: loyal ? player.prizes.length : 0,
-        gifts: loyal ? player.gifts.length : 0,
-        patriots: loyal ? player.patriots().length : 0,
+        gifts: loyal ? player.gifts.length * worth(Capability.KohINoor) : 0,
+        patriots: loyal ? player.patriots().length * worth(Capability.Trustworthy) : 0,
         spies
     }
 }

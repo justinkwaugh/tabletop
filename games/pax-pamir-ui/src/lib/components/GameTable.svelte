@@ -24,7 +24,9 @@
     import PlayerAid from './aid/PlayerAid.svelte'
     import StrengthDialog from './aid/StrengthDialog.svelte'
     import CardSheet from './cards/CardSheet.svelte'
+    import WazirSheet from './cards/WazirSheet.svelte'
     import Header from './Header.svelte'
+    import HeadlineBand from './HeadlineBand.svelte'
     import History from './History.svelte'
     import MapPane from './map/MapPane.svelte'
     import MarketDialog from './market/MarketDialog.svelte'
@@ -148,6 +150,7 @@
                         <div class="action-area"><ActionArea /></div>
                         <TableauRing />
                         <SupremacyStrip />
+                        <HeadlineBand />
                         <MapPane />
                         <!-- Beside the map the Factions column shows the hand; a phone turns to it. -->
                         {#if phone.current}<MyHand />{/if}
@@ -160,6 +163,7 @@
     <PlayerAid />
     <StrengthDialog />
     <CardSheet />
+    <WazirSheet />
 </div>
 
 <style>

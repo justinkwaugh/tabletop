@@ -6,6 +6,7 @@
     import { modeArt } from '$lib/utils/art.js'
     import { UNIT_NAMES } from '$lib/utils/cardText.js'
     import type { StoryRow } from '$lib/utils/describe.js'
+    import BadalToken from '../pieces/BadalToken.svelte'
     import EmpireFlag from '../pieces/EmpireFlag.svelte'
     import Piece from '../pieces/Piece.svelte'
     import RegionMark from '../pieces/RegionMark.svelte'
@@ -28,7 +29,11 @@
         >{:else if 'rupees' in part}<Rupees
             count={part.rupees}
             size={15}
-        />{:else if 'empire' in part && !('units' in part)}<EmpireFlag
+        />{:else if 'badal' in part}<span class="units"
+            ><BadalToken size={15} />&nbsp;{part.badal === 1
+                ? 'a Badal token'
+                : `${part.badal} Badal tokens`}</span
+        >{:else if 'empire' in part && !('units' in part)}<EmpireFlag
             empire={part.empire}
             size={13}
             named
@@ -37,7 +42,7 @@
             size={13}
             named
             adjective
-        />&nbsp;influence{:else if 'region' in part}<span class="region"
+        />&nbsp;{part.of ?? 'influence'}{:else if 'region' in part}<span class="region"
             ><RegionMark region={part.region} size={13} /> {REGION_NAMES[part.region]}</span
         >{:else if 'road' in part}<span class="region">{connectionName(part.road)}</span
         >{:else if 'units' in part}<span class="units"

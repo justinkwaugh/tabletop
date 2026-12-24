@@ -1,5 +1,6 @@
 <script lang="ts">
     import {
+        CapabilityKind,
         Impact,
         MODES,
         MODE_OF_ACTION,
@@ -20,6 +21,7 @@
         actionText,
         impactText
     } from '$lib/utils/cardText.js'
+    import { KIND_NAMES, KIND_USE } from '$lib/utils/khyberText.js'
     import ActionPlate from '../pieces/ActionPlate.svelte'
     import Sheet from '../Sheet.svelte'
 
@@ -29,6 +31,16 @@
     const REGIME_EXTRA: Partial<Record<Mode, string>> = {
         [Mode.Military]: 'Cards in the market cost double.'
     }
+    // By kind, and those only a Wazir has where there are Wazirs.
+    const WAZIR_ACTIONS: readonly SpecialAction[] = [
+        SpecialAction.Consolidate,
+        SpecialAction.RegimeChange
+    ]
+    const actions = $derived(
+        Object.values(SpecialAction)
+            .filter((action) => session.rules.wazirs || !WAZIR_ACTIONS.includes(action))
+            .toSorted((a, b) => MODE_OF_ACTION[a].localeCompare(MODE_OF_ACTION[b]))
+    )
 </script>
 
 {#if session.aidOpen}
@@ -80,6 +92,20 @@
                     A ring in a player’s color on the map marks the ruler of a region: a tribe
                     there, and more tribes and loyal armies than anyone else.
                 </p>
+                {#if session.rules.wazirs}
+                    <p>
+                        The ruler also has the Wazir of the region. Once a turn a card in the
+                        ruler’s tableau can take one of the Wazir’s two actions instead of its own.
+                    </p>
+                {/if}
+                {#if session.rules.badal}
+                    <p>
+                        If you lose a cube or a tableau card in another player’s turn, you take a
+                        Badal token, one a turn at most. A bribe, a purge or a honeymoon earns none.
+                        Spend tokens on a special action to give it one more star each, up to three
+                        in all.
+                    </p>
+                {/if}
             </section>
             <section>
                 <h3>The four kinds</h3>
@@ -101,7 +127,7 @@
             <section>
                 <h3>Actions</h3>
                 <dl>
-                    {#each Object.values(SpecialAction).toSorted( (a, b) => MODE_OF_ACTION[a].localeCompare(MODE_OF_ACTION[b]) ) as action (action)}
+                    {#each actions as action (action)}
                         <div>
                             <dt>
                                 <ActionPlate {action} height={22} />{SPECIAL_ACTION_NAMES[action]}
@@ -123,6 +149,38 @@
                     {/each}
                 </dl>
             </section>
+            {#if session.rules.expanded}
+                <section class="news">
+                    <h3>Headlines and Capabilities</h3>
+                    <div>
+                        <p>
+                            Neither goes to your hand. A <b>Headline</b> happens as soon as you buy it,
+                            unless you buy it to sabotage it. One still in the Free column at the end
+                            of a turn happens too, and nobody can stop it.
+                        </p>
+                        <p>
+                            Keep a <b>Capability</b> beside your tableau, where it takes no room, or give
+                            it to a card there: one more star, up to three, and a unit of its kind at
+                            once. One you keep becomes active as soon as you meet what it asks for, in
+                            anyone’s turn, and stays active. Those still inactive when a Topple is bought
+                            are discarded.
+                        </p>
+                        <p>
+                            Each empire has a reserve of cylinders for its armies and roads. When it
+                            is empty, one on the map has to move. Headlines add to it and take from
+                            it.
+                        </p>
+                        <dl>
+                            {#each Object.values(CapabilityKind) as kind (kind)}
+                                <div>
+                                    <dt>{KIND_NAMES[kind]}</dt>
+                                    <dd>{KIND_USE[kind]}</dd>
+                                </div>
+                            {/each}
+                        </dl>
+                    </div>
+                </section>
+            {/if}
             {#if session.rules.favors}
                 <section class="favors">
                     <h3>Favors, for the most influence in each empire</h3>
@@ -190,8 +248,23 @@
         margin: 1px 0 0;
         color: var(--pp-dim);
     }
-    .favors {
+    .favors,
+    .news {
         grid-column: 1 / -1;
+    }
+    .news > div {
+        columns: 3 240px;
+        column-gap: 26px;
+    }
+    .news p,
+    .news dl > div {
+        break-inside: avoid;
+    }
+    .news dl {
+        display: block;
+    }
+    .news dl > div {
+        margin-bottom: 7px;
     }
     .favors div {
         display: grid;

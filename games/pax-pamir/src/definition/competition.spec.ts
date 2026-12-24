@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { Prng, assert, validateGameResult } from '@tabletop/common'
+import { Prng, assert, validateGameResult, type GameConfig } from '@tabletop/common'
 import { loyaltyCard } from '../components/setup.js'
 import { PaxGameStateValidator } from '../model/gameState.js'
 import { chooseLoyalty } from '../testing/position.js'
 import { Table, createGame, engine, masterSeed } from '../testing/table.js'
-import { NATION_BUILDING } from './gameConfig.js'
+import { BADAL_TOKENS_OPTION, KHYBER_KNIVES, KhyberKnives, NATION_BUILDING } from './gameConfig.js'
 import { PaxRuntime } from './runtime.js'
 
 const COUNTS = [2, 3, 4, 5]
+const CONFIGS: GameConfig[] = [
+    { [NATION_BUILDING]: false },
+    { [NATION_BUILDING]: true },
+    { [KHYBER_KNIVES]: KhyberKnives.Wazirs },
+    { [KHYBER_KNIVES]: KhyberKnives.Full },
+    { [BADAL_TOKENS_OPTION]: true }
+]
 
 describe.each(COUNTS)('a tournament table of %i', (count) => {
     const roster = createGame(count).players.map((player) => player.id)
@@ -33,8 +40,8 @@ describe.each(COUNTS)('a tournament table of %i', (count) => {
         expect(dealt(roster.toReversed())).toEqual(dealt())
     })
 
-    it.each([false, true])('leaves ordinary setup alone, Nation Building %s', (nations) => {
-        const game = createGame(count, 11, { [NATION_BUILDING]: nations })
+    it.each(CONFIGS)('leaves ordinary setup alone, with %o', (config) => {
+        const game = createGame(count, 11, config)
         const uninitialized = engine.generateUninitializedState(game, masterSeed)
         const initialize = (playerIds?: string[]) =>
             PaxRuntime.initializer

@@ -9,18 +9,29 @@
     import AimPanel from './AimPanel.svelte'
     import AnswerPanel from './AnswerPanel.svelte'
     import CampaignPanel from './CampaignPanel.svelte'
+    import ConsolidatePanel from './ConsolidatePanel.svelte'
     import DebtPanel from './DebtPanel.svelte'
+    import DropPanel from './DropPanel.svelte'
     import EarnedPanel from './EarnedPanel.svelte'
     import ExposurePanel from './ExposurePanel.svelte'
     import GiftPanel from './GiftPanel.svelte'
+    import HostPanel from './HostPanel.svelte'
+    import InterruptPanel from './InterruptPanel.svelte'
     import KeepPanel from './KeepPanel.svelte'
     import LoyaltyPanel from './LoyaltyPanel.svelte'
     import MinisterPanel from './MinisterPanel.svelte'
+    import OverheadPanel from './OverheadPanel.svelte'
     import PlacingPanel from './PlacingPanel.svelte'
+    import PowerPanel from './PowerPanel.svelte'
+    import RegimePanel from './RegimePanel.svelte'
+    import ReinforcePanel from './ReinforcePanel.svelte'
+    import RevengePanel from './RevengePanel.svelte'
+    import SacrificePanel from './SacrificePanel.svelte'
     import ShedPanel from './ShedPanel.svelte'
     import TakingPanel from './TakingPanel.svelte'
     import TravelPanel from './TravelPanel.svelte'
     import WaitingView from './WaitingView.svelte'
+    import WithdrawPanel from './WithdrawPanel.svelte'
 
     const session = getGameSession()
     const action = $derived(session.special?.action)
@@ -43,6 +54,8 @@
     <WaitingView />
 {:else if session.choosingLoyalty}
     <LoyaltyPanel />
+{:else if session.interrupting}
+    <InterruptPanel />
 {:else if session.placing}
     <PlacingPanel />
 {:else if session.debt}
@@ -55,8 +68,28 @@
     <KeepPanel />
 {:else if session.shedding}
     <ShedPanel />
+{:else if session.dropping !== undefined}
+    <DropPanel />
+{:else if session.withdrawing}
+    <WithdrawPanel />
+{:else if session.reinforcing}
+    <ReinforcePanel />
+{:else if session.givingUp}
+    <SacrificePanel />
+{:else if session.overhead}
+    <OverheadPanel />
 {:else if session.answering}
     <AnswerPanel />
+{:else if session.avenging}
+    <RevengePanel />
+{:else if session.power}
+    <PowerPanel />
+{:else if session.lent}
+    <HostPanel />
+{:else if action === SpecialAction.Consolidate}
+    <ConsolidatePanel />
+{:else if action === SpecialAction.RegimeChange}
+    <RegimePanel />
 {:else if action === SpecialAction.Travel}
     <TravelPanel />
 {:else if action === SpecialAction.CounterEspionage}

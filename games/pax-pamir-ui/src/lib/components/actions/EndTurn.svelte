@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { isTopple } from '@tabletop/pax-pamir'
+    import { asHeadline, isTopple } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import CardName from '../story/CardName.svelte'
     import Sheet from '../Sheet.svelte'
@@ -17,6 +17,9 @@
             : 'The most military stars win, then the most rupees.'
     )
 
+    const discarded = $derived(session.lapsing.filter((cardId) => asHeadline(cardId) === undefined))
+    const coming = $derived(session.lapsing.filter((cardId) => asHeadline(cardId) !== undefined))
+
     function press() {
         if (session.endingEndsGame) asking = true
         else session.endTurn()
@@ -30,13 +33,20 @@
 <div class="end">
     {#if session.lapsing.length > 0}
         <p>
-            Ending your turn discards
-            {#each session.lapsing as cardId, index (cardId)}{index > 0 ? ' and ' : ''}{isTopple(
-                    cardId
-                )
-                    ? 'a '
-                    : ''}<CardName {cardId} live />{/each}
-            from the Free column.
+            Ending your turn
+            {#if discarded.length > 0}discards
+                {#each discarded as cardId, index (cardId)}{index > 0 ? ' and ' : ''}{isTopple(
+                        cardId
+                    )
+                        ? 'a '
+                        : ''}<CardName {cardId} live />{/each}
+                from the Free column{/if}{#if coming.length > 0}{discarded.length > 0
+                    ? ', and '
+                    : ' '}brings
+                {#each coming as cardId, index (cardId)}{index > 0 ? ' and ' : ''}<CardName
+                        {cardId}
+                        live
+                    />{/each} to pass{/if}.
             {#if session.endingEndsGame}<b class="last"
                     >That is the last Topple, so the game ends.</b
                 >{/if}

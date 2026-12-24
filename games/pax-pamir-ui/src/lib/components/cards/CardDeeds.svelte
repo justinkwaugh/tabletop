@@ -4,15 +4,18 @@
         SPECIAL_ACTION_NAMES,
         Side,
         askProblem,
-        cardDefinition,
+        discardsFree,
         isTopple,
         offered,
         standingOffer,
-        tollTotal
+        tableauDefinition,
+        tollTotal,
+        wazirName
     } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ActionPlate from '../pieces/ActionPlate.svelte'
     import Rupees from '../pieces/Rupees.svelte'
+    import LentDeeds from './LentDeeds.svelte'
     import LoyaltyWarning from './LoyaltyWarning.svelte'
     import Stepper from '../actions/Stepper.svelte'
 
@@ -23,9 +26,12 @@
     const session = getGameSession()
     const state = $derived(session.gameState)
     const topple = $derived(isTopple(cardId))
-    const card = $derived(topple ? undefined : cardDefinition(cardId))
+    const card = $derived(tableauDefinition(cardId))
     const { slot, holderId, inMyTableau, inMyHand: mine } = $derived(session.placeOf(cardId))
     const specials = $derived(card && inMyTableau ? session.specialsOf(cardId) : [])
+    const wazirs = $derived(
+        card && inMyTableau && session.myPlayerId ? session.wazirsOf(session.myPlayerId) : []
+    )
     // A reason all of them share is given once.
     const hindrances = $derived.by(() => {
         const problems = new Set(specials.map(({ problem }) => problem))
@@ -49,7 +55,10 @@
             : undefined
     )
     const firstCard = $derived((session.myState?.tableau.length ?? 0) === 0)
-    const secondDiscard = $derived(state.turn.discards === 1)
+    const freeDiscards = $derived(
+        session.myPlayerId !== undefined && discardsFree(state, session.myPlayerId)
+    )
+    const secondDiscard = $derived(state.turn.discards % 2 === 1)
 
     // What the holder has offered to sell the card for, after refusing less.
     const standing = $derived.by(() => {
@@ -129,9 +138,10 @@
             <button
                 type="button"
                 class="pp-button quiet"
-                disabled={!session.canAct || state.turn.actionsLeft === 0}
+                disabled={!session.canAct || session.discardProblem !== undefined}
                 onclick={() => session.discard(cardId)}
-                >Discard{#if secondDiscard}{' '}and take a rupee{/if}</button
+                >Discard{#if freeDiscards}{' '}for no action{/if}{#if secondDiscard}{' '}and take a
+                    rupee{/if}</button
             >
             {#if playing}<p class="why">{playing}.</p>{/if}
             {#if turns}
@@ -214,6 +224,9 @@
                 </p>{/each}
         </div>
     {/if}
+    {#each wazirs as { region } (region)}
+        <LentDeeds {region} {cardId} label={wazirName(region)} />
+    {/each}
 </div>
 
 <style>

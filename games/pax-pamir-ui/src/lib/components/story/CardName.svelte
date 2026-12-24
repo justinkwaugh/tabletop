@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { cardDefinition, cardName, isTopple } from '@tabletop/pax-pamir'
+    import { cardName, tableauDefinition } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { modeArt } from '$lib/utils/art.js'
 
     let { cardId, live = false }: { cardId: number; live?: boolean } = $props()
 
     const session = getGameSession()
-    const mode = $derived(isTopple(cardId) ? undefined : cardDefinition(cardId).mode)
+    const mode = $derived(tableauDefinition(cardId)?.mode)
 </script>
 
 {#snippet named()}{#if mode}<img src={modeArt(mode)} alt="" />{/if}{cardName(cardId)}{/snippet}

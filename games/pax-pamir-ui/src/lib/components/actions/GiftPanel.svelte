@@ -1,9 +1,10 @@
 <script lang="ts">
-    import { EMPIRE_NAMES, GIFTS, cardDefinition, giftProblem } from '@tabletop/pax-pamir'
+    import { Capability, EMPIRE_NAMES, GIFTS, giftProblem } from '@tabletop/pax-pamir'
     import { PressKind, latest } from '$lib/model/selection.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Cube from '../pieces/Cube.svelte'
     import Rupees from '../pieces/Rupees.svelte'
+    import BadalChoice from './BadalChoice.svelte'
     import Choice from './Choice.svelte'
     import ChoiceRow from './ChoiceRow.svelte'
     import Panel from './Panel.svelte'
@@ -17,12 +18,7 @@
     const receiverId = $derived(
         gift === undefined ? latest(session.presses, PressKind.Player)?.playerId : undefined
     )
-    const most = $derived(
-        Math.min(
-            session.special ? cardDefinition(session.special.cardId).rank : 0,
-            player?.rupees ?? 0
-        )
-    )
+    const most = $derived(Math.min(session.toolRank, player?.rupees ?? 0))
     const rupees = $derived(
         Math.min(latest(session.presses, PressKind.Rupees)?.rupees ?? 1, Math.max(1, most))
     )
@@ -33,7 +29,8 @@
         {#snippet prompt()}<ToolTitle />{/snippet}
         {#snippet detail()}
             {#if player.loyalty}
-                Each gift is worth one influence in {EMPIRE_NAMES[player.loyalty]} until you change loyalty.
+                Each gift is worth {player.commands(Capability.KohINoor) ? 'two' : 'one'} influence in
+                {EMPIRE_NAMES[player.loyalty]} until you change loyalty.
             {/if}
         {/snippet}
         <ChoiceRow label="Buy a gift for">
@@ -79,6 +76,7 @@
             </ChoiceRow>
         {/if}
         {#if receiverId}
+            {#if player.rupees > most || session.badal.spent > 0}<BadalChoice />{/if}
             <ChoiceRow>
                 {#if most > 1}
                     <Stepper

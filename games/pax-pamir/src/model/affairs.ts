@@ -1,16 +1,21 @@
 import { assert, assertExists, remove } from '@tabletop/common'
 import { cardDefinition, hasImpact } from '../components/cards.js'
 import { Empire } from '../components/empires.js'
+import { Capability, Headline, LARGEST_POOLS } from '../components/khyberKnives.js'
 import { Impact, MODES, Mode, UNIT_OF_MODE, UnitKind } from '../components/modes.js'
 import { connectionsOf } from '../components/regions.js'
 import type { Rules } from '../definition/gameConfig.js'
+import { badalHolders, badalLeft } from './badal.js'
+import { isEarned } from './capabilities.js'
 import { EffectKind, LossReason, RupeeReason, type Effect } from './effects.js'
 import type { HydratedPaxGameState } from './gameState.js'
 import { favorHolder } from './influence.js'
-import { slotOf, type Payment } from './market.js'
-import { PieceKind, SpyPost, type Piece } from './pieces.js'
-import type { HydratedPaxPlayerState } from './playerState.js'
+import { closeChapter, clearWeather, report, sacrifices, withdrawable } from './headlines.js'
+import { marketSlots, rightmostDue, slotOf, type Payment } from './market.js'
+import { PieceKind, SpyPost, samePiece, type MapUnit, type Piece, type Unit } from './pieces.js'
+import { rankOf, type HydratedPaxPlayerState, type TableauCard } from './playerState.js'
 import { TaskKind, type Task, type TaskOf } from './tasks.js'
+import { lapseTopple } from './topple.js'
 
 export enum Destination {
     Discards = 'discards',
@@ -21,13 +26,39 @@ export enum Destination {
 // Pieces that can go to the place a task is filling, when the supply has run out.
 export function sourcesFor(
     state: HydratedPaxGameState,
-    task: TaskOf<TaskKind.Place> | TaskOf<TaskKind.PlaceGift>
+    task: TaskOf<TaskKind.Place> | TaskOf<TaskKind.PlaceGift> | TaskOf<TaskKind.PlaceBought>
 ): Piece[] {
-    if (task.kind === TaskKind.Place && isCylinder(task.unit)) {
+    if (takesCylinder(task)) {
         const empire = state.getPlayerState(task.playerId).empire()
         return state.cylindersLeft(empire) > 0 ? [] : state.cylindersInPlay(empire)
     }
     return state.cubesLeft(task.playerId) > 0 ? [] : state.cubesInPlay(task.playerId)
+}
+
+// Puts one cube or cylinder of the player's or their empire's where it is to stand.
+export function standUnit(state: HydratedPaxGameState, playerId: string, unit: Unit) {
+    const empire = state.getPlayerState(playerId).empire()
+    switch (unit.kind) {
+        case PieceKind.Army:
+            state.addArmies(unit.region, empire, 1)
+            break
+        case PieceKind.Road:
+            state.addRoads(unit.connection, empire, 1)
+            break
+        case PieceKind.Tribe:
+            state.addTribes(unit.region, playerId, 1)
+            break
+        case PieceKind.Spy:
+            state.tableauCard(unit.cardId).spies.push({ playerId, post: unit.post })
+    }
+}
+
+function takesCylinder(
+    task: TaskOf<TaskKind.Place> | TaskOf<TaskKind.PlaceGift> | TaskOf<TaskKind.PlaceBought>
+): boolean {
+    if (task.kind === TaskKind.PlaceGift) return false
+    if (task.kind === TaskKind.Place) return isCylinder(task.unit)
+    return task.to.kind === PieceKind.Army || task.to.kind === PieceKind.Road
 }
 
 export function isCylinder(unit: UnitKind): boolean {
@@ -35,10 +66,10 @@ export function isCylinder(unit: UnitKind): boolean {
 }
 
 // What a player would owe if these cards left the tableau, other than by a bribe.
-export function owedFor(cardIds: readonly number[]): number {
+export function owedFor(state: HydratedPaxGameState, cardIds: readonly number[]): number {
     return cardIds
         .filter((cardId) => hasImpact(cardId, Impact.Leveraged))
-        .reduce((sum, cardId) => sum + cardDefinition(cardId).rank, 0)
+        .reduce((sum, cardId) => sum + state.rankOf(cardId), 0)
 }
 
 export function debtOptions(state: HydratedPaxGameState, playerId: string): Piece[] {
@@ -79,6 +110,12 @@ export function rupeeSources(state: HydratedPaxGameState, playerId: string) {
     return { playerIds, cardIds }
 }
 
+// How many capabilities a player pays for when overheads rise: as many as they can.
+export function overheadPaid(state: HydratedPaxGameState, playerId: string): number {
+    const { rupees, capabilities } = state.getPlayerState(playerId)
+    return Math.min(rupees, capabilities?.length ?? 0, marketSlots(state.market).length)
+}
+
 // Carries out what an action does to the table and everything that follows from it, noting each
 // consequence. Anything that waits for a choice stays at the head of the state's tasks.
 export class Affairs {
@@ -88,6 +125,28 @@ export class Affairs {
         readonly state: HydratedPaxGameState,
         readonly rules: Rules
     ) {}
+
+    // Rule I2.2: a player who loses a cube or a tableau card in another's turn takes a Badal token, one
+    // a turn at most. Nothing lost to a purge or a honeymoon counts (Cole, 1588610), nor to a Headline
+    // that nobody bought.
+    harm(...victimIds: string[]) {
+        const { tasks, turn } = this.state
+        // Every purge and honeymoon has hands to shed once the tableaus are dealt with.
+        const nobodysDoing = tasks.some(
+            ({ kind }) => kind === TaskKind.Shed || kind === TaskKind.NewsOver
+        )
+        if (!this.rules.badal || nobodysDoing) return
+        const turnPlayerId = this.state.turnPlayerId()
+        assertExists(turnPlayerId, 'Losses come of a player’s turn')
+        const avenged = (turn.avenged ??= [])
+        const order = this.state.playersAfter(turnPlayerId)
+        for (const playerId of order) {
+            if (playerId === turnPlayerId || !victimIds.includes(playerId)) continue
+            if (avenged.includes(playerId)) continue
+            avenged.push(playerId)
+            tasks.push({ kind: TaskKind.Avenge, playerId })
+        }
+    }
 
     giveRupees(playerId: string, amount: number, reason: RupeeReason) {
         if (amount === 0) return
@@ -103,7 +162,9 @@ export class Affairs {
             assert(player.rupees >= amount, 'The player cannot pay that much')
             player.rupees -= amount
             slot.card.rupees += amount
-            if (!this.state.turn.paid.includes(cardId)) this.state.turn.paid.push(cardId)
+            const { turn } = this.state
+            const inTurn = this.state.turnPlayerId() === player.playerId
+            if (inTurn && !turn.paid.includes(cardId)) turn.paid.push(cardId)
             this.effects.push({ kind: EffectKind.MarketRupees, cardId, amount })
         }
     }
@@ -125,6 +186,8 @@ export class Affairs {
         const card = player.tableauCard(cardId)
         assertExists(card, 'That card is not in the tableau')
         remove(player.tableau, card)
+        this.harm(player.playerId, ...card.spies.map((spy) => spy.playerId))
+        this.state.discards.push(...(card.augments ?? []))
         if (destination === Destination.Discards) this.state.discards.push(cardId)
         if (destination === Destination.Hand) {
             player.hand.push(cardId)
@@ -142,18 +205,14 @@ export class Affairs {
                 reason
             })
         }
-        if (hasImpact(cardId, Impact.Leveraged)) this.callIn(player, cardId)
+        if (hasImpact(cardId, Impact.Leveraged)) this.callIn(player, card)
         this.checkDefaultLoyalty(player)
     }
 
-    private callIn(player: HydratedPaxPlayerState, cardId: number) {
+    private callIn(player: HydratedPaxPlayerState, card: TableauCard) {
+        const { cardId } = card
         const tasks: Task[] = [
-            {
-                kind: TaskKind.Debt,
-                playerId: player.playerId,
-                cardId,
-                rupees: cardDefinition(cardId).rank
-            }
+            { kind: TaskKind.Debt, playerId: player.playerId, cardId, rupees: rankOf(card) }
         ]
         if (this.rules.favors) tasks.push({ kind: TaskKind.Investment, cardId })
         this.state.tasks.unshift(...tasks)
@@ -169,9 +228,14 @@ export class Affairs {
     }
 
     private declare(player: HydratedPaxPlayerState, empire: Empire) {
+        if (player.gifts.length > 0) this.harm(player.playerId)
         player.loyalty = empire
         player.gifts = []
         this.effects.push({ kind: EffectKind.Loyalty, playerId: player.playerId, empire })
+        if (player.commands(Capability.Trustworthy)) {
+            this.loseCapability(player, Capability.Trustworthy)
+        }
+        this.wake(player, Capability.CriticalIntelligence)
     }
 
     // Rule E4.5: a new loyalty costs the old one's Loyalty card, prizes, gifts and Patriots.
@@ -216,6 +280,72 @@ export class Affairs {
                     Destination.Discards
                 )
         }
+    }
+
+    // Rule J7.3.1: a capability wakes for good once its condition is met.
+    wake(player: HydratedPaxPlayerState, capability: Capability) {
+        const card = player.capabilities?.find(({ cardId }) => cardId === capability)
+        if (!card || card.awake) return
+        card.awake = true
+        this.effects.push({
+            kind: EffectKind.Awakened,
+            playerId: player.playerId,
+            cardId: capability
+        })
+    }
+
+    private wakeAll() {
+        for (const player of this.state.players) {
+            for (const { cardId, awake } of player.capabilities ?? []) {
+                if (!awake && isEarned(this.state, player, cardId)) this.wake(player, cardId)
+            }
+        }
+    }
+
+    loseCapability(player: HydratedPaxPlayerState, capability: Capability) {
+        player.capabilities = (player.capabilities ?? []).filter(
+            ({ cardId }) => cardId !== capability
+        )
+        this.state.discards.push(capability)
+        this.effects.push({
+            kind: EffectKind.CapabilityLost,
+            playerId: player.playerId,
+            cardId: capability
+        })
+    }
+
+    // Cylinders come into the game or leave it. Those that stand on the map go last, so an empire may
+    // have more there for a moment than it has at all.
+    changePool(empire: Empire, change: number) {
+        const { pools } = this.state
+        assertExists(pools, 'Only Khyber Knives has reserves')
+        const before = pools[empire]
+        pools[empire] = Math.max(0, Math.min(LARGEST_POOLS[empire], before + change))
+        const amount = pools[empire] - before
+        if (amount !== 0) this.effects.push({ kind: EffectKind.Pool, empire, amount })
+    }
+
+    removeUnit(unit: MapUnit, count: number) {
+        switch (unit.kind) {
+            case PieceKind.Army:
+                this.state.addArmies(unit.region, unit.empire, -count)
+                break
+            case PieceKind.Road:
+                this.state.addRoads(unit.connection, unit.empire, -count)
+                break
+            case PieceKind.Tribe:
+                this.state.addTribes(unit.region, unit.playerId, -count)
+                this.harm(unit.playerId)
+        }
+        this.effects.push({ kind: EffectKind.Removed, unit, count })
+    }
+
+    endHeadline(headline: Headline) {
+        const { state } = this
+        if (!state.headline(headline)) return
+        state.headlines = state.headlines?.filter(({ cardId }) => cardId !== headline)
+        state.discards.push(headline)
+        this.effects.push({ kind: EffectKind.HeadlineOver, cardId: headline })
     }
 
     // Units a played card brings, in the order they are placed: the card's own, then those of its
@@ -269,9 +399,11 @@ export class Affairs {
     }
 
     settle(): Effect[] {
+        this.wakeAll()
         while (this.state.tasks.length > 0) {
             const [task] = this.state.tasks
             if (!this.settleTask(task)) break
+            this.wakeAll()
         }
         return this.effects
     }
@@ -289,6 +421,14 @@ export class Affairs {
                 return this.settlePlacement(task)
             case TaskKind.PlaceGift:
                 return this.settleGift(task)
+            case TaskKind.PlaceBought: {
+                const sources = sourcesFor(this.state, task)
+                if (sources.some((source) => !samePiece(source, task.to))) return false
+                // With none in the supply, all there are stand there already.
+                if (sources.length === 0) standUnit(this.state, task.playerId, task.to)
+                this.done(task)
+                return true
+            }
             case TaskKind.Debt:
                 return this.settleDebt(task)
             case TaskKind.Investment:
@@ -330,6 +470,101 @@ export class Affairs {
             }
             case TaskKind.Answer:
                 return false
+            case TaskKind.Avenge:
+                return this.settleRevenge(task)
+            case TaskKind.Headline:
+                this.done(task)
+                this.effects.push({ kind: EffectKind.Headline, cardId: task.cardId })
+                clearWeather(this)
+                report(this, task.cardId)
+                return true
+            case TaskKind.Lapse:
+                this.done(task)
+                lapseTopple(this.state, this.rules, task.cardId)
+                if (this.state.finale !== undefined) this.state.tasks = []
+                return true
+            case TaskKind.NewsOver:
+                this.done(task)
+                this.state.tasks.push({ kind: TaskKind.Trim, playerId: task.playerId })
+                return true
+            case TaskKind.Withdraw:
+                return this.settleWithdrawal(task)
+            case TaskKind.Drop:
+                return false
+            case TaskKind.Interrupt:
+                return false
+            case TaskKind.Reinforce:
+                return false
+            case TaskKind.GiveUp: {
+                const options = sacrifices(this.state, task.playerId)
+                if (options.length > 1) return false
+                this.done(task)
+                const [only] = options
+                if (only) this.giveUp(task.playerId, only)
+                return true
+            }
+            case TaskKind.Overhead:
+                return this.settleOverhead(task)
+            case TaskKind.Aftermath:
+                this.done(task)
+                closeChapter(this)
+                return true
+        }
+    }
+
+    // With no more units there than have to go, nobody has to choose.
+    private settleWithdrawal(task: TaskOf<TaskKind.Withdraw>): boolean {
+        const standing = withdrawable(this.state, task)
+        const total = standing.reduce((sum, { count }) => sum + count, 0)
+        if (total > task.count && standing.length > 1) return false
+        this.done(task)
+        for (const { unit, count } of standing) this.removeUnit(unit, Math.min(count, task.count))
+        return true
+    }
+
+    giveUp(playerId: string, piece: Piece) {
+        const player = this.state.getPlayerState(playerId)
+        if (piece.kind === PieceKind.Gift) this.harm(playerId)
+        this.effects.push({
+            kind: EffectKind.PieceLost,
+            playerId,
+            piece,
+            reason: LossReason.Headline
+        })
+        this.takeOff(playerId, player.empire(), piece)
+    }
+
+    private settleOverhead(task: TaskOf<TaskKind.Overhead>): boolean {
+        const kept = overheadPaid(this.state, task.playerId)
+        const cards = this.state.getPlayerState(task.playerId).capabilities ?? []
+        const partly = kept > 0 && kept < cards.length
+        if (partly || rightmostDue(this.state.market, kept).either.length > 0) return false
+        this.payOverhead(
+            task,
+            kept === 0 ? [] : cards.map(({ cardId }) => cardId),
+            rightmostDue(this.state.market, kept).sure.map((cardId) => ({ cardId, amount: 1 }))
+        )
+        return true
+    }
+
+    payOverhead(
+        task: TaskOf<TaskKind.Overhead>,
+        kept: readonly Capability[],
+        payments: readonly Payment[]
+    ) {
+        this.done(task)
+        const player = this.state.getPlayerState(task.playerId)
+        if (kept.length > 0) {
+            this.payMarket(player, payments)
+            this.effects.push({
+                kind: EffectKind.Rupees,
+                playerId: task.playerId,
+                amount: -kept.length,
+                reason: RupeeReason.Headline
+            })
+        }
+        for (const { cardId } of [...(player.capabilities ?? [])]) {
+            if (!kept.includes(cardId)) this.loseCapability(player, cardId)
         }
     }
 
@@ -417,6 +652,18 @@ export class Affairs {
             reason: LossReason.Debt
         })
         this.takeOff(task.playerId, this.state.getPlayerState(task.playerId).empire(), piece)
+    }
+
+    private settleRevenge(task: TaskOf<TaskKind.Avenge>): boolean {
+        if (badalLeft(this.state) > 0) {
+            const player = this.state.getPlayerState(task.playerId)
+            player.badal = (player.badal ?? 0) + 1
+            this.effects.push({ kind: EffectKind.Badal, playerId: task.playerId })
+        } else if (badalHolders(this.state, task.playerId).length > 0) {
+            return false
+        }
+        this.done(task)
+        return true
     }
 
     private settleInvestment(task: TaskOf<TaskKind.Investment>): boolean {

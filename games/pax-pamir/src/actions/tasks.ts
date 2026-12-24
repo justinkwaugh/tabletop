@@ -11,6 +11,7 @@ import {
 import { ActionType } from '../definition/actions.js'
 import type { HydratedPaxGameState } from '../model/gameState.js'
 import { cardDefinition } from '../components/cards.js'
+import { Capability } from '../components/khyberKnives.js'
 import { UnitKind } from '../components/modes.js'
 import { Connection, connectionsOf } from '../components/regions.js'
 import {
@@ -20,29 +21,41 @@ import {
     overthrowOptions,
     rupeeSources,
     isWhereItGoes,
-    sourcesFor
+    sourcesFor,
+    standUnit
 } from '../model/affairs.js'
+import { badalHolders } from '../model/badal.js'
 import { slotOf } from '../model/market.js'
-import { Piece, PieceKind, samePiece } from '../model/pieces.js'
+import { Piece, PieceKind, Unit, samePiece } from '../model/pieces.js'
 import { TaskKind, type Task, type TaskOf } from '../model/tasks.js'
 import { EffectsMetadata, PlayerAction, affairsOf } from './shared.js'
 
-function waitingTask(state: HydratedPaxGameState, playerId: string): Task {
+export function waitingTask(state: HydratedPaxGameState, playerId: string): Task {
     const [task] = state.tasks
     assertExists(task, 'There is nothing to settle')
     assert('playerId' in task && task.playerId === playerId, 'That is not yours to settle')
     return task
 }
 
-export type Placing = TaskOf<TaskKind.Place> | TaskOf<TaskKind.PlaceGift>
+export type Placing =
+    TaskOf<TaskKind.Place> | TaskOf<TaskKind.PlaceGift> | TaskOf<TaskKind.PlaceBought>
 
 export function isPlacing(task: Task | undefined): task is Placing {
-    return task?.kind === TaskKind.Place || task?.kind === TaskKind.PlaceGift
+    switch (task?.kind) {
+        case TaskKind.Place:
+        case TaskKind.PlaceGift:
+        case TaskKind.PlaceBought:
+            return true
+        default:
+            return false
+    }
 }
 
 export type PlaceUnitMetadata = Type.Static<typeof PlaceUnitMetadata>
 export const PlaceUnitMetadata = Type.Object({
     placed: Type.Optional(Type.Object({ unit: Type.Enum(UnitKind), cardId: Type.Integer() })),
+    // Where a bought unit stands.
+    to: Type.Optional(Unit),
     effects: EffectsMetadata.properties.effects
 })
 
@@ -115,6 +128,7 @@ export class HydratedPlaceUnit extends HydratableAction<typeof PlaceUnit> implem
         this.metadata = {
             placed:
                 task.kind === TaskKind.Place ? { unit: task.unit, cardId: task.cardId } : undefined,
+            ...(task.kind === TaskKind.PlaceBought ? { to: task.to } : {}),
             effects: affairs.effects
         }
         if (task.kind === TaskKind.Place && leavesUnits(this, task)) {
@@ -125,6 +139,12 @@ export class HydratedPlaceUnit extends HydratableAction<typeof PlaceUnit> implem
         if (moved) affairs.takeOff(this.playerId, player.empire(), moved)
         if (task.kind === TaskKind.PlaceGift) {
             player.gifts.push(task.gift)
+            affairs.done(task)
+            affairs.settle()
+            return
+        }
+        if (task.kind === TaskKind.PlaceBought) {
+            standUnit(state, this.playerId, task.to)
             affairs.done(task)
             affairs.settle()
             return
@@ -234,6 +254,13 @@ export class HydratedLoseMinister
     }
 }
 
+export type TakeRupeeMetadata = Type.Static<typeof TakeRupeeMetadata>
+export const TakeRupeeMetadata = Type.Object({
+    // The capability that brought it.
+    capability: Type.Optional(Type.Enum(Capability)),
+    effects: EffectsMetadata.properties.effects
+})
+
 export type TakeRupee = Type.Static<typeof TakeRupee>
 export const TakeRupee = Type.Evaluate(
     Type.Intersect([
@@ -243,7 +270,7 @@ export const TakeRupee = Type.Evaluate(
             playerId: Type.String(),
             fromCardId: Type.Optional(Type.Integer()),
             fromPlayerId: Type.Optional(Type.String()),
-            metadata: Type.Optional(EffectsMetadata)
+            metadata: Type.Optional(TakeRupeeMetadata)
         })
     ])
 )
@@ -259,7 +286,7 @@ export class HydratedTakeRupee extends HydratableAction<typeof TakeRupee> implem
     declare playerId: string
     declare fromCardId?: number
     declare fromPlayerId?: string
-    declare metadata?: EffectsMetadata
+    declare metadata?: TakeRupeeMetadata
 
     constructor(data: TakeRupee) {
         super(data, TakeRupeeValidator)
@@ -283,7 +310,10 @@ export class HydratedTakeRupee extends HydratableAction<typeof TakeRupee> implem
         state.getPlayerState(this.playerId).rupees += 1
         const affairs = affairsOf(state, context)
         affairs.done(task)
-        this.metadata = { effects: affairs.settle() }
+        this.metadata = {
+            ...(task.capability !== undefined ? { capability: task.capability } : {}),
+            effects: affairs.settle()
+        }
     }
 }
 
@@ -369,7 +399,14 @@ export class HydratedShedHand extends HydratableAction<typeof ShedHand> implemen
 
     apply(state: HydratedPaxGameState, context?: MachineContext) {
         const task = waitingTask(state, this.playerId)
-        assert(task.kind === TaskKind.Shed, 'You cannot discard freely now')
+        assert(
+            task.kind === TaskKind.Shed || task.kind === TaskKind.Drop,
+            'You cannot discard freely now'
+        )
+        assert(
+            task.kind === TaskKind.Shed || this.cardIds.length === task.count,
+            'Discard half your cards'
+        )
         const player = state.getPlayerState(this.playerId)
         for (const cardId of this.cardIds) {
             assert(player.hand.includes(cardId), 'That card is not in your hand')
@@ -424,6 +461,55 @@ export class HydratedTrimTableau
             this.cardId,
             Destination.Discards
         )
+        this.metadata = { effects: affairs.settle() }
+    }
+}
+
+export type TakeBadal = Type.Static<typeof TakeBadal>
+export const TakeBadal = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.TakeBadal),
+            playerId: Type.String(),
+            // Whose token it is; nobody's when the player goes without.
+            fromPlayerId: Type.Optional(Type.String()),
+            metadata: Type.Optional(EffectsMetadata)
+        })
+    ])
+)
+
+const TakeBadalValidator = Compile(TakeBadal)
+
+export function isTakeBadal(action?: GameAction): action is TakeBadal {
+    return action?.type === ActionType.TakeBadal
+}
+
+// Rule I2.2: with none left in the bank, a victim may take a Badal token from any player.
+export class HydratedTakeBadal extends HydratableAction<typeof TakeBadal> implements TakeBadal {
+    declare type: ActionType.TakeBadal
+    declare playerId: string
+    declare fromPlayerId?: string
+    declare metadata?: EffectsMetadata
+
+    constructor(data: TakeBadal) {
+        super(data, TakeBadalValidator)
+    }
+
+    apply(state: HydratedPaxGameState, context?: MachineContext) {
+        const task = waitingTask(state, this.playerId)
+        assert(task.kind === TaskKind.Avenge, 'You have no Badal token to take')
+        const affairs = affairsOf(state, context)
+        affairs.done(task)
+        if (this.fromPlayerId !== undefined) {
+            const holder = badalHolders(state, this.playerId).find(
+                ({ playerId }) => playerId === this.fromPlayerId
+            )
+            assertExists(holder?.badal, 'That player has no Badal token')
+            holder.badal -= 1
+            const player = state.getPlayerState(this.playerId)
+            player.badal = (player.badal ?? 0) + 1
+        }
         this.metadata = { effects: affairs.settle() }
     }
 }

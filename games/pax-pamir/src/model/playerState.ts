@@ -3,6 +3,7 @@ import { Compile } from 'typebox/compile'
 import { Hydratable, PlayerState, Visibility, assertExists, type Color } from '@tabletop/common'
 import { cardDefinition } from '../components/cards.js'
 import { Empire } from '../components/empires.js'
+import { Capability } from '../components/khyberKnives.js'
 import { Mode } from '../components/modes.js'
 import { BASE_HAND_SIZE, BASE_TABLEAU_SIZE, loyaltyCard } from '../components/setup.js'
 import { SpyPost } from './pieces.js'
@@ -16,7 +17,37 @@ export const Spy = Type.Object({
 export type TableauCard = Type.Static<typeof TableauCard>
 export const TableauCard = Type.Object({
     cardId: Type.Integer(),
-    spies: Type.Array(Spy)
+    spies: Type.Array(Spy),
+    // Capability cards tucked behind it, for one star each.
+    augments: Type.Optional(Type.Array(Type.Integer()))
+})
+
+// The stars a card has in a tableau.
+export function rankOf({ cardId, augments }: TableauCard): number {
+    return cardDefinition(cardId).rank + (augments?.length ?? 0)
+}
+
+export type KeptCapability = Type.Static<typeof KeptCapability>
+export const KeptCapability = Type.Object({
+    cardId: Type.Enum(Capability),
+    // Whether its condition has been met; it stays awake from then on.
+    awake: Type.Boolean()
+})
+
+// What a player has told a capability to do without being asked, or to ask them about.
+export enum StandingOrder {
+    None = 'none',
+    // Ask when a plan touches the player's own cards or units.
+    Mine = 'mine',
+    Always = 'always',
+    // Pay for Koh-i-Noor just before the next Topple counts.
+    Pay = 'pay'
+}
+
+export type CapabilityOrder = Type.Static<typeof CapabilityOrder>
+export const CapabilityOrder = Type.Object({
+    capability: Type.Enum(Capability),
+    order: Type.Enum(StandingOrder)
 })
 
 export type PaxPlayerState = Type.Static<typeof PaxPlayerState>
@@ -39,7 +70,16 @@ export const PaxPlayerState = Type.Evaluate(
             loyaltyCard: Type.Optional(Type.Integer()),
             prizes: Type.Array(Type.Integer()),
             gifts: Type.Array(Type.Integer()),
-            points: Type.Integer({ minimum: 0 })
+            points: Type.Integer({ minimum: 0 }),
+            // Badal tokens, in games that use them.
+            badal: Type.Optional(Type.Integer({ minimum: 0 })),
+            capabilities: Type.Optional(Type.Array(KeptCapability)),
+            // The owners of the cubes in the player's Dungeon.
+            prisoners: Type.Optional(Type.Array(Type.String())),
+            // One for each capability that has any, for the player's eyes alone.
+            orders: Visibility.protect(Type.Optional(Type.Array(CapabilityOrder)), {
+                policy: Visibility.Policy.Owner
+            })
         })
     ])
 )
@@ -64,6 +104,10 @@ export class HydratedPaxPlayerState
     declare prizes: number[]
     declare gifts: number[]
     declare points: number
+    declare badal?: number
+    declare capabilities?: KeptCapability[]
+    declare prisoners?: string[]
+    declare orders?: CapabilityOrder[]
 
     constructor(data: PaxProjectedPlayerState) {
         super(data, PaxProjectedPlayerStateValidator)
@@ -82,13 +126,30 @@ export class HydratedPaxPlayerState
     }
 
     stars(mode: Mode): number {
-        return this.tableau.reduce((sum, { cardId }) => {
-            const card = cardDefinition(cardId)
-            return card.mode === mode ? sum + card.rank : sum
-        }, 0)
+        return this.tableau.reduce(
+            (sum, card) => (cardDefinition(card.cardId).mode === mode ? sum + rankOf(card) : sum),
+            0
+        )
     }
 
+    // Whether the player has a capability that is awake.
+    commands(capability: Capability): boolean {
+        return (this.capabilities ?? []).some(({ cardId, awake }) => awake && cardId === capability)
+    }
+
+    orderFor(capability: Capability): StandingOrder {
+        const given = this.orders?.find((each) => each.capability === capability)
+        return given?.order ?? StandingOrder.None
+    }
+
+    giveOrder(capability: Capability, order: StandingOrder) {
+        const others = (this.orders ?? []).filter((each) => each.capability !== capability)
+        this.orders = [...others, { capability, order }]
+    }
+
+    // Infinite for a player without a limit.
     handSize(): number {
+        if (this.commands(Capability.Harem)) return Infinity
         return BASE_HAND_SIZE + this.stars(Mode.Intelligence)
     }
 
@@ -97,6 +158,7 @@ export class HydratedPaxPlayerState
     }
 
     tableauSize(): number {
+        if (this.commands(Capability.PoliticalMachine)) return Infinity
         return BASE_TABLEAU_SIZE + this.stars(Mode.Political)
     }
 

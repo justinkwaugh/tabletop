@@ -67,6 +67,64 @@ const groups = {
             )
         }
     },
+    wazirs() {
+        const wazir = (asset) =>
+            join(ART, 'expansion', 'khyber-knives', 'cards', 'fronts', `${asset}.webp`)
+        // The card, and a box around the head and shoulders clear of the words beside them.
+        const boxes = [
+            [55, 'transcaspian', '176x176+178+314'],
+            [56, 'punjab', '176x176+180+320'],
+            [57, 'kabul', '176x176+172+309'],
+            [58, 'kandahar', '176x176+178+280'],
+            [59, 'herat', '176x176+170+318'],
+            [60, 'persia', '176x176+184+301']
+        ]
+        for (const [asset, region, box] of boxes) {
+            convert([wazir(asset), ...WEBP(82)], `wazirs/${region}.webp`)
+            convert(
+                [wazir(asset), '-crop', box, '+repage', ...WEBP(84)],
+                `wazirs/${region}-portrait.webp`
+            )
+        }
+    },
+    // The other 54 cards of Khyber Knives, 493 pixels wide and without a margin.
+    khyber() {
+        const PEOPLE = [16, 19, 34, 43, 49, 50, 53]
+        const LAST_HEADLINE = 22
+        // Where the picture under the arch of a capability is best cut, down from the top.
+        const ARCH = 270
+        const arches = new Map([
+            [23, 190],
+            [25, 370],
+            [26, 340],
+            [31, 360],
+            [33, 300],
+            [37, 365],
+            [40, 370],
+            [42, 320],
+            [44, 190],
+            [45, 185],
+            [47, 180]
+        ])
+        for (const asset of range(1, 54)) {
+            const number = String(asset).padStart(2, '0')
+            const file = join(
+                ART,
+                'expansion',
+                'khyber-knives',
+                'cards',
+                'fronts',
+                `${number}.webp`
+            )
+            const box = PEOPLE.includes(asset)
+                ? '355x148+139+122'
+                : asset <= LAST_HEADLINE
+                  ? '368x150+59+158'
+                  : `352x184+68+${arches.get(asset) ?? ARCH}`
+            convert([file, ...WEBP(80)], `cards/${asset + 193}.webp`)
+            convert([file, '-crop', box, '+repage', ...WEBP(78)], `vignettes/${asset + 193}.webp`)
+        }
+    },
     icons() {
         for (const mode of ['military', 'intelligence', 'political', 'economic']) {
             convert(
@@ -316,6 +374,7 @@ for (const dir of [
     'favors',
     'vignettes',
     'portraits',
+    'wazirs',
     'icons',
     'regimes',
     'map',

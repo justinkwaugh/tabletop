@@ -1,5 +1,5 @@
 import { Color, assertExists } from '@tabletop/common'
-import { isTopple, type Empire, type Mode } from '@tabletop/pax-pamir'
+import { isTopple, type Empire, type Mode, type Region } from '@tabletop/pax-pamir'
 import { artFiles } from './artFiles.js'
 import type { NewsColumn } from './news.js'
 
@@ -19,6 +19,14 @@ export function vignetteArt(cardId: number): string {
 
 export function favorArt(empire: Empire): string {
     return art(`favors/${empire}`)
+}
+
+export function wazirArt(region: Region): string {
+    return art(`wazirs/${region}`)
+}
+
+export function wazirPortraitArt(region: Region): string {
+    return art(`wazirs/${region}-portrait`)
 }
 
 export function modeArt(mode: Mode): string {

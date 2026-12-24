@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Capability, cardName } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Cube from '../pieces/Cube.svelte'
     import Rupees from '../pieces/Rupees.svelte'
@@ -19,7 +20,11 @@
 {#if sources}
     <Panel>
         {#snippet prompt()}
-            Two discards earned you a rupee. Choose the {offered} to take it from.
+            {session.earnedBy === Capability.ClaimOfAncientLineage
+                ? `${cardName(session.earnedBy)}: you started your turn without rupees.`
+                : 'Two discards earned you a rupee.'}
+            Choose the {offered} to take
+            {session.earnedBy === Capability.ClaimOfAncientLineage ? 'one' : 'it'} from.
         {/snippet}
         <ChoiceRow>
             {#each sources.playerIds as playerId (playerId)}

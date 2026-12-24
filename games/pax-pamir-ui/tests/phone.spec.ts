@@ -79,6 +79,25 @@ for (const name of ['Mid game', 'Two discards', 'Bribe', 'Game end', 'Choosing l
     })
 }
 
+test('on the narrowest phone every icon of a card stays on the card', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 })
+    await openScenario(page, 'Badal tokens')
+    await expect(page.getByTestId('pp-my-hand')).toContainText('Zaman Shah Durrani')
+    const over = await page
+        .locator('.tile')
+        .evaluateAll((tiles) =>
+            tiles
+                .filter((tile) =>
+                    [...tile.querySelectorAll('.foot > *')].some(
+                        (icon) =>
+                            icon.getBoundingClientRect().right > tile.getBoundingClientRect().right
+                    )
+                )
+                .map((tile) => tile.querySelector('.name')?.textContent)
+        )
+    expect(over).toEqual([])
+})
+
 test('on a phone only the columns scroll up and down', async ({ page }) => {
     await openScenario(page, 'Mid game')
     expect(await tableOverrun(page)).toBe(0)

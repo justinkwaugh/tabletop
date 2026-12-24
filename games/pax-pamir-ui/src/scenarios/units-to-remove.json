@@ -1,0 +1,6622 @@
+{
+ "game": {
+  "id": "scenario-units-to-remove",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "pax-pamir",
+  "deleted": false,
+  "name": "Good Game",
+  "ownerId": "p1",
+  "players": [
+   {
+    "id": "p1",
+    "name": "MargaretThistlewood",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "the_railroad_baron_42",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p3",
+    "name": "Bartholomew K.",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p4",
+    "name": "Aoife",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "khyberKnives": "full",
+   "badalTokens": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [],
+  "createdAt": "2026-12-24T06:12:52.754Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-24T06:12:52.755Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0.14,
+   "label": "Political Fragmentation · 4 Topples left"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "rAnReIV_5F92mvgVbLEFc",
+  "gameId": "scenario-units-to-remove",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 742
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 230
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p4"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 93,
+  "actionChecksum": 968894851,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "black",
+    "rupees": 0,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 47,
+      "spies": []
+     },
+     {
+      "cardId": 73,
+      "spies": [
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 4,
+      "spies": [
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [
+     2
+    ],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "british",
+    "loyaltyCard": 95
+   },
+   {
+    "playerId": "p2",
+    "color": "purple",
+    "rupees": 0,
+    "hand": [
+     50
+    ],
+    "tableau": [
+     {
+      "cardId": 41,
+      "spies": [
+       {
+        "playerId": "p4",
+        "post": "patriot"
+       }
+      ]
+     },
+     {
+      "cardId": 51,
+      "spies": [
+       {
+        "playerId": "p2",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 2,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "russian"
+   },
+   {
+    "playerId": "p3",
+    "color": "white",
+    "rupees": 0,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 24,
+      "spies": []
+     },
+     {
+      "cardId": 58,
+      "spies": [
+       {
+        "playerId": "p2",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 67,
+      "spies": [
+       {
+        "playerId": "p3",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "afghan",
+    "loyaltyCard": 96,
+    "capabilities": [
+     {
+      "cardId": 218,
+      "awake": false
+     },
+     {
+      "cardId": 223,
+      "awake": false
+     }
+    ]
+   },
+   {
+    "playerId": "p4",
+    "color": "orange",
+    "rupees": 5,
+    "hand": [
+     72
+    ],
+    "tableau": [
+     {
+      "cardId": 86,
+      "spies": [
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 3,
+      "spies": [
+       {
+        "playerId": "p4",
+        "post": "card"
+       },
+       {
+        "playerId": "p1",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "british",
+    "loyaltyCard": 97
+   }
+  ],
+  "machineState": "Withdrawing",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 4,
+     "end": 9
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 8,
+     "end": 15
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 14,
+     "end": 20
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 19,
+     "end": 24
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 23,
+     "end": 29
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 28,
+     "end": 33
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 32,
+     "end": 37
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 36,
+     "end": 41
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 40,
+     "end": 45
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 44,
+     "end": 49
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 48,
+     "end": 53
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 52,
+     "end": 58
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 57,
+     "end": 62
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 61,
+     "end": 66
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 65,
+     "end": 70
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 69,
+     "end": 74
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 73,
+     "end": 78
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 77,
+     "end": 82
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 81,
+     "end": 86
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 85,
+     "end": 90
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 89
+    }
+   ],
+   "turnOrder": [
+    "p3",
+    "p4",
+    "p1",
+    "p2"
+   ],
+   "turnCounts": {
+    "p1": 5,
+    "p2": 5,
+    "p3": 5,
+    "p4": 5
+   }
+  },
+  "deck": {
+   "items": [
+    89,
+    82,
+    10,
+    233,
+    239,
+    81,
+    22,
+    87,
+    247,
+    71,
+    80,
+    64,
+    102,
+    6,
+    244,
+    34,
+    79,
+    35,
+    221,
+    101,
+    196,
+    201,
+    32,
+    56,
+    216,
+    57,
+    203,
+    75,
+    29,
+    62,
+    61,
+    78,
+    60,
+    207,
+    208,
+    204,
+    100,
+    55,
+    42,
+    30,
+    219,
+    236,
+    68,
+    225,
+    99,
+    11,
+    53,
+    69,
+    45,
+    229,
+    15
+   ],
+   "remaining": 51
+  },
+  "market": [
+   [
+    null,
+    {
+     "cardId": 8,
+     "rupees": 0
+    },
+    {
+     "cardId": 243,
+     "rupees": 0
+    },
+    {
+     "cardId": 226,
+     "rupees": 0
+    },
+    {
+     "cardId": 217,
+     "rupees": 1
+    },
+    {
+     "cardId": 46,
+     "rupees": 1
+    }
+   ],
+   [
+    {
+     "cardId": 48,
+     "rupees": 1
+    },
+    {
+     "cardId": 241,
+     "rupees": 1
+    },
+    {
+     "cardId": 74,
+     "rupees": 1
+    },
+    {
+     "cardId": 240,
+     "rupees": 0
+    },
+    {
+     "cardId": 227,
+     "rupees": 0
+    },
+    {
+     "cardId": 88,
+     "rupees": 1
+    }
+   ]
+  ],
+  "discards": [
+   1,
+   195,
+   31,
+   194,
+   52,
+   40,
+   242,
+   215
+  ],
+  "regime": "economic",
+  "units": {
+   "armies": {
+    "kandahar": {
+     "british": 1
+    },
+    "transcaspian": {
+     "russian": 3
+    },
+    "punjab": {
+     "afghan": 2
+    }
+   },
+   "roads": {
+    "herat-kandahar": {
+     "british": 1
+    },
+    "kabul-kandahar": {
+     "british": 1
+    },
+    "kabul-punjab": {
+     "british": 1
+    },
+    "transcaspian-herat": {
+     "afghan": 1
+    },
+    "persia-herat": {
+     "afghan": 1
+    },
+    "transcaspian-kabul": {
+     "russian": 1
+    }
+   },
+   "tribes": {
+    "herat": {
+     "p3": 1,
+     "p1": 1
+    },
+    "transcaspian": {
+     "p2": 1
+    }
+   }
+  },
+  "turn": {
+   "actionsLeft": 0,
+   "taken": 2,
+   "used": [
+    58,
+    67
+   ],
+   "paid": [
+    46,
+    88
+   ],
+   "discards": 0,
+   "agreed": [],
+   "refused": [],
+   "offers": [],
+   "ended": true
+  },
+  "tasks": [
+   {
+    "kind": "withdraw",
+    "playerId": "p4",
+    "cardId": 215,
+    "count": 2,
+    "empire": "british"
+   },
+   {
+    "kind": "newsOver",
+    "playerId": "p3"
+   }
+  ],
+  "wazirs": [
+   {
+    "region": "transcaspian"
+   },
+   {
+    "region": "kabul"
+   },
+   {
+    "region": "punjab"
+   },
+   {
+    "region": "persia"
+   },
+   {
+    "region": "herat",
+    "hostId": 67
+   },
+   {
+    "region": "kandahar"
+   }
+  ],
+  "pools": {
+   "british": 2,
+   "russian": 6,
+   "afghan": 9
+  },
+  "headlines": [
+   {
+    "cardId": 198,
+    "rupees": 6
+   }
+  ]
+ },
+ "actions": [
+  {
+   "id": "bot-0",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "ChooseLoyalty",
+   "empire": "british",
+   "createdAt": "2026-12-24T06:12:52.755Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-1",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "ChooseLoyalty",
+   "empire": "british",
+   "createdAt": "2026-12-24T06:12:52.755Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1222549003
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-2",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "ChooseLoyalty",
+   "empire": "afghan",
+   "createdAt": "2026-12-24T06:12:52.756Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 192620780
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-3",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "ChooseLoyalty",
+   "empire": "british",
+   "createdAt": "2026-12-24T06:12:52.756Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 7
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1480576150
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "xbg1z7cets1nPj2H8lIrz",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "DeclareLoyalties",
+   "createdAt": "2026-12-24T06:12:52.756Z",
+   "metadata": {
+    "declared": [
+     {
+      "playerId": "p3",
+      "empire": "afghan"
+     },
+     {
+      "playerId": "p4",
+      "empire": "british"
+     },
+     {
+      "playerId": "p1",
+      "empire": "british"
+     },
+     {
+      "playerId": "p2",
+      "empire": "british"
+     }
+    ]
+   },
+   "revealsInfo": true,
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 371014351
+    },
+    {
+     "op": "replace",
+     "path": "/players",
+     "value": [
+      {
+       "playerId": "p1",
+       "color": "black",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "badal": 0,
+       "dealt": 95,
+       "chosenEmpire": "british"
+      },
+      {
+       "playerId": "p2",
+       "color": "purple",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "badal": 0,
+       "dealt": 98,
+       "chosenEmpire": "british"
+      },
+      {
+       "playerId": "p3",
+       "color": "white",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "badal": 0,
+       "dealt": 96,
+       "chosenEmpire": "afghan"
+      },
+      {
+       "playerId": "p4",
+       "color": "orange",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "badal": 0,
+       "dealt": 97,
+       "chosenEmpire": "british"
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "ChoosingLoyalty"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "p2",
+      "p1",
+      "p4",
+      "p3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-5",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 58,
+   "createdAt": "2026-12-24T06:12:52.756Z",
+   "metadata": {
+    "price": 3,
+    "collected": 0,
+    "column": 3,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 73,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 3,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 41,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1764257775
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 73,
+       "rupees": 0
+      },
+      {
+       "cardId": 3,
+       "rupees": 0
+      },
+      {
+       "cardId": 41,
+       "rupees": 0
+      },
+      {
+       "cardId": 58,
+       "rupees": 0
+      },
+      {
+       "cardId": 51,
+       "rupees": 0
+      },
+      {
+       "cardId": 218,
+       "rupees": 0
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-6",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 58,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.757Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "regime",
+      "regime": "military"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "tribe",
+      "count": 1,
+      "region": "herat",
+      "cardId": 58,
+      "empire": "afghan"
+     }
+    ]
+   },
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1044361131
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": 58
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "political"
+    },
+    {
+     "op": "remove",
+     "path": "/units/tribes/herat"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-7",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.757Z",
+   "metadata": {
+    "lapsed": [
+     1
+    ],
+    "effects": []
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1485415434
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 1,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "v9NQuyIv6GgFj8xNnwdo0",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.757Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     31,
+     24
+    ]
+   },
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -972028540
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/72",
+     "value": 24
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/73",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 74
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/3",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       73,
+       3,
+       41
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-9",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 86,
+   "createdAt": "2026-12-24T06:12:52.757Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 347359992
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 86,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-10",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlayCard",
+   "cardId": 86,
+   "side": "left",
+   "createdAt": "2026-12-24T06:12:52.758Z",
+   "metadata": {
+    "effects": []
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 138677418
+    },
+    {
+     "op": "add",
+     "path": "/players/3/hand/0",
+     "value": 86
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-11",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlaceUnit",
+   "connection": "herat-kandahar",
+   "createdAt": "2026-12-24T06:12:52.758Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 86
+    },
+    "effects": []
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1215766548
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/herat-kandahar"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks/0/count",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "bot-12",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlaceUnit",
+   "connection": "kabul-kandahar",
+   "createdAt": "2026-12-24T06:12:52.758Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 86
+    },
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p4",
+      "unit": "army",
+      "count": 1,
+      "region": "kandahar",
+      "cardId": 86,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1663727620
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingUnits"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/kandahar"
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/kabul-kandahar"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": [
+      {
+       "kind": "place",
+       "playerId": "p4",
+       "unit": "road",
+       "count": 1,
+       "cardId": 86
+      },
+      {
+       "kind": "place",
+       "playerId": "p4",
+       "unit": "army",
+       "count": 1,
+       "cardId": 86
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-13",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.758Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2108855877
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "tXcGAM4hhN24pqazHkA9Y",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.758Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     2
+    ]
+   },
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1426697104
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/71",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 72
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-15",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 73,
+   "createdAt": "2026-12-24T06:12:52.759Z",
+   "metadata": {
+    "price": 0,
+    "collected": 1,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1379319733
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 73,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-16",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 73,
+   "side": "left",
+   "createdAt": "2026-12-24T06:12:52.759Z",
+   "metadata": {
+    "effects": []
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 131687923
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 73
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-17",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlaceUnit",
+   "connection": "kabul-punjab",
+   "createdAt": "2026-12-24T06:12:52.759Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 73
+    },
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 73,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -597947164
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingUnits"
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/kabul-punjab"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": [
+      {
+       "kind": "place",
+       "playerId": "p1",
+       "unit": "road",
+       "count": 1,
+       "cardId": 73
+      },
+      {
+       "kind": "place",
+       "playerId": "p1",
+       "unit": "spy",
+       "count": 1,
+       "cardId": 73
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-18",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.760Z",
+   "metadata": {
+    "lapsed": [
+     198
+    ],
+    "effects": [
+     {
+      "kind": "headline",
+      "cardId": 198
+     },
+     {
+      "kind": "rupees",
+      "playerId": "p1",
+      "amount": -2,
+      "reason": "headline"
+     },
+     {
+      "kind": "rupees",
+      "playerId": "p2",
+      "amount": -2,
+      "reason": "headline"
+     },
+     {
+      "kind": "rupees",
+      "playerId": "p4",
+      "amount": -2,
+      "reason": "headline"
+     }
+    ]
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 112
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1034178955
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 198,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/headlines"
+    }
+   ]
+  },
+  {
+   "id": "2TiGAiIvQbwUvCkxANmcd",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.760Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     47,
+     50
+    ]
+   },
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1204073047
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/69",
+     "value": 50
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/70",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 71
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-20",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 41,
+   "createdAt": "2026-12-24T06:12:52.760Z",
+   "metadata": {
+    "price": 2,
+    "collected": 1,
+    "column": 1,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 3,
+      "amount": 2
+     }
+    ]
+   },
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -74305007
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/1",
+     "value": {
+      "cardId": 41,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/paid/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-21",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 41,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.761Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "loyalty",
+      "playerId": "p2",
+      "empire": "russian"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "army",
+      "count": 2,
+      "region": "transcaspian",
+      "cardId": 41,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -81238991
+    },
+    {
+     "op": "replace",
+     "path": "/players/1",
+     "value": {
+      "playerId": "p2",
+      "color": "purple",
+      "rupees": 1,
+      "hand": [
+       41
+      ],
+      "tableau": [],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "badal": 0,
+      "loyalty": "british",
+      "loyaltyCard": 98
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/transcaspian"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-22",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.761Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 147
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -636665177
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "wFN0HgvMy43YGK6bacMbT",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.761Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     48
+    ]
+   },
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -492580563
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/68",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 69
+    },
+    {
+     "op": "add",
+     "path": "/market/1/1",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       3
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-24",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 67,
+   "createdAt": "2026-12-24T06:12:52.762Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2127481445
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 67,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-25",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 67,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.762Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "rupees",
+      "playerId": "p3",
+      "amount": 1,
+      "reason": "leveraged"
+     }
+    ]
+   },
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1973648305
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": 67
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-26",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlaceUnit",
+   "connection": "transcaspian-herat",
+   "createdAt": "2026-12-24T06:12:52.762Z",
+   "metadata": {
+    "placed": {
+     "unit": "road",
+     "cardId": 67
+    },
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "spy",
+      "count": 1,
+      "region": "transcaspian",
+      "cardId": 67,
+      "empire": "afghan"
+     }
+    ]
+   },
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1591262450
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/1/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingUnits"
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/transcaspian-herat"
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": [
+      {
+       "kind": "place",
+       "playerId": "p3",
+       "unit": "road",
+       "count": 1,
+       "cardId": 67
+      },
+      {
+       "kind": "place",
+       "playerId": "p3",
+       "unit": "spy",
+       "count": 1,
+       "cardId": 67
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-27",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.763Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 182
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -523698789
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "pfkzxSPnInCmLcy625Dfj",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.763Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     194
+    ]
+   },
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1337912217
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/67",
+     "value": 194
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 68
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-29",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Commerce",
+   "cardId": 86,
+   "takings": [
+    {
+     "cardId": 3,
+     "rupees": 2
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.763Z",
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1874191029
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0/rupees",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-30",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 3,
+   "createdAt": "2026-12-24T06:12:52.764Z",
+   "metadata": {
+    "price": 0,
+    "collected": 1,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1998113789
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 3,
+      "rupees": 1
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-31",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.764Z",
+   "metadata": {
+    "lapsed": [
+     195
+    ],
+    "effects": [
+     {
+      "kind": "headline",
+      "cardId": 195
+     },
+     {
+      "kind": "pool",
+      "empire": "russian",
+      "amount": -2
+     },
+     {
+      "kind": "pool",
+      "empire": "afghan",
+      "amount": 1
+     }
+    ]
+   },
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 217
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 528131628
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 195,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/pools",
+     "value": {
+      "british": 10,
+      "russian": 8,
+      "afghan": 6
+     }
+    }
+   ]
+  },
+  {
+   "id": "WLrSPQil8tjeAeWL075yK",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.764Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     223,
+     241
+    ]
+   },
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2123697697
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/65",
+     "value": 241
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/66",
+     "value": 223
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 67
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       86
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-33",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyGift",
+   "cardId": 73,
+   "gift": 2,
+   "createdAt": "2026-12-24T06:12:52.764Z",
+   "metadata": {
+    "empire": "british",
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 223,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 241,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1088573904
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/gifts/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-34",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 4,
+   "createdAt": "2026-12-24T06:12:52.765Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1284676326
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 4,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-35",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.765Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 252
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1867499966
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "W8nkFviujYeOdOTs8Lo3y",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.765Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     52
+    ]
+   },
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -75383794
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/64",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 65
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       73
+      ],
+      "paid": [
+       223,
+       241
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-37",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 51,
+   "createdAt": "2026-12-24T06:12:52.766Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1245167422
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 51,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-38",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 51,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.766Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "tribe",
+      "count": 1,
+      "region": "transcaspian",
+      "cardId": 51,
+      "empire": "russian"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "army",
+      "count": 1,
+      "region": "transcaspian",
+      "cardId": 51,
+      "empire": "russian"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "spy",
+      "count": 1,
+      "region": "transcaspian",
+      "cardId": 51,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1561586284
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": 51
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/units/armies/transcaspian/russian",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/units/tribes/transcaspian"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-39",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.766Z",
+   "metadata": {
+    "lapsed": [
+     31
+    ],
+    "effects": []
+   },
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 287
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1937967452
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 31,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "PST7CdgfH5Bvplzk998Mm",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.766Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     40,
+     74
+    ]
+   },
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -274759280
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/7/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/62",
+     "value": 74
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/63",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 64
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-41",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Consolidate",
+   "cardId": 67,
+   "wazir": "herat",
+   "units": [
+    {
+     "kind": "road",
+     "connection": "persia-herat"
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.767Z",
+   "metadata": {
+    "empire": "afghan",
+    "cost": 2,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 40,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 74,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1971644383
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/persia-herat"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/wazirs/4/hostId"
+    }
+   ]
+  },
+  {
+   "id": "bot-42",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 218,
+   "createdAt": "2026-12-24T06:12:52.768Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 42,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1415121297
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/capabilities"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 218,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-43",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.768Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 43,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 322
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 43
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1824901968
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "xCcwWdf6y16byoVL1LT3u",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.768Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     72
+    ]
+   },
+   "index": 44,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 44
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -872703894
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/8/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/61",
+     "value": 72
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 62
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       67
+      ],
+      "paid": [
+       40,
+       74
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/wazirs/4/hostId",
+     "value": 67
+    }
+   ]
+  },
+  {
+   "id": "bot-45",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Commerce",
+   "cardId": 86,
+   "takings": [
+    {
+     "cardId": 223,
+     "rupees": 1
+    },
+    {
+     "cardId": 40,
+     "rupees": 1
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.769Z",
+   "index": 45,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 45
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 637154202
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/3/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-46",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlayCard",
+   "cardId": 3,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.769Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p4",
+      "unit": "spy",
+      "count": 2,
+      "region": "persia",
+      "cardId": 3,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 46,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 130968932
+    },
+    {
+     "op": "add",
+     "path": "/players/3/hand/0",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-47",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.769Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 47,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 357
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 701390313
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "m5RSgpGFcym4PVpg9nhT0",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.769Z",
+   "metadata": {
+    "drawn": []
+   },
+   "index": 48,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1738398192
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/9/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       86
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-49",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 4,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.770Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "spy",
+      "count": 3,
+      "region": "persia",
+      "cardId": 4,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 49,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 49
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 911235281
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-50",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Travel",
+   "cardId": 4,
+   "legs": [
+    {
+     "from": {
+      "cardId": 4,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 58,
+      "post": "prize"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.770Z",
+   "index": 50,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 50
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1845429503
+    },
+    {
+     "op": "add",
+     "path": "/players/0/tableau/1/spies/2",
+     "value": {
+      "playerId": "p1",
+      "post": "card"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-51",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.771Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 51,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 392
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 51
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2104721547
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "aBuWFf9ACm1zz5izZev6G",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.771Z",
+   "metadata": {
+    "drawn": []
+   },
+   "index": 52,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 614738765
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/10/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       4
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-53",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Campaign",
+   "cardId": 51,
+   "from": "transcaspian",
+   "defender": "afghan",
+   "targets": [
+    {
+     "kind": "road",
+     "connection": "transcaspian-herat"
+    }
+   ],
+   "wazir": "transcaspian",
+   "createdAt": "2026-12-24T06:12:52.772Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 0,
+    "fallen": {
+     "armies": 0,
+     "tribes": 0
+    },
+    "effects": []
+   },
+   "index": 53,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 53
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -203302770
+    },
+    {
+     "op": "add",
+     "path": "/units/roads/transcaspian-herat/afghan",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/wazirs/0/hostId"
+    }
+   ]
+  },
+  {
+   "id": "bot-54",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 2,
+   "createdAt": "2026-12-24T06:12:52.772Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 54,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 54
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -161598617
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 2,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-55",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 2,
+   "side": "right",
+   "createdAt": "2026-12-24T06:12:52.773Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "spy",
+      "count": 1,
+      "region": "transcaspian",
+      "cardId": 2,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 55,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 55
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 324547190
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "bot-56",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.773Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 56,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 427
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 56
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1140152087
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "2eiYuEkVlmIUZWldr7g6G",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.773Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     242
+    ]
+   },
+   "index": 57,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 57
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 8416910
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/11/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/60",
+     "value": 242
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 61
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 3,
+      "used": [
+       51
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true,
+      "eliminated": 1,
+      "avenged": []
+     }
+    },
+    {
+     "op": "add",
+     "path": "/wazirs/0/hostId",
+     "value": 51
+    }
+   ]
+  },
+  {
+   "id": "bot-58",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Commerce",
+   "cardId": 67,
+   "takings": [
+    {
+     "cardId": 241,
+     "rupees": 1
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.774Z",
+   "index": 58,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 58
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1531462760
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/3/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-59",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 24,
+   "createdAt": "2026-12-24T06:12:52.774Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 59,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 59
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 272358790
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 24,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-60",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.775Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 60,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 462
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 60
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2076266013
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "Q9kwII6Lt81jkJfkDAmj6",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.775Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     240
+    ]
+   },
+   "index": 61,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 61
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 947331911
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/12/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/59",
+     "value": 240
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 60
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       67
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-62",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Commerce",
+   "cardId": 86,
+   "takings": [
+    {
+     "cardId": 74,
+     "rupees": 1
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.775Z",
+   "index": 62,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 62
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1278706261
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/3/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-63",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Travel",
+   "cardId": 3,
+   "legs": [
+    {
+     "from": {
+      "cardId": 3,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 73,
+      "post": "prize"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.777Z",
+   "index": 63,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 63
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 721253915
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0/spies/1"
+    },
+    {
+     "op": "add",
+     "path": "/players/3/tableau/1/spies/1",
+     "value": {
+      "playerId": "p4",
+      "post": "card"
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/1"
+    }
+   ]
+  },
+  {
+   "id": "bot-64",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.777Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 64,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 497
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 64
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1251333523
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "N74E1TTRvHLkUypzbuyTQ",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.777Z",
+   "metadata": {
+    "drawn": []
+   },
+   "index": 65,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 65
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -80160464
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/13/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       86,
+       3
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-66",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Travel",
+   "cardId": 4,
+   "legs": [
+    {
+     "from": {
+      "cardId": 4,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 3,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.778Z",
+   "index": 66,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 66
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1747088565
+    },
+    {
+     "op": "add",
+     "path": "/players/0/tableau/1/spies/1",
+     "value": {
+      "playerId": "p1",
+      "post": "card"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/1/spies/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-67",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 47,
+   "createdAt": "2026-12-24T06:12:52.778Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 67,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 67
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 901627148
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 47,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-68",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.779Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 68,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 532
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 68
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1855277405
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "27GAku7HwnqewQSBSxZSf",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.779Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     215
+    ]
+   },
+   "index": 69,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 69
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1735498646
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/14/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/58",
+     "value": 215
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 59
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       4
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-70",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Travel",
+   "cardId": 2,
+   "legs": [
+    {
+     "from": {
+      "cardId": 2,
+      "post": "card"
+     },
+     "to": {
+      "cardId": 58,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.779Z",
+   "index": 70,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 70
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 603462732
+    },
+    {
+     "op": "add",
+     "path": "/players/1/tableau/2/spies/0",
+     "value": {
+      "playerId": "p2",
+      "post": "card"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0/spies/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-71",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 50,
+   "createdAt": "2026-12-24T06:12:52.780Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 71,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 71
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -437276794
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 50,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-72",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.780Z",
+   "metadata": {
+    "lapsed": [
+     194
+    ],
+    "effects": [
+     {
+      "kind": "headline",
+      "cardId": 194
+     },
+     {
+      "kind": "pool",
+      "empire": "british",
+      "amount": -4
+     },
+     {
+      "kind": "pool",
+      "empire": "afghan",
+      "amount": 1
+     }
+    ]
+   },
+   "index": 72,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 567
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 72
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1691032198
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 194,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/pools",
+     "value": {
+      "british": 10,
+      "russian": 6,
+      "afghan": 7
+     }
+    }
+   ]
+  },
+  {
+   "id": "uTDuGwVookgL5fNV9YNMc",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.780Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     8,
+     227
+    ]
+   },
+   "index": 73,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 73
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1752558967
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/15/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/16"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/56",
+     "value": 227
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/57",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 58
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       2
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-74",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 223,
+   "createdAt": "2026-12-24T06:12:52.781Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 0,
+    "effects": []
+   },
+   "index": 74,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 74
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -713756461
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/capabilities/1"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 223,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-75",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 24,
+   "side": "left",
+   "createdAt": "2026-12-24T06:12:52.782Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "regime",
+      "regime": "political"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "army",
+      "count": 2,
+      "region": "punjab",
+      "cardId": 24,
+      "empire": "afghan"
+     }
+    ]
+   },
+   "index": 75,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 75
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1423798304
+    },
+    {
+     "op": "add",
+     "path": "/players/2/hand/0",
+     "value": 24
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "military"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/punjab"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-76",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.782Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 76,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 602
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 76
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -576037466
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "DvhPmGrE7cKDUP6Tai9xQ",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.782Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     243
+    ]
+   },
+   "index": 77,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1348406526
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/16/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/17"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/55",
+     "value": 243
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 56
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-78",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "Travel",
+   "cardId": 3,
+   "legs": [
+    {
+     "from": {
+      "cardId": 73,
+      "post": "prize"
+     },
+     "to": {
+      "cardId": 41,
+      "post": "patriot"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.783Z",
+   "index": 78,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 78
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -921975257
+    },
+    {
+     "op": "add",
+     "path": "/players/0/tableau/0/spies/1",
+     "value": {
+      "playerId": "p4",
+      "post": "prize"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/0/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-79",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 72,
+   "createdAt": "2026-12-24T06:12:52.783Z",
+   "metadata": {
+    "price": 3,
+    "collected": 0,
+    "column": 3,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 48,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 241,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 74,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 79,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 79
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 914789398
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 48,
+       "rupees": 0
+      },
+      {
+       "cardId": 241,
+       "rupees": 0
+      },
+      {
+       "cardId": 74,
+       "rupees": 0
+      },
+      {
+       "cardId": 72,
+       "rupees": 0
+      },
+      {
+       "cardId": 240,
+       "rupees": 0
+      },
+      {
+       "cardId": 227,
+       "rupees": 0
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-80",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.784Z",
+   "metadata": {
+    "lapsed": [
+     52
+    ],
+    "effects": []
+   },
+   "index": 80,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 637
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 80
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1915424167
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 52,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "KzPmnrhbGnL5fpeRFlyqE",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.784Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     226,
+     88
+    ]
+   },
+   "index": 81,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 81
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -718862790
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/17/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/18"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/53",
+     "value": 88
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/54",
+     "value": 226
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 55
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "add",
+     "path": "/market/1/3",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       3
+      ],
+      "paid": [
+       48,
+       241,
+       74
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-82",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Travel",
+   "cardId": 4,
+   "legs": [
+    {
+     "from": {
+      "cardId": 58,
+      "post": "prize"
+     },
+     "to": {
+      "cardId": 86,
+      "post": "card"
+     }
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.785Z",
+   "index": 82,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 82
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1244636083
+    },
+    {
+     "op": "add",
+     "path": "/players/2/tableau/1/spies/0",
+     "value": {
+      "playerId": "p1",
+      "post": "prize"
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/tableau/0/spies/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-83",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 47,
+   "side": "left",
+   "createdAt": "2026-12-24T06:12:52.785Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "rupees",
+      "playerId": "p1",
+      "amount": -1,
+      "reason": "toll"
+     },
+     {
+      "kind": "rupees",
+      "playerId": "p3",
+      "amount": 1,
+      "reason": "toll"
+     },
+     {
+      "kind": "regime",
+      "regime": "economic"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "tribe",
+      "count": 1,
+      "region": "herat",
+      "cardId": 47,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 83,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 83
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 621576849
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 47
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "political"
+    },
+    {
+     "op": "remove",
+     "path": "/units/tribes/herat/p1"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-84",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.786Z",
+   "metadata": {
+    "lapsed": [
+     40
+    ],
+    "effects": []
+   },
+   "index": 84,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 672
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 84
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1434355095
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 40,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "677Rvj1MWT1QlPAH4NyRC",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.786Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     217
+    ]
+   },
+   "index": 85,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 85
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 449594605
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/18/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/19"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/52",
+     "value": 217
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 53
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       4
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-86",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Tax",
+   "cardId": 51,
+   "takings": [
+    {
+     "playerId": "p3",
+     "rupees": 1
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.786Z",
+   "index": 86,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 86
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1548768567
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-87",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Consolidate",
+   "cardId": 41,
+   "wazir": "transcaspian",
+   "units": [
+    {
+     "kind": "road",
+     "connection": "transcaspian-kabul"
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.787Z",
+   "metadata": {
+    "empire": "russian",
+    "cost": 2,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 217,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 88,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 87,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 87
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 629592001
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/transcaspian-kabul"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 1,
+      "taken": 1,
+      "used": [
+       51
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/wazirs/0/hostId"
+    }
+   ]
+  },
+  {
+   "id": "bot-88",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.787Z",
+   "metadata": {
+    "lapsed": [
+     242
+    ],
+    "effects": []
+   },
+   "index": 88,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 707
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 88
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1080696727
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 242,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "KwKngWTAYq4VX4pTkj65o",
+   "gameId": "scenario-units-to-remove",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T06:12:52.787Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     46
+    ]
+   },
+   "index": 89,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 89
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1592956884
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/19/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/20"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 4
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/51",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 52
+    },
+    {
+     "op": "add",
+     "path": "/market/0/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       51,
+       41
+      ],
+      "paid": [
+       217,
+       88
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/wazirs/0/hostId",
+     "value": 41
+    }
+   ]
+  },
+  {
+   "id": "bot-90",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Tax",
+   "cardId": 58,
+   "takings": [
+    {
+     "cardId": 88,
+     "rupees": 1
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.788Z",
+   "index": 90,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 90
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1707369239
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/used/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-91",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "Consolidate",
+   "cardId": 67,
+   "wazir": "herat",
+   "units": [
+    {
+     "kind": "road",
+     "connection": "transcaspian-herat"
+    }
+   ],
+   "createdAt": "2026-12-24T06:12:52.789Z",
+   "metadata": {
+    "empire": "afghan",
+    "cost": 2,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 46,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 88,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 91,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 91
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 720719014
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/units/roads/transcaspian-herat/afghan"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 1,
+      "taken": 1,
+      "used": [
+       58
+      ],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/wazirs/4/hostId"
+    }
+   ]
+  },
+  {
+   "id": "bot-92",
+   "gameId": "scenario-units-to-remove",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T06:12:52.789Z",
+   "metadata": {
+    "lapsed": [
+     215
+    ],
+    "effects": [
+     {
+      "kind": "headline",
+      "cardId": 215
+     },
+     {
+      "kind": "pool",
+      "empire": "british",
+      "amount": -4
+     },
+     {
+      "kind": "pool",
+      "empire": "afghan",
+      "amount": 1
+     }
+    ]
+   },
+   "index": 92,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 92
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1163134309
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0",
+     "value": {
+      "cardId": 215,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/discards/7"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/tasks",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/pools",
+     "value": {
+      "british": 6,
+      "russian": 6,
+      "afghan": 8
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,9 +1,14 @@
 import { isCallGameAction, type GameAction } from '@tabletop/common'
 import {
     AskKind,
+    Capability,
     EffectKind,
+    KOH_I_NOOR_COST,
     LossReason,
     PieceKind,
+    RECRUIT_COST,
+    REGIME_CHANGE_COST,
+    Region,
     RupeeReason,
     SpecialAction,
     TargetKind,
@@ -18,38 +23,60 @@ import {
     isBuyCard,
     isBuyGift,
     isCampaign,
+    isChangeRegime,
+    isConscript,
+    isConsolidate,
     isCommerce,
     isCounterEspionage,
     isDeclareLoyalties,
     isDiscardCard,
     isEndTurn,
+    isFreePrisoner,
+    isGiveUpPiece,
     isGiveRupees,
+    isHideCard,
+    isImprison,
     isKeepCards,
     isLoseMinister,
     isPayDebt,
+    isPayKohINoor,
+    isAnswerPlan,
+    SUPPLY_RAID_COST,
+    type SpecialPlan,
+    isPayOverhead,
     isCylinder,
     isPlaceUnit,
     leavesUnits,
     isPlayCard,
+    isRecruitSpy,
+    isRecruitTribe,
     isRefreshMarket,
+    isReinforce,
     isResolveTopple,
     isShedHand,
+    isTakeBadal,
     isTakeRupee,
     isTax,
+    isTerrorize,
     isTopple,
     isTravel,
     isTrimTableau,
+    isWithdrawUnits,
+    samePiece,
     type Ask,
+    type Campaign,
     type Connection,
     type Effect,
     type Empire,
+    type MapUnit,
     type Mode,
     type Piece,
-    type Region,
     type ResolveToppleMetadata,
     type SpyPlace,
     type Taking,
-    type Target
+    type Target,
+    type Unit,
+    ActionType
 } from '@tabletop/pax-pamir'
 
 export type StoryPart =
@@ -57,8 +84,10 @@ export type StoryPart =
     | { card: number }
     | { player: string; possessive?: boolean }
     | { rupees: number }
+    | { badal: number }
     | { empire: Empire }
-    | { influence: Empire }
+    // An empire's name as an adjective, before influence or what else is named.
+    | { influence: Empire; of?: string }
     | { region: Region }
     | { road: Connection }
     | { units: UnitKind; count: number; empire?: Empire; playerId?: string }
@@ -129,10 +158,23 @@ export function pieceRow(piece: Piece, playerId: string, empire?: Empire): Story
     }
 }
 
+export function destinationRow(unit: Unit): StoryRow {
+    switch (unit.kind) {
+        case PieceKind.Army:
+        case PieceKind.Tribe:
+            return [{ region: unit.region }]
+        case PieceKind.Road:
+            return ['the road between ', { road: unit.connection }]
+        case PieceKind.Spy:
+            return [{ card: unit.cardId }]
+    }
+}
+
 const LOSS_WORDS: Record<LossReason, string> = {
     [LossReason.Loyalty]: ' to the change of loyalty',
     [LossReason.Overthrow]: ' to the overthrow',
-    [LossReason.Debt]: ' to debt'
+    [LossReason.Debt]: ' to debt',
+    [LossReason.Headline]: ''
 }
 
 // Payments to the market are told with the price of what was bought, so they are left out here.
@@ -202,6 +244,8 @@ export function effectRows(effects: readonly Effect[], actorId: string | undefin
                         cube(effect.playerId, UnitKind.Tribe, effect.count)
                     ]
                 ]
+            case EffectKind.Badal:
+                return [[...named(effect.playerId, 'took ', 'Took '), { badal: 1 }]]
             case EffectKind.Excused:
                 return [
                     [
@@ -209,8 +253,56 @@ export function effectRows(effects: readonly Effect[], actorId: string | undefin
                         { rupees: effect.rupees }
                     ]
                 ]
+            case EffectKind.Pool: {
+                const count = Math.abs(effect.amount)
+                return [
+                    [
+                        'The ',
+                        { influence: effect.empire, of: 'reserve' },
+                        ` ${effect.amount > 0 ? 'gained' : 'lost'} ${count} ${count === 1 ? 'cylinder' : 'cylinders'}`
+                    ]
+                ]
+            }
+            case EffectKind.Removed:
+                return [['Removed ', ...unitsRow(effect.unit, effect.count)]]
+            case EffectKind.SpiesLost:
+                return [
+                    [
+                        ...named(effect.playerId, 'lost ', 'Lost '),
+                        cube(effect.playerId, UnitKind.Spy, effect.count),
+                        ' on ',
+                        { card: effect.cardId }
+                    ]
+                ]
+            case EffectKind.Awakened:
+                return [
+                    [
+                        { player: effect.playerId, possessive: true },
+                        ' ',
+                        { card: effect.cardId },
+                        ' became active'
+                    ]
+                ]
+            case EffectKind.CapabilityLost:
+                return [[...named(effect.playerId, 'lost ', 'Lost '), { card: effect.cardId }]]
+            case EffectKind.Headline:
+                return [[{ card: effect.cardId }, ' came to pass']]
+            case EffectKind.HeadlineOver:
+                return [[{ card: effect.cardId }, ' ended']]
         }
     })
+}
+
+// Units on the map of any side's.
+export function unitsRow(unit: MapUnit, count: number): StoryRow {
+    switch (unit.kind) {
+        case PieceKind.Army:
+            return [cylinder(unit.empire, UnitKind.Army, count), ' in ', { region: unit.region }]
+        case PieceKind.Road:
+            return [cylinder(unit.empire, UnitKind.Road, count), ' ', { road: unit.connection }]
+        case PieceKind.Tribe:
+            return [cube(unit.playerId, UnitKind.Tribe, count), ' in ', { region: unit.region }]
+    }
 }
 
 function rupeeRow(
@@ -234,7 +326,57 @@ function rupeeRow(
             return [...who, `${verb('gained')} `, rupees, ' by the British Favor']
         case RupeeReason.Bargain:
             return own ? [] : [...who, 'was paid ', rupees]
+        case RupeeReason.Headline:
+            return [...who, `${verb(amount > 0 ? 'gained' : 'gave up')} `, rupees]
+        case RupeeReason.Forfeit:
+            return [...who, `${verb('paid')} `, rupees, ' all the same']
+        case RupeeReason.KohINoor:
+            return [...who, `${verb('paid')} `, rupees, ' for ', { card: Capability.KohINoor }]
+        case RupeeReason.Pirates:
+            return amount > 0
+                ? [...who, `${verb('stole')} `, rupees, ' with pirates']
+                : [...who, `${verb('lost')} `, rupees, ' to pirates']
     }
+}
+
+// The card an action was taken with, and the Wazir that lent it.
+function throughRow(cardId: number, wazir: Region | undefined): StoryRow {
+    return [
+        ' with ',
+        { card: cardId },
+        ...(wazir === undefined ? [] : [' and the Wazir of ', { region: wazir }])
+    ]
+}
+
+// Units bought together, those for one place counted.
+function boughtRows(units: readonly Unit[], playerId: string, empire: Empire): StoryRow[] {
+    const groups = new Map<string, { unit: Unit; count: number }>()
+    for (const unit of units) {
+        const key = JSON.stringify(unit)
+        const group = groups.get(key)
+        if (group) group.count += 1
+        else groups.set(key, { unit, count: 1 })
+    }
+    return [...groups.values()].map(({ unit, count }): StoryRow => {
+        switch (unit.kind) {
+            case PieceKind.Army:
+                return [cylinder(empire, UnitKind.Army, count), ' in ', { region: unit.region }]
+            case PieceKind.Tribe:
+                return [cube(playerId, UnitKind.Tribe, count), ' in ', { region: unit.region }]
+            case PieceKind.Road:
+                return [
+                    cylinder(empire, UnitKind.Road, count),
+                    ' between ',
+                    { road: unit.connection }
+                ]
+            case PieceKind.Spy:
+                return [cube(playerId, UnitKind.Spy, count), ' on ', { card: unit.cardId }]
+        }
+    })
+}
+
+function spentRows(badal: number | undefined): StoryRow[] {
+    return badal === undefined ? [] : [['Spent ', { badal }]]
 }
 
 function takingRow(takings: readonly Taking[]): StoryRow {
@@ -267,7 +409,12 @@ export function askRow(ask: Ask): StoryRow {
     }
 }
 
-function strikesRow(targets: readonly Target[], defender: Empire, place: Region): StoryRow {
+function strikesRow(
+    targets: readonly Target[],
+    defender: Empire,
+    place: Region,
+    verb = 'Eliminated'
+): StoryRow {
     const groups = new Map<string, { target: Target; count: number }>()
     for (const target of targets) {
         const key = target.kind === TargetKind.Road ? target.kind : JSON.stringify(target)
@@ -276,7 +423,7 @@ function strikesRow(targets: readonly Target[], defender: Empire, place: Region)
         else groups.set(key, { target, count: 1 })
     }
     return [
-        'Eliminated ',
+        `${verb} `,
         ...listed(
             [...groups.values()].map(({ target, count }): StoryRow => {
                 switch (target.kind) {
@@ -294,9 +441,95 @@ function strikesRow(targets: readonly Target[], defender: Empire, place: Region)
     ]
 }
 
-function losses(targets: readonly Target[], empire: Empire): StoryRow[] {
-    const count = targets.filter((target) => target.kind === TargetKind.Army).length
-    return count === 0 ? [] : [['Lost ', cylinder(empire, UnitKind.Army, count), ' in the attack']]
+// Armies, and the tribes that fight beside them.
+function forceRow(
+    empire: Empire,
+    playerId: string | undefined,
+    { armies, tribes }: { armies: number; tribes: number }
+): StoryRow {
+    return listed([
+        ...(armies > 0 ? [[cylinder(empire, UnitKind.Army, armies)]] : []),
+        ...(tribes > 0 && playerId ? [[cube(playerId, UnitKind.Tribe, tribes)]] : [])
+    ])
+}
+
+function losses({ playerId, targets = [], metadata }: Campaign, empire: Empire): StoryRow[] {
+    const armies = targets.filter((target) => target.kind === TargetKind.Army).length
+    const { fallen = { armies, tribes: 0 } } = metadata ?? {}
+    return fallen.armies + fallen.tribes === 0
+        ? []
+        : [['Lost ', ...forceRow(empire, playerId, fallen), ' in the attack']]
+}
+
+// What a player is about to do, in words that follow "to", and whose card they do it to.
+export function planRow(plan: SpecialPlan, empire: Empire, whose: StoryRow = []): StoryRow {
+    switch (plan.type) {
+        case ActionType.Travel:
+            return listed(
+                plan.legs.map((leg) => [
+                    'move ',
+                    cube(plan.playerId, UnitKind.Spy),
+                    ' from ',
+                    ...placeRow(leg.from),
+                    ' to ',
+                    ...placeRow(leg.to)
+                ])
+            )
+        case ActionType.CounterEspionage:
+            return listed(
+                plan.removed.map((spy) => [
+                    'remove ',
+                    cube(spy.playerId, UnitKind.Spy),
+                    ' from ',
+                    ...placeRow(spy)
+                ])
+            )
+        case ActionType.Bribe:
+            return ['bribe away ', ...whose, { card: plan.targetId }]
+        case ActionType.Assassinate:
+            return [
+                'assassinate ',
+                ...whose,
+                { card: plan.targetId },
+                ...(plan.takePrize ? [' and keep it as a Loyalty Prize'] : [])
+            ]
+        case ActionType.Campaign: {
+            const { from, to, armies = 0, tribes = 0, targets = [], defender } = plan
+            const place = to ?? from
+            const force = forceRow(empire, plan.playerId, { armies, tribes })
+            return listed([
+                ...(from !== undefined && to !== undefined
+                    ? [['march ', ...force, ' from ', { region: from }, ' to ', { region: to }]]
+                    : []),
+                ...(place !== undefined && defender !== undefined && targets.length > 0
+                    ? [strikesRow(targets, defender, place, 'eliminate')]
+                    : [])
+            ])
+        }
+    }
+}
+
+const SPECIAL_OF_PLAN: Record<SpecialPlan['type'], SpecialAction> = {
+    [ActionType.Travel]: SpecialAction.Travel,
+    [ActionType.CounterEspionage]: SpecialAction.CounterEspionage,
+    [ActionType.Bribe]: SpecialAction.Bribe,
+    [ActionType.Assassinate]: SpecialAction.Assassinate,
+    [ActionType.Campaign]: SpecialAction.Campaign
+}
+
+function planToolRow(plan: SpecialPlan): StoryRow {
+    const wazir = 'wazir' in plan ? plan.wazir : undefined
+    return [{ action: SPECIAL_OF_PLAN[plan.type] }, ...throughRow(plan.cardId, wazir)]
+}
+
+function isHeldUp(action: GameAction): action is GameAction & SpecialPlan {
+    const special =
+        isTravel(action) ||
+        isCounterEspionage(action) ||
+        isBribe(action) ||
+        isAssassinate(action) ||
+        isCampaign(action)
+    return special && action.heldUp === true
 }
 
 export function actionStory(action: GameAction): Story | undefined {
@@ -324,9 +557,12 @@ export function actionStory(action: GameAction): Story | undefined {
         const { price = 0, collected = 0 } = action.metadata ?? {}
         return story(
             [
-                'Bought ',
+                action.sabotaged ? 'Bought and sabotaged ' : 'Bought ',
                 { card: action.cardId },
-                ...(price > 0 ? [' for ', { rupees: price }] : [' for nothing'])
+                ...(price > 0 ? [' for ', { rupees: price }] : [' for nothing']),
+                ...(action.augments === undefined
+                    ? []
+                    : [' and gave ', { card: action.augments }, ' a star'])
             ],
             [
                 ...(collected > 0 ? [['Collected ', { rupees: collected }, ' lying on it']] : []),
@@ -360,18 +596,29 @@ export function actionStory(action: GameAction): Story | undefined {
     if (isDiscardCard(action)) {
         return story(['Discarded ', { card: action.cardId }], effects(action.metadata))
     }
+    if (isHeldUp(action)) return story([...planToolRow(action), ': waited for an answer'])
     if (isTravel(action)) {
         const { legs } = action
-        if (legs.length === 0) return story([{ action: SpecialAction.Travel }, ': no spy moved'])
-        return story(
-            [{ action: SpecialAction.Travel }, ' with ', { card: action.cardId }],
-            legs.map((leg) => [
-                ...(playerId ? [cube(playerId, UnitKind.Spy)] : []),
-                ' from ',
-                ...placeRow(leg.from),
-                ' to ',
-                ...placeRow(leg.to)
+        const through = throughRow(action.cardId, action.wazir)
+        if (legs.length === 0) {
+            return story([
+                { action: SpecialAction.Travel },
+                ...(action.wazir ? through : []),
+                ': no spy moved'
             ])
+        }
+        return story(
+            [{ action: SpecialAction.Travel }, ...through],
+            [
+                ...spentRows(action.badal),
+                ...legs.map((leg) => [
+                    ...(playerId ? [cube(playerId, UnitKind.Spy)] : []),
+                    ' from ',
+                    ...placeRow(leg.from),
+                    ' to ',
+                    ...placeRow(leg.to)
+                ])
+            ]
         )
     }
     if (isCounterEspionage(action)) {
@@ -382,12 +629,16 @@ export function actionStory(action: GameAction): Story | undefined {
                 { card: action.cardId },
                 ...(action.removed.length === 0 ? [': no spy removed'] : [])
             ],
-            action.removed.map((spy) => [
-                'Removed ',
-                cube(spy.playerId, UnitKind.Spy),
-                ' from ',
-                ...placeRow(spy)
-            ])
+            [
+                ...spentRows(action.badal),
+                ...action.removed.map((spy) => [
+                    'Removed ',
+                    cube(spy.playerId, UnitKind.Spy),
+                    ' from ',
+                    ...placeRow(spy)
+                ]),
+                ...effects(action.metadata)
+            ]
         )
     }
     if (isBribe(action)) {
@@ -423,20 +674,26 @@ export function actionStory(action: GameAction): Story | undefined {
             ],
             [
                 ...(action.takePrize ? [['Kept the card as a Loyalty Prize']] : []),
+                ...(action.refugeId === undefined
+                    ? []
+                    : [['The spy escaped to ', { card: action.refugeId }]]),
                 ...effects(action.metadata)
             ]
         )
     }
     if (isCommerce(action) || isTax(action)) {
         const name = isTax(action) ? SpecialAction.Tax : SpecialAction.Commerce
-        return story([
-            { action: name },
-            ' with ',
-            { card: action.cardId },
-            ...(action.takings.length > 0
-                ? [': took ', ...takingRow(action.takings)]
-                : [': took nothing'])
-        ])
+        return story(
+            [
+                { action: name },
+                ' with ',
+                { card: action.cardId },
+                ...(action.takings.length > 0
+                    ? [': took ', ...takingRow(action.takings)]
+                    : [': took nothing'])
+            ],
+            [...spentRows(action.badal), ...effects(action.metadata)]
+        )
     }
     if (isBuyGift(action)) {
         return story(
@@ -451,31 +708,33 @@ export function actionStory(action: GameAction): Story | undefined {
         )
     }
     if (isGiveRupees(action)) {
-        return story([
-            { action: SpecialAction.Gift },
-            ': gave ',
-            { rupees: action.rupees },
-            ' to ',
-            { player: action.receiverId }
-        ])
+        return story(
+            [
+                { action: SpecialAction.Gift },
+                ': gave ',
+                { rupees: action.rupees },
+                ' to ',
+                { player: action.receiverId }
+            ],
+            [...spentRows(action.badal), ...effects(action.metadata)]
+        )
     }
     if (isCampaign(action)) {
         const empire = action.metadata?.empire
-        const { from, to, armies, targets = [], defender } = action
+        const { from, to, armies = 0, tribes = 0, targets = [], defender } = action
         const place = to ?? from
         return story(
             [
                 { action: SpecialAction.Campaign },
-                ' with ',
-                { card: action.cardId },
+                ...throughRow(action.cardId, action.wazir),
                 ...(from === undefined ? [': no army moved'] : [])
             ],
             [
-                ...(empire && to !== undefined && from !== undefined && armies !== undefined
+                ...(empire && to !== undefined && from !== undefined
                     ? [
                           [
                               'Marched ',
-                              cylinder(empire, UnitKind.Army, armies),
+                              ...forceRow(empire, playerId, { armies, tribes }),
                               ' from ',
                               { region: from },
                               ' to ',
@@ -486,18 +745,52 @@ export function actionStory(action: GameAction): Story | undefined {
                           ]
                       ]
                     : []),
+                ...spentRows(action.badal),
                 ...(action.boosted ? [['Used the Russian Favor']] : []),
                 ...(place !== undefined && defender !== undefined && targets.length > 0
                     ? [strikesRow(targets, defender, place)]
                     : []),
-                ...(empire ? losses(targets, empire) : []),
+                ...(empire ? losses(action, empire) : []),
                 ...effects(action.metadata)
             ]
+        )
+    }
+    if (isConsolidate(action) && action.metadata && playerId) {
+        const { cost, empire } = action.metadata
+        return story(
+            [
+                { action: SpecialAction.Consolidate },
+                ...throughRow(action.cardId, action.wazir),
+                ' for ',
+                { rupees: cost }
+            ],
+            [
+                ...spentRows(action.badal),
+                ...boughtRows(action.units, playerId, empire).map((row) => ['Bought ', ...row]),
+                ...effects(action.metadata)
+            ]
+        )
+    }
+    if (isChangeRegime(action)) {
+        return story(
+            [
+                { action: SpecialAction.RegimeChange },
+                ...throughRow(action.cardId, action.wazir),
+                ' for ',
+                { rupees: REGIME_CHANGE_COST }
+            ],
+            effects(action.metadata)
         )
     }
     if (isPlaceUnit(action)) {
         const placed = action.metadata?.placed
         const { moved, connection } = action
+        const to = action.metadata?.to
+        if (to && moved && playerId) {
+            return samePiece(moved, to)
+                ? story(['Left ', ...pieceRow(moved, playerId), ' in its place'])
+                : story(['Moved ', ...pieceRow(moved, playerId), ' to ', ...destinationRow(to)])
+        }
         if (placed && leavesUnits(action, placed)) {
             return story([
                 `Left every ${isCylinder(placed.unit) ? 'cylinder' : 'cube'} in its place`
@@ -533,7 +826,175 @@ export function actionStory(action: GameAction): Story | undefined {
                 : action.fromCardId !== undefined
                   ? [{ card: action.fromCardId }]
                   : []
-        return story(['Took ', { rupees: 1 }, ' for two discards from ', ...source])
+        const capability = action.metadata?.capability
+        return story([
+            'Took ',
+            { rupees: 1 },
+            ...(capability === undefined
+                ? [' for two discards']
+                : [' with ', { card: capability }]),
+            ' from ',
+            ...source
+        ])
+    }
+    if (isWithdrawUnits(action)) {
+        return story(
+            [
+                ...(action.metadata ? [{ card: action.metadata.headline }, ': '] : []),
+                'chose the units to go'
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isReinforce(action)) {
+        return story(
+            action.count === 0
+                ? ['Put no army in ', { region: Region.Persia }]
+                : [
+                      'Put ',
+                      `${action.count} ${action.count === 1 ? 'army' : 'armies'} in `,
+                      { region: Region.Persia }
+                  ],
+            effects(action.metadata)
+        )
+    }
+    if (isGiveUpPiece(action)) {
+        return story(
+            ['Gave up ', ...pieceRow(action.piece, playerId ?? '')],
+            effects(action.metadata)
+        )
+    }
+    if (isPayOverhead(action)) {
+        return story(
+            action.kept.length === 0
+                ? ['Paid for no capability']
+                : [
+                      'Paid ',
+                      { rupees: action.kept.length },
+                      ' to keep ',
+                      ...listed(action.kept.map((card) => [{ card }]))
+                  ],
+            // The payment is told above.
+            effectRows(
+                (action.metadata?.effects ?? []).filter(
+                    (effect) => effect.kind !== EffectKind.Rupees || effect.playerId !== playerId
+                ),
+                playerId
+            )
+        )
+    }
+    if (isConscript(action)) {
+        return story(
+            [
+                { card: Capability.Conscription },
+                ': turned ',
+                ...(playerId ? [cube(playerId, UnitKind.Tribe)] : []),
+                ' in ',
+                { region: action.region },
+                ' into two armies'
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isRecruitTribe(action)) {
+        return story(
+            [
+                { card: Capability.GhilzaiOutreach },
+                ': put ',
+                ...(playerId ? [cube(playerId, UnitKind.Tribe)] : []),
+                ' in ',
+                { region: action.region },
+                ' for ',
+                { rupees: RECRUIT_COST }
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isRecruitSpy(action)) {
+        return story(
+            [
+                { card: Capability.SpyRecruiter },
+                ': put ',
+                ...(playerId ? [cube(playerId, UnitKind.Spy)] : []),
+                ' on ',
+                { card: action.targetId },
+                ' for ',
+                { rupees: RECRUIT_COST }
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isHideCard(action)) {
+        return story(
+            [
+                { card: Capability.Hiding },
+                ': took ',
+                { card: action.targetId },
+                ' back in hand',
+                ...(action.metadata ? [' for ', { rupees: action.metadata.cost }] : [])
+            ],
+            effectRows(
+                (action.metadata?.effects ?? []).filter(
+                    (effect) =>
+                        effect.kind !== EffectKind.CardTakenBack ||
+                        effect.cardId !== action.targetId
+                ),
+                playerId
+            )
+        )
+    }
+    if (isImprison(action)) {
+        return story(
+            [
+                { card: Capability.Dungeon },
+                ': imprisoned ',
+                cube(action.spy.playerId, UnitKind.Spy),
+                ' on ',
+                { card: action.spy.cardId }
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isFreePrisoner(action)) {
+        return story(
+            [
+                'Let ',
+                cube(action.prisonerId, UnitKind.Spy),
+                ' out of the ',
+                { card: Capability.Dungeon },
+                ' onto ',
+                { card: action.targetId }
+            ],
+            effects(action.metadata)
+        )
+    }
+    if (isTerrorize(action)) {
+        return story(
+            [{ card: Capability.TerrorTactics }, ': destroyed ', ...takingRow(action.takings)],
+            [
+                [
+                    'Took home ',
+                    ...(playerId ? [cube(playerId, UnitKind.Spy)] : []),
+                    ' on ',
+                    ...placeRow(action.spy)
+                ],
+                ...effects(action.metadata)
+            ]
+        )
+    }
+    if (isPayKohINoor(action)) {
+        return story(
+            ['Paid ', { rupees: KOH_I_NOOR_COST }, ' for ', { card: Capability.KohINoor }],
+            effects(action.metadata)
+        )
+    }
+    if (isTakeBadal(action)) {
+        return story(
+            action.fromPlayerId === undefined
+                ? ['Took no Badal token']
+                : ['Took ', { badal: 1 }, ' from ', { player: action.fromPlayerId }],
+            effects(action.metadata)
+        )
     }
     if (isKeepCards(action)) {
         return story(
@@ -584,6 +1045,28 @@ export function actionStory(action: GameAction): Story | undefined {
             effects(action.metadata)
         )
     }
+    if (isAnswerPlan(action) && action.metadata) {
+        const { capability, plan, empire } = action.metadata
+        if (!action.stopped) return story(['Did not use ', { card: capability }])
+        return story(
+            [{ card: capability }, ': stopped the ', { action: SPECIAL_OF_PLAN[plan.type] }],
+            [
+                [{ player: plan.playerId }, ' was to ', ...planRow(plan, empire)],
+                action.spy
+                    ? [
+                          'Took back ',
+                          ...(playerId ? [cube(playerId, UnitKind.Spy)] : []),
+                          ' from ',
+                          ...placeRow(action.spy)
+                      ]
+                    : ['Paid ', { rupees: SUPPLY_RAID_COST }],
+                ...('badal' in plan && plan.badal !== undefined
+                    ? [[{ player: plan.playerId }, ' spent ', { badal: plan.badal }, ' on it']]
+                    : []),
+                ...effects(action.metadata)
+            ]
+        )
+    }
     if (isEndTurn(action)) {
         const lapsed = action.metadata?.lapsed ?? []
         const rows = effects(action.metadata)
@@ -596,9 +1079,13 @@ export function actionStory(action: GameAction): Story | undefined {
         )
     }
     if (isRefreshMarket(action)) {
-        const topples = (action.metadata?.drawn ?? []).filter(isTopple)
-        if (topples.length === 0) return undefined
-        return { main: [{ card: topples[0] ?? 0 }, ' came to the market'], details: [] }
+        const [topple] = (action.metadata?.drawn ?? []).filter(isTopple)
+        const rows = effectRows(action.metadata?.effects ?? [], undefined)
+        if (topple !== undefined) {
+            return { main: [{ card: topple }, ' came to the market'], details: rows }
+        }
+        const [main, ...details] = rows
+        return main && { main, details }
     }
     if (isResolveTopple(action) && action.metadata) {
         const { buyerId, empire } = action.metadata

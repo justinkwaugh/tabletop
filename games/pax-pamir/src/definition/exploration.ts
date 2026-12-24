@@ -6,8 +6,9 @@ import {
 } from '@tabletop/common'
 import { CARDS, isTopple } from '../components/cards.js'
 import { imagineDeck } from '../components/deck.js'
+import { KHYBER_KNIVES_DECK } from '../components/khyberKnives.js'
 import { LOYALTY_CARDS, deckSize, loyaltyCard } from '../components/setup.js'
-import type { PaxProjectedState } from '../model/gameState.js'
+import { isExpanded, type PaxProjectedState } from '../model/gameState.js'
 import { MachineState } from './states.js'
 
 function cardsSeen(state: PaxProjectedState): Set<number> {
@@ -17,8 +18,10 @@ function cardsSeen(state: PaxProjectedState): Set<number> {
         ...state.players.flatMap((player) => [
             ...player.hand,
             ...player.prizes,
-            ...player.tableau.map(({ cardId }) => cardId)
+            ...player.tableau.flatMap(({ cardId, augments = [] }) => [cardId, ...augments]),
+            ...(player.capabilities ?? []).map(({ cardId }) => cardId)
         ]),
+        ...(state.headlines ?? []).map(({ cardId }) => cardId),
         ...(state.topple === undefined ? [] : [state.topple])
     ])
 }
@@ -36,10 +39,12 @@ export class PaxGameExploration implements GameExploration<PaxProjectedState> {
     }: ExplorationPopulation<PaxProjectedState>): PaxProjectedState {
         const result = structuredClone(state)
         const seen = cardsSeen(result)
-        const unseen = CARDS.map((card) => card.id).filter((cardId) => !seen.has(cardId))
+        const expanded = isExpanded(result)
+        const cards = [...CARDS.map((card) => card.id), ...(expanded ? KHYBER_KNIVES_DECK : [])]
+        const unseen = cards.filter((cardId) => !seen.has(cardId))
         result.deck.items = imagineDeck(
             unseen,
-            deckSize(result.players.length),
+            deckSize(result.players.length, expanded),
             [...seen].filter(isTopple).length,
             result.deck.remaining,
             random

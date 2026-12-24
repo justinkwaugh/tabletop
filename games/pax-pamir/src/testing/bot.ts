@@ -1,20 +1,24 @@
 import { ActionSource, assertExists, type GameAction, type Prng } from '@tabletop/common'
 import type { Taking } from '../actions/special.js'
-import { Side } from '../actions/standard.js'
-import { cardDefinition, isTopple } from '../components/cards.js'
+import { consolidatePlaces } from '../actions/wazirs.js'
+import { cardDefinition, isTopple, tableauDefinition } from '../components/cards.js'
+import { Capability, asCapability, asHeadline } from '../components/khyberKnives.js'
 import { Empire } from '../components/empires.js'
 import { Mode, SpecialAction, UnitKind } from '../components/modes.js'
-import { connectionsOf, neighborsOf } from '../components/regions.js'
+import { REGIONS, connectionsOf, neighborsOf } from '../components/regions.js'
 import { GIFTS } from '../components/setup.js'
 import { ActionType } from '../definition/actions.js'
 import { rulesOf, type Rules } from '../definition/gameConfig.js'
 import {
     cardsByMode,
     debtOptions,
+    overheadPaid,
     overthrowOptions,
     rupeeSources,
     sourcesFor
 } from '../model/affairs.js'
+import { Side } from '../model/pieces.js'
+import { actingRank, badalHolders, badalUsable } from '../model/badal.js'
 import {
     BAGGAGE_COST,
     availableTargets,
@@ -22,10 +26,12 @@ import {
     battleGroup,
     defensesOf,
     hasFavor,
+    fightersIn,
     hasIntel,
+    isUnscathed,
+    musteringRegions,
     needsBaggage,
     possibleDefenders,
-    regionsWithArmies,
     strike,
     type Battle,
     type Target
@@ -33,9 +39,23 @@ import {
 import { askProblem, counterOfferProblem, offered } from '../model/deals.js'
 import type { HydratedPaxGameState } from '../model/gameState.js'
 import { favorHolder, supremeEmpire } from '../model/influence.js'
+import { ORDERS_FOR, SUPPLY_RAID_COST, commandable } from '../model/interrupts.js'
 import { buyProblem, playProblem } from '../model/limits.js'
-import { marketSlots, rightmostDue, type Due } from '../model/market.js'
-import type { HydratedPaxPlayerState } from '../model/playerState.js'
+import { sacrifices, withdrawable } from '../model/headlines.js'
+import { augmentable } from '../model/capabilities.js'
+import { marketSlots, rightmostDue, slotOf, type Due } from '../model/market.js'
+import { StandingOrder, type HydratedPaxPlayerState } from '../model/playerState.js'
+import {
+    KOH_I_NOOR_COST,
+    OUTREACH_REGIONS,
+    RECRUIT_COST,
+    availablePowers,
+    hidingCost,
+    intruders,
+    kohINoorProblem,
+    releaseProblem,
+    terrorRupees
+} from '../model/powers.js'
 import {
     ASSASSINATION_COST,
     assassinationProblem,
@@ -46,10 +66,12 @@ import {
     giftProblem,
     type CardAction
 } from '../model/specials.js'
-import { AskKind, TaskKind, type Ask, type Task } from '../model/tasks.js'
+import { AskKind, TaskKind, type Ask, type Task, type TaskOf } from '../model/tasks.js'
 import { taxBase } from '../model/tax.js'
 import { travelDestinations } from '../model/travel.js'
 import { mustAct } from '../model/turn.js'
+import { CONSOLIDATE_COST_PER_UNIT, REGIME_CHANGE_COST } from '../model/wazirs.js'
+import type { Region } from '../components/regions.js'
 import { MachineState } from '../definition/states.js'
 
 type Fields = Record<string, unknown> & { type: ActionType }
@@ -60,8 +82,25 @@ function pick<T>(random: Prng, choices: readonly T[]): T {
     return choice
 }
 
+// Tokens spent on an action now and then, and the stars it then has.
+function strengthen(
+    state: HydratedPaxGameState,
+    playerId: string,
+    cardId: number,
+    random: Prng
+): { rank: number; spent: { badal?: number } } {
+    const usable = badalUsable(state, playerId, cardId)
+    const badal = usable > 0 && random.random() < 0.5 ? 1 + random.randInt(usable) : 0
+    return { rank: actingRank(state, cardId, badal), spent: badal > 0 ? { badal } : {} }
+}
+
 function payee({ either }: Due, random: Prng): { payeeId?: number } {
     return either.length > 0 ? { payeeId: pick(random, either) } : {}
+}
+
+function refuge(player: HydratedPaxPlayerState, random: Prng): { refugeId?: number } {
+    if (!player.commands(Capability.SafeHouse)) return {}
+    return { refugeId: pick(random, player.tableau).cardId }
 }
 
 function takings(sources: readonly Taking[], rank: number, random: Prng): Taking[] {
@@ -75,20 +114,42 @@ function takings(sources: readonly Taking[], rank: number, random: Prng): Taking
     return taken
 }
 
+function consolidate(
+    state: HydratedPaxGameState,
+    { cardId, wazir }: { cardId: number; wazir: Region },
+    count: number,
+    random: Prng
+): Fields {
+    const places = consolidatePlaces(state, wazir)
+    const units = Array.from({ length: count }, () => pick(random, places))
+    const due = rightmostDue(state.market, count * CONSOLIDATE_COST_PER_UNIT)
+    return { type: ActionType.Consolidate, cardId, wazir, units, ...payee(due, random) }
+}
+
+function changeRegime(
+    state: HydratedPaxGameState,
+    { cardId, wazir }: { cardId: number; wazir: Region },
+    random: Prng
+): Fields {
+    const due = rightmostDue(state.market, REGIME_CHANGE_COST)
+    return { type: ActionType.ChangeRegime, cardId, wazir, ...payee(due, random) }
+}
+
 function campaign(
     state: HydratedPaxGameState,
     player: HydratedPaxPlayerState,
-    cardId: number,
+    { cardId, rank }: { cardId: number; rank: number },
     random: Prng,
     rules: Rules
 ): Fields | undefined {
     const empire = player.empire()
-    const places = regionsWithArmies(state, empire)
+    const places = musteringRegions(state, player)
     if (places.length === 0) return undefined
     const from = pick(random, places)
     const marches = random.random() < 0.5
     const to = marches ? pick(random, neighborsOf(from)) : undefined
     const armies = state.armies(from, empire)
+    const tribes = fightersIn(state, player, from)
     let paid = {}
     if (to !== undefined && needsBaggage(state, empire, from, to)) {
         if (costProblem(state, player.playerId, BAGGAGE_COST)) return undefined
@@ -97,16 +158,25 @@ function campaign(
     }
     const place = to ?? from
     const defenders = possibleDefenders(state, place, empire)
-    const march = to === undefined ? {} : { to, armies, ...paid }
+    const march =
+        to === undefined
+            ? {}
+            : {
+                  to,
+                  ...(armies > 0 ? { armies } : {}),
+                  ...(tribes > 0 ? { tribes } : {}),
+                  ...paid
+              }
     if (defenders.length === 0) {
         return to === undefined ? undefined : { type: ActionType.Campaign, cardId, from, ...march }
     }
     const defender = pick(random, defenders)
     let battle: Battle = {
-        attackers: battleGroup(state, empire, { from, ...march }),
-        hits: cardDefinition(cardId).rank,
+        attackers: battleGroup(state, player, { from, ...march }),
+        hits: rank,
         defenses: defensesOf(state, place, defender),
-        intel: hasIntel(state, player.playerId, place)
+        intel: hasIntel(state, player.playerId, place),
+        unscathed: isUnscathed(player, rank)
     }
     const targets: Target[] = []
     for (let options = availableTargets(battle); options.length > 0;) {
@@ -127,17 +197,33 @@ function campaign(
 function special(
     state: HydratedPaxGameState,
     player: HydratedPaxPlayerState,
-    { cardId, action }: CardAction,
+    { cardId, action, wazir }: CardAction,
     random: Prng,
     rules: Rules
 ): Fields | undefined {
     const { playerId } = player
-    const { rank, region } = cardDefinition(cardId)
+    const { region } = cardDefinition(cardId)
+    const { rank, spent } = strengthen(state, playerId, cardId, random)
+    const lent = wazir === undefined ? {} : { wazir }
     const spies = state.spySeats(playerId)
     const spiedOn = [...new Set(spies.map(({ card }) => card.cardId))]
     switch (action) {
-        case SpecialAction.Campaign:
-            return campaign(state, player, cardId, random, rules)
+        case SpecialAction.Campaign: {
+            const fields = campaign(state, player, { cardId, rank }, random, rules)
+            return fields && { ...fields, ...lent, ...spent }
+        }
+        case SpecialAction.Consolidate: {
+            if (wazir === undefined) return undefined
+            const affordable = Array.from({ length: rank }, (_, index) => index + 1).filter(
+                (count) => !costProblem(state, playerId, count * CONSOLIDATE_COST_PER_UNIT)
+            )
+            const count = pick(random, affordable)
+            return { ...consolidate(state, { cardId, wazir }, count, random), ...spent }
+        }
+        case SpecialAction.RegimeChange:
+            return wazir === undefined || random.random() < 0.5
+                ? undefined
+                : changeRegime(state, { cardId, wazir }, random)
         case SpecialAction.Assassinate: {
             const targets = spiedOn.filter(
                 (id) =>
@@ -154,6 +240,7 @@ function special(
                 cardId,
                 targetId,
                 takePrize,
+                ...refuge(player, random),
                 ...payee(rightmostDue(state.market, ASSASSINATION_COST), random)
             }
         }
@@ -166,7 +253,7 @@ function special(
                 cardId,
                 targetId,
                 side: Side.Left,
-                ...payee(rightmostDue(state.market, bribeCost(targetId)), random)
+                ...payee(rightmostDue(state.market, bribeCost(state, targetId)), random)
             }
         }
         case SpecialAction.CounterEspionage: {
@@ -179,7 +266,7 @@ function special(
                 )
                 .slice(0, rank)
             if (removed.length === 0) return undefined
-            return { type: ActionType.CounterEspionage, cardId, removed }
+            return { type: ActionType.CounterEspionage, cardId, removed, ...spent }
         }
         case SpecialAction.Travel: {
             if (spies.length === 0) return undefined
@@ -188,12 +275,14 @@ function special(
             const destinations = travelDestinations(state, playerId, from, rank)
             if (destinations.length === 0) return undefined
             const to = pick(random, destinations).place
-            return { type: ActionType.Travel, cardId, legs: [{ from, to }] }
+            return { type: ActionType.Travel, cardId, ...lent, ...spent, legs: [{ from, to }] }
         }
         case SpecialAction.Tax: {
             const base = taxBase(state, playerId, region)
             const taken = takings([...base.players, ...base.cards], rank, random)
-            return taken.length > 0 ? { type: ActionType.Tax, cardId, takings: taken } : undefined
+            return taken.length > 0
+                ? { type: ActionType.Tax, cardId, takings: taken, ...spent }
+                : undefined
         }
         case SpecialAction.Commerce: {
             const sources = marketSlots(state.market)
@@ -201,7 +290,7 @@ function special(
                 .map(({ card }) => ({ cardId: card.cardId, rupees: card.rupees }))
             const taken = takings(sources, rank, random)
             return taken.length > 0
-                ? { type: ActionType.Commerce, cardId, takings: taken }
+                ? { type: ActionType.Commerce, cardId, takings: taken, ...spent }
                 : undefined
         }
         case SpecialAction.Gift: {
@@ -230,7 +319,7 @@ function request(state: HydratedPaxGameState, playerId: string, random: Prng): F
             random,
             state.market
                 .flat()
-                .flatMap((card) => (card && !isTopple(card.cardId) ? [card.cardId] : []))
+                .flatMap((card) => (card && tableauDefinition(card.cardId) ? [card.cardId] : []))
                 .concat(1)
         )
     )
@@ -262,7 +351,8 @@ function wantsTopple(
 // The special action a player has to take with nothing else left, to as little effect as it can have.
 function forced(state: HydratedPaxGameState, player: HydratedPaxPlayerState, random: Prng): Fields {
     const { playerId } = player
-    const { cardId, action } = pick(random, availableSpecials(state, playerId))
+    const { cardId, action, wazir } = pick(random, availableSpecials(state, playerId))
+    const lent = wazir === undefined ? {} : { wazir }
     const targetsOf = (problem: typeof bribeProblem) =>
         state
             .spySeats(playerId)
@@ -270,11 +360,17 @@ function forced(state: HydratedPaxGameState, player: HydratedPaxPlayerState, ran
             .filter((targetId) => !problem(state, playerId, targetId))
     switch (action) {
         case SpecialAction.Campaign:
-            return { type: ActionType.Campaign, cardId }
+            return { type: ActionType.Campaign, cardId, ...lent }
+        case SpecialAction.Consolidate:
+            assertExists(wazir, 'Only a Wazir consolidates')
+            return consolidate(state, { cardId, wazir }, 1, random)
+        case SpecialAction.RegimeChange:
+            assertExists(wazir, 'Only a Wazir changes the regime')
+            return changeRegime(state, { cardId, wazir }, random)
         case SpecialAction.CounterEspionage:
             return { type: ActionType.CounterEspionage, cardId, removed: [] }
         case SpecialAction.Travel:
-            return { type: ActionType.Travel, cardId, legs: [] }
+            return { type: ActionType.Travel, cardId, ...lent, legs: [] }
         case SpecialAction.Tax:
             return { type: ActionType.Tax, cardId, takings: [] }
         case SpecialAction.Commerce:
@@ -285,15 +381,98 @@ function forced(state: HydratedPaxGameState, player: HydratedPaxPlayerState, ran
         }
         case SpecialAction.Bribe: {
             const targetId = pick(random, targetsOf(bribeProblem))
-            const due = rightmostDue(state.market, bribeCost(targetId))
+            const due = rightmostDue(state.market, bribeCost(state, targetId))
             const paid = payee(due, random)
             return { type: ActionType.Bribe, cardId, targetId, side: Side.Left, ...paid }
         }
         case SpecialAction.Assassinate: {
             const targetId = pick(random, targetsOf(assassinationProblem))
             const paid = payee(rightmostDue(state.market, ASSASSINATION_COST), random)
-            return { type: ActionType.Assassinate, cardId, targetId, takePrize: false, ...paid }
+            return {
+                type: ActionType.Assassinate,
+                cardId,
+                targetId,
+                takePrize: false,
+                ...refuge(player, random),
+                ...paid
+            }
         }
+    }
+}
+
+function buy(player: HydratedPaxPlayerState, cardId: number, random: Prng): Fields {
+    const hosts = asCapability(cardId) === undefined ? [] : augmentable(player)
+    const augmented = hosts.length > 0 && random.random() < 0.4
+    const sabotaged = asHeadline(cardId) !== undefined && random.random() < 0.3
+    return {
+        type: ActionType.BuyCard,
+        cardId,
+        ...(augmented ? { augments: pick(random, hosts) } : {}),
+        ...(sabotaged ? { sabotaged } : {})
+    }
+}
+
+// The action of a capability that is awake.
+function power(
+    state: HydratedPaxGameState,
+    player: HydratedPaxPlayerState,
+    capability: Capability,
+    random: Prng
+): Fields {
+    const { playerId } = player
+    const recruited = payee(rightmostDue(state.market, RECRUIT_COST), random)
+    switch (capability) {
+        case Capability.Conscription: {
+            const regions = REGIONS.filter((region) => state.tribes(region, playerId) > 0)
+            return { type: ActionType.Conscript, region: pick(random, regions) }
+        }
+        case Capability.GhilzaiOutreach:
+            return {
+                type: ActionType.RecruitTribe,
+                region: pick(random, OUTREACH_REGIONS),
+                ...recruited
+            }
+        case Capability.SpyRecruiter:
+            return {
+                type: ActionType.RecruitSpy,
+                targetId: pick(random, player.tableau).cardId,
+                ...recruited
+            }
+        case Capability.Hiding: {
+            const hidden = player.tableau.filter(
+                ({ cardId }) => !costProblem(state, playerId, hidingCost(state, cardId))
+            )
+            const { cardId } = pick(random, hidden)
+            const due = rightmostDue(state.market, hidingCost(state, cardId))
+            return { type: ActionType.HideCard, targetId: cardId, ...payee(due, random) }
+        }
+        case Capability.Dungeon: {
+            const { card, post } = pick(random, intruders(state, playerId))
+            const spy = card.spies.find((each) => each.playerId !== playerId && each.post === post)
+            assertExists(spy, 'There is a spy to imprison')
+            return { type: ActionType.Imprison, spy: { cardId: card.cardId, ...spy } }
+        }
+        case Capability.TerrorTactics: {
+            const { card, post } = pick(random, state.spySeats(playerId))
+            const { cardIds, playerIds } = rupeeSources(state, playerId)
+            const sources: Taking[] = [
+                ...cardIds.map((cardId) => ({
+                    cardId,
+                    rupees: slotOf(state.market, cardId)?.card.rupees ?? 0
+                })),
+                ...playerIds.map((id) => ({
+                    playerId: id,
+                    rupees: state.getPlayerState(id).rupees
+                }))
+            ]
+            return {
+                type: ActionType.Terrorize,
+                spy: { cardId: card.cardId, post },
+                takings: takings(sources, terrorRupees(state, playerId), random)
+            }
+        }
+        default:
+            throw new Error('That capability is no action')
     }
 }
 
@@ -311,6 +490,10 @@ function turn(
     if (topple !== undefined && wantsTopple(state, player, rules)) {
         return { type: ActionType.BuyCard, cardId: topple }
     }
+    const [order] = commandable(state, playerId).filter(
+        (capability) => player.orderFor(capability) === StandingOrder.None
+    )
+    if (order !== undefined && random.random() < 0.5) return command(order, random)
     if (random.random() < 0.05) {
         const asked = request(state, playerId, random)
         if (asked) return asked
@@ -327,14 +510,62 @@ function turn(
         const side = random.random() < 0.5 ? Side.Left : Side.Right
         return { type: ActionType.PlayCard, cardId: pick(random, plays), side }
     }
+    const powers = availablePowers(state, playerId).filter(() => random.random() < 0.5)
+    if (powers.length > 0) return power(state, player, pick(random, powers), random)
+    if (!kohINoorProblem(state, playerId) && random.random() < 0.7) {
+        const due = rightmostDue(state.market, KOH_I_NOOR_COST)
+        return { type: ActionType.PayKohINoor, ...payee(due, random) }
+    }
+    if (!releaseProblem(state, playerId) && random.random() < 0.1) {
+        return {
+            type: ActionType.FreePrisoner,
+            prisonerId: pick(random, player.prisoners ?? []),
+            targetId: pick(random, player.tableau).cardId
+        }
+    }
     const cards = buys.filter((cardId) => !isTopple(cardId))
-    if (cards.length > 0) return { type: ActionType.BuyCard, cardId: pick(random, cards) }
+    if (cards.length > 0) return buy(player, pick(random, cards), random)
     if (!mustAct(state, playerId)) return { type: ActionType.EndTurn }
     if (player.hand.length > 0) {
         return { type: ActionType.DiscardCard, cardId: pick(random, player.hand) }
     }
     if (buys.length > 0) return { type: ActionType.BuyCard, cardId: pick(random, buys) }
+    const [lastResort] = availablePowers(state, playerId)
+    if (lastResort !== undefined && availableSpecials(state, playerId).length === 0) {
+        return power(state, player, lastResort, random)
+    }
     return forced(state, player, random)
+}
+
+function command(capability: Capability, random: Prng): Fields {
+    const orders = ORDERS_FOR.get(capability) ?? []
+    return {
+        type: ActionType.OrderCapability,
+        outOfTurn: true,
+        capability,
+        order: pick(
+            random,
+            orders.filter((each) => each !== StandingOrder.None)
+        )
+    }
+}
+
+function answer(
+    state: HydratedPaxGameState,
+    { playerId, capability }: TaskOf<TaskKind.Interrupt>,
+    random: Prng
+): Fields {
+    const type = ActionType.AnswerPlan
+    if (random.random() < 0.5) return { type, stopped: false }
+    if (capability === Capability.SupplyRaid) {
+        return {
+            type,
+            stopped: true,
+            ...payee(rightmostDue(state.market, SUPPLY_RAID_COST), random)
+        }
+    }
+    const { card, post } = pick(random, state.spySeats(playerId))
+    return { type, stopped: true, spy: { cardId: card.cardId, post } }
 }
 
 function settle(
@@ -359,7 +590,10 @@ function settle(
                     : {})
             }
         }
+        case TaskKind.Interrupt:
+            return answer(state, task, random)
         case TaskKind.PlaceGift:
+        case TaskKind.PlaceBought:
             return { type: ActionType.PlaceUnit, moved: pick(random, sourcesFor(state, task)) }
         case TaskKind.Debt:
             return {
@@ -406,6 +640,35 @@ function settle(
                 agreed: mood < 0.5,
                 ...(counters ? { asking } : {})
             }
+        }
+        case TaskKind.Avenge: {
+            const holders = badalHolders(state, player.playerId)
+            return {
+                type: ActionType.TakeBadal,
+                ...(random.random() < 0.9 ? { fromPlayerId: pick(random, holders).playerId } : {})
+            }
+        }
+        case TaskKind.Drop:
+            return { type: ActionType.ShedHand, cardIds: player.hand.slice(0, task.count) }
+        case TaskKind.Withdraw: {
+            const units = withdrawable(state, task)
+                .flatMap(({ unit, count }) => Array.from({ length: count }, () => unit))
+                .toSorted(() => random.random() - 0.5)
+                .slice(0, task.count)
+            return { type: ActionType.WithdrawUnits, units }
+        }
+        case TaskKind.Reinforce:
+            return { type: ActionType.Reinforce, count: random.randInt(task.count + 1) }
+        case TaskKind.GiveUp:
+            return {
+                type: ActionType.GiveUpPiece,
+                piece: pick(random, sacrifices(state, player.playerId))
+            }
+        case TaskKind.Overhead: {
+            const count = overheadPaid(state, player.playerId)
+            const kept = (player.capabilities ?? []).slice(0, count).map(({ cardId }) => cardId)
+            const due = rightmostDue(state.market, count)
+            return { type: ActionType.PayOverhead, kept, ...payee(due, random) }
         }
         default:
             throw new Error(`Nobody chooses anything for ${task.kind}`)

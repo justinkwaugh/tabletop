@@ -6,11 +6,12 @@ designed by Cole Wehrle, and is used with his approval. `scripts/generate-images
 `../utils/artFiles.ts`. The scans are not in this repository. No art of the second edition is used.
 
 - `cover.webp` is the front of the box, the catalog's title image.
-- `cards/` holds the court cards by their number in the logic package, and the Topple. The table
-  shows them whole on a card's sheet.
-- `vignettes/` holds the picture of each court card alone, for the tiles.
+- `cards/` holds the court cards by their number in the logic package, and the Topple. Those from
+  194 on are the cards of Khyber Knives (2016). The table shows them whole on a card's sheet.
+- `vignettes/` holds the picture of each of these cards alone, for the tiles.
 - `favors/` and `regimes/` hold the Favor cards and the pictures of the Regime cards.
 - `portraits/` holds the five faction portraits of the player aids, by seat color.
+- `wazirs/` holds the six Wazir cards of Khyber Knives (2016) by region, whole and as portraits.
 - `icons/` holds the medals and stars of the four kinds of cards.
 - `map/wide.webp` is the board without its margins. `map/tall.webp` is for phones: the board's six
   regions, a compass and some mountains laid out again with north to the right, on the paper of the

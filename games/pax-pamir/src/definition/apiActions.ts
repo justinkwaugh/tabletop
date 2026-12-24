@@ -1,4 +1,16 @@
+import {
+    Conscript,
+    FreePrisoner,
+    HideCard,
+    Imprison,
+    PayKohINoor,
+    RecruitSpy,
+    RecruitTribe,
+    Terrorize
+} from '../actions/capabilities.js'
+import { GiveUpPiece, PayOverhead, Reinforce, WithdrawUnits } from '../actions/news.js'
 import { Campaign } from '../actions/campaign.js'
+import { AnswerPlan, OrderCapability } from '../actions/interrupts.js'
 import { AnswerPlayer, AskPlayer, DeclineOffer } from '../actions/deals.js'
 import { ChooseLoyalty } from '../actions/loyalty.js'
 import {
@@ -18,10 +30,12 @@ import {
     PayDebt,
     PlaceUnit,
     ShedHand,
+    TakeBadal,
     TakeRupee,
     TrimTableau
 } from '../actions/tasks.js'
 import { EndTurn } from '../actions/turn.js'
+import { ChangeRegime, Consolidate } from '../actions/wazirs.js'
 import { ActionType } from './actions.js'
 
 export const PaxApiActions = {
@@ -38,6 +52,8 @@ export const PaxApiActions = {
     [ActionType.GiveRupees]: GiveRupees,
     [ActionType.Tax]: Tax,
     [ActionType.Campaign]: Campaign,
+    [ActionType.Consolidate]: Consolidate,
+    [ActionType.ChangeRegime]: ChangeRegime,
     [ActionType.PlaceUnit]: PlaceUnit,
     [ActionType.PayDebt]: PayDebt,
     [ActionType.LoseMinister]: LoseMinister,
@@ -45,6 +61,21 @@ export const PaxApiActions = {
     [ActionType.KeepCards]: KeepCards,
     [ActionType.ShedHand]: ShedHand,
     [ActionType.TrimTableau]: TrimTableau,
+    [ActionType.TakeBadal]: TakeBadal,
+    [ActionType.Conscript]: Conscript,
+    [ActionType.RecruitTribe]: RecruitTribe,
+    [ActionType.RecruitSpy]: RecruitSpy,
+    [ActionType.HideCard]: HideCard,
+    [ActionType.Imprison]: Imprison,
+    [ActionType.FreePrisoner]: FreePrisoner,
+    [ActionType.Terrorize]: Terrorize,
+    [ActionType.PayKohINoor]: PayKohINoor,
+    [ActionType.OrderCapability]: OrderCapability,
+    [ActionType.AnswerPlan]: AnswerPlan,
+    [ActionType.WithdrawUnits]: WithdrawUnits,
+    [ActionType.Reinforce]: Reinforce,
+    [ActionType.GiveUpPiece]: GiveUpPiece,
+    [ActionType.PayOverhead]: PayOverhead,
     [ActionType.AskPlayer]: AskPlayer,
     [ActionType.DeclineOffer]: DeclineOffer,
     [ActionType.AnswerPlayer]: AnswerPlayer,

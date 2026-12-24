@@ -30,6 +30,23 @@
   list it again; it holds what has no place on the map, such as how many armies march. The region
   armies set out from lets go when pressed again. Only a piece to give up or move, when the supply
   is empty or a debt is due, is chosen from buttons as well, as some of them are spies and gifts.
+- **Units a Headline removes.** They are pressed on the map one at a time, as the targets of a campaign
+  are, and leave together with the panel's button.
+- **Wazirs.** A Wazir stands in the ring as a tile with its ruler's cards, and a press opens its own sheet.
+  An action started from its plate asks for the card that hosts it; started from a card's sheet, that
+  card does. A tribe or an army bought in its region has a button, since the region could mean either; a
+  road is pressed on its connection and a spy on its card.
+- **Capabilities.** They stand in the ring beside their owner's cards as slips: on paper once active, and
+  until then dark with what they need. One that is an action, or can be paid for, has its button on the
+  slip, and one that can stop another player's action has its setting there. Prisoners show on the Dungeon,
+  or on a slip of their own once it is gone. An augment shows only as a star of its card.
+- **Regions a capability is aimed at** are pressed on the map, with the ring of a campaign's.
+- **Badal tokens.** They lie with their owner's rupees. While an action that counts stars is in hand its panel
+  offers one more star for a token, each press one token, and only those the action needs are sent.
+- **Lasting Headlines.** Those in force are named in a red band over the map, each opening its sheet. Bad
+  Weather shows how many Headlines are left, and a fund the rupees it holds.
+- **Stopping an action.** The player who asked to be told sees the whole plan in words, what stopping it costs,
+  and a button to let it happen. The others see only that the game waits for that player.
 - **Pressing a unit.** A press counts for 22 pixels around a unit on a phone, less where the next
   unit that can be pressed is closer. The discs of a region all lie under its units, so none hides
   a neighbor or its count.
@@ -63,20 +80,22 @@
   only those in the panel.
 - Every tile names its card in full, on two lines if need be.
 - A ruler's ring lies under the rings of a campaign, which cover it at the same radius.
+- An order for a capability is given from its sheet at any time, also with a choice in hand or in another
+  player's turn, and never disturbs what anybody is choosing.
 - In History View nothing can be chosen, no plate starts an action, and sheets offer nothing to do.
   An ended or called game is the same.
-- The sheet, the market dialog, the player aid and the strengths are modal, one over another. A
+- The sheets of cards and Wazirs, the market dialog, the player aid and the strengths are modal, one over another. A
   drag on one, or on the veil around it, scrolls only what is inside it, never the table behind.
 
 ## Shared visual state
 
-- **The open sheet.** The session holds which card's sheet is open. It closes when the player acts,
+- **The open sheet.** The session holds which card's or Wazir's sheet is open. It closes when the player acts,
   undoes, or moves through History, and stays open while the others act, so that a card being read is
   not taken away; what it offers follows the position.
 
 - **The action in hand and its presses.** Staged selections registered with the session. Undo takes
   back the last press, and with none left puts the action down. They are cleared when the action is
-  sent, when it cannot be used any more, and in History View. All frames, veils, rings, targets and
+  sent, when it cannot be used any more, and in History View, and kept through an order for a capability. All frames, veils, rings, targets and
   the shown plan derive from them; no component keeps its own copy.
 - **The plan's position.** The real state with the presses applied. It drives the map, the
   spies on tiles, and the rupees that Tax and Commerce move: those on market cards and in the purses.
@@ -121,6 +140,10 @@ Automated, in `tests/` unless said:
 - Hand limit: a purge asks once for the tableau and once for the hand.
 - Last topple slipping away: End turn asks before it ends the game.
 - The header stays in view, level with the market's, while the table scrolls.
+- Expansion: units bought through a Wazir and a regime changed, a capability used from its slip, units a
+  Headline removes, a plan stopped or let through, a prisoner let go without the Dungeon.
+- An order for a capability is unseen by the others and leaves a choice in hand alone.
+- Badal tokens: one more unit eliminated, and a token not needed stays with the player.
 - On a phone: a region and a unit are wide enough to tap, no panel runs past the column, the buttons of a
   sheet are in view, a sheet keeps drags from the table, and a swipe turns the column only from the end
   of the tableaus.

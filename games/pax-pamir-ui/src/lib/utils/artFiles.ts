@@ -92,6 +92,60 @@ import cards90 from '$lib/images/cards/90.webp'
 import cards91 from '$lib/images/cards/91.webp'
 import cards92 from '$lib/images/cards/92.webp'
 import cards93 from '$lib/images/cards/93.webp'
+import cards194 from '$lib/images/cards/194.webp'
+import cards195 from '$lib/images/cards/195.webp'
+import cards196 from '$lib/images/cards/196.webp'
+import cards197 from '$lib/images/cards/197.webp'
+import cards198 from '$lib/images/cards/198.webp'
+import cards199 from '$lib/images/cards/199.webp'
+import cards200 from '$lib/images/cards/200.webp'
+import cards201 from '$lib/images/cards/201.webp'
+import cards202 from '$lib/images/cards/202.webp'
+import cards203 from '$lib/images/cards/203.webp'
+import cards204 from '$lib/images/cards/204.webp'
+import cards205 from '$lib/images/cards/205.webp'
+import cards206 from '$lib/images/cards/206.webp'
+import cards207 from '$lib/images/cards/207.webp'
+import cards208 from '$lib/images/cards/208.webp'
+import cards209 from '$lib/images/cards/209.webp'
+import cards210 from '$lib/images/cards/210.webp'
+import cards211 from '$lib/images/cards/211.webp'
+import cards212 from '$lib/images/cards/212.webp'
+import cards213 from '$lib/images/cards/213.webp'
+import cards214 from '$lib/images/cards/214.webp'
+import cards215 from '$lib/images/cards/215.webp'
+import cards216 from '$lib/images/cards/216.webp'
+import cards217 from '$lib/images/cards/217.webp'
+import cards218 from '$lib/images/cards/218.webp'
+import cards219 from '$lib/images/cards/219.webp'
+import cards220 from '$lib/images/cards/220.webp'
+import cards221 from '$lib/images/cards/221.webp'
+import cards222 from '$lib/images/cards/222.webp'
+import cards223 from '$lib/images/cards/223.webp'
+import cards224 from '$lib/images/cards/224.webp'
+import cards225 from '$lib/images/cards/225.webp'
+import cards226 from '$lib/images/cards/226.webp'
+import cards227 from '$lib/images/cards/227.webp'
+import cards228 from '$lib/images/cards/228.webp'
+import cards229 from '$lib/images/cards/229.webp'
+import cards230 from '$lib/images/cards/230.webp'
+import cards231 from '$lib/images/cards/231.webp'
+import cards232 from '$lib/images/cards/232.webp'
+import cards233 from '$lib/images/cards/233.webp'
+import cards234 from '$lib/images/cards/234.webp'
+import cards235 from '$lib/images/cards/235.webp'
+import cards236 from '$lib/images/cards/236.webp'
+import cards237 from '$lib/images/cards/237.webp'
+import cards238 from '$lib/images/cards/238.webp'
+import cards239 from '$lib/images/cards/239.webp'
+import cards240 from '$lib/images/cards/240.webp'
+import cards241 from '$lib/images/cards/241.webp'
+import cards242 from '$lib/images/cards/242.webp'
+import cards243 from '$lib/images/cards/243.webp'
+import cards244 from '$lib/images/cards/244.webp'
+import cards245 from '$lib/images/cards/245.webp'
+import cards246 from '$lib/images/cards/246.webp'
+import cards247 from '$lib/images/cards/247.webp'
 import cardsTopple from '$lib/images/cards/topple.webp'
 import cover from '$lib/images/cover.webp'
 import favorsAfghan from '$lib/images/favors/afghan.webp'
@@ -217,7 +271,73 @@ import vignettes90 from '$lib/images/vignettes/90.webp'
 import vignettes91 from '$lib/images/vignettes/91.webp'
 import vignettes92 from '$lib/images/vignettes/92.webp'
 import vignettes93 from '$lib/images/vignettes/93.webp'
+import vignettes194 from '$lib/images/vignettes/194.webp'
+import vignettes195 from '$lib/images/vignettes/195.webp'
+import vignettes196 from '$lib/images/vignettes/196.webp'
+import vignettes197 from '$lib/images/vignettes/197.webp'
+import vignettes198 from '$lib/images/vignettes/198.webp'
+import vignettes199 from '$lib/images/vignettes/199.webp'
+import vignettes200 from '$lib/images/vignettes/200.webp'
+import vignettes201 from '$lib/images/vignettes/201.webp'
+import vignettes202 from '$lib/images/vignettes/202.webp'
+import vignettes203 from '$lib/images/vignettes/203.webp'
+import vignettes204 from '$lib/images/vignettes/204.webp'
+import vignettes205 from '$lib/images/vignettes/205.webp'
+import vignettes206 from '$lib/images/vignettes/206.webp'
+import vignettes207 from '$lib/images/vignettes/207.webp'
+import vignettes208 from '$lib/images/vignettes/208.webp'
+import vignettes209 from '$lib/images/vignettes/209.webp'
+import vignettes210 from '$lib/images/vignettes/210.webp'
+import vignettes211 from '$lib/images/vignettes/211.webp'
+import vignettes212 from '$lib/images/vignettes/212.webp'
+import vignettes213 from '$lib/images/vignettes/213.webp'
+import vignettes214 from '$lib/images/vignettes/214.webp'
+import vignettes215 from '$lib/images/vignettes/215.webp'
+import vignettes216 from '$lib/images/vignettes/216.webp'
+import vignettes217 from '$lib/images/vignettes/217.webp'
+import vignettes218 from '$lib/images/vignettes/218.webp'
+import vignettes219 from '$lib/images/vignettes/219.webp'
+import vignettes220 from '$lib/images/vignettes/220.webp'
+import vignettes221 from '$lib/images/vignettes/221.webp'
+import vignettes222 from '$lib/images/vignettes/222.webp'
+import vignettes223 from '$lib/images/vignettes/223.webp'
+import vignettes224 from '$lib/images/vignettes/224.webp'
+import vignettes225 from '$lib/images/vignettes/225.webp'
+import vignettes226 from '$lib/images/vignettes/226.webp'
+import vignettes227 from '$lib/images/vignettes/227.webp'
+import vignettes228 from '$lib/images/vignettes/228.webp'
+import vignettes229 from '$lib/images/vignettes/229.webp'
+import vignettes230 from '$lib/images/vignettes/230.webp'
+import vignettes231 from '$lib/images/vignettes/231.webp'
+import vignettes232 from '$lib/images/vignettes/232.webp'
+import vignettes233 from '$lib/images/vignettes/233.webp'
+import vignettes234 from '$lib/images/vignettes/234.webp'
+import vignettes235 from '$lib/images/vignettes/235.webp'
+import vignettes236 from '$lib/images/vignettes/236.webp'
+import vignettes237 from '$lib/images/vignettes/237.webp'
+import vignettes238 from '$lib/images/vignettes/238.webp'
+import vignettes239 from '$lib/images/vignettes/239.webp'
+import vignettes240 from '$lib/images/vignettes/240.webp'
+import vignettes241 from '$lib/images/vignettes/241.webp'
+import vignettes242 from '$lib/images/vignettes/242.webp'
+import vignettes243 from '$lib/images/vignettes/243.webp'
+import vignettes244 from '$lib/images/vignettes/244.webp'
+import vignettes245 from '$lib/images/vignettes/245.webp'
+import vignettes246 from '$lib/images/vignettes/246.webp'
+import vignettes247 from '$lib/images/vignettes/247.webp'
 import vignettesTopple from '$lib/images/vignettes/topple.webp'
+import wazirsHerat from '$lib/images/wazirs/herat.webp'
+import wazirsHeratPortrait from '$lib/images/wazirs/herat-portrait.webp'
+import wazirsKabul from '$lib/images/wazirs/kabul.webp'
+import wazirsKabulPortrait from '$lib/images/wazirs/kabul-portrait.webp'
+import wazirsKandahar from '$lib/images/wazirs/kandahar.webp'
+import wazirsKandaharPortrait from '$lib/images/wazirs/kandahar-portrait.webp'
+import wazirsPersia from '$lib/images/wazirs/persia.webp'
+import wazirsPersiaPortrait from '$lib/images/wazirs/persia-portrait.webp'
+import wazirsPunjab from '$lib/images/wazirs/punjab.webp'
+import wazirsPunjabPortrait from '$lib/images/wazirs/punjab-portrait.webp'
+import wazirsTranscaspian from '$lib/images/wazirs/transcaspian.webp'
+import wazirsTranscaspianPortrait from '$lib/images/wazirs/transcaspian-portrait.webp'
 
 export const artFiles: Readonly<Record<string, string>> = {
     'cards/1': cards1,
@@ -313,6 +433,60 @@ export const artFiles: Readonly<Record<string, string>> = {
     'cards/91': cards91,
     'cards/92': cards92,
     'cards/93': cards93,
+    'cards/194': cards194,
+    'cards/195': cards195,
+    'cards/196': cards196,
+    'cards/197': cards197,
+    'cards/198': cards198,
+    'cards/199': cards199,
+    'cards/200': cards200,
+    'cards/201': cards201,
+    'cards/202': cards202,
+    'cards/203': cards203,
+    'cards/204': cards204,
+    'cards/205': cards205,
+    'cards/206': cards206,
+    'cards/207': cards207,
+    'cards/208': cards208,
+    'cards/209': cards209,
+    'cards/210': cards210,
+    'cards/211': cards211,
+    'cards/212': cards212,
+    'cards/213': cards213,
+    'cards/214': cards214,
+    'cards/215': cards215,
+    'cards/216': cards216,
+    'cards/217': cards217,
+    'cards/218': cards218,
+    'cards/219': cards219,
+    'cards/220': cards220,
+    'cards/221': cards221,
+    'cards/222': cards222,
+    'cards/223': cards223,
+    'cards/224': cards224,
+    'cards/225': cards225,
+    'cards/226': cards226,
+    'cards/227': cards227,
+    'cards/228': cards228,
+    'cards/229': cards229,
+    'cards/230': cards230,
+    'cards/231': cards231,
+    'cards/232': cards232,
+    'cards/233': cards233,
+    'cards/234': cards234,
+    'cards/235': cards235,
+    'cards/236': cards236,
+    'cards/237': cards237,
+    'cards/238': cards238,
+    'cards/239': cards239,
+    'cards/240': cards240,
+    'cards/241': cards241,
+    'cards/242': cards242,
+    'cards/243': cards243,
+    'cards/244': cards244,
+    'cards/245': cards245,
+    'cards/246': cards246,
+    'cards/247': cards247,
     'cards/topple': cardsTopple,
     cover: cover,
     'favors/afghan': favorsAfghan,
@@ -438,5 +612,71 @@ export const artFiles: Readonly<Record<string, string>> = {
     'vignettes/91': vignettes91,
     'vignettes/92': vignettes92,
     'vignettes/93': vignettes93,
-    'vignettes/topple': vignettesTopple
+    'vignettes/194': vignettes194,
+    'vignettes/195': vignettes195,
+    'vignettes/196': vignettes196,
+    'vignettes/197': vignettes197,
+    'vignettes/198': vignettes198,
+    'vignettes/199': vignettes199,
+    'vignettes/200': vignettes200,
+    'vignettes/201': vignettes201,
+    'vignettes/202': vignettes202,
+    'vignettes/203': vignettes203,
+    'vignettes/204': vignettes204,
+    'vignettes/205': vignettes205,
+    'vignettes/206': vignettes206,
+    'vignettes/207': vignettes207,
+    'vignettes/208': vignettes208,
+    'vignettes/209': vignettes209,
+    'vignettes/210': vignettes210,
+    'vignettes/211': vignettes211,
+    'vignettes/212': vignettes212,
+    'vignettes/213': vignettes213,
+    'vignettes/214': vignettes214,
+    'vignettes/215': vignettes215,
+    'vignettes/216': vignettes216,
+    'vignettes/217': vignettes217,
+    'vignettes/218': vignettes218,
+    'vignettes/219': vignettes219,
+    'vignettes/220': vignettes220,
+    'vignettes/221': vignettes221,
+    'vignettes/222': vignettes222,
+    'vignettes/223': vignettes223,
+    'vignettes/224': vignettes224,
+    'vignettes/225': vignettes225,
+    'vignettes/226': vignettes226,
+    'vignettes/227': vignettes227,
+    'vignettes/228': vignettes228,
+    'vignettes/229': vignettes229,
+    'vignettes/230': vignettes230,
+    'vignettes/231': vignettes231,
+    'vignettes/232': vignettes232,
+    'vignettes/233': vignettes233,
+    'vignettes/234': vignettes234,
+    'vignettes/235': vignettes235,
+    'vignettes/236': vignettes236,
+    'vignettes/237': vignettes237,
+    'vignettes/238': vignettes238,
+    'vignettes/239': vignettes239,
+    'vignettes/240': vignettes240,
+    'vignettes/241': vignettes241,
+    'vignettes/242': vignettes242,
+    'vignettes/243': vignettes243,
+    'vignettes/244': vignettes244,
+    'vignettes/245': vignettes245,
+    'vignettes/246': vignettes246,
+    'vignettes/247': vignettes247,
+    'vignettes/topple': vignettesTopple,
+    'wazirs/herat': wazirsHerat,
+    'wazirs/herat-portrait': wazirsHeratPortrait,
+    'wazirs/kabul': wazirsKabul,
+    'wazirs/kabul-portrait': wazirsKabulPortrait,
+    'wazirs/kandahar': wazirsKandahar,
+    'wazirs/kandahar-portrait': wazirsKandaharPortrait,
+    'wazirs/persia': wazirsPersia,
+    'wazirs/persia-portrait': wazirsPersiaPortrait,
+    'wazirs/punjab': wazirsPunjab,
+    'wazirs/punjab-portrait': wazirsPunjabPortrait,
+    'wazirs/transcaspian': wazirsTranscaspian,
+    'wazirs/transcaspian-portrait': wazirsTranscaspianPortrait
 }

@@ -10,8 +10,8 @@ those are cited for what other players concluded there. "Our reading" marks what
 
 ## What is in the game
 
-The base game with two to five players, and the Nation Building variant (I1) as an option. Badal tokens
-(I2) and the Khyber Knives expansion are not included.
+The base game with two to five players, and as options the Nation Building variant (I1), Badal tokens (I2) and
+the Khyber Knives expansion (J), whole or its Wazir cards alone. The solitaire variant (K) is not included.
 
 ## Hidden and open
 
@@ -145,3 +145,58 @@ Rupees change hands otherwise only through the Gifts action (E10.4).
 The number at the chosen end of each Loyalty card sets the turn order, lowest first (C6.1). The cards are
 dealt at random and only their owners see them. A tournament assigns the order the players start in, and the
 cards change it as they do in any other game.
+
+## Wazir cards
+
+- A region's Wazir serves its ruler, by the rule Tax already uses, and is laid aside the moment nobody rules
+  there (1743802).
+- One of its two actions may be taken each turn, through any card of the ruler's tableau that has not acted.
+  Both cards are then used up until the end of the turn (J3.3).
+- Its actions are free under the regime of their mode like any other (1743802).
+
+## Badal tokens
+
+- A player takes one when another player's action costs them a cube or a card of the tableau, one a turn at
+  most (I2.2). One action can bring tokens to several players, and spies lost with somebody else's card count
+  (1478110). So do tribes lost to a coup and gifts lost to a forced change of loyalty.
+- A bribed card brings none (1658162), nor does anything in a purge or a honeymoon (1588610).
+- Taking one is never a disadvantage, so the game does it at once. With an empty bank the player who was hurt
+  chooses whose token to take, or goes without.
+- Each token spent raises one special action by a star, to three at most, and goes back to the bank (1684266).
+
+## Khyber Knives
+
+`khyber-knives.md` lists what every Headline and Capability does. These are the answers behind it.
+
+- The whole expansion is always played with Nation Building, so there are no Favor cards. A card that names
+  the player with a Favor means the one with the most influence in that empire (1684108, 1708331).
+- Units lost to a campaign, a purge or a honeymoon return to their empire's reserve (1689906).
+- A Capability takes no room in the hand or the tableau (2014799). It becomes active in anybody's turn, as soon
+  as its condition is met (1760773), and stays active (1678419). Those still inactive go when a Topple is bought.
+- A card a Capability gives a star to costs its new rank to bribe, and the Capability goes with it (1682099).
+- A Headline still in the Free column when a turn ends happens and cannot be stopped (1659961). Of two, the one in
+  the top row happens first, by our reading, also when the other is the last Topple. A Badal token comes only from a Headline somebody bought, by our
+  reading.
+- "Until the next Topple" waits for one that is bought, not one that slips off the market (1800695, 1686545).
+- By our reading, a closed region costs nobody a political card: a region is lost to a campaign only.
+- The Dungeon says prisoners can be released at any time. Here the owner releases them only in their own turn, a
+  narrowing of the card.
+- By our reading, Bad Weather also counts Headlines that are sabotaged, prisoners stay through a honeymoon, and
+  Reputation for Cruelty pairs the discards of one turn.
+- By our reading, Legendary Victory counts campaigns made earlier in the turn the card is bought, while Critical
+  Intelligence needs a change of loyalty after it is bought.
+- With Jihad the attacker says how many of the units that fall are tribes (E12.1.5). Cole's answer that armies go
+  first is about tribes that defend (1792602).
+- Terror Tactics takes rupees from other players and market cards, not from its owner, and fewer than two if there
+  are no more, by our reading.
+
+### Stopping another player's action
+
+- An action that is stopped is used up, and so is the card it was taken with (J7.3.3). Supply Raid leaves the armies
+  where they were, and the baggage is paid (1896805). By our reading the Badal tokens spent on the action are gone too.
+- An owner is asked only if they said so beforehand, and only if they could pay. "When it touches my cards or
+  units" means a Campaign that strikes their tribes or their empire's units, a spy that ends its Travel on
+  their card, their spy removed, their card bribed, and an Assassinate of their card or one their spy is on.
+- An action that would change nothing is not asked about.
+- A Koh-i-Noor that pays by standing order does so before the Topple is counted. Where two market cards are level
+  for the last rupee, the upper one takes it, by our reading.

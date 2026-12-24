@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { SPECIAL_ACTION_NAMES, isFree } from '@tabletop/pax-pamir'
+    import {
+        SPECIAL_ACTION_NAMES,
+        SpecialAction,
+        WAZIRS,
+        isFree,
+        wazirName
+    } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import ActionPlate from '../pieces/ActionPlate.svelte'
     import CardName from '../story/CardName.svelte'
@@ -11,9 +17,18 @@
 
 {#if special}
     <span class="tool">
-        <ActionPlate action={special.action} height={24} />
+        <ActionPlate
+            action={special.action}
+            regime={special.wazir && special.action === SpecialAction.RegimeChange
+                ? WAZIRS[special.wazir].regime
+                : undefined}
+            height={24}
+        />
         <b>{SPECIAL_ACTION_NAMES[special.action]}</b>
-        <span class="card"><CardName cardId={special.cardId} live /></span>
+        <span class="card"
+            ><CardName cardId={special.cardId} live />{#if special.wazir}
+                {' '}and the {wazirName(special.wazir)}{/if}</span
+        >
         {#if isFree(session.gameState, special.action)}<span class="free">free now</span>{/if}
     </span>
 {/if}

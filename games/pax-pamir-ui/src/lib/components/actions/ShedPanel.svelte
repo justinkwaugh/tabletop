@@ -17,7 +17,9 @@
         {/snippet}
         {#snippet detail()}
             {#if player.hasRoomInHand()}
-                You have {player.hand.length} of the {player.handSize()} your hand has room for.
+                {player.handSize() === Infinity
+                    ? 'Your hand has no limit.'
+                    : `You have ${player.hand.length} of the ${player.handSize()} your hand has room for.`}
             {:else}
                 You cannot buy a card while you hold {player.handSize()} or more, and you have {player
                     .hand.length}.

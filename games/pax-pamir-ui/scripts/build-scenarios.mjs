@@ -6,21 +6,34 @@ import { writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { GameResult, PlayerStatus, Prng, scenarioJson } from '@tabletop/common'
+import { startingPositionFile } from '@tabletop/common/testing'
 import {
+    ActionType,
     AskKind,
     BAGGAGE_COST,
+    Capability,
     Definition,
+    Empire,
     FinaleReason,
+    Headline,
     HydratedPaxGameState,
     MachineState,
+    Mode,
     PaxRuntime,
     PieceKind,
+    Region,
     SpecialAction,
+    StandingOrder,
+    TargetKind,
     TaskKind,
     UnitKind,
     askProblem,
     assassinationProblem,
+    asCapability,
+    asHeadline,
+    availablePowers,
     availableSpecials,
+    badalUsable,
     bribeProblem,
     buyProblem,
     cardDefinition,
@@ -32,10 +45,10 @@ import {
     isWhereItGoes,
     lapsingCards,
     marketSlots,
+    musteringRegions,
     mustAct,
     neighborsOf,
     possibleDefenders,
-    regionsWithArmies,
     rightmostDue,
     rulesOf,
     sourcesFor,
@@ -44,9 +57,10 @@ import {
     taxProblem,
     tollTotal,
     topplesGone,
-    travelDestinations
+    travelDestinations,
+    wazirsOf
 } from '@tabletop/pax-pamir'
-import { botAction, engine, masterSeed } from '@tabletop/pax-pamir/testing'
+import { botAction, engine, lay, masterSeed, openTable, spy } from '@tabletop/pax-pamir/testing'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'scenarios')
 const NAMES = [
@@ -57,15 +71,16 @@ const NAMES = [
     'dmitri_from_accounting'
 ]
 const SEEDS = 260
+const FULL = { khyberKnives: 'full', badalTokens: true }
 
-function newGame(count, seed, nationBuilding) {
+function newGame(count, seed, config) {
     return PaxRuntime.initializer.initializeGame(
         {
             id: `scenario-${seed}`,
             typeId: Definition.info.id,
             ownerId: 'p1',
             seed,
-            config: nationBuilding ? { nationBuilding } : {},
+            config,
             players: NAMES.slice(0, count).map((name, index) => ({
                 id: `p${index + 1}`,
                 name,
@@ -97,7 +112,7 @@ const buyableTopple = (state) =>
 function richCampaign(state) {
     if (!cardWith(state, SpecialAction.Campaign) || me(state).rupees < BAGGAGE_COST) return false
     const empire = me(state).loyalty
-    return regionsWithArmies(state, empire).some((from) =>
+    return musteringRegions(state, me(state)).some((from) =>
         neighborsOf(from).some(
             (to) =>
                 possibleDefenders(state, to, empire).length > 1 &&
@@ -291,16 +306,90 @@ const POSITIONS = {
     },
     'nation-building': {
         count: 3,
-        nationBuilding: true,
+        config: { nationBuilding: true },
         stop: (s) => fresh(s) && s.lastSupreme
     },
-    'nation-building-end': { count: 3, nationBuilding: true, stop: (s) => s.finale !== undefined }
+    'nation-building-end': {
+        count: 3,
+        config: { nationBuilding: true },
+        stop: (s) => s.finale !== undefined
+    },
+    // Two Wazirs of one's own, one with a Regime Change that can be paid for, and one of another's.
+    wazirs: {
+        count: 4,
+        config: { khyberKnives: 'wazirs' },
+        stop: (s) => {
+            if (!fresh(s) || me(s).tableau.length < 3) return false
+            const mine = wazirsOf(s, me(s).playerId)
+            const lent = availableSpecials(s, me(s).playerId).filter(({ wazir }) => wazir)
+            return (
+                mine.length > 1 &&
+                lent.some(({ action }) => action === SpecialAction.RegimeChange) &&
+                s.players.some(
+                    ({ playerId }) =>
+                        playerId !== me(s).playerId && wazirsOf(s, playerId).length > 0
+                )
+            )
+        }
+    },
+    'wazir-without-cubes': {
+        count: 4,
+        config: { khyberKnives: 'wazirs' },
+        stop: (s) => task(s, TaskKind.PlaceBought)
+    },
+    // A token to spend on a campaign that has more to eliminate than its card has stars for.
+    'badal-tokens': {
+        count: 4,
+        config: { badalTokens: true },
+        stop: (s) => {
+            const card = cardWith(s, SpecialAction.Campaign)
+            if (!card || badalUsable(s, me(s).playerId, card.cardId) === 0) return false
+            const { rank } = cardDefinition(card.cardId)
+            const empire = me(s).empire()
+            return musteringRegions(s, me(s)).some(
+                (region) =>
+                    s.armies(region, empire) > rank &&
+                    possibleDefenders(s, region, empire).some(
+                        (rival) => s.armies(region, rival) > rank
+                    )
+            )
+        }
+    },
+    // Capabilities kept, active and not, one of them tucked behind a card, a Headline in force, and
+    // more of both to buy.
+    'khyber-knives': {
+        count: 4,
+        config: FULL,
+        stop: (s) => {
+            if (!fresh(s) || !s.headlines?.length) return false
+            const { capabilities = [], tableau, playerId, hand } = me(s)
+            const buys = marketSlots(s.market)
+                .map(({ card }) => card.cardId)
+                .filter((cardId) => !buyProblem(s, playerId, cardId))
+            return (
+                hand.length > 0 &&
+                availablePowers(s, playerId).length > 0 &&
+                capabilities.some(({ awake }) => !awake) &&
+                tableau.some(({ augments }) => augments?.length) &&
+                buys.some((cardId) => asHeadline(cardId) !== undefined) &&
+                buys.some((cardId) => asCapability(cardId) !== undefined)
+            )
+        }
+    },
+    'units-to-remove': { count: 4, config: FULL, stop: (s) => task(s, TaskKind.Withdraw) },
+    'half-a-hand': { count: 4, config: FULL, stop: (s) => task(s, TaskKind.Drop)?.count > 1 },
+    'armies-for-persia': { count: 4, config: FULL, stop: (s) => task(s, TaskKind.Reinforce) },
+    'terror-tactics': {
+        count: 4,
+        config: FULL,
+        stop: (s) =>
+            acting(s) && availablePowers(s, me(s).playerId).includes(Capability.TerrorTactics)
+    }
 }
 
 const only = process.argv.slice(2)
-const wanted = Object.entries(POSITIONS).filter(
-    ([slug]) => only.length === 0 || only.includes(slug)
-)
+const isWanted = ([slug]) => only.length === 0 || only.includes(slug)
+const wanted = Object.entries(POSITIONS).filter(isWanted)
 
 function rename(game, state, actions, slug) {
     const id = `scenario-${slug}`
@@ -311,10 +400,10 @@ function rename(game, state, actions, slug) {
     }
 }
 
-function search(count, nationBuilding, positions) {
+function search(count, config, positions) {
     const left = new Map(positions)
     for (let seed = 1; seed <= SEEDS && left.size > 0; seed++) {
-        const game = newGame(count, seed, nationBuilding)
+        const game = newGame(count, seed, config)
         const { startedGame, initialState } = engine.startGame(game, { masterSeed })
         let state = initialState
         const random = new Prng({ seed, invocations: 0 })
@@ -342,11 +431,143 @@ function search(count, nationBuilding, positions) {
     }
 }
 
-const groups = Map.groupBy(
-    wanted,
-    ([, { count, nationBuilding }]) => `${count}-${!!nationBuilding}`
-)
+const groups = Map.groupBy(wanted, ([, { count, config }]) => `${count}-${JSON.stringify(config)}`)
 for (const positions of groups.values()) {
-    const [[, { count, nationBuilding = false }]] = positions
-    search(count, nationBuilding, positions)
+    const [[, { count, config = {} }]] = positions
+    search(count, config, positions)
+}
+
+// What the bots play too poorly to reach, set up by hand with no actions behind it.
+const ARRANGED = {
+    capabilities: capabilitiesAtWork,
+    'supply-raid': () => planToStop(Capability.SupplyRaid),
+    'man-on-the-inside': () => planToStop(Capability.ManOnTheInside)
+}
+
+// Takes the cards on the table out of the deck.
+function clearDeck(state) {
+    const placed = new Set([
+        ...marketSlots(state.market).map(({ card }) => card.cardId),
+        ...state.players.flatMap(({ tableau, capabilities = [] }) =>
+            [...tableau, ...capabilities].map(({ cardId }) => cardId)
+        )
+    ])
+    state.deck.items = state.deck.items.filter((cardId) => !placed.has(cardId))
+    state.deck.remaining = state.deck.items.length
+}
+
+// A turn with capabilities to use, Headlines that ask for a choice, and a purse that cannot keep
+// everything under Increasing Overhead.
+function capabilitiesAtWork() {
+    const { British, Russian, Afghan } = Empire
+    const table = openTable([British, British, Russian, Afghan], {
+        config: FULL,
+        regime: Mode.Intelligence,
+        market: [
+            [Headline.EuropeFrustrated, Capability.SupplyRaid, 4, Capability.Harem, 27, 62],
+            [Headline.IncreasingOverhead, 16, 22, 71, 34, 91]
+        ]
+    })
+    table.edit((state) => {
+        const [mine, second, third, fourth] = state.turnManager.turnOrder
+        const player = state.getPlayerState(mine)
+        lay(state, mine, 57, 14, 8, 79, 43)
+        lay(state, second, 24, 46)
+        lay(state, third, 9, 92)
+        lay(state, fourth, 30, 5)
+        player.rupees = 5
+        player.gifts = [2]
+        player.capabilities = [
+            { cardId: Capability.Dungeon, awake: true },
+            { cardId: Capability.SpyRecruiter, awake: true },
+            { cardId: Capability.Hiding, awake: true },
+            { cardId: Capability.GhilzaiOutreach, awake: true },
+            { cardId: Capability.SafeHouse, awake: true },
+            { cardId: Capability.KohINoor, awake: false }
+        ]
+        player.prisoners = [third]
+        spy(state, second, 14)
+        spy(state, fourth, 14)
+        spy(state, third, 79)
+        spy(state, mine, 46)
+        spy(state, mine, 9)
+        state.addTribes(Region.Kabul, mine, 1)
+        state.addTribes(Region.Herat, fourth, 2)
+        state.addArmies(Region.Punjab, British, 3)
+        state.addArmies(Region.Persia, Russian, 2)
+        state.addArmies(Region.Kabul, Afghan, 1)
+        clearDeck(state)
+    })
+    return table
+}
+
+// Another player's campaign, or assassination, that the owner of the capability asked to be told of.
+function planToStop(capability) {
+    const { British, Russian, Afghan } = Empire
+    const table = openTable([British, Russian, Russian, Afghan], {
+        config: FULL,
+        regime: Mode.Military,
+        market: [
+            [Headline.LadySaleCaptured, Capability.Jihad, 4, 26, 27, 62],
+            [Headline.BenignNeglect, 16, 22, 71, 34]
+        ]
+    })
+    const [mine, rival, third, fourth] = table.state.turnManager.turnOrder
+    table.edit((state) => {
+        lay(state, mine, 57, 1, 24)
+        lay(state, rival, 9, 92, 63)
+        lay(state, third, 14, 79)
+        lay(state, fourth, 30, 5)
+        state.getPlayerState(rival).capabilities = [
+            { cardId: Capability.SupplyRaid, awake: true },
+            { cardId: Capability.ManOnTheInside, awake: true }
+        ]
+        spy(state, mine, 92)
+        spy(state, rival, 57)
+        spy(state, rival, 14)
+        spy(state, fourth, 9)
+        state.addTribes(Region.Kabul, mine, 1)
+        state.addTribes(Region.Kabul, rival, 1)
+        state.addArmies(Region.Punjab, British, 4)
+        state.addArmies(Region.Kabul, Russian, 2)
+        state.addArmies(Region.Kandahar, Afghan, 2)
+        clearDeck(state)
+    })
+    const order = { type: ActionType.OrderCapability, outOfTurn: true, order: StandingOrder.Mine }
+    table.act(rival, { ...order, capability })
+    table.act(
+        mine,
+        capability === Capability.SupplyRaid
+            ? {
+                  type: ActionType.Campaign,
+                  cardId: 24,
+                  from: Region.Punjab,
+                  to: Region.Kabul,
+                  armies: 3,
+                  payeeId: 27,
+                  defender: Russian,
+                  targets: [{ kind: TargetKind.Army }, { kind: TargetKind.Army }]
+              }
+            : {
+                  type: ActionType.Assassinate,
+                  cardId: 1,
+                  targetId: 92,
+                  takePrize: false,
+                  payeeId: 27
+              }
+    )
+    return table
+}
+
+for (const [slug, arrange] of Object.entries(ARRANGED).filter(isWanted)) {
+    const { startedGame, state } = arrange()
+    const players = startedGame.players.map((player, index) => ({ ...player, name: NAMES[index] }))
+    const { fileName, contents } = startingPositionFile({
+        slug,
+        name: slug,
+        game: { ...startedGame, players },
+        state
+    })
+    writeFileSync(join(OUT, fileName), contents)
+    console.log(slug, 'arranged')
 }

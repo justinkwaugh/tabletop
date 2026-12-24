@@ -4,6 +4,8 @@
     import type { Seat } from '$lib/model/session.svelte.js'
     import { portraitArt, starArt } from '$lib/utils/art.js'
     import { EMPIRE_COLORS } from '$lib/utils/palette.js'
+    import { roomText } from '$lib/utils/room.js'
+    import BadalToken from '../pieces/BadalToken.svelte'
     import Cube from '../pieces/Cube.svelte'
     import EmpireFlag from '../pieces/EmpireFlag.svelte'
     import Pictogram from '../pieces/Pictogram.svelte'
@@ -57,8 +59,15 @@
         </div>
         <span class="purse">
             <Rupees count={session.rupeesOf(player.playerId)} size={21} />
-            <span class="cubes" title="Cubes left in the supply">
-                <Cube playerId={seat.playerId} size={18} label="Cubes left" />{cubes}
+            <span class="supplies">
+                {#if player.badal !== undefined}
+                    <span class="badal" title="Badal tokens, each good for one more star">
+                        <BadalToken count={session.badalOf(seat.playerId)} size={17} />
+                    </span>
+                {/if}
+                <span class="cubes" title="Cubes left in the supply">
+                    <Cube playerId={seat.playerId} size={18} label="Cubes left" />{cubes}
+                </span>
             </span>
         </span>
     </header>
@@ -113,8 +122,8 @@
             </div>
             {#if session.rules.nationBuilding}
                 <div>
-                    <dt>Victory points</dt>
-                    <dd class="points">{player.points}</dd>
+                    <dt>Points</dt>
+                    <dd class="points" title="Victory points">{player.points}</dd>
                 </div>
             {/if}
         </dl>
@@ -134,7 +143,7 @@
     {/if}
 
     <h4>
-        Hand <span>{player.hand.length} of {player.handSize()}</span>
+        Hand <span>{roomText(player.hand.length, player.handSize())}</span>
     </h4>
     <div class="tiles">
         <Tableau playerId={player.playerId} hand small empty="No cards" />
@@ -191,9 +200,14 @@
     .purse {
         display: flex;
         flex-direction: column;
+        align-items: flex-end;
         flex-shrink: 0;
         gap: 2px;
         font-variant-numeric: lining-nums tabular-nums;
+    }
+    .supplies {
+        display: flex;
+        gap: 9px;
     }
     .cubes {
         display: flex;
@@ -207,7 +221,7 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
-        gap: 5px 12px;
+        gap: 5px 8px;
         margin: 0;
         padding: 2px 10px 6px;
     }

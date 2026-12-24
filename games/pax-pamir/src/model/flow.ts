@@ -5,6 +5,7 @@ import { TaskKind } from './tasks.js'
 const STATE_OF_TASK: Record<TaskKind, MachineState> = {
     [TaskKind.Place]: MachineState.PlacingUnits,
     [TaskKind.PlaceGift]: MachineState.PlacingUnits,
+    [TaskKind.PlaceBought]: MachineState.PlacingUnits,
     [TaskKind.Debt]: MachineState.PayingDebt,
     // Settled as soon as it comes up, so it is never waited on.
     [TaskKind.Investment]: MachineState.Acting,
@@ -14,7 +15,18 @@ const STATE_OF_TASK: Record<TaskKind, MachineState> = {
     [TaskKind.Keep]: MachineState.KeepingCards,
     [TaskKind.Shed]: MachineState.SheddingHand,
     [TaskKind.Trim]: MachineState.TrimmingTableau,
-    [TaskKind.Answer]: MachineState.Answering
+    [TaskKind.Answer]: MachineState.Answering,
+    [TaskKind.Avenge]: MachineState.Avenging,
+    [TaskKind.Withdraw]: MachineState.Withdrawing,
+    [TaskKind.Drop]: MachineState.SheddingHand,
+    [TaskKind.Reinforce]: MachineState.Reinforcing,
+    [TaskKind.GiveUp]: MachineState.GivingUp,
+    [TaskKind.Overhead]: MachineState.PayingOverhead,
+    [TaskKind.Interrupt]: MachineState.Interrupting,
+    [TaskKind.Headline]: MachineState.Acting,
+    [TaskKind.Lapse]: MachineState.Acting,
+    [TaskKind.NewsOver]: MachineState.Acting,
+    [TaskKind.Aftermath]: MachineState.Acting
 }
 
 // Where the game stands once an action has settled all it could.

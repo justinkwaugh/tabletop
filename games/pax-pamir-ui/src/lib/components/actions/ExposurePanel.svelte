@@ -4,6 +4,7 @@
     import { placeRow } from '$lib/utils/describe.js'
     import SpyCubes from '../pieces/SpyCubes.svelte'
     import StoryParts from '../story/StoryParts.svelte'
+    import BadalChoice from './BadalChoice.svelte'
     import Choice from './Choice.svelte'
     import ChoiceRow from './ChoiceRow.svelte'
     import Panel from './Panel.svelte'
@@ -42,6 +43,7 @@
                 {/each}
             </ChoiceRow>
         {/if}
+        {#if plan.removed.length > 0 || plan.exposed.length > 0}<BadalChoice />{/if}
         {#snippet buttons()}
             <button
                 type="button"

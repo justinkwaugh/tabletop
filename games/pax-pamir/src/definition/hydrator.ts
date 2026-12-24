@@ -1,4 +1,32 @@
 import type { GameAction, GameHydrator, HydratedAction } from '@tabletop/common'
+import {
+    HydratedConscript,
+    HydratedRecruitTribe,
+    HydratedRecruitSpy,
+    HydratedHideCard,
+    HydratedImprison,
+    HydratedFreePrisoner,
+    HydratedTerrorize,
+    HydratedPayKohINoor,
+    isConscript,
+    isRecruitTribe,
+    isRecruitSpy,
+    isHideCard,
+    isImprison,
+    isFreePrisoner,
+    isTerrorize,
+    isPayKohINoor
+} from '../actions/capabilities.js'
+import {
+    HydratedWithdrawUnits,
+    HydratedReinforce,
+    HydratedGiveUpPiece,
+    HydratedPayOverhead,
+    isWithdrawUnits,
+    isReinforce,
+    isGiveUpPiece,
+    isPayOverhead
+} from '../actions/news.js'
 import { HydratedCampaign, isCampaign } from '../actions/campaign.js'
 import {
     HydratedAnswerPlayer,
@@ -46,6 +74,7 @@ import {
     HydratedPayDebt,
     HydratedPlaceUnit,
     HydratedShedHand,
+    HydratedTakeBadal,
     HydratedTakeRupee,
     HydratedTrimTableau,
     isKeepCards,
@@ -53,6 +82,7 @@ import {
     isPayDebt,
     isPlaceUnit,
     isShedHand,
+    isTakeBadal,
     isTakeRupee,
     isTrimTableau
 } from '../actions/tasks.js'
@@ -64,6 +94,18 @@ import {
     isRefreshMarket,
     isResolveTopple
 } from '../actions/turn.js'
+import {
+    HydratedChangeRegime,
+    HydratedConsolidate,
+    isChangeRegime,
+    isConsolidate
+} from '../actions/wazirs.js'
+import {
+    HydratedAnswerPlan,
+    HydratedOrderCapability,
+    isAnswerPlan,
+    isOrderCapability
+} from '../actions/interrupts.js'
 import { HydratedPaxGameState, type PaxProjectedState } from '../model/gameState.js'
 
 export class PaxHydrator implements GameHydrator<PaxProjectedState, HydratedPaxGameState> {
@@ -95,6 +137,10 @@ export class PaxHydrator implements GameHydrator<PaxProjectedState, HydratedPaxG
                 return new HydratedTax(data)
             case isCampaign(data):
                 return new HydratedCampaign(data)
+            case isConsolidate(data):
+                return new HydratedConsolidate(data)
+            case isChangeRegime(data):
+                return new HydratedChangeRegime(data)
             case isPlaceUnit(data):
                 return new HydratedPlaceUnit(data)
             case isPayDebt(data):
@@ -109,6 +155,36 @@ export class PaxHydrator implements GameHydrator<PaxProjectedState, HydratedPaxG
                 return new HydratedShedHand(data)
             case isTrimTableau(data):
                 return new HydratedTrimTableau(data)
+            case isTakeBadal(data):
+                return new HydratedTakeBadal(data)
+            case isConscript(data):
+                return new HydratedConscript(data)
+            case isRecruitTribe(data):
+                return new HydratedRecruitTribe(data)
+            case isRecruitSpy(data):
+                return new HydratedRecruitSpy(data)
+            case isHideCard(data):
+                return new HydratedHideCard(data)
+            case isImprison(data):
+                return new HydratedImprison(data)
+            case isFreePrisoner(data):
+                return new HydratedFreePrisoner(data)
+            case isTerrorize(data):
+                return new HydratedTerrorize(data)
+            case isPayKohINoor(data):
+                return new HydratedPayKohINoor(data)
+            case isOrderCapability(data):
+                return new HydratedOrderCapability(data)
+            case isAnswerPlan(data):
+                return new HydratedAnswerPlan(data)
+            case isWithdrawUnits(data):
+                return new HydratedWithdrawUnits(data)
+            case isReinforce(data):
+                return new HydratedReinforce(data)
+            case isGiveUpPiece(data):
+                return new HydratedGiveUpPiece(data)
+            case isPayOverhead(data):
+                return new HydratedPayOverhead(data)
             case isAskPlayer(data):
                 return new HydratedAskPlayer(data)
             case isDeclineOffer(data):

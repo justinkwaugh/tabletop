@@ -1,5 +1,6 @@
-import { cardDefinition, isTopple } from '../components/cards.js'
-import type { Region } from '../components/regions.js'
+import { cardDefinition, tableauDefinition } from '../components/cards.js'
+import { Headline } from '../components/khyberKnives.js'
+import { Region } from '../components/regions.js'
 import type { HydratedPaxGameState } from './gameState.js'
 import { rulerOf } from './influence.js'
 import type { HydratedPaxPlayerState } from './playerState.js'
@@ -29,10 +30,7 @@ export function taxBase(state: HydratedPaxGameState, playerId: string, region: R
     const cards = state.market
         .flat()
         .flatMap((card) =>
-            card !== null &&
-            card.rupees > 0 &&
-            !isTopple(card.cardId) &&
-            cardDefinition(card.cardId).region === region
+            card !== null && card.rupees > 0 && tableauDefinition(card.cardId)?.region === region
                 ? [{ cardId: card.cardId, rupees: card.rupees }]
                 : []
         )
@@ -45,7 +43,9 @@ export function taxProblem(
     playerId: string,
     cardId: number
 ): string | undefined {
-    return rulerOf(state, cardDefinition(cardId).region)?.playerId === playerId
-        ? undefined
-        : 'You do not rule that region'
+    const { region } = cardDefinition(cardId)
+    if (region === Region.Punjab && state.headline(Headline.FamineInIndia)) {
+        return 'Nobody can tax in Punjab during the famine'
+    }
+    return rulerOf(state, region)?.playerId === playerId ? undefined : 'You do not rule that region'
 }

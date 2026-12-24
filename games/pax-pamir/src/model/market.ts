@@ -1,6 +1,7 @@
 import * as Type from 'typebox'
 import { assert } from '@tabletop/common'
-import { cardDefinition, isTopple } from '../components/cards.js'
+import { isTopple, tableauDefinition } from '../components/cards.js'
+import { asHeadline } from '../components/khyberKnives.js'
 import { MARKET_COLUMNS } from '../components/setup.js'
 import { Mode } from '../components/modes.js'
 
@@ -26,12 +27,15 @@ export function slotOf(market: Market, cardId: number): MarketSlot | undefined {
     return marketSlots(market).find((slot) => slot.card.cardId === cardId)
 }
 
-// Rule F1: Patriots and Topples still in the free column when a turn ends slip off the market.
+// Rules F1 and J6.1: Patriots, Topples and Headlines still in the free column when a turn ends slip
+// off the market.
 export function lapsingCards(market: Market): MarketSlot[] {
     return marketSlots(market).filter(
         ({ column, card }) =>
             column === 0 &&
-            (isTopple(card.cardId) || cardDefinition(card.cardId).patriot !== undefined)
+            (isTopple(card.cardId) ||
+                asHeadline(card.cardId) !== undefined ||
+                tableauDefinition(card.cardId)?.patriot !== undefined)
     )
 }
 

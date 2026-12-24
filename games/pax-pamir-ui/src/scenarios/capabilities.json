@@ -1,0 +1,439 @@
+{
+ "game": {
+  "id": "scenario-capabilities",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "pax-pamir",
+  "deleted": false,
+  "name": "capabilities",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "flo",
+    "name": "MargaretThistlewood",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "mel",
+    "name": "the_railroad_baron_42",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "vera",
+    "name": "Bartholomew K.",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "alice",
+    "name": "Aoife",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "khyberKnives": "full",
+   "badalTokens": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [
+   "flo"
+  ],
+  "createdAt": "2026-12-24T06:18:44.734Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-24T06:18:44.734Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0.14,
+   "label": "Political Fragmentation · 4 Topples left"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "NoiW2YzpkUePkbvNxUOEB",
+  "gameId": "scenario-capabilities",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 42
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 230
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "flo"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "flo",
+    "color": "black",
+    "rupees": 5,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 57,
+      "spies": []
+     },
+     {
+      "cardId": 14,
+      "spies": [
+       {
+        "playerId": "vera",
+        "post": "card"
+       },
+       {
+        "playerId": "mel",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 8,
+      "spies": []
+     },
+     {
+      "cardId": 79,
+      "spies": [
+       {
+        "playerId": "alice",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 43,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [
+     2
+    ],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "british",
+    "loyaltyCard": 95,
+    "capabilities": [
+     {
+      "cardId": 222,
+      "awake": true
+     },
+     {
+      "cardId": 221,
+      "awake": true
+     },
+     {
+      "cardId": 220,
+      "awake": true
+     },
+     {
+      "cardId": 219,
+      "awake": true
+     },
+     {
+      "cardId": 235,
+      "awake": true
+     },
+     {
+      "cardId": 228,
+      "awake": false
+     }
+    ],
+    "prisoners": [
+     "alice"
+    ]
+   },
+   {
+    "playerId": "mel",
+    "color": "purple",
+    "rupees": 4,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 30,
+      "spies": []
+     },
+     {
+      "cardId": 5,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "afghan",
+    "loyaltyCard": 98
+   },
+   {
+    "playerId": "vera",
+    "color": "white",
+    "rupees": 4,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 24,
+      "spies": []
+     },
+     {
+      "cardId": 46,
+      "spies": [
+       {
+        "playerId": "flo",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "british",
+    "loyaltyCard": 96
+   },
+   {
+    "playerId": "alice",
+    "color": "orange",
+    "rupees": 4,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 9,
+      "spies": [
+       {
+        "playerId": "flo",
+        "post": "card"
+       }
+      ]
+     },
+     {
+      "cardId": 92,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "badal": 0,
+    "loyalty": "russian",
+    "loyaltyCard": 97
+   }
+  ],
+  "machineState": "Acting",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "flo",
+     "start": 0
+    }
+   ],
+   "turnOrder": [
+    "flo",
+    "vera",
+    "alice",
+    "mel"
+   ],
+   "turnCounts": {
+    "flo": 0,
+    "mel": 0,
+    "vera": 0,
+    "alice": 0
+   }
+  },
+  "deck": {
+   "items": [
+    89,
+    82,
+    10,
+    233,
+    239,
+    81,
+    87,
+    247,
+    80,
+    64,
+    102,
+    6,
+    244,
+    35,
+    101,
+    196,
+    201,
+    32,
+    56,
+    216,
+    203,
+    75,
+    29,
+    61,
+    78,
+    60,
+    207,
+    208,
+    204,
+    100,
+    55,
+    42,
+    236,
+    68,
+    225,
+    99,
+    11,
+    53,
+    69,
+    45,
+    229,
+    15,
+    217,
+    88,
+    226,
+    243,
+    227,
+    215,
+    242,
+    72,
+    74,
+    40,
+    52,
+    241,
+    223,
+    194,
+    48,
+    50,
+    47,
+    2,
+    31
+   ],
+   "remaining": 61
+  },
+  "market": [
+   [
+    {
+     "cardId": 213,
+     "rupees": 0
+    },
+    {
+     "cardId": 231,
+     "rupees": 0
+    },
+    {
+     "cardId": 4,
+     "rupees": 0
+    },
+    {
+     "cardId": 240,
+     "rupees": 0
+    },
+    {
+     "cardId": 27,
+     "rupees": 0
+    },
+    {
+     "cardId": 62,
+     "rupees": 0
+    }
+   ],
+   [
+    {
+     "cardId": 214,
+     "rupees": 0
+    },
+    {
+     "cardId": 16,
+     "rupees": 0
+    },
+    {
+     "cardId": 22,
+     "rupees": 0
+    },
+    {
+     "cardId": 71,
+     "rupees": 0
+    },
+    {
+     "cardId": 34,
+     "rupees": 0
+    },
+    {
+     "cardId": 91,
+     "rupees": 0
+    }
+   ]
+  ],
+  "discards": [],
+  "regime": "intelligence",
+  "units": {
+   "armies": {
+    "punjab": {
+     "british": 3
+    },
+    "persia": {
+     "russian": 2
+    },
+    "kabul": {
+     "afghan": 1
+    }
+   },
+   "roads": {},
+   "tribes": {
+    "kabul": {
+     "flo": 1
+    },
+    "herat": {
+     "mel": 2
+    }
+   }
+  },
+  "turn": {
+   "actionsLeft": 2,
+   "taken": 0,
+   "used": [],
+   "paid": [],
+   "discards": 0,
+   "agreed": [],
+   "refused": [],
+   "offers": [],
+   "ended": false
+  },
+  "tasks": [],
+  "wazirs": [
+   {
+    "region": "transcaspian"
+   },
+   {
+    "region": "kabul"
+   },
+   {
+    "region": "punjab"
+   },
+   {
+    "region": "persia"
+   },
+   {
+    "region": "herat"
+   },
+   {
+    "region": "kandahar"
+   }
+  ],
+  "pools": {
+   "british": 10,
+   "russian": 8,
+   "afghan": 6
+  }
+ },
+ "actions": []
+}

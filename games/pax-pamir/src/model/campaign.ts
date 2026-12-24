@@ -7,7 +7,9 @@ import {
     connectionBetween,
     connectionsOf
 } from '../components/regions.js'
-import { cardDefinition } from '../components/cards.js'
+import { Capability } from '../components/khyberKnives.js'
+import { HIGHEST_RANK, cardDefinition } from '../components/cards.js'
+import { actingRank } from './badal.js'
 import type { HydratedPaxGameState } from './gameState.js'
 import { rightmostDue, rowEndDue, type Due } from './market.js'
 import { favorHolder } from './influence.js'
@@ -27,14 +29,13 @@ export const Target = Type.Union([
     Type.Object({ kind: Type.Literal(TargetKind.Road), connection: Type.Enum(Connection) })
 ])
 
-export const HIGHEST_RANK = 3
 export const BAGGAGE_COST = 2
 
 export function baggageDue(state: HydratedPaxGameState, favored: boolean): Due {
     return favored ? rowEndDue(state.market) : rightmostDue(state.market, BAGGAGE_COST)
 }
 
-export type March = { from: Region; to?: Region; armies?: number }
+export type March = { from: Region; to?: Region; armies?: number; tribes?: number }
 
 export function hasFavor(
     state: HydratedPaxGameState,
@@ -49,10 +50,11 @@ export function mayBoost(
     state: HydratedPaxGameState,
     player: HydratedPaxPlayerState,
     cardId: number,
-    favors: boolean
+    favors: boolean,
+    badal = 0
 ): boolean {
     return (
-        cardDefinition(cardId).rank < HIGHEST_RANK &&
+        actingRank(state, cardId, badal) < HIGHEST_RANK &&
         player.rupees > 0 &&
         hasFavor(state, player.playerId, Empire.Russian, favors)
     )
@@ -91,15 +93,50 @@ export function hasIntel(state: HydratedPaxGameState, playerId: string, region: 
     )
 }
 
-// The armies in the battle group once it stands where it will fight.
-export function battleGroup(state: HydratedPaxGameState, empire: Empire, march: March): number {
-    if (march.to === undefined) return state.armies(march.from, empire)
-    return state.armies(march.to, empire) + (march.armies ?? 0)
+// The tribes a player has in a region that fight as armies do, for a player with Jihad.
+export function fightersIn(
+    state: HydratedPaxGameState,
+    player: HydratedPaxPlayerState,
+    region: Region
+): number {
+    return player.commands(Capability.Jihad) ? state.tribes(region, player.playerId) : 0
+}
+
+// The units in the battle group once it stands where it will fight.
+export function battleGroup(
+    state: HydratedPaxGameState,
+    player: HydratedPaxPlayerState,
+    march: March
+): number {
+    const standing = (region: Region) =>
+        state.armies(region, player.empire()) + fightersIn(state, player, region)
+    if (march.to === undefined) return standing(march.from)
+    return standing(march.to) + (march.armies ?? 0) + (march.tribes ?? 0)
+}
+
+// How many tribes can be among the attackers that fall, from a battle group already in place.
+export function tribeLosses(
+    state: HydratedPaxGameState,
+    player: HydratedPaxPlayerState,
+    region: Region,
+    losses: number
+): { least: number; most: number } {
+    return {
+        least: Math.max(0, losses - state.armies(region, player.empire())),
+        most: Math.min(losses, fightersIn(state, player, region))
+    }
+}
+
+// Whether a campaign of this rank costs no army for those it eliminates.
+export function isUnscathed(player: HydratedPaxPlayerState, rank: number): boolean {
+    return rank === 1 && player.commands(Capability.GuerrillaWarfare)
 }
 
 export type Defenses = {
     armies: number
     tribes: Record<string, number>
+    // The players whose tribes defend as armies do.
+    fighters: readonly string[]
     roads: Partial<Record<Connection, number>>
 }
 
@@ -125,7 +162,10 @@ export function defensesOf(
             ])
             .filter(([, count]) => count > 0)
     )
-    return { armies: state.armies(region, defender), tribes, roads }
+    const fighters = Object.keys(tribes).filter((playerId) =>
+        state.getPlayerState(playerId).commands(Capability.Jihad)
+    )
+    return { armies: state.armies(region, defender), tribes, fighters, roads }
 }
 
 export function hasDefenses(defenses: Defenses): boolean {
@@ -146,16 +186,26 @@ export function possibleDefenders(
     )
 }
 
-export type Battle = { attackers: number; hits: number; defenses: Defenses; intel: boolean }
+export type Battle = {
+    attackers: number
+    hits: number
+    defenses: Defenses
+    intel: boolean
+    unscathed: boolean
+}
 
 export function targetProblem(battle: Battle, target: Target): string | undefined {
     if (battle.hits <= 0) return 'The campaign can eliminate no more units'
     if (battle.attackers <= 0) return 'No attacking armies are left'
-    const { armies, tribes, roads } = battle.defenses
+    const { armies, tribes, fighters, roads } = battle.defenses
     if (target.kind === TargetKind.Army) {
         return armies > 0 ? undefined : 'There is no enemy army left there'
     }
     if (armies > 0 && !battle.intel) return 'The defending armies must be eliminated first'
+    const fights = target.kind === TargetKind.Tribe && fighters.includes(target.playerId)
+    if (!battle.intel && !fights && fighters.some((playerId) => (tribes[playerId] ?? 0) > 0)) {
+        return 'The tribes that fight as armies must be eliminated first'
+    }
     const count =
         target.kind === TargetKind.Tribe
             ? (tribes[target.playerId] ?? 0)
@@ -163,24 +213,41 @@ export function targetProblem(battle: Battle, target: Target): string | undefine
     return count > 0 ? undefined : 'There is nothing left to attack there'
 }
 
-// The battle after one more unit falls; an army takes one of the attackers with it.
-export function strike(battle: Battle, target: Target): Battle {
-    const { armies, tribes, roads } = battle.defenses
+// Whether a unit takes one of the attackers with it.
+export function strikesBack({ unscathed, defenses }: Battle, target: Target): boolean {
+    if (unscathed) return false
+    return (
+        target.kind === TargetKind.Army ||
+        (target.kind === TargetKind.Tribe && defenses.fighters.includes(target.playerId))
+    )
+}
+
+// The battle after one more unit falls.
+export function strike(before: Battle, target: Target): Battle {
+    const battle = {
+        ...before,
+        attackers: before.attackers - (strikesBack(before, target) ? 1 : 0)
+    }
+    const { armies, tribes, fighters, roads } = battle.defenses
     const hits = battle.hits - 1
     switch (target.kind) {
         case TargetKind.Army:
             return {
                 ...battle,
                 hits,
-                attackers: battle.attackers - 1,
-                defenses: { armies: armies - 1, tribes, roads }
+                defenses: { armies: armies - 1, tribes, fighters, roads }
             }
         case TargetKind.Tribe: {
             const left = (tribes[target.playerId] ?? 0) - 1
             return {
                 ...battle,
                 hits,
-                defenses: { armies, tribes: { ...tribes, [target.playerId]: left }, roads }
+                defenses: {
+                    armies,
+                    tribes: { ...tribes, [target.playerId]: left },
+                    fighters,
+                    roads
+                }
             }
         }
         case TargetKind.Road: {
@@ -188,7 +255,12 @@ export function strike(battle: Battle, target: Target): Battle {
             return {
                 ...battle,
                 hits,
-                defenses: { armies, tribes, roads: { ...roads, [target.connection]: left } }
+                defenses: {
+                    armies,
+                    tribes,
+                    fighters,
+                    roads: { ...roads, [target.connection]: left }
+                }
             }
         }
     }
@@ -215,6 +287,13 @@ function connectionsWithRoads(battle: Battle): Connection[] {
     )
 }
 
-export function regionsWithArmies(state: HydratedPaxGameState, empire: Empire): Region[] {
-    return REGIONS.filter((region) => state.armies(region, empire) > 0)
+// Where a player has units that can set out on a campaign.
+export function musteringRegions(
+    state: HydratedPaxGameState,
+    player: HydratedPaxPlayerState
+): Region[] {
+    return REGIONS.filter(
+        (region) =>
+            state.armies(region, player.empire()) > 0 || fightersIn(state, player, region) > 0
+    )
 }

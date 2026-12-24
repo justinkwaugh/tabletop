@@ -25,6 +25,12 @@ export const PaxStateHandlers: Record<
     [MachineState.SheddingHand]: new TaskStateHandler(ActionType.ShedHand),
     [MachineState.TrimmingTableau]: new TaskStateHandler(ActionType.TrimTableau),
     [MachineState.Answering]: new TaskStateHandler(ActionType.AnswerPlayer),
+    [MachineState.Avenging]: new TaskStateHandler(ActionType.TakeBadal),
+    [MachineState.Withdrawing]: new TaskStateHandler(ActionType.WithdrawUnits),
+    [MachineState.Reinforcing]: new TaskStateHandler(ActionType.Reinforce),
+    [MachineState.GivingUp]: new TaskStateHandler(ActionType.GiveUpPiece),
+    [MachineState.PayingOverhead]: new TaskStateHandler(ActionType.PayOverhead),
+    [MachineState.Interrupting]: new TaskStateHandler(ActionType.AnswerPlan),
     [MachineState.ResolvingTopple]: new ResolvingToppleStateHandler(),
     [MachineState.CleaningUp]: new CleaningUpStateHandler(),
     [MachineState.EndOfGame]: new EndOfGameStateHandler()

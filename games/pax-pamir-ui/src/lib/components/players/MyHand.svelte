@@ -1,6 +1,7 @@
 <script lang="ts">
     import { chainSidewaysScroll } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { roomText } from '$lib/utils/room.js'
     import Tableau from './Tableau.svelte'
     import WovenBand from './WovenBand.svelte'
 
@@ -18,7 +19,7 @@
             <h3>
                 Your hand
                 <span class="of" class:full={player.hand.length > player.handSize()}
-                    >{player.hand.length} of {player.handSize()}</span
+                    >{roomText(player.hand.length, player.handSize())}</span
                 >
             </h3>
             <div class="row">

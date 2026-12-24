@@ -12,11 +12,17 @@
         [MachineState.PlacingUnits]: 'placing units',
         [MachineState.PayingDebt]: 'paying off a Leveraged card',
         [MachineState.Overthrown]: 'choosing the card to lose',
-        [MachineState.TakingRupee]: 'taking a rupee for two discards',
+        [MachineState.TakingRupee]: 'choosing whose rupee to take',
         [MachineState.KeepingCards]: 'choosing what survives the purge',
-        [MachineState.SheddingHand]: 'looking over a hand',
+        [MachineState.SheddingHand]: 'choosing cards to discard',
         [MachineState.TrimmingTableau]: 'trimming a tableau',
-        [MachineState.Answering]: 'thinking over an offer'
+        [MachineState.Answering]: 'thinking over an offer',
+        [MachineState.Avenging]: 'choosing whose Badal token to take',
+        [MachineState.Withdrawing]: 'choosing units to remove',
+        [MachineState.Reinforcing]: 'placing armies in Persia',
+        [MachineState.GivingUp]: 'choosing a Patriot or a gift to lose',
+        [MachineState.PayingOverhead]: 'paying for capabilities',
+        [MachineState.Interrupting]: 'deciding whether to stop that'
     }
     const names = $derived(state.activePlayerIds.map((playerId) => session.nameOf(playerId)))
     const who = $derived(new Intl.ListFormat('en', { type: 'conjunction' }).format(names))

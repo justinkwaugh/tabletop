@@ -4,6 +4,21 @@ export type PictogramPart = { d: string; fill?: 'ink' | 'plate'; stroke?: number
 export type Pictogram = { height: number; parts: readonly PictogramPart[] }
 
 export const PICTOGRAMS = {
+    crown: {
+        height: 62,
+        parts: [{ d: 'M8 60L0 6L25 34L36 2L50 34L64 2L75 34L100 6L92 60Z', fill: 'ink' }]
+    },
+    consolidate: {
+        height: 88,
+        parts: [
+            // An arrow down to a cylinder and a cube.
+            { d: 'M14 34C18 12 40 4 62 9', stroke: 8 },
+            { d: 'M58 0L80 18L52 24Z', fill: 'ink' },
+            { d: 'M4 54C4 45 36 45 36 54L36 78C36 87 4 87 4 78Z', stroke: 5 },
+            { d: 'M4 54C4 63 36 63 36 54', stroke: 5 },
+            { d: 'M54 50L64 38L96 38L96 74L86 86L54 86ZM54 50L86 50L86 86M86 50L96 38', stroke: 5 }
+        ]
+    },
     travel: {
         height: 78.2,
         parts: [

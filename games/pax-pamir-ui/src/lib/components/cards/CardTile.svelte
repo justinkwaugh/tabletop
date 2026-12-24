@@ -5,9 +5,12 @@
         REGION_NAMES,
         SPECIAL_ACTION_NAMES,
         SpyPost,
-        cardDefinition,
+        asCapability,
+        asHeadline,
         cardName,
         isTopple,
+        tableauDefinition,
+        wazirName,
         type SpecialAction
     } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -18,6 +21,8 @@
     import RegionMark from '../pieces/RegionMark.svelte'
     import Rupees from '../pieces/Rupees.svelte'
     import SpyCubes from '../pieces/SpyCubes.svelte'
+    import CapabilityFace from './CapabilityFace.svelte'
+    import HeadlineFace from './HeadlineFace.svelte'
 
     // A card as it lies on the table: the parts of the printed card a player reads across the
     // table, at a size where a dozen fit. Pressing it opens the printed card, or chooses it while
@@ -44,12 +49,22 @@
 
     const session = getGameSession()
     const topple = $derived(isTopple(cardId))
-    const card = $derived(topple ? undefined : cardDefinition(cardId))
+    const card = $derived(tableauDefinition(cardId))
+    const headline = $derived(asHeadline(cardId))
+    const capability = $derived(asCapability(cardId))
+    // The stars it prints, and those of the capabilities tucked behind it.
+    const augments = $derived(
+        session.gameState.ownerOf(cardId)?.tableauCard(cardId)?.augments ?? []
+    )
     const pressable = $derived(session.pressableCards.has(cardId))
     const chosen = $derived(session.chosenCards.has(cardId))
     const receding = $derived(session.choosingCards && !pressable && !chosen)
     const specials = $derived(usable ? session.specialsOf(cardId) : [])
     const used = $derived(session.gameState.turn.used.includes(cardId))
+    // The region of the Wazir that has acted with it this turn.
+    const hosting = $derived(
+        session.gameState.wazirs?.find((wazir) => wazir.hostId === cardId)?.region
+    )
     const plate = $derived(small ? 17 : 22)
 
     const spiesAt = (post: SpyPost) =>
@@ -68,6 +83,7 @@
     class="tile"
     class:small
     class:topple
+    class:news={headline !== undefined || capability !== undefined}
     class:pressable
     class:chosen
     class:receding
@@ -77,7 +93,7 @@
     <button
         type="button"
         class="cover"
-        aria-label={card ? `${cardName(cardId)}, ${REGION_NAMES[card.region]}` : 'Topple'}
+        aria-label={card ? `${cardName(cardId)}, ${REGION_NAMES[card.region]}` : cardName(cardId)}
         aria-pressed={pressable || chosen ? chosen : undefined}
         onclick={() => session.pressCard(cardId)}
     ></button>
@@ -87,6 +103,14 @@
             <span class="stars">
                 {#each { length: card.rank }, index (index)}
                     <img src={starArt(card.mode)} alt="" />
+                {/each}
+                {#each augments as augment (augment)}
+                    <img
+                        class="added"
+                        src={starArt(card.mode)}
+                        alt=""
+                        title="A star from {cardName(augment)}"
+                    />
                 {/each}
             </span>
         </span>
@@ -113,6 +137,11 @@
             {#if cardSpies.length > 0}
                 <span class="watching"
                     ><SpyCubes playerIds={cardSpies} size={small ? 16 : 20} /></span
+                >
+            {/if}
+            {#if hosting}
+                <span class="hosting" title="Acted with the {wazirName(hosting)} this turn"
+                    ><Pictogram name="crown" size={small ? 13 : 17} /></span
                 >
             {/if}
         </span>
@@ -157,7 +186,11 @@
                 </span>
             {/if}
         </span>
-    {:else}
+    {:else if headline !== undefined}
+        <HeadlineFace {headline} />
+    {:else if capability !== undefined}
+        <CapabilityFace {capability} />
+    {:else if topple}
         <span class="picture brick" style:background-image="url({vignetteArt(cardId)})"></span>
         <span class="check"
             >{session.supremeEmpire
@@ -225,6 +258,12 @@
         width: 9.5px;
         height: 9.5px;
     }
+    /* A star that is not the card's own lies on a slip of its own. */
+    .stars .added {
+        margin-top: 2px;
+        border-radius: 2px;
+        background: var(--pp-ivory);
+    }
     .head {
         display: flex;
         align-items: center;
@@ -276,6 +315,15 @@
         left: 2px;
         bottom: 1px;
     }
+    .hosting {
+        position: absolute;
+        left: 3px;
+        top: 3px;
+        padding: 4px 5px;
+        border-radius: 3px;
+        background: #67429a;
+        color: #fff;
+    }
     /* Players go by the names, so each has room for the longest whole, on two lines. */
     .name {
         grid-column: 1 / -1;
@@ -305,6 +353,15 @@
     .small .foot {
         gap: 1px;
         padding: 0 2px 1px;
+    }
+    /* On a narrow tile the icons give way before the Prize leaves the card. */
+    .foot > :not(.prize) {
+        min-width: 0;
+    }
+    .foot :global(.plate) {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
     }
     .use {
         position: relative;
@@ -377,6 +434,9 @@
     .pressable .note {
         background: var(--pp-camel);
         color: var(--pp-camel-ink);
+    }
+    .news {
+        grid-template-columns: minmax(0, 1fr);
     }
     .topple {
         grid-template-columns: 1fr;

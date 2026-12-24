@@ -12,15 +12,19 @@ import {
     type RandomState
 } from '@tabletop/common'
 import { Deck, HydratedDeck } from '../components/deck.js'
+import { cardDefinition } from '../components/cards.js'
 import { CYLINDERS_PER_EMPIRE, EMPIRES, Empire } from '../components/empires.js'
+import { Capability, Headline } from '../components/khyberKnives.js'
 import { Mode, UnitKind } from '../components/modes.js'
 import { CONNECTIONS, Connection, REGIONS, Region } from '../components/regions.js'
 import { ACTIONS_PER_TURN, CUBES_PER_PLAYER } from '../components/setup.js'
 import { MachineState } from '../definition/states.js'
 import { Market } from './market.js'
 import { PieceKind, type Piece, type SpyPost } from './pieces.js'
-import { HydratedPaxPlayerState, PaxPlayerState, type TableauCard } from './playerState.js'
+import { HydratedPaxPlayerState, PaxPlayerState, rankOf, type TableauCard } from './playerState.js'
+import { SpecialPlan } from './held.js'
 import { Ask, Task } from './tasks.js'
+import { Wazir } from './wazirs.js'
 
 const Cylinders = Type.Record(Type.String(), Type.Integer({ minimum: 0 }))
 const Cubes = Type.Record(Type.String(), Type.Integer({ minimum: 0 }))
@@ -47,6 +51,10 @@ export const PaxTurn = Type.Object({
     refused: Type.Array(Ask),
     // What those who refused would settle for instead, which the player may accept.
     offers: Type.Array(Ask),
+    // Those who have taken a Badal token for a loss this turn.
+    avenged: Type.Optional(Type.Array(Type.String())),
+    // Units the turn's campaigns have eliminated.
+    eliminated: Type.Optional(Type.Integer({ minimum: 0 })),
     ended: Type.Boolean()
 })
 
@@ -63,6 +71,23 @@ export function newTurn(): PaxTurn {
         ended: false
     }
 }
+
+export type Pools = Type.Static<typeof Pools>
+export const Pools = Type.Object({
+    [Empire.British]: Type.Integer({ minimum: 0 }),
+    [Empire.Russian]: Type.Integer({ minimum: 0 }),
+    [Empire.Afghan]: Type.Integer({ minimum: 0 })
+})
+
+// A Headline that stays on the table until its effect is over.
+export type LastingHeadline = Type.Static<typeof LastingHeadline>
+export const LastingHeadline = Type.Object({
+    cardId: Type.Enum(Headline),
+    // What it holds of everybody's.
+    rupees: Type.Optional(Type.Integer({ minimum: 0 })),
+    // Headlines still to come before it is over.
+    left: Type.Optional(Type.Integer({ minimum: 0 }))
+})
 
 export enum FinaleReason {
     Supremacy = 'supremacy',
@@ -101,6 +126,13 @@ export const PaxGameState = Type.Evaluate(
             units: Units,
             turn: PaxTurn,
             tasks: Type.Array(Task),
+            // What the player taking the turn is about to do, while another may stop it.
+            held: Type.Optional(SpecialPlan),
+            // The six Wazir cards, in games that use them.
+            wazirs: Type.Optional(Type.Array(Wazir)),
+            // With Khyber Knives, how many cylinders each empire has, on the table and in its reserve.
+            pools: Type.Optional(Pools),
+            headlines: Type.Optional(Type.Array(LastingHeadline)),
             // The Topple just bought, until it is resolved.
             topple: Type.Optional(Type.Integer()),
             // The empire the last Topple found supreme; none after a failed one. One that slips off
@@ -118,6 +150,11 @@ export type PaxProjectedState = Type.Static<typeof PaxProjectedState>
 export const PaxProjectedStateValidator = Compile(PaxProjectedState)
 
 type UnitCounts = Record<string, Record<string, number>>
+
+// Whether the game is played with all of Khyber Knives.
+export function isExpanded(state: Pick<PaxProjectedState, 'pools'>): boolean {
+    return state.pools !== undefined
+}
 
 export type SpySeat = { ownerId: string; card: TableauCard; post: SpyPost }
 
@@ -144,6 +181,10 @@ export class HydratedPaxGameState
     declare units: Units
     declare turn: PaxTurn
     declare tasks: Task[]
+    declare held?: SpecialPlan
+    declare wazirs?: Wazir[]
+    declare pools?: Pools
+    declare headlines?: LastingHeadline[]
     declare topple?: number
     declare lastSupreme?: Empire
     declare finale?: Finale
@@ -206,11 +247,28 @@ export class HydratedPaxGameState
             this.totalOf(this.units.tribes, playerId) +
             this.spySeats(playerId).length +
             this.getPlayerState(playerId).gifts.length
-        return CUBES_PER_PLAYER - inPlay
+        const jailed = this.players.flatMap((player) => player.prisoners ?? [])
+        const captive = jailed.filter((ownerId) => ownerId === playerId).length
+        return CUBES_PER_PLAYER - inPlay - captive
     }
 
     cylindersLeft(empire: Empire): number {
-        return CYLINDERS_PER_EMPIRE - this.armyTotal(empire) - this.roadTotal(empire)
+        return this.poolOf(empire) - this.armyTotal(empire) - this.roadTotal(empire)
+    }
+
+    // An empire's cylinders, wherever they are.
+    poolOf(empire: Empire): number {
+        return this.pools?.[empire] ?? CYLINDERS_PER_EMPIRE
+    }
+
+    headline(cardId: Headline): LastingHeadline | undefined {
+        return this.headlines?.find((headline) => headline.cardId === cardId)
+    }
+
+    // The stars a card has where it lies, those of its augments included.
+    rankOf(cardId: number): number {
+        const card = this.ownerOf(cardId)?.tableauCard(cardId)
+        return card ? rankOf(card) : cardDefinition(cardId).rank
     }
 
     armyTotal(empire: Empire): number {
@@ -280,19 +338,32 @@ export class HydratedPaxGameState
         return this.players.filter((player) => player.loyalty === empire)
     }
 
-    // How many units of a kind stand for an empire: its cylinders, or the cubes of its loyalists.
+    // How many units of a kind count for an empire's supremacy: its cylinders, or the cubes of its
+    // loyalists, those that a capability makes count twice included.
     unitTotal(empire: Empire, unit: UnitKind): number {
-        const cubes = (count: (playerId: string) => number) =>
-            this.loyalPlayers(empire).reduce((sum, player) => sum + count(player.playerId), 0)
+        const loyalists = this.loyalPlayers(empire)
+        const cubes = (count: (playerId: string) => number, doubling: Capability) =>
+            loyalists.reduce(
+                (sum, player) => sum + count(player.playerId) * (player.commands(doubling) ? 2 : 1),
+                0
+            )
         switch (unit) {
             case UnitKind.Army:
-                return this.armyTotal(empire)
+                return (
+                    this.armyTotal(empire) *
+                    (loyalists.some((player) => player.commands(Capability.LegendaryVictory))
+                        ? 2
+                        : 1)
+                )
             case UnitKind.Road:
                 return this.roadTotal(empire)
             case UnitKind.Tribe:
-                return cubes((playerId) => this.tribeTotal(playerId))
+                return cubes((playerId) => this.tribeTotal(playerId), Capability.DynastyBuilding)
             case UnitKind.Spy:
-                return cubes((playerId) => this.spySeats(playerId).length)
+                return cubes(
+                    (playerId) => this.spySeats(playerId).length,
+                    Capability.CriticalIntelligence
+                )
         }
     }
 

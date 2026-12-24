@@ -36,7 +36,10 @@ export enum SpecialAction {
     Travel = 'travel',
     Tax = 'tax',
     Commerce = 'commerce',
-    Gift = 'gift'
+    Gift = 'gift',
+    // Wazir cards only.
+    Consolidate = 'consolidate',
+    RegimeChange = 'regimeChange'
 }
 
 export const MODE_OF_ACTION: Record<SpecialAction, Mode> = {
@@ -47,7 +50,9 @@ export const MODE_OF_ACTION: Record<SpecialAction, Mode> = {
     [SpecialAction.Travel]: Mode.Intelligence,
     [SpecialAction.Tax]: Mode.Political,
     [SpecialAction.Commerce]: Mode.Economic,
-    [SpecialAction.Gift]: Mode.Economic
+    [SpecialAction.Gift]: Mode.Economic,
+    [SpecialAction.Consolidate]: Mode.Political,
+    [SpecialAction.RegimeChange]: Mode.Political
 }
 
 export const SPECIAL_ACTION_NAMES: Record<SpecialAction, string> = {
@@ -58,7 +63,9 @@ export const SPECIAL_ACTION_NAMES: Record<SpecialAction, string> = {
     [SpecialAction.Travel]: 'Travel',
     [SpecialAction.Tax]: 'Tax',
     [SpecialAction.Commerce]: 'Commerce',
-    [SpecialAction.Gift]: 'Gifts'
+    [SpecialAction.Gift]: 'Gifts',
+    [SpecialAction.Consolidate]: 'Consolidate',
+    [SpecialAction.RegimeChange]: 'Regime Change'
 }
 
 export enum Impact {

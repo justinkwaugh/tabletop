@@ -9,6 +9,12 @@ export enum MachineState {
     SheddingHand = 'SheddingHand',
     TrimmingTableau = 'TrimmingTableau',
     Answering = 'Answering',
+    Avenging = 'Avenging',
+    Withdrawing = 'Withdrawing',
+    Reinforcing = 'Reinforcing',
+    GivingUp = 'GivingUp',
+    PayingOverhead = 'PayingOverhead',
+    Interrupting = 'Interrupting',
     ResolvingTopple = 'ResolvingTopple',
     CleaningUp = 'CleaningUp',
     EndOfGame = 'EndOfGame'

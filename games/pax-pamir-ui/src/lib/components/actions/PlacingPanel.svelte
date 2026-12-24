@@ -1,6 +1,7 @@
 <script lang="ts">
     import {
         EMPIRE_ADJECTIVES,
+        PieceKind,
         REGION_NAMES,
         TaskKind,
         UnitKind,
@@ -8,6 +9,8 @@
         isCylinder
     } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { destinationRow } from '$lib/utils/describe.js'
+    import StoryParts from '../story/StoryParts.svelte'
     import CardName from '../story/CardName.svelte'
     import Panel from './Panel.svelte'
     import PieceChoices from './PieceChoices.svelte'
@@ -18,6 +21,11 @@
     const empire = $derived(session.myState?.loyalty)
     const region = $derived(
         task?.kind === TaskKind.Place ? cardDefinition(task.cardId).region : undefined
+    )
+    // Whether the unit to place is a bought cylinder.
+    const bought = $derived(
+        task?.kind === TaskKind.PlaceBought &&
+            (task.to.kind === PieceKind.Army || task.to.kind === PieceKind.Road)
     )
 </script>
 
@@ -33,7 +41,11 @@
 {#if task && empire}
     <Panel buttons={session.mayLeaveUnits ? leave : undefined}>
         {#snippet prompt()}
-            {#if task.kind === TaskKind.PlaceGift || !region}
+            {#if task.kind === TaskKind.PlaceBought}
+                Choose a {bought ? 'cylinder' : 'cube'} to move to <StoryParts
+                    row={destinationRow(task.to)}
+                />.
+            {:else if task.kind === TaskKind.PlaceGift || !region}
                 Choose a cube to move to the gift.
             {:else if moves && !session.movedPiece}
                 {#if task.unit === UnitKind.Road}
@@ -51,9 +63,10 @@
             {/if}
         {/snippet}
         {#snippet detail()}
-            {#if task.kind === TaskKind.Place && isCylinder(task.unit)}
+            {#if bought || (task.kind === TaskKind.Place && isCylinder(task.unit))}
                 {#if moves}
-                    All ten {EMPIRE_ADJECTIVES[empire]} cylinders are in play.
+                    All {session.gameState.poolOf(empire)}
+                    {EMPIRE_ADJECTIVES[empire]} cylinders are in play.
                 {/if}
             {:else}
                 All ten of your cubes are in play.

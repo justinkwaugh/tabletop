@@ -1,7 +1,17 @@
 import { assertExists } from '@tabletop/common'
 import { Empire } from './empires.js'
+import {
+    CAPABILITY_CARDS,
+    HEADLINE_NAMES,
+    KHYBER_KNIVES_CARDS,
+    asCapability,
+    asHeadline
+} from './khyberKnives.js'
 import { Impact, Mode, SpecialAction } from './modes.js'
 import { Region } from './regions.js'
+
+// The most stars a card shows, or can act with.
+export const HIGHEST_RANK = 3
 
 // A card is known by the number printed on it.
 export type CardDefinition = {
@@ -956,10 +966,15 @@ export const CARDS: readonly CardDefinition[] = [
     }
 ]
 
-const CARDS_BY_ID = new Map(CARDS.map((card) => [card.id, card]))
+const CARDS_BY_ID = new Map([...CARDS, ...KHYBER_KNIVES_CARDS].map((card) => [card.id, card]))
+
+// A card that is played to a tableau, which Topples, Headlines and Capabilities are not.
+export function tableauDefinition(cardId: number): CardDefinition | undefined {
+    return CARDS_BY_ID.get(cardId)
+}
 
 export function cardDefinition(cardId: number): CardDefinition {
-    const card = CARDS_BY_ID.get(cardId)
+    const card = tableauDefinition(cardId)
     assertExists(card, `No card ${cardId} is played to a tableau`)
     return card
 }
@@ -975,5 +990,10 @@ export function hasImpact(cardId: number, impact: Impact): boolean {
 }
 
 export function cardName(cardId: number): string {
-    return isTopple(cardId) ? 'Topple' : cardDefinition(cardId).name
+    if (isTopple(cardId)) return 'Topple'
+    const headline = asHeadline(cardId)
+    if (headline !== undefined) return HEADLINE_NAMES[headline]
+    const capability = asCapability(cardId)
+    if (capability !== undefined) return CAPABILITY_CARDS[capability].name
+    return cardDefinition(cardId).name
 }

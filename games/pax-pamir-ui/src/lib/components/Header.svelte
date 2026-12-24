@@ -10,6 +10,7 @@
     } from '@tabletop/frontend-components'
     import { MachineState } from '@tabletop/pax-pamir'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import BadalToken from './pieces/BadalToken.svelte'
     import Rupees from './pieces/Rupees.svelte'
     import StoryLine from './story/StoryLine.svelte'
 
@@ -86,6 +87,11 @@
         <span class="purse" title="Your rupees"
             ><Rupees count={session.rupeesOf(session.myState.playerId)} size={21} /></span
         >
+        {#if session.myState.badal}
+            <span class="purse badal" title="Your Badal tokens"
+                ><BadalToken count={session.badalOf(session.myState.playerId)} size={19} /></span
+            >
+        {/if}
     {/if}
     <span class="spacer"></span>
     <button type="button" class="pp-button quiet market" onclick={() => session.openMarket()}
@@ -264,7 +270,8 @@
         .restart svg {
             display: block;
         }
-        .restart .label {
+        .restart .label,
+        .badal {
             display: none;
         }
     }

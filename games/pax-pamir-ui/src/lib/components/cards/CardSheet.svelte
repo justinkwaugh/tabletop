@@ -4,9 +4,12 @@
         REGION_NAMES,
         SPECIAL_ACTION_NAMES,
         TOPPLES,
-        cardDefinition,
+        asCapability,
+        asHeadline,
         cardName,
+        isIsolated,
         isTopple,
+        tableauDefinition,
         toppleEndsGame,
         topplesGone
     } from '@tabletop/pax-pamir'
@@ -18,13 +21,24 @@
     import SpyCubes from '../pieces/SpyCubes.svelte'
     import Sheet from '../Sheet.svelte'
     import CardDeeds from './CardDeeds.svelte'
+    import NewsDeeds from './NewsDeeds.svelte'
+    import NewsNotes from './NewsNotes.svelte'
 
     // The printed card and what it says in words, over everything that can be done with it now.
     const session = getGameSession()
     const state = $derived(session.gameState)
     const cardId = $derived(session.sheetCardId)
     const topple = $derived(cardId !== undefined && isTopple(cardId))
-    const card = $derived(cardId === undefined || topple ? undefined : cardDefinition(cardId))
+    const card = $derived(cardId === undefined ? undefined : tableauDefinition(cardId))
+    // A card of the expansion that is not one for a tableau.
+    const news = $derived(
+        cardId !== undefined &&
+            (asHeadline(cardId) !== undefined || asCapability(cardId) !== undefined)
+    )
+    const rank = $derived(cardId !== undefined && card ? state.rankOf(cardId) : 0)
+    const augments = $derived(
+        cardId === undefined ? [] : (state.ownerOf(cardId)?.tableauCard(cardId)?.augments ?? [])
+    )
 
     const place = $derived(cardId === undefined ? undefined : session.placeOf(cardId))
     const mine = $derived(place?.inMyHand === true)
@@ -49,17 +63,33 @@
 
     const tolls = $derived(mine && cardId !== undefined ? session.tolls(cardId) : [])
     // Whether there is anything to do with the card on this turn, usable now or not.
+    const orders = $derived(cardId !== undefined && session.takesOrders(cardId))
     const useful = $derived(
         session.acting &&
             (place?.slot !== undefined ||
                 place?.holderId !== undefined ||
-                (place?.inMyTableau && card !== undefined && card.actions.length > 0))
+                (place?.keeperId !== undefined &&
+                    place.keeperId === session.myPlayerId &&
+                    cardId !== undefined &&
+                    session.hasPower(cardId)) ||
+                (place?.inMyTableau &&
+                    card !== undefined &&
+                    (card.actions.length > 0 ||
+                        (session.myPlayerId !== undefined &&
+                            session.wazirsOf(session.myPlayerId).length > 0))))
     )
 
     const where = $derived.by(() => {
         if (!place) return undefined
-        const { slot, ownerId, holderId, inMyTableau } = place
+        const { slot, ownerId, holderId, keeperId, hostId, inMyTableau } = place
         if (slot) return 'In the market'
+        if (keeperId) {
+            const active = session.capabilitiesOf(keeperId).find((each) => each.cardId === cardId)
+            const whose = keeperId === session.myPlayerId ? 'Yours' : session.nameOf(keeperId)
+            return `${whose}, ${active?.awake ? 'active' : 'inactive'}`
+        }
+        if (hostId !== undefined) return `Behind ${cardName(hostId)}, for a star`
+        if (state.headlines?.some((each) => each.cardId === cardId)) return 'In force'
         if (ownerId)
             return inMyTableau ? 'In your tableau' : `In play for ${session.nameOf(ownerId)}`
         if (holderId) return mine ? 'In your hand' : `In the hand of ${session.nameOf(holderId)}`
@@ -78,13 +108,13 @@
 </script>
 
 {#if cardId !== undefined}
-    {#snippet deeds()}<CardDeeds {cardId} />{/snippet}
+    {#snippet deeds()}{#if news}<NewsDeeds {cardId} />{:else}<CardDeeds {cardId} />{/if}{/snippet}
     <Sheet
         title={cardName(cardId)}
         width={topple ? 520 : 660}
         testid="pp-card"
         onclose={() => (session.sheetCardId = undefined)}
-        foot={useful ? deeds : undefined}
+        foot={useful || orders ? deeds : undefined}
     >
         <div class="columns">
             <img class="art" src={cardArt(cardId)} alt="" />
@@ -100,6 +130,7 @@
                     </p>
                 {/if}
 
+                {#if news}<NewsNotes {cardId} />{/if}
                 {#if fate}<p class="note">{fate}</p>{/if}
                 {#if mine && session.acting && tolls.length > 0 && card}
                     <p class="note">
@@ -121,9 +152,22 @@
 
                 {#if card}
                     <p class="kind">
-                        {MODE_NAMES[card.mode]}, {card.rank}
-                        {card.rank === 1 ? 'star' : 'stars'}, {REGION_NAMES[card.region]}
+                        {MODE_NAMES[card.mode]}, {rank}
+                        {rank === 1 ? 'star' : 'stars'}, {REGION_NAMES[card.region]}
                     </p>
+                    {#if augments.length > 0}
+                        <p class="note">
+                            {augments.length === 1 ? 'One star comes' : 'Two stars come'} from
+                            {augments.map((each) => cardName(each)).join(' and ')}, tucked behind
+                            it.
+                        </p>
+                    {/if}
+                    {#if !place?.ownerId && isIsolated(state, card.region)}
+                        <p class="note">
+                            {REGION_NAMES[card.region]} is closed: none of its cards can be played until
+                            the next Topple that is bought.
+                        </p>
+                    {/if}
                     <p class="note">
                         While in your tableau, each star {STAR_USE[card.mode]}.
                     </p>
@@ -155,7 +199,7 @@
                                             action
                                         ]}
                                     </dt>
-                                    <dd>{actionText(action, card)}</dd>
+                                    <dd>{actionText(action, { ...card, rank })}</dd>
                                 </div>
                             {/each}
                         </dl>

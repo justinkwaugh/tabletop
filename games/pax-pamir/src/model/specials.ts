@@ -1,9 +1,13 @@
 import { cardDefinition } from '../components/cards.js'
+import { Capability } from '../components/khyberKnives.js'
 import { SpecialAction } from '../components/modes.js'
 import { GIFTS } from '../components/setup.js'
 import type { HydratedPaxGameState } from './gameState.js'
 import { specialProblem } from './limits.js'
 import { marketSlots } from './market.js'
+import { CONSOLIDATE_COST_PER_UNIT, REGIME_CHANGE_COST, wazirsOf } from './wazirs.js'
+import { WAZIRS } from '../components/wazirs.js'
+import type { Region } from '../components/regions.js'
 
 export const ASSASSINATION_COST = 2
 export const BRIBE_COST_PER_RANK = 2
@@ -23,8 +27,8 @@ export function hasSpyOn(state: HydratedPaxGameState, playerId: string, cardId: 
     return state.spySeats(playerId).some(({ card }) => card.cardId === cardId)
 }
 
-export function bribeCost(cardId: number): number {
-    return cardDefinition(cardId).rank * BRIBE_COST_PER_RANK
+export function bribeCost(state: HydratedPaxGameState, cardId: number): number {
+    return state.rankOf(cardId) * BRIBE_COST_PER_RANK
 }
 
 export function bribeProblem(
@@ -33,8 +37,11 @@ export function bribeProblem(
     targetId: number
 ): string | undefined {
     if (!hasSpyOn(state, playerId, targetId)) return 'You need a spy on that card'
-    if (state.ownerOf(targetId)?.playerId === playerId) return 'That card is already yours'
-    return costProblem(state, playerId, bribeCost(targetId))
+    const owner = state.ownerOf(targetId)
+    if (owner?.playerId === playerId) return 'That card is already yours'
+    if (owner?.commands(Capability.Propaganda))
+        return 'Propaganda keeps that card from being bribed'
+    return costProblem(state, playerId, bribeCost(state, targetId))
 }
 
 export function assassinationProblem(
@@ -57,7 +64,8 @@ export function giftProblem(
     return costProblem(state, playerId, gift)
 }
 
-export type CardAction = { cardId: number; action: SpecialAction }
+// A card's own action, or one of a Wazir's that it hosts.
+export type CardAction = { cardId: number; action: SpecialAction; wazir?: Region }
 
 // Why a special action that needs something to act on finds nothing. The others may be taken to no
 // effect.
@@ -85,6 +93,10 @@ function outletProblem(
             return state.getPlayerState(playerId).rupees === 0
                 ? 'You have no rupees to give'
                 : undefined
+        case SpecialAction.Consolidate:
+            return costProblem(state, playerId, CONSOLIDATE_COST_PER_UNIT)
+        case SpecialAction.RegimeChange:
+            return costProblem(state, playerId, REGIME_CHANGE_COST)
         default:
             return undefined
     }
@@ -95,16 +107,27 @@ export function cardActionProblem(
     state: HydratedPaxGameState,
     playerId: string,
     cardId: number,
-    action: SpecialAction
+    action: SpecialAction,
+    wazir?: Region
 ): string | undefined {
-    return specialProblem(state, playerId, cardId, action) ?? outletProblem(state, playerId, action)
+    return (
+        specialProblem(state, playerId, cardId, action, wazir) ??
+        outletProblem(state, playerId, action)
+    )
 }
 
 export function availableSpecials(state: HydratedPaxGameState, playerId: string): CardAction[] {
+    const lent = wazirsOf(state, playerId).flatMap(({ region }) =>
+        WAZIRS[region].actions.map((action) => ({ action, wazir: region }))
+    )
     return state
         .getPlayerState(playerId)
-        .tableau.flatMap(({ cardId }) =>
-            cardDefinition(cardId).actions.map((action) => ({ cardId, action }))
+        .tableau.flatMap(({ cardId }): CardAction[] => [
+            ...cardDefinition(cardId).actions.map((action) => ({ cardId, action })),
+            ...lent.map((each) => ({ cardId, ...each }))
+        ])
+        .filter(
+            ({ cardId, action, wazir }) =>
+                !cardActionProblem(state, playerId, cardId, action, wazir)
         )
-        .filter(({ cardId, action }) => !cardActionProblem(state, playerId, cardId, action))
 }

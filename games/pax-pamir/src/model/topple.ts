@@ -1,6 +1,7 @@
 import { GameResult } from '@tabletop/common'
 import { EMPIRES, Empire } from '../components/empires.js'
 import { CONNECTIONS, REGIONS } from '../components/regions.js'
+import { Capability, Headline } from '../components/khyberKnives.js'
 import { TOPPLES, isTopple } from '../components/cards.js'
 import type { Rules } from '../definition/gameConfig.js'
 import type { HydratedPaxGameState, PaxProjectedState } from './gameState.js'
@@ -48,8 +49,12 @@ function finish(
 // Rule H4.2: one cube and one cylinder of each color stay on each region and connection, and
 // every Afghan cylinder.
 function thinOut(state: HydratedPaxGameState) {
+    const spared = state.players.filter((player) =>
+        player.commands(Capability.LogisticalInnovations)
+    )
     for (const empire of EMPIRES) {
         if (empire === Empire.Afghan) continue
+        if (spared.some((player) => player.loyalty === empire)) continue
         for (const region of REGIONS) {
             state.addArmies(region, empire, -Math.max(0, state.armies(region, empire) - 1))
         }
@@ -57,7 +62,9 @@ function thinOut(state: HydratedPaxGameState) {
             state.addRoads(connection, empire, -Math.max(0, state.roads(connection, empire) - 1))
         }
     }
-    for (const { playerId } of state.players) {
+    for (const player of state.players) {
+        if (spared.includes(player)) continue
+        const { playerId } = player
         for (const region of REGIONS) {
             state.addTribes(region, playerId, -Math.max(0, state.tribes(region, playerId) - 1))
         }
@@ -67,6 +74,19 @@ function thinOut(state: HydratedPaxGameState) {
 function clearUnits(state: HydratedPaxGameState) {
     state.units = { armies: {}, roads: {}, tribes: {} }
     for (const player of state.players) for (const card of player.tableau) card.spies = []
+}
+
+// Rule J7.3.1: a purge and a honeymoon take every capability still asleep, and what a Headline had
+// put in force until this Topple ends once they are over.
+function turnPage(state: HydratedPaxGameState) {
+    for (const player of state.players) {
+        const kept = player.capabilities ?? []
+        state.discards.push(...kept.flatMap(({ cardId, awake }) => (awake ? [] : [cardId])))
+        if (player.capabilities) player.capabilities = kept.filter(({ awake }) => awake)
+    }
+    if (state.headlines?.some(({ cardId }) => cardId !== Headline.BadWeather)) {
+        state.tasks.push({ kind: TaskKind.Aftermath })
+    }
 }
 
 function inTurnAfter(
@@ -128,9 +148,11 @@ export function resolveTopple(
         } else if (empire) {
             clearUnits(state)
             inTurnAfter(state, buyerId, TaskKind.Recall)
+            turnPage(state)
         } else {
             thinOut(state)
             inTurnAfter(state, buyerId, TaskKind.Keep)
+            turnPage(state)
         }
         return resolved
     }

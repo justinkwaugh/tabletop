@@ -2,6 +2,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { placeRow } from '$lib/utils/describe.js'
     import StoryParts from '../story/StoryParts.svelte'
+    import BadalChoice from './BadalChoice.svelte'
     import Panel from './Panel.svelte'
     import SpyChoices from './SpyChoices.svelte'
     import ToolTitle from './ToolTitle.svelte'
@@ -37,6 +38,7 @@
                 onpress={(place) => session.pressSpyPlace(place)}
             />
         {/if}
+        {#if plan.legs.length > 0 || plan.movable.length > 0}<BadalChoice />{/if}
         {#snippet buttons()}
             <button
                 type="button"
