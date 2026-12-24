@@ -39,7 +39,7 @@ import {
     type MexicaSelection,
     type Tool
 } from './stagedSelection.js'
-import { boardView, type BoardView, quarterTurnsOf } from '$lib/board/view.js'
+import { boardView, type BoardView, type QuarterTurns, quarterTurnsOf } from '$lib/board/view.js'
 import { PIGMENTS } from './palette.js'
 
 // A motion under way on the board, which a change of view must stop.
@@ -97,9 +97,9 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     farSide: boolean = $derived(this.preferences.values.farSide)
     moveCosts: boolean = $derived(this.preferences.values.moveCosts)
 
-    view: BoardView = $derived(
-        boardView(this.flatBoard, quarterTurnsOf(this.rotatedBoard, this.farSide))
-    )
+    quarterTurns: QuarterTurns = $derived(quarterTurnsOf(this.rotatedBoard, this.farSide))
+
+    view: BoardView = $derived(boardView(this.flatBoard, this.quarterTurns))
 
     // A player asking for the colourblind palette keeps the site's colours for it.
     playerFill(playerId?: string): string {
@@ -117,14 +117,11 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         this.preferences.set({ flatBoard: !this.flatBoard })
     }
 
-    toggleRotatedBoard() {
+    // Clockwise for 1, anticlockwise for -1.
+    turnBoard(way: 1 | -1) {
         this.interruptMoves()
-        this.preferences.set({ rotatedBoard: !this.rotatedBoard })
-    }
-
-    toggleFarSide() {
-        this.interruptMoves()
-        this.preferences.set({ farSide: !this.farSide })
+        const turns = (this.quarterTurns + way + 4) % 4
+        this.preferences.set({ rotatedBoard: turns % 2 === 1, farSide: turns >= 2 })
     }
 
     private interruptMoves() {

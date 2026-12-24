@@ -118,6 +118,28 @@ export function renderPaving(style: StoneStyle, pixels = PAVING_PIXELS, box = WA
     })
 }
 
+// The paving's stone without its joints, as one slab: the ground of the panels.
+export function renderSlab(style: StoneStyle, pixels = PAVING_PIXELS): Bitmap {
+    const [light, dark] = [style.light, style.dark].map(linear)
+    const base = mix(light, dark, 0.3)
+    const mottle = fractal(noise2(11), 4)
+    const grain = noise2(23)
+    const stains = fractal(noise2(37), 3)
+    return paint({ x: 0, y: 0, width: 360, height: 240 }, pixels, (x, y) => {
+        let shade =
+            (mottle(x * 0.05, y * 0.05) - 0.5) * 0.4 + (grain(x * 0.8, y * 0.8) - 0.5) * 0.12
+        shade -= smoothstep(0.62, 0.8, stains(x * 0.08, y * 0.08)) * 0.25
+        return {
+            color: mix(
+                base,
+                shade > 0 ? [1, 1, 1] : [0, 0, 0],
+                Math.min(0.9, Math.abs(shade) * 0.6)
+            ),
+            alpha: 1
+        }
+    })
+}
+
 // The island's outer stones run past the grid to an edge that wanders along the coast, so the
 // island is not all right angles.
 const COAST = { least: 1.5, most: 7.5, corner: 7 }

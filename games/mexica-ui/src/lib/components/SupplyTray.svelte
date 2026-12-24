@@ -19,11 +19,13 @@
 
 <!-- Always drawn, hidden when it is not your turn, so the board stays put between turns. -->
 <div class="tray" class:hidden={!shown} class:gone={ended} inert={!shown} aria-hidden={!shown}>
-    <div class="ap" title="Action points left this turn">
-        {#each Array.from({ length: BASE_AP }, (_, i) => i) as pip (pip)}
-            <MaskIcon spent={pip >= session.apLeft} size={34} />
-        {/each}
-        {#if tokens > 0}<span class="tokens" title="Action tokens">+{tokens}</span>{/if}
+    <div class="ap">
+        <span class="groove" title="Action points left this turn">
+            {#each Array.from({ length: BASE_AP }, (_, i) => i) as pip (pip)}
+                <span class="pip"><MaskIcon spent={pip >= session.apLeft} size={34} /></span>
+            {/each}
+            {#if tokens > 0}<span class="tokens" title="Action tokens">+{tokens}</span>{/if}
+        </span>
         <button
             type="button"
             class="end"
@@ -41,7 +43,7 @@
                 title={`${level}-level temple (${level} AP)`}
                 onclick={() => session.pickTool(level)}
             >
-                <PieceIcon piece={level} {fill} size={34} />
+                <span class="stone"><PieceIcon piece={level} {fill} size={34} /></span>
                 <span class="count">{left(level)}</span>
             </button>
         {/each}
@@ -53,7 +55,7 @@
             title="Canal (1 AP)"
             onclick={() => session.pickTool('canal')}
         >
-            <PieceIcon piece="canal" {fill} size={34} />
+            <span class="stone"><PieceIcon piece="canal" {fill} size={34} /></span>
             <span class="count">{game.singleCanalsLeft() + game.doubleCanalsLeft()}</span>
         </button>
         {#if game.bridgesLeft() > 0}
@@ -65,7 +67,7 @@
                 title="Bridge (1 AP)"
                 onclick={() => session.pickTool('bridge')}
             >
-                <PieceIcon piece="bridge" {fill} size={34} />
+                <span class="stone"><PieceIcon piece="bridge" {fill} size={34} /></span>
                 <span class="count">{game.bridgesLeft()}</span>
             </button>
         {:else}
@@ -77,7 +79,7 @@
                 title="Move a bridge (1 AP)"
                 onclick={() => session.pickTool('moveBridge')}
             >
-                <PieceIcon piece="bridge" {fill} size={34} />
+                <span class="stone"><PieceIcon piece="bridge" {fill} size={34} /></span>
                 <span class="count">↷</span>
             </button>
         {/if}
@@ -88,7 +90,7 @@
             title="Take an action token (1 AP now, 1 AP later)"
             onclick={() => session.takeToken()}
         >
-            <PieceIcon piece="token" {fill} size={34} />
+            <span class="stone"><PieceIcon piece="token" {fill} size={34} /></span>
             <span class="count">{game.tokenSupply()}</span>
         </button>
     </div>
@@ -122,42 +124,65 @@
         --mask: clamp(20px, calc((100vw - 184px) / 6), 30px);
         display: flex;
         align-items: center;
-        gap: 2px;
+        gap: 8px;
         min-height: 36px;
     }
 
-    .ap > :global(svg) {
+    /* The masks sit in a groove cut in the stone. */
+    .groove {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        background: rgb(60 45 25 / 0.12);
+        box-shadow:
+            inset 0 1px 3px rgb(40 25 5 / 0.4),
+            0 1px 0 rgb(255 255 255 / 0.6);
+    }
+
+    .pip {
+        display: grid;
+        place-items: center;
+    }
+
+    .pip :global(svg) {
         width: var(--mask);
         height: var(--mask);
     }
 
+    /* In the colour of the player to act, edged like the tools. */
     .end {
-        margin-left: 6px;
-        padding: 2px 8px;
-        border-radius: 8px;
+        padding: 3px 12px;
+        border-radius: 999px;
         font-size: 16px;
-        font-weight: 600;
+        font-weight: 700;
+        letter-spacing: 0.02em;
         white-space: nowrap;
-        color: var(--mx-ink);
-        background: var(--mx-panel-inset);
+        color: var(--ink);
+        background: var(--fill);
         box-shadow:
-            inset 0 0 0 1.5px var(--mx-toggle-on),
-            0 1px 2px rgb(60 40 20 / 0.25);
+            inset 0 -2px 0 color-mix(in srgb, var(--fill), black 25%),
+            0 0 0 2px #a98e6e,
+            0 2px 4px rgb(40 25 5 / 0.35);
     }
 
     .end:disabled {
         opacity: 0.38;
     }
 
-    @media (max-width: 639px) {
-        .end {
-            font-size: 15px;
-        }
+    .end:not(:disabled):active {
+        translate: 0 1px;
     }
 
-    @media (hover: hover) {
-        .end:not(:disabled):hover {
-            background: var(--mx-panel-hover);
+    @media (max-width: 639px) {
+        .end {
+            padding: 3px 9px;
+            font-size: 15px;
+        }
+
+        .groove {
+            padding: 1px 5px;
         }
     }
 
@@ -172,7 +197,7 @@
         gap: 5px;
     }
 
-    /* Square tiles, the count in a badge at the corner. */
+    /* Stone tiles edged in the cards' tan, the count in a badge at the corner. */
     .tool {
         width: var(--tile);
         height: var(--tile);
@@ -180,15 +205,26 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 10px;
-        background: linear-gradient(
-            180deg,
-            color-mix(in srgb, var(--mx-panel), #fff 60%),
-            color-mix(in srgb, var(--mx-panel), #6b5c44 10%)
-        );
-        box-shadow:
-            inset 0 0 0 1px var(--mx-panel-edge),
-            0 1px 3px rgb(48 36 22 / 0.22);
+        border-radius: 9px;
+        background: #a98e6e;
+        box-shadow: 0 2px 4px rgb(40 25 5 / 0.35);
+    }
+
+    .tool.picked {
+        background: var(--mx-target);
+    }
+
+    .stone {
+        position: absolute;
+        inset: 2px;
+        display: grid;
+        place-items: center;
+        border-radius: 7px;
+        background: var(--mx-stone-image) center / cover;
+    }
+
+    .tool.picked .stone {
+        inset: 3px;
     }
 
     .tool :global(svg),
@@ -200,12 +236,6 @@
     .tool :global(.token svg) {
         width: 100%;
         height: 100%;
-    }
-
-    .tool.picked {
-        box-shadow:
-            inset 0 0 0 2.5px var(--mx-target),
-            0 1px 3px rgb(48 36 22 / 0.22);
     }
 
     .tool:disabled {
@@ -225,13 +255,20 @@
         font-size: 13px;
         line-height: 20px;
         color: #fff8ec;
-        background: #3a3026;
-        box-shadow: 0 0 0 1.5px var(--mx-panel);
+        background: #0f5168;
+        box-shadow: 0 0 0 1.5px #f2fbff;
     }
 
+    /* Only where a pointer really hovers: on touch, a tap would leave the hover stuck on. */
     @media (hover: hover) {
-        .tool:not(:disabled):hover {
-            background: var(--mx-panel-hover);
+        .tool:not(:disabled):hover .stone {
+            background:
+                linear-gradient(rgb(255 255 255 / 0.25), rgb(255 255 255 / 0.25)),
+                var(--mx-stone-image) center / cover;
+        }
+
+        .end:not(:disabled):hover {
+            background: color-mix(in srgb, var(--fill), white 14%);
         }
     }
 </style>

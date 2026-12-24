@@ -1,4 +1,6 @@
 export const PAVING_LOOK = 'paving'
+// The paving's stone without joints, under the player and action cards.
+export const SLAB_LOOK = 'slab'
 export const LAKE_LOOK = 'lake'
 export const CANAL_LOOK = 'canal'
 export const SHORE_LOOK = 'shore'

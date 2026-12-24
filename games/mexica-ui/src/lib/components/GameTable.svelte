@@ -21,7 +21,9 @@
     import MaskIcon from '$lib/components/MaskIcon.svelte'
     import { setTokenFlights, TokenFlights } from '$lib/animators/tokenFlights.svelte.js'
     import { ScoreTicker, setScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
-    import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import ViewMenu from '$lib/components/ViewMenu.svelte'
+    import { LOOK_URLS } from '$lib/board/lookUrls.js'
+    import { LAKE_LOOK, SLAB_LOOK } from '$lib/board/looks.js'
     import { zoomLimits } from '$lib/board/zoom.js'
     import { MexicaGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -34,6 +36,11 @@
     setTokenFlights(tokenFlights)
     const scoreTicker = new ScoreTicker(getGameSession())
     setScoreTicker(scoreTicker)
+
+    // End turn is painted in the colour of the player to act.
+    const turnPlayerId = $derived(gameSession.gameState.turnManager.currentTurn()?.playerId)
+    const turnFill = $derived(gameSession.playerFill(turnPlayerId))
+    const turnInk = $derived(gameSession.playerInk(turnPlayerId))
 
     const zoom = $derived(zoomLimits(devicePixelRatio.current ?? 1))
 
@@ -58,13 +65,19 @@
 {#snippet turnControls()}
     <Header />
     <!-- Held at its tallest, so the card keeps its height when the tray gives way to the ending. -->
-    <div class="action-card" {@attach holdTallest}>
-        <ActionPanel />
-        <SupplyTray />
+    <div class="action-card" style:--fill={turnFill} style:--ink={turnInk} {@attach holdTallest}>
+        <div class="turn-body">
+            <ActionPanel />
+            <SupplyTray />
+        </div>
     </div>
 {/snippet}
 
-<div class="mx-table">
+<div
+    class="mx-table"
+    style:--mx-stone-image="url({LOOK_URLS[SLAB_LOOK]})"
+    style:--mx-lake-image="url({LOOK_URLS[LAKE_LOOK]})"
+>
     <!-- Action tokens flying between the supply tray on the board and the players' cards. -->
     <div
         class="fliers"
@@ -139,67 +152,7 @@
                 >
                     <Board space={{ width: spaceWidth, height: spaceHeight - 8 }} />
                     {#snippet overlay()}
-                        <div
-                            class="pointer-events-auto absolute right-3 bottom-2 z-10 flex items-center gap-1.5 max-[400px]:right-2 max-[400px]:gap-1"
-                        >
-                            <OverlayToggle
-                                label="Flat board"
-                                hint={gameSession.flatBoard
-                                    ? 'See the board from the near side of the table'
-                                    : 'See the board from straight above'}
-                                pressed={gameSession.flatBoard}
-                                onToggle={() => gameSession.toggleFlatBoard()}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <rect x="-6" y="-6" width="12" height="12" class="line"></rect>
-                                    <path d="M -6 0 H 6 M 0 -6 V 6" class="line"></path>
-                                </svg>
-                            </OverlayToggle>
-                            <OverlayToggle
-                                glyph="AP"
-                                label="Move costs"
-                                hint={gameSession.moveCosts
-                                    ? 'Hide what each move costs'
-                                    : 'Show what each move costs on the spaces you can reach'}
-                                pressed={gameSession.moveCosts}
-                                onToggle={() => gameSession.toggleMoveCosts()}
-                            />
-                            <OverlayToggle
-                                glyph="90°"
-                                label="Rotated board"
-                                hint={gameSession.rotatedBoard
-                                    ? 'Turn the board back a quarter turn'
-                                    : 'Turn the board a quarter turn'}
-                                pressed={gameSession.rotatedBoard}
-                                onToggle={() => gameSession.toggleRotatedBoard()}
-                            />
-                            <OverlayToggle
-                                label="Far side"
-                                hint={gameSession.farSide
-                                    ? 'See the board from your own side again'
-                                    : 'See the board from the far side, to see what temples hide'}
-                                pressed={gameSession.farSide}
-                                onToggle={() => gameSession.toggleFarSide()}
-                            >
-                                <svg
-                                    width="16"
-                                    height="16"
-                                    viewBox="-8 -8 16 16"
-                                    aria-hidden="true"
-                                >
-                                    <path d="M -5.5 -1 A 5.5 5.5 0 0 1 4.5 -3.2" class="line"
-                                    ></path>
-                                    <path d="M 2 -5 L 4.8 -3 L 2.2 -0.8" class="line"></path>
-                                    <path d="M 5.5 1 A 5.5 5.5 0 0 1 -4.5 3.2" class="line"></path>
-                                    <path d="M -2 5 L -4.8 3 L -2.2 0.8" class="line"></path>
-                                </svg>
-                            </OverlayToggle>
-                        </div>
+                        <ViewMenu />
                     {/snippet}
                     {#snippet toolbar()}
                         <!-- Full screen is a modal dialog, so the turn controls must come inside it. -->
@@ -263,16 +216,32 @@
         height: 100%;
     }
 
+    /* A slab of the island with a rim of lake round it, as the player cards' patches. */
     .action-card {
         position: relative;
         display: flex;
         flex-direction: column;
         margin: 0 8px;
-        border-radius: 12px;
-        background: var(--mx-panel);
+        padding: 6px;
+        overflow: hidden;
+        border-radius: 14px;
+        background: var(--mx-lake-image) center / cover;
         box-shadow:
-            inset 0 0 0 1px var(--mx-panel-edge),
-            var(--mx-panel-shadow);
+            inset 0 0 0 2px rgb(10 60 80 / 0.4),
+            0 3px 8px rgb(10 30 20 / 0.35);
+    }
+
+    .turn-body {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        border-radius: 10px;
+        background: var(--mx-stone-image) center / cover;
+        box-shadow:
+            0 0 0 3px #a98e6e,
+            0 0 0 5px rgb(255 255 255 / 0.25),
+            0 4px 6px rgb(0 30 40 / 0.4);
     }
 
     .fullscreen-backdrop {

@@ -104,6 +104,7 @@
         padding: 6px 16px;
         text-align: center;
         font-size: 18px;
+        font-weight: 600;
         letter-spacing: 0.02em;
         color: var(--mx-ink);
     }
@@ -118,6 +119,7 @@
         padding: 4px 16px;
         text-align: center;
         font-size: 18px;
+        font-weight: 600;
         letter-spacing: 0.02em;
         color: var(--mx-ink);
     }

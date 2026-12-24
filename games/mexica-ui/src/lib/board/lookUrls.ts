@@ -19,6 +19,7 @@ import pilliShine from '../images/looks/pilli-shine.webp'
 import pilliShineFlat from '../images/looks/pilli-shine-flat.webp'
 import pinches from '../images/looks/pinches.webp'
 import shore from '../images/looks/shore.webp'
+import slab from '../images/looks/slab.webp'
 import slopeCornerNe from '../images/looks/slope-corner-ne.webp'
 import slopeCornerNw from '../images/looks/slope-corner-nw.webp'
 import slopeCornerSe from '../images/looks/slope-corner-se.webp'
@@ -127,6 +128,7 @@ export const LOOK_URLS: Record<string, string> = {
     'pilli-shine-flat': pilliShineFlat,
     pinches: pinches,
     shore: shore,
+    slab: slab,
     'slope-corner-ne': slopeCornerNe,
     'slope-corner-nw': slopeCornerNw,
     'slope-corner-se': slopeCornerSe,

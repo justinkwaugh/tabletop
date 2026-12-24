@@ -6,6 +6,7 @@
         renderCanal,
         renderLake,
         renderPaving,
+        renderSlab,
         renderSpill,
         renderShore,
         renderSlope,
@@ -25,6 +26,7 @@
         MASK_BOX,
         MASK_LOOK,
         PAVING_LOOK,
+        SLAB_LOOK,
         PINCH_LOOK,
         SHORE_LOOK,
         type SlopeCorner,
@@ -183,6 +185,7 @@
         const start = performance.now()
         const drawn: Record<string, string> = {}
         drawn[PAVING_LOOK] = toUrl(renderPaving(PAVING), 0.86)
+        drawn[SLAB_LOOK] = toUrl(renderSlab(PAVING), 0.86)
         drawn[LAKE_LOOK] = toUrl(renderLake(TURQUOISE), 0.86)
         drawn[CANAL_LOOK] = toUrl(renderCanal(TURQUOISE), 0.86)
         drawn[LAKE_OVER_BANK_LOOK] = toUrl(
