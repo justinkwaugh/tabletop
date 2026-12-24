@@ -218,7 +218,6 @@
         if (drawnWith.size === 0) return all
         const keyed = all.map((piece, index) => {
             const how = drawnWith.get(piece.id)
-            if (how === 'top') return { piece, index, row: Infinity, level: 0 }
             const at = how ?? piece
             return { piece, index, row: view.center(at.coords).y, level: at.level }
         })
