@@ -7,7 +7,15 @@
 // against the development out front, so the houses that may still be taken stand out as the bare
 // ones.
 import { HouseColor } from '@tabletop/streetcar-suburb'
-import { fractal3, linear, linearChannel, noise3, type Raster, type Vec } from './noise.js'
+import {
+    fractal3,
+    linear,
+    linearChannel,
+    noise3,
+    type Raster,
+    type Rgb,
+    type Vec
+} from './noise.js'
 import {
     block,
     gableEnd,

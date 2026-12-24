@@ -31,6 +31,8 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 // Seconds, and heights in space widths.
 const LIVE = {
     lay: 0.32,
+    // In the town a streetcar rides the new stretch as it is laid, a little slower.
+    ride: 0.42,
     // A marker on the printed board, a little slower than a lane.
     draw: 0.42,
     lift: 0.38,
@@ -52,6 +54,8 @@ const BULLDOZE = { shake: 0.14, sway: 0.04, fall: 0.22 }
 const DUST = { swell: 0.55, drift: 0.12, stagger: 0.03, opacity: 0.7 }
 const BUILD = { at: 0.4, storey: 0.15, pause: 0.03, roof: 0.12, stagger: 0.12 }
 const GROW = 0.45
+// The streetcar fades in as it sets off and away once it has stopped at the stretch's end.
+const TRAM = { leave: 0.14 }
 // Steps without an action finish within the 0.2 s actionless budget.
 const QUICK = 0.18
 const MARK_FADE = 0.12
@@ -62,8 +66,15 @@ type Timeline = gsap.core.Timeline
 type Step = TransitionStep<HydratedStreetcarGameState, AnimationContext>
 
 // A stretch of line being laid or taken up, from the corner `from`; `laid` is false while Undo
-// takes it up.
-export type Laying = { key: string; playerId: string; edge: EdgeId; from: CornerId; laid: boolean }
+// takes it up. In the town a streetcar rides a stretch laid by a player's action.
+export type Laying = {
+    key: string
+    playerId: string
+    edge: EdgeId
+    from: CornerId
+    laid: boolean
+    tram: boolean
+}
 
 export function houseKey(house: House): string {
     return `house-${house.id}`
@@ -80,6 +91,11 @@ export function shadowKey(key: string): string {
 
 export function partKey(key: string, part: 'shadow' | 'base' | 'cube', level: number): string {
     return `${key}:${part}-${level}`
+}
+
+// The streetcar riding a stretch being laid.
+export function tramKey(key: string): string {
+    return `${key}:tram`
 }
 
 // The puffs of dust round a house knocked down.
@@ -253,7 +269,10 @@ export class BoardAnimator implements MoveInterrupter {
         const returned = to.board.houses.filter((house) => !fromHouses.has(house.id))
         const raised = to.board.buildings.filter((building) => !fromBuildings.has(building.id))
         const razed = from.board.buildings.filter((building) => !toBuildings.has(building.id))
-        const laying = this.layingBetween(from, to)
+        const laying = this.layingBetween(from, to).map((lay) => ({
+            ...lay,
+            tram: !abstract && !quick && lay.laid
+        }))
         // The town's houses and buildings join the board only once its pictures are decoded; a
         // change that comes before then is shown at rest, as the board first appears.
         const standing = [...taken.map(houseKey), ...razed.map(buildingKey)]
@@ -296,8 +315,10 @@ export class BoardAnimator implements MoveInterrupter {
             touched.add(node)
             timeline.to(node, { opacity: 0, duration: MARK_FADE, ease: 'none' }, 0)
         }
-        for (const lay of laying)
-            this.lay(lay, quick ? QUICK : abstract ? LIVE.draw : LIVE.lay, timeline)
+        for (const lay of laying) {
+            const duration = quick ? QUICK : abstract ? LIVE.draw : lay.tram ? LIVE.ride : LIVE.lay
+            this.lay(lay, duration, timeline)
+        }
         for (const house of taken) {
             if (developing) this.bulldoze(houseKey(house), timeline, touched)
             else this.lift(houseKey(house), quick, timeline, touched)
@@ -370,14 +391,22 @@ export class BoardAnimator implements MoveInterrupter {
                 ...laid.map((edge): Laying => {
                     const from = start(edge, laidReach)
                     for (const corner of TOWN.edgeCorners(edge)) laidReach.add(corner)
-                    return { key: `lay-${edge}`, playerId: player.playerId, edge, from, laid: true }
+                    return {
+                        key: `lay-${edge}`,
+                        playerId: player.playerId,
+                        edge,
+                        from,
+                        laid: true,
+                        tram: false
+                    }
                 }),
                 ...takenUp.map((edge): Laying => ({
                     key: `lay-${edge}`,
                     playerId: player.playerId,
                     edge,
                     from: start(edge, kept),
-                    laid: false
+                    laid: false,
+                    tram: false
                 }))
             ]
         })
@@ -386,7 +415,17 @@ export class BoardAnimator implements MoveInterrupter {
     private lay(lay: Laying, duration: number, timeline: Timeline) {
         const draw = this.layers.get(lay.key)
         if (draw === undefined) throw Error('A stretch of line is drawn before it is laid')
-        const progress = this.progress(draw, lay.laid ? 0 : 1)
+        // The streetcar joins the board with the town's pieces, once their pictures are decoded;
+        // before then the lane is laid alone.
+        const ride = lay.tram ? this.stages.get(tramKey(lay.key)) : undefined
+        // The lane runs out from under the streetcar, which keeps to its head.
+        const progress = this.progress(
+            (at) => {
+                draw(Math.min(at, 1))
+                ride?.(at)
+            },
+            lay.laid ? 0 : 1
+        )
         timeline.fromTo(
             progress,
             { at: lay.laid ? 0 : 1 },
@@ -398,6 +437,10 @@ export class BoardAnimator implements MoveInterrupter {
             },
             0
         )
+        if (ride !== undefined) {
+            // Past 1, the streetcar has stopped and fades away.
+            timeline.to(progress, { at: 2, duration: TRAM.leave, ease: 'none' }, duration)
+        }
     }
 
     // A value to tween that draws as it is set.

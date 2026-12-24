@@ -40,6 +40,7 @@
         houseKey,
         partKey,
         shadowKey,
+        tramKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
@@ -109,6 +110,108 @@
         return { x: reach * Math.cos(angle), y: reach * Math.sin(angle), r: 0.08 + (k % 3) * 0.02 }
     })
 
+    // The streetcar riding a stretch as it is laid, in space widths: a body in the line's colour,
+    // a band of windows, a roof in the line's colour with a pale clerestory down it, and a trolley
+    // pole trailing up from it to the wire. It is drawn from the corner it sets off from, its sides
+    // where they face the viewer.
+    const TRAM = {
+        length: 0.34,
+        width: 0.13,
+        floor: 0.025,
+        waist: 0.075,
+        eaves: 0.135,
+        roof: 0.155,
+        pole: 0.14
+    }
+    const GLASS = '#3a4856'
+    const CLERESTORY = '#ece6d6'
+    type Face = { points: string; fill: string }
+    function tramShape(lay: Laying): { faces: Face[]; pole: string } {
+        const colors = colorsOf(lay.playerId)
+        const [a, b] = TOWN.edgeCorners(lay.edge)
+        const from = TOWN.corners[lay.from].at
+        const to = TOWN.corners[lay.from === a ? b : a].at
+        const length = Math.hypot(to.x - from.x, to.y - from.y)
+        const u = { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+        const n = { x: -u.y, y: u.x }
+        const origin = view.at(from.x, from.y)
+        // A point `along` the way and `across` it, `height` up.
+        const point = (along: number, across: number, height: number) => {
+            const p = view.at(
+                from.x + u.x * along + n.x * across,
+                from.y + u.y * along + n.y * across,
+                height
+            )
+            return `${round(p.x - origin.x)},${round(p.y - origin.y)}`
+        }
+        const l = TRAM.length / 2
+        const w = TRAM.width / 2
+        const corners = [
+            [l, -w],
+            [l, w],
+            [-l, w],
+            [-l, -w]
+        ]
+        const faces: Face[] = []
+        // The sides between two heights that face the viewer, who looks from where plan y is least.
+        const sides = (bottom: number, top: number, color: string) => {
+            corners.forEach(([a0, c0], k) => {
+                const [a1, c1] = corners[(k + 1) % 4]
+                const outAlong = Math.sign(a0 + a1)
+                const outAcross = Math.sign(c0 + c1)
+                const out = {
+                    x: u.x * outAlong + n.x * outAcross,
+                    y: u.y * outAlong + n.y * outAcross
+                }
+                if (out.y > -0.05) return
+                const facing = Math.min(1, -out.y + 0.25 * out.x)
+                faces.push({
+                    points: [
+                        point(a0, c0, bottom),
+                        point(a1, c1, bottom),
+                        point(a1, c1, top),
+                        point(a0, c0, top)
+                    ].join(' '),
+                    fill: shadeOf(color, faceShade(facing))
+                })
+            })
+        }
+        const top = (along: number, across: number, height: number, fill: string) =>
+            faces.push({
+                points: [
+                    point(-along, -across, height),
+                    point(along, -across, height),
+                    point(along, across, height),
+                    point(-along, across, height)
+                ].join(' '),
+                fill
+            })
+        sides(TRAM.floor, TRAM.waist, colors.line)
+        sides(TRAM.waist, TRAM.eaves, GLASS)
+        sides(TRAM.eaves, TRAM.roof, colors.lane)
+        top(l, w, TRAM.roof, colors.line)
+        top(l * 0.7, w * 0.4, TRAM.roof, CLERESTORY)
+        const pole = `M${point(-l * 0.2, 0, TRAM.roof)} L${point(-l * 1.05, 0, TRAM.roof + TRAM.pole)}`
+        return { faces, pole }
+    }
+    // The streetcar `at` along: 0 to 1 riding the stretch with the lane's head, fading in as it sets
+    // off; 1 to 2 stopped at its end, fading away.
+    function tramTo(element: SVGGElement, lay: Laying, at: number) {
+        const [a, b] = TOWN.edgeCorners(lay.edge)
+        const from = view.corner(lay.from)
+        const to = view.corner(lay.from === a ? b : a)
+        const along = Math.min(at, 1)
+        const x = from.x + (to.x - from.x) * along
+        const y = from.y + (to.y - from.y) * along
+        element.setAttribute('transform', `translate(${round(x)} ${round(y)})`)
+        const opacity = at > 1 ? 2 - at : Math.min(1, at / 0.15)
+        element.setAttribute('opacity', String(round(Math.max(0, opacity))))
+    }
+    function edgeDepth(edge: EdgeId): number {
+        const [a, b] = view.edgeEnds(edge)
+        return ((a.y + b.y) / 2) * 1000 + (a.x + b.x) / 2
+    }
+
     // Settled houses stand beside a building that is up.
     const standing = $derived(
         animator.buildings.filter((building) => !animator.rising.has(building.id))
@@ -118,23 +221,34 @@
     )
 
     type Thing =
-        | { kind: 'house'; key: string; house: House; cell: Cell }
-        | { kind: 'building'; key: string; building: Building; cell: Cell }
+        | { kind: 'house'; key: string; house: House; cell: Cell; depth: number }
+        | { kind: 'building'; key: string; building: Building; cell: Cell; depth: number }
+        | { kind: 'tram'; key: string; lay: Laying; depth: number }
     const things: Thing[] = $derived(
         [
             ...animator.houses.map((house): Thing => ({
                 kind: 'house',
                 key: houseKey(house),
                 house,
-                cell: house.cell
+                cell: house.cell,
+                depth: view.depthOf(house.cell)
             })),
             ...animator.buildings.map((building): Thing => ({
                 kind: 'building',
                 key: buildingKey(building),
                 building,
-                cell: building.cell
-            }))
-        ].toSorted((a, b) => view.depthOf(a.cell) - view.depthOf(b.cell))
+                cell: building.cell,
+                depth: view.depthOf(building.cell)
+            })),
+            ...animator.laying
+                .filter((lay) => lay.tram)
+                .map((lay): Thing => ({
+                    kind: 'tram',
+                    key: tramKey(lay.key),
+                    lay,
+                    depth: edgeDepth(lay.edge)
+                }))
+        ].toSorted((a, b) => a.depth - b.depth)
     )
 
     const players = $derived(session.gameState.players)
@@ -360,6 +474,21 @@
     {/each}
 {/snippet}
 
+<!-- A streetcar riding a stretch as it is laid; the animator moves it. -->
+{#snippet tram(lay: Laying)}
+    {@const shape = tramShape(lay)}
+    <g
+        class="tram"
+        opacity="0"
+        {@attach animator.stage(tramKey(lay.key), (element, at) => tramTo(element, lay, at))}
+    >
+        {#each shape.faces as face, k (k)}
+            <polygon points={face.points} fill={face.fill}></polygon>
+        {/each}
+        <path d={shape.pole} class="trolley-pole"></path>
+    </g>
+{/snippet}
+
 {#snippet line(d: string, playerId: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
@@ -510,43 +639,49 @@
              on the way can stay blank on a phone. -->
         {#if ready}
             {#each things as item (item.key)}
-                {@const at = view.centre(item.cell)}
-                {@const stacked =
-                    item.kind === 'building' && animator.stacking.has(item.building.id)}
-                {@const built =
-                    town && item.kind === 'building' && animator.constructing.has(item.building.id)}
-                <g transform="translate({round(at.x)} {round(at.y)})">
-                    <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
+                {#if item.kind === 'tram'}
+                    {@render tram(item.lay)}
+                {:else}
+                    {@const at = view.centre(item.cell)}
+                    {@const stacked =
+                        item.kind === 'building' && animator.stacking.has(item.building.id)}
+                    {@const built =
+                        town &&
+                        item.kind === 'building' &&
+                        animator.constructing.has(item.building.id)}
+                    <g transform="translate({round(at.x)} {round(at.y)})">
+                        <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
                          as the piece is lifted. -->
-                    {#if !town && !stacked}
-                        <g {@attach animator.node(shadowKey(item.key))}>
-                            <LookImage
-                                {sheet}
-                                look={item.kind === 'house'
-                                    ? DISC_SHADOW
-                                    : stackShadowLook(
-                                          item.building.color,
-                                          item.building.height,
-                                          stackVariant(item.building.id)
-                                      )}
-                            />
+                        {#if !town && !stacked}
+                            <g {@attach animator.node(shadowKey(item.key))}>
+                                <LookImage
+                                    {sheet}
+                                    look={item.kind === 'house'
+                                        ? DISC_SHADOW
+                                        : stackShadowLook(
+                                              item.building.color,
+                                              item.building.height,
+                                              stackVariant(item.building.id)
+                                          )}
+                                />
+                            </g>
+                        {/if}
+                        <g {@attach animator.node(item.key)}>
+                            {#if item.kind === 'house'}
+                                {@render house(item.house)}
+                            {:else if stacked}
+                                {@render stacking(item.building)}
+                            {:else if built}
+                                {@render construction(item.building)}
+                            {:else}
+                                {@render building(item.building)}
+                            {/if}
                         </g>
-                    {/if}
-                    <g {@attach animator.node(item.key)}>
-                        {#if item.kind === 'house'}
-                            {@render house(item.house)}
-                        {:else if stacked}
-                            {@render stacking(item.building)}
-                        {:else if built}
-                            {@render construction(item.building)}
-                        {:else}
-                            {@render building(item.building)}
+                        {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
+                            {@render dust(item.key)}
                         {/if}
                     </g>
-                    {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
-                        {@render dust(item.key)}
-                    {/if}
-                </g>
+                {/if}
             {/each}
 
             <!-- What taking the hovered house would build. -->
@@ -647,6 +782,19 @@
 
     .lane-edge {
         stroke-opacity: 0.45;
+    }
+
+    .tram polygon {
+        stroke: #2b2b2b;
+        stroke-width: 0.35;
+        stroke-linejoin: round;
+    }
+
+    .trolley-pole {
+        fill: none;
+        stroke: #2b2b2b;
+        stroke-width: 0.6;
+        stroke-linecap: round;
     }
 
     .lane-slot {
