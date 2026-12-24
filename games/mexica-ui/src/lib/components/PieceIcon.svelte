@@ -8,6 +8,7 @@
     import { TILT, type Box } from '$lib/board/view.js'
     import TempleMarks from './TempleMarks.svelte'
     import MaskIcon from './MaskIcon.svelte'
+    import { ripplePath } from '$lib/board/ripple.js'
 
     // A piece as the board draws it, tilted, fitted to `size` pixels square.
     let {
@@ -51,7 +52,7 @@
     <svg viewBox="-20 -20 40 40" width={size} height={size} aria-hidden="true">
         <rect x="-19" y="-11" width="38" height="22" rx="1.5" class="brick"></rect>
         <rect x="-19" y="-6.5" width="38" height="13" class="water"></rect>
-        <path d="M-15 -1 q4 -2.5 8 0 t8 0 t8 0 t8 0" class="ripple"></path>
+        <path d={ripplePath(-15, 15, -1, 16, 2.5)} class="ripple"></path>
     </svg>
 {:else}
     <!-- An action token: a mask, with the point it adds. -->

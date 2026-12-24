@@ -8,6 +8,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import MaskIcon from './MaskIcon.svelte'
     import { getTokenFlights } from '$lib/animators/tokenFlights.svelte.js'
+    import { ripplePath } from '$lib/board/ripple.js'
 
     // The pieces every player draws on and how many are left, so anyone can see on any turn
     // what remains: single and double canals, bridges and action tokens, each at its centre in
@@ -43,13 +44,7 @@
         <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="2" class="brick"></rect>
         <rect x={-w / 2 + 3} y={-h / 2 + 3} width={w - 6} height={h - 6} rx="1" class="water"
         ></rect>
-        <path
-            d="M{-w / 2 + 6} 0 {Array.from(
-                { length: Math.floor((w - 12) / 8) },
-                () => 'q2 -2 4 0 t4 0'
-            ).join(' ')}"
-            class="ripple"
-        ></path>
+        <path d={ripplePath(-w / 2 + 6, w / 2 - 6)} class="ripple"></path>
     {:else if kind === 'bridge'}
         {@const side = Math.max(bridge.width, bridge.height)}
         <svg
