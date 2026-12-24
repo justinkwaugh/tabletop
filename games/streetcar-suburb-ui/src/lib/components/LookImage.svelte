@@ -15,21 +15,30 @@
     const part = $derived(sheet.looks[look])
 </script>
 
+<!-- Another sheet is drawn by new elements: a phone can leave an image blank when its picture is
+     changed under it, until something else redraws it. -->
 {#if part && isDecoded(sheet.url)}
-    <svg
-        x={part.x * CELL}
-        y={part.y * CELL}
-        width={part.width * CELL}
-        height={part.height * CELL}
-        viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
-        data-look={look}
-    >
-        <clipPath id={clipId}>
-            <rect x={part.sheetX} y={part.sheetY} width={part.width} height={part.height}></rect>
-        </clipPath>
-        <image href={sheet.url} width={sheet.width} height={sheet.height} clip-path="url(#{clipId})"
-        ></image>
-    </svg>
+    {#key sheet.url}
+        <svg
+            x={part.x * CELL}
+            y={part.y * CELL}
+            width={part.width * CELL}
+            height={part.height * CELL}
+            viewBox="{part.sheetX} {part.sheetY} {part.width} {part.height}"
+            data-look={look}
+        >
+            <clipPath id={clipId}>
+                <rect x={part.sheetX} y={part.sheetY} width={part.width} height={part.height}
+                ></rect>
+            </clipPath>
+            <image
+                href={sheet.url}
+                width={sheet.width}
+                height={sheet.height}
+                clip-path="url(#{clipId})"
+            ></image>
+        </svg>
+    {/key}
 {/if}
 
 <style>

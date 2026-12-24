@@ -10,7 +10,14 @@
         type House
     } from '@tabletop/streetcar-suburb'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { CELL, LABEL_SIZE, round, pathOf, SHADOW_SHIFT } from '$lib/board/view.js'
+    import {
+        CELL,
+        LABEL_SIZE,
+        round,
+        pathOf,
+        SHADOW_SHIFT,
+        roundedPathOf
+    } from '$lib/board/view.js'
     import {
         boardLook,
         buildingLook,
@@ -28,12 +35,12 @@
     } from '$lib/board/looks.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
-    import { decodeImage, isDecoded } from '$lib/board/decodedImages.svelte.js'
+    import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
     import { edgeTarget, runs } from '$lib/board/shapes.js'
     import { PIECE_COLORS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { cyclist } from '$lib/board/cyclist.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { DRAWN, TOWN_SCALE } from '$lib/board/townSizes.js'
+    import { DRAWN, LOT_CORNER, STREET_HALF, TOWN_SCALE } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
@@ -46,6 +53,7 @@
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
+    import { trial } from './BackgroundTrial.svelte'
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
@@ -54,7 +62,8 @@
     const town = $derived(session.boardStyle === 'town')
     const lookView = $derived(lookViewOf(view.topDown))
     const groundUrl = $derived(LOOK_URLS[boardLook(session.boardStyle, lookView)])
-    const sheet = $derived(LOOK_SHEETS[lookSheetOf(session.boardStyle, lookView)])
+    const sheetName = $derived(lookSheetOf(session.boardStyle, lookView))
+    const sheet = $derived(trial.sheet(sheetName) ?? LOOK_SHEETS[sheetName])
     // The board on show first, then the other view's and style's at low priority, so a switch is
     // quick.
     const loadLooks: Attachment = () => {
@@ -307,8 +316,19 @@
     // Widths in board units. In the town the line is a lane set into the middle of the street; on
     // the printed board, a marker line along the grid.
     const LANE = 0.095 * CELL
-    // A building's forecourt, a little inside its lot's lawn.
-    const FORECOURT = 0.5 - 0.39 * TOWN_SCALE
+    // A building's forecourt covers its lot's lawn to the edge, inside a low kerb. The kerb stands
+    // proud as three strokes: its pale top, its near side catching the sun and its far side in
+    // shade; and it shades the asphalt along its near edge, which the rest is drawn a little off.
+    // The corners are the lawn's: a hexagon's corner of radius r starts r × tan 30° along its edge.
+    const KERB = {
+        width: 0.03 * CELL,
+        corner: LOT_CORNER / 2 / (0.5 - STREET_HALF),
+        relief: 0.016 * CELL
+    }
+    const kerbShift = $derived(
+        (by: number) =>
+            `translate(${round(KERB.relief * by)} ${round(-KERB.relief * 0.7 * by * view.tilt)})`
+    )
     const MARKER = 0.11 * CELL
 
     const recent = $derived(
@@ -494,7 +514,7 @@
         {@render growing(item)}
     {:else}
         <LookImage
-            {sheet}
+            sheet={trial.houseSheet(sheetName, isSettled) ?? sheet}
             look={town ? houseLook(color, isSettled) : discLook(color, !isSettled)}
         />
     {/if}
@@ -506,10 +526,16 @@
     {@const color = houseColor(item.id)}
     {@const clipId = `${uid}-garden-${item.id}`}
     <g {@attach animator.stage(houseKey(item), gardenTo)}>
-        <LookImage {sheet} look={houseLook(color, false)} />
+        <LookImage
+            sheet={trial.houseSheet(sheetName, false) ?? sheet}
+            look={houseLook(color, false)}
+        />
         <clipPath id={clipId}><path class="spread" d=""></path></clipPath>
         <g clip-path="url(#{clipId})">
-            <LookImage {sheet} look={houseLook(color, true)} />
+            <LookImage
+                sheet={trial.houseSheet(sheetName, true) ?? sheet}
+                look={houseLook(color, true)}
+            />
         </g>
     </g>
 {/snippet}
@@ -691,14 +717,16 @@
         {/each}
         <path d={view.plate} class="plate-under" class:abstract={!town}></path>
         {#if isDecoded(groundUrl)}
-            <image
-                href={groundUrl}
-                x={view.plateBox.x}
-                y={view.plateBox.y}
-                width={view.plateBox.width}
-                height={view.plateBox.height}
-                preserveAspectRatio="none"
-            ></image>
+            {#key groundUrl}
+                <image
+                    href={groundUrl}
+                    x={view.plateBox.x}
+                    y={view.plateBox.y}
+                    width={view.plateBox.width}
+                    height={view.plateBox.height}
+                    preserveAspectRatio="none"
+                ></image>
+            {/key}
         {/if}
 
         <!-- In the town each building stands on a paved forecourt, its lot no longer lawn, so a
@@ -707,11 +735,24 @@
         {#if town && ready}
             {#each things as item (item.key)}
                 {#if item.kind === 'building'}
-                    <path
-                        d={pathOf(view.hexagon(item.cell, FORECOURT))}
-                        class="forecourt"
-                        {@attach animator.node(shadowKey(item.key))}
-                    ></path>
+                    {@const d = roundedPathOf(view.hexagon(item.cell, STREET_HALF), KERB.corner)}
+                    <g class="forecourt" {@attach animator.node(shadowKey(item.key))}>
+                        <path {d} class="shaded-asphalt"></path>
+                        <path {d} class="asphalt" transform={kerbShift(2)}></path>
+                        <path
+                            {d}
+                            class="kerb far"
+                            stroke-width={KERB.width}
+                            transform={kerbShift(1)}
+                        ></path>
+                        <path
+                            {d}
+                            class="kerb near"
+                            stroke-width={KERB.width}
+                            transform={kerbShift(-1)}
+                        ></path>
+                        <path {d} class="kerb" stroke-width={KERB.width}></path>
+                    </g>
                 {/if}
             {/each}
         {/if}
@@ -800,59 +841,61 @@
         <!-- Pieces join the board only once its pictures are decoded: one drawn while its image is
              on the way can stay blank on a phone. -->
         {#if ready}
-            {#each things as item (item.key)}
-                {#if item.kind === 'tram'}
-                    {@render tram(item.lay)}
-                {:else}
-                    {@const at = view.centre(item.cell)}
-                    {@const stacked =
-                        item.kind === 'building' && animator.stacking.has(item.building.id)}
-                    {@const built =
-                        town &&
-                        item.kind === 'building' &&
-                        animator.constructing.has(item.building.id)}
-                    <g
-                        transform="translate({round(at.x)} {round(at.y)})"
-                        class="piece"
-                        class:see-through={item.kind === 'building' &&
-                            seeThrough.has(item.building.id)}
-                    >
-                        <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
+            <g class="pieces" {@attach redrawWhenDecoded(sheet.url)}>
+                {#each things as item (item.key)}
+                    {#if item.kind === 'tram'}
+                        {@render tram(item.lay)}
+                    {:else}
+                        {@const at = view.centre(item.cell)}
+                        {@const stacked =
+                            item.kind === 'building' && animator.stacking.has(item.building.id)}
+                        {@const built =
+                            town &&
+                            item.kind === 'building' &&
+                            animator.constructing.has(item.building.id)}
+                        <g
+                            transform="translate({round(at.x)} {round(at.y)})"
+                            class="piece"
+                            class:see-through={item.kind === 'building' &&
+                                seeThrough.has(item.building.id)}
+                        >
+                            <!-- Among discs and cubes, each piece's shadow lies apart, to stay on the board
                          as the piece is lifted. -->
-                        {#if !town && !stacked}
-                            <g {@attach animator.node(shadowKey(item.key))}>
-                                <LookImage
-                                    {sheet}
-                                    look={item.kind === 'house'
-                                        ? DISC_SHADOW
-                                        : stackShadowLook(
-                                              item.building.color,
-                                              item.building.height,
-                                              stackVariant(item.building.id)
-                                          )}
-                                />
+                            {#if !town && !stacked}
+                                <g {@attach animator.node(shadowKey(item.key))}>
+                                    <LookImage
+                                        {sheet}
+                                        look={item.kind === 'house'
+                                            ? DISC_SHADOW
+                                            : stackShadowLook(
+                                                  item.building.color,
+                                                  item.building.height,
+                                                  stackVariant(item.building.id)
+                                              )}
+                                    />
+                                </g>
+                            {/if}
+                            <g {@attach animator.node(item.key)}>
+                                {#if item.kind === 'house'}
+                                    {@render house(item.house)}
+                                {:else if stacked}
+                                    {@render stacking(item.building)}
+                                {:else if built}
+                                    {@render construction(item.building)}
+                                {:else}
+                                    {@render building(item.building)}
+                                {/if}
                             </g>
-                        {/if}
-                        <g {@attach animator.node(item.key)}>
-                            {#if item.kind === 'house'}
-                                {@render house(item.house)}
-                            {:else if stacked}
-                                {@render stacking(item.building)}
-                            {:else if built}
-                                {@render construction(item.building)}
-                            {:else}
-                                {@render building(item.building)}
+                            {#if !town && view.topDown && item.kind === 'building' && !stacked && !animator.rising.has(item.building.id)}
+                                {@render count(item.building)}
+                            {/if}
+                            {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
+                                {@render dust(item.key)}
                             {/if}
                         </g>
-                        {#if !town && view.topDown && item.kind === 'building' && !stacked && !animator.rising.has(item.building.id)}
-                            {@render count(item.building)}
-                        {/if}
-                        {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
-                            {@render dust(item.key)}
-                        {/if}
-                    </g>
-                {/if}
-            {/each}
+                    {/if}
+                {/each}
+            </g>
 
             <!-- What taking the hovered house would build. -->
             {#each preview as item (item.cell)}
@@ -1073,11 +1116,26 @@
         pointer-events: none;
     }
 
-    .forecourt {
-        fill: #c9c2b1;
-        stroke: #9c9585;
-        stroke-width: 1.2;
+    .shaded-asphalt {
+        fill: #5c5955;
+    }
+
+    .asphalt {
+        fill: #7a7772;
+    }
+
+    .kerb {
+        fill: none;
+        stroke: #b3aea4;
         stroke-linejoin: round;
+    }
+
+    .kerb.far {
+        stroke: #4f4c49;
+    }
+
+    .kerb.near {
+        stroke: #dbd6ca;
     }
 
     .recent-lot {

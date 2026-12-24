@@ -5,7 +5,7 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 7.844,
+    width: 7.756,
     height: 3.9,
     looks: {
         'building-black-1': {
@@ -53,7 +53,7 @@ export const sheet: LookSheet = {
             y: -0.801,
             width: 1.608,
             height: 1.04,
-            sheetX: 4.556,
+            sheetX: 4.468,
             sheetY: 0.024
         },
         'building-white-1': {
@@ -101,7 +101,7 @@ export const sheet: LookSheet = {
             y: -0.801,
             width: 1.608,
             height: 1.04,
-            sheetX: 6.212,
+            sheetX: 6.124,
             sheetY: 0.024
         },
         'house-black': {
@@ -117,7 +117,7 @@ export const sheet: LookSheet = {
             y: -0.549,
             width: 1.136,
             height: 1.056,
-            sheetX: 2.284,
+            sheetX: 2.224,
             sheetY: 0.024
         },
         'house-blue': {
@@ -131,7 +131,7 @@ export const sheet: LookSheet = {
         'house-blue-settled': {
             x: -0.477,
             y: -0.549,
-            width: 1.04,
+            width: 0.98,
             height: 1.056,
             sheetX: 0.024,
             sheetY: 0.024
@@ -147,9 +147,9 @@ export const sheet: LookSheet = {
         'house-white-settled': {
             x: -0.477,
             y: -0.549,
-            width: 1.04,
+            width: 1.012,
             height: 1.056,
-            sheetX: 3.468,
+            sheetX: 3.408,
             sheetY: 0.024
         },
         'house-yellow': {
@@ -165,7 +165,7 @@ export const sheet: LookSheet = {
             y: -0.549,
             width: 1.124,
             height: 1.056,
-            sheetX: 1.112,
+            sheetX: 1.052,
             sheetY: 0.024
         }
     }

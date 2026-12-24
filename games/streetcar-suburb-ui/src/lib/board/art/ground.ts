@@ -17,13 +17,12 @@ import {
     type Rgb
 } from './noise.js'
 import { TOWN_LIGHT } from './townLight.js'
-import { STREET_HALF } from '../townSizes.js'
+import { LOT_CORNER, STREET_HALF } from '../townSizes.js'
 
 // In space widths: half a street's width, and a lot tile's height and the width of its rounded
 // edge.
 const TILE_HEIGHT = 0.014
 const BEVEL = 0.016
-const CORNER = 0.07
 
 const STREET = linear('#a19d95')
 const LAWN = linear('#b4d376')
@@ -95,7 +94,13 @@ function spotAt(x: number, y: number): Spot {
         // Beyond the board's outer streets: the verge, its kerb facing the street.
         return { lot: STREET_HALF - edge, cell, qx, qy, outside: true }
     }
-    return { lot: roundedHexagon(qx, qy, 0.5 - STREET_HALF, CORNER), cell, qx, qy, outside: false }
+    return {
+        lot: roundedHexagon(qx, qy, 0.5 - STREET_HALF, LOT_CORNER),
+        cell,
+        qx,
+        qy,
+        outside: false
+    }
 }
 
 function heightOf(lot: number): number {
@@ -138,7 +143,7 @@ function shadeAt(x: number, y: number, spot: Spot): number {
     const lotAt = (px: number, py: number) =>
         spot.outside
             ? STREET_HALF - hexagon(px - at.x, py - at.y, 0.5)
-            : roundedHexagon(px - at.x, py - at.y, 0.5 - STREET_HALF, CORNER)
+            : roundedHexagon(px - at.x, py - at.y, 0.5 - STREET_HALF, LOT_CORNER)
     const dx = (heightOf(lotAt(x + e, y)) - heightOf(lotAt(x - e, y))) / (2 * e)
     const dy = (heightOf(lotAt(x, y + e)) - heightOf(lotAt(x, y - e))) / (2 * e)
     const length = Math.hypot(dx, dy, 1)

@@ -3,6 +3,8 @@
 
 // Half a street's width: a lot's lawn reaches 0.5 - STREET_HALF from its middle to its flats.
 export const STREET_HALF = 0.06
+// The radius of a lot's rounded corners.
+export const LOT_CORNER = 0.07
 
 // Every piece is modelled for a lot reaching 0.415 from its middle, and drawn TOWN_SCALE times
 // that, so it fills the lot the streets leave.

@@ -16,6 +16,7 @@
     import type { StreetcarGameState, HydratedStreetcarGameState } from '@tabletop/streetcar-suburb'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
+    import BackgroundTrial, { trial } from '$lib/components/BackgroundTrial.svelte'
     import Board from '$lib/components/Board.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionCard from '$lib/components/ActionCard.svelte'
@@ -98,7 +99,13 @@
     <ActionCard />
 {/snippet}
 
-<div class="sc-table" class:abstract={session.boardStyle === 'abstract'}>
+<div
+    class="sc-table"
+    class:abstract={session.boardStyle === 'abstract'}
+    style:--sc-table={trial.choice.table}
+    style:--sc-table-ink={trial.choice.ink}
+>
+    <BackgroundTrial />
     <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
         {#snippet mobileControlsContent()}
             <HistoryControls

@@ -113,3 +113,22 @@ test('the board draws in every style and view', async ({ page }) => {
     }
     await expect(page.locator('svg.board [data-look^="building-"]').first()).toBeVisible()
 })
+
+// A phone can leave an image blank when its picture is changed under it, as it once was when both
+// styles' pictures were already decoded: so the board has shown both before the switch under test.
+test('switching the board’s style draws the pieces in new images', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    const toggle = async (shown: string) => {
+        await page.getByRole('button', { name: 'View options' }).click()
+        await page.getByRole('menuitemcheckbox', { name: 'Discs and cubes' }).click()
+        await page.keyboard.press('Escape')
+        await expect(page.locator(`svg.board [data-look^="${shown}-"]`).first()).toBeAttached()
+    }
+    await toggle('house')
+    await toggle('disc')
+    await page
+        .locator('svg.board image')
+        .evaluateAll((all) => all.forEach((image) => image.setAttribute('data-old', '')))
+    await toggle('house')
+    await expect(page.locator('svg.board image[data-old]')).toHaveCount(0)
+})

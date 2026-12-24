@@ -213,6 +213,18 @@ export function round(value: number): number {
     return Math.round(value * 100) / 100
 }
 
+// The outline with each corner rounded off, starting `share` of the way along the edges at it.
+export function roundedPathOf(points: readonly Point[], share: number): string {
+    const along = (a: Point, b: Point) =>
+        `${round(a.x + (b.x - a.x) * share)} ${round(a.y + (b.y - a.y) * share)}`
+    const corners = points.map((p, k) => {
+        const before = points[(k + points.length - 1) % points.length]
+        const after = points[(k + 1) % points.length]
+        return `${along(p, before)} Q${round(p.x)} ${round(p.y)} ${along(p, after)}`
+    })
+    return `M${corners.join(' L')} Z`
+}
+
 export function pathOf(points: readonly Point[]): string {
     return `M${points.map((p) => `${round(p.x)} ${round(p.y)}`).join(' L')} Z`
 }
