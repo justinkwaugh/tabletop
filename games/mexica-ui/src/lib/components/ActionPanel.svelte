@@ -1,13 +1,17 @@
 <script lang="ts">
     import { tokenSize } from '@tabletop/mexica'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { historyEntries } from '$lib/history/historyEntries.js'
+    import { historyEntries, latestEntry } from '$lib/history/historyEntries.js'
     import HistoryEntryLine from './HistoryEntryLine.svelte'
-    import GameEndPanel from './GameEndPanel.svelte'
-    import { holdTallest } from './holdTallest.js'
+    import WinnerLine from './WinnerLine.svelte'
     import { axisButtons } from '$lib/model/axisButtons.js'
 
+    let { phone }: { phone: boolean } = $props()
+
     const session = getGameSession()
+
+    // What two lines hold on a phone.
+    const PHONE_LETTERS = 78
 
     const acting = $derived(
         !session.isViewingHistory && (session.canChooseStart || session.isActing)
@@ -15,137 +19,97 @@
     const foundingSize = $derived(
         session.foundingToken === undefined ? undefined : tokenSize(session.foundingToken)
     )
-    const lastEntry = $derived(historyEntries(session.actions).at(-1))
-    const ended = $derived(session.gameState.result !== undefined && !session.isViewingHistory)
+    const lastEntry = $derived(latestEntry(historyEntries(session.actions)))
     const tool = $derived(session.tool)
     const singles = $derived(session.gameState.singleCanalsLeft())
     const axisChoices = $derived(axisButtons(session.axisChoices, session.view))
 </script>
 
-<!-- One row: the prompt on your turn, the winner at the end. Held at its tallest, so the board stays
-     put as the game ends. -->
-<div class="panel" class:ended {@attach holdTallest}>
-    {#if ended}
-        <GameEndPanel />
+<!-- One line under the title: the prompt on your turn, the last move while you wait or look back,
+     the winner at the end. -->
+<div class="panel">
+    {#if session.ended}
+        <WinnerLine />
     {:else if !acting}
-        <!-- Left empty: the last move is shown over the whole card. -->
+        {#if lastEntry}
+            <div class="last" class:phone>
+                <HistoryEntryLine entry={lastEntry} letters={phone ? PHONE_LETTERS : undefined} />
+            </div>
+        {:else}
+            {session.isViewingHistory ? 'The game begins' : 'Waiting for the first player'}
+        {/if}
     {:else if session.canChooseStart}
-        <span>Choose a palace space to start</span>
+        Choose a palace space to start
     {:else if session.axisChoices.length > 1}
-        <span
-            >Which way does it run? {#each axisChoices as { axis, label } (axis)}<button
-                    type="button"
-                    class="inline"
-                    onclick={() => session.chooseAxis(axis)}>{label}</button
-                >{/each}</span
-        >
+        Choose a direction
+        {#each axisChoices as { axis, label } (axis)}<button
+                type="button"
+                class="inline"
+                onclick={() => session.chooseAxis(axis)}>{label}</button
+            >{/each}
     {:else if tool === 'canal' && session.chosenCell !== undefined && session.canDigChosenAlone}
-        <span>Extend into double, or make a single</span>
+        Choose another, or this again
     {:else if tool === 'canal' && session.chosenCell !== undefined}
-        <span>Choose a neighbour to finish</span>
+        Choose the second space
+    {:else if tool === 'canal' && !session.canDigDouble}
+        Choose a space to dig
     {:else if tool === 'canal' && singles > 0}
-        <span>Dig 2 adjacent spaces, or 1 twice</span>
+        Choose 2 spaces, or 1 twice
     {:else if tool === 'canal'}
-        <span>Dig 2 adjacent spaces</span>
+        Choose 2 adjacent spaces
     {:else if tool === 'bridge'}
-        <span>Build a bridge</span>
+        Choose a canal to bridge
     {:else if tool === 'moveBridge'}
-        <span
-            >{session.chosenCell === undefined
-                ? 'Choose a bridge to move'
-                : 'Choose where it goes'}</span
-        >
+        {session.chosenCell === undefined ? 'Choose a bridge to move' : 'Choose where it goes'}
     {:else if tool === 'found'}
-        <span>Found the district: choose a space</span>
+        Choose a space for the token
     {:else if typeof tool === 'number'}
-        <span>Build a {tool}-level temple</span>
+        Choose a space for the temple
     {:else if foundingSize !== undefined}
-        <span
-            ><button type="button" class="inline" onclick={() => session.pickTool('found')}
-                >Found</button
-            >
-            a district of {foundingSize}, or move</span
+        <button type="button" class="inline first" onclick={() => session.pickTool('found')}
+            >Found</button
         >
+        a district of {foundingSize}, or move
     {:else}
-        <span>{session.apAvailable === 0 ? 'No action points left' : 'Move, or pick a piece'}</span>
+        {session.apAvailable === 0 ? 'No action points left' : 'Move, or choose a piece'}
     {/if}
 </div>
 
-<!-- While you wait, the last move has the whole card, the tray hidden under it: what the tray
-     showed, the board and the player cards show too. -->
-{#if !ended && !acting}
-    <div class="waiting">
-        {#if lastEntry}
-            <HistoryEntryLine entry={lastEntry} />
-        {:else}
-            <span
-                >{session.isViewingHistory
-                    ? 'The game begins'
-                    : 'Waiting for the first player'}</span
-            >
-        {/if}
-    </div>
-{/if}
-
 <style>
-    /* The ending fills the card, the tray gone from under it. */
-    .panel.ended {
-        flex: 1;
-    }
-
-    .waiting {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 6px 16px;
-        text-align: center;
-        font-size: 18px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: var(--mx-ink);
-    }
-
     .panel {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: center;
-        gap: 4px 8px;
-        min-height: 34px;
-        padding: 4px 16px;
-        text-align: center;
-        font-size: 18px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        color: var(--mx-ink);
+        font-size: var(--prompt-size, clamp(13.5px, 4vw, 15.5px));
+        font-weight: 700;
+        line-height: 1.18;
+        text-wrap: pretty;
+    }
+
+    /* Two lines take the place of the prompt and the action points, so the board stays put. */
+    .last.phone {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
     }
 
     .inline {
-        padding: 0 8px;
-        margin-left: 2px;
-        border-radius: 8px;
-        font-size: inherit;
-        font-weight: 600;
+        margin-left: 4px;
+        padding: 0 9px 1px;
+        border-radius: 5px;
         color: var(--mx-ink);
         background: var(--mx-panel-inset);
         box-shadow:
             inset 0 0 0 1.5px var(--mx-toggle-on),
-            0 1px 2px rgb(60 40 20 / 0.25);
+            0 2px 0 rgb(60 40 20 / 0.25);
+    }
+
+    .inline.first {
+        margin: 0 2px 0 0;
     }
 
     @media (hover: hover) {
         .inline:hover {
-            background: var(--mx-panel-hover);
-        }
-    }
-
-    @media (max-width: 639px) {
-        .panel,
-        .waiting {
-            font-size: 15px;
-            padding: 4px 8px;
+            background: var(--mx-plaster-light);
         }
     }
 </style>

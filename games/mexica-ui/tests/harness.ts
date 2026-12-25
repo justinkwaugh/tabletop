@@ -51,6 +51,11 @@ export async function openScenario(page: Page, name: string, { clock = false } =
     await page.getByText(name, { exact: true }).click()
     await expect.poll(() => page.evaluate(() => !!window.mexicaSession)).toBe(true)
     await expect(board(page)).toBeVisible()
+    // The turn band measures itself again the frame after its fonts arrive.
+    await page.evaluate(async () => {
+        await document.fonts.ready
+        await new Promise((resolve) => requestAnimationFrame(resolve))
+    })
     await settle(page)
 }
 
@@ -65,7 +70,17 @@ export function actionCount(page: Page) {
 }
 
 export function undoButton(page: Page) {
-    return page.getByRole('button', { name: 'UNDO', exact: true })
+    return page.getByRole('button', { name: 'Undo', exact: true })
+}
+
+// Taps the lake in the board's bottom left corner, beyond the side column that lies over it.
+export async function tapOpenWater(page: Page) {
+    const column = await page.locator('.side-column').boundingBox()
+    const lake = await board(page).boundingBox()
+    expect(column).not.toBeNull()
+    expect(lake).not.toBeNull()
+    if (column === null || lake === null) return
+    await page.mouse.click(column.x + column.width + 12, lake.y + lake.height - 4)
 }
 
 // The squares a tap would choose now, by name.

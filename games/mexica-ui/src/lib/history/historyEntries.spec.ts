@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import { ActionType, cellAt, type MovePilli, type TakeToken } from '@tabletop/mexica'
-import { historyEntries } from './historyEntries.js'
+import {
+    ActionType,
+    cellAt,
+    type ChooseStart,
+    type EndTurn,
+    type MovePilli,
+    type RemoveTokens,
+    type ScorePeriod,
+    type TakeToken
+} from '@tabletop/mexica'
+import { historyEntries, latestEntry } from './historyEntries.js'
 
 let counter = 0
 const base = () => {
@@ -43,5 +52,56 @@ describe('a turn in history', () => {
             'token',
             'move'
         ])
+    })
+})
+
+describe('districts withdrawn during a turn', () => {
+    const withdrawn = (): RemoveTokens => ({
+        id: base().id,
+        gameId: 'g',
+        source: ActionSource.System,
+        type: ActionType.RemoveTokens,
+        metadata: { tokenIds: [3] }
+    })
+    const endTurn = (): EndTurn => ({ ...base(), type: ActionType.EndTurn })
+
+    it('leave the turn one entry, with what it did before and after', () => {
+        const actions = [move(1, 1), withdrawn(), token(), endTurn()]
+        const entries = historyEntries(actions)
+        expect(entries.map((entry) => entry.kind)).toEqual(['turn', 'withdrawn'])
+        expect(steps(actions).map((step) => step.kind)).toEqual(['move', 'token'])
+        expect(entries[0]).toMatchObject({ firstIndex: 0, lastIndex: 3, ended: true })
+    })
+
+    it('do not hide the turn or the scoring that ruled them out', () => {
+        const scoring: ScorePeriod = {
+            ...base(),
+            gameId: 'g',
+            source: ActionSource.System,
+            type: ActionType.ScorePeriod,
+            metadata: { period: 1, districts: [], palace: ['p1'] }
+        }
+        const turn = [move(1, 1), withdrawn()]
+        expect(latestEntry(historyEntries(turn))?.kind).toBe('turn')
+        expect(latestEntry(historyEntries([...turn, scoring, withdrawn()]))?.kind).toBe('scoring')
+    })
+})
+
+describe('the start of a game in history', () => {
+    const start = (playerId: string, column: number): ChooseStart => ({
+        ...base(),
+        playerId,
+        type: ActionType.ChooseStart,
+        cell: cellAt(column, 0) ?? 0
+    })
+
+    it('tells every player starting at the palace as one, in their order', () => {
+        const entries = historyEntries([start('p2', 1), start('p1', 2), token()])
+        expect(entries.map((entry) => entry.kind)).toEqual(['start', 'turn'])
+        expect(entries[0]).toMatchObject({
+            playerIds: ['p2', 'p1'],
+            firstIndex: 0,
+            lastIndex: 1
+        })
     })
 })

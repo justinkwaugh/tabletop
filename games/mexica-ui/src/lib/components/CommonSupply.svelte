@@ -6,9 +6,9 @@
     import { bridgeBounds } from '$lib/board/bridgeShape.js'
     import { TILT, type Box } from '$lib/board/view.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import CanalTile from './CanalTile.svelte'
     import MaskIcon from './MaskIcon.svelte'
     import { getTokenFlights } from '$lib/animators/tokenFlights.svelte.js'
-    import { ripplePath } from '$lib/board/ripple.js'
 
     // The pieces every player draws on and how many are left, so anyone can see on any turn
     // what remains: single and double canals, bridges and action tokens, each at its centre in
@@ -40,11 +40,7 @@
         <!-- Drawn to scale: a single one square of water in brick banks, a double two. -->
         {@const unit = size * 0.62}
         {@const w = kind === 'double' ? unit * 2 : unit}
-        {@const h = unit * 0.75}
-        <rect x={-w / 2} y={-h / 2} width={w} height={h} rx="2" class="brick"></rect>
-        <rect x={-w / 2 + 3} y={-h / 2 + 3} width={w - 6} height={h - 6} rx="1" class="water"
-        ></rect>
-        <path d={ripplePath(-w / 2 + 6, w / 2 - 6)} class="ripple"></path>
+        <CanalTile width={w} height={unit * 0.75} bank={3} />
     {:else if kind === 'bridge'}
         {@const side = Math.max(bridge.width, bridge.height)}
         <svg
@@ -107,24 +103,6 @@
 
     .out {
         opacity: 0.35;
-    }
-
-    .brick {
-        fill: #8a5a49;
-        stroke: #4d3027;
-        stroke-width: 1;
-    }
-
-    .water {
-        fill: #2b9bb3;
-    }
-
-    .ripple {
-        fill: none;
-        stroke: #9fe0e6;
-        stroke-width: 1.4;
-        stroke-linecap: round;
-        opacity: 0.8;
     }
 
     .plus {

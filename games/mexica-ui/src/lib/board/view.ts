@@ -13,12 +13,22 @@ export const BRIDGE_RISE = 0.16
 export const PILLI_HEIGHT = pilliHeight() / CELL
 export const PILLI_DEPTH = 0.24 * PILLI.width
 
-const EDGE_MARGIN = 4
 // The lake reaches this far past the printed board's edge all round, so where the island's land
 // runs to the edge its shore meets water, not the table.
 export const LAKE_MARGIN = 14
 
 export type Box = { x: number; y: number; width: number; height: number }
+
+// The space the board is shown in, in screen pixels, and how much of it other parts of the table
+// cover at each side.
+export type Space = {
+    width: number
+    height: number
+    left: number
+    top: number
+    right: number
+    bottom: number
+}
 
 export type QuarterTurns = 0 | 1 | 2 | 3
 
@@ -40,7 +50,6 @@ export class BoardView {
     readonly width: number
     readonly depth: number
     readonly frame: Box
-    readonly viewBox: string
     // Steps in plan columns and rows to the neighbouring cell just in front, and just to the
     // right, on screen.
     readonly nearer: PlanStep
@@ -61,7 +70,6 @@ export class BoardView {
         this.nearer = this.stepToward((point) => point.y)
         this.rightward = this.stepToward((point) => point.x)
         this.frame = this.makeFrame()
-        this.viewBox = `${this.frame.x} ${this.frame.y} ${this.frame.width} ${this.frame.height}`
     }
 
     at(column: number, row: number): Point {
@@ -144,23 +152,34 @@ export class BoardView {
     private makeFrame(): Box {
         const margin = LAKE_MARGIN / CELL
         const lake = this.planBox(-margin, -margin, BOARD_WIDTH + margin, BOARD_HEIGHT + margin)
-        const left = lake.x - EDGE_MARGIN
-        const right = lake.x + lake.width + EDGE_MARGIN
-        const top = Math.min(-this.headroom, lake.y) - EDGE_MARGIN
-        const bottom = lake.y + lake.height + EDGE_MARGIN
-        return { x: left, y: top, width: right - left, height: bottom - top }
+        const top = Math.min((CELL / 2) * this.tilt - this.headroom, lake.y)
+        return { ...lake, y: top, height: lake.y + lake.height - top }
     }
 
-    // The frame with room below it for the controls laid over the board's foot, `controls`
-    // screen pixels tall when the board is fitted into `space`: the fewer pixels a board unit
-    // gets, the more units the controls take.
-    frameWithControls(space: { width: number; height: number } | undefined, controls: number): Box {
-        const frame = this.frame
-        if (space === undefined || space.width <= 0 || space.height <= controls) {
-            return { ...frame, height: frame.height + controls }
+    // How large the board is drawn in a space, in screen pixels to a board unit.
+    scaleIn(space: Space, most: number): number {
+        const across = space.width - space.left - space.right
+        const down = space.height - space.top - space.bottom
+        return Math.min(across / this.frame.width, down / this.frame.height, most)
+    }
+
+    // The frame that fills a space with the board in the part left clear, the lake running on
+    // under what lies over the rest.
+    frameIn(space: Space | undefined, most: number): Box {
+        const { frame } = this
+        if (space === undefined) return frame
+        const scale = this.scaleIn(space, most)
+        if (scale <= 0) return frame
+        const width = space.width / scale
+        const height = space.height / scale
+        const spareAcross = width - (space.left + space.right) / scale - frame.width
+        const spareDown = height - (space.top + space.bottom) / scale - frame.height
+        return {
+            x: frame.x - space.left / scale - spareAcross / 2,
+            y: frame.y - space.top / scale - spareDown / 2,
+            width,
+            height
         }
-        const scale = Math.min(space.width / frame.width, (space.height - controls) / frame.height)
-        return { ...frame, height: frame.height + controls / scale }
     }
 }
 
@@ -176,7 +195,8 @@ export function boardView(flat: boolean, quarterTurns: QuarterTurns): BoardView 
     return view
 }
 
-export function quarterTurnsOf(rotated: boolean, farSide: boolean): QuarterTurns {
-    if (rotated) return farSide ? 3 : 1
-    return farSide ? 2 : 0
+// Whether a space shows the board larger turned on its side, as a phone held upright does.
+export function fitsTurned(space: Space): boolean {
+    const scale = (turns: QuarterTurns) => boardView(false, turns).scaleIn(space, Infinity)
+    return scale(1) > scale(0)
 }

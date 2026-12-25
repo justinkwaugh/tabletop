@@ -6,27 +6,30 @@
         renderCanal,
         renderLake,
         renderPaving,
-        renderSlab,
         renderSpill,
         renderShore,
         renderSlope,
         renderSlopeCorner,
         renderSlopeCove,
+        LAKE_BEYOND_PIXELS,
         LAKE_PIXELS,
         PAVING,
         TURQUOISE
     } from '$lib/board/surfaceTexture.js'
-    import { WATERS } from '$lib/board/plan.js'
+    import { renderPlaster, renderSoil } from '$lib/board/tableTexture.js'
+    import { WATERS, WIDE_WATERS } from '$lib/board/plan.js'
     import {
         CANAL_LOOK,
         CANAL_OVER_BANK_LOOK,
+        LAKE_BEYOND_LOOK,
         LAKE_LOOK,
         LAKE_OVER_BANK_LOOK,
         WATER_OVER_BANK,
         MASK_BOX,
         MASK_LOOK,
         PAVING_LOOK,
-        SLAB_LOOK,
+        PLASTER_LOOK,
+        SOIL_LOOK,
         PINCH_LOOK,
         SHORE_LOOK,
         type SlopeCorner,
@@ -186,8 +189,13 @@
         const start = performance.now()
         const drawn: Record<string, string> = {}
         drawn[PAVING_LOOK] = toUrl(renderPaving(PAVING), 0.86)
-        drawn[SLAB_LOOK] = toUrl(renderSlab(PAVING), 0.86)
+        drawn[PLASTER_LOOK] = toUrl(renderPlaster(), 0.7)
+        drawn[SOIL_LOOK] = toUrl(renderSoil(), 0.8)
         drawn[LAKE_LOOK] = toUrl(renderLake(TURQUOISE), 0.86)
+        drawn[LAKE_BEYOND_LOOK] = toUrl(
+            renderLake(TURQUOISE, LAKE_BEYOND_PIXELS, WIDE_WATERS),
+            0.86
+        )
         drawn[CANAL_LOOK] = toUrl(renderCanal(TURQUOISE), 0.86)
         drawn[LAKE_OVER_BANK_LOOK] = toUrl(
             renderLake(TURQUOISE, LAKE_PIXELS, WATERS, WATER_OVER_BANK),

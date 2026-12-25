@@ -73,7 +73,7 @@ test('a view switch between two replayed actions drops the second', async ({ pag
     })
 
     // A 3-level temple on F1 leaves no district for the display's two 4s, which then break.
-    await pickTool(page, '3-level temple (3 AP)')
+    await pickTool(page, 'Level 3 temple (3 AP)')
     const square = (await choices(page)).find((name) => name.startsWith('F1'))
     expect(square).toBeDefined()
     await press(page, square ?? '')
@@ -98,7 +98,7 @@ test('marks stay hidden between replayed actions until the new state shows', asy
             )
         })
     }, MARKS)
-    await pickTool(page, '3-level temple (3 AP)')
+    await pickTool(page, 'Level 3 temple (3 AP)')
     const square = (await choices(page)).find((name) => name.startsWith('F1'))
     await press(page, square ?? '')
     await settle(page)

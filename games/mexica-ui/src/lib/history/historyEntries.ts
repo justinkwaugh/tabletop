@@ -19,8 +19,10 @@ import {
 
 type Span = { id: string; firstIndex: number; lastIndex: number }
 
+// The players in the order they put their Pilli Mexica at the palace, before the first turn.
+export type StartEntry = Span & { kind: 'start'; playerIds: string[] }
+
 export type Step =
-    | { kind: 'start'; cell: Cell }
     | { kind: 'move'; to: Cell; cost: number; teleport: boolean }
     | { kind: 'canal'; cells: Cell[] }
     | { kind: 'bridge'; cell: Cell; axis: Axis }
@@ -55,12 +57,13 @@ export type ScoringEntry = Span & {
 // A game called, conceded or ended as stalled.
 export type CallEntry = Span & { kind: 'call'; action: GameAction }
 
-export type HistoryEntry = TurnEntry | WithdrawnEntry | ScoringEntry | CallEntry
+export type HistoryEntry = StartEntry | TurnEntry | WithdrawnEntry | ScoringEntry | CallEntry
 
 export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
     const entries: HistoryEntry[] = []
+    // A turn goes on past districts withdrawn during it, which stand after it.
     const turnFor = (action: GameAction, index: number, playerId: string): TurnEntry => {
-        const last = entries.at(-1)
+        const last = latestEntry(entries)
         if (last?.kind === 'turn' && last.playerId === playerId && !last.ended) {
             last.lastIndex = index
             return last
@@ -80,9 +83,13 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
     actions.forEach((action, index) => {
         const span = { id: action.id, firstIndex: index, lastIndex: index }
         if (isChooseStart(action)) {
-            const turn = turnFor(action, index, action.playerId)
-            turn.steps.push({ kind: 'start', cell: action.cell })
-            turn.ended = true
+            const last = entries.at(-1)
+            if (last?.kind === 'start') {
+                last.lastIndex = index
+                last.playerIds.push(action.playerId)
+            } else {
+                entries.push({ ...span, kind: 'start', playerIds: [action.playerId] })
+            }
         } else if (isMovePilli(action)) {
             const steps = turnFor(action, index, action.playerId).steps
             const move: Step = {
@@ -151,6 +158,11 @@ export function historyEntries(actions: readonly GameAction[]): HistoryEntry[] {
         }
     })
     return entries
+}
+
+// The turn or scoring the game last came to, which districts withdrawn by it do not hide.
+export function latestEntry(entries: readonly HistoryEntry[]): HistoryEntry | undefined {
+    return entries.findLast((entry) => entry.kind !== 'withdrawn')
 }
 
 // Each player's points from a scoring, most first.

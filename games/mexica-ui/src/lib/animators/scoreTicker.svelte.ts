@@ -10,8 +10,8 @@ import { type HydratedMexicaGameState, isScorePeriod, PALACE_BONUS } from '@tabl
 import { SCORING, scoringSchedule } from '$lib/board/scoringSchedule.js'
 import type { MexicaGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 
-// A player's score on their card counts to its new total once the action that earned it has
-// played out, swelling and turning green as it counts up. At a period's end it counts each
+// A player's score, on their plot and in the phone's strip of plots, counts to its new total once
+// the action that earned it has played out, swelling as it counts up. At a period's end it counts each
 // district's points as the board shows them.
 
 const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
@@ -24,7 +24,11 @@ const ANIMATED_KINDS: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
 
 // Seconds: the count with an action, its least and most for a big gain, and the gain's rise.
 const COUNT = { least: 0.45, each: 0.06, most: 1.1 }
-const SWELL = { scale: 1.3, color: '#1f8a3e', settle: 0.25 }
+const SWELL = { scale: 1.3, settle: 0.25 }
+// Where a score is shown, and the colour it takes there as it counts up: maize green on a plot's
+// soil; the phone's strip, on the player's colour, only swells.
+const PLACES = { card: '#a5e06a', strip: undefined }
+type Place = keyof typeof PLACES
 const QUICK = 0.18
 
 type Step = TransitionStep<HydratedMexicaGameState, AnimationContext>
@@ -40,12 +44,12 @@ export function getScoreTicker(): ScoreTicker | undefined {
 }
 
 export class ScoreTicker implements MoveInterrupter {
-    private readonly scores = new Map<string, HTMLElement>()
+    private readonly scores = new Map<string, Map<HTMLElement, Place>>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     // The counts under way, each its own timeline in the move's, so landing can stop them before
     // the move's timelines have started.
     private running: gsap.core.Timeline[] = []
-    // The score each card is counting to.
+    // The score each player is counting to.
     private counting = new Map<string, number>()
 
     constructor(private readonly session: MexicaGameSession) {}
@@ -60,7 +64,7 @@ export class ScoreTicker implements MoveInterrupter {
         }
     }
 
-    // A change of the board's view lands its move, scorings and all: the cards show the totals
+    // A change of the board's view lands its move, scorings and all: the plots show the totals
     // the move counts to.
     interrupt() {
         const totals = this.counting
@@ -78,16 +82,45 @@ export class ScoreTicker implements MoveInterrupter {
     }
 
     private write(playerId: string, score: number) {
-        const text = this.scores.get(playerId)?.firstChild
-        if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(score)
+        for (const node of this.scores.get(playerId)?.keys() ?? []) {
+            const text = node.firstChild
+            if (text?.nodeType === Node.TEXT_NODE) text.nodeValue = String(score)
+        }
     }
 
-    // The node a player's score is written in; its text is counted directly while it ticks.
-    score(playerId: string): Attachment<HTMLElement> {
+    // Swells a player's score from `at`, and settles it from `until`.
+    private swell(
+        playerId: string,
+        timeline: gsap.core.Timeline,
+        at: number,
+        rise: number,
+        until: number
+    ) {
+        for (const [node, place] of this.scores.get(playerId) ?? []) {
+            const color = PLACES[place]
+            const grown = color === undefined ? {} : { color }
+            const settled = color === undefined ? {} : { color: '' }
+            timeline.to(
+                node,
+                { scale: SWELL.scale, ...grown, duration: rise, ease: 'power1.out' },
+                at
+            )
+            timeline.to(
+                node,
+                { scale: 1, ...settled, duration: SWELL.settle, ease: 'power1.inOut' },
+                until
+            )
+        }
+    }
+
+    // A node a player's score is written in; its text is counted directly while it ticks.
+    score(playerId: string, place: Place): Attachment<HTMLElement> {
         return (node) => {
-            this.scores.set(playerId, node)
+            const nodes = this.scores.get(playerId) ?? new Map<HTMLElement, Place>()
+            this.scores.set(playerId, nodes)
+            nodes.set(node, place)
             return () => {
-                if (this.scores.get(playerId) === node) this.scores.delete(playerId)
+                nodes.delete(node)
             }
         }
     }
@@ -134,9 +167,6 @@ export class ScoreTicker implements MoveInterrupter {
             quick ? animationContext.actionTimeline : animationContext.finalTimeline
         )
         for (const { playerId, was, now } of changes) {
-            const node = this.scores.get(playerId)
-            const text = node?.firstChild
-            if (text?.nodeType !== Node.TEXT_NODE) continue
             const count = { value: was }
             const duration = quick
                 ? QUICK
@@ -147,28 +177,11 @@ export class ScoreTicker implements MoveInterrupter {
                     value: now,
                     duration,
                     ease: 'power1.out',
-                    onUpdate: () => {
-                        text.nodeValue = String(Math.round(count.value))
-                    }
+                    onUpdate: () => this.write(playerId, Math.round(count.value))
                 },
                 0
             )
-            if (quick || now < was || node === undefined) continue
-            timeline.to(
-                node,
-                {
-                    scale: SWELL.scale,
-                    color: SWELL.color,
-                    duration: duration * 0.4,
-                    ease: 'power1.out'
-                },
-                0
-            )
-            timeline.to(
-                node,
-                { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
-                duration
-            )
+            if (!quick && now > was) this.swell(playerId, timeline, 0, duration * 0.4, duration)
         }
         animationContext.afterAnimations(() => this.land())
     }
@@ -181,9 +194,7 @@ export class ScoreTicker implements MoveInterrupter {
         steps: readonly { points: number; at: number }[],
         timeline: gsap.core.Timeline
     ) {
-        const node = this.scores.get(playerId)
-        const text = node?.firstChild
-        if (node === undefined || text?.nodeType !== Node.TEXT_NODE || steps.length === 0) return
+        if (steps.length === 0) return
         const count = { value: was }
         let total = was
         for (const { points, at } of steps) {
@@ -194,25 +205,13 @@ export class ScoreTicker implements MoveInterrupter {
                     value: total,
                     duration: SCORING.count,
                     ease: 'power1.out',
-                    onUpdate: () => {
-                        text.nodeValue = String(Math.round(count.value))
-                    }
+                    onUpdate: () => this.write(playerId, Math.round(count.value))
                 },
                 at
             )
         }
-        const first = steps[0].at
         const last = steps[steps.length - 1].at + SCORING.count
-        timeline.to(
-            node,
-            { scale: SWELL.scale, color: SWELL.color, duration: 0.15, ease: 'power1.out' },
-            first
-        )
-        timeline.to(
-            node,
-            { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
-            last
-        )
+        this.swell(playerId, timeline, steps[0].at, 0.15, last)
     }
 
     private timelineIn(parent: gsap.core.Timeline): gsap.core.Timeline {
@@ -225,7 +224,9 @@ export class ScoreTicker implements MoveInterrupter {
     private land() {
         for (const timeline of this.running) timeline.kill()
         this.running = []
-        for (const node of this.scores.values()) gsap.set(node, { clearProps: 'transform,color' })
+        for (const nodes of this.scores.values()) {
+            for (const node of nodes.keys()) gsap.set(node, { clearProps: 'transform,color' })
+        }
         this.counting = new Map()
     }
 }

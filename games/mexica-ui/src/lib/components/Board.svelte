@@ -23,7 +23,14 @@
         placePoints
     } from '@tabletop/mexica'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { BRIDGE_RISE, CELL, LAKE_MARGIN, type Box, type PlanStep } from '$lib/board/view.js'
+    import {
+        BRIDGE_RISE,
+        CELL,
+        LAKE_MARGIN,
+        type Box,
+        type PlanStep,
+        type Space
+    } from '$lib/board/view.js'
     import type { Point } from '@tabletop/common'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import {
@@ -44,6 +51,7 @@
         bridgeLook,
         CANAL_LOOK,
         CANAL_OVER_BANK_LOOK,
+        LAKE_BEYOND_LOOK,
         LAKE_LOOK,
         LAKE_OVER_BANK_LOOK,
         PAVING_LOOK,
@@ -59,7 +67,7 @@
     import TempleMarks from './TempleMarks.svelte'
     import CommonSupply from './CommonSupply.svelte'
     import MaskIcon from './MaskIcon.svelte'
-    import { PLAN, WATERS } from '$lib/board/plan.js'
+    import { PLAN, WATERS, watersOver, WIDE_WATERS } from '$lib/board/plan.js'
     import { PINCH_SHEET, pinchBox, pinchesOf, pinchFrame } from '$lib/board/pinches.js'
     import {
         TOKEN,
@@ -81,14 +89,13 @@
         shineOver
     } from '$lib/board/pilliShape.js'
 
-    // The space the board is fitted into, in screen pixels; the overlaid controls take a strip
-    // of it at the foot.
-    let { space }: { space?: { width: number; height: number } } = $props()
+    // The space the board is fitted into, and the largest scale it rests at.
+    let { space, maxFitScale }: { space?: Space; maxFitScale: number } = $props()
 
     const session = getGameSession()
     const view = $derived(session.view)
-    const CONTROLS = 46
-    const frame = $derived(view.frameWithControls(space, CONTROLS))
+    const frame = $derived(view.frameIn(space, maxFitScale))
+    const waters = $derived(watersOver(view, frame))
 
     const game = $derived(session.gameState)
     const layout = $derived(game.layout())
@@ -139,7 +146,7 @@
             }
         }
         // A choice on a bridge lies over the whole bridge, its near rail too, so it shows whole.
-        for (const cell of choosable) {
+        for (const cell of marked) {
             if (decks.has(cell)) pieces.push({ kind: 'mark', cell, chosen: false })
         }
         for (const cell of chosen) {
@@ -221,6 +228,8 @@
         if (session.tool !== undefined) return session.targets
         return new Set(session.moves.keys())
     })
+
+    const marked = $derived([...choosable].filter((cell) => !chosen.includes(cell)))
 
     // The canal's first square, which a second tap digs alone or lets go of.
     const retaps = $derived(session.tool === 'canal' ? session.chosenCell : undefined)
@@ -466,7 +475,7 @@
     }
     const many = $derived.by(() => {
         const kinds: Record<ManyKind, Cell[]> = { wash: [], walk: [], teleport: [] }
-        for (const cell of choosable) {
+        for (const cell of marked) {
             if (decks.has(cell)) continue
             const kind = manyKind(cell)
             if (kind !== undefined) kinds[kind].push(cell)
@@ -818,6 +827,16 @@
         </defs>
 
         <g transform={view.planTransform}>
+            <!-- The lake past the board's edges, under its own, as far as the frame shows. -->
+            {#each waters as transform (transform)}
+                <image
+                    href={LOOK_URLS[LAKE_BEYOND_LOOK]}
+                    {...WIDE_WATERS}
+                    {transform}
+                    preserveAspectRatio="none"
+                    class="surface"
+                ></image>
+            {/each}
             <image
                 href={LOOK_URLS[LAKE_LOOK]}
                 {...WATERS}
@@ -996,10 +1015,10 @@
                 {@attach animator.mark()}
             ></path>
         {/if}
-        {#each [...choosable].filter((cell) => !decks.has(cell) && !merged.has(cell)) as cell (cell)}
+        {#each marked.filter((cell) => !decks.has(cell) && !merged.has(cell)) as cell (cell)}
             {@render choiceMark(cell)}
         {/each}
-        {#each chosen.filter((cell) => !decks.has(cell) && canalStart?.cell !== cell) as cell (cell)}
+        {#each chosen.filter((cell) => !decks.has(cell)) as cell (cell)}
             {@render chosenMark(cell)}
         {/each}
         {#if districtEdge !== ''}
@@ -1337,8 +1356,10 @@
         display: contents;
     }
 
+    /* Its numbers are placed for the site's own face, not the table's. */
     .mx-board {
         display: block;
+        font-family: var(--default-font-family, ui-sans-serif, system-ui, sans-serif);
     }
 
     .kerb {
@@ -1533,13 +1554,14 @@
         opacity: 0.65;
     }
 
+    /* Deep enough to tell from the pale stone at a glance, a little lighter than the canals. */
     .wash {
-        fill: rgb(94 240 255 / 0.28);
+        fill: rgb(20 200 225 / 0.5);
         pointer-events: none;
     }
 
     .chosen {
-        fill: rgb(94 240 255 / 0.42);
+        fill: rgb(20 200 225 / 0.62);
         stroke: var(--mx-mark);
         stroke-width: 2.6;
         pointer-events: none;
@@ -1584,7 +1606,7 @@
     }
 
     .pill {
-        fill: var(--mx-panel);
+        fill: var(--mx-cost-pill);
         stroke: var(--mx-mark);
         stroke-width: 1.2;
     }

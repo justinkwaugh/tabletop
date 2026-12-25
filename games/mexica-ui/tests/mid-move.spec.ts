@@ -128,7 +128,7 @@ test('a mask flying back to the supply lands on it after the page changes size',
     // A resize moves the supply at once, as a turned phone or a fullscreen change does; a zoom
     // moves it the same way over its own frames.
     const size = page.viewportSize()
-    await page.setViewportSize({ width: (size?.width ?? 1280) - 300, height: size?.height ?? 900 })
+    await page.setViewportSize({ width: size?.width ?? 1280, height: (size?.height ?? 900) - 260 })
     // The board lays itself out again a moment after the page has its new size.
     await expect
         .poll(async () => distance(before, await page.evaluate(supplyCentre)))

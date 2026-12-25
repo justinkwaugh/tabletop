@@ -2,8 +2,13 @@
     import type { Attachment } from 'svelte/attachments'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Fret from './Fret.svelte'
+    import type { Corner } from '$lib/board/corners.js'
 
-    // Stays open while options are changed; a tap anywhere else or Escape closes it.
+    // At a free corner of the board, its list opening towards the middle and staying open while
+    // options are changed; a tap anywhere else or Escape closes it. `onfullscreen` adds full
+    // screen to the list, where there is no room for the board's own zoom controls.
+    let { corner, onfullscreen }: { corner: Corner; onfullscreen?: () => void } = $props()
+
     const session = getGameSession()
 
     type Icon = 'flat' | 'costs'
@@ -51,13 +56,14 @@
             for (const kind of kinds) menu.removeEventListener(kind, keep)
         }
     }
-    // On a short board (a phone held sideways) the list scrolls rather than run off its top.
+    // On a short board (a phone held sideways) the list scrolls rather than run off it.
     const fitToBoard: Attachment<HTMLElement> = (list) => {
         const fit = () => {
             const menu = list.parentElement
             const board = menu?.offsetParent
             if (!menu || !board) return
-            const room = menu.getBoundingClientRect().top - board.getBoundingClientRect().top
+            const [button, edges] = [menu.getBoundingClientRect(), board.getBoundingClientRect()]
+            const room = Math.max(button.top - edges.top, edges.bottom - button.bottom)
             list.style.maxHeight = `${Math.max(room - 10, 0)}px`
         }
         fit()
@@ -96,7 +102,7 @@
     </svg>
 {/snippet}
 
-<div class="view-menu" {@attach closeOnTapOff} {@attach keepMenuTouches}>
+<div class="view-menu {corner}" {@attach closeOnTapOff} {@attach keepMenuTouches}>
     <button
         type="button"
         class="opener"
@@ -127,6 +133,26 @@
                     <span class="bead"></span>
                 </button>
             {/each}
+            {#if onfullscreen}
+                <button
+                    type="button"
+                    role="menuitem"
+                    onclick={() => {
+                        open = false
+                        onfullscreen()
+                    }}
+                >
+                    <span class="icon"
+                        ><svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true"
+                            ><path
+                                d="M-6 -2.5V-6H-2.5M2.5 -6H6V-2.5M6 2.5V6H2.5M-2.5 6H-6V2.5"
+                                class="line"
+                            ></path></svg
+                        ></span
+                    >
+                    <span class="label">Full screen</span>
+                </button>
+            {/if}
             <div class="turn">
                 {@render turnButton(-1)}
                 <span>Turn board</span>
@@ -137,10 +163,9 @@
 </div>
 
 <style>
+    /* GameTable.svelte places it, at the corner it is given. */
     .view-menu {
         position: absolute;
-        right: 12px;
-        bottom: 8px;
         z-index: 10;
         display: flex;
         pointer-events: auto;
@@ -150,52 +175,68 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 32px;
-        border-radius: 10px;
-        background: var(--mx-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--mx-panel-edge),
-            var(--mx-panel-shadow);
-        color: var(--mx-ink-quiet);
+        width: 38px;
+        height: 36px;
+        border-radius: 7px;
+        color: var(--mx-on-water);
+        background: var(--mx-water-deep);
+    }
+
+    .opener svg {
+        width: 20px;
+        height: 20px;
     }
 
     .opener[aria-expanded='true'] {
-        color: var(--mx-ink);
-        box-shadow:
-            inset 0 0 0 1.5px var(--mx-toggle-on),
-            var(--mx-panel-shadow);
+        box-shadow: inset 0 0 0 2px var(--mx-on-water);
     }
 
     .list {
         position: absolute;
-        right: 0;
-        bottom: calc(100% + 6px);
         display: flex;
         flex-direction: column;
         overflow-y: auto;
         overscroll-behavior: contain;
         touch-action: pan-y;
         padding: 0 4px 4px;
-        border-radius: 10px;
-        background: var(--mx-panel);
-        box-shadow:
-            inset 0 0 0 1px var(--mx-panel-edge),
-            var(--mx-panel-shadow);
+        border: 3px solid var(--mx-brick);
+        border-radius: 7px;
+        background: var(--mx-plaster) var(--mx-plaster-image) 0 0 / 320px;
         color: var(--mx-ink-quiet);
-        font-size: 14px;
+        font-size: 16px;
+        font-weight: 700;
         white-space: nowrap;
         /* iOS WebKit painted a list hanging outside its button under the board's own layer
            (the wrapper's translate3d); a layer of its own keeps it above the board. */
         will-change: transform;
     }
 
+    .top-left .list,
+    .top-right .list {
+        top: calc(100% + 6px);
+    }
+
+    .bottom-left .list,
+    .bottom-right .list {
+        bottom: calc(100% + 6px);
+    }
+
+    .top-left .list,
+    .bottom-left .list {
+        left: 0;
+    }
+
+    .top-right .list,
+    .bottom-right .list {
+        right: 0;
+    }
+
     .frieze {
         flex-shrink: 0;
         margin: 0 -4px 4px;
         padding: 3px 0;
-        background: var(--mx-toggle-on);
-        color: rgb(255 255 255 / 0.55);
+        background: var(--mx-brick);
+        color: rgb(255 240 225 / 0.6);
     }
 
     .list button {
@@ -212,10 +253,6 @@
     }
 
     @media (hover: hover) {
-        .opener:hover {
-            background: var(--mx-panel-hover);
-        }
-
         .list button:hover {
             background: var(--mx-panel-hover);
         }
@@ -258,8 +295,8 @@
     }
 
     .list button[aria-checked='true'] .bead {
-        background: radial-gradient(circle at 35% 32%, #b9f3ff 0 15%, var(--mx-toggle-on) 60%);
-        box-shadow: 0 0 0 1px #076a83;
+        background: var(--mx-toggle-on);
+        box-shadow: 0 0 0 1px #075a70;
     }
 
     .label {

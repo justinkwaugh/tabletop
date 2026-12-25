@@ -1,75 +1,107 @@
 <script lang="ts">
     import { fade } from 'svelte/transition'
+    import { RestartTurnConfirm } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
+    // Whose turn it is, or that the table shows the history or a finished game. Beside your own,
+    // once it has run to several moves, the way back to its start.
     const session = getGameSession()
-    // Full screen draws a second header in its dialog; each anchors its own guide.
-    const uid = $props.id()
-    const headerId = `mx-header-${uid}`
 
-    const currentTurnPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
+    const turnPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
+    const IN = { duration: 200 }
+    const OUT = { duration: 120 }
+
+    const restart = $derived(session.turnRestart)
+    const restartId = $props.id()
+    let restartButton: HTMLButtonElement | undefined = $state()
 </script>
 
-<div
-    id={headerId}
-    class="relative flex h-[44px] items-center justify-between px-4 tracking-[0.08em] text-(--mx-table-ink) max-sm:h-[30px] max-sm:px-1"
->
-    <div class="header-grid grid text-[18px] max-sm:text-[14px]">
-        {#if session.isViewingHistory}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>HISTORY</div>
-        {:else if session.gameState.result}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>END OF GAME</div>
-        {:else if !session.isMyTurn}
-            <div
-                in:fade={{ duration: 200 }}
-                out:fade={{ duration: 120 }}
-                class="inline-flex gap-x-1"
-            >
-                {#if currentTurnPlayerId}
-                    <span
-                        class="rounded px-2 font-medium tracking-widest uppercase"
-                        style:background={session.playerFill(currentTurnPlayerId)}
-                        style:color={session.playerInk(currentTurnPlayerId)}
-                        >{session.getPlayerName(currentTurnPlayerId)}'s</span
-                    >
-                {/if}
-                <span>TURN</span>
-            </div>
-        {:else}
-            <div in:fade={{ duration: 200 }} out:fade={{ duration: 120 }}>YOUR TURN</div>
-        {/if}
-    </div>
-
-    <div class="flex items-center gap-x-2">
-        <div class="header-grid grid text-[18px] max-sm:text-[14px]">
-            {#if session.hasLocalSelection || session.undoableAction}
-                <button type="button" onclick={() => session.undo()} class="header-button"
-                    >UNDO</button
-                >
-            {/if}
+<div class="title">
+    {#if session.isViewingHistory}
+        <div in:fade={IN} out:fade={OUT}>History</div>
+    {:else if session.gameState.result}
+        <div in:fade={IN} out:fade={OUT}>End of game</div>
+    {:else if session.isMyTurn}
+        <div in:fade={IN} out:fade={OUT}>
+            Your turn{#if restart}<button
+                    bind:this={restartButton}
+                    type="button"
+                    class="restart"
+                    popovertarget={restartId}
+                    aria-label="Restart turn"
+                    title="Restart turn"
+                    disabled={session.busy}
+                    ><svg viewBox="0 0 24 24" aria-hidden="true"
+                        ><path d="M5.2 12.4a7 7 0 1 0 2.2-5.5M4.4 3.6v4.6H9"></path></svg
+                    ></button
+                >{/if}
         </div>
-    </div>
+    {:else}
+        <div in:fade={IN} out:fade={OUT}>
+            {#if turnPlayerId}<span class="name">{session.getPlayerName(turnPlayerId)}</span><span
+                    >’s&nbsp;turn</span
+                >{/if}
+        </div>
+    {/if}
 </div>
+{#if restart}
+    <RestartTurnConfirm
+        id={restartId}
+        anchor={restartButton}
+        question="Restart your turn?"
+        detail="It takes back your last {restart.undoneCount} moves. Redo brings them back."
+        disabled={session.busy}
+        onconfirm={() => session.restartTurn()}
+    />
+{/if}
 
 <style>
-    .header-grid > * {
-        grid-area: 1 / 1;
+    .title {
+        display: grid;
+        min-width: 0;
+        font-family: var(--mx-display);
+        font-size: var(--title-size, 21px);
+        line-height: 1.15;
+        white-space: nowrap;
     }
 
-    .header-button {
-        border-radius: 0.5rem;
-        padding: 0.25rem 0.5rem;
+    .title > * {
+        display: flex;
+        grid-area: 1 / 1;
+        min-width: 0;
+    }
+
+    /* Reaches past its line for a thumb, without making the line taller. */
+    .restart {
+        margin-block: -7px;
+        padding: 7px 10px;
+        border-radius: 5px;
+    }
+
+    .restart svg {
+        width: 0.86em;
+        height: 0.86em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
+    /* As Redo is, dimmed only once it has been off a while. */
+    .restart:disabled {
+        opacity: 0.4;
+        transition: opacity 0.12s 0.25s;
     }
 
     @media (hover: hover) {
-        .header-button:hover {
-            background: rgb(60 40 20 / 0.08);
+        .restart:not(:disabled):hover {
+            background: var(--mx-panel-hover);
         }
     }
 
-    @media (max-width: 639px) {
-        .header-button {
-            padding: 0.125rem 0.375rem;
-        }
+    .name {
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 </style>

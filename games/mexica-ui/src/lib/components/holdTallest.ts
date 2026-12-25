@@ -1,12 +1,12 @@
 import type { Attachment } from 'svelte/attachments'
 
-// Holds the action panel at the tallest height it has reached, so a line that wraps for a long name
-// does not move the board each time the panel shrinks back. A new width starts over, since the
-// wrapping changes with it; the reset waits a frame so the observer never re-enters its own change.
+// Lines wrap at other places at another width and in a font's stand-in, so both start it over, a
+// frame later: within the observer's own callback the change would set it off again.
 export const holdTallest: Attachment<HTMLElement> = (node) => {
     let width = node.clientWidth
     let tallest = 0
     let frame = 0
+    let attached = true
 
     const hold = () => {
         const height = node.offsetHeight
@@ -23,23 +23,31 @@ export const holdTallest: Attachment<HTMLElement> = (node) => {
         node.style.minHeight = `${height - frameHeight}px`
     }
 
-    const observer = new ResizeObserver(() => {
-        if (node.clientWidth === width) {
-            hold()
-            return
-        }
-        width = node.clientWidth
+    const startOver = () => {
+        if (!attached) return
         cancelAnimationFrame(frame)
         frame = requestAnimationFrame(() => {
             tallest = 0
             node.style.minHeight = ''
             hold()
         })
+    }
+
+    const observer = new ResizeObserver(() => {
+        if (node.clientWidth === width) {
+            hold()
+            return
+        }
+        width = node.clientWidth
+        startOver()
     })
     observer.observe(node)
+    // WebKit fires no `loadingdone`.
+    for (const font of document.fonts) font.loaded.then(startOver, () => undefined)
     hold()
 
     return () => {
+        attached = false
         observer.disconnect()
         cancelAnimationFrame(frame)
     }

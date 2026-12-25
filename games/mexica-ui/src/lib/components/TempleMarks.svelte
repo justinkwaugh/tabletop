@@ -26,6 +26,6 @@
         rx={pip.width / 2}
         ry={pip.height / 2}
         fill={SHADE}
-        opacity="0.38"
+        opacity="0.85"
     ></ellipse>
 {/each}

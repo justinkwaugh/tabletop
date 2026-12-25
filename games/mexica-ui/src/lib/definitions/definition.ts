@@ -10,7 +10,7 @@ export const UiDefinition: GameUiDefinition<MexicaGameState, HydratedMexicaGameS
     info: {
         ...MexicaInfo,
         thumbnailUrl: coverImg,
-        clientCapabilities: gameClientCapabilities()
+        clientCapabilities: gameClientCapabilities({ replay: true })
     },
     runtime: async () => {
         return (await import('./runtime.js')).MexicaUiRuntime

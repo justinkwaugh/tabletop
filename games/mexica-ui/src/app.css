@@ -40,33 +40,34 @@
 }
 
 :root {
-    /* A jade table under the island's lake, and warm ivory panels on it. */
-    --mx-table: #6fa387;
-    --mx-table-deep: #5f9477;
-    --mx-panel: #f7f0df;
-    --mx-panel-edge: rgb(48 36 22 / 0.16);
-    --mx-panel-shadow: 0 2px 8px rgb(48 36 22 / 0.18);
-    --mx-panel-hover: color-mix(in srgb, var(--mx-panel), #2a2418 7%);
-    --mx-panel-inset: color-mix(in srgb, var(--mx-panel), #ffffff 50%);
-    --mx-panel-rule: color-mix(in srgb, var(--mx-panel), #2a2418 20%);
-    --mx-toggle-on: #0a8fb0;
-    --mx-ink: #1f1a14;
-    --mx-ink-quiet: #6a6156;
-    --mx-control-off: #b5ad9f;
-    --mx-table-ink: #0e2118;
+    --mx-display: 'Mexica Skranji', 'Trebuchet MS', sans-serif;
+    --mx-body: 'Mexica Alegreya Sans', 'Trebuchet MS', sans-serif;
+    /* The table is the lake round the island. */
+    --mx-water: #1f7f9b;
+    --mx-water-deep: #0b3c50;
+    --mx-shallows: rgb(143 232 222 / 0.45);
+    --mx-shallows-bright: rgb(216 255 242 / 0.95);
+    --mx-on-water: #eafaf6;
+    --mx-on-water-off: rgb(234 250 246 / 0.4);
+    /* Plastered stone edged in the canals' brick, for all that is read. */
+    --mx-plaster: #d9d3c4;
+    --mx-plaster-light: #f3efe4;
+    --mx-plaster-dark: #a59d8b;
+    --mx-brick: #8a5a49;
+    --mx-brick-joint: #5f3b30;
+    --mx-brick-foot: #4d3027;
+    --mx-panel-hover: color-mix(in srgb, var(--mx-plaster), #2a2418 9%);
+    --mx-panel-inset: #ece7db;
+    --mx-panel-rule: color-mix(in srgb, var(--mx-plaster), #2a2418 28%);
+    /* A garden plot: a wattle rim round black soil. */
+    --mx-reed: #7d6238;
+    --mx-on-soil: #f3ecd9;
+    --mx-toggle-on: #0a7f9d;
+    --mx-ink: #221c14;
+    --mx-ink-quiet: #5c5347;
     --mx-target: #e08a00;
     /* Choice marks: cyan over a dark band. */
     --mx-mark: #5ef0ff;
-    /* The board, between Super Meeple's and Play For Keeps' printings. */
-    --mx-lake: #3f9bb5;
-    --mx-land: #f1cf74;
-    --mx-grid: rgb(120 84 20 / 0.35);
-    --mx-palace: #b7b2a6;
-    --mx-palace-start: #cfcabd;
-    --mx-palace-ink: #6f6a5f;
-    --mx-canal: #1f86a8;
-    --mx-canal-ink: #0f5168;
-    --mx-bridge: #a17d55;
-    --mx-bridge-ink: #4a3220;
+    --mx-cost-pill: #f7f0df;
     --mx-neutral: #f2efe6;
 }

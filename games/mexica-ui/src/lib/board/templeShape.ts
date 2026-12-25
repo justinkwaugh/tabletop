@@ -21,7 +21,7 @@ export const TEMPLE = {
     },
     round: 1.4,
     stairRound: 0.3,
-    pip: { radius: 2.2, depth: 1.4, spacing: 4.6, margin: 1.2 }
+    pip: { radius: 2.7, depth: 1.4, spacing: 4.6, margin: 1.2 }
 }
 
 // How a temple shows its level beyond its count of tiers: the first tier's height as a share of
@@ -272,7 +272,7 @@ export function pipEllipses(level: Level, tilt: number, design = DESIGN): Box[] 
     const z = pipTop(level, design)
     const rise = riseOf(tilt)
     return pipCentres(level, design).map((pip) => {
-        const r = pip.radius * 0.82
+        const r = pip.radius * 0.95
         return {
             x: pip.x - r,
             y: pip.y * tilt - z * rise - r * tilt,

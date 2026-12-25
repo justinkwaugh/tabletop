@@ -1,17 +1,18 @@
 <script lang="ts">
-    import { LEVELS, type HydratedMexicaPlayerState, type Level } from '@tabletop/mexica'
+    import { LEVELS, type HydratedMexicaPlayerState } from '@tabletop/mexica'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import PieceIcon from './PieceIcon.svelte'
+    import Maize from './Maize.svelte'
     import MaskIcon from './MaskIcon.svelte'
+    import PieceIcon from './PieceIcon.svelte'
     import PilliIcon from './PilliIcon.svelte'
+    import ReedFringe from './ReedFringe.svelte'
     import { getTokenFlights } from '$lib/animators/tokenFlights.svelte.js'
     import { getScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
 
-    // A player's own patch of the island in the lake: their Pilli Mexica, the temples they have
-    // left to build this period and their action tokens.
+    // A player's chinampa, a garden plot moored in the lake: their name on a cloth in their colour
+    // under their Pilli Mexica, their score, the temples they have left to build this period and
+    // their action tokens.
     let { playerState }: { playerState: HydratedMexicaPlayerState } = $props()
-
-    const STACK_DRAWN = 3
 
     const session = getGameSession()
     const flights = getTokenFlights()
@@ -24,217 +25,204 @@
             session.gameState.winningPlayerIds.includes(playerId)
     )
     const fill = $derived(session.playerFill(playerId))
-    const ink = $derived(session.playerInk(playerId))
-    const left = (level: Level) => session.gameState.templesLeft(playerId, level)
-    const drawnOf = (level: Level) => Math.min(Math.max(left(level), 1), STACK_DRAWN)
-    const range = (n: number) => Array.from({ length: n }, (_, i) => i)
+    const temples = $derived(
+        LEVELS.map((level) => ({ level, left: session.gameState.templesLeft(playerId, level) }))
+    )
 </script>
 
-<div class="card" class:active={isActive} style:--fill={fill} style:--ink={ink}>
-    <div class="band">
-        <span class="name truncate">{session.getPlayerName(playerId)}</span>
-        {#if isWinner}<span class="status">Winner</span>{/if}
-        <span class="score"><b {@attach ticker?.score(playerId)}>{playerState.score}</b> pts</span>
-    </div>
-    <div class="patch">
-        <span class="pilli"><PilliIcon {fill} size={44} /></span>
-        <span class="supply">
-            {#each LEVELS as level (level)}
+<div
+    class="card"
+    class:active={isActive}
+    style:--fill={fill}
+    style:--ink={session.playerInk(playerId)}
+>
+    <div class="plot">
+        <div class="cloth">
+            <span class="name">{session.getPlayerName(playerId)}</span>
+            {#if isWinner}<span class="winner">Winner</span>{/if}
+            <span class="tokens" class:none={playerState.actionTokens === 0} title="Action tokens">
+                <span class="mask" {@attach flights?.cardMask(playerId)}
+                    ><MaskIcon size={24} /></span
+                >{playerState.actionTokens}
+            </span>
+        </div>
+        <div class="soil">
+            <span class="score" title="Points"
+                ><b {@attach ticker?.score(playerId, 'card')}>{playerState.score}</b></span
+            >
+            {#each temples as { level, left } (level)}
                 <span
-                    class="stack"
-                    style:--drawn={drawnOf(level)}
-                    title={`${left(level)} ${level}-level temples left this period`}
+                    class="temple"
+                    class:none={left === 0}
+                    title={`Level ${level} temples left this period: ${left}`}
                 >
-                    {#each range(drawnOf(level)) as i (i)}
-                        <span class="piece" class:none={left(level) === 0} style:--i={i}
-                            ><PieceIcon piece={level} {fill} size={24} /></span
-                        >
-                    {/each}
-                    {#if left(level) > 1}<span class="count">{left(level)}</span>{/if}
+                    <!-- Bare stone once they are all built. -->
+                    <PieceIcon piece={level} fill={left > 0 ? fill : undefined} size={40} />
+                    {#if left > 1}<span class="count">{left}</span>{/if}
                 </span>
             {/each}
-        </span>
-        <span class="tokens" title="Action tokens">
-            <span class="mask" {@attach flights?.cardMask(playerId)}><MaskIcon size={22} /></span><b
-                >{playerState.actionTokens}</b
-            >
-        </span>
+            <span class="maize"><Maize /></span>
+        </div>
     </div>
+    <div class="fringe"><ReedFringe /></div>
+    <span class="figure"><PilliIcon {fill} size={80} /></span>
 </div>
 
 <style>
+    /* The figure stands into the soil to `--foot`, less in a shallow bed, clear of the score. */
     .card {
-        --piece: 25px;
+        --foot: calc(var(--bed) * 0.36 - 14px);
         container-type: inline-size;
         position: relative;
+        color: var(--mx-on-soil);
+    }
+
+    .plot {
+        position: relative;
         overflow: hidden;
-        border-radius: 14px;
-        color: #2a2218;
-        background: var(--mx-lake-image) center / cover;
+        padding: 4px;
+        border-radius: 7px;
+        background: var(--mx-reed);
+        box-shadow: 0 2px 12px 4px var(--mx-shallows);
+    }
+
+    /* The plot of the player to act lies in bright shallows. */
+    .active .plot {
         box-shadow:
-            inset 0 0 0 2px rgb(10 60 80 / 0.4),
-            0 3px 8px rgb(10 30 20 / 0.35);
+            0 0 0 2px var(--mx-shallows-bright),
+            0 2px 14px 6px var(--mx-shallows-bright);
     }
 
-    /* The player to act: a ring that shows on any seat's colour, white outside dark, drawn
-       inside the card's edge as the side column clips anything outside it, and the lake round
-       their patch turned to bright shallows. */
-    .card.active {
-        background:
-            linear-gradient(rgb(150 240 230 / 0.5), rgb(150 240 230 / 0.5)),
-            var(--mx-lake-image) center / cover;
+    .fringe {
+        position: relative;
+        margin: -2px 4px 0;
     }
 
-    .card.active::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        border-radius: inherit;
-        pointer-events: none;
-        box-shadow:
-            inset 0 0 0 3.5px #fffdf5,
-            inset 0 0 0 5px #1f1a14;
-    }
-
-    .band {
+    .cloth {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 4px 12px;
-        background: var(--fill);
+        height: 33px;
+        padding: 0 9px 0 58px;
+        border-radius: 4px 4px 0 0;
+        font-family: var(--mx-display);
+        font-size: 16.5px;
         color: var(--ink);
-        font-size: 16px;
-        font-weight: 700;
+        background: var(--fill);
     }
 
     .name {
+        flex: 1;
         min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
-    .status {
-        font-size: 11px;
-        font-weight: 800;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
-        white-space: nowrap;
+    .winner {
+        padding: 0 7px;
+        border-radius: 4px;
+        font-size: 14px;
+        color: var(--fill);
+        background: var(--ink);
+    }
+
+    .tokens {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-variant-numeric: lining-nums tabular-nums;
+    }
+
+    .tokens.none .mask {
+        opacity: 0.4;
+    }
+
+    /* The score, the temples and the maize share the bed's whole width, the temples as large as
+       that and its depth allow. */
+    .soil {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 5px;
+        height: var(--bed);
+        padding: 0 6px 8px;
+        border-radius: 0 0 4px 4px;
+        background: var(--mx-soil-image) 0 0 / 272px;
     }
 
     .score {
-        margin-left: auto;
-        white-space: nowrap;
+        display: grid;
+        flex: none;
+        align-self: stretch;
+        place-items: center;
+        width: 60px;
+        padding-top: calc(var(--foot) + 5px);
+        font-family: var(--mx-display);
+        font-size: min(38px, calc(var(--bed) * 0.54));
+        line-height: 1;
     }
 
     .score b {
         display: inline-block;
+        font-weight: 400;
         transform-origin: 50% 60%;
-        font-size: 18px;
-        font-variant-numeric: tabular-nums;
     }
 
-    .patch {
-        display: flex;
-        align-items: flex-end;
-        gap: 10px;
-        margin: 8px 10px;
-        padding: 4px 10px 6px;
-        border-radius: 10px;
-        background: var(--mx-stone-image) center / cover;
-        box-shadow:
-            0 0 0 3px #a98e6e,
-            0 0 0 5px rgb(255 255 255 / 0.25),
-            0 4px 6px rgb(0 30 40 / 0.4);
-    }
-
-    .pilli {
-        flex-shrink: 0;
-        margin: -12px -2px 0 -4px;
-    }
-
-    .supply {
-        display: flex;
-        align-items: flex-end;
-        gap: 10px;
-        min-width: 0;
-    }
-
-    /* At most three of a level drawn, receding up and back, the count giving the rest. */
-    .stack {
+    .temple {
         position: relative;
-        flex-shrink: 0;
-        width: calc(var(--piece) * (1 + 0.28 * (var(--drawn) - 1)));
-        height: calc(var(--piece) * (1 + 0.22 * (var(--drawn) - 1)));
+        flex: 0 1 min(52px, calc(var(--bed) - 10px));
     }
 
-    .piece {
-        position: absolute;
-        left: calc(var(--piece) * 0.28 * var(--i));
-        bottom: calc(var(--piece) * 0.22 * var(--i));
-        z-index: calc(3 - var(--i));
-        display: flex;
+    .temple :global(svg) {
+        width: 100%;
+        height: auto;
     }
 
-    .stack :global(svg) {
-        width: var(--piece);
-        height: var(--piece);
-    }
-
-    .piece.none {
-        opacity: 0.18;
+    .temple.none :global(svg) {
+        opacity: 0.5;
     }
 
     .count {
         position: absolute;
-        z-index: 4;
-        right: -6px;
+        right: -3px;
         bottom: -5px;
-        min-width: 15px;
-        height: 15px;
-        padding: 0 3px;
-        border-radius: 8px;
-        font-size: 10px;
-        font-weight: 800;
-        line-height: 15px;
+        min-width: 18px;
+        padding: 0 4px;
+        border-radius: 9px;
+        font-family: var(--mx-display);
+        font-size: 13px;
+        line-height: 18px;
         text-align: center;
-        color: #fff8ec;
-        background: #2a2218;
+        color: var(--mx-ink);
+        background: var(--mx-on-soil);
     }
 
-    /* The tokens can reach 12: room for a second digit after the first, so the mask stays put. */
-    .tokens {
-        flex-shrink: 0;
-        display: inline-flex;
-        align-items: center;
-        gap: 1px;
-        margin-left: auto;
-        font-weight: 800;
-        font-variant-numeric: tabular-nums;
+    .maize {
+        flex: none;
+        margin-left: 6px;
     }
 
-    .tokens b {
-        min-width: 2ch;
+    .maize :global(svg) {
+        width: auto;
+        height: calc(var(--bed) - 14px);
     }
 
-    .mask {
-        display: inline-flex;
-    }
-
-    /* A phone's narrower card: smaller pieces and a tighter patch. */
-    @container (max-width: 300px) {
-        .supply {
-            --piece: 20px;
-            gap: 8px;
+    @container (width < 280px) {
+        .maize {
+            display: none;
         }
+    }
 
-        .patch {
-            gap: 7px;
-            margin: 6px 8px;
-            padding: 4px 8px 6px;
-        }
+    .figure {
+        position: absolute;
+        top: -19px;
+        left: -4px;
+        pointer-events: none;
+    }
 
-        .pilli :global(svg) {
-            width: 34px;
-            height: 34px;
-        }
+    .figure :global(svg) {
+        width: calc(var(--foot) + 56px);
+        height: calc(var(--foot) + 56px);
     }
 </style>

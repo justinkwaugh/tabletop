@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 import {
     actionCount,
-    board,
     choices,
     digFirstCanal,
     expectNoErrors,
@@ -10,6 +9,7 @@ import {
     pickTool,
     press,
     settle,
+    tapOpenWater,
     undoButton,
     watchErrors
 } from './harness.js'
@@ -47,9 +47,29 @@ test('a canal stages its first square; Undo and a tap off let go', async ({ page
     expect(await page.evaluate(() => window.mexicaSession.chosenCell)).toBeUndefined()
     expect(await page.evaluate(() => window.mexicaSession.tool)).toBe('canal')
 
-    await board(page).click({ position: { x: 4, y: 4 } })
+    await tapOpenWater(page)
     expect(await page.evaluate(() => window.mexicaSession.tool)).toBeUndefined()
     expect(await choices(page)).toEqual(moves)
+})
+
+test('with no double canal left, the prompt asks for one space and a tap digs it', async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    const before = await actionCount(page)
+    // On the class, as a state's own functions could not be copied when the dig is played.
+    await page.evaluate(() => {
+        Object.assign(Object.getPrototypeOf(window.mexicaSession.gameState), {
+            singleCanalsLeft: () => 3,
+            doubleCanalsLeft: () => 0
+        })
+    })
+    await pickTool(page, 'Canal (1 AP)')
+    await expect(page.locator('.band .panel')).toHaveText('Choose a space to dig')
+    const [first] = await choices(page)
+    await press(page, first)
+    await expect.poll(() => actionCount(page)).toBe(before + 1)
+    await settle(page)
 })
 
 test('a dug canal keeps the canal tool picked, and Undo takes back the dig', async ({ page }) => {
@@ -134,7 +154,7 @@ test('a temple goes on a marked square', async ({ page }) => {
     await openScenario(page, 'Ruled out')
     const temples = () => page.evaluate(() => window.mexicaSession.gameState.temples.length)
     const before = await temples()
-    await pickTool(page, '1-level temple (1 AP)')
+    await pickTool(page, 'Level 1 temple (1 AP)')
     const [square] = await choices(page)
     await press(page, square)
     await settle(page)

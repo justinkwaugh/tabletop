@@ -10,7 +10,7 @@ import {
 import type { HydratedMexicaGameState } from '@tabletop/mexica'
 import type { MexicaGameSession, MoveInterrupter } from '$lib/model/session.svelte.js'
 
-// An action token taken flies as its mask from the supply tray on the board to the player's card;
+// An action token taken flies as its mask from the supply on the board to the player's plot;
 // one spent, or a take undone, flies back. The mask lifts, arcs over and drops into place, a
 // little larger at the top of its arc.
 
@@ -29,7 +29,7 @@ const STAGGER = 0.08
 // Pixels the arc rises above the straight path, at most and as a share of its length, and how
 // much the mask swells at its top.
 const ARC = { most: 70, share: 0.3, swell: 0.25 }
-// How far inside the screen's edge a card off it is met.
+// How far inside the screen's edge a plot off it is met.
 const EDGE = 14
 
 type Step = TransitionStep<HydratedMexicaGameState, AnimationContext>
@@ -54,7 +54,7 @@ export class TokenFlights implements MoveInterrupter {
     fliers: readonly Flier[] = $state.raw([])
 
     private supply: Element | undefined
-    private readonly cards = new Map<string, Element>()
+    private readonly cards = new Map<string, Set<Element>>()
     private readonly nodes = new Map<number, HTMLElement>()
     private readonly listener = (step: Step) => this.onGameStateChange(step)
     // The flights under way, their own timeline in the move's, so landing can stop them before
@@ -92,14 +92,26 @@ export class TokenFlights implements MoveInterrupter {
         }
     }
 
-    // A player's tokens on their card.
+    // A player's tokens, on their plot and in the phone's strip of plots.
     cardMask(playerId: string): Attachment<Element> {
         return (node) => {
-            this.cards.set(playerId, node)
+            const nodes = this.cards.get(playerId) ?? new Set<Element>()
+            this.cards.set(playerId, nodes)
+            nodes.add(node)
             return () => {
-                if (this.cards.get(playerId) === node) this.cards.delete(playerId)
+                nodes.delete(node)
             }
         }
+    }
+
+    // The one on screen, as a phone shows the strip or the plots beside the board.
+    private cardOf(playerId: string): Element | undefined {
+        const nodes = [...(this.cards.get(playerId) ?? [])]
+        const onScreen = (node: Element) => {
+            const rect = node.getBoundingClientRect()
+            return rect.width > 0 && rect.right > 0 && rect.left < window.innerWidth
+        }
+        return nodes.find(onScreen) ?? nodes[0]
     }
 
     flier(id: number): Attachment<HTMLElement> {
@@ -120,7 +132,7 @@ export class TokenFlights implements MoveInterrupter {
         const supply = { node: supplyNode, spot: supplySpot }
         const flights: { from: End; to: End }[] = []
         for (const player of to.players) {
-            const cardNode = this.cards.get(player.playerId)
+            const cardNode = this.cardOf(player.playerId)
             const cardSpot = this.spotOf(cardNode)
             if (cardNode === undefined || cardSpot === undefined) continue
             const card = { node: cardNode, spot: cardSpot }
@@ -194,7 +206,7 @@ export class TokenFlights implements MoveInterrupter {
         this.fliers = []
     }
 
-    // The centre and size of a mask on screen; a card scrolled off the screen, as on a phone, is
+    // The centre and size of a mask on screen; a plot scrolled off the screen, as on a phone, is
     // met at the screen's edge beside it. The supply's mask is inside the board's view-scale zoom,
     // which older Safari leaves out of getBoundingClientRect.
     private spotOf(node: Element | undefined): Spot | undefined {

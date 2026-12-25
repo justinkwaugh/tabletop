@@ -1,33 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { Axis, cellAt } from '@tabletop/mexica'
-import { turnSegments, withdrawnText } from './entryText.js'
+import { plain, turnEnding, turnSegments, withdrawnText } from './entryText.js'
 import type { Step, TurnEntry } from './historyEntries.js'
 
 describe('the Emperor withdrawing districts', () => {
     it('names one district and says it can no longer be founded', () => {
         expect(withdrawnText([4])).toBe(
-            'The Emperor withdrew a 4-space district: it can no longer be founded'
+            'The Emperor withdrew a 4-space district, which can no longer be founded'
         )
     })
 
     it('counts districts of one size rather than listing their sizes', () => {
         expect(withdrawnText([4, 4])).toBe(
-            'The Emperor withdrew two 4-space districts: neither can be founded'
+            'The Emperor withdrew two 4-space districts, which can no longer be founded'
         )
     })
 
     it('counts mixed sizes first, then lists them smallest first', () => {
         expect(withdrawnText([8, 4])).toBe(
-            'The Emperor withdrew two districts, of 4 and 8 spaces: neither can be founded'
+            'The Emperor withdrew two districts, of 4 and 8 spaces, which can no longer be founded'
         )
         expect(withdrawnText([8, 4, 3, 4])).toBe(
-            'The Emperor withdrew four districts, of 3, 4, 4 and 8 spaces: none can be founded'
+            'The Emperor withdrew four districts, of 3, 4, 4 and 8 spaces, which can no longer be founded'
         )
     })
 
     it('says "an" before an 8-space district', () => {
         expect(withdrawnText([8])).toBe(
-            'The Emperor withdrew an 8-space district: it can no longer be founded'
+            'The Emperor withdrew an 8-space district, which can no longer be founded'
         )
     })
 })
@@ -44,10 +44,7 @@ describe('a turn in words', () => {
         steps,
         ended: true
     })
-    const words = (entry: TurnEntry) =>
-        turnSegments(entry)
-            .map((segment) => (segment.kind === 'text' ? segment.text : `@${segment.playerId}`))
-            .join('')
+    const words = (entry: TurnEntry) => plain(turnSegments(entry), (playerId) => `@${playerId}`)
 
     const canal = (...at: string[]): Step => ({ kind: 'canal', cells: at.map(cell) })
     const bridge = (at: string): Step => ({ kind: 'bridge', cell: cell(at), axis: Axis.EastWest })
@@ -65,7 +62,7 @@ describe('a turn in words', () => {
     it('reads actions of one kind one after another as one, counting each kind', () => {
         expect(
             words(turn([canal('F1', 'F2'), canal('H1'), canal('J3', 'J4'), { kind: 'token' }]))
-        ).toBe(' dug two double and a single canal, took an action token')
+        ).toBe(' dug two double and a single canal, then took an action token')
         expect(words(turn([canal('F1'), canal('H1', 'I1')]))).toBe(
             ' dug a single and a double canal'
         )
@@ -77,21 +74,27 @@ describe('a turn in words', () => {
 
     it('keeps actions of one kind apart when another comes between them', () => {
         expect(words(turn([bridge('B2'), { kind: 'token' }, bridge('C3')]))).toBe(
-            ' built a bridge, took an action token, built a bridge'
+            ' built a bridge, took an action token, then built a bridge'
         )
         expect(words(turn([bridge('B2'), bridge('C3')]))).toBe(' built two bridges')
     })
 
     it('names the level once when the temples share it', () => {
-        expect(words(turn([temple('D3', 2), temple('E4', 2)]))).toBe(' built two two-level temples')
+        expect(words(turn([temple('D3', 2), temple('E4', 2)]))).toBe(' built two level 2 temples')
         expect(words(turn([temple('D3', 3), temple('E4', 2), temple('F5', 2)]))).toBe(
-            ' built two two-level and a three-level temple'
+            ' built two level 2 and a level 3 temple'
         )
     })
 
     it('gives a move its cost and a founding its points, without the space', () => {
         expect(words(turn([{ kind: 'move', to: cell('C3'), cost: 3, teleport: false }]))).toBe(
-            ' moved (3 AP)'
+            ' moved for 3 action points'
+        )
+        expect(words(turn([{ kind: 'move', to: cell('C3'), cost: 1, teleport: false }]))).toBe(
+            ' moved for 1 action point'
+        )
+        expect(words(turn([{ kind: 'move', to: cell('C3'), cost: 5, teleport: true }]))).toBe(
+            ' teleported for 5 action points'
         )
         expect(
             words(
@@ -105,6 +108,23 @@ describe('a turn in words', () => {
                     }
                 ])
             )
-        ).toMatch(/^ founded a \d+-space district \(\+6\); @p2 \+2$/)
+        ).toMatch(/^ founded a \d+-space district \(\+6, @p2 \+2\)$/)
+    })
+
+    it('keeps to the last actions that fit where there is little room', () => {
+        const long = turn([
+            canal('F1', 'F2'),
+            { kind: 'token' },
+            bridge('G2'),
+            { kind: 'move', to: cell('F2'), cost: 3, teleport: false }
+        ])
+        const ending = (letters: number) =>
+            plain(
+                turnEnding(long, letters, (playerId) => `@${playerId}`),
+                (playerId) => `@${playerId}`
+            )
+        expect(ending(200)).toBe(words(long))
+        expect(ending(50)).toBe(' … built a bridge, then moved for 3 action points')
+        expect(ending(5)).toBe(' … moved for 3 action points')
     })
 })

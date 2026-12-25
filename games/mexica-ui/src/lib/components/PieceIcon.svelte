@@ -1,3 +1,7 @@
+<script lang="ts" module>
+    export type TurnPiece = Level | 'canal' | 'bridge' | 'token'
+</script>
+
 <script lang="ts">
     import { Axis, type Level } from '@tabletop/mexica'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
@@ -7,15 +11,12 @@
     import { DESIGN, templeBounds } from '$lib/board/templeShape.js'
     import { TILT, type Box } from '$lib/board/view.js'
     import TempleMarks from './TempleMarks.svelte'
+    import CanalTile from './CanalTile.svelte'
     import MaskIcon from './MaskIcon.svelte'
-    import { ripplePath } from '$lib/board/ripple.js'
 
-    // A piece as the board draws it, tilted, fitted to `size` pixels square.
-    let {
-        piece,
-        fill,
-        size
-    }: { piece: Level | 'canal' | 'bridge' | 'token'; fill: string; size: number } = $props()
+    // A piece as the board draws it, tilted, fitted to `size` pixels square; a temple with no
+    // `fill` is bare stone.
+    let { piece, fill, size }: { piece: TurnPiece; fill?: string; size: number } = $props()
 
     const square = (box: Box): string => {
         const side = Math.max(box.width, box.height)
@@ -48,11 +49,8 @@
         {/each}
     </svg>
 {:else if piece === 'canal'}
-    <!-- A square of canal between brick banks. -->
     <svg viewBox="-20 -20 40 40" width={size} height={size} aria-hidden="true">
-        <rect x="-19" y="-11" width="38" height="22" rx="1.5" class="brick"></rect>
-        <rect x="-19" y="-6.5" width="38" height="13" class="water"></rect>
-        <path d={ripplePath(-15, 15, -1, 16, 2.5)} class="ripple"></path>
+        <CanalTile width={38} height={22} bank={4} />
     </svg>
 {:else}
     <!-- An action token: a mask, with the point it adds. -->
@@ -75,24 +73,6 @@
         stroke-linejoin: round;
     }
 
-    .brick {
-        fill: #8a5a49;
-        stroke: #4d3027;
-        stroke-width: 1;
-    }
-
-    .water {
-        fill: #2b9bb3;
-    }
-
-    .ripple {
-        fill: none;
-        stroke: #9fe0e6;
-        stroke-width: 1.4;
-        stroke-linecap: round;
-        opacity: 0.8;
-    }
-
     .token {
         width: var(--size);
         height: var(--size);
@@ -103,14 +83,12 @@
 
     .plus {
         position: absolute;
-        left: -3px;
-        top: -4px;
-        font-size: 11px;
+        left: 4%;
+        bottom: 4%;
         font-weight: 800;
         line-height: 1;
         color: #2b3680;
-        text-shadow:
-            0 0 2px var(--mx-panel),
-            0 0 2px var(--mx-panel);
+        -webkit-text-stroke: 3px var(--mx-plaster-light);
+        paint-order: stroke fill;
     }
 </style>

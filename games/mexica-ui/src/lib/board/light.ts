@@ -63,12 +63,16 @@ export function paint(box: Box, pixels: number, shade: (x: number, y: number) =>
     return { x: box.x, y: box.y, width, height, data }
 }
 
-// Smooth value noise on a lattice, seeded.
-export function noise2(seed: number): (x: number, y: number) => number {
+// Smooth value noise on a seeded lattice, repeating every `columns` by `rows`.
+export function noise2(
+    seed: number,
+    columns = 256,
+    rows = columns
+): (x: number, y: number) => number {
     const next = seededRandom(seed)
-    const size = 256
-    const values = Array.from({ length: size * size }, () => next())
-    const at = (x: number, y: number) => values[(y & (size - 1)) * size + (x & (size - 1))]
+    const values = Array.from({ length: columns * rows }, () => next())
+    const wrap = (value: number, size: number) => ((value % size) + size) % size
+    const at = (x: number, y: number) => values[wrap(y, rows) * columns + wrap(x, columns)]
     const fade = (t: number) => t * t * (3 - 2 * t)
     return (x, y) => {
         const x0 = Math.floor(x)

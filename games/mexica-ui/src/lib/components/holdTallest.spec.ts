@@ -27,11 +27,15 @@ function panel({ width = 360, content = 50, boxSizing = 'border-box', padding = 
 let observed: (() => void) | undefined
 let disconnected = false
 let frames: Map<number, () => void>
+let fontLoaded: () => void
 
 beforeEach(() => {
     observed = undefined
     disconnected = false
     frames = new Map()
+    const loaded = new Promise<void>((resolve) => (fontLoaded = resolve))
+    const failed = Promise.reject(new Error('No such font'))
+    vi.stubGlobal('document', { fonts: new Set([{ loaded }, { loaded: failed }]) })
     let next = 1
     vi.stubGlobal(
         'ResizeObserver',
@@ -102,7 +106,20 @@ describe('holdTallest', () => {
         expect(node.style.minHeight).toBe('50px')
     })
 
-    it('cancels a queued start-over and stops observing when the panel goes', () => {
+    it('starts over once a font is in', async () => {
+        const node = panel()
+        attach(node)
+        node.content = 80
+        resize()
+
+        node.content = 50
+        fontLoaded()
+        await Promise.resolve()
+        runFrames()
+        expect(node.style.minHeight).toBe('50px')
+    })
+
+    it('cancels a queued start-over and stops observing when the panel goes', async () => {
         const node = panel()
         const cleanup = attach(node)
         node.content = 80
@@ -115,6 +132,9 @@ describe('holdTallest', () => {
         expect(disconnected).toBe(true)
         expect(frames.size).toBe(0)
         expect(node.style.minHeight).toBe('80px')
+        fontLoaded()
+        await Promise.resolve()
+        expect(frames.size).toBe(0)
     })
 
     it('leaves the padding out of the min-height of a content-box panel', () => {

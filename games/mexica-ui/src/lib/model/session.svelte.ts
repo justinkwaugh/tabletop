@@ -17,6 +17,7 @@ import {
     EndTurn,
     FoundDistrict,
     type HydratedMexicaGameState,
+    isDigCanal,
     LAND_CELLS,
     type Layout,
     type Level,
@@ -39,8 +40,15 @@ import {
     type MexicaSelection,
     type Tool
 } from './stagedSelection.js'
-import { boardView, type BoardView, type QuarterTurns, quarterTurnsOf } from '$lib/board/view.js'
+import {
+    boardView,
+    type BoardView,
+    fitsTurned,
+    type QuarterTurns,
+    type Space
+} from '$lib/board/view.js'
 import { PIGMENTS } from './palette.js'
+import { turnRestart, type TurnRestart } from './turnRestart.js'
 
 // A motion under way on the board, which a change of view must stop.
 export type MoveInterrupter = {
@@ -55,6 +63,7 @@ type SessionOptions = ConstructorParameters<
 >[0]
 
 const AXES = [Axis.NorthSouth, Axis.EastWest]
+const QUARTER_TURNS: readonly QuarterTurns[] = [0, 1, 2, 3]
 
 export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexicaGameState> {
     selection: MexicaSelection = $state({})
@@ -68,7 +77,8 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     )
 
     readonly moveInterrupters = new Set<MoveInterrupter>()
-    // Called as the state a presentation leads to is shown.
+    // Called as the state a presentation leads to is shown, or of several moves redone in a row,
+    // the last.
     readonly stateShownListeners = new Set<() => void>()
     // The state a presentation was leading to when a view switch cut it short. The presenter
     // still steps through the rest of its replay, which nothing may show.
@@ -93,13 +103,37 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     )
 
     flatBoard: boolean = $derived(this.preferences.values.flatBoard)
-    rotatedBoard: boolean = $derived(this.preferences.values.rotatedBoard)
-    farSide: boolean = $derived(this.preferences.values.farSide)
     moveCosts: boolean = $derived(this.preferences.values.moveCosts)
 
-    quarterTurns: QuarterTurns = $derived(quarterTurnsOf(this.rotatedBoard, this.farSide))
+    // Whether the space for the board is taller than it is wide, as on a phone held upright.
+    private tallSpace = $state(false)
+
+    quarterTurns: QuarterTurns = $derived(
+        this.tallSpace ? this.preferences.values.tallTurns : this.preferences.values.wideTurns
+    )
 
     view: BoardView = $derived(boardView(this.flatBoard, this.quarterTurns))
+
+    // The end of the game is on screen.
+    ended: boolean = $derived(this.gameState.result !== undefined && !this.isViewingHistory)
+
+    // How the game had ended when the viewer went to look back over it.
+    private endLeft: 'played' | 'called' | undefined = $state()
+    private end: 'played' | 'called' | undefined = $derived.by(() => {
+        if (this.gameState.result === undefined) {
+            return this.isViewingHistory ? this.endLeft : undefined
+        }
+        return this.gameCall === undefined ? 'played' : 'called'
+    })
+
+    // No turn is left to take: the end of the game, or a look back from it.
+    over: boolean = $derived(this.end !== undefined)
+    // Where each player's points came from is told once a game was played out.
+    tellsScores: boolean = $derived(this.end === 'played')
+
+    nameOf(playerId: string): string {
+        return playerId === this.myPlayer?.id ? 'You' : this.getPlayerName(playerId)
+    }
 
     // A player asking for the colourblind palette keeps the site's colours for it.
     playerFill(playerId?: string): string {
@@ -120,8 +154,16 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     // Clockwise for 1, anticlockwise for -1.
     turnBoard(way: 1 | -1) {
         this.interruptMoves()
-        const turns = (this.quarterTurns + way + 4) % 4
-        this.preferences.set({ rotatedBoard: turns % 2 === 1, farSide: turns >= 2 })
+        const turns = QUARTER_TURNS[(this.quarterTurns + way + 4) % 4]
+        this.preferences.set(this.tallSpace ? { tallTurns: turns } : { wideTurns: turns })
+    }
+
+    // Told as the space for the board changes; crossing from wide to tall re-lays the board.
+    boardSpaceChanged(space: Space) {
+        const tall = fitsTurned(space)
+        if (tall === this.tallSpace) return
+        this.interruptMoves()
+        this.tallSpace = tall
     }
 
     private interruptMoves() {
@@ -129,11 +171,26 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     }
 
     // The tool of the action this player is taking back, picked again once it is undone, so they
-    // can make the same kind of move another way.
+    // can make the same kind of move another way. A turn taken back whole starts with none.
     private undoneTool: Tool | undefined
+    private restartingFrom: string | undefined
 
     override willUndo(action: GameAction) {
-        this.undoneTool = toolOf(action)
+        this.undoneTool = action.id === this.restartingFrom ? undefined : toolOf(action)
+        this.restartingFrom = undefined
+    }
+
+    turnRestart: TurnRestart | undefined = $derived.by(() => {
+        if (!this.isActing) return undefined
+        const reach = this.actions.length - this.undoableActions({ stopAtReveal: false }).length
+        return turnRestart(this.actions, reach, this.undoableAction)
+    })
+
+    async restartTurn() {
+        const target = this.turnRestart?.target
+        if (target === undefined || this.busy) return
+        this.restartingFrom = target.id
+        await this.undoCommittedAction(target)
     }
 
     // Undo pressed while a move is still being shown waits for it to land, and then takes it back:
@@ -146,6 +203,7 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         this.undoing = this.undoing
             .catch(() => undefined)
             .then(async () => {
+                await this.replayed
                 if (this.updatingVisibleState) await this.waitForVisibleTransitionSettled()
                 // The action to take back is the last one shown once the move has landed.
                 await super.undoCommittedAction(target)
@@ -154,11 +212,41 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         return this.undoing
     }
 
-    override beforeNewState({ kind, actions }: PresentedTransition): void {
+    override redo(): Promise<void> {
+        return this.spendSelection(super.redo())
+    }
+
+    // Several moves redone or replayed in a row, which Undo waits for the end of.
+    private replayed: Promise<void> = Promise.resolve()
+    private replayingRow = false
+
+    override replayThrough(stepIndex: number): Promise<void> {
+        const replaying = this.replayRow(stepIndex)
+        this.replayed = replaying.catch(() => undefined)
+        return replaying
+    }
+
+    private async replayRow(stepIndex: number) {
+        this.replayingRow = true
+        try {
+            await this.spendSelection(super.replayThrough(stepIndex))
+        } finally {
+            this.replayingRow = false
+            this.tellStateShown()
+        }
+    }
+
+    private tellStateShown() {
+        if (this.replayingRow) return
         for (const listener of this.stateShownListeners) listener()
-        const dug = actions.some((action) => action.id === this.keepsCanalAfter)
-        if (kind === 'own-action' && dug) this.select(keptCanal())
-        this.keepsCanalAfter = undefined
+    }
+
+    override beforeNewState({ kind, actions }: PresentedTransition): void {
+        this.tellStateShown()
+        if (kind !== 'history' || this.end !== undefined) this.endLeft = this.end
+        if (kind === 'own-action' && actions.some(isDigCanal) && this.canDigAnother()) {
+            this.select(keptCanal())
+        }
         // A hosted Undo is shown twice, at once and then as the host confirms it.
         if (kind === 'undo' && this.undoneTool !== undefined)
             this.select(pickedAgain(this.undoneTool))
@@ -220,10 +308,9 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         const state = this.gameState
         const ap = state.apAvailable(playerId)
         const moves = new Map<Cell, Move>()
-        const free = state.everyoneFreeAfter(playerId)
         for (const [cell, move] of state.moves(playerId, this.layout)) {
             if (move.cost > ap) continue
-            if (!free({ pilli: { playerId, cell } })) continue
+            if (!this.everyoneFreeAfter({ pilli: { playerId, cell } })) continue
             moves.set(cell, move)
         }
         return moves
@@ -266,7 +353,7 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         if (!this.isActing || playerId === undefined || tool === undefined) return new Set()
         const state = this.gameState
         const layout = this.layout
-        const free = state.everyoneFreeAfter(playerId)
+        const free = this.everyoneFreeAfter
         if (typeof tool === 'number') {
             return new Set(
                 LAND_CELLS.filter(
@@ -285,7 +372,7 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
                 )
             )
         }
-        if (tool === 'canal') return this.canalTargets(state, playerId)
+        if (tool === 'canal') return this.canalTargets()
         if (tool === 'bridge') {
             return new Set(
                 [...layout.canals].filter((cell) =>
@@ -362,29 +449,37 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         return this.tool === 'canal' && chosen !== undefined && this.targets.has(chosen)
     }
 
-    private canalTargets(state: HydratedMexicaGameState, playerId: string): Set<Cell> {
-        const layout = this.layout
-        const diggable = LAND_CELLS.filter((cell) => state.canDigAt(cell, layout))
+    private diggable: readonly Cell[] = $derived(
+        LAND_CELLS.filter((cell) => this.gameState.canDigAt(cell, this.layout))
+    )
+
+    private everyoneFreeAfter = $derived(
+        this.me === undefined ? () => false : this.gameState.everyoneFreeAfter(this.me)
+    )
+
+    // The spaces that finish a double canal begun at `first`.
+    private canalSeconds(first: Cell): Cell[] {
+        if (this.gameState.doubleCanalsLeft() === 0) return []
+        return this.diggable.filter(
+            (cell) => areAdjacent(first, cell) && this.everyoneFreeAfter({ dug: [first, cell] })
+        )
+    }
+
+    // Whether a double canal fits anywhere; where none does, the first space chosen is dug alone.
+    canDigDouble: boolean = $derived(
+        this.isActing && this.diggable.some((cell) => this.canalSeconds(cell).length > 0)
+    )
+
+    private canalTargets(): Set<Cell> {
         const first = this.chosenCell
-        const singles = state.singleCanalsLeft() > 0
-        const doubles = state.doubleCanalsLeft() > 0
-        const free = state.everyoneFreeAfter(playerId)
-        const allowed = (cells: Cell[]) => free({ dug: cells })
+        const alone = (cell: Cell) =>
+            this.gameState.singleCanalsLeft() > 0 && this.everyoneFreeAfter({ dug: [cell] })
         if (first !== undefined) {
-            const seconds = diggable.filter(
-                (cell) => doubles && areAdjacent(first, cell) && allowed([first, cell])
-            )
-            return new Set(singles && allowed([first]) ? [first, ...seconds] : seconds)
+            const seconds = this.canalSeconds(first)
+            return new Set(alone(first) ? [first, ...seconds] : seconds)
         }
         return new Set(
-            diggable.filter(
-                (cell) =>
-                    (singles && allowed([cell])) ||
-                    (doubles &&
-                        diggable.some(
-                            (other) => areAdjacent(cell, other) && allowed([cell, other])
-                        ))
-            )
+            this.diggable.filter((cell) => alone(cell) || this.canalSeconds(cell).length > 0)
         )
     }
 
@@ -439,15 +534,7 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
     private async chooseCanalCell(cell: Cell) {
         const first = this.chosenCell
         if (first === undefined) {
-            const state = this.gameState
-            const layout = state.layout()
-            const pairs = LAND_CELLS.some(
-                (other) =>
-                    state.doubleCanalsLeft() > 0 &&
-                    areAdjacent(cell, other) &&
-                    state.canDigAt(other, layout)
-            )
-            if (!pairs) {
+            if (this.canalSeconds(cell).length === 0) {
                 await this.digCanal([cell])
                 return
             }
@@ -457,16 +544,21 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         await this.digCanal(first === cell ? [cell] : [first, cell])
     }
 
-    // The canal tool stays picked after a dig while another can be dug, as players often dig
-    // several; it goes on a tap off the marks, another tool or the canal button.
-    private keepsCanalAfter: string | undefined
-
     async digCanal(cells: Cell[]) {
         if (this.updatingVisibleState) return
-        const dig = this.createPlayerAction(DigCanal, { cells })
-        const another = this.apAvailable >= 2 && this.gameState.canalTilesLeft() >= 2
-        this.keepsCanalAfter = another ? dig.id : undefined
-        await this.act(dig)
+        await this.act(this.createPlayerAction(DigCanal, { cells }))
+    }
+
+    // The canal tool stays picked after a dig, a redone one included, while another can be dug, as
+    // players often dig several; it goes on a tap off the marks, another tool or the canal button.
+    private canDigAnother(): boolean {
+        const after = this.incomingGameState
+        return (
+            after !== undefined &&
+            this.me !== undefined &&
+            after.apAvailable(this.me) >= 1 &&
+            after.canalTilesLeft() >= 1
+        )
     }
 
     private async chooseBridgeCell(cell: Cell) {
@@ -515,10 +607,13 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         await this.act(this.createPlayerAction(EndTurn, {}))
     }
 
-    // Takes an action; the selection it was chosen with is spent until the action is shown, which
-    // clears it. An action refused before it is shown leaves the selection as it was.
     private async act(action: GameAction) {
-        const applying = this.applyAction(action)
+        await this.spendSelection(this.applyAction(action))
+    }
+
+    // What is picked up as an action is taken is spent until the action is shown, which clears it.
+    // An action refused before it is shown leaves the selection as it was.
+    private async spendSelection(applying: Promise<void>) {
         this.spent = this.tool !== undefined && this.updatingVisibleState
         await applying
     }

@@ -8,6 +8,7 @@ import bridgeNsFlat from '../images/looks/bridge-ns-flat.webp'
 import canal from '../images/looks/canal.webp'
 import canalOverBank from '../images/looks/canal-over-bank.webp'
 import lake from '../images/looks/lake.webp'
+import lakeBeyond from '../images/looks/lake-beyond.webp'
 import lakeOverBank from '../images/looks/lake-over-bank.webp'
 import mask from '../images/looks/mask.webp'
 import palace from '../images/looks/palace.webp'
@@ -18,8 +19,8 @@ import pilliFlat from '../images/looks/pilli-flat.webp'
 import pilliShine from '../images/looks/pilli-shine.webp'
 import pilliShineFlat from '../images/looks/pilli-shine-flat.webp'
 import pinches from '../images/looks/pinches.webp'
+import plaster from '../images/looks/plaster.webp'
 import shore from '../images/looks/shore.webp'
-import slab from '../images/looks/slab.webp'
 import slopeCornerNe from '../images/looks/slope-corner-ne.webp'
 import slopeCornerNw from '../images/looks/slope-corner-nw.webp'
 import slopeCornerSe from '../images/looks/slope-corner-se.webp'
@@ -32,6 +33,7 @@ import slopeE from '../images/looks/slope-e.webp'
 import slopeN from '../images/looks/slope-n.webp'
 import slopeS from '../images/looks/slope-s.webp'
 import slopeW from '../images/looks/slope-w.webp'
+import soil from '../images/looks/soil.webp'
 import spillENAcross16 from '../images/looks/spill-e-n-across-16.webp'
 import spillENAcross8 from '../images/looks/spill-e-n-across-8.webp'
 import spillESAcross16 from '../images/looks/spill-e-s-across-16.webp'
@@ -84,6 +86,7 @@ export const LOOK_URLS: Record<string, string> = {
     canal: canal,
     'canal-over-bank': canalOverBank,
     lake: lake,
+    'lake-beyond': lakeBeyond,
     'lake-over-bank': lakeOverBank,
     mask: mask,
     palace: palace,
@@ -94,8 +97,8 @@ export const LOOK_URLS: Record<string, string> = {
     'pilli-shine': pilliShine,
     'pilli-shine-flat': pilliShineFlat,
     pinches: pinches,
+    plaster: plaster,
     shore: shore,
-    slab: slab,
     'slope-corner-ne': slopeCornerNe,
     'slope-corner-nw': slopeCornerNw,
     'slope-corner-se': slopeCornerSe,
@@ -108,6 +111,7 @@ export const LOOK_URLS: Record<string, string> = {
     'slope-n': slopeN,
     'slope-s': slopeS,
     'slope-w': slopeW,
+    soil: soil,
     'spill-e-n-across-16': spillENAcross16,
     'spill-e-n-across-8': spillENAcross8,
     'spill-e-s-across-16': spillESAcross16,

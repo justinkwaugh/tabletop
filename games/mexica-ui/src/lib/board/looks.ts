@@ -1,7 +1,10 @@
 export const PAVING_LOOK = 'paving'
-// The paving's stone without joints, under the player and action cards.
-export const SLAB_LOOK = 'slab'
+// Tiles of the table round the board: the causeway's plaster and the garden plots' soil.
+export const PLASTER_LOOK = 'plaster'
+export const SOIL_LOOK = 'soil'
 export const LAKE_LOOK = 'lake'
+// The same lake past the board's edges, as far as the table shows it.
+export const LAKE_BEYOND_LOOK = 'lake-beyond'
 export const CANAL_LOOK = 'canal'
 export const SHORE_LOOK = 'shore'
 // The water standing over the canals' brick banks, which shows a little of the brick through.
