@@ -332,9 +332,13 @@
                  alike. -->
             {#if recent.from !== undefined}
                 <path d={squaresPath(view, [recent.from], RECENT_INSET)} class="recent wash"></path>
-                <!-- Each side dashed on its own, five dashes from corner to corner. -->
-                {#each edgesOf(view, recent.from, RECENT_INSET) as edge, side (side)}
+                <!-- Each side dashed on its own, five dashes from corner to corner. Every casing
+                     goes down before any line, so no side's casing covers a corner's gold. -->
+                {@const edges = edgesOf(view, recent.from, RECENT_INSET)}
+                {#each edges as edge, side (side)}
                     <path d={edge} pathLength="9" class="recent casing dashed"></path>
+                {/each}
+                {#each edges as edge, side (side)}
                     <path d={edge} pathLength="9" class="recent line dashed"></path>
                 {/each}
             {/if}
