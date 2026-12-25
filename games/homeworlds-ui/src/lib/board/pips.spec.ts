@@ -143,6 +143,33 @@ describe('pips', () => {
         }
     })
 
+    it("stand off the edges between a star's faces, from above", () => {
+        for (const size of PYRAMID_SIZES) {
+            for (const pose of RESTING.filter(({ kind }) => kind === 'star')) {
+                const tip = project(TOP_DOWN_VIEW, solid(size, pose).apex)
+                for (const pip of drawPyramid(TOP_DOWN_VIEW, PyramidColor.Red, size, pose).pips) {
+                    const { from, to } = faceAt(TOP_DOWN_VIEW, size, pose, pip)
+                    for (const corner of [from, to]) {
+                        const edge = { x: tip.x - corner.x, y: tip.y - corner.y }
+                        for (const point of outlineOf(pip)) {
+                            const away =
+                                edge.x * (point.y - corner.y) - edge.y * (point.x - corner.x)
+                            expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.4)
+                        }
+                    }
+                }
+            }
+        }
+    })
+
+    it('show on both sides of a ship pointing away, one seen nearly edge on', () => {
+        for (const size of PYRAMID_SIZES) {
+            const away: RestingPose = { kind: 'ship', heading: TALL }
+            const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Blue, size, away)
+            expect(pips).toHaveLength(2 * size)
+        }
+    })
+
     it('never run into their neighbours, in every resting pose', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of [PyramidSize.Medium, PyramidSize.Large]) {

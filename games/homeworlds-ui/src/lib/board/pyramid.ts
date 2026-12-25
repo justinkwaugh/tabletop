@@ -293,14 +293,17 @@ function round(value: number): number {
     return Math.round(value * 100) / 100
 }
 
-// Faces turned further from the viewer than this show no pips, unless no face is turned nearer.
-const PIP_LEAST_FACING = 0.3
+// Faces turned further from the viewer than this show no pips, unless no face is turned nearer: seen
+// within about five degrees of edge on, they would only smear along the face's edge.
+const PIP_LEAST_FACING = 0.08
 
 // One size on every pyramid, as in Looney Labs' drawings: the round end's radius, the gap between
 // neighbours, and how far the round end sits above the base, in table units.
 const PIP_RADIUS = 3.5
 const PIP_GAP = 1.4
 const PIP_LIFT = 3.6
+// The least gap between a row and the sides of its face, in table units.
+const PIP_SIDE_GAP = 2.1
 // As in the drawings: a Small's one pip centred, a row ending at the middle of the face.
 const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
     [PyramidSize.Small]: 0,
@@ -308,8 +311,10 @@ const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
     [PyramidSize.Large]: 0.8
 }
 // A face seen steeply squashes its teardrops flat, which no longer read as teardrops: each is drawn
-// out up its face to at least this share of its width.
+// out up its face to at least this share of its width. Less from straight above, where every face of
+// a star is that steep and longer ones crowd a Small.
 const PIP_LEAST_TALL = 0.75
+const PIP_LEAST_TALL_FROM_ABOVE = 0.5
 
 // The unit teardrop: a round end of radius 1 about the origin, its point TEARDROP_TIP up local y.
 const TEARDROP_TIP = 2.4
@@ -326,11 +331,12 @@ const TOWARD_LIGHT: Point = { x: -0.6, y: -0.8 }
 // How many times longer than the face's own foreshortening a teardrop is drawn up the face, from the
 // face's along and up directions on screen (per table unit). Never wider: a teardrop takes the same
 // share of its face's base however the face is turned, and so never meets its neighbours.
-function stretchUp(along: Point, up: Point): number {
-    return Math.max(1, (PIP_LEAST_TALL * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
+function stretchUp(view: BoardView, along: Point, up: Point): number {
+    const least = view.flat ? PIP_LEAST_TALL_FROM_ABOVE : PIP_LEAST_TALL
+    return Math.max(1, (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
 }
 
-// How far along the base a teardrop's middle must be, `height` up the face, to keep half the gap
+// How far along the base a teardrop's middle must be, `height` up the face, to keep PIP_SIDE_GAP
 // clear of the face's side, in table units: the teardrop is the hull of its round end and its point.
 function clearOfSide(length: number, slant: number, height: number, stretch: number): number {
     const side = Math.hypot(slant, length / 2)
@@ -338,7 +344,7 @@ function clearOfSide(length: number, slant: number, height: number, stretch: num
     const reach =
         PIP_RADIUS *
         Math.max(Math.hypot(out.along, stretch * out.up), TEARDROP_TIP * stretch * out.up)
-    return (height * out.up + reach + PIP_GAP / 2) / out.along
+    return (height * out.up + reach + PIP_SIDE_GAP) / out.along
 }
 
 function lightwardOf({ a, b, c, d }: Linear): Point {
@@ -371,7 +377,7 @@ function pipsOn(
     }
     const alongOnScreen = onScreen(along)
     const upOnScreen = onScreen(up)
-    const stretch = stretchUp(alongOnScreen, upOnScreen)
+    const stretch = stretchUp(view, alongOnScreen, upOnScreen)
     const height = PIP_LIFT + PIP_RADIUS * stretch
     const first = Math.max(
         length / 2 - ROW_END_LEFT_OF_MIDDLE[size] - spacing * (size - 1),
@@ -457,8 +463,6 @@ export function drawPyramid(
         })),
         ...sides.map((side) => ({ d: line(side.from, side.to), facing: side.facing }))
     ].toSorted((a, b) => Number(a.facing) - Number(b.facing))
-    // Pips on the faces turned well towards the viewer: one seen nearly edge on would only
-    // smear them along its edge.
     const toViewer = normalize(view.toViewer)
     const facingBy = sides.map((side) => dot(side.normal, toViewer))
     const most = Math.max(...facingBy)
