@@ -223,12 +223,16 @@ function css([r, g, b]: Rgb): string {
 }
 
 // A face lit by how squarely it meets the light, from the plastic's deep tone up to its lit one.
-function faceColor(color: PyramidColor, normal: Vec3): string {
+function faceRgb(color: PyramidColor, normal: Vec3): Rgb {
     const plastic = PLASTIC[color]
     const light = Math.max(0, dot(normal, LIGHT))
     return light > 0.55
-        ? css(mix(plastic.body, plastic.lit, (light - 0.55) / 0.45))
-        : css(mix(plastic.deep, plastic.body, light / 0.55))
+        ? mix(plastic.body, plastic.lit, (light - 0.55) / 0.45)
+        : mix(plastic.deep, plastic.body, light / 0.55)
+}
+
+function faceColor(color: PyramidColor, normal: Vec3): string {
+    return css(faceRgb(color, normal))
 }
 
 // The lit tone washed nearly white, for the pips.
@@ -238,7 +242,7 @@ export function plasticColor(color: PyramidColor, tone: 'body' | 'deep' | 'lit' 
 }
 
 // The plastic of a pip's hollow: its far wall turned towards the light, its near wall away, and
-// its floor as the face.
+// its floor the face's colour, deeper.
 function hollowWalls(color: PyramidColor, normal: Vec3): PipWalls {
     const inFace = sub(LIGHT, scale(normal, dot(LIGHT, normal)))
     const lightward = normalize(inFace)
@@ -247,11 +251,12 @@ function hollowWalls(color: PyramidColor, normal: Vec3): PipWalls {
     return {
         lit: faceColor(color, turned(1)),
         shadow: faceColor(color, turned(-1)),
-        floor: faceColor(color, normal)
+        floor: css(mix(faceRgb(color, normal), PLASTIC[color].deep, FLOOR_DEPTH))
     }
 }
 
 const WALL_TILT = (55 * Math.PI) / 180
+const FLOOR_DEPTH = 0.4
 
 export type Face = { points: string; fill: string; facing: boolean }
 export type PipWalls = { lit: string; shadow: string; floor: string }
@@ -299,17 +304,13 @@ const PIP_LEAST_FACING = 0.08
 
 // One size on every pyramid, as in Looney Labs' drawings: the round end's radius, the gap between
 // neighbours, and how far the round end sits above the base, in table units.
-const PIP_RADIUS = 3.5
-const PIP_GAP = 1.4
-const PIP_LIFT = 3.6
-// The least gap between a row and the sides of its face, in table units.
-const PIP_SIDE_GAP = 2.1
-// As in the drawings: a Small's one pip centred, a row ending at the middle of the face.
-const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
-    [PyramidSize.Small]: 0,
-    [PyramidSize.Medium]: 1.5,
-    [PyramidSize.Large]: 0.8
-}
+const PIP_RADIUS = 4
+const PIP_GAP = 0.8
+const PIP_LIFT = 3.5
+// As in the drawings: a Small's one pip centred, a longer row starting by the left corner and
+// leaving the right of the face empty. How far along the base its first pip sits, in table units,
+// the same however the face is turned.
+const PIP_ROW_START = 9.8
 // A face seen steeply squashes its teardrops flat, which no longer read as teardrops: each is drawn
 // out up its face to at least this share of its width. Less from straight above, where every face of
 // a star is that steep and longer ones crowd a Small.
@@ -336,23 +337,6 @@ function stretchUp(view: BoardView, along: Point, up: Point): number {
     return Math.max(1, (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
 }
 
-// How far along the base a teardrop's middle must be, `height` up the face, to keep `gap` clear
-// of the face's side, in table units: the teardrop is the hull of its round end and its point.
-function clearOfSide(
-    length: number,
-    slant: number,
-    height: number,
-    stretch: number,
-    gap: number
-): number {
-    const side = Math.hypot(slant, length / 2)
-    const out = { along: slant / side, up: length / 2 / side }
-    const reach =
-        PIP_RADIUS *
-        Math.max(Math.hypot(out.along, stretch * out.up), TEARDROP_TIP * stretch * out.up)
-    return (height * out.up + reach + gap) / out.along
-}
-
 function lightwardOf({ a, b, c, d }: Linear): Point {
     const det = a * d - b * c
     const x = (d * TOWARD_LIGHT.x - c * TOWARD_LIGHT.y) / det
@@ -372,9 +356,7 @@ function pipsOn(
 ): Pip[] {
     const length = Math.hypot(...sub(to, from))
     const along = normalize(sub(to, from))
-    const toApex = sub(apex, scale(add(from, to), 0.5))
-    const up = normalize(toApex)
-    const normal = cross(along, up)
+    const up = normalize(sub(apex, scale(add(from, to), 0.5)))
     const spacing = PIP_RADIUS * 2 + PIP_GAP
     const onScreen = (offset: Vec3): Point => {
         const start = project(view, from)
@@ -384,13 +366,8 @@ function pipsOn(
     const alongOnScreen = onScreen(along)
     const upOnScreen = onScreen(up)
     const stretch = stretchUp(view, alongOnScreen, upOnScreen)
-    // In the tilted view a face seen steeply leans over its base, which closes up the gap on screen.
-    const gap = PIP_SIDE_GAP * (view.flat ? 1 : stretch)
     const height = PIP_LIFT + PIP_RADIUS * stretch
-    const first = Math.max(
-        length / 2 - ROW_END_LEFT_OF_MIDDLE[size] - spacing * (size - 1),
-        clearOfSide(length, Math.hypot(...toApex), height, stretch, gap)
-    )
+    const first = size === PyramidSize.Small ? length / 2 : PIP_ROW_START
     const axes: Linear = {
         a: alongOnScreen.x * PIP_RADIUS,
         b: alongOnScreen.y * PIP_RADIUS,
@@ -404,10 +381,7 @@ function pipsOn(
         walls
     }
     return Array.from({ length: size }, (_, index) => {
-        const centre = add(
-            add(add(from, scale(along, first + index * spacing)), scale(up, height)),
-            scale(normal, 0.4)
-        )
+        const centre = add(add(from, scale(along, first + index * spacing)), scale(up, height))
         const { x, y } = project(view, centre)
         return { x: round(x), y: round(y), ...pip }
     })
@@ -536,7 +510,7 @@ const HOLLOW = 'translate(0 0.056) scale(0.86)'
 // thin band of the hollow showing up both its sides.
 type Inset = { radius: number; up: number; lightward: number; tip: number }
 
-const GLINT: Inset = { radius: 0.9, up: 0.17, lightward: -0.09, tip: 2.2 }
+const GLINT: Inset = { radius: 0.9, up: 0.23, lightward: -0.09, tip: 2.4 }
 const NEAR_WALL: Inset = { radius: 0.77, up: 0.29, lightward: 0.09, tip: 2.08 }
 const FLOOR: Inset = { radius: 0.63, up: 0.63, lightward: -0.055, tip: 2.06 }
 

@@ -179,7 +179,7 @@ describe('pips', () => {
             const edge = { x: tip.x - start.x, y: tip.y - start.y }
             for (const point of pips.flatMap(outlineOf)) {
                 const away = edge.x * (point.y - start.y) - edge.y * (point.x - start.x)
-                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.25)
+                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.4)
             }
         }
     })
@@ -230,20 +230,41 @@ describe('pips', () => {
         for (const width of widths) expect(width).toBeCloseTo(widths[0]!, 1)
     })
 
-    it("sit as in Looney Labs' drawings: a Small's centred, a row ending at the middle", () => {
+    it("sit as in Looney Labs' drawings: a Small's centred, a row from the left to the middle", () => {
         const square: RestingPose = { kind: 'star', yaw: 0, lift: 0 }
-        const frontRow = (size: PyramidSize) => {
-            const pips = drawPyramid(TILTED_VIEW, PyramidColor.Green, size, square).pips
+        for (const size of PYRAMID_SIZES) {
+            const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Green, size, square)
             const lowest = Math.max(...pips.map((pip) => pip.y))
-            return pips
+            const row = pips
                 .filter((pip) => Math.abs(pip.y - lowest) < 0.5)
                 .map((pip) => pip.x)
                 .toSorted((a, b) => a - b)
+            expect(row).toHaveLength(size)
+            if (size === PyramidSize.Small) expect(row[0]).toBeCloseTo(0, 1)
+            else {
+                expect(row[0]).toBeLessThan(-8)
+                expect(Math.abs(row.at(-1)!)).toBeLessThan(5)
+            }
         }
-        expect(frontRow(PyramidSize.Small)).toEqual([expect.closeTo(0, 1)])
-        const large = frontRow(PyramidSize.Large)
-        expect(large).toHaveLength(3)
-        expect(large.at(-1)).toBeCloseTo(-0.8, 1)
+    })
+
+    it("leave the same share of a Medium's and a Large's face empty on the right", () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const size of [PyramidSize.Medium, PyramidSize.Large]) {
+                for (const pose of RESTING) {
+                    const { pips } = drawPyramid(view, PyramidColor.Red, size, pose)
+                    for (let last = size - 1; last < pips.length; last += size) {
+                        const pip = pips[last]!
+                        const { from, to, up } = faceAt(view, size, pose, pip)
+                        const across = (point: Point) =>
+                            (point.x - from.x) * up.y - (point.y - from.y) * up.x
+                        const end = across(toScreen(pip, { x: 1, y: 0 })) / across(to)
+                        expect(end).toBeGreaterThan(0.54)
+                        expect(end).toBeLessThan(0.63)
+                    }
+                }
+            }
+        }
     })
 
     it('keep a turning piece to the same elements in every pose', () => {
