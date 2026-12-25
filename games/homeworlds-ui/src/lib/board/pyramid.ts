@@ -359,11 +359,11 @@ function steepnessOf(view: BoardView, along: Point, up: Point): number {
     return view.flat ? 0 : Math.min(1, Math.max(0, (0.65 - tall) / 0.1))
 }
 
-// 0 on a piece standing as a star, 1 on one lying as a ship in the tilted view, and between the two
-// on one turning from one to the other.
-function lyingOf(view: BoardView, { base, apex }: Solid): number {
+// 0 on a piece standing as a star, 1 on one lying as a ship, and between the two on one turning from
+// one to the other.
+function lyingOf({ base, apex }: Solid): number {
     const up = normalize(sub(apex, centreOf(base)))
-    return view.flat ? 0 : Math.min(1, 1 - up[2])
+    return Math.min(1, 1 - up[2])
 }
 
 function partwayTo<T extends Record<string, number>>(from: T, to: T, share: number): T {
@@ -510,7 +510,7 @@ export function drawPyramid(
     const toViewer = normalize(view.toViewer)
     const facingBy = sides.map((side) => dot(side.normal, toViewer))
     const most = Math.max(...facingBy)
-    const lying = lyingOf(view, outer)
+    const lying = lyingOf(outer)
     const pips = sides
         .filter((_, index) => {
             const facing = facingBy[index] ?? 0
