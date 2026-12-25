@@ -1,3 +1,4 @@
+import { Zone } from '@tabletop/card-games'
 import {
     assert,
     assertExists,
@@ -81,6 +82,7 @@ import {
 } from './tricks.js'
 
 const PacketSize = 6
+const Talon = new Zone({ cards: 'talon' })
 
 export type DeclaredContract = Type.Static<typeof DeclaredContract>
 export const DeclaredContract = Type.Object({
@@ -232,7 +234,7 @@ export class HydratedKoenigrufenGameState
         const talonPacket = seats.length
         packets.forEach((packet, index) => {
             if (index === talonPacket) {
-                this.talon = packet
+                Talon.replace(this, packet)
                 return
             }
             const seat = index < talonPacket ? index : index - talonPacket - 1
@@ -400,15 +402,10 @@ export class HydratedKoenigrufenGameState
     // Talon
 
     revealTalon(): string[][] {
-        const halves = talonHalves(this.knownTalon())
+        const halves = talonHalves(Talon.knownCards(this))
         this.talonHalves = halves
-        this.talon = []
+        Talon.clear(this)
         return halves
-    }
-
-    private knownTalon(): string[] {
-        assertExists(this.talon, 'The talon is hidden')
-        return this.talon
     }
 
     // Wikipedia: with the called King in the exposed talon, declarer either gives up, paying the game
@@ -458,8 +455,8 @@ export class HydratedKoenigrufenGameState
     }
 
     pickUpTalon() {
-        this.player(this.declarerId()).takeIntoHand(this.knownTalon())
-        this.talon = []
+        this.player(this.declarerId()).takeIntoHand(Talon.knownCards(this))
+        Talon.clear(this)
     }
 
     canLayAway(playerId: string, cardIds: readonly string[]): boolean {
@@ -692,9 +689,9 @@ export class HydratedKoenigrufenGameState
     giveTalonCard(): { playerId: string; cardId: string } {
         const last = this.tricks.at(-1)
         assertExists(last, 'No trick has been won')
-        const [cardId, ...rest] = this.knownTalon()
+        const [cardId] = Talon.knownCards(this)
         assertExists(cardId, 'The talon is empty')
-        this.talon = rest
+        Talon.remove(this, [cardId])
         last.talonCardId = cardId
         return { playerId: last.winnerId, cardId }
     }
@@ -739,7 +736,7 @@ export class HydratedKoenigrufenGameState
         const partnerId = this.partnerId()
         const declarerSide = partnerId === undefined ? [declarerId] : [declarerId, partnerId]
         const defenders = this.seats().filter((playerId) => !declarerSide.includes(playerId))
-        const talon = this.knownTalon()
+        const talon = Talon.knownCards(this)
         const discards = this.player(declarerId).knownDiscards()
         const won = this.tricks
             .filter((trick) => declarerSide.includes(trick.winnerId))
@@ -811,7 +808,7 @@ export class HydratedKoenigrufenGameState
             made: result.made,
             ...this.announcementsResult(),
             scoreChanges: result.scoreChanges,
-            talon: [...this.knownTalon()],
+            talon: [...Talon.knownCards(this)],
             discards: []
         }
     }
@@ -821,7 +818,7 @@ export class HydratedKoenigrufenGameState
     private endTrischakenHand(): HandResult {
         const definition = this.contractDefinition()
         const declarerId = this.declarerId()
-        const talon = this.knownTalon()
+        const talon = Talon.knownCards(this)
         const given = this.tricks.flatMap((trick) =>
             trick.talonCardId === undefined ? [] : [trick.talonCardId]
         )
