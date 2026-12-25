@@ -58,14 +58,12 @@ const token: Scene = (p) =>
     )
 
 // The sun ring, after the rings of the Sun Stone: an octagon `ring` in from the face's edge, a
-// ray from it to each corner and a dot at the middle of each side, standing `height` proud of
-// the face. Kept out by the rim, clear of the numbers.
+// ray from it to each corner, standing `height` proud of the face. A thin line close by the rim,
+// which leaves the face to the numbers.
 const RING = {
-    ring: 2.7,
-    width: 0.4,
+    ring: 0.8,
+    width: 0.35,
     ray: 0.6,
-    dot: 0.65,
-    dotInset: 1.35,
     height: 0.4,
     round: 0.25
 }
@@ -80,8 +78,7 @@ function sunRing(x: number, y: number): number {
     const ring = Math.abs(inset - RING.ring) - RING.width / 2
     const toCorner = half - Math.abs(along)
     const ray = Math.max(inset - RING.ring, (toCorner - inset * RING.ray) / Math.hypot(1, RING.ray))
-    const dot = Math.hypot(along, inset - RING.dotInset) - RING.dot
-    return Math.min(ring, ray, dot)
+    return Math.min(ring, ray)
 }
 
 function sunRingSolid(p: Vec): number {
