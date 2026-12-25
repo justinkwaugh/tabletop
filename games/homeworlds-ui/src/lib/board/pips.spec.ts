@@ -296,6 +296,17 @@ describe('pips', () => {
         }
     })
 
+    it('are lit about the round end on the sides of a standing piece too', () => {
+        for (const yaw of [0.1, 0.3, 0.55]) {
+            const star: RestingPose = { kind: 'star', yaw, lift: 0 }
+            const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Blue, PyramidSize.Small, star)
+            const front = pips.toSorted((a, b) => b.y - a.y).at(0)
+            const sides = pips.filter((pip) => pip !== front)
+            expect(sides.length).toBeGreaterThan(0)
+            for (const pip of sides) expect(pip.lightward.y).toBeGreaterThan(0.85)
+        }
+    })
+
     it('grow and shrink smoothly as a piece turns to point away', () => {
         const from: RestingPose = { kind: 'star', yaw: 0.3, lift: 0 }
         const to: RestingPose = { kind: 'ship', heading: TALL }

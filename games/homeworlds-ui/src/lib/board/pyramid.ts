@@ -346,6 +346,8 @@ function pipRow(larger: number): PipRow {
 type PipStyle = { larger: number; dark: number; glint: number }
 const STANDING: PipStyle = { larger: 1, dark: 0, glint: 0 }
 const LYING: PipStyle = { larger: 1, dark: 0.5, glint: 1 }
+// The sides of a standing piece, turned away from the viewer.
+const STANDING_SIDE: PipStyle = LYING
 // From straight above, the same size on every piece.
 const LARGER_FROM_ABOVE = 1.05
 const STANDING_FROM_ABOVE: PipStyle = { larger: LARGER_FROM_ABOVE, dark: 0.75, glint: 1 }
@@ -381,13 +383,19 @@ function steepnessOf(view: BoardView, along: Point, up: Point): number {
     return view.flat ? 0 : Math.min(1, Math.max(0, (0.65 - tall) / 0.1))
 }
 
-// Between the two styles on a piece turning from a star to a ship or back, by how far over it lies.
-function pipStyleOf(view: BoardView, { base, apex }: Solid): PipStyle {
+// The style of a face turned to the viewer by `facing`, the cosine of the angle between: the front of
+// a standing piece is above FRONT_FACING in every turn one rests at, its sides below SIDE_FACING.
+// Between styles on a piece turning from a star to a ship or back, by how far over it lies.
+const FRONT_FACING = 0.72
+const SIDE_FACING = 0.58
+
+function pipStyleOf(view: BoardView, { base, apex }: Solid, facing: number): PipStyle {
     const up = normalize(sub(apex, centreOf(base)))
     const lying = Math.min(1, 1 - up[2])
-    return view.flat
-        ? partwayTo(STANDING_FROM_ABOVE, LYING_FROM_ABOVE, lying)
-        : partwayTo(STANDING, LYING, lying)
+    if (view.flat) return partwayTo(STANDING_FROM_ABOVE, LYING_FROM_ABOVE, lying)
+    const turned = (FRONT_FACING - facing) / (FRONT_FACING - SIDE_FACING)
+    const side = Math.min(1, Math.max(0, turned))
+    return partwayTo(partwayTo(STANDING, STANDING_SIDE, side), LYING, lying)
 }
 
 function partwayTo<T extends Record<string, number>>(from: T, to: T, share: number): T {
@@ -534,17 +542,17 @@ export function drawPyramid(
     const toViewer = normalize(view.toViewer)
     const facingBy = sides.map((side) => dot(side.normal, toViewer))
     const most = Math.max(...facingBy)
-    const style = pipStyleOf(view, outer)
     const pips = sides
         .filter((_, index) => {
             const facing = facingBy[index] ?? 0
             return facing > 0 && (facing >= PIP_LEAST_FACING || facing === most)
         })
-        .flatMap((side) =>
-            pipsOn(view, size, side.from, side.to, apex, style, (steepness) =>
-                hollowWalls(color, side.normal, steepness, style)
+        .flatMap(({ from, to, normal }) => {
+            const style = pipStyleOf(view, outer, dot(normal, toViewer))
+            return pipsOn(view, size, from, to, apex, style, (steepness) =>
+                hollowWalls(color, normal, steepness, style)
             )
-        )
+        })
     const inner: Face[] = hollow.base.map((from, index) => {
         const to = hollow.base[(index + 1) % hollow.base.length]
         const side = sides[index]
