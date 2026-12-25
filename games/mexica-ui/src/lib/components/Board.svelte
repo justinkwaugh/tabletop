@@ -339,6 +339,10 @@
     const WALK_SPOT = 6
     // The radius of a walk's cost badge.
     const BADGE_RADIUS = 5.2
+    // A token's numbers, each with its middle's distance from the face's: as large as the widest,
+    // 13 and "7 · 4", can be inside the token's ring, with room for a wider system font.
+    const TOKEN_SIZE_TEXT = { size: 15.7, above: 7.66 }
+    const TOKEN_POINTS_TEXT = { size: 12, below: 7.58 }
 
     // The square under the pointer, whose move's cost shows in a pill: a mark like the others,
     // which fades with them as a move starts, and starts hidden when put up during one.
@@ -656,17 +660,19 @@
         ></image>
         <text
             class="token-size"
-            y={face - 6.6 * view.tilt}
-            dy="5.6"
+            y={face - TOKEN_SIZE_TEXT.above * view.tilt}
+            dy={TOKEN_SIZE_TEXT.size * 0.35}
+            font-size={TOKEN_SIZE_TEXT.size}
             text-anchor="middle"
             fill={TOKEN_INK}>{tokenSize(tokenId)}</text
         >
         <text
             class="token-points"
-            y={face + 7.6 * view.tilt}
-            dy="3.5"
+            y={face + TOKEN_POINTS_TEXT.below * view.tilt}
+            dy={TOKEN_POINTS_TEXT.size * 0.35}
+            font-size={TOKEN_POINTS_TEXT.size}
             text-anchor="middle"
-            fill={TOKEN_INK}>{second} · {third}</text
+            fill={TOKEN_INK}>{second}&thinsp;·&thinsp;{third}</text
         >
     </g>
 {/snippet}
@@ -1382,13 +1388,11 @@
     }
 
     .token-size {
-        font-size: 16px;
         font-weight: 700;
         pointer-events: none;
     }
 
     .token-points {
-        font-size: 10px;
         font-weight: 600;
         pointer-events: none;
     }
