@@ -317,8 +317,9 @@
     // the printed board, a marker line along the grid.
     const LANE = 0.095 * CELL
     // A building's forecourt covers its lot's lawn to the edge, inside a low kerb. The kerb stands
-    // proud as three strokes: its pale top, its near side catching the sun and its far side in
-    // shade; and it shades the asphalt along its near edge, which the rest is drawn a little off.
+    // proud as three strokes: its pale top, its front showing straight below that, and its shade
+    // falling away from the sun; and it shades the asphalt inside its near edges, which the rest is
+    // drawn a little off. The front is not shifted along any edge, or that edge would look flat.
     // The corners are the lawn's: a hexagon's corner of radius r starts r × tan 30° along its edge.
     const KERB = {
         width: 0.03 * CELL,
@@ -326,8 +327,8 @@
         relief: 0.016 * CELL
     }
     const kerbShift = $derived(
-        (by: number) =>
-            `translate(${round(KERB.relief * by)} ${round(-KERB.relief * 0.7 * by * view.tilt)})`
+        (across: number, down: number) =>
+            `translate(${round(KERB.relief * across)} ${round(KERB.relief * down * view.tilt)})`
     )
     const MARKER = 0.11 * CELL
 
@@ -738,18 +739,18 @@
                     {@const d = roundedPathOf(view.hexagon(item.cell, STREET_HALF), KERB.corner)}
                     <g class="forecourt" {@attach animator.node(shadowKey(item.key))}>
                         <path {d} class="shaded-asphalt"></path>
-                        <path {d} class="asphalt" transform={kerbShift(2)}></path>
+                        <path {d} class="asphalt" transform={kerbShift(1.6, -1.8)}></path>
                         <path
                             {d}
                             class="kerb far"
                             stroke-width={KERB.width}
-                            transform={kerbShift(1)}
+                            transform={kerbShift(1, -0.5)}
                         ></path>
                         <path
                             {d}
                             class="kerb near"
                             stroke-width={KERB.width}
-                            transform={kerbShift(-1)}
+                            transform={kerbShift(0, 1.2)}
                         ></path>
                         <path {d} class="kerb" stroke-width={KERB.width}></path>
                     </g>

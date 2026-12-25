@@ -153,7 +153,11 @@
 
     @media (width < 40rem) {
         .trial {
-            width: 104px;
+            width: 134px;
+        }
+
+        .trial select {
+            width: 64px;
         }
     }
 
