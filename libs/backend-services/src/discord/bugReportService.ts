@@ -1,12 +1,12 @@
 import {
     assertExists,
     ExternalAuthService,
+    Game,
     GameState,
     Role,
     scenarioFromGame,
     type BugReportRequest,
     type BugReportScreenshot,
-    type Game,
     type GameAction,
     type User
 } from '@tabletop/common'
@@ -25,7 +25,7 @@ import {
     type BugReportDataContext,
     type ScenarioAttachment
 } from './bugReportPost.js'
-import { InvalidLocalGameError } from './errors.js'
+import { InvalidLocalGameError, InvalidReportedExplorationError } from './errors.js'
 
 export type BugReportDestination = {
     forumChannelId: string
@@ -39,11 +39,17 @@ const OPEN_TAG_NAME = 'open'
 // Discord's upload limit for servers without boosts, for all of a message's files together.
 const MAX_ATTACHMENT_BYTES = 10_000_000
 
-const LocalScenario = Compile(
+const ScenarioPosition = {
+    state: Type.Pick(GameState, ['actionCount']),
+    actions: Type.Array(Type.Unknown())
+}
+
+const LocalScenario = Compile(Type.Object({ game: ReportedGame, ...ScenarioPosition }))
+
+const ExplorationScenario = Compile(
     Type.Object({
-        game: ReportedGame,
-        state: Type.Pick(GameState, ['actionCount']),
-        actions: Type.Array(Type.Unknown())
+        game: Type.Required(Type.Pick(Game, ['parentId'])),
+        ...ScenarioPosition
     })
 )
 
@@ -52,6 +58,11 @@ type ReportedGameData = {
     liveActionCount: number | undefined
     scenarioFile: DiscordFile | undefined
     storedLocally: boolean
+}
+
+type ExplorationData = {
+    actionCount: number
+    file: DiscordFile
 }
 
 const CreatedThread = Compile(Type.Object({ id: Type.String(), guild_id: Type.String() }))
@@ -80,6 +91,9 @@ export class BugReportService {
         const { game, liveActionCount, scenarioFile, storedLocally } = report.localGame
             ? await this.localGameData(report.gameId, report.localGame)
             : await this.hostedGameData(user, report.gameId)
+        const exploration = report.exploration
+            ? this.explorationData(report.gameId, report.exploration)
+            : undefined
 
         const reportId = nanoid(10)
         const reportedAt = new Date()
@@ -96,7 +110,8 @@ export class BugReportService {
                 storedLocally,
                 reportedAt
             },
-            scenarioFile
+            scenarioFile,
+            exploration
         )
 
         const screenshots = report.screenshots ?? []
@@ -137,15 +152,28 @@ export class BugReportService {
     private async postData(
         game: ReportedGame,
         report: BugReportRequest,
-        context: Omit<BugReportDataContext, 'scenario'>,
-        scenarioFile: DiscordFile | undefined
+        context: Omit<BugReportDataContext, 'scenario' | 'exploration' | 'attachedFilenames'>,
+        scenarioFile: DiscordFile | undefined,
+        exploration: ExplorationData | undefined
     ): Promise<string> {
-        const scenario = this.scenarioAttachment(scenarioFile)
-        const message = bugReportDataMessage(game, report, { ...context, scenario })
+        // A hosted game can still be exported from production, an exploration cannot, so it goes first.
+        const files = this.filesWithin(
+            MAX_ATTACHMENT_BYTES,
+            [exploration?.file, scenarioFile].filter((file) => file !== undefined)
+        )
+        const message = bugReportDataMessage(game, report, {
+            ...context,
+            attachedFilenames: files.map((file) => file.filename),
+            scenario: scenarioFile && this.scenarioAttachment(scenarioFile, files),
+            exploration: exploration && {
+                actionCount: exploration.actionCount,
+                scenario: this.scenarioAttachment(exploration.file, files)
+            }
+        })
         const path = `/channels/${this.destination.dataChannelId}/messages`
         const response =
-            scenarioFile && scenario?.attached
-                ? await this.discordBotApi.postWithFiles(path, message, [scenarioFile])
+            files.length > 0
+                ? await this.discordBotApi.postWithFiles(path, message, files)
                 : await this.discordBotApi.post(path, message)
         if (!response.ok) throw await discordRefusal(response, 'the bug report data')
         const created: unknown = await response.json()
@@ -201,12 +229,7 @@ export class BugReportService {
         if (await this.gameService.getGame({ gameId })) {
             throw new InvalidLocalGameError({ id: gameId })
         }
-        let scenario: unknown
-        try {
-            scenario = JSON.parse(scenarioJson)
-        } catch {
-            throw new InvalidLocalGameError({ id: gameId })
-        }
+        const scenario = this.parsedJson(scenarioJson)
         if (!LocalScenario.Check(scenario) || scenario.game.id !== gameId) {
             throw new InvalidLocalGameError({ id: gameId })
         }
@@ -215,6 +238,25 @@ export class BugReportService {
             liveActionCount: scenario.state.actionCount,
             scenarioFile: this.scenarioFileNamed(gameId, scenarioJson),
             storedLocally: true
+        }
+    }
+
+    private explorationData(gameId: string, scenarioJson: string): ExplorationData {
+        const scenario = this.parsedJson(scenarioJson)
+        if (!ExplorationScenario.Check(scenario) || scenario.game.parentId !== gameId) {
+            throw new InvalidReportedExplorationError({ gameId })
+        }
+        return {
+            actionCount: scenario.state.actionCount,
+            file: this.scenarioFileNamed(`${gameId}-exploration`, scenarioJson)
+        }
+    }
+
+    private parsedJson(json: string): unknown {
+        try {
+            return JSON.parse(json)
+        } catch {
+            return undefined
         }
     }
 
@@ -230,26 +272,21 @@ export class BugReportService {
         )
     }
 
-    private scenarioFileNamed(gameId: string, content: string): DiscordFile {
-        return { filename: `bug-report-${gameId}.json`, contentType: 'application/json', content }
+    private scenarioFileNamed(name: string, content: string): DiscordFile {
+        return { filename: `bug-report-${name}.json`, contentType: 'application/json', content }
     }
 
     private filesWithin(budget: number, files: readonly DiscordFile[]): DiscordFile[] {
         const fitting: DiscordFile[] = []
         let remaining = budget
         for (const file of files) {
-            const bytes = this.totalBytes([file])
-            if (bytes > remaining) {
-                break
+            const bytes = Buffer.byteLength(file.content)
+            if (bytes <= remaining) {
+                fitting.push(file)
+                remaining -= bytes
             }
-            fitting.push(file)
-            remaining -= bytes
         }
         return fitting
-    }
-
-    private totalBytes(files: readonly DiscordFile[]): number {
-        return files.reduce((total, file) => total + Buffer.byteLength(file.content), 0)
     }
 
     private screenshotFiles(screenshots: readonly BugReportScreenshot[]): DiscordFile[] {
@@ -260,14 +297,13 @@ export class BugReportService {
         }))
     }
 
-    private scenarioAttachment(file: DiscordFile | undefined): ScenarioAttachment | undefined {
-        if (!file) {
-            return undefined
-        }
-        const bytes = this.totalBytes([file])
-        return bytes <= MAX_ATTACHMENT_BYTES
+    private scenarioAttachment(
+        file: DiscordFile,
+        attached: readonly DiscordFile[]
+    ): ScenarioAttachment {
+        return attached.includes(file)
             ? { attached: true, filename: file.filename }
-            : { attached: false, bytes }
+            : { attached: false, bytes: Buffer.byteLength(file.content) }
     }
 
     // The tag only labels the post, so a missing or renamed tag must not block the report.

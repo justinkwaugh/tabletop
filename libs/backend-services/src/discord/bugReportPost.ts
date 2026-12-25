@@ -44,10 +44,19 @@ export type BugReportDataContext = {
     storedLocally: boolean
     reportedAt: Date
     scenario?: ScenarioAttachment
+    exploration?: ReportedExploration
+    attachedFilenames: string[]
+}
+
+export type ReportedExploration = {
+    actionCount: number
+    scenario: ScenarioAttachment
 }
 
 const BUG_COLOR = 0xef4444
 const NOT_STARTED = 'Not started'
+const EXPLORATION_MISSING =
+    "Not sent: too large, or the reporter's page was loaded before reports carried explorations"
 
 // Discord rejects the whole request when any of these fields is over its limit.
 const Limit = {
@@ -92,10 +101,7 @@ export function bugReportPost(
                     timestamp: context.reportedAt.toISOString()
                 }
             ],
-            attachments:
-                context.attachedFilenames.length > 0
-                    ? context.attachedFilenames.map((filename, id) => ({ id, filename }))
-                    : undefined,
+            attachments: uploadedFiles(context.attachedFilenames),
             allowed_mentions: { parse: [] }
         }
     }
@@ -109,7 +115,7 @@ export function bugReportDataMessage(
     const gameUrl = context.storedLocally
         ? undefined
         : siteUrl(`/game/${game.id}`, context.frontendHost)
-    const { liveActionCount } = context
+    const { liveActionCount, scenario, exploration } = context
     return {
         content: dataMessageContent(context.reportId),
         embeds: [
@@ -127,12 +133,18 @@ export function bugReportDataMessage(
                     },
                     {
                         name: 'Viewing',
-                        value: viewLabel(report.view, liveActionCount),
+                        value: viewLabel(
+                            report.view,
+                            report.view.exploring ? exploration?.actionCount : liveActionCount
+                        ),
                         inline: true
                     },
                     { name: 'Active players', value: activePlayerNames(game) },
                     clientField(report),
-                    ...scenarioFields(context.scenario),
+                    ...scenarioFields('Scenario', scenario),
+                    ...(report.view.exploring && !exploration
+                        ? [{ name: 'Exploration', value: EXPLORATION_MISSING }]
+                        : scenarioFields('Exploration', exploration?.scenario)),
                     context.storedLocally
                         ? {
                               name: 'Hotseat',
@@ -161,12 +173,14 @@ export function bugReportDataMessage(
                   }
               ]
             : undefined,
-        attachments:
-            context.scenario?.attached === true
-                ? [{ id: 0, filename: context.scenario.filename }]
-                : undefined,
+        attachments: uploadedFiles(context.attachedFilenames),
         allowed_mentions: { parse: [] }
     }
+}
+
+// Discord matches each entry to the uploaded file at the same position.
+function uploadedFiles(filenames: readonly string[]) {
+    return filenames.length > 0 ? filenames.map((filename, id) => ({ id, filename })) : undefined
 }
 
 function clientField(report: BugReportRequest): APIEmbedField {
@@ -182,14 +196,14 @@ function clientField(report: BugReportRequest): APIEmbedField {
     }
 }
 
-function scenarioFields(scenario: ScenarioAttachment | undefined): APIEmbedField[] {
+function scenarioFields(name: string, scenario: ScenarioAttachment | undefined): APIEmbedField[] {
     if (!scenario) {
         return []
     }
     const value = scenario.attached
         ? `Open \`${scenario.filename}\` with **Load from file…** in the title's dev harness; it is a real game, so keep it out of the repository`
         : `Too large to attach (${(scenario.bytes / 1_000_000).toFixed(1)} MB)`
-    return [{ name: 'Scenario', value }]
+    return [{ name, value }]
 }
 
 function screenshotFields(leftOut: number): APIEmbedField[] {
@@ -209,14 +223,12 @@ function publicViewLabel(view: BugReportView): string {
     return view.inHistory ? 'History' : 'Live'
 }
 
-function viewLabel(view: BugReportView, liveActionCount: number | undefined): string {
+function viewLabel(view: BugReportView, latestActionCount: number | undefined): string {
+    const position = `after ${view.actionCount ?? '?'} of ${latestActionCount ?? '?'} actions`
     if (view.exploring) {
-        return 'Exploration'
+        return `Exploration, ${position}`
     }
-    if (view.inHistory) {
-        return `History, after ${view.actionCount ?? '?'} of ${liveActionCount ?? '?'} actions`
-    }
-    return 'Live'
+    return view.inHistory ? `History, ${position}` : 'Live'
 }
 
 function activePlayerNames(game: ReportedGame): string {

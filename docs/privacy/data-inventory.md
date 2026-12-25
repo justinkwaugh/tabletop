@@ -72,7 +72,8 @@ Sent to Discord; nothing is stored in Firestore. Each report is split in two.
 
 - the game's name and link, the reporter's user ID, the action count and the names of the players whose turn it is;
 - user agent, viewport size and pixel ratio, and whether the site runs as an installed app;
-- a JSON copy of the **whole game, unfiltered**: every player's name and user ID, all timestamps and votes, and the full action history including hidden information. For local games the browser sends its copy.
+- a JSON copy of the **whole game, unfiltered**: every player's name and user ID, all timestamps and votes, and the full action history including hidden information. For local games the browser sends its copy;
+- when the report is sent while exploring, a JSON copy of that exploration, sent by the browser: the reporter's own what-if moves on top of the game.
 
 The report form tells the reporter which parts are public. Posts filed before the split are moved by `tools/bug-reports migrate`.
 

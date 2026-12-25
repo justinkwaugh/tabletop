@@ -1,13 +1,14 @@
 import { get } from 'svelte/store'
 import {
-    BUG_REPORT_LOCAL_GAME_MAX_LENGTH,
+    BUG_REPORT_SCENARIO_MAX_LENGTH,
     GameStorage,
     scenarioFromGame,
     type BugReportClient,
     type BugReportRequest,
     type BugReportScreenshot,
     type GameState,
-    type HydratedGameState
+    type HydratedGameState,
+    type ScenarioData
 } from '@tabletop/common'
 import {
     APIError,
@@ -41,6 +42,7 @@ export async function bugReportRequest({
     manifestService: ManifestService
 }): Promise<BugReportRequest> {
     const game = session.primaryGame
+    const exploration = session.explorations.getCurrentExploration()
     return {
         gameId: game.id,
         description: description.trim(),
@@ -59,7 +61,8 @@ export async function bugReportRequest({
         localGame:
             game.storage === GameStorage.Local
                 ? await localGameScenario(localGameStore, game.id)
-                : undefined
+                : undefined,
+        exploration: exploration ? explorationScenario(exploration) : undefined
     }
 }
 
@@ -69,10 +72,16 @@ export async function localGameScenario(store: GameStore, gameId: string): Promi
         throw new Error(`Local game ${gameId} has no stored state`)
     }
     const json = JSON.stringify(scenarioFromGame({ ...game, state: game.state }, actions))
-    if (json.length > BUG_REPORT_LOCAL_GAME_MAX_LENGTH) {
+    if (json.length > BUG_REPORT_SCENARIO_MAX_LENGTH) {
         throw new LocalGameTooLargeError(gameId, json.length)
     }
     return json
+}
+
+// The report still carries the game, so one too large to send is left out rather than blocking it.
+export function explorationScenario({ game, state, actions }: ScenarioData): string | undefined {
+    const json = JSON.stringify(scenarioFromGame({ ...game, state }, actions))
+    return json.length <= BUG_REPORT_SCENARIO_MAX_LENGTH ? json : undefined
 }
 
 export function bugReportFailureMessage(error: unknown): string {

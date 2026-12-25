@@ -9,3 +9,13 @@ export class InvalidLocalGameError extends BaseError {
         })
     }
 }
+
+export class InvalidReportedExplorationError extends BaseError {
+    constructor({ gameId }: { gameId: string }) {
+        super({
+            name: 'InvalidReportedExplorationError',
+            message: `The scenario is not an exploration of game ${gameId}`,
+            metadata: { gameId }
+        })
+    }
+}

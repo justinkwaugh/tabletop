@@ -59,7 +59,8 @@ The wording of each milestone lives in `src/milestones.mjs`.
 
 Downloads and email previews go to `tmp/bug-reports/<post id>/` under the main worktree, which
 is gitignored. A report's `bug-report-<gameId>.json` is a dev harness scenario of the whole
-game, hidden information included; it lives only in the data channel.
+game, hidden information included; it lives only in the data channel. A report sent while exploring
+adds `bug-report-<gameId>-exploration.json`, the reporter's exploration as it stood.
 
 ## Discord setup
 

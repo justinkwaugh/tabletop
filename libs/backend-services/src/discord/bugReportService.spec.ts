@@ -12,7 +12,7 @@ import {
     type User
 } from '@tabletop/common'
 import { BugReportService } from './bugReportService.js'
-import { InvalidLocalGameError } from './errors.js'
+import { InvalidLocalGameError, InvalidReportedExplorationError } from './errors.js'
 import { DiscordBotApi, type DiscordFile } from './discordBotApi.js'
 import { GameService } from '../games/gameService.js'
 import { UserService } from '../users/userService.js'
@@ -443,6 +443,97 @@ describe('BugReportService', () => {
                     })
                 ).rejects.toBeInstanceOf(InvalidLocalGameError)
             }
+            expect(discordBotApi.postWithFiles).not.toHaveBeenCalled()
+        })
+    })
+
+    describe('a report sent while exploring', () => {
+        const exploration: Game = {
+            ...game,
+            id: 'exploration-1',
+            name: 'New Exploration',
+            parentId: 'game-1',
+            hotseat: true
+        }
+        const explored: GameState = { ...state, gameId: 'exploration-1', actionCount: 2 }
+        const explorationJson = JSON.stringify({
+            game: exploration,
+            state: explored,
+            actions: [action, { ...action, id: 'action-2' }]
+        })
+        const exploringReport: BugReportRequest = {
+            ...report,
+            view: { actionCount: 2, inHistory: false, exploring: true },
+            exploration: explorationJson
+        }
+
+        it('attaches the exploration beside the game it explores, to the data message only', async () => {
+            vi.mocked(gameService.getGameData).mockResolvedValue({
+                game: { ...game, state },
+                actions: [action]
+            })
+
+            await service.reportBug({ user: reporter, report: exploringReport })
+
+            const { body, files } = only(DATA_PATH)
+            expect(files.map((file) => file.filename)).toEqual([
+                'bug-report-game-1-exploration.json',
+                'bug-report-game-1.json'
+            ])
+            expect(files[0].content).toBe(explorationJson)
+            expect(body).toEqual(
+                expect.objectContaining({
+                    attachments: [
+                        { id: 0, filename: 'bug-report-game-1-exploration.json' },
+                        { id: 1, filename: 'bug-report-game-1.json' }
+                    ]
+                })
+            )
+            expect(only(THREAD_PATH).files).toEqual([])
+        })
+
+        it('leaves out the game rather than the exploration when both do not fit', async () => {
+            vi.mocked(gameService.getGameData).mockResolvedValue({
+                game: { ...game, state },
+                actions: [
+                    {
+                        ...action,
+                        undoPatch: [{ op: 'add', path: '/notes', value: 'x'.repeat(9_999_000) }]
+                    }
+                ]
+            })
+
+            await service.reportBug({ user: reporter, report: exploringReport })
+
+            const { body, files } = only(DATA_PATH)
+            expect(files.map((file) => file.filename)).toEqual([
+                'bug-report-game-1-exploration.json'
+            ])
+            expect(body).toEqual(
+                expect.objectContaining({
+                    attachments: [{ id: 0, filename: 'bug-report-game-1-exploration.json' }],
+                    embeds: [
+                        expect.objectContaining({
+                            fields: expect.arrayContaining([
+                                { name: 'Scenario', value: 'Too large to attach (10.0 MB)' }
+                            ])
+                        })
+                    ]
+                })
+            )
+        })
+
+        it('refuses what is not an exploration of the reported game', async () => {
+            const other = { game: { ...exploration, parentId: 'game-2' }, state, actions: [] }
+            for (const json of ['{not json', JSON.stringify({ game }), JSON.stringify(other)]) {
+                await expect(
+                    service.reportBug({
+                        user: reporter,
+                        report: { ...exploringReport, exploration: json }
+                    })
+                ).rejects.toBeInstanceOf(InvalidReportedExplorationError)
+            }
+            expect(discordBotApi.post).not.toHaveBeenCalled()
             expect(discordBotApi.postWithFiles).not.toHaveBeenCalled()
         })
     })

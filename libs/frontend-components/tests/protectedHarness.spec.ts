@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 for (const scenario of [
     'runProtectedHarnessPlay',
     'runProtectedHarnessExploration',
+    'runReportedExploration',
     'runProtectedHarnessFallback'
 ]) {
     test(scenario, async ({ page }) => {
