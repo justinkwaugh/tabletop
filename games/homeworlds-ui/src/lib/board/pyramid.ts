@@ -314,8 +314,6 @@ const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
 // out up its face to at least this share of its width. Less from straight above, where every face of
 // a star is that steep and longer ones crowd a Small.
 const PIP_LEAST_TALL = 0.75
-// More on the top of a ship pointing away in the tilted view, seen steepest of all.
-const PIP_LEAST_TALL_WHERE_STEEP = 1.05
 const PIP_LEAST_TALL_FROM_ABOVE = 0.5
 
 // The unit teardrop: a round end of radius 1 about the origin, its point TEARDROP_TIP up local y.
@@ -330,24 +328,12 @@ type Linear = { a: number; b: number; c: number; d: number }
 // Towards the light on screen, which falls from the upper left.
 const TOWARD_LIGHT: Point = { x: -0.6, y: -0.8 }
 
-// How long a table unit up a face looks against one along its base, from those directions on screen.
-function tallness(along: Point, up: Point): number {
-    return Math.hypot(up.x, up.y) / Math.hypot(along.x, along.y)
-}
-
-// 1 on a face the tilted view sees as steeply as the top of a ship pointing away, 0 on the rest, and
-// between the two while a turning piece's face passes from one to the other.
-function steepness(view: BoardView, tall: number): number {
-    return view.flat ? 0 : Math.min(1, Math.max(0, (0.65 - tall) / 0.1))
-}
-
-// How many times longer than the face's own foreshortening a teardrop is drawn up the face. Never wider: a teardrop takes the same
+// How many times longer than the face's own foreshortening a teardrop is drawn up the face, from the
+// face's along and up directions on screen (per table unit). Never wider: a teardrop takes the same
 // share of its face's base however the face is turned, and so never meets its neighbours.
-function stretchUp(view: BoardView, tall: number): number {
-    const least = view.flat
-        ? PIP_LEAST_TALL_FROM_ABOVE
-        : PIP_LEAST_TALL + (PIP_LEAST_TALL_WHERE_STEEP - PIP_LEAST_TALL) * steepness(view, tall)
-    return Math.max(1, least / tall)
+function stretchUp(view: BoardView, along: Point, up: Point): number {
+    const least = view.flat ? PIP_LEAST_TALL_FROM_ABOVE : PIP_LEAST_TALL
+    return Math.max(1, (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
 }
 
 // How far along the base a teardrop's middle must be, `height` up the face, to keep `gap` clear
@@ -397,10 +383,9 @@ function pipsOn(
     }
     const alongOnScreen = onScreen(along)
     const upOnScreen = onScreen(up)
-    const tall = tallness(alongOnScreen, upOnScreen)
-    const stretch = stretchUp(view, tall)
-    // A steep face's side leans so far over its base that the gap shows at half its width.
-    const gap = PIP_SIDE_GAP * (1 + steepness(view, tall))
+    const stretch = stretchUp(view, alongOnScreen, upOnScreen)
+    // In the tilted view a face seen steeply leans over its base, which closes up the gap on screen.
+    const gap = PIP_SIDE_GAP * (view.flat ? 1 : stretch)
     const height = PIP_LIFT + PIP_RADIUS * stretch
     const first = Math.max(
         length / 2 - ROW_END_LEFT_OF_MIDDLE[size] - spacing * (size - 1),

@@ -179,7 +179,7 @@ describe('pips', () => {
             const edge = { x: tip.x - start.x, y: tip.y - start.y }
             for (const point of pips.flatMap(outlineOf)) {
                 const away = edge.x * (point.y - start.y) - edge.y * (point.x - start.x)
-                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.8)
+                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.25)
             }
         }
     })
