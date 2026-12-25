@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import type { Point } from '@tabletop/common'
+import { PyramidColor, PyramidSize, PYRAMID_SIZES } from '@tabletop/homeworlds'
+import { drawPyramid, pyramidSlots, solid, type Pip, type RestingPose } from './pyramid.js'
+import { project, TILTED_VIEW, TOP_DOWN_VIEW, type BoardView } from './view.js'
+
+const TALL = Math.PI / 6
+const WIDE = TALL + Math.PI / 4
+const RESTING: RestingPose[] = [
+    ...[TALL, TALL + Math.PI, WIDE, WIDE + Math.PI].map((heading): RestingPose => ({
+        kind: 'ship',
+        heading
+    })),
+    ...[0, 0.1, 0.3, 0.6].map((yaw): RestingPose => ({ kind: 'star', yaw, lift: 0 }))
+]
+
+function axesOf(pip: Pip): { across: Point; point: Point } {
+    const [a, b, c, d] = pip.axes.slice('matrix('.length, -1).split(' ').map(Number)
+    return { across: { x: a!, y: b! }, point: { x: c!, y: d! } }
+}
+
+function angleBetween(u: Point, v: Point): number {
+    return Math.abs(Math.atan2(u.x * v.y - u.y * v.x, u.x * v.x + u.y * v.y))
+}
+
+function inTriangle(p: Point, [a, b, c]: Point[]): boolean {
+    const side = (u: Point, v: Point) => (v.x - u.x) * (p.y - u.y) - (v.y - u.y) * (p.x - u.x)
+    const signs = [side(a!, b!), side(b!, c!), side(c!, a!)]
+    return signs.every((s) => s >= 0) || signs.every((s) => s <= 0)
+}
+
+// On screen, the line across the face at right angles to its base, towards the apex.
+function upTheFace(view: BoardView, size: PyramidSize, pose: RestingPose, at: Point): Point {
+    const { base, apex } = solid(size, pose)
+    const tip = project(view, apex)
+    for (const [index, from] of base.entries()) {
+        const to = base[(index + 1) % base.length]!
+        const corners = [project(view, from), project(view, to), tip]
+        const middle = from.map((value, axis) => (value + to[axis]!) / 2)
+        const edge = from.map((value, axis) => to[axis]! - value)
+        const toApex = apex.map((value, axis) => value - middle[axis]!)
+        const normal = [
+            edge[1]! * toApex[2]! - edge[2]! * toApex[1]!,
+            edge[2]! * toApex[0]! - edge[0]! * toApex[2]!,
+            edge[0]! * toApex[1]! - edge[1]! * toApex[0]!
+        ]
+        const centre = [0, 1, 2].map(
+            (axis) => base.reduce((sum, corner) => sum + corner[axis]!, 0) / base.length
+        )
+        const outward = normal.reduce(
+            (sum, value, axis) => sum + value * (middle[axis]! - centre[axis]!),
+            0
+        )
+        const facing = normal.reduce((sum, value, axis) => sum + value * view.toViewer[axis]!, 0)
+        if (Math.sign(outward) !== Math.sign(facing) || !inTriangle(at, corners)) continue
+        const edgeLength = Math.hypot(...edge)
+        const along = edge.map((value) => value / edgeLength)
+        const dot = toApex.reduce((sum, value, axis) => sum + value * along[axis]!, 0)
+        const perpendicular = toApex.map((value, axis) => value - dot * along[axis]!)
+        const p = project(view, [middle[0]!, middle[1]!, middle[2]!])
+        const q = project(view, [
+            middle[0]! + perpendicular[0]!,
+            middle[1]! + perpendicular[1]!,
+            middle[2]! + perpendicular[2]!
+        ])
+        return { x: q.x - p.x, y: q.y - p.y }
+    }
+    throw Error('A pip lies on no face')
+}
+
+describe('pips', () => {
+    it('point up their face, at right angles to its base, in every resting pose', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const size of PYRAMID_SIZES) {
+                for (const pose of RESTING) {
+                    for (const pip of drawPyramid(view, PyramidColor.Red, size, pose).pips) {
+                        const want = upTheFace(view, size, pose, pip)
+                        expect(angleBetween(axesOf(pip).point, want)).toBeLessThan(0.005)
+                    }
+                }
+            }
+        }
+    })
+
+    it('are one size on every pyramid', () => {
+        const square: RestingPose = { kind: 'star', yaw: 0, lift: 0 }
+        const widths = PYRAMID_SIZES.map((size) => {
+            const nearest = drawPyramid(TILTED_VIEW, PyramidColor.Blue, size, square)
+                .pips.toSorted((a, b) => b.y - a.y)
+                .at(0)!
+            return Math.hypot(axesOf(nearest).across.x, axesOf(nearest).across.y)
+        })
+        for (const width of widths) expect(width).toBeCloseTo(widths[0]!, 1)
+    })
+
+    it("sit as in Looney Labs' drawings: a Small's centred, a row ending at the middle", () => {
+        const square: RestingPose = { kind: 'star', yaw: 0, lift: 0 }
+        const frontRow = (size: PyramidSize) => {
+            const pips = drawPyramid(TILTED_VIEW, PyramidColor.Green, size, square).pips
+            const lowest = Math.max(...pips.map((pip) => pip.y))
+            return pips
+                .filter((pip) => Math.abs(pip.y - lowest) < 0.5)
+                .map((pip) => pip.x)
+                .toSorted((a, b) => a - b)
+        }
+        expect(frontRow(PyramidSize.Small)).toEqual([expect.closeTo(0, 1)])
+        const large = frontRow(PyramidSize.Large)
+        expect(large).toHaveLength(3)
+        expect(large.at(-1)).toBeCloseTo(-0.8, 1)
+    })
+
+    it('keep a turning piece to the same elements in every pose', () => {
+        const counts = RESTING.map(
+            (pose) =>
+                pyramidSlots(
+                    drawPyramid(TILTED_VIEW, PyramidColor.Yellow, PyramidSize.Large, pose),
+                    PyramidColor.Yellow,
+                    true
+                ).length
+        )
+        expect(new Set(counts).size).toBe(1)
+    })
+})

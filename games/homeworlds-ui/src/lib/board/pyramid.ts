@@ -237,17 +237,41 @@ export function plasticColor(color: PyramidColor, tone: 'body' | 'deep' | 'lit' 
     return css(tone === 'pale' ? mix(plastic.lit, [255, 255, 255], 0.6) : plastic[tone])
 }
 
+// The plastic of a pip's hollow: its far wall turned towards the light, its near wall away, and
+// its floor as the face.
+function hollowWalls(color: PyramidColor, normal: Vec3): PipWalls {
+    const inFace = sub(LIGHT, scale(normal, dot(LIGHT, normal)))
+    const lightward = normalize(inFace)
+    const turned = (sign: number) =>
+        add(scale(normal, Math.cos(WALL_TILT)), scale(lightward, sign * Math.sin(WALL_TILT)))
+    return {
+        lit: faceColor(color, turned(1)),
+        shadow: faceColor(color, turned(-1)),
+        floor: faceColor(color, normal)
+    }
+}
+
+const WALL_TILT = (55 * Math.PI) / 180
+
 export type Face = { points: string; fill: string; facing: boolean }
-// A pip as a unit circle mapped onto the face, with its centre and largest radius on screen.
-export type Pip = { transform: string; x: number; y: number; r: number }
+export type PipWalls = { lit: string; shadow: string; floor: string }
+// A teardrop pressed into a face: its round end's centre on screen, the mapping of a unit
+// teardrop onto the screen, the way towards the light in the teardrop's own terms, and the
+// plastic of its walls.
+export type Pip = {
+    x: number
+    y: number
+    axes: string
+    lightward: Point
+    walls: PipWalls
+}
 
 export type PyramidDrawing = {
     // Faces turned away first, seen through the ones facing the viewer.
     faces: Face[]
     // The plastic's edges, thicker and so deeper in colour.
     edges: { d: string; facing: boolean }[]
-    // The size's dots near the base of each face turned to the viewer, as unit circles mapped
-    // onto the face.
+    // The size's teardrops near the base of each face turned to the viewer.
     pips: Pip[]
     // The inside of the hollow, its faces seen through the walls.
     inner: Face[]
@@ -269,56 +293,99 @@ function round(value: number): number {
     return Math.round(value * 100) / 100
 }
 
-const PIP_LEAST_ROUNDNESS = 0.6
 // Faces turned further from the viewer than this show no pips, unless no face is turned nearer.
 const PIP_LEAST_FACING = 0.3
 
-// A unit circle mapped by the columns (ax, ay) and (bx, by), as an ellipse no flatter than
-// PIP_LEAST_ROUNDNESS: a face seen slantwise squashes its dots to dashes, which no longer read
-// as dots. The ellipse's axes come from the mapping's singular values.
-function roundedDot(ax: number, ay: number, bx: number, by: number, at: Point): Pip {
-    const e = (ax + by) / 2
-    const f = (ax - by) / 2
-    const g = (ay + bx) / 2
-    const h = (ay - bx) / 2
-    const q = Math.hypot(e, h)
-    const r = Math.hypot(f, g)
-    const major = q + r
-    const minor = Math.max(Math.abs(q - r), major * PIP_LEAST_ROUNDNESS)
-    const angle = (Math.atan2(g, f) + Math.atan2(h, e)) / 2
-    // Not matrix(): Firefox leaves a matrix's offset out of the CSS zoom the board is drawn
-    // under.
+// One size on every pyramid, as in Looney Labs' drawings: the round end's radius, the gap between
+// neighbours, and how far the round end sits above the base, in table units.
+const PIP_RADIUS = 3.5
+const PIP_GAP = 1.4
+const PIP_LIFT = 3.6
+// As in the drawings: a Small's one pip centred, a row ending at the middle of the face.
+const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
+    [PyramidSize.Small]: 0,
+    [PyramidSize.Medium]: 1.5,
+    [PyramidSize.Large]: 0.8
+}
+// A face seen slantwise squashes its teardrops to slivers, which no longer read as teardrops.
+const PIP_LEAST_WIDTH = 0.75
+const PIP_MOST_LEAN = 0.5
+
+// The unit teardrop: a round end of radius 1 about the origin, its point TEARDROP_TIP up local y.
+const TEARDROP_TIP = 2.4
+const TANGENT_X = Math.sqrt(TEARDROP_TIP * TEARDROP_TIP - 1) / TEARDROP_TIP
+const TANGENT_Y = 1 / TEARDROP_TIP
+const TEARDROP_PATH = `M0 ${TEARDROP_TIP}L${round(TANGENT_X)} ${round(TANGENT_Y)}A1 1 0 1 0 ${round(-TANGENT_X)} ${round(TANGENT_Y)}Z`
+
+// SVG's matrix(a b c d 0 0): local x to (a, b), local y to (c, d).
+type Linear = { a: number; b: number; c: number; d: number }
+
+// Towards the light on screen, which falls from the upper left.
+const TOWARD_LIGHT: Point = { x: -0.6, y: -0.8 }
+
+// The unit teardrop onto the screen, from the face's along and up directions there (per table
+// unit): its point exactly up the face, perpendicular to the base however the face turns, no
+// narrower across that than PIP_LEAST_WIDTH of its size, and leaning with the face by no more than
+// PIP_MOST_LEAN of its width.
+function teardropAxes(along: Point, up: Point): Linear {
+    const upLength = Math.hypot(up.x, up.y)
+    const axis = { x: up.x / upLength, y: up.y / upLength }
+    const across = { x: -axis.y, y: axis.x }
+    const least = PIP_LEAST_WIDTH * Math.max(upLength, Math.hypot(along.x, along.y))
+    const width = along.x * across.x + along.y * across.y
+    const wide = Math.sign(width || 1) * Math.max(Math.abs(width), least)
+    const most = Math.abs(wide) * PIP_MOST_LEAN
+    const lean = Math.max(-most, Math.min(most, along.x * axis.x + along.y * axis.y))
+    const tall = Math.max(upLength, least)
     return {
-        transform: `translate(${round(at.x)} ${round(at.y)}) rotate(${round((angle * 180) / Math.PI)}) scale(${round(major)} ${round(minor)})`,
-        x: round(at.x),
-        y: round(at.y),
-        r: round(major)
+        a: (lean * axis.x + wide * across.x) * PIP_RADIUS,
+        b: (lean * axis.y + wide * across.y) * PIP_RADIUS,
+        c: axis.x * tall * PIP_RADIUS,
+        d: axis.y * tall * PIP_RADIUS
     }
 }
 
-// The pip count of each size, in a row near the base of every face.
-function pipsOn(view: BoardView, size: PyramidSize, from: Vec3, to: Vec3, apex: Vec3): Pip[] {
+function lightwardOf({ a, b, c, d }: Linear): Point {
+    const det = a * d - b * c
+    const x = (d * TOWARD_LIGHT.x - c * TOWARD_LIGHT.y) / det
+    const y = (-b * TOWARD_LIGHT.x + a * TOWARD_LIGHT.y) / det
+    const length = Math.hypot(x, y)
+    return { x: x / length, y: y / length }
+}
+
+// The pip count of each size, in a row just above the base of the face.
+function pipsOn(
+    view: BoardView,
+    size: PyramidSize,
+    from: Vec3,
+    to: Vec3,
+    apex: Vec3,
+    walls: PipWalls
+): Pip[] {
     const length = Math.hypot(...sub(to, from))
     const along = normalize(sub(to, from))
-    const middle = scale(add(from, to), 0.5)
-    const up = normalize(sub(apex, middle))
+    const up = normalize(sub(apex, scale(add(from, to), 0.5)))
     const normal = cross(along, up)
-    const base = PYRAMID_BASE[size]
-    // Larger than the moulded dots, and clear of the thick rim along the base, to read at a
-    // glance on a lying ship as on a star.
-    const radius = base * 0.072
-    const spacing = base * 0.185
-    // In a row along the base, off towards one corner of each face, as on the pieces.
-    const first = length * 0.76 - spacing * (size - 1)
+    const spacing = PIP_RADIUS * 2 + PIP_GAP
+    const last = length / 2 - ROW_END_LEFT_OF_MIDDLE[size]
+    const first = last - spacing * (size - 1)
     return Array.from({ length: size }, (_, index) => {
         const centre = add(
-            add(add(from, scale(along, first + index * spacing)), scale(up, base * 0.22)),
+            add(add(from, scale(along, first + index * spacing)), scale(up, PIP_LIFT + PIP_RADIUS)),
             scale(normal, 0.4)
         )
         const c = project(view, centre)
-        const a = project(view, add(centre, scale(along, radius)))
-        const b = project(view, add(centre, scale(up, radius)))
-        return roundedDot(a.x - c.x, a.y - c.y, b.x - c.x, b.y - c.y, c)
+        const a = project(view, add(centre, along))
+        const b = project(view, add(centre, up))
+        const axes = teardropAxes({ x: a.x - c.x, y: a.y - c.y }, { x: b.x - c.x, y: b.y - c.y })
+        return {
+            x: round(c.x),
+            y: round(c.y),
+            // Not a matrix offset: Firefox leaves one out of the CSS zoom the board is drawn under.
+            axes: `matrix(${round(axes.a)} ${round(axes.b)} ${round(axes.c)} ${round(axes.d)} 0 0)`,
+            lightward: lightwardOf(axes),
+            walls
+        }
     })
 }
 
@@ -390,7 +457,9 @@ export function drawPyramid(
             const facing = facingBy[index] ?? 0
             return facing > 0 && (facing >= PIP_LEAST_FACING || facing === most)
         })
-        .flatMap((side) => pipsOn(view, size, side.from, side.to, apex))
+        .flatMap((side) =>
+            pipsOn(view, size, side.from, side.to, apex, hollowWalls(color, side.normal))
+        )
     const inner: Face[] = hollow.base.map((from, index) => {
         const to = hollow.base[(index + 1) % hollow.base.length]
         const side = sides[index]
@@ -436,8 +505,22 @@ export type PyramidSlot = {
 
 // The most pips a pyramid shows: every face's, of a Large.
 const MOST_PIPS = 4 * PyramidSize.Large
-// Towards the light on screen, which falls from the upper left.
-const TOWARD_LIGHT = { x: -0.6, y: -0.8 }
+
+// The hollow inside the cut's edge, shrunk about the teardrop's middle.
+const HOLLOW = 'translate(0 0.056) scale(0.86)'
+
+// A teardrop sharing the hollow's point, shrunk towards it by `shrink`, its round end moved
+// `shift` towards the light: a band between it and the hollow's outline is widest at the round
+// end and gone at the point, as a wall of the cut.
+function towardsPoint(lightward: Point, shrink: number, shift: number): string {
+    const vx = lightward.x * shift
+    const vy = lightward.y * shift
+    const tx = shrink * vx
+    const ty = shrink * vy + (1 - shrink) * TEARDROP_TIP
+    const c = (-shrink * vx) / TEARDROP_TIP
+    const d = shrink * (1 - vy / TEARDROP_TIP)
+    return `translate(${round(tx)} ${round(ty)}) matrix(${round(shrink)} 0 ${round(c)} ${round(d)} 0 0)`
+}
 
 // A drawing as the elements Pyramid.svelte lays down, in order. Translucent plastic: the far
 // faces show through the near ones, the edges deeper in colour where the plastic is thick, the
@@ -459,30 +542,27 @@ export function pyramidSlots(
         attrs: { points: side?.points ?? '', fill: side?.fill ?? 'none', 'fill-opacity': opacity }
     })
     const pip = (pip: Pip | undefined): PyramidSlot[] => {
-        // Shaded on the side towards the light, lit on the far side where the light meets its
-        // wall.
-        const dot = (shift: number, fill: string, opacity: number): PyramidSlot => ({
-            tag: 'circle',
+        const teardrop = (inner: string, fill: string, opacity: number): PyramidSlot => ({
+            tag: 'path',
             attrs: {
-                cx: pip ? pip.x + TOWARD_LIGHT.x * pip.r * shift : 0,
-                cy: pip ? pip.y + TOWARD_LIGHT.y * pip.r * shift : 0,
-                r: pip ? pip.r * 0.72 : 0,
+                d: pip ? TEARDROP_PATH : '',
+                transform: pip ? `translate(${pip.x} ${pip.y}) ${pip.axes} ${inner}` : '',
                 fill,
                 'fill-opacity': opacity
             }
         })
+        const lightward = pip?.lightward ?? { x: 0, y: 0 }
+        const walls = pip?.walls ?? { lit: body, shadow: deep, floor: body }
+        const hollow = (shrink: number, shift: number) =>
+            `${HOLLOW} ${towardsPoint(lightward, shrink, shift)}`
+        // The cut's edge, then the hollow: its far wall lit, with a glint, its near wall in
+        // shadow, and its floor.
         return [
-            {
-                tag: 'circle',
-                attrs: {
-                    r: pip ? 1 : 0,
-                    transform: pip?.transform ?? '',
-                    fill: body,
-                    'fill-opacity': 0.9
-                }
-            },
-            dot(-0.3, pale, 0.95),
-            dot(0.22, deep, 1)
+            teardrop('', body, 0.9),
+            teardrop(HOLLOW, walls.lit, 1),
+            teardrop(hollow(0.904, -0.096), pale, 0.8),
+            teardrop(hollow(0.84, 0.16), walls.shadow, 1),
+            teardrop(hollow(0.7, -0.08), walls.floor, 0.85)
         ]
     }
     if (drawing.pips.length > MOST_PIPS) throw Error('A pyramid shows more pips than it has')
