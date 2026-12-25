@@ -2,8 +2,9 @@
 
 This proposes developing shared card-game libraries, `@tabletop/card-games`
 (`libs/card-games`) and `@tabletop/card-games-ui` (`libs/card-games-ui`), in
-reviewable slices. Nothing here is implemented; accepted slices become GitHub
-Issues. The evidence is the [family catalog](family-catalog.md), cited below by
+reviewable slices. Each slice becomes a GitHub Issue when work on it starts; the
+[tracking issue](https://github.com/justinkwaugh/tabletop/issues/378) shows which are
+done. The evidence is the [family catalog](family-catalog.md), cited below by
 section (for example [F §3.9]).
 
 **Goal:** make it easier for anyone to build a new card game on BoardTogether. A new
@@ -11,9 +12,8 @@ trick-taking title should need only its own card definitions, contracts, special
 rules, scoring and table presentation. Dealing, hidden hands, trick play, passing,
 score sheets, hand layout and card animation come from the libraries.
 
-**First consumers.** Königrufen is released (`games/koenigrufen`,
-`games/koenigrufen-ui`). Doppelkopf is in open
-[PR #364](https://github.com/justinkwaugh/tabletop/pull/364) on `game-doppelkopf`.
+**First consumers.** Königrufen (`games/koenigrufen`, `games/koenigrufen-ui`) and
+Doppelkopf (`games/doppelkopf`, `games/doppelkopf-ui`) are both released in beta.
 Doppelkopf was forked from Königrufen, so their agreement is weak evidence that
 something is family-wide, and their differences don't cover the family [F §1].
 
@@ -57,16 +57,16 @@ research citations.
 
 ### Constraints that shape every slice
 
-**Released state stays readable.** Königrufen has stored games. A library type that
-replaces a Königrufen type should serialize identically: same field names, same card
-ID strings, same Action shapes. Otherwise the adoption is a major logic release
-under the [State shape](../../docs/DESIGN.md#state-shape) rules. Library schemas
+**Released state stays readable.** Königrufen and Doppelkopf have stored games. A
+library type that replaces one of their types should serialize identically: same
+field names, same card ID strings, same Action shapes. Otherwise the adoption is a
+major logic release under the [State shape](../../docs/DESIGN.md#state-shape) rules. Library schemas
 therefore take the title's card-ID schema as a parameter rather than imposing one,
 and title-chosen move names keep most stored Action types unchanged. **One
 Königrufen major release, with a stored-game conversion, is acceptable** where the
 family shape is clearly better; batch every such change into that one release. Each
-Königrufen adoption slice must include a check that stored state and Action records
-round-trip unchanged, or name the conversion.
+adoption slice must include a check that stored state and Action records round-trip
+unchanged, or name the conversion.
 
 **Deals stay deterministic.** For the same seed, a refactored deal must consume the
 protected PRNG in the same order and produce the same hands [F §3.2;
@@ -78,11 +78,11 @@ that doesn't adopt is unaffected, and adopting needs that title's own release
 (UI-only when only UI code changed). Batch Königrufen's adoption into one release
 rather than one per slice.
 
-**Doppelkopf's open PR stays as it is.** Library work doesn't go into
-`game-doppelkopf` while #364 is under review. Until it merges, Doppelkopf serves as
-a second consumer _by evidence_: its rules become title-neutral acceptance fixtures
-in library tests (two copies of each card, contract-dependent trumps, out-of-turn
-announcements). It adopts the library in a follow-up after the merge (slice X4).
+**Doppelkopf adopts in one slice.** Until X4, Doppelkopf serves as a second consumer
+_by evidence_: its rules become title-neutral acceptance fixtures in library tests
+(two copies of each card, contract-dependent trumps, out-of-turn announcements). A
+library shape that Doppelkopf's stored games couldn't take unchanged should be
+noticed in the slice that settles it, not in X4.
 
 **Hidden information uses the platform contract.** Zones are built on `Visibility`
 (Owner, Actor, HostOnly, conditional policies) with public counts beside protected
@@ -132,7 +132,7 @@ need from the layers).
 | Hand procedures        | C5–C9, V3        | Exchanges, bidding and announcements, sides, results, online-play features and score sheets; Königrufen released on the libraries     |
 | Trumps and bids        | X2               | Oh Hell or Spades: trumps and bidding for tricks                                                                                      |
 | Easier new card games  | X3               | A guide and skill for the next card game                                                                                              |
-| Second consumer adopts | X4               | Doppelkopf on the libraries after PR #364 merges                                                                                      |
+| Second consumer adopts | X4               | Doppelkopf on the libraries                                                                                                           |
 | Climbing (when wanted) | L1–L3            | A climbing title on a climbing procedure, then wilds, bombs and out-of-turn interruptions; Tichu as the reference target if permitted |
 
 Begin with slice 0. C1–C3 and V1 are independent enough to run in parallel once 0
@@ -248,7 +248,8 @@ play.
 Forehand from the dealer, next seat with cards, a sitting-out seat). Dealer
 rotation, including "this deal doesn't count; the same dealer deals again". A deal
 schedule (packets, set-aside cards and where they go) executed with the protected
-PRNG as a System Action that reveals information. Deal metadata for history. A
+PRNG as a System Action that reveals information. Deal metadata for history, and a
+public count of deals that includes hands dealt again (Doppelkopf's `dealCount`). A
 redeal check as a hook that may show cards. The schedule also drives the deal
 animation (V2). Interrupted deals (Belote, Tractor) are a recorded intentional limit:
 the schedule can name its interruption points, but implementing them waits for a
@@ -257,7 +258,8 @@ played by another player. Drawing during play is part of this slice's shape, not
 matching-only extra: draw from a stock with an order hook (winner first), a face-up
 top card, closing the stock, and reshuffling a discard pile with the protected PRNG
 (Schnapsen, German Whist, Hanabi, Crazy Eights). Build drawing when its first
-consumer arrives; Königrufen and Hearts don't draw [F §3.19].
+consumer arrives; Königrufen and Hearts don't draw [F §3.19]. Leave room for a
+shuffle that also turns each card one way up or the other (Scout) [F §3.20].
 
 **Acceptance:** for the same seed, Königrufen deals the same hands and talon as
 before. Library fixtures cover Doppelkopf's contiguous deal, the redeal with the
@@ -348,7 +350,8 @@ not a universal auction. Use Common's auctions where their meaning fits (Dou
 Dizhu's once-around bids). For announcements, a ledger of calls by side or target,
 double levels, and a validity window as a hook (for example "while the speaker holds
 at least n cards"), supporting out-of-turn sequenced calls as Doppelkopf already
-does [F §3.4–3.5, §3.17].
+does. The record of a call names a side only when the call itself makes that side public
+[F §3.4–3.5, §3.17].
 
 **Bidding for tricks** is its own shape, distinct from competitive auctions
 [F §3.4]: everyone bids once (in turn, or simultaneously with actor-only bids until
@@ -531,13 +534,12 @@ table for a new trick-taking title.
 
 **Outcome:** the second consumer runs on the libraries.
 
-**Work:** after PR #364 merges, replace Doppelkopf's copies of library mechanisms in
-a follow-up PR. Doppelkopf's fixtures in the library tests become real consumers.
+**Work:** replace Doppelkopf's copies of library mechanisms. Doppelkopf's fixtures in the library tests become real consumers.
 
 **Acceptance:** Doppelkopf's specs pass unchanged; its stored-state and Action
 round-trip check passes, or the change is released as a major version.
 
-**Depends on:** #364 merged; the library slices it adopts.
+**Depends on:** the library slices it adopts.
 
 ## Climbing slices (when a climbing title is wanted)
 
@@ -650,7 +652,7 @@ extend C4 only if a Sheng Ji title is planned.
   [ADR 0009](../../docs/adr/0009-sequenced-out-of-turn-actions.md).
 - **K:** [Königrufen](../../games/koenigrufen/) and
   [Königrufen UI](../../games/koenigrufen-ui/).
-- **DK:** Doppelkopf on `origin/game-doppelkopf`,
-  [PR #364](https://github.com/justinkwaugh/tabletop/pull/364).
+- **DK:** [Doppelkopf](../../games/doppelkopf/) and
+  [Doppelkopf UI](../../games/doppelkopf-ui/).
 - **18xx precedent:** [development slices](../18xx/development-slices.md),
   [design rule](../../docs/agents/18xx-design.md), [`libs/18xx`](../../libs/18xx/README.md).

@@ -9,8 +9,8 @@ then propose candidate modules. The rules described here are **evidence for
 requirements, not implementation templates**. No library interface is committed by
 this document.
 
-Königrufen (`games/koenigrufen`, `games/koenigrufen-ui`) and Doppelkopf (branch
-`origin/game-doppelkopf`, `games/doppelkopf`, `games/doppelkopf-ui`) are the first
+Königrufen (`games/koenigrufen`, `games/koenigrufen-ui`) and Doppelkopf
+(`games/doppelkopf`, `games/doppelkopf-ui`), both released in beta, are the first
 consumers. Doppelkopf was forked from Königrufen, so what they agree on is weak
 evidence of a family-wide invariant. Their differences don't cover the family's
 variation either.
@@ -837,7 +837,7 @@ tableau sets per round. Sources: [RP-SG].
 Each mechanism lists what is common, the variations, titles lacking it, and the
 implications for a shared library: data to represent, likely hooks, hidden
 information and Undo. "K" and "DK" name the current Königrufen and Doppelkopf
-implementation. DK paths are on branch `origin/game-doppelkopf`.
+implementation.
 
 Undo note for every section: the repository blocks Undo only at information
 reveals ([UI-I]; [D] Actions; Action `revealsInfo`). Card games reveal constantly:
@@ -943,7 +943,9 @@ how many, where the talon goes, where decisions interrupt) serves both logic and
 the deal animator. Interrupted deals mean "deal" can't be one System Action in every
 title: Tractor's trump exposure and Belote's bidding happen between distributions.
 Each partial distribution is a reveal to its recipients. Redeal checks are a
-post-deal hook that may show cards (DK shows five nines to everyone).
+post-deal hook that may show cards (DK shows five nines to everyone). A public
+count of deals, including hands dealt again, lets the table and its animation tell one
+deal from the next (DK `dealCount`).
 
 **Existing implementation.** K `actions/dealHand.ts` (System Action,
 `revealsInfo: true`, protected PRNG, metadata `dealerId`, `deal`),
@@ -1119,7 +1121,9 @@ which side or target, double levels, and validity windows expressed as hooks
 first card" (Tarot, Tichu) are both "while the speaker's own hand count ≥ n". Weis
 and Belote declarations reveal held cards: a reveal to the opponents, though not to
 the declarer. Silent bonuses are computed from tricks at the end and need no ledger
-entry.
+entry. The record of a call names a side only when the call makes that side public: DK's
+forced announcement records the side when it announces Re or Kontra, and leaves it out
+when it announces nothing.
 
 **Existing implementation.** K `model/announcements.ts` (bonuses, sides, doubles,
 `AnnouncingContext`, turn-based round with `passesInRow`),
@@ -2017,13 +2021,13 @@ November 2022 version is referenced elsewhere and wasn't read. Bridge: duplicate
 Laws only; rubber-bridge Laws of Contract Bridge not read. French Tarot: FFT
 "donnes libres" rules read; duplicate rules not read. Königrufen: Upper Austrian
 Tarockcup rules (4/2023) read; other regional cups and the Austrian Final rules come
-via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
+via Wikipedia. Doppelkopf: TSR read from the local copy used for DK
 (Stand 21.02.2026). Uno: one Mattel instruction sheet read; editions differ.
 
 **Open design questions.**
 
-1. Should card IDs encode suit and rank (readable, as both games do) or be opaque
-   catalog keys? Regex ID schemas in K and DK suggest readable IDs.
+1. Should card IDs encode suit and rank or be opaque catalog keys? Settled in the
+   plan's slice C1: readable IDs, as both games already store.
 2. Should the trick engine's ranking context be built once per hand (contract,
    level) and updated by declarations, or recomputed per play?
 3. How should last-trick review be specified: as a title presentation policy (UI)
@@ -2059,9 +2063,9 @@ via Wikipedia. Doppelkopf: TSR read from the local copy used by the DK branch
   [visual contract](../../games/koenigrufen-ui/docs/ui-interaction-visual-contract.md).
 - **[CJ]** [games/coiffeur-jass](../../games/coiffeur-jass/) and its
   [rules interpretations](../../games/coiffeur-jass/docs/rules-interpretations.md).
-- **[DK]** `origin/game-doppelkopf:games/doppelkopf` (read with `git show`),
-  including `docs/rules-interpretations.md`; **[DK-UI]**
-  `origin/game-doppelkopf:games/doppelkopf-ui`.
+- **[DK]** [games/doppelkopf](../../games/doppelkopf/) and its
+  [rules interpretations](../../games/doppelkopf/docs/rules-interpretations.md);
+  **[DK-UI]** [games/doppelkopf-ui](../../games/doppelkopf-ui/).
 
 **Trick-taking**
 
