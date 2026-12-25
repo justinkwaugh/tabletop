@@ -11,7 +11,7 @@
 
     const session = getGameSession()
 
-    type Icon = 'flat' | 'costs'
+    type Icon = 'flat' | 'costs' | 'vertical'
     const options: { label: string; icon: Icon; checked: () => boolean; onToggle: () => void }[] = [
         {
             label: 'Top-down view',
@@ -24,6 +24,12 @@
             icon: 'costs',
             checked: () => session.moveCosts,
             onToggle: () => session.toggleMoveCosts()
+        },
+        {
+            label: 'Vertical board',
+            icon: 'vertical',
+            checked: () => session.vertical,
+            onToggle: () => session.toggleVertical()
         }
     ]
 
@@ -72,25 +78,6 @@
     }
 </script>
 
-<!-- The board's square, an arrow running round its corner one way or the other. -->
-{#snippet turnButton(way: 1 | -1)}
-    <button
-        type="button"
-        role="menuitem"
-        class="way"
-        aria-label={way === 1 ? 'Turn board clockwise' : 'Turn board anticlockwise'}
-        onclick={() => session.turnBoard(way)}
-    >
-        <svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true">
-            <path
-                d="M 5.33 -2 V -3.33 A 1.33 1.33 0 0 0 4 -4.67 H 0 M 2 -6.67 L 0 -4.67 L 2 -2.67 M 5.33 0.67 V 4 A 1.33 1.33 0 0 1 4 5.33 H -4 A 1.33 1.33 0 0 1 -5.33 4 V -3.33 A 1.33 1.33 0 0 1 -4 -4.67 H -2.67"
-                class="line"
-                transform={way === 1 ? 'scale(-1 1)' : undefined}
-            ></path>
-        </svg>
-    </button>
-{/snippet}
-
 {#snippet iconOf(icon: Icon)}
     <svg viewBox="-8 -8 16 16" width="16" height="16" aria-hidden="true">
         {#if icon === 'flat'}
@@ -98,6 +85,8 @@
             <path d="M -6 0 H 6 M 0 -6 V 6" class="line"></path>
         {:else if icon === 'costs'}
             <text y="3" text-anchor="middle" class="glyph">AP</text>
+        {:else if icon === 'vertical'}
+            <rect x="-4" y="-6.5" width="8" height="13" rx="1.2" class="line"></rect>
         {/if}
     </svg>
 {/snippet}
@@ -153,11 +142,6 @@
                     <span class="label">Full screen</span>
                 </button>
             {/if}
-            <div class="turn">
-                {@render turnButton(-1)}
-                <span>Turn board</span>
-                {@render turnButton(1)}
-            </div>
         </div>
     {/if}
 </div>
@@ -256,26 +240,6 @@
         .list button:hover {
             background: var(--mx-panel-hover);
         }
-    }
-
-    .turn {
-        display: flex;
-        flex-shrink: 0;
-        align-items: center;
-        gap: 4px;
-        margin-top: 2px;
-        padding-top: 4px;
-        border-top: 1px solid var(--mx-panel-rule);
-        color: var(--mx-ink);
-    }
-
-    .turn span {
-        flex: 1;
-        text-align: center;
-    }
-
-    .list button.way {
-        padding: 6px 10px;
     }
 
     .icon {
