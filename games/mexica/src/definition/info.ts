@@ -18,7 +18,7 @@ export const MexicaInfo: GameInfo = {
         defaultPlayerCount: 4,
         version: GAME_VERSION,
         beta: true,
-        visibility: GameVisibility.Alpha,
+        visibility: GameVisibility.Beta,
         tags: [TitleTag.General]
     },
     configurator: new MexicaConfigurator(),
