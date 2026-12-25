@@ -586,6 +586,10 @@ export type PyramidSlot = {
 // The most pips a pyramid shows: every face's, of a Large.
 const MOST_PIPS = 4 * PyramidSize.Large
 
+// The silhouette's line, and the far edges' under it: any wider, their round ends stick out past it
+// and pile up into blobs at the corners.
+const OUTLINE_WIDTH = 1.5
+
 // The hollow inside the cut's edge, shrunk about the teardrop's middle.
 const HOLLOW = 'translate(0 0.056) scale(0.86)'
 
@@ -679,7 +683,7 @@ export function pyramidSlots(
                 d: edge.d,
                 stroke: edge.facing ? lit : deep,
                 'stroke-opacity': edge.facing ? 0.75 : 0.5,
-                'stroke-width': edge.facing ? 1.1 : 2.4,
+                'stroke-width': edge.facing ? 1.1 : OUTLINE_WIDTH,
                 'stroke-linecap': 'round',
                 fill: 'none'
             }
@@ -691,7 +695,7 @@ export function pyramidSlots(
                 points: drawing.outline,
                 fill: 'none',
                 stroke: deep,
-                'stroke-width': 1.5,
+                'stroke-width': OUTLINE_WIDTH,
                 'stroke-opacity': 0.95,
                 'stroke-linejoin': 'round'
             }
