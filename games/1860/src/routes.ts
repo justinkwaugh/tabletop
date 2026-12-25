@@ -20,11 +20,16 @@ export const HaltSubsidy = 10
 export const LeaseBase = 40
 export const LeasePerStop = 20
 
-/** The bank's smallest train still for sale, the one an insolvent company leases. */
+/**
+ * The bank's smallest train still for sale, the one an insolvent company leases: from the pool, or
+ * the depot's next, a 9+5 once only those are left.
+ */
 export function smallestBankTrain(state: TrainRunningState): Train | undefined {
-    const trains = state.trainInventory.trains.filter(
-        (train) => train.status === 'depot' || train.status === 'market'
-    )
+    const inventory = state.trainInventory
+    const nextDefinitionId = TrainDepot1860.nextDefinitionId(inventory)
+    const next = nextDefinitionId && TrainDepot1860.nextTrain(inventory, nextDefinitionId)
+    const trains: Train[] = inventory.trains.filter((train) => train.status === 'market')
+    if (next) trains.push(next)
     const order = TrainDepot1860.definition.supply.map((entry) => entry.definitionId)
     return trains.sort((a, b) => order.indexOf(a.definitionId) - order.indexOf(b.definitionId))[0]
 }

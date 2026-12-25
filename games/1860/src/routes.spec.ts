@@ -284,6 +284,36 @@ describe('runs', () => {
         expect(revenue(true)).toBe(40 + 3 * 20)
     })
 
+    it('leases a 9+5 once only the endless 9+5s are left, unless the pool holds less (IN-3)', () => {
+        const insolvent = (pooled?: string) =>
+            ryde((state) => {
+                state.insolventIds = ['IOW']
+                const account = state.cash.find(
+                    (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IOW'
+                )
+                assertExists(account, 'The IOW has a treasury')
+                account.amount = 0
+                // Every numbered train has been sold; the 9+5s are never listed until bought.
+                const left = state.trainInventory.trains.find(
+                    (train) => train.definitionId === pooled
+                )
+                state.trainInventory.trains = left ? [{ ...left, status: 'market' }] : []
+            })
+        const game = insolvent()
+        const leased = RouteRules1860.leasedTrain?.(game.state, 'IOW')
+        assertExists(leased, 'The insolvent IOW leases a train')
+        expect(leased.definitionId).toBe('9+5')
+        const result = evaluate(game.state, [
+            kit.route(game.state, leased.id, home, ['J4', 'K5', 'L6'])
+        ])
+        expect(result.reason).toBeUndefined()
+        expect(result.result?.revenue).toBe(40 + 4 * 20)
+
+        expect(RouteRules1860.leasedTrain?.(insolvent('7+4').state, 'IOW')?.definitionId).toBe(
+            '7+4'
+        )
+    })
+
     it('does not lease to a company that can pay for the bank’s smallest train (IN-5)', () => {
         const game = ryde((state) => {
             state.insolventIds = ['IOW']
