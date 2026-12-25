@@ -345,8 +345,11 @@ function pipRow(larger: number): PipRow {
 // a ship pointing away), and how far the glint is moved to sit full round the round end (0 to 1).
 type PipStyle = { larger: number; dark: number; glint: number }
 const STANDING: PipStyle = { larger: 1, dark: 0, glint: 0 }
-export const STANDING_FROM_ABOVE: PipStyle = { larger: 1.05, dark: 0.75, glint: 1 }
 const LYING: PipStyle = { larger: 1, dark: 0.5, glint: 1 }
+// From straight above, the same size on every piece.
+const LARGER_FROM_ABOVE = 1.05
+const STANDING_FROM_ABOVE: PipStyle = { larger: LARGER_FROM_ABOVE, dark: 0.75, glint: 1 }
+const LYING_FROM_ABOVE: PipStyle = { ...LYING, larger: LARGER_FROM_ABOVE }
 
 // On the top of a ship pointing away in the tilted view, the face seen steepest, pips that size show
 // too little: larger, and right into the corner, as near the face's side as its base.
@@ -382,7 +385,9 @@ function steepnessOf(view: BoardView, along: Point, up: Point): number {
 function pipStyleOf(view: BoardView, { base, apex }: Solid): PipStyle {
     const up = normalize(sub(apex, centreOf(base)))
     const lying = Math.min(1, 1 - up[2])
-    return partwayTo(view.flat ? STANDING_FROM_ABOVE : STANDING, LYING, lying)
+    return view.flat
+        ? partwayTo(STANDING_FROM_ABOVE, LYING_FROM_ABOVE, lying)
+        : partwayTo(STANDING, LYING, lying)
 }
 
 function partwayTo<T extends Record<string, number>>(from: T, to: T, share: number): T {

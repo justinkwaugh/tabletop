@@ -5,7 +5,6 @@ import {
     drawPyramid,
     pyramidSlots,
     solid,
-    STANDING_FROM_ABOVE,
     type Pip,
     type PyramidPose,
     type RestingPose
@@ -210,7 +209,7 @@ describe('pips', () => {
         }
     })
 
-    it('take the same share of the base on every face, but a larger one where harder to see', () => {
+    it('take the same share of the base on every face, but a larger one where seen steeply', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of PYRAMID_SIZES) {
                 const shares = RESTING.flatMap((pose) =>
@@ -220,8 +219,6 @@ describe('pips', () => {
                         const base = { x: to.x - from.x, y: to.y - from.y }
                         expect(angleBetween(across, base)).toBeLessThan(0.01)
                         const share = Math.hypot(across.x, across.y) / Math.hypot(base.x, base.y)
-                        if (view.flat && pose.kind === 'star')
-                            return share / STANDING_FROM_ABOVE.larger
                         return pip.steepness > 0 ? share / 1.2 : share
                     })
                 )
