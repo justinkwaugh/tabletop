@@ -14,9 +14,44 @@ const RESTING: RestingPose[] = [
     ...[0, 0.1, 0.3, 0.6].map((yaw): RestingPose => ({ kind: 'star', yaw, lift: 0 }))
 ]
 
+const TEARDROP_TIP = 2.4
+
 function axesOf(pip: Pip): { across: Point; point: Point } {
     const [a, b, c, d] = pip.axes.slice('matrix('.length, -1).split(' ').map(Number)
     return { across: { x: a!, y: b! }, point: { x: c!, y: d! } }
+}
+
+function toScreen(pip: Pip, local: Point): Point {
+    const { across, point } = axesOf(pip)
+    return {
+        x: pip.x + across.x * local.x + point.x * local.y,
+        y: pip.y + across.y * local.x + point.y * local.y
+    }
+}
+
+function outlineOf(pip: Pip): Point[] {
+    const roundEnd = Array.from({ length: 72 }, (_, index) => {
+        const turn = (index / 72) * Math.PI * 2
+        return toScreen(pip, { x: Math.cos(turn), y: Math.sin(turn) })
+    })
+    return [...roundEnd, toScreen(pip, { x: 0, y: TEARDROP_TIP })]
+}
+
+function holds(pip: Pip, at: Point): boolean {
+    const { across, point } = axesOf(pip)
+    const det = across.x * point.y - across.y * point.x
+    const dx = at.x - pip.x
+    const dy = at.y - pip.y
+    const x = (point.y * dx - point.x * dy) / det
+    const y = (-across.y * dx + across.x * dy) / det
+    if (x * x + y * y <= 1) return true
+    const tangentY = 1 / TEARDROP_TIP
+    const tangentX = Math.sqrt(1 - tangentY * tangentY)
+    return inTriangle({ x, y }, [
+        { x: 0, y: TEARDROP_TIP },
+        { x: tangentX, y: tangentY },
+        { x: -tangentX, y: tangentY }
+    ])
 }
 
 function angleBetween(u: Point, v: Point): number {
@@ -29,8 +64,14 @@ function inTriangle(p: Point, [a, b, c]: Point[]): boolean {
     return signs.every((s) => s >= 0) || signs.every((s) => s <= 0)
 }
 
-// On screen, the line across the face at right angles to its base, towards the apex.
-function upTheFace(view: BoardView, size: PyramidSize, pose: RestingPose, at: Point): Point {
+// The face turned to the viewer that holds a point on screen: its base there, and the line across it
+// at right angles to the base, towards the apex.
+function faceAt(
+    view: BoardView,
+    size: PyramidSize,
+    pose: RestingPose,
+    at: Point
+): { index: number; from: Point; to: Point; up: Point } {
     const { base, apex } = solid(size, pose)
     const tip = project(view, apex)
     for (const [index, from] of base.entries()) {
@@ -63,7 +104,7 @@ function upTheFace(view: BoardView, size: PyramidSize, pose: RestingPose, at: Po
             middle[1]! + perpendicular[1]!,
             middle[2]! + perpendicular[2]!
         ])
-        return { x: q.x - p.x, y: q.y - p.y }
+        return { index, from: corners[0]!, to: corners[1]!, up: { x: q.x - p.x, y: q.y - p.y } }
     }
     throw Error('A pip lies on no face')
 }
@@ -74,8 +115,42 @@ describe('pips', () => {
             for (const size of PYRAMID_SIZES) {
                 for (const pose of RESTING) {
                     for (const pip of drawPyramid(view, PyramidColor.Red, size, pose).pips) {
-                        const want = upTheFace(view, size, pose, pip)
+                        const want = faceAt(view, size, pose, pip).up
                         expect(angleBetween(axesOf(pip).point, want)).toBeLessThan(0.005)
+                    }
+                }
+            }
+        }
+    })
+
+    it('keep inside their face, clear of its base, in every resting pose', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const size of PYRAMID_SIZES) {
+                for (const pose of RESTING) {
+                    for (const pip of drawPyramid(view, PyramidColor.Red, size, pose).pips) {
+                        const { from, to, up } = faceAt(view, size, pose, pip)
+                        const side = (p: Point) =>
+                            Math.sign((to.x - from.x) * up.y - (to.y - from.y) * up.x) *
+                            ((to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x))
+                        for (const point of outlineOf(pip)) expect(side(point)).toBeGreaterThan(0)
+                    }
+                }
+            }
+        }
+    })
+
+    it('never run into their neighbours, in every resting pose', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const size of [PyramidSize.Medium, PyramidSize.Large]) {
+                for (const pose of RESTING) {
+                    const pips = drawPyramid(view, PyramidColor.Red, size, pose).pips
+                    for (let start = 0; start < pips.length; start += size) {
+                        const row = pips.slice(start, start + size)
+                        row.slice(1).forEach((pip, index) => {
+                            const before = row[index]!
+                            expect(outlineOf(pip).some((point) => holds(before, point))).toBe(false)
+                            expect(outlineOf(before).some((point) => holds(pip, point))).toBe(false)
+                        })
                     }
                 }
             }

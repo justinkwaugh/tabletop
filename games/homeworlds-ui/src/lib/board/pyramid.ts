@@ -345,6 +345,33 @@ function teardropAxes(along: Point, up: Point): Linear {
     }
 }
 
+// How far a teardrop reaches from its round end's centre in a direction on screen: it is the hull
+// of its round end and its point.
+function reach({ a, b, c, d }: Linear, toward: Point): number {
+    const roundEnd = Math.hypot(a * toward.x + b * toward.y, c * toward.x + d * toward.y)
+    const point = TEARDROP_TIP * (c * toward.x + d * toward.y)
+    return Math.max(roundEnd, point)
+}
+
+// A teardrop widened past the face's own foreshortening, shrunk back as far as it must be to keep
+// clear of the base and of its neighbours, as the true projection always is: from the base by
+// half the lift, from each neighbour by half the gap.
+function keptToItsRoom(axes: Linear, along: Point, up: Point, neighbours: boolean): Linear {
+    const alongLength = Math.hypot(along.x, along.y)
+    const row = { x: along.x / alongLength, y: along.y / alongLength }
+    const rise = row.x * up.y - row.y * up.x
+    const fromBase = { x: -row.y * Math.sign(rise), y: row.x * Math.sign(rise) }
+    const toBase = { x: -fromBase.x, y: -fromBase.y }
+    const baseRoom = (PIP_RADIUS + PIP_LIFT / 2) * Math.abs(rise)
+    const fits = [baseRoom / reach(axes, toBase)]
+    if (neighbours) {
+        const rowRoom = (PIP_RADIUS * 2 + PIP_GAP / 2) * alongLength
+        fits.push(rowRoom / (reach(axes, row) + reach(axes, { x: -row.x, y: -row.y })))
+    }
+    const fit = Math.min(1, ...fits)
+    return { a: axes.a * fit, b: axes.b * fit, c: axes.c * fit, d: axes.d * fit }
+}
+
 function lightwardOf({ a, b, c, d }: Linear): Point {
     const det = a * d - b * c
     const x = (d * TOWARD_LIGHT.x - c * TOWARD_LIGHT.y) / det
@@ -377,7 +404,14 @@ function pipsOn(
         const c = project(view, centre)
         const a = project(view, add(centre, along))
         const b = project(view, add(centre, up))
-        const axes = teardropAxes({ x: a.x - c.x, y: a.y - c.y }, { x: b.x - c.x, y: b.y - c.y })
+        const alongOnScreen = { x: a.x - c.x, y: a.y - c.y }
+        const upOnScreen = { x: b.x - c.x, y: b.y - c.y }
+        const axes = keptToItsRoom(
+            teardropAxes(alongOnScreen, upOnScreen),
+            alongOnScreen,
+            upOnScreen,
+            size > PyramidSize.Small
+        )
         return {
             x: round(c.x),
             y: round(c.y),
