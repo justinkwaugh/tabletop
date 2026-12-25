@@ -71,6 +71,23 @@ function inTriangle(p: Point, [a, b, c]: Point[]): boolean {
     return signs.every((s) => s >= 0) || signs.every((s) => s <= 0)
 }
 
+// How far a point lies outside a convex outline, below 0 inside it.
+function outsideBy(outline: Point[], p: Point): number {
+    const middle = {
+        x: outline.reduce((sum, { x }) => sum + x, 0) / outline.length,
+        y: outline.reduce((sum, { y }) => sum + y, 0) / outline.length
+    }
+    return Math.max(
+        ...outline.map((a, index) => {
+            const b = outline[(index + 1) % outline.length]!
+            const off = (q: Point) =>
+                ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) /
+                Math.hypot(b.x - a.x, b.y - a.y)
+            return -off(p) * Math.sign(off(middle))
+        })
+    )
+}
+
 // The face turned to the viewer that holds a point on screen: its base there, and the line across it
 // at right angles to the base, towards the apex.
 function faceAt(
@@ -319,6 +336,32 @@ describe('pips', () => {
         steepest.slice(1).forEach((steepness, index) => {
             expect(Math.abs(steepness - steepest[index]!)).toBeLessThan(0.1)
         })
+    })
+
+    it('keep inside a piece turning from any resting pose to any other', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            // One way of each pair: turning back passes through the same poses.
+            for (const [index, from] of RESTING.entries()) {
+                for (const to of RESTING.slice(index + 1)) {
+                    for (let step = 0; step <= 40; step++) {
+                        const { pips, outline } = drawPyramid(
+                            view,
+                            PyramidColor.Red,
+                            PyramidSize.Large,
+                            { kind: 'turning', from, to, t: step / 40 }
+                        )
+                        const corners = outline.split(' ').map((corner) => {
+                            const [x, y] = corner.split(',').map(Number)
+                            return { x: x!, y: y! }
+                        })
+                        const off = pips
+                            .flatMap(outlineOf)
+                            .map((point) => outsideBy(corners, point))
+                        expect(Math.max(...off)).toBeLessThan(0.3)
+                    }
+                }
+            }
+        }
     })
 
     it('keep a turning piece to the same elements in every pose', () => {

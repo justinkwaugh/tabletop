@@ -362,6 +362,10 @@ const STEEP_PIP_ROW: PipRow = { radius: 4.8, gap: 0.6, lift: 1.6, start: 8.8 }
 // a star is that steep and longer ones crowd a Small.
 const PIP_LEAST_TALL = 0.75
 const PIP_LEAST_TALL_FROM_ABOVE = 0.5
+// The most any is drawn out, just over what the steepest face at rest needs: further, those on a
+// turning piece's face as it passes edge on would stick out past the piece.
+const PIP_MOST_STRETCHED = 1.55
+const PIP_MOST_STRETCHED_FROM_ABOVE = 1.9
 
 // The unit teardrop: a round end of radius 1 about the origin, its point TEARDROP_TIP up local y.
 const TEARDROP_TIP = 2.4
@@ -411,7 +415,9 @@ function partwayTo<T extends Record<string, number>>(from: T, to: T, share: numb
 // neighbours.
 function stretchUp(view: BoardView, along: Point, up: Point): number {
     const least = view.flat ? PIP_LEAST_TALL_FROM_ABOVE : PIP_LEAST_TALL
-    return Math.max(1, (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
+    const most = view.flat ? PIP_MOST_STRETCHED_FROM_ABOVE : PIP_MOST_STRETCHED
+    const needed = (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y)
+    return Math.min(most, Math.max(1, needed))
 }
 
 function lightwardOf({ a, b, c, d }: Linear): Point {
