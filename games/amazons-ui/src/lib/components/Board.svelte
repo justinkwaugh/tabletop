@@ -37,7 +37,7 @@
     import { CRATER_LOOKS } from '$lib/board/craterLooks.js'
     import { layTable } from './tableView.js'
     import { arrowSink, craters } from '$lib/board/craters.js'
-    import { edgesOf, squaresPath } from '$lib/board/marks.js'
+    import { dashedOutline, squaresPath } from '$lib/board/marks.js'
     import { archeryTargets, laurels, medallions, type Layer } from '$lib/board/ornaments.js'
     import { LOOK_URLS } from '$lib/board/lookUrls.js'
     import { LOOK_SHEET } from '$lib/board/pieceLooks.js'
@@ -332,15 +332,10 @@
                  alike. -->
             {#if recent.from !== undefined}
                 <path d={squaresPath(view, [recent.from], RECENT_INSET)} class="recent wash"></path>
-                <!-- Each side dashed on its own, five dashes from corner to corner. Every casing
-                     goes down before any line, so no side's casing covers a corner's gold. -->
-                {@const edges = edgesOf(view, recent.from, RECENT_INSET)}
-                {#each edges as edge, side (side)}
-                    <path d={edge} pathLength="9" class="recent casing dashed"></path>
-                {/each}
-                {#each edges as edge, side (side)}
-                    <path d={edge} pathLength="9" class="recent line dashed"></path>
-                {/each}
+                <!-- Five dashes to a side, the end ones whole corners. -->
+                {@const dashes = dashedOutline(view, recent.from, RECENT_INSET)}
+                <path d={dashes} class="recent casing"></path>
+                <path d={dashes} class="recent line"></path>
             {/if}
             <path d={recentStruck} class="recent wash"></path>
             <path d={recentStruck} class="recent casing"></path>
@@ -558,7 +553,7 @@
     .recent.casing,
     .recent.line {
         fill: none;
-        stroke-linejoin: round;
+        stroke-linejoin: miter;
     }
 
     .recent.casing {
@@ -570,10 +565,6 @@
     .recent.line {
         stroke: var(--amazons-recent);
         stroke-width: 2;
-    }
-
-    .recent.dashed {
-        stroke-dasharray: 1 1;
     }
 
     /* Carved into the border: dark ink, set on the alphabetic baseline with a dy in user units,
