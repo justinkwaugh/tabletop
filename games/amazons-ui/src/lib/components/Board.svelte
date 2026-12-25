@@ -131,12 +131,13 @@
 
     const recent = $derived(lastTurn(session.actions.slice(0, session.gameState.actionCount)))
     // Where the amazon left is dashed; where she landed and where her arrow struck are solid.
-    const RECENT_INSET = 0.04
-    const recentLanded = $derived(
-        squaresPath(view, recent.to === undefined ? [] : [recent.to], RECENT_INSET)
-    )
-    const recentArrow = $derived(
-        squaresPath(view, recent.arrow === undefined ? [] : [recent.arrow], RECENT_INSET)
+    const RECENT_INSET = 0.06
+    const recentStruck = $derived(
+        squaresPath(
+            view,
+            [recent.to, recent.arrow].filter((square) => square !== undefined),
+            RECENT_INSET
+        )
     )
 
     const movableSquares = $derived(session.movable.map((amazon) => amazon.square))
@@ -327,15 +328,19 @@
                 <path d={sealedPaths.white} class="territory white"></path>
                 <path d={sealedPaths.black} class="territory black"></path>
             {/if}
+            <!-- Each edge a bright line on a dark casing, so it reads on the sand and the slate
+                 alike. -->
             {#if recent.from !== undefined}
-                <path d={squaresPath(view, [recent.from], RECENT_INSET)} class="recent left"></path>
+                <path d={squaresPath(view, [recent.from], RECENT_INSET)} class="recent wash"></path>
                 <!-- Each side dashed on its own, five dashes from corner to corner. -->
                 {#each edgesOf(view, recent.from, RECENT_INSET) as edge, side (side)}
-                    <path d={edge} pathLength="9" class="recent edge"></path>
+                    <path d={edge} pathLength="9" class="recent casing dashed"></path>
+                    <path d={edge} pathLength="9" class="recent line dashed"></path>
                 {/each}
             {/if}
-            <path d={recentLanded} class="recent"></path>
-            <path d={recentArrow} class="recent"></path>
+            <path d={recentStruck} class="recent wash"></path>
+            <path d={recentStruck} class="recent casing"></path>
+            <path d={recentStruck} class="recent line"></path>
 
             <!-- Choices lie on the board under the pieces: a laurel circlet round each amazon that
                  may move, a gold coin where the chosen one may go, a target where her arrow may
@@ -541,21 +546,29 @@
         stroke-width: 1;
     }
 
-    .recent {
+    .recent.wash {
         fill: var(--amazons-recent);
-        fill-opacity: 0.26;
-        stroke: var(--amazons-recent);
-        stroke-opacity: 0.7;
-        stroke-width: 1.2;
+        fill-opacity: 0.38;
     }
 
-    .recent.left {
-        stroke: none;
-    }
-
-    .recent.edge {
+    .recent.casing,
+    .recent.line {
         fill: none;
-        stroke-width: 1.6;
+        stroke-linejoin: round;
+    }
+
+    .recent.casing {
+        stroke: var(--amazons-recent-edge);
+        stroke-opacity: 0.7;
+        stroke-width: 4;
+    }
+
+    .recent.line {
+        stroke: var(--amazons-recent);
+        stroke-width: 2;
+    }
+
+    .recent.dashed {
         stroke-dasharray: 1 1;
     }
 
