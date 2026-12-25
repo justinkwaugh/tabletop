@@ -353,23 +353,98 @@ function reach({ a, b, c, d }: Linear, toward: Point): number {
     return Math.max(roundEnd, point)
 }
 
-// A teardrop widened past the face's own foreshortening, shrunk back as far as it must be to keep
-// clear of the base and of its neighbours, as the true projection always is: from the base by
-// half the lift, from each neighbour by half the gap.
-function keptToItsRoom(axes: Linear, along: Point, up: Point, neighbours: boolean): Linear {
+// The clearance between a teardrop and the same teardrop moved by `step` on screen: the widest gap
+// any direction finds between them, negative where they overlap.
+function clearance(axes: Linear, step: Point): number {
+    let widest = -Infinity
+    for (let index = 0; index < SEPARATING_DIRECTIONS; index++) {
+        const turn = (index / SEPARATING_DIRECTIONS) * Math.PI
+        const u = { x: Math.cos(turn), y: Math.sin(turn) }
+        const gap =
+            Math.abs(step.x * u.x + step.y * u.y) -
+            reach(axes, u) -
+            reach(axes, { x: -u.x, y: -u.y })
+        widest = Math.max(widest, gap)
+    }
+    return widest
+}
+
+const SEPARATING_DIRECTIONS = 180
+
+// How far apart, as a share of the drawings' spacing and no further than `most`, a row's teardrops
+// must stand to keep half the gap clear of each other: a row seen running away from the viewer
+// spreads along its face before its teardrops shrink.
+function spreadToClear(axes: Linear, step: Point, margin: number, most: number): number {
+    const at = (share: number) => ({ x: step.x * share, y: step.y * share })
+    if (most <= 1 || clearance(axes, step) >= margin) return 1
+    if (clearance(axes, at(most)) < margin) return most
+    let overlaps = 1
+    let fits = most
+    for (let index = 0; index < 20; index++) {
+        const share = (overlaps + fits) / 2
+        if (clearance(axes, at(share)) >= margin) fits = share
+        else overlaps = share
+    }
+    return fits
+}
+
+// A teardrop widened past the face's own foreshortening, shrunk back only as far as it must be to
+// keep half the gap clear of its neighbour `step` along the row, as the true projection always is.
+function keptClearOfNeighbours(axes: Linear, step: Point, margin: number): Linear {
+    const scaled = (share: number): Linear => ({
+        a: axes.a * share,
+        b: axes.b * share,
+        c: axes.c * share,
+        d: axes.d * share
+    })
+    if (clearance(axes, step) >= margin) return axes
+    let fits = 0
+    let overlaps = 1
+    for (let index = 0; index < 20; index++) {
+        const share = (fits + overlaps) / 2
+        if (clearance(scaled(share), step) >= margin) fits = share
+        else overlaps = share
+    }
+    return scaled(fits)
+}
+
+// How much higher up its face a widened teardrop must sit to keep half the lift clear of the base,
+// as the true projection always is, in table units.
+function liftClearOfBase(axes: Linear, along: Point, up: Point): number {
     const alongLength = Math.hypot(along.x, along.y)
     const row = { x: along.x / alongLength, y: along.y / alongLength }
     const rise = row.x * up.y - row.y * up.x
-    const fromBase = { x: -row.y * Math.sign(rise), y: row.x * Math.sign(rise) }
-    const toBase = { x: -fromBase.x, y: -fromBase.y }
-    const baseRoom = (PIP_RADIUS + PIP_LIFT / 2) * Math.abs(rise)
-    const fits = [baseRoom / reach(axes, toBase)]
-    if (neighbours) {
-        const rowRoom = (PIP_RADIUS * 2 + PIP_GAP / 2) * alongLength
-        fits.push(rowRoom / (reach(axes, row) + reach(axes, { x: -row.x, y: -row.y })))
+    const toBase = { x: row.y * Math.sign(rise), y: -row.x * Math.sign(rise) }
+    return Math.max(0, reach(axes, toBase) / Math.abs(rise) - PIP_RADIUS - PIP_LIFT / 2)
+}
+
+// Where along the base a row may start and end so that its end pips keep half the gap clear of the
+// face's sides, on screen: a row lifted up the face meets them sooner.
+function rowBetweenSides(
+    axes: Linear,
+    rowStart: Point,
+    along: Point,
+    sides: readonly [Point, Point][],
+    middle: Point
+): { least: number; most: number } {
+    const margin = (PIP_GAP / 2) * Math.hypot(along.x, along.y)
+    let least = -Infinity
+    let most = Infinity
+    for (const [corner, apex] of sides) {
+        const edge = { x: apex.x - corner.x, y: apex.y - corner.y }
+        const inward0 = { x: -edge.y, y: edge.x }
+        const sign = Math.sign(
+            (middle.x - corner.x) * inward0.x + (middle.y - corner.y) * inward0.y
+        )
+        const length = Math.hypot(inward0.x, inward0.y)
+        const inward = { x: (inward0.x * sign) / length, y: (inward0.y * sign) / length }
+        const start = (rowStart.x - corner.x) * inward.x + (rowStart.y - corner.y) * inward.y
+        const rate = along.x * inward.x + along.y * inward.y
+        const bound = (reach(axes, { x: -inward.x, y: -inward.y }) + margin - start) / rate
+        if (rate > 0) least = Math.max(least, bound)
+        else most = Math.min(most, bound)
     }
-    const fit = Math.min(1, ...fits)
-    return { a: axes.a * fit, b: axes.b * fit, c: axes.c * fit, d: axes.d * fit }
+    return { least, most }
 }
 
 function lightwardOf({ a, b, c, d }: Linear): Point {
@@ -395,31 +470,59 @@ function pipsOn(
     const normal = cross(along, up)
     const spacing = PIP_RADIUS * 2 + PIP_GAP
     const last = length / 2 - ROW_END_LEFT_OF_MIDDLE[size]
-    const first = last - spacing * (size - 1)
+    const onScreen = (offset: Vec3): Point => {
+        const start = project(view, from)
+        const end = project(view, add(from, offset))
+        return { x: end.x - start.x, y: end.y - start.y }
+    }
+    const alongOnScreen = onScreen(along)
+    const upOnScreen = onScreen(up)
+    const widened = teardropAxes(alongOnScreen, upOnScreen)
+    const height = PIP_LIFT + PIP_RADIUS + liftClearOfBase(widened, alongOnScreen, upOnScreen)
+    const lifted = add(add(from, scale(up, height)), scale(normal, 0.4))
+    const tip = project(view, apex)
+    const room = rowBetweenSides(
+        widened,
+        project(view, lifted),
+        alongOnScreen,
+        [
+            [project(view, from), tip],
+            [project(view, to), tip]
+        ],
+        project(view, scale(add(add(from, to), apex), 1 / 3))
+    )
+    const end = Math.min(last, room.most)
+    const step = { x: alongOnScreen.x * spacing, y: alongOnScreen.y * spacing }
+    const margin = (PIP_GAP / 2) * Math.hypot(alongOnScreen.x, alongOnScreen.y)
+    const spread =
+        size > PyramidSize.Small
+            ? spreadToClear(
+                  widened,
+                  step,
+                  margin,
+                  (room.most - room.least) / (spacing * (size - 1))
+              )
+            : 1
+    const spaced = spacing * spread
+    const axes =
+        size > PyramidSize.Small
+            ? keptClearOfNeighbours(widened, { x: step.x * spread, y: step.y * spread }, margin)
+            : widened
+    const span = spaced * (size - 1)
+    const first = Math.max(room.least, Math.min(end - span, room.most - span))
+    const pip = {
+        // Not a matrix offset: Firefox leaves one out of the CSS zoom the board is drawn under.
+        axes: `matrix(${round(axes.a)} ${round(axes.b)} ${round(axes.c)} ${round(axes.d)} 0 0)`,
+        lightward: lightwardOf(axes),
+        walls
+    }
     return Array.from({ length: size }, (_, index) => {
         const centre = add(
-            add(add(from, scale(along, first + index * spacing)), scale(up, PIP_LIFT + PIP_RADIUS)),
+            add(add(from, scale(along, first + index * spaced)), scale(up, height)),
             scale(normal, 0.4)
         )
-        const c = project(view, centre)
-        const a = project(view, add(centre, along))
-        const b = project(view, add(centre, up))
-        const alongOnScreen = { x: a.x - c.x, y: a.y - c.y }
-        const upOnScreen = { x: b.x - c.x, y: b.y - c.y }
-        const axes = keptToItsRoom(
-            teardropAxes(alongOnScreen, upOnScreen),
-            alongOnScreen,
-            upOnScreen,
-            size > PyramidSize.Small
-        )
-        return {
-            x: round(c.x),
-            y: round(c.y),
-            // Not a matrix offset: Firefox leaves one out of the CSS zoom the board is drawn under.
-            axes: `matrix(${round(axes.a)} ${round(axes.b)} ${round(axes.c)} ${round(axes.d)} 0 0)`,
-            lightward: lightwardOf(axes),
-            walls
-        }
+        const { x, y } = project(view, centre)
+        return { x: round(x), y: round(y), ...pip }
     })
 }
 

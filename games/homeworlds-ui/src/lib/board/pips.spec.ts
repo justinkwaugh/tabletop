@@ -127,12 +127,16 @@ describe('pips', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of PYRAMID_SIZES) {
                 for (const pose of RESTING) {
+                    const tip = project(view, solid(size, pose).apex)
                     for (const pip of drawPyramid(view, PyramidColor.Red, size, pose).pips) {
                         const { from, to, up } = faceAt(view, size, pose, pip)
                         const side = (p: Point) =>
                             Math.sign((to.x - from.x) * up.y - (to.y - from.y) * up.x) *
                             ((to.x - from.x) * (p.y - from.y) - (to.y - from.y) * (p.x - from.x))
-                        for (const point of outlineOf(pip)) expect(side(point)).toBeGreaterThan(0)
+                        for (const point of outlineOf(pip)) {
+                            expect(side(point)).toBeGreaterThan(0)
+                            expect(inTriangle(point, [from, to, tip])).toBe(true)
+                        }
                     }
                 }
             }
