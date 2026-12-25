@@ -161,6 +161,23 @@ describe('pips', () => {
         }
     })
 
+    it('take the same share of the base on every face, however it is turned', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const size of PYRAMID_SIZES) {
+                const shares = RESTING.flatMap((pose) =>
+                    drawPyramid(view, PyramidColor.Red, size, pose).pips.map((pip) => {
+                        const { from, to } = faceAt(view, size, pose, pip)
+                        const { across } = axesOf(pip)
+                        const base = { x: to.x - from.x, y: to.y - from.y }
+                        expect(angleBetween(across, base)).toBeLessThan(0.01)
+                        return Math.hypot(across.x, across.y) / Math.hypot(base.x, base.y)
+                    })
+                )
+                for (const share of shares) expect(share).toBeCloseTo(shares[0]!, 2)
+            }
+        }
+    })
+
     it('are one size on every pyramid', () => {
         const square: RestingPose = { kind: 'star', yaw: 0, lift: 0 }
         const widths = PYRAMID_SIZES.map((size) => {
