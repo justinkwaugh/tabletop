@@ -44,6 +44,10 @@ To add a prepared position to a game's dev harness Scenarios menu, use `.agents/
 
 When building or reworking a game UI's table layout, turn header, action area, board interaction, board scaling, small-screen behavior, player panels, or history panel, read `docs/game-ui-layout.md`.
 
+### Game UI first pass
+
+Before showing the user a new or reworked game UI, walk `docs/game-ui-first-pass.md`.
+
 ### Local infrastructure
 
 The Firestore emulator and Redis run as the `firebase` and `cache` Docker Compose services, reachable from the devcontainer at `firebase:8080` and `cache:6379`. Emulator-backed specs run only when their hosts are set:

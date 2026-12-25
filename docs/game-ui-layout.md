@@ -77,7 +77,7 @@ In History View the action area explains the state on screen: what happened to p
 
 Players act where the thing is. When an action targets a piece, space, city, or other physical element of the board, make that element itself the target: highlight the valid choices on the board and let the player click the one they want. The action panel carries the prompt ("Choose a city") and choices that have no place on the board; it does not list the board's elements for selection.
 
-When a board selection needs a follow-up choice as part of a [staged selection](user-interactions.md), such as how many or which kind, offer it in a popup anchored beside the selected element, so the player's eyes and pointer stay where they are rather than travelling back up to the action panel. In `games/sol-ui`, choosing a mothership opens a picker beside it for how many sundivers to launch (`MovementPicker.svelte`). The shared `Floater` from `@tabletop/frontend-components` positions such popups against a reference element placed at the selection. The popup's choice is one more stage, so Undo steps back through it like any other.
+When a board selection needs a follow-up choice as part of a [staged selection](user-interactions.md), such as how many or which kind, offer it where it suits the situation. A popup anchored beside the selected element keeps the player's eyes and pointer where they are, and suits a quick choice about that element. The action panel suits a choice made while the board is still in use, since a popup would cover spaces the player may want instead: in `games/great-zimbabwe-ui` a tile in hand can still be moved or turned, so its price and confirmation are in the panel. In `games/sol-ui`, choosing a mothership opens a picker beside it for how many sundivers to launch (`MovementPicker.svelte`). The shared `Floater` from `@tabletop/frontend-components` positions such popups against a reference element placed at the selection. The popup's choice is one more stage, so Undo steps back through it like any other.
 
 ## Board scaling
 
@@ -139,7 +139,9 @@ Pick a motif that fits the new title instead of reusing one of these. The motif 
 
 ## History panel
 
-The history tab tells the story of the game. At minimum it describes every action a player took, plus every System Action that carries information a player would want, built from input and `metadata` as the [history description](#history-description) is. Treat that as the floor: a good history is shaped so a reader can follow the game, which takes three tools.
+The history tab tells the story of the game. At minimum it describes every action a player took, plus every System Action that carries information a player would want, built from input and `metadata` as the [history description](#history-description) is. Treat that as the floor: a good history is shaped so a reader can follow the game.
+
+Show the game's own pieces rather than prose: cards, tiles, goods icons with counts, and logos, with words only where no picture exists. Write in the past tense, and put an outcome with what caused it, such as a milestone inside the entry of the player who earned it. Three tools shape the list:
 
 - **Skip** actions that tell the reader nothing on their own, such as bookkeeping System Actions or end-of-turn markers (`games/marracash-ui` omits its end-turn action).
 - **Group** actions that form one event into a single entry that grows as its actions arrive and completes when the event does.
@@ -149,14 +151,16 @@ The history tab tells the story of the game. At minimum it describes every actio
 
 Write grouping as a pure function from the action list to entries in its own module, as `actionAggregator.ts` does in `games/bus-ui` and `games/indonesia-ui`, so it can be tested apart from rendering.
 
-### Jump and replay
+### Opening an entry
 
-Clicking an entry can do two optional things. Offer each only on the entries where it helps the reader; the right set depends on the game.
+Choosing an entry leaves the table at the present; the history controls are for stepping through the game. It can do two optional things. Offer each only on the entries where it helps the reader; the right set depends on the game.
 
-- **Jump** enters History View at that entry (`gameSession.history.goToActionIndex`). It earns its place on coarse landmarks such as a player's turn or a round, where seeing the table as it stood is useful. Jumping to each small step within a turn rarely is.
+- **Show the moment** in a dialog: a still board as it stood at that entry, with the pieces it added or used highlighted and the rest dimmed. It suits entries that changed the board. `games/great-zimbabwe-ui` and `games/ur-1830-bc-ui` do this (`HistoryMapDialog.svelte`). Outline a piece or region whole, not square by square.
 - **Replay** animates the entry's actions on the board and returns the player to where they were (`gameSession.history.replayRange`). Reserve it for actions that do something visible on the board, such as a piece moving across it; an action that changes only numbers or choices has nothing to replay.
 
 A grouped entry replays its whole span, from its first action to its last (`games/bus-ui` carries `lastActionIndex` for this).
+
+Many older titles jump the table to the entry instead (`gameSession.history.goToActionIndex`); change that when their history is next reworked.
 
 ## Learning from other titles
 
