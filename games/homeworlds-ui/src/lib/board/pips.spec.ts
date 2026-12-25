@@ -170,6 +170,20 @@ describe('pips', () => {
         }
     })
 
+    it('stand off the top edge of a ship pointing away', () => {
+        for (const size of PYRAMID_SIZES) {
+            const away: RestingPose = { kind: 'ship', heading: TALL }
+            const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Blue, size, away)
+            const { base, apex } = solid(size, away)
+            const [start, tip] = [project(TILTED_VIEW, base[1]), project(TILTED_VIEW, apex)]
+            const edge = { x: tip.x - start.x, y: tip.y - start.y }
+            for (const point of pips.flatMap(outlineOf)) {
+                const away = edge.x * (point.y - start.y) - edge.y * (point.x - start.x)
+                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.8)
+            }
+        }
+    })
+
     it('never run into their neighbours, in every resting pose', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of [PyramidSize.Medium, PyramidSize.Large]) {

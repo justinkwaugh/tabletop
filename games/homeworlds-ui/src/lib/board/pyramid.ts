@@ -314,6 +314,8 @@ const ROW_END_LEFT_OF_MIDDLE: Record<PyramidSize, number> = {
 // out up its face to at least this share of its width. Less from straight above, where every face of
 // a star is that steep and longer ones crowd a Small.
 const PIP_LEAST_TALL = 0.75
+// More on the top of a ship pointing away in the tilted view, seen steepest of all.
+const PIP_LEAST_TALL_WHERE_STEEP = 1.05
 const PIP_LEAST_TALL_FROM_ABOVE = 0.5
 
 // The unit teardrop: a round end of radius 1 about the origin, its point TEARDROP_TIP up local y.
@@ -328,23 +330,41 @@ type Linear = { a: number; b: number; c: number; d: number }
 // Towards the light on screen, which falls from the upper left.
 const TOWARD_LIGHT: Point = { x: -0.6, y: -0.8 }
 
-// How many times longer than the face's own foreshortening a teardrop is drawn up the face, from the
-// face's along and up directions on screen (per table unit). Never wider: a teardrop takes the same
-// share of its face's base however the face is turned, and so never meets its neighbours.
-function stretchUp(view: BoardView, along: Point, up: Point): number {
-    const least = view.flat ? PIP_LEAST_TALL_FROM_ABOVE : PIP_LEAST_TALL
-    return Math.max(1, (least * Math.hypot(along.x, along.y)) / Math.hypot(up.x, up.y))
+// How long a table unit up a face looks against one along its base, from those directions on screen.
+function tallness(along: Point, up: Point): number {
+    return Math.hypot(up.x, up.y) / Math.hypot(along.x, along.y)
 }
 
-// How far along the base a teardrop's middle must be, `height` up the face, to keep PIP_SIDE_GAP
-// clear of the face's side, in table units: the teardrop is the hull of its round end and its point.
-function clearOfSide(length: number, slant: number, height: number, stretch: number): number {
+// 1 on a face the tilted view sees as steeply as the top of a ship pointing away, 0 on the rest, and
+// between the two while a turning piece's face passes from one to the other.
+function steepness(view: BoardView, tall: number): number {
+    return view.flat ? 0 : Math.min(1, Math.max(0, (0.65 - tall) / 0.1))
+}
+
+// How many times longer than the face's own foreshortening a teardrop is drawn up the face. Never wider: a teardrop takes the same
+// share of its face's base however the face is turned, and so never meets its neighbours.
+function stretchUp(view: BoardView, tall: number): number {
+    const least = view.flat
+        ? PIP_LEAST_TALL_FROM_ABOVE
+        : PIP_LEAST_TALL + (PIP_LEAST_TALL_WHERE_STEEP - PIP_LEAST_TALL) * steepness(view, tall)
+    return Math.max(1, least / tall)
+}
+
+// How far along the base a teardrop's middle must be, `height` up the face, to keep `gap` clear
+// of the face's side, in table units: the teardrop is the hull of its round end and its point.
+function clearOfSide(
+    length: number,
+    slant: number,
+    height: number,
+    stretch: number,
+    gap: number
+): number {
     const side = Math.hypot(slant, length / 2)
     const out = { along: slant / side, up: length / 2 / side }
     const reach =
         PIP_RADIUS *
         Math.max(Math.hypot(out.along, stretch * out.up), TEARDROP_TIP * stretch * out.up)
-    return (height * out.up + reach + PIP_SIDE_GAP) / out.along
+    return (height * out.up + reach + gap) / out.along
 }
 
 function lightwardOf({ a, b, c, d }: Linear): Point {
@@ -377,11 +397,14 @@ function pipsOn(
     }
     const alongOnScreen = onScreen(along)
     const upOnScreen = onScreen(up)
-    const stretch = stretchUp(view, alongOnScreen, upOnScreen)
+    const tall = tallness(alongOnScreen, upOnScreen)
+    const stretch = stretchUp(view, tall)
+    // A steep face's side leans so far over its base that the gap shows at half its width.
+    const gap = PIP_SIDE_GAP * (1 + steepness(view, tall))
     const height = PIP_LIFT + PIP_RADIUS * stretch
     const first = Math.max(
         length / 2 - ROW_END_LEFT_OF_MIDDLE[size] - spacing * (size - 1),
-        clearOfSide(length, Math.hypot(...toApex), height, stretch)
+        clearOfSide(length, Math.hypot(...toApex), height, stretch, gap)
     )
     const axes: Linear = {
         a: alongOnScreen.x * PIP_RADIUS,
@@ -523,17 +546,21 @@ const MOST_PIPS = 4 * PyramidSize.Large
 // The hollow inside the cut's edge, shrunk about the teardrop's middle.
 const HOLLOW = 'translate(0 0.056) scale(0.86)'
 
-// A teardrop sharing the hollow's point, shrunk towards it by `shrink`, its round end moved
-// `shift` towards the light: a band between it and the hollow's outline is widest at the round
-// end and gone at the point, as a wall of the cut.
-function towardsPoint(lightward: Point, shrink: number, shift: number): string {
-    const vx = lightward.x * shift
-    const vy = lightward.y * shift
-    const tx = shrink * vx
-    const ty = shrink * vy + (1 - shrink) * TEARDROP_TIP
-    const c = (-shrink * vx) / TEARDROP_TIP
-    const d = shrink * (1 - vy / TEARDROP_TIP)
-    return `translate(${round(tx)} ${round(ty)}) matrix(${round(shrink)} 0 ${round(c)} ${round(d)} 0 0)`
+// A teardrop within the hollow: its round end's radius, how far that sits up towards the point and
+// towards the light, and where its point is. One whose point falls short of the hollow's leaves a
+// thin band of the hollow showing up both its sides.
+type Inset = { radius: number; up: number; lightward: number; tip: number }
+
+const GLINT: Inset = { radius: 0.9, up: 0.17, lightward: -0.09, tip: 2.2 }
+const NEAR_WALL: Inset = { radius: 0.77, up: 0.29, lightward: 0.09, tip: 2.08 }
+const FLOOR: Inset = { radius: 0.63, up: 0.63, lightward: -0.055, tip: 2.06 }
+
+function insetInHollow(light: Point, { radius, up, lightward, tip }: Inset): string {
+    const x = light.x * lightward
+    const y = up + light.y * lightward
+    const c = -x / TEARDROP_TIP
+    const d = (tip - y) / TEARDROP_TIP
+    return `${HOLLOW} translate(${round(x)} ${round(y)}) matrix(${radius} 0 ${round(c)} ${round(d)} 0 0)`
 }
 
 // A drawing as the elements Pyramid.svelte lays down, in order. Translucent plastic: the far
@@ -567,16 +594,14 @@ export function pyramidSlots(
         })
         const lightward = pip?.lightward ?? { x: 0, y: 0 }
         const walls = pip?.walls ?? { lit: body, shadow: deep, floor: body }
-        const hollow = (shrink: number, shift: number) =>
-            `${HOLLOW} ${towardsPoint(lightward, shrink, shift)}`
-        // The cut's edge, then the hollow: its far wall lit, with a glint, its near wall in
-        // shadow, and its floor.
+        // The cut's edge, then the hollow: its far wall lit, with a glint, thick at the round end
+        // and a thin line up both sides to the point, its near wall in shadow, and its floor.
         return [
             teardrop('', body, 0.9),
             teardrop(HOLLOW, walls.lit, 1),
-            teardrop(hollow(0.904, -0.096), pale, 0.8),
-            teardrop(hollow(0.84, 0.16), walls.shadow, 1),
-            teardrop(hollow(0.7, -0.08), walls.floor, 0.85)
+            teardrop(insetInHollow(lightward, GLINT), pale, 0.8),
+            teardrop(insetInHollow(lightward, NEAR_WALL), walls.shadow, 1),
+            teardrop(insetInHollow(lightward, FLOOR), walls.floor, 0.85)
         ]
     }
     if (drawing.pips.length > MOST_PIPS) throw Error('A pyramid shows more pips than it has')
