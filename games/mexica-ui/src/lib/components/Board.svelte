@@ -348,18 +348,33 @@
     const TOKEN_SIZE_TEXT = { size: 15.7, above: 7.66 }
     const TOKEN_POINTS_TEXT = { size: 12, below: 7.58 }
 
-    // Temples the viewer looks past, to what stands or is written behind them.
-    const templesAt = (at: Point): Cell[] =>
-        drawn.temples
-            .filter(({ cell, level }) => {
-                const centre = view.centre(cell)
-                const { x, y, width, height } = templeBounds(level, view.tilt)
-                const [left, top] = [centre.x + x, centre.y + y]
-                return at.x >= left && at.x <= left + width && at.y >= top && at.y <= top + height
-            })
-            .map(({ cell }) => cell)
-    const looking = new SeeThrough((at) => templesAt(at).length > 0)
-    const seenThrough = $derived(new Set(looking.at === undefined ? [] : templesAt(looking.at)))
+    // The temples and other players' Pilli Mexica drawn over a point of the board, which the viewer
+    // looks past there, to what stands or is written behind them.
+    function piecesAt(at: Point): string[] {
+        const under = (centre: Point, { x, y, width, height }: Box) => {
+            const [across, down] = [at.x - centre.x - x, at.y - centre.y - y]
+            return across >= 0 && across <= width && down >= 0 && down <= height
+        }
+        return [
+            ...drawn.temples
+                .filter(({ cell, level }) =>
+                    under(view.centre(cell), templeBounds(level, view.tilt))
+                )
+                .map(({ cell }) => `temple-${cell}`),
+            ...drawn.pillis
+                .filter(
+                    ({ playerId, cell }) =>
+                        playerId !== session.myPlayer?.id &&
+                        !animator.walking.has(playerId) &&
+                        under(pilliSpot(view, cell, decks), pilliBounds(view.tilt))
+                )
+                .map(({ playerId }) => `pilli-${playerId}`)
+        ]
+    }
+    const looking = new SeeThrough((at) => piecesAt(at).length > 0)
+    const seenThrough: ReadonlySet<string> = $derived(
+        new Set(looking.at === undefined ? [] : piecesAt(looking.at))
+    )
 
     // The square under the pointer, whose move's cost shows in a pill: a mark like the others,
     // which fades with them as a move starts, and starts hidden when put up during one.
@@ -1139,7 +1154,7 @@
                 <g
                     transform="translate({centre.x} {centre.y})"
                     class="piece temple"
-                    class:see-through={seenThrough.has(piece.cell)}
+                    class:see-through={seenThrough.has(keyOf(piece))}
                 >
                     <g {@attach animator.piece(`temple-${piece.cell}`, 'shadow')}>
                         <ellipse
@@ -1172,7 +1187,11 @@
                 {@const spot = pilliSpot(view, piece.cell, decks)}
                 {@const look = pilliLook(view.flat)}
                 {@const key = `pilli-${piece.playerId}`}
-                <g transform="translate({spot.x} {spot.y})" class="piece">
+                <g
+                    transform="translate({spot.x} {spot.y})"
+                    class="piece pilli"
+                    class:see-through={seenThrough.has(key)}
+                >
                     <g {@attach animator.piece(key, 'whole')}>
                         <g {@attach animator.piece(key, 'shadow')}>
                             <ellipse
@@ -1462,11 +1481,12 @@
         paint-order: stroke;
     }
 
-    .temple {
+    .temple,
+    .pilli {
         transition: opacity 0.15s ease-out;
     }
 
-    .temple.see-through {
+    .see-through {
         opacity: 0.4;
     }
 

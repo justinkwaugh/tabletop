@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { actionCount, expectNoErrors, openScenario, settle, watchErrors } from './harness.js'
 
 const FADED = 'svg.mx-board .temple.see-through'
+const FADED_PILLI = 'svg.mx-board .pilli.see-through'
 
 test.beforeEach(({ page }) => watchErrors(page))
 test.afterEach(({ page }) => expectNoErrors(page))
@@ -30,6 +31,48 @@ async function walkPoints(page: Page) {
     if (points.covered === undefined || points.clear === undefined) throw new Error('No such walk')
     return { covered: points.covered, clear: points.clear }
 }
+
+// Where a Pilli Mexica's figure stands on the page, the viewer's own or the first of the others'
+// with a founded district's token on the square behind it.
+async function figure(page: Page, whose: 'mine' | 'hiding a token') {
+    const at = await page.evaluate((whose) => {
+        const { view, gameState, myPlayer } = window.mexicaSession
+        const behind = (cell: number) => cell - view.nearer.column - view.nearer.row * 21
+        const cell = gameState.players.find(({ playerId, pilli }) =>
+            whose === 'mine'
+                ? playerId === myPlayer?.id
+                : playerId !== myPlayer?.id &&
+                  pilli !== undefined &&
+                  gameState.districts.some((district) => district.cell === behind(pilli))
+        )?.pilli
+        const svg = document.querySelector<SVGSVGElement>('svg.mx-board')
+        if (cell === undefined || svg === null) return undefined
+        const [shown, frame, centre] = [
+            svg.getBoundingClientRect(),
+            svg.viewBox.baseVal,
+            view.centre(cell)
+        ]
+        const scale = shown.width / frame.width
+        return {
+            x: shown.left + (centre.x - frame.x) * scale,
+            y: shown.top + (centre.y - 14 - frame.y) * scale
+        }
+    }, whose)
+    if (at === undefined) throw new Error('No such Pilli Mexica')
+    return at
+}
+
+test("another player's figure under the mouse is seen through, the viewer's own not", async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    const { x, y } = await figure(page, 'hiding a token')
+    await page.mouse.move(x, y)
+    await expect(page.locator(FADED_PILLI)).toHaveCount(1)
+    const own = await figure(page, 'mine')
+    await page.mouse.move(own.x, own.y)
+    await expect(page.locator(FADED_PILLI)).toHaveCount(0)
+})
 
 test('a temple under the mouse is seen through until it leaves', async ({ page }) => {
     await openScenario(page, 'Canal rides')
@@ -71,6 +114,15 @@ test.describe('by touch', () => {
         await page.touchscreen.tap(covered.x, covered.y)
         await expect.poll(() => actionCount(page)).toBe(before + 1)
         await settle(page)
+    })
+
+    test("a hold on another player's figure sees through it", async ({ page }) => {
+        await openScenario(page, 'Canal rides')
+        const { down, up } = await finger(page)
+        await down(await figure(page, 'hiding a token'))
+        await expect(page.locator(FADED_PILLI)).toHaveCount(1)
+        await up()
+        await expect(page.locator(FADED_PILLI)).toHaveCount(0)
     })
 
     test('a press held off the temples is a tap', async ({ page }) => {
