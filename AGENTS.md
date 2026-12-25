@@ -34,7 +34,7 @@ Before designing or changing anything in the card-games family libraries, or a c
 
 ### Staged interactions
 
-For multi-step action selection, auto-selection, or `Undo` behavior, and before adding any `Back` control, read `docs/user-interactions.md`.
+For multi-step action selection, auto-selection, or `Undo` behavior, when building a turn header, and before adding any `Back` control, read `docs/user-interactions.md`.
 
 ### Harness scenarios
 
