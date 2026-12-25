@@ -286,6 +286,18 @@ describe('pips', () => {
         }
     })
 
+    it('are lit about the round end on both sides of a ship, as on a standing piece', () => {
+        const facingUs: RestingPose = { kind: 'ship', heading: TALL + Math.PI }
+        const nearest = (pose: RestingPose) =>
+            drawPyramid(TILTED_VIEW, PyramidColor.Green, PyramidSize.Small, pose)
+                .pips.toSorted((a, b) => b.y - a.y)
+                .at(0)!
+        const standing = nearest({ kind: 'star', yaw: 0.3, lift: 0 })
+        const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Green, PyramidSize.Small, facingUs)
+        expect(pips).toHaveLength(2)
+        for (const pip of pips) expect(pip.lightward.y).toBeCloseTo(standing.lightward.y, 1)
+    })
+
     it('grow and shrink smoothly as a piece turns to point away', () => {
         const from: RestingPose = { kind: 'star', yaw: 0.3, lift: 0 }
         const to: RestingPose = { kind: 'ship', heading: TALL }

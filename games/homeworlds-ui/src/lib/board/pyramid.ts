@@ -243,18 +243,28 @@ export function plasticColor(color: PyramidColor, tone: 'body' | 'deep' | 'lit' 
 
 // The plastic of a pip's hollow: its far wall turned towards the light, its near wall away, and
 // its floor the face's colour, deeper. On a face seen as steeply as `steepness` says, the hollow is
-// darker than the plastic itself, or it would fade into so bright a face.
-function hollowWalls(color: PyramidColor, normal: Vec3, steepness: number): PipWalls {
+// darker than the plastic itself, or it would fade into so bright a face; on the other faces of a
+// piece lying as far over as `lying` says, half as much, and its far wall is lit even on a face
+// turned from the light.
+function hollowWalls(
+    color: PyramidColor,
+    normal: Vec3,
+    steepness: number,
+    lying: number
+): PipWalls {
     const plastic = PLASTIC[color]
     const inFace = sub(LIGHT, scale(normal, dot(LIGHT, normal)))
     const lightward = normalize(inFace)
     const turned = (sign: number) =>
         add(scale(normal, Math.cos(WALL_TILT)), scale(lightward, sign * Math.sin(WALL_TILT)))
+    const dark = Math.max(steepness, LYING_DARKENED * lying)
     const darkened = (tone: Rgb, darkness: number) =>
-        mix(tone, mix(plastic.deep, [0, 0, 0], darkness), steepness)
+        mix(tone, mix(plastic.deep, [0, 0, 0], darkness), dark)
+    const unlit = Math.min(1, Math.max(0, -dot(normal, LIGHT)) / 0.4)
+    const farWall = mix(faceRgb(color, turned(1)), plastic.body, STEEP_LIT_DULLED * steepness)
     const floor = mix(faceRgb(color, normal), plastic.deep, FLOOR_DEPTH)
     return {
-        lit: css(mix(faceRgb(color, turned(1)), plastic.body, STEEP_LIT_DULLED * steepness)),
+        lit: css(mix(farWall, plastic.lit, LYING_LIT * lying * unlit)),
         shadow: css(darkened(faceRgb(color, turned(-1)), STEEP_WALL_DARKNESS)),
         floor: css(darkened(floor, STEEP_FLOOR_DARKNESS))
     }
@@ -265,6 +275,8 @@ const FLOOR_DEPTH = 0.4
 const STEEP_LIT_DULLED = 0.55
 const STEEP_WALL_DARKNESS = 0.45
 const STEEP_FLOOR_DARKNESS = 0.315
+const LYING_DARKENED = 0.5
+const LYING_LIT = 0.45
 
 export type Face = { points: string; fill: string; facing: boolean }
 export type PipWalls = { lit: string; shadow: string; floor: string }
@@ -347,6 +359,13 @@ function steepnessOf(view: BoardView, along: Point, up: Point): number {
     return view.flat ? 0 : Math.min(1, Math.max(0, (0.65 - tall) / 0.1))
 }
 
+// 0 on a piece standing as a star, 1 on one lying as a ship in the tilted view, and between the two
+// on one turning from one to the other.
+function lyingOf(view: BoardView, { base, apex }: Solid): number {
+    const up = normalize(sub(apex, centreOf(base)))
+    return view.flat ? 0 : Math.min(1, 1 - up[2])
+}
+
 function partwayTo<T extends Record<string, number>>(from: T, to: T, share: number): T {
     const values = Object.entries(from).map(([key, value]) => [
         key,
@@ -371,6 +390,19 @@ function lightwardOf({ a, b, c, d }: Linear): Point {
     return { x: x / length, y: y / length }
 }
 
+// A ship's teardrops lie with their round ends towards the light, which slides the glint thinly round
+// one side. The light is taken as falling on them as it does on a standing piece's, from the point,
+// for as thick a glint about the round end.
+const FROM_POINT = { across: 0.42, up: 0.91 }
+
+function litFromPoint(light: Point, share: number): Point {
+    const across = Math.min(FROM_POINT.across, Math.max(-FROM_POINT.across, light.x))
+    const x = light.x + (across - light.x) * share
+    const y = light.y + (FROM_POINT.up - light.y) * share
+    const length = Math.hypot(x, y)
+    return { x: x / length, y: y / length }
+}
+
 // The pip count of each size, in a row just above the base of the face.
 function pipsOn(
     view: BoardView,
@@ -378,6 +410,7 @@ function pipsOn(
     from: Vec3,
     to: Vec3,
     apex: Vec3,
+    lying: number,
     wallsAt: (steepness: number) => PipWalls
 ): Pip[] {
     const length = Math.hypot(...sub(to, from))
@@ -405,7 +438,7 @@ function pipsOn(
     const pip = {
         // Not a matrix offset: Firefox leaves one out of the CSS zoom the board is drawn under.
         axes: `matrix(${round(axes.a)} ${round(axes.b)} ${round(axes.c)} ${round(axes.d)} 0 0)`,
-        lightward: lightwardOf(axes),
+        lightward: litFromPoint(lightwardOf(axes), lying * (1 - steepness)),
         walls: wallsAt(steepness),
         steepness
     }
@@ -477,14 +510,15 @@ export function drawPyramid(
     const toViewer = normalize(view.toViewer)
     const facingBy = sides.map((side) => dot(side.normal, toViewer))
     const most = Math.max(...facingBy)
+    const lying = lyingOf(view, outer)
     const pips = sides
         .filter((_, index) => {
             const facing = facingBy[index] ?? 0
             return facing > 0 && (facing >= PIP_LEAST_FACING || facing === most)
         })
         .flatMap((side) =>
-            pipsOn(view, size, side.from, side.to, apex, (steepness) =>
-                hollowWalls(color, side.normal, steepness)
+            pipsOn(view, size, side.from, side.to, apex, lying, (steepness) =>
+                hollowWalls(color, side.normal, steepness, lying)
             )
         )
     const inner: Face[] = hollow.base.map((from, index) => {
