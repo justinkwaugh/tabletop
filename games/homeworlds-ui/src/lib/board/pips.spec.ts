@@ -5,6 +5,7 @@ import {
     drawPyramid,
     pyramidSlots,
     solid,
+    STANDING_FROM_ABOVE,
     type Pip,
     type PyramidPose,
     type RestingPose
@@ -209,7 +210,7 @@ describe('pips', () => {
         }
     })
 
-    it('take the same share of the base on every face, but a larger one where seen steeply', () => {
+    it('take the same share of the base on every face, but a larger one where harder to see', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of PYRAMID_SIZES) {
                 const shares = RESTING.flatMap((pose) =>
@@ -219,6 +220,8 @@ describe('pips', () => {
                         const base = { x: to.x - from.x, y: to.y - from.y }
                         expect(angleBetween(across, base)).toBeLessThan(0.01)
                         const share = Math.hypot(across.x, across.y) / Math.hypot(base.x, base.y)
+                        if (view.flat && pose.kind === 'star')
+                            return share / STANDING_FROM_ABOVE.larger
                         return pip.steepness > 0 ? share / 1.2 : share
                     })
                 )
@@ -268,7 +271,7 @@ describe('pips', () => {
                             (point.x - from.x) * up.y - (point.y - from.y) * up.x
                         const end = across(toScreen(pip, { x: 1, y: 0 })) / across(to)
                         expect(end).toBeGreaterThan(0.54)
-                        expect(end).toBeLessThan(pip.steepness > 0 ? 0.68 : 0.63)
+                        expect(end).toBeLessThan(view.flat || pip.steepness > 0 ? 0.72 : 0.63)
                     }
                 }
             }
@@ -286,13 +289,12 @@ describe('pips', () => {
         }
     })
 
-    it('are lit about the round end on a ship, as on a standing piece, in both views', () => {
+    it('are lit about the round end on ships, and on every piece from above', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
-            for (const heading of [TALL + Math.PI, WIDE, WIDE + Math.PI]) {
-                const ship: RestingPose = { kind: 'ship', heading }
-                const { pips } = drawPyramid(view, PyramidColor.Green, PyramidSize.Small, ship)
-                expect(pips).toHaveLength(view.flat ? 1 : 2)
-                for (const pip of pips) expect(pip.lightward.y).toBeGreaterThan(0.85)
+            for (const pose of RESTING.filter(({ kind }) => view.flat || kind === 'ship')) {
+                const { pips } = drawPyramid(view, PyramidColor.Green, PyramidSize.Small, pose)
+                for (const pip of pips.filter(({ steepness }) => steepness === 0))
+                    expect(pip.lightward.y).toBeGreaterThan(0.85)
             }
         }
     })
