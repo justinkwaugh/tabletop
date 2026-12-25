@@ -64,6 +64,19 @@ function ryde(prepare: (state: State1860) => void = () => {}) {
     return game
 }
 
+/** The same table with the IOW insolvent and its treasury empty. */
+function insolventRyde(prepare: (state: State1860) => void = () => {}) {
+    return ryde((state) => {
+        state.insolventIds = ['IOW']
+        const account = state.cash.find(
+            (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IOW'
+        )
+        assertExists(account, 'The IOW has a treasury')
+        account.amount = 0
+        prepare(state)
+    })
+}
+
 function evaluate(state: State1860, routes: readonly TrainRoute[]) {
     return new RouteEvaluation(atRunningStep(state, 'IOW'), RouteRules1860).evaluate('IOW', routes)
 }
@@ -232,14 +245,7 @@ describe('runs', () => {
     })
 
     it('earns a leased train £40 and £20 a stop, its first number only (IN-6)', () => {
-        const game = ryde((state) => {
-            state.insolventIds = ['IOW']
-            const account = state.cash.find(
-                (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IOW'
-            )
-            assertExists(account, 'The IOW has a treasury')
-            account.amount = 0
-        })
+        const game = insolventRyde()
         const leased = RouteRules1860.leasedTrain?.(game.state, 'IOW')
         assertExists(leased, 'The insolvent IOW leases a train')
         expect(leased.definitionId).toBe('2+1')
@@ -255,13 +261,7 @@ describe('runs', () => {
 
     it('stops counting halts in a leased run once the Southern’s stock round has passed (IN-8)', () => {
         const insolvent = (southernStockRound: boolean) =>
-            ryde((state) => {
-                state.insolventIds = ['IOW']
-                const account = state.cash.find(
-                    (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IOW'
-                )
-                assertExists(account, 'The IOW has a treasury')
-                account.amount = 0
+            insolventRyde((state) => {
                 // The bank's smallest train is a 4+2, whose allowance takes the halt as well.
                 state.trainInventory.trains = state.trainInventory.trains.filter(
                     (train) => train.definitionId !== '2+1' && train.definitionId !== '3+2'
@@ -286,13 +286,7 @@ describe('runs', () => {
 
     it('leases a 9+5 once only the endless 9+5s are left, unless the pool holds less (IN-3)', () => {
         const insolvent = (pooled?: string) =>
-            ryde((state) => {
-                state.insolventIds = ['IOW']
-                const account = state.cash.find(
-                    (entry) => entry.owner.kind === 'company' && entry.owner.companyId === 'IOW'
-                )
-                assertExists(account, 'The IOW has a treasury')
-                account.amount = 0
+            insolventRyde((state) => {
                 // Every numbered train has been sold; the 9+5s are never listed until bought.
                 const left = state.trainInventory.trains.find(
                     (train) => train.definitionId === pooled

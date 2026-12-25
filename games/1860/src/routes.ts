@@ -21,8 +21,8 @@ export const LeaseBase = 40
 export const LeasePerStop = 20
 
 /**
- * The bank's smallest train still for sale, the one an insolvent company leases: from the pool, or
- * the depot's next, a 9+5 once only those are left.
+ * The bank's smallest train still for sale, the one an insolvent company leases. The depot names its
+ * next train, since the inventory does not list the endless 9+5s until they are bought.
  */
 export function smallestBankTrain(state: TrainRunningState): Train | undefined {
     const inventory = state.trainInventory
