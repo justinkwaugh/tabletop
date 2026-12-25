@@ -1,16 +1,12 @@
 import { before, after, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
-import postcss from 'postcss'
-import tailwind from '@tailwindcss/postcss'
 import { chromium } from '@playwright/test'
+import { siteCss } from './fixtures/siteCss.mjs'
 
 let browser
 let css
 before(async () => {
-    const file = fileURLToPath(new URL('../src/app.css', import.meta.url))
-    css = (await postcss([tailwind()]).process(await readFile(file, 'utf8'), { from: file })).css
+    css = await siteCss()
     browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] })
 })
 after(async () => {

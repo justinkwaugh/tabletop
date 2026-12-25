@@ -297,6 +297,8 @@
     }
     li > .row {
         cursor: pointer;
+        -webkit-user-select: none;
+        user-select: none;
     }
     .heading {
         padding-top: 0;

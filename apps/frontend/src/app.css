@@ -91,6 +91,21 @@
         touch-action: manipulation;
     }
 
+    /* Holding a control on a phone selects its words. Older Safari knows only the prefixed name. */
+    button,
+    label,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='option'],
+    [role^='menuitem'] {
+        -webkit-user-select: none;
+        user-select: none;
+    }
+
     /* iOS Safari zooms the page when a focused control's text is under 16px. */
     @supports (-webkit-touch-callout: none) {
         input,
