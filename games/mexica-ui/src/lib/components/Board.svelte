@@ -63,6 +63,7 @@
         templeLook
     } from '$lib/board/looks.js'
     import { DESIGN, templeBounds } from '$lib/board/templeShape.js'
+    import { SeeThrough } from '$lib/board/seeThrough.svelte.js'
     import { templeMark } from '$lib/board/templeMarks.js'
     import TempleMarks from './TempleMarks.svelte'
     import CommonSupply from './CommonSupply.svelte'
@@ -340,10 +341,25 @@
     // With Move costs on, a walk's spot is a larger one with its cost painted in it, sized to read
     // at the board's fitted scale on a phone.
     const COST_SPOT = { radius: 10, text: 14 }
+    // From the spot's middle to the foot of its number.
+    const COST_DROP = COST_SPOT.text * 0.36
     // A token's numbers, each with its middle's distance from the face's: as large as the widest,
     // 13 and "7 · 4", can be inside the token's ring, with room for a wider system font.
     const TOKEN_SIZE_TEXT = { size: 15.7, above: 7.66 }
     const TOKEN_POINTS_TEXT = { size: 12, below: 7.58 }
+
+    // Temples the viewer looks past, to what stands or is written behind them.
+    const templesAt = (at: Point): Cell[] =>
+        drawn.temples
+            .filter(({ cell, level }) => {
+                const centre = view.centre(cell)
+                const { x, y, width, height } = templeBounds(level, view.tilt)
+                const [left, top] = [centre.x + x, centre.y + y]
+                return at.x >= left && at.x <= left + width && at.y >= top && at.y <= top + height
+            })
+            .map(({ cell }) => cell)
+    const looking = new SeeThrough((at) => templesAt(at).length > 0)
+    const seenThrough = $derived(new Set(looking.at === undefined ? [] : templesAt(looking.at)))
 
     // The square under the pointer, whose move's cost shows in a pill: a mark like the others,
     // which fades with them as a move starts, and starts hidden when put up during one.
@@ -494,11 +510,24 @@
         const tile = markTile(cell)
         return { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 }
     }
+    // A walk's cost lies at its square's middle, or as far back as a tall temple in front of the
+    // square makes it to be seen, without leaving the square.
+    const COST_CLEARANCE = 0.5
+    function costCentre(cell: Cell): Point {
+        const middle = spotCentre(cell)
+        const front = cellAt(columnOf(cell) + view.nearer.column, rowOf(cell) + view.nearer.row)
+        const temple = drawn.temples.find((temple) => temple.cell === front)
+        if (temple === undefined) return middle
+        const top = view.centre(temple.cell).y + templeBounds(temple.level, view.tilt).y
+        const foot = middle.y + COST_DROP * view.tilt + COST_CLEARANCE
+        const room = (CELL / 2 - COST_SPOT.radius) * view.tilt
+        return { x: middle.x, y: middle.y - Math.min(Math.max(foot - top, 0), room) }
+    }
     const costed = $derived(
         session.moveCosts
             ? many.walk.flatMap((cell) => {
                   const move = session.moves.get(cell)
-                  return move === undefined ? [] : [{ cell, at: spotCentre(cell), cost: move.cost }]
+                  return move === undefined ? [] : [{ cell, at: costCentre(cell), cost: move.cost }]
               })
             : []
     )
@@ -528,7 +557,7 @@
 {#snippet costNumber(at: Point, cost: number, onDeck: boolean)}
     <text
         transform="translate({at.x} {at.y}) scale(1 {view.tilt})"
-        dy={COST_SPOT.text * 0.36}
+        dy={COST_DROP}
         font-size={COST_SPOT.text}
         text-anchor="middle"
         class="cost-number"
@@ -580,7 +609,7 @@
             {@const cx = tile.x + tile.width / 2}
             {@const cy = tile.y + tile.height / 2}
             {#if session.moveCosts && move !== undefined}
-                {@render costSpot({ x: cx, y: cy }, move.cost, decks.has(cell))}
+                {@render costSpot(costCentre(cell), move.cost, decks.has(cell))}
             {:else}
                 {#each ['under', 'over'] as layer (layer)}
                     <ellipse
@@ -702,6 +731,7 @@
         role="group"
         aria-label="The island of Tenochtitlan"
         {@attach animator.attach}
+        {@attach looking.attach}
     >
         <defs>
             <!-- Either side of the jagged crack a ruled-out token breaks along, round its middle. -->
@@ -1106,7 +1136,11 @@
                 {/if}
             {:else if piece.kind === 'temple'}
                 {@const mark = templeMark(piece.level, view.tilt)}
-                <g transform="translate({centre.x} {centre.y})" class="piece">
+                <g
+                    transform="translate({centre.x} {centre.y})"
+                    class="piece temple"
+                    class:see-through={seenThrough.has(piece.cell)}
+                >
                     <g {@attach animator.piece(`temple-${piece.cell}`, 'shadow')}>
                         <ellipse
                             cx="2"
@@ -1426,6 +1460,14 @@
         stroke-width: 3.5;
         stroke-linejoin: round;
         paint-order: stroke;
+    }
+
+    .temple {
+        transition: opacity 0.15s ease-out;
+    }
+
+    .temple.see-through {
+        opacity: 0.4;
     }
 
     .temple-trace {
