@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '@tabletop/common'
 import { PyramidColor, PyramidSize, PYRAMID_SIZES } from '@tabletop/homeworlds'
-import { drawPyramid, pyramidSlots, solid, type Pip, type RestingPose } from './pyramid.js'
+import {
+    drawPyramid,
+    pyramidSlots,
+    solid,
+    type Pip,
+    type PyramidPose,
+    type RestingPose
+} from './pyramid.js'
 import { project, TILTED_VIEW, TOP_DOWN_VIEW, type BoardView } from './view.js'
 
 const TALL = Math.PI / 6
@@ -179,7 +186,7 @@ describe('pips', () => {
             const edge = { x: tip.x - start.x, y: tip.y - start.y }
             for (const point of pips.flatMap(outlineOf)) {
                 const away = edge.x * (point.y - start.y) - edge.y * (point.x - start.x)
-                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(1.4)
+                expect(Math.abs(away) / Math.hypot(edge.x, edge.y)).toBeGreaterThan(0.5)
             }
         }
     })
@@ -202,7 +209,7 @@ describe('pips', () => {
         }
     })
 
-    it('take the same share of the base on every face, however it is turned', () => {
+    it('take the same share of the base on every face, but a larger one where seen steeply', () => {
         for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
             for (const size of PYRAMID_SIZES) {
                 const shares = RESTING.flatMap((pose) =>
@@ -211,7 +218,8 @@ describe('pips', () => {
                         const { across } = axesOf(pip)
                         const base = { x: to.x - from.x, y: to.y - from.y }
                         expect(angleBetween(across, base)).toBeLessThan(0.01)
-                        return Math.hypot(across.x, across.y) / Math.hypot(base.x, base.y)
+                        const share = Math.hypot(across.x, across.y) / Math.hypot(base.x, base.y)
+                        return pip.steepness > 0 ? share / 1.2 : share
                     })
                 )
                 for (const share of shares) expect(share).toBeCloseTo(shares[0]!, 2)
@@ -260,11 +268,36 @@ describe('pips', () => {
                             (point.x - from.x) * up.y - (point.y - from.y) * up.x
                         const end = across(toScreen(pip, { x: 1, y: 0 })) / across(to)
                         expect(end).toBeGreaterThan(0.54)
-                        expect(end).toBeLessThan(0.63)
+                        expect(end).toBeLessThan(pip.steepness > 0 ? 0.68 : 0.63)
                     }
                 }
             }
         }
+    })
+
+    it('are larger only on the top of a ship pointing away in the tilted view', () => {
+        for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
+            for (const pose of RESTING) {
+                const { pips } = drawPyramid(view, PyramidColor.Blue, PyramidSize.Small, pose)
+                const away = view === TILTED_VIEW && pose.kind === 'ship' && pose.heading === TALL
+                expect(pips.filter((pip) => pip.steepness > 0)).toHaveLength(away ? 1 : 0)
+                expect(pips.filter((pip) => pip.steepness === 1)).toHaveLength(away ? 1 : 0)
+            }
+        }
+    })
+
+    it('grow and shrink smoothly as a piece turns to point away', () => {
+        const from: RestingPose = { kind: 'star', yaw: 0.3, lift: 0 }
+        const to: RestingPose = { kind: 'ship', heading: TALL }
+        const steepest = Array.from({ length: 501 }, (_, step) => {
+            const pose: PyramidPose = { kind: 'turning', from, to, t: step / 500 }
+            const { pips } = drawPyramid(TILTED_VIEW, PyramidColor.Blue, PyramidSize.Small, pose)
+            return Math.max(...pips.map((pip) => pip.steepness))
+        })
+        expect(steepest.at(-1)).toBe(1)
+        steepest.slice(1).forEach((steepness, index) => {
+            expect(Math.abs(steepness - steepest[index]!)).toBeLessThan(0.1)
+        })
     })
 
     it('keep a turning piece to the same elements in every pose', () => {
