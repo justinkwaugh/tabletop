@@ -25,7 +25,7 @@ describe('placeToggles', () => {
         for (const view of [viewFor(6, false, 0, false, true), viewFor(6, true, 0, false, true)]) {
             expect(place(phone, view)).toEqual({
                 layout: 'corner',
-                columns: 4,
+                columns: 3,
                 padBottom: 0,
                 padRight: 0
             })
@@ -62,8 +62,8 @@ describe('placeToggles', () => {
     })
 
     it('falls back to one column where the board would shrink much more for the others', () => {
-        const short = { width: 360, height: 300, centred: false }
-        expect(place(short, viewFor(6, false, 0, false, true, true)).layout).toBe('column')
+        const short = { width: 320, height: 240, centred: false }
+        expect(place(short, viewFor(5, false, 0, false, true, true)).layout).toBe('column')
     })
 
     it('keeps every board and its labels clear of the toggles and the zoom controls', () => {

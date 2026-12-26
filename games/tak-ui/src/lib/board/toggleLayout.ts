@@ -1,8 +1,8 @@
 import type { Point } from '@tabletop/common'
 import type { Frame } from './geometry.js'
 
-// The view toggles stand in the bottom-right corner of the board's surface: four by two, one row
-// of seven, two columns of four, or failing those one column of seven. Four by two and two
+// The view toggles stand in the bottom-right corner of the board's surface: three by two, one row
+// of five, two columns of three, or failing those one column of five. Three by two and two
 // columns leave the top-left cell empty. Where none of them clears
 // the board as it fits, the surface keeps room below or to the right of the board for them, as
 // little as clears it, and the board shrinks to fit beside them. Room is kept below the board
@@ -22,7 +22,7 @@ export type TogglePlace = {
 // board up and down; otherwise it stands at the top.
 export type Surface = { width: number; height: number; centred: boolean }
 
-const TOGGLES = 7
+const TOGGLES = 5
 const CHIP = { width: 36, height: 30 }
 const GAP = 6
 const INSET = { right: 12, bottom: 8 }
@@ -41,13 +41,17 @@ const SHAPES: {
     pad: 'bottom' | 'right'
     fallback?: boolean
 }[] = [
-    { layout: 'corner', columns: 4, pad: 'bottom' },
-    { layout: 'row', columns: 7, pad: 'bottom' },
+    { layout: 'corner', columns: 3, pad: 'bottom' },
+    { layout: 'row', columns: 5, pad: 'bottom' },
     { layout: 'columns', columns: 2, pad: 'right' },
     { layout: 'column', columns: 1, pad: 'right', fallback: true }
 ]
 
 export type Rect = { x: number; y: number; width: number; height: number }
+
+export function leavesFirstCellEmpty(columns: number): boolean {
+    return columns * Math.ceil(TOGGLES / columns) > TOGGLES
+}
 
 // Where the toggles stand on the surface, in so many columns.
 export function toggleBlock(surface: Surface, columns: number): Rect {
@@ -132,7 +136,7 @@ export function placeToggles(
             }
         }
     }
-    return best?.place ?? { layout: 'corner', columns: 4, padBottom: 0, padRight: 0 }
+    return best?.place ?? { layout: 'corner', columns: 3, padBottom: 0, padRight: 0 }
 }
 
 // The board's outline on the surface as the scaling wrapper fits it into what the room for the
