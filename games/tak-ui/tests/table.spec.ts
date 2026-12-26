@@ -402,7 +402,7 @@ test.describe('the view toggles in a short, wide window', () => {
                 }
             }
             const rows = new Set(boxes.toggles.map((toggle) => Math.round(toggle.top)))
-            expect(rows.size).toBe({ tilted: 1, 'Corner on': 2, 'Top-down view': 3 }[view])
+            expect(rows.size).toBe({ tilted: 1, 'Corner on': 1, 'Top-down view': 3 }[view])
         })
     }
 })

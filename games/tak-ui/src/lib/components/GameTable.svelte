@@ -25,7 +25,7 @@
     import CardoBold from '$lib/fonts/Cardo-700.woff2'
     import { changeView, prepareViewChange, type ViewChange } from '$lib/board/viewChange.js'
     import { viewFor } from '$lib/board/geometry.js'
-    import { leavesFirstCellEmpty, placeToggles } from '$lib/board/toggleLayout.js'
+    import { emptyCells, placeToggles } from '$lib/board/toggleLayout.js'
     import { TakGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -302,8 +302,9 @@
                                 class={[
                                     'pointer-events-auto absolute z-10 grid gap-1.5',
                                     togglePlace.columns === 1 && 'single',
-                                    leavesFirstCellEmpty(togglePlace.columns) && 'offset'
+                                    'offset'
                                 ]}
+                                style:--first-column={emptyCells(togglePlace.columns) + 1}
                                 style:right="{12 - togglePlace.padRight}px"
                                 style:bottom="{8 - togglePlace.padBottom}px"
                                 style:grid-template-columns="repeat({togglePlace.columns}, auto)"
@@ -406,10 +407,10 @@
         gap: 0.375rem;
     }
 
-    /* Where the toggles leave a cell over, it is the top-left, so the last row is full and the
-       turns end it, side by side. */
+    /* Where the toggles leave cells over, they are the top row's first, so the last row is full
+       and the turns end it, side by side. */
     .offset > :global(:first-child) {
-        grid-column-start: 2;
+        grid-column-start: var(--first-column);
     }
 
     .single .turns {
