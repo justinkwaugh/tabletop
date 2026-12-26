@@ -10,7 +10,7 @@ export const UiDefinition: GameUiDefinition<StreetcarGameState, HydratedStreetca
     info: {
         ...StreetcarInfo,
         thumbnailUrl: coverImg,
-        clientCapabilities: gameClientCapabilities()
+        clientCapabilities: gameClientCapabilities({ replay: true })
     },
     runtime: async () => {
         return (await import('./runtime.js')).StreetcarUiRuntime

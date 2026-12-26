@@ -4,6 +4,7 @@
     import { devicePixelRatio } from 'svelte/reactivity/window'
     import { MediaQuery } from 'svelte/reactivity'
     import {
+        CustomFont,
         DefaultTableLayout,
         DefaultTabs,
         type DefaultTab,
@@ -12,14 +13,16 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { assert } from '@tabletop/common'
+    import { assert, assertExists } from '@tabletop/common'
     import type { StreetcarGameState, HydratedStreetcarGameState } from '@tabletop/streetcar-suburb'
+    import Cabin from '$lib/fonts/Cabin.woff2'
+    import Righteous from '$lib/fonts/Righteous.woff2'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import BackgroundTrial, { trial } from '$lib/components/BackgroundTrial.svelte'
     import Board from '$lib/components/Board.svelte'
-    import Header from '$lib/components/Header.svelte'
-    import ActionCard from '$lib/components/ActionCard.svelte'
+    import ScoreStrip from '$lib/components/ScoreStrip.svelte'
+    import TurnCard from '$lib/components/TurnCard.svelte'
     import ViewMenu from '$lib/components/ViewMenu.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { StreetcarGameSession } from '$lib/model/session.svelte.js'
@@ -60,6 +63,16 @@
         foldSide(false)
     }
 
+    // As DefaultTableLayout, whose columns are pages a phone swipes between below this.
+    const phone = new MediaQuery('width < 40rem')
+    let table: HTMLElement | undefined = $state()
+    function showPlayers() {
+        sideTab = 'players'
+        const columns = table?.querySelector('.table-scroller')
+        assertExists(columns, 'The table lays its columns out in a scroller')
+        columns.scrollTo({ left: 0, behavior: 'smooth' })
+    }
+
     // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
     const watchExpansion: Attachment<HTMLElement> = (node) => {
@@ -75,11 +88,13 @@
     }
 </script>
 
+<CustomFont fontFamily="Streetcar Righteous" url={Righteous} format="woff2" />
+<CustomFont fontFamily="Streetcar Cabin" url={Cabin} format="woff2" fontWeight="400 700" />
+
 <!-- Only on a phone held sideways do these stand beside the board, so it takes the column's full height. -->
 {#snippet turnControls()}
     {#if !sideways.current}
-        <Header />
-        <ActionCard />
+        <TurnCard />
     {/if}
 {/snippet}
 
@@ -93,20 +108,22 @@
     <div class="side-toggles flex justify-end">
         <ViewMenu drop="down" />
     </div>
-    <div class="beside-header">
-        <Header />
-    </div>
-    <ActionCard />
+    <TurnCard />
 {/snippet}
 
 <div
     class="sc-table"
+    bind:this={table}
     class:abstract={session.boardStyle === 'abstract'}
     style:--sc-table={trial.choice.table}
     style:--sc-table-ink={trial.choice.ink}
 >
     <BackgroundTrial />
-    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
+    <DefaultTableLayout
+        bind:sideFolded={() => sideFolded, foldSide}
+        horizontalPadding={phone.current ? 0 : 8}
+        phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
+    >
         {#snippet mobileControlsContent()}
             <HistoryControls
                 enabledColor="text-(--sc-ink)"
@@ -130,7 +147,7 @@
             <DefaultTabs
                 bind:selectedTab={sideTab}
                 activeTabClass="py-1 px-3 max-sm:[&_svg]:hidden bg-(--sc-panel) shadow-(--sc-control-shadow) border-2 border-transparent rounded-lg text-(--sc-accent) font-semibold"
-                inactiveTabClass="text-(--sc-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent hover:border-[rgb(240_232_210/0.3)]"
+                inactiveTabClass="text-(--sc-table-ink) py-1 px-3 max-sm:[&_svg]:hidden rounded-lg border-2 border-transparent bg-(--sc-chip) hover:border-[rgb(240_232_210/0.3)]"
             >
                 {#snippet playersPanel()}
                     <PlayersPanel />
@@ -156,6 +173,7 @@
         {/snippet}
         {#snippet gameContent()}
             <div class="shrink-0">
+                {#if phone.current}<ScoreStrip onopen={showPlayers} />{/if}
                 {@render turnControls()}
             </div>
             <div class="board-side grow-0 overflow-hidden pt-2">
@@ -206,21 +224,18 @@
         background: var(--sc-table);
         touch-action: manipulation;
         color: var(--sc-table-ink);
+        font-family: var(--sc-body);
+        font-weight: 500;
     }
 
     .sc-table.abstract {
         --sc-table: var(--sc-table-abstract);
     }
 
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge. */
+    /* Each page of the columns keeps its own edge. */
     @media (width < 40rem) {
-        .sc-table :global(.game-column.game-column) {
-            min-width: calc(100vw - 20px);
-        }
-
-        .sc-table :global(div:has(+ .game-column)) {
-            width: 260px;
-            min-width: 260px;
+        .sc-table :global(.side-column) {
+            padding-inline: 8px;
         }
     }
 
@@ -240,17 +255,8 @@
         overflow-y: auto;
     }
 
-    .beside-header :global(> div) {
-        height: 32px;
-        padding-inline: 4px;
-    }
-
-    .beside-header :global(.header-grid) {
-        font-size: 14px;
-        white-space: nowrap;
-    }
-
-    .beside :global(.action-card) {
+    .beside :global(.turn-card) {
+        flex-shrink: 0;
         width: 100%;
         margin: 0 0 3px;
     }
@@ -292,6 +298,6 @@
     }
 
     .fullscreen-controls {
-        padding-bottom: 8px;
+        padding-block: 8px;
     }
 </style>

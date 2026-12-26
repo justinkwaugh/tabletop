@@ -1,6 +1,7 @@
 <script lang="ts">
     import { assertExists, GameResult } from '@tabletop/common'
     import { CalledGameEnding } from '@tabletop/frontend-components'
+    import { signed } from '$lib/model/signed.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     const session = getGameSession()
@@ -12,7 +13,7 @@
         if (session.gameCall) return undefined
         const state = session.gameState
         const [first, second] = state.players.map((player) => player.playerId)
-        const totals = `${state.score(first).total} to ${state.score(second).total}`
+        const totals = `${signed(state.score(first).total)} to ${signed(state.score(second).total)}`
         if (state.result === GameResult.Draw) {
             return { headline: 'A draw', reason: `${totals}, and level on the best colour` }
         }
@@ -24,7 +25,7 @@
             headline: name === 'You' ? 'You win' : `${name} wins`,
             reason: state.decidedByTiebreak()
                 ? `${totals}, on the best colour: ${state.score(winner).best} to ${state.score(loser).best}`
-                : `${state.score(winner).total} to ${state.score(loser).total}`
+                : `${signed(state.score(winner).total)} to ${signed(state.score(loser).total)}`
         }
     })
 </script>

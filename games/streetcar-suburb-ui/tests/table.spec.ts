@@ -50,13 +50,54 @@ test('the opening turn lays two lines, and Undo takes them back one at a time', 
     expect(await activePlayer(page)).toBe(opener)
 })
 
+test('Restart turn takes back the whole turn, and Redo plays it again', async ({ page }) => {
+    await openScenario(page, 'Building boom')
+    const start = await actionCount(page)
+    await pressFirst(page, LINE)
+    await expect(page.getByRole('button', { name: 'Restart turn' })).toHaveCount(0)
+    await pressFirst(page, LINE)
+    await expect.poll(() => actionCount(page)).toBe(start + 2)
+
+    await page.getByRole('button', { name: 'Restart turn' }).click()
+    await expect(page.getByText('Restart your turn?')).toBeVisible()
+    await page.getByRole('button', { name: 'Restart turn' }).last().click()
+    await expect.poll(() => actionCount(page)).toBe(start)
+    await settle(page)
+    const redo = page.getByRole('button', { name: 'Redo', exact: true })
+    await redo.click()
+    await expect.poll(() => actionCount(page)).toBe(start + 1)
+    await settle(page)
+    await redo.click()
+    await expect.poll(() => actionCount(page)).toBe(start + 2)
+    await expect(redo).toBeDisabled()
+
+    // The list reaches past the last move.
+    await settle(page)
+    await undoButton(page).click({ button: 'right' })
+    await page.getByRole('button', { name: /laid/ }).nth(1).click()
+    await expect.poll(() => actionCount(page)).toBe(start)
+})
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+    test('the points strip shows the totals and turns to the players’ cards', async ({ page }) => {
+        await openScenario(page, 'Finished game')
+        const chip = page.getByRole('button', { name: 'Bob: 83 points. Show the players' })
+        await expect(chip).toBeInViewport()
+        await expect(page.locator('.card').first()).not.toBeInViewport()
+        await chip.tap()
+        await expect(page.locator('.card').first()).toBeInViewport({ ratio: 1 })
+    })
+})
+
 test('taking a house raises the buildings round it', async ({ page }) => {
     await openScenario(page, 'Building boom')
     const before = await buildings(page)
     await press(page, 'Take the house on F5')
     await settle(page)
     expect(await buildings(page)).toBe(before + 3)
-    await expect(page.getByText('Lay two lines that meet')).toBeVisible()
+    await expect(page.getByText('Choose two streets that meet')).toBeVisible()
     await undoButton(page).click()
     await expect.poll(() => buildings(page)).toBe(before)
 })
@@ -66,7 +107,7 @@ test('a line with nowhere to go on is the only line of the turn', async ({ page 
     await press(page, 'Lay a line along B1W')
     await settle(page)
     await expect(page.getByRole('button', { name: LINE })).toHaveCount(0)
-    await expect(page.getByText('Take a house not beside a building')).toBeVisible()
+    await expect(page.getByText('Choose a house not beside a building')).toBeVisible()
 })
 
 test('taking the last free house ends the game', async ({ page }) => {
@@ -75,7 +116,7 @@ test('taking the last free house ends the game', async ({ page }) => {
     await pressFirst(page, LINE)
     await press(page, 'Take the house on H1')
     await settle(page)
-    await expect(page.getByText('END OF GAME', { exact: true })).toBeVisible()
+    await expect(page.locator('.turn-card').getByText('End of game')).toBeVisible()
     await expect(page.getByText(/ wins$|^A draw$/)).toBeVisible()
 })
 

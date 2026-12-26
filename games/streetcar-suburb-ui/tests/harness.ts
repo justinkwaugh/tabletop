@@ -94,7 +94,7 @@ export function actionCount(page: Page) {
 }
 
 export function undoButton(page: Page) {
-    return page.getByRole('button', { name: 'UNDO', exact: true })
+    return page.getByRole('button', { name: 'Undo', exact: true })
 }
 
 // Taps a board button by keyboard, which reaches it wherever a piece stands over it, once the

@@ -37,21 +37,21 @@
     {:else if session.canDraw && session.canRemove}
         <span
             >{lines === 0
-                ? 'Lay two lines and take a house'
-                : 'Lay another line and take a house'}</span
+                ? 'Choose two streets for lines, and a house'
+                : 'Choose another street, and a house'}</span
         >
     {:else if session.canDraw}
         <span
             >{lines === 0
                 ? session.gameState.isFirstTurn()
-                    ? 'Open with two lines that meet'
-                    : 'Lay two lines that meet'
-                : 'Lay a second line from the first'}</span
+                    ? 'Choose two streets that meet, to open'
+                    : 'Choose two streets that meet'
+                : 'Choose a second street, from the first'}</span
         >
     {:else if session.drawableEdges.size === 0 && lines === 0}
-        <span>No street is free for you: take a house</span>
+        <span>No street is free for you: choose a house</span>
     {:else}
-        <span>Take a house not beside a building</span>
+        <span>Choose a house not beside a building</span>
     {/if}
 </div>
 

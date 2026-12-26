@@ -20,6 +20,7 @@ import {
     type StreetcarPreferences
 } from '@tabletop/streetcar-suburb'
 import { boardView, type BoardView } from '$lib/board/view.js'
+import { turnRestart, type TurnRestart } from './turnRestart.js'
 
 export type MoveInterrupter = {
     interrupt(): void
@@ -99,6 +100,19 @@ export class StreetcarGameSession extends GameSession<
         if (!this.removableCells.has(cell)) return []
         const board = new HydratedStreetcarBoard(structuredClone(this.gameState.board.dehydrate()))
         return board.removeHouse(cell).built
+    }
+
+    turnRestart: TurnRestart | undefined = $derived.by(() => {
+        const latest = this.undoableAction
+        if (this.isViewingHistory || latest?.playerId !== this.myPlayer?.id) return undefined
+        const reach = this.actions.length - this.undoableActions({ stopAtReveal: false }).length
+        return turnRestart(this.actions, reach, latest)
+    })
+
+    async restartTurn() {
+        const target = this.turnRestart?.target
+        if (target === undefined || this.busy) return
+        await this.undoCommittedAction(target)
     }
 
     get presentingState(): HydratedStreetcarGameState | undefined {

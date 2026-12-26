@@ -46,6 +46,8 @@
     --sc-table-abstract:
         radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.45) 100%), #3b4a52;
     --sc-table-ink: #efe8d6;
+    /* Behind what is written straight on the table. */
+    --sc-chip: rgb(20 26 30 / 0.62);
     /* Panels are a transfer ticket's card. */
     --sc-panel: #f3ecda;
     --sc-panel-edge: #b9ab88;
@@ -69,6 +71,8 @@
     --sc-paper: #ece4d0;
     --sc-paper-edge: #b3a684;
     --sc-grid: #8f8471;
-    font-family:
-        'Gill Sans', 'Gill Sans MT', 'Seravek', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    /* A streetcar's destination blind for names, headings and totals, as on the cover; a plain
+       sans for the rest. */
+    --sc-display: 'Streetcar Righteous', 'Trebuchet MS', sans-serif;
+    --sc-body: 'Streetcar Cabin', 'Gill Sans', 'Trebuchet MS', sans-serif;
 }

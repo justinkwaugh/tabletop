@@ -131,13 +131,6 @@ const names = (cells) => cells.map((cell) => TOWN.cellName(cell)).join(', ')
 const removable = (state) => state.board.removableHouses().map((house) => house.cell)
 
 write(
-    'midgame',
-    'Midgame',
-    search('a midgame', (state) => state.turnsPlayed() >= 12 && state.board.buildings.length >= 6),
-    (state) => `${state.board.buildings.length} buildings, ${state.board.houses.length} houses`
-)
-
-write(
     'building-boom',
     'Building boom',
     search('a house that raises three buildings', (state) =>
@@ -258,7 +251,8 @@ const PHOTOGRAPHED_TURNS = [
     'B3NE B3E D5'
 ]
 
-function photographedGame(slug, name) {
+// The first `turns` turns of it, or all.
+function photographedGame(slug, name, turns = PHOTOGRAPHED_TURNS.length) {
     const id = `scenario-${slug}`
     const { startedGame, initialState } = newGame()
     const letters = Object.values(PHOTOGRAPHED_HOUSES).join('')
@@ -285,7 +279,7 @@ function photographedGame(slug, name) {
         actions.push(...result.processedActions)
         state = result.updatedState
     }
-    PHOTOGRAPHED_TURNS.forEach((turn, index) => {
+    PHOTOGRAPHED_TURNS.slice(0, turns).forEach((turn, index) => {
         const playerId = index % 2 === 0 ? ALICE : BOB
         const [first, second, house] = turn.split(' ')
         for (const line of [first, second]) {
@@ -295,6 +289,10 @@ function photographedGame(slug, name) {
             act(playerId, { type: ActionType.RemoveHouse, cell: TOWN.cellNamed(house) })
         }
     })
+    if (turns < PHOTOGRAPHED_TURNS.length) {
+        const { activePlayerIds } = state
+        return { game: { ...omitGameState(game), activePlayerIds }, state, actions }
+    }
     return {
         game: {
             ...omitGameState(game),
@@ -309,6 +307,7 @@ function photographedGame(slug, name) {
     }
 }
 
+writeFileSync(join(OUT, 'midgame.json'), scenarioJson(photographedGame('midgame', 'Midgame', 18)))
 const finished = photographedGame('finished-game', 'Finished game')
 writeFileSync(join(OUT, 'finished-game.json'), scenarioJson(finished))
 {

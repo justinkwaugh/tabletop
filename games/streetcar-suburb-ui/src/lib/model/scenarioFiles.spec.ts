@@ -11,6 +11,7 @@ const FOLDER = join(dirname(fileURLToPath(import.meta.url)), '../../scenarios')
 const files = readdirSync(FOLDER).filter((name) => name.endsWith('.json'))
 
 const FINISHED = 'finished-game.json'
+const MIDGAME = 'midgame.json'
 
 describe('the scenarios the harness offers', () => {
     it('are all there', () => {
@@ -33,7 +34,15 @@ describe('the scenarios the harness offers', () => {
         expect(actions).toHaveLength(state.actionCount)
     })
 
-    it.each(files.filter((name) => name !== FINISHED))(
+    it('include that game partway through, with its history so far', () => {
+        const { game, state, actions } = JSON.parse(readFileSync(join(FOLDER, MIDGAME), 'utf8'))
+        expect(StreetcarGameStateValidator.Check(state)).toBe(true)
+        expect(state.machineState).toBe(MachineState.Developing)
+        expect(game.activePlayerIds).toEqual(state.activePlayerIds)
+        expect(actions).toHaveLength(state.actionCount)
+    })
+
+    it.each(files.filter((name) => name !== FINISHED && name !== MIDGAME))(
         '%s is a position to start from, written by scripts/build-scenarios.mjs',
         (name) => {
             const { game, state, actions } = JSON.parse(readFileSync(join(FOLDER, name), 'utf8'))

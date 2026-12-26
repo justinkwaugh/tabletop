@@ -18,6 +18,8 @@ function read(segments: Segment[]): string {
                 case 'text':
                 case 'place':
                     return segment.text
+                case 'lane':
+                    return '[lane]'
                 case 'house':
                     return `[${segment.color} house]`
                 case 'building':
@@ -25,22 +27,23 @@ function read(segments: Segment[]): string {
             }
         })
         .join('')
+        .replaceAll('\u00a0', ' ')
 }
 
 describe('entry text', () => {
     it('reads a turn in full for the history panel', () => {
         expect(read(entrySegments([lineStep('D4E'), lineStep('D4NE'), houseStep]))).toBe(
-            ' laid lines on D4E and D4NE, then took the [blue house] blue house on C3; a building went up: 2 yellow cubes on C4'
+            ' laid [lane] D4E and D4NE, then took [blue house] C3 and raised [2 yellow] C4'
         )
     })
 
     it('reads it briefly for the banner', () => {
         expect(read(entrySegments([houseStep, lineStep('D4E')], true))).toBe(
-            ' took [blue house] C3 raising [2 yellow], laid D4E'
+            ' took [blue house] C3 and raised [2 yellow], then laid [lane] D4E'
         )
     })
 
     it('reads a turn of lines alone', () => {
-        expect(read(entrySegments([lineStep('A1E')]))).toBe(' laid a line on A1E')
+        expect(read(entrySegments([lineStep('A1E')]))).toBe(' laid [lane] A1E')
     })
 })

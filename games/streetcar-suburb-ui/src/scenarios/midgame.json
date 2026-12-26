@@ -29,10 +29,10 @@
         "winningPlayerIds": [],
         "seed": 3367980177,
         "activePlayerIds": ["player-1"],
-        "createdAt": "2026-12-22T00:24:18.739Z",
+        "createdAt": "2026-12-26T02:39:28.483Z",
         "storage": "remote",
         "category": "standard",
-        "startedAt": "2026-12-22T00:24:18.739Z",
+        "startedAt": "2026-12-26T02:39:28.483Z",
         "progress": {
             "fraction": 0,
             "label": "0 houses taken"
@@ -40,7 +40,7 @@
     },
     "state": {
         "systemVersion": 3,
-        "id": "rRM-cFE2rILjErYigeIj1",
+        "id": "d5Mkx9NHotML45iKrLeIx",
         "gameId": "scenario-midgame",
         "seed": 3367980177,
         "prng": {
@@ -55,24 +55,23 @@
         "masterSeed": "0123456789abcdef0123456789abcdef",
         "activePlayerIds": ["player-1"],
         "winningPlayerIds": [],
-        "actionCount": 0,
-        "actionChecksum": 0,
+        "actionCount": 53,
+        "actionChecksum": 1363555552,
         "players": [
             {
                 "playerId": "player-1",
                 "color": "red",
                 "lines": [
-                    11, 15, 169, 167, 137, 136, 92, 94, 171, 173, 0, 7, 181, 177, 161, 160, 125, 105
+                    98, 101, 86, 90, 125, 123, 146, 148, 104, 106, 140, 142, 147, 151, 89, 93, 92,
+                    94
                 ],
-                "taken": [47, 15, 50, 30, 4, 13, 17, 7]
+                "taken": [6, 13, 43, 29, 1, 50, 41, 26]
             },
             {
                 "playerId": "player-2",
                 "color": "purple",
-                "lines": [
-                    16, 50, 65, 64, 87, 86, 128, 108, 3, 2, 28, 29, 153, 155, 45, 49, 174, 176
-                ],
-                "taken": [43, 3, 35, 37, 49, 26, 8, 31, 20]
+                "lines": [78, 80, 56, 58, 54, 75, 73, 74, 32, 26, 70, 72, 71, 69, 67, 85, 82, 100],
+                "taken": [23, 49, 25, 24, 46, 17, 27, 12, 20]
             }
         ],
         "machineState": "Developing",
@@ -81,7 +80,19 @@
                 {
                     "type": "turn",
                     "playerId": "player-1",
-                    "start": 0
+                    "start": 46,
+                    "end": 50
+                },
+                {
+                    "type": "turn",
+                    "playerId": "player-2",
+                    "start": 49,
+                    "end": 53
+                },
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 52
                 }
             ],
             "turnOrder": ["player-1", "player-2"],
@@ -94,23 +105,23 @@
         "board": {
             "houses": [
                 {
-                    "id": 10,
+                    "id": 28,
                     "cell": 2
                 },
                 {
-                    "id": 9,
-                    "cell": 3
+                    "id": 14,
+                    "cell": 4
                 },
                 {
-                    "id": 5,
-                    "cell": 5
+                    "id": 30,
+                    "cell": 6
                 },
                 {
-                    "id": 23,
+                    "id": 39,
                     "cell": 7
                 },
                 {
-                    "id": 42,
+                    "id": 40,
                     "cell": 8
                 },
                 {
@@ -118,157 +129,157 @@
                     "cell": 9
                 },
                 {
-                    "id": 22,
-                    "cell": 10
+                    "id": 15,
+                    "cell": 11
                 },
                 {
-                    "id": 44,
+                    "id": 31,
                     "cell": 12
                 },
                 {
-                    "id": 33,
+                    "id": 16,
                     "cell": 13
                 },
                 {
-                    "id": 39,
-                    "cell": 14
-                },
-                {
-                    "id": 41,
+                    "id": 42,
                     "cell": 15
                 },
                 {
-                    "id": 38,
-                    "cell": 16
-                },
-                {
-                    "id": 11,
+                    "id": 2,
                     "cell": 17
                 },
                 {
-                    "id": 46,
-                    "cell": 18
-                },
-                {
-                    "id": 40,
-                    "cell": 21
-                },
-                {
-                    "id": 27,
-                    "cell": 22
-                },
-                {
-                    "id": 45,
-                    "cell": 23
-                },
-                {
-                    "id": 24,
-                    "cell": 24
-                },
-                {
-                    "id": 6,
-                    "cell": 26
+                    "id": 32,
+                    "cell": 19
                 },
                 {
                     "id": 18,
-                    "cell": 27
+                    "cell": 20
                 },
                 {
-                    "id": 12,
-                    "cell": 29
+                    "id": 3,
+                    "cell": 21
                 },
                 {
-                    "id": 51,
-                    "cell": 30
+                    "id": 4,
+                    "cell": 22
                 },
                 {
-                    "id": 29,
-                    "cell": 32
+                    "id": 5,
+                    "cell": 23
                 },
                 {
-                    "id": 28,
-                    "cell": 34
+                    "id": 33,
+                    "cell": 24
                 },
                 {
-                    "id": 19,
-                    "cell": 35
-                },
-                {
-                    "id": 1,
-                    "cell": 38
-                },
-                {
-                    "id": 14,
-                    "cell": 39
-                },
-                {
-                    "id": 25,
-                    "cell": 41
-                },
-                {
-                    "id": 2,
-                    "cell": 42
-                },
-                {
-                    "id": 16,
-                    "cell": 43
-                },
-                {
-                    "id": 36,
-                    "cell": 44
-                },
-                {
-                    "id": 48,
-                    "cell": 45
-                },
-                {
-                    "id": 32,
-                    "cell": 46
-                },
-                {
-                    "id": 21,
-                    "cell": 48
+                    "id": 44,
+                    "cell": 25
                 },
                 {
                     "id": 34,
+                    "cell": 27
+                },
+                {
+                    "id": 45,
+                    "cell": 28
+                },
+                {
+                    "id": 7,
+                    "cell": 29
+                },
+                {
+                    "id": 8,
+                    "cell": 31
+                },
+                {
+                    "id": 19,
+                    "cell": 32
+                },
+                {
+                    "id": 9,
+                    "cell": 33
+                },
+                {
+                    "id": 47,
+                    "cell": 35
+                },
+                {
+                    "id": 21,
+                    "cell": 36
+                },
+                {
+                    "id": 22,
+                    "cell": 37
+                },
+                {
+                    "id": 10,
+                    "cell": 38
+                },
+                {
+                    "id": 11,
+                    "cell": 39
+                },
+                {
+                    "id": 35,
+                    "cell": 40
+                },
+                {
+                    "id": 36,
+                    "cell": 42
+                },
+                {
+                    "id": 48,
+                    "cell": 44
+                },
+                {
+                    "id": 37,
+                    "cell": 45
+                },
+                {
+                    "id": 51,
+                    "cell": 48
+                },
+                {
+                    "id": 38,
                     "cell": 50
                 }
             ],
             "buildings": [
                 {
                     "id": 0,
-                    "cell": 4,
-                    "color": "blue",
+                    "cell": 43,
+                    "color": "black",
                     "height": 2
                 },
                 {
                     "id": 1,
-                    "cell": 1,
+                    "cell": 46,
                     "color": "blue",
                     "height": 2
                 },
                 {
                     "id": 2,
-                    "cell": 31,
-                    "color": "blue",
-                    "height": 2
-                },
-                {
-                    "id": 3,
-                    "cell": 37,
+                    "cell": 47,
                     "color": "yellow",
                     "height": 1
                 },
                 {
-                    "id": 4,
-                    "cell": 47,
+                    "id": 3,
+                    "cell": 3,
                     "color": "yellow",
                     "height": 2
                 },
                 {
-                    "id": 5,
-                    "cell": 25,
+                    "id": 4,
+                    "cell": 49,
                     "color": "black",
+                    "height": 2
+                },
+                {
+                    "id": 5,
+                    "cell": 1,
+                    "color": "yellow",
                     "height": 1
                 }
             ]
@@ -277,5 +288,2367 @@
         "drawn": [],
         "removed": false
     },
-    "actions": []
+    "actions": [
+        {
+            "id": "midgame-0",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 98,
+            "index": 0,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 0
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 0
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-1",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 101,
+            "index": 1,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 1
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2060012193
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/0/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/drawn/0",
+                    "value": 98
+                }
+            ]
+        },
+        {
+            "id": "midgame-2",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 78,
+            "index": 2,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 2
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -86987703
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-3",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 80,
+            "index": 3,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 3
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1958941521
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/1"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-4",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 43,
+            "metadata": {
+                "houseId": 23,
+                "built": []
+            },
+            "index": 4,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 4
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -24154928
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/0"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/1/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 0
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/43",
+                    "value": {
+                        "id": 23,
+                        "cell": 43
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [78, 80]
+                }
+            ]
+        },
+        {
+            "id": "midgame-5",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 86,
+            "index": 5,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 5
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1727363418
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-6",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 90,
+            "index": 6,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 6
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -173184121
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-7",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 26,
+            "metadata": {
+                "houseId": 6,
+                "built": []
+            },
+            "index": 7,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 7
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1465531541
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/0"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 0,
+                        "end": 2
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/26",
+                    "value": {
+                        "id": 6,
+                        "cell": 26
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [86, 90]
+                }
+            ]
+        },
+        {
+            "id": "midgame-8",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 56,
+            "index": 8,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 8
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -891007941
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-9",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 58,
+            "index": 9,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 9
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1627935060
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/3"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-10",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 46,
+            "metadata": {
+                "houseId": 49,
+                "built": []
+            },
+            "index": 10,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 10
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -946611495
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/1"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 1,
+                        "end": 5
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 1
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/44",
+                    "value": {
+                        "id": 49,
+                        "cell": 46
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [56, 58]
+                }
+            ]
+        },
+        {
+            "id": "midgame-11",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 125,
+            "index": 11,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 11
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1318435838
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/4"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-12",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 123,
+            "index": 12,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 12
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1407210075
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-13",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 3,
+            "metadata": {
+                "houseId": 13,
+                "built": []
+            },
+            "index": 13,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 13
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1728991615
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/1"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 4,
+                        "end": 8
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/3",
+                    "value": {
+                        "id": 13,
+                        "cell": 3
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [125, 123]
+                }
+            ]
+        },
+        {
+            "id": "midgame-14",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 54,
+            "index": 14,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 14
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1241956674
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/4"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-15",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 75,
+            "index": 15,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 15
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 877933185
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/5"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-16",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 51,
+            "metadata": {
+                "houseId": 25,
+                "built": [
+                    {
+                        "id": 0,
+                        "cell": 43,
+                        "color": "black",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 16,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 16
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1432935044
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/2"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 7,
+                        "end": 11
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 2
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/47",
+                    "value": {
+                        "id": 25,
+                        "cell": 51
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/0"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [54, 75]
+                }
+            ]
+        },
+        {
+            "id": "midgame-17",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 146,
+            "index": 17,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 17
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2136128212
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/6"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-18",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 148,
+            "index": 18,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 18
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -249351644
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-19",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 18,
+            "metadata": {
+                "houseId": 43,
+                "built": []
+            },
+            "index": 19,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 19
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 871679378
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/2"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 10,
+                        "end": 14
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/17",
+                    "value": {
+                        "id": 43,
+                        "cell": 18
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [146, 148]
+                }
+            ]
+        },
+        {
+            "id": "midgame-20",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 73,
+            "index": 20,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 20
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -786893197
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/6"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-21",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 74,
+            "index": 21,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 21
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 133475615
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/7"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-22",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 49,
+            "metadata": {
+                "houseId": 24,
+                "built": []
+            },
+            "index": 22,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 22
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1322583434
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/3"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 13,
+                        "end": 17
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 3
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/44",
+                    "value": {
+                        "id": 24,
+                        "cell": 49
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [73, 74]
+                }
+            ]
+        },
+        {
+            "id": "midgame-23",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 104,
+            "index": 23,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 23
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -338933627
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/8"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-24",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 106,
+            "index": 24,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 24
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 111940445
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-25",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 5,
+            "metadata": {
+                "houseId": 29,
+                "built": []
+            },
+            "index": 25,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 25
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -902191030
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/3"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 16,
+                        "end": 20
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/4",
+                    "value": {
+                        "id": 29,
+                        "cell": 5
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [104, 106]
+                }
+            ]
+        },
+        {
+            "id": "midgame-26",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 32,
+            "index": 26,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 26
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1712538271
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/8"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-27",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 26,
+            "index": 27,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 27
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1292042259
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/9"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-28",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 30,
+            "metadata": {
+                "houseId": 46,
+                "built": []
+            },
+            "index": 28,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 28
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1457771456
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/4"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 19,
+                        "end": 23
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 4
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/26",
+                    "value": {
+                        "id": 46,
+                        "cell": 30
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [32, 26]
+                }
+            ]
+        },
+        {
+            "id": "midgame-29",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 140,
+            "index": 29,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 29
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 879426836
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/10"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-30",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 142,
+            "index": 30,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 30
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1231429786
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-31",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 16,
+            "metadata": {
+                "houseId": 1,
+                "built": []
+            },
+            "index": 31,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 31
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -131658893
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/4"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 22,
+                        "end": 26
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/14",
+                    "value": {
+                        "id": 1,
+                        "cell": 16
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [140, 142]
+                }
+            ]
+        },
+        {
+            "id": "midgame-32",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 70,
+            "index": 32,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 32
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1391015218
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/10"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-33",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 72,
+            "index": 33,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 33
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1470591737
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/11"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-34",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 14,
+            "metadata": {
+                "houseId": 17,
+                "built": []
+            },
+            "index": 34,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 34
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -848025205
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/5"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 25,
+                        "end": 29
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 5
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/12",
+                    "value": {
+                        "id": 17,
+                        "cell": 14
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [70, 72]
+                }
+            ]
+        },
+        {
+            "id": "midgame-35",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 147,
+            "index": 35,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 35
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1811519310
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/12"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-36",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 151,
+            "index": 36,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 36
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -2062623704
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-37",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 47,
+            "metadata": {
+                "houseId": 50,
+                "built": [
+                    {
+                        "id": 1,
+                        "cell": 46,
+                        "color": "blue",
+                        "height": 2
+                    },
+                    {
+                        "id": 2,
+                        "cell": 47,
+                        "color": "yellow",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 37,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 37
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2030217403
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/5"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 28,
+                        "end": 32
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/38",
+                    "value": {
+                        "id": 50,
+                        "cell": 47
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/2"
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [147, 151]
+                }
+            ]
+        },
+        {
+            "id": "midgame-38",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 71,
+            "index": 38,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 38
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -377927354
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/12"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-39",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 69,
+            "index": 39,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 39
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1642671056
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/13"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-40",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 1,
+            "metadata": {
+                "houseId": 27,
+                "built": []
+            },
+            "index": 40,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 40
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 2062413406
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/6"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 31,
+                        "end": 35
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 6
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/1",
+                    "value": {
+                        "id": 27,
+                        "cell": 1
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [71, 69]
+                }
+            ]
+        },
+        {
+            "id": "midgame-41",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 89,
+            "index": 41,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 41
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 513998765
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/14"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-42",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 93,
+            "index": 42,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 42
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1921011148
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-43",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 10,
+            "metadata": {
+                "houseId": 41,
+                "built": [
+                    {
+                        "id": 3,
+                        "cell": 3,
+                        "color": "yellow",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 43,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 43
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 641452875
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/6"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 34,
+                        "end": 38
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/7",
+                    "value": {
+                        "id": 41,
+                        "cell": 10
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [89, 93]
+                }
+            ]
+        },
+        {
+            "id": "midgame-44",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 67,
+            "index": 44,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 44
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -436096737
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/14"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-45",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 85,
+            "index": 45,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 45
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1321008587
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/15"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-46",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 41,
+            "metadata": {
+                "houseId": 12,
+                "built": [
+                    {
+                        "id": 4,
+                        "cell": 49,
+                        "color": "black",
+                        "height": 2
+                    }
+                ]
+            },
+            "index": 46,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 46
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 792387241
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/7"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 37,
+                        "end": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 7
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/32",
+                    "value": {
+                        "id": 12,
+                        "cell": 41
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/4"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [67, 85]
+                }
+            ]
+        },
+        {
+            "id": "midgame-47",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 92,
+            "index": 47,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 47
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -87357073
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/16"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-48",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 94,
+            "index": 48,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 48
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1331010982
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/lines/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-49",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-1",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 0,
+            "metadata": {
+                "houseId": 26,
+                "built": [
+                    {
+                        "id": 5,
+                        "cell": 1,
+                        "color": "yellow",
+                        "height": 1
+                    }
+                ]
+            },
+            "index": 49,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-1"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 49
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -780857612
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/0/taken/7"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-1",
+                        "start": 40,
+                        "end": 44
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-1",
+                    "value": 8
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/0",
+                    "value": {
+                        "id": 26,
+                        "cell": 0
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/board/buildings/5"
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [92, 94]
+                }
+            ]
+        },
+        {
+            "id": "midgame-50",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 82,
+            "index": 50,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 50
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1954631396
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/16"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/0"
+                }
+            ]
+        },
+        {
+            "id": "midgame-51",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "drawLine",
+            "edge": 100,
+            "index": 51,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 51
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": -1175039217
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/lines/17"
+                },
+                {
+                    "op": "remove",
+                    "path": "/drawn/1"
+                }
+            ]
+        },
+        {
+            "id": "midgame-52",
+            "gameId": "scenario-midgame",
+            "source": "user",
+            "playerId": "player-2",
+            "createdAt": "2026-12-26T02:39:28.483Z",
+            "type": "removeHouse",
+            "cell": 34,
+            "metadata": {
+                "houseId": 20,
+                "built": []
+            },
+            "index": 52,
+            "undoPatch": [
+                {
+                    "op": "replace",
+                    "path": "/activePlayerIds/0",
+                    "value": "player-2"
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionCount",
+                    "value": 52
+                },
+                {
+                    "op": "replace",
+                    "path": "/actionChecksum",
+                    "value": 1411788820
+                },
+                {
+                    "op": "remove",
+                    "path": "/players/1/taken/8"
+                },
+                {
+                    "op": "add",
+                    "path": "/turnManager/series/0",
+                    "value": {
+                        "type": "turn",
+                        "playerId": "player-2",
+                        "start": 43,
+                        "end": 47
+                    }
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/2/end"
+                },
+                {
+                    "op": "remove",
+                    "path": "/turnManager/series/3"
+                },
+                {
+                    "op": "replace",
+                    "path": "/turnManager/turnCounts/player-2",
+                    "value": 8
+                },
+                {
+                    "op": "add",
+                    "path": "/board/houses/24",
+                    "value": {
+                        "id": 20,
+                        "cell": 34
+                    }
+                },
+                {
+                    "op": "replace",
+                    "path": "/drawn",
+                    "value": [82, 100]
+                }
+            ]
+        }
+    ]
 }
