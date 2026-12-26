@@ -466,14 +466,19 @@ test.describe('a phone held sideways', () => {
     })
 })
 
-test.describe('a small phone held sideways', () => {
-    test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true })
+for (const [width, height] of [
+    [568, 320],
+    [600, 540]
+] as const) {
+    test.describe(`a narrow screen held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('leaves the small player cards out, the board taking the height', async ({ page }) => {
-        await openScenario(page, 'Midgame')
-        await expect(page.locator('.strip')).toHaveCount(0)
+        test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+            await openScenario(page, 'Midgame')
+            await expect(page.locator('.strip')).toHaveCount(0)
+        })
     })
-})
+}
 
 test.describe('a narrow phone held upright', () => {
     test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
