@@ -32,7 +32,8 @@ function keyOf(playerId: string, tally: Tally): string {
 }
 
 export class ScoreTicker {
-    private readonly counts = new Map<string, HTMLElement>()
+    // Each count's nodes: the full card's, and on a phone the small card's above the board.
+    private readonly counts = new Map<string, Set<HTMLElement>>()
     // The counts a count is driving, with the value each shows. The rest show the published state.
     private readonly driven = new Map<string, Driven>()
     // The state the last step reached, which counts mounted before it is published show, and
@@ -63,7 +64,7 @@ export class ScoreTicker {
         }
     }
 
-    // The node a player's count is written in. The ticker is its only writer: the published
+    // A node a player's count is written in. The ticker is its only writer: the published
     // count as the state lands, or the reached state's while a presentation plays, unless a
     // count is driving it, so Svelte never writes a total over a count still running on after
     // its step (it re-runs as the state changes).
@@ -71,10 +72,13 @@ export class ScoreTicker {
         const key = keyOf(playerId, tally)
         return (node) => {
             const shown = (this.reached ?? this.session.gameState).standing(playerId)[tally]
-            this.counts.set(key, node)
+            const nodes = this.counts.get(key) ?? new Set()
+            nodes.add(node)
+            this.counts.set(key, nodes)
             write(node, this.driven.get(key)?.value ?? shown)
             return () => {
-                if (this.counts.get(key) === node) this.counts.delete(key)
+                nodes.delete(node)
+                if (nodes.size === 0) this.counts.delete(key)
             }
         }
     }
@@ -82,8 +86,11 @@ export class ScoreTicker {
     private show(playerId: string, tally: Tally, value: number) {
         const key = keyOf(playerId, tally)
         this.driven.set(key, { playerId, tally, value })
-        const node = this.counts.get(key)
-        if (node !== undefined) write(node, value)
+        this.writeAll(key, value)
+    }
+
+    private writeAll(key: string, value: number) {
+        for (const node of this.counts.get(key) ?? []) write(node, value)
     }
 
     private async present({ kind, from, to, action, animationContext }: Step) {
@@ -101,10 +108,10 @@ export class ScoreTicker {
             TALLIES.flatMap((tally) => {
                 const was = from.standing(playerId)[tally]
                 const now = to.standing(playerId)[tally]
-                const node = this.counts.get(keyOf(playerId, tally))
-                return was === now || node === undefined
+                const nodes = [...(this.counts.get(keyOf(playerId, tally)) ?? [])]
+                return was === now || nodes.length === 0
                     ? []
-                    : [{ playerId, tally, node, was, now }]
+                    : [{ playerId, tally, nodes, was, now }]
             })
         )
         if (changes.length === 0) return
@@ -123,7 +130,7 @@ export class ScoreTicker {
         const at = quick ? 0 : action?.type === ActionType.BuildBridge ? GAIN.bridge : GAIN.tile
         animationContext.actionTimeline.add(timeline, at)
         const duration = quick ? QUICK : GAIN.duration
-        for (const { playerId, tally, node, was, now } of changes) {
+        for (const { playerId, tally, nodes, was, now } of changes) {
             this.show(playerId, tally, was)
             if (tally !== 'points') {
                 timeline.call(() => this.show(playerId, tally, now), undefined, 0)
@@ -141,9 +148,9 @@ export class ScoreTicker {
                 0
             )
             if (quick || now < was) continue
-            this.swollen.add(node)
+            for (const node of nodes) this.swollen.add(node)
             timeline.to(
-                node,
+                nodes,
                 {
                     scale: SWELL.scale,
                     color: SWELL.color,
@@ -153,7 +160,7 @@ export class ScoreTicker {
                 0
             )
             timeline.to(
-                node,
+                nodes,
                 { scale: 1, color: '', duration: SWELL.settle, ease: 'power1.inOut' },
                 SWELL.settleAt
             )
@@ -167,8 +174,7 @@ export class ScoreTicker {
             const standing = state.standing(playerId)
             for (const tally of TALLIES) {
                 const key = keyOf(playerId, tally)
-                const node = this.counts.get(key)
-                if (node !== undefined && !this.driven.has(key)) write(node, standing[tally])
+                if (!this.driven.has(key)) this.writeAll(key, standing[tally])
             }
         }
     }
@@ -188,8 +194,7 @@ export class ScoreTicker {
         this.settle()
         if (this.driven.size === 0) return
         for (const [key, { playerId, tally }] of this.driven) {
-            const node = this.counts.get(key)
-            if (node !== undefined) write(node, state.standing(playerId)[tally])
+            this.writeAll(key, state.standing(playerId)[tally])
         }
         this.driven.clear()
     }
