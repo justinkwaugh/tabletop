@@ -263,7 +263,7 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
-            {#if phone.current}
+            {#if phone.current && !sideways.current}
                 <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
             {/if}
             <div class="shrink-0">
@@ -300,7 +300,7 @@
                             <div
                                 {@attach measureSurface}
                                 class={[
-                                    'pointer-events-auto absolute z-10 grid gap-1.5',
+                                    'pointer-events-none absolute z-10 grid gap-1.5',
                                     togglePlace.columns === 1 && 'single',
                                     'offset'
                                 ]}
@@ -411,6 +411,11 @@
        and the turns end it, side by side. */
     .offset > :global(:first-child) {
         grid-column-start: var(--first-column);
+    }
+
+    /* The board may reach into the cells left empty, so only the toggles take a tap. */
+    .offset > :global(*) {
+        pointer-events: auto;
     }
 
     .single .turns {

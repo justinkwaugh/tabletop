@@ -466,6 +466,35 @@ test.describe('a phone held sideways', () => {
     })
 })
 
+test.describe('a small phone held sideways', () => {
+    test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true })
+
+    test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+        await openScenario(page, 'Midgame')
+        await expect(page.locator('.strip')).toHaveCount(0)
+    })
+})
+
+test.describe('a narrow phone held upright', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+
+    test('stands View options over the other four, the cells beside it left to the board', async ({
+        page
+    }) => {
+        await openScenario(page, 'Midgame')
+        const menu = await page.getByRole('button', { name: 'View options' }).boundingBox()
+        const turn = await page.getByRole('button', { name: 'Top-down view' }).boundingBox()
+        if (menu === null || turn === null) throw Error('The toggles are drawn')
+        expect(menu.y + menu.height).toBeLessThanOrEqual(turn.y)
+        // Where the first empty cell lies, left of the menu.
+        const caught = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest('.offset') !== null,
+            { x: turn.x + turn.width / 2, y: menu.y + menu.height / 2 }
+        )
+        expect(caught).toBe(false)
+    })
+})
+
 test.describe('a phone held upright', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
