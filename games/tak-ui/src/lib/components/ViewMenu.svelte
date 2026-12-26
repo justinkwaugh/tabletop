@@ -72,6 +72,8 @@
     trigger="click"
     placement="top-end"
     offset={6}
+    triggerDelay={0}
+    transitionParams={{ duration: 60 }}
     arrow={false}
     bind:isOpen={open}
     class="z-50 border-0 bg-transparent shadow-none dark:border-0 dark:bg-transparent"
