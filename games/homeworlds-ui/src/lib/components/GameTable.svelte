@@ -35,8 +35,10 @@
     assert(mounted instanceof HomeworldsGameSession, 'Homeworlds needs its own game session')
     setGameSession(mounted)
 
-    // As DefaultTableLayout, whose columns lie side by side past a phone's edge below this.
-    const phone = new MediaQuery('width < 40rem')
+    // Below 40rem DefaultTableLayout lies its columns side by side past the screen's edge. Only
+    // upright does the game column show the small player cards: held sideways, however narrow,
+    // the board keeps the height.
+    const uprightPhone = new MediaQuery('(width < 40rem) and (orientation: portrait)')
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -158,7 +160,7 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
-            {#if phone.current && !sideways.current}
+            {#if uprightPhone.current}
                 <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
             {/if}
             <div class="shrink-0">

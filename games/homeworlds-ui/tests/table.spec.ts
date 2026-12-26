@@ -281,14 +281,19 @@ test('the view toggles leave the empty cell above the 45° chip to the board', a
     expect(caught).toBe(false)
 })
 
-test.describe('a small phone held sideways', () => {
-    test.use({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true })
+for (const [width, height] of [
+    [568, 320],
+    [600, 540]
+] as const) {
+    test.describe(`a narrow screen held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
 
-    test('leaves the small player cards out, the board taking the height', async ({ page }) => {
-        await openScenario(page, 'Middle game')
-        await expect(page.locator('.strip')).toHaveCount(0)
+        test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+            await openScenario(page, 'Middle game')
+            await expect(page.locator('.strip')).toHaveCount(0)
+        })
     })
-})
+}
 
 test.describe('a phone held upright', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
