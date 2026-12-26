@@ -11,7 +11,7 @@ import { LOOK_URLS } from './lookUrls.js'
 import { LOOK_SHEETS } from './pieceLooks.js'
 
 describe('the looks', () => {
-    it('has every house, settled or not, and every building on each view of the town', () => {
+    it('has every sign, house, building and shadow on each view of the town', () => {
         for (const view of LOOK_VIEWS) {
             const sheet = LOOK_SHEETS[lookSheetOf('town', view)]
             expect(sheet).toBeDefined()

@@ -2,9 +2,10 @@
 //
 // The town's single-family houses, in simple masses: walls in the house's colour, a pitched roof
 // in a deeper tone of it with a chimney through it, a door and two windows, in one shape for each
-// colour. A settled house, next to a building, stands in a garden of deep lawn with a dark hedge
-// right round it, open only at the gate, and a paved path from the gate to the door, so the houses
-// that may still be taken stand out as the bare ones.
+// colour. A house is built once it is settled, next to a building (until then its lot has a sign:
+// `signs.ts`), in a garden of deep lawn with a dark hedge right round it, open only at the gate,
+// and a paved path from the gate to the door. Its timber frame, and the house without its garden,
+// are drawn too, as it stands while it is built.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import {
     fractal3,
@@ -30,6 +31,7 @@ import {
     type Texture
 } from './sdf.js'
 import { TOWN_LIGHT } from './townLight.js'
+import type { HousePart } from '../looks.js'
 import { HEDGE_AT, HEDGE_HEIGHT, TOWN_SCALE } from '../townSizes.js'
 
 const M = {
@@ -39,10 +41,12 @@ const M = {
     hedge: 3,
     garden: 4,
     paving: 5,
-    joint: 6
+    joint: 6,
+    timber: 7,
+    slab: 8
 } as const
 
-const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
+export const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
     albedo: linear(hex),
     specular: 0.03,
     shininess: 16,
@@ -63,6 +67,8 @@ export const HEDGE = soft('#1f4d1c')
 const GARDEN = soft('#4a8a2a')
 const PAVING = '#d8d0bc'
 const JOINT = soft('#7f7869')
+const TIMBER = soft('#dba964')
+const SLAB_CONCRETE = soft('#cdc7bb')
 
 const PALETTES: Record<HouseColor, { wall: string; roof: string }> = {
     [HouseColor.Blue]: { wall: '#4a87d8', roof: '#22549a' },
@@ -227,8 +233,10 @@ export function grown(field: Field, by: number): Field {
     }
 }
 
-function houseField(color: HouseColor, settled: boolean): Field {
-    const { door, field: body } = SHAPES[color]()
+function houseField(color: HouseColor, part: HousePart): Field {
+    const { door, field: house, frame } = SHAPES[color]()
+    const body = part === 'frame' ? frame : house
+    const settled = part === 'settled'
     const path = pathway(door)
     const yard = (p: Vec): Hit =>
         settled
@@ -240,6 +248,42 @@ function houseField(color: HouseColor, settled: boolean): Field {
         // Squashed, a distance holds only at the smaller scale.
         return nearer(hit(own.distance * Math.min(s, HOUSE_HEIGHT), own.material), yard(p))
     }
+}
+
+// How far a point lies outside the solid a house's walls and roof enclose.
+function enclosed(p: Vec, m: Mass): number {
+    return Math.min(
+        block(p, m.x0, m.x1, m.y0, m.y1, 0, m.eaves),
+        gableEnd(p, m.x0, m.x1, m.y0, m.y1, m.eaves - 0.002, m.ridge, m.alongY)
+    )
+}
+
+// A house's timber frame on its concrete slab: what of the house's outer skin lies on a stud, a
+// corner post, a plate at the foot or the eaves, a rafter or the ridge.
+const TIMBERS = { pitch: 0.095, half: 0.0125, deep: 0.024 }
+function framing(p: Vec, m: Mass, solid: number): Hit {
+    // Evenly spaced across the walls, none nearer than half a space to the wall at either end.
+    const spaced = (at: number, from: number, to: number) => {
+        const count = Math.round((to - from) / TIMBERS.pitch)
+        const pitch = (to - from) / count
+        const u = (at - from) / pitch - 0.5
+        return Math.abs(u - Math.round(u)) * pitch - TIMBERS.half
+    }
+    const level = (z: number) => Math.abs(p.z - z) - TIMBERS.half
+    const across = spaced(p.x, m.x0, m.x1)
+    const along = spaced(p.y, m.y0, m.y1)
+    const corner =
+        Math.max(
+            Math.min(Math.abs(p.x - m.x0), Math.abs(p.x - m.x1)),
+            Math.min(Math.abs(p.y - m.y0), Math.abs(p.y - m.y1))
+        ) - TIMBERS.deep
+    const timbers =
+        p.z > m.eaves
+            ? Math.min(m.alongY ? along : across, level(m.eaves), level(m.ridge - TIMBERS.half))
+            : Math.min(across, along, corner, level(0.02), level(m.eaves))
+    const skin = Math.max(solid, -solid - TIMBERS.deep)
+    const slab = block(p, m.x0 - 0.02, m.x1 + 0.02, m.y0 - 0.02, m.y1 + 0.02, 0, 0.016, 0.003)
+    return nearer(hit(Math.max(skin, timbers), M.timber), hit(slab, M.slab))
 }
 
 type Hipped = { x0: number; x1: number; y0: number; y1: number; eaves: number; slope: number }
@@ -259,9 +303,24 @@ function hipped(p: Vec, m: Hipped): Hit {
     return nearer(hit(walls, M.wall), hit(roof, M.roof))
 }
 
+function hippedFrame(p: Vec, m: Hipped): Hit {
+    const halfX = (m.x1 - m.x0) / 2
+    const halfY = (m.y1 - m.y0) / 2
+    const length = Math.hypot(1, m.slope)
+    const rise = p.z - m.eaves
+    const fromX = (rise - (halfX - Math.abs(p.x - (m.x0 + m.x1) / 2)) * m.slope) / length
+    const fromY = (rise - (halfY - Math.abs(p.y - (m.y0 + m.y1) / 2)) * m.slope) / length
+    const solid = Math.min(
+        block(p, m.x0, m.x1, m.y0, m.y1, 0, m.eaves),
+        Math.max(fromX, fromY, m.eaves - 0.002 - p.z)
+    )
+    const ridge = m.eaves + halfY * m.slope
+    return framing(p, { ...m, ridge, alongY: false }, solid)
+}
+
 // Each colour's houses keep one shape: black with its long side to the street, blue with its gable
 // end to the street, yellow with a wing forward, white under a hipped roof.
-const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
+const SHAPES: Record<HouseColor, () => { door: Door; field: Field; frame: Field }> = {
     [HouseColor.Black]: () => {
         const body: Mass = {
             x0: -0.19,
@@ -275,7 +334,8 @@ const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
         const front = [...WINDOWS([-0.11, 0.11]), DOOR(0)]
         return {
             door: { x: 0, y: body.y0 },
-            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05))
+            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.1, 0.05)),
+            frame: (p) => framing(p, body, enclosed(p, body))
         }
     },
     [HouseColor.Blue]: () => {
@@ -291,7 +351,8 @@ const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
         const front = [...WINDOWS([-0.07]), DOOR(0.07), ...WINDOWS([0], 0.235, 0.28)]
         return {
             door: { x: 0.07, y: body.y0 },
-            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08))
+            field: (p) => nearer(panes(p, body.y0, front, mass(p, body)), chimney(p, 0.05, 0.08)),
+            frame: (p) => framing(p, body, enclosed(p, body))
         }
     },
     [HouseColor.Yellow]: () => {
@@ -324,7 +385,9 @@ const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
                         panes(p, wing.y0, wingFront, mass(p, wing))
                     ),
                     chimney(p, 0.1, 0.06)
-                )
+                ),
+            frame: (p) =>
+                nearer(framing(p, main, enclosed(p, main)), framing(p, wing, enclosed(p, wing)))
         }
     },
     [HouseColor.White]: () => {
@@ -332,7 +395,8 @@ const SHAPES: Record<HouseColor, () => { door: Door; field: Field }> = {
         const front = [...WINDOWS([-0.1, 0.1]), DOOR(0)]
         return {
             door: { x: 0, y: body.y0 },
-            field: (p) => nearer(panes(p, body.y0, front, hipped(p, body)), chimney(p, 0.08, 0.04))
+            field: (p) => nearer(panes(p, body.y0, front, hipped(p, body)), chimney(p, 0.08, 0.04)),
+            frame: (p) => hippedFrame(p, body)
         }
     }
 }
@@ -364,20 +428,33 @@ const mixed = (a: string, b: string, t: number): Rgb => {
 function materials(color: HouseColor): Material[] {
     const palette = PALETTES[color]
     const paving: Material = { ...soft(PAVING), albedo: mixed(PAVING, palette.wall, WASH) }
-    return [soft(palette.wall), soft(palette.roof), PANE, HEDGE, GARDEN, paving, JOINT]
+    return [
+        soft(palette.wall),
+        soft(palette.roof),
+        PANE,
+        HEDGE,
+        GARDEN,
+        paving,
+        JOINT,
+        TIMBER,
+        SLAB_CONCRETE
+    ]
 }
 
 export function drawHouse(
     color: HouseColor,
-    settled: boolean,
+    part: HousePart,
     projection: Projection,
     pixels: number,
     supersample?: number
 ): Raster {
     const top = 0.38 * HOUSE_HEIGHT * TOWN_SCALE
-    const reach = (settled ? 0.44 : 0.27 * HOUSE_SCALE) * TOWN_SCALE
+    // A garden reaches to the outside of its hedge at the lot's corners.
+    const reach =
+        (part === 'settled' ? HEDGE_AT / Math.cos(Math.PI / 6) + 0.04 : 0.27 * HOUSE_SCALE) *
+        TOWN_SCALE
     return renderSdf({
-        field: grown(houseField(color, settled), TOWN_SCALE),
+        field: grown(houseField(color, part), TOWN_SCALE),
         materials: materials(color),
         texture: softTexture(M.roof),
         projection,
@@ -386,6 +463,7 @@ export function drawHouse(
         top,
         reach,
         lighting: TOWN_LIGHT,
-        supersample
+        supersample,
+        layer: part === 'settled' ? undefined : part === 'shadow' ? 'shadow' : 'piece'
     })
 }

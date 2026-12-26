@@ -10,8 +10,21 @@ export const LOT_CORNER = 0.07
 // that, so it fills the lot the streets leave.
 export const TOWN_SCALE = (0.5 - STREET_HALF) / 0.415
 
-// As modelled: a block of flats' half width and half depth, and each storey's height.
-export const BLOCK = { halfWidth: 0.22, halfDepth: 0.17, storey: 0.29 }
+// As modelled: a block of flats' half width and half depth, how far in front of its lot's middle
+// it stands, and the heights of its ground floor and of each storey over it. It is as low as still
+// tells it from a house, so the street behind a tall one shows over its roof.
+export const BLOCK = {
+    halfWidth: 0.21,
+    halfDepth: 0.168,
+    forward: 0.045,
+    ground: 0.285,
+    storey: 0.24
+}
+
+// How high a block's walls stand with that many storeys up, the last perhaps part way.
+export function wallsAt(storeys: number): number {
+    return BLOCK.ground * Math.min(storeys, 1) + BLOCK.storey * Math.max(storeys - 1, 0)
+}
 
 // As modelled: a settled house's hedge, from the middle of the lot to the hedge's flats, and its
 // height.
@@ -23,7 +36,8 @@ export const DRAWN = {
     block: {
         halfWidth: BLOCK.halfWidth * TOWN_SCALE,
         halfDepth: BLOCK.halfDepth * TOWN_SCALE,
-        storey: BLOCK.storey * TOWN_SCALE
+        forward: BLOCK.forward * TOWN_SCALE,
+        wallsAt: (storeys: number) => wallsAt(storeys) * TOWN_SCALE
     },
     hedgeHeight: HEDGE_HEIGHT * TOWN_SCALE
 }

@@ -69,6 +69,9 @@ const add = (a: Vec, b: Vec, by = 1): Vec => ({
     z: a.z + b.z * by
 })
 
+// How far off the solid the board still darkens a little where it crowds it (`occlusion`).
+const CROWD = 0.065
+
 // Where the solid and its shadow show on screen, for a solid `reach` round its base in plan and
 // `top` high.
 export function lookRegion(
@@ -78,13 +81,18 @@ export function lookRegion(
     top: number
 ): LookBox {
     const run = top / lighting.sun.z
-    const shadowX = Math.max(0, -lighting.sun.x * run)
-    const shadowNear = Math.max(0, lighting.sun.y * run)
+    // The shadow's edge softens over this much more of the board, where the solid's top casts it.
+    const soft = run / lighting.penumbra / lighting.sun.z
+    // How far past the solid's foot the shadow falls in a direction the light goes, if it does.
+    const past = (along: number) => (along > 0 ? along * run + soft : 0)
+    const far = reach + past(-lighting.sun.y)
     return {
-        left: -reach - 0.03,
-        right: reach + shadowX + 0.03,
-        top: -(reach * projection.depth + top * projection.rise) - 0.03,
-        bottom: (reach + shadowNear) * projection.depth + 0.04
+        left: -reach - past(lighting.sun.x) - CROWD,
+        right: reach + past(-lighting.sun.x) + CROWD,
+        top:
+            -Math.max(reach * projection.depth + top * projection.rise, far * projection.depth) -
+            CROWD,
+        bottom: (reach + past(lighting.sun.y)) * projection.depth + CROWD
     }
 }
 

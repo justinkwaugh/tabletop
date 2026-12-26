@@ -4,10 +4,12 @@ import type { Raster } from './noise.js'
 import { drawGround, drawPrintedBoard } from './ground.js'
 import { drawBuilding } from './apartments.js'
 import { drawHouse } from './houses.js'
+import { drawSign } from './signs.js'
 import { drawCube, drawDisc, drawStack } from './abstract.js'
 import {
     boardLook,
     buildingLook,
+    buildingShadowLook,
     cubeLook,
     DISC_SHADOW,
     discLook,
@@ -15,6 +17,8 @@ import {
     stackShadowLook,
     STACK_VARIANTS,
     houseLook,
+    HOUSE_PARTS,
+    signLook,
     LOOK_STYLES,
     LOOK_VIEWS,
     lookSheetOf,
@@ -43,15 +47,30 @@ export function pieceLooks(): PieceLookDrawing[] {
             draw
         })
         return [
+            ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
+                look(buildingShadowLook(k + 1), town, (supersample) =>
+                    drawBuilding(
+                        HOUSE_COLORS[0],
+                        k + 1,
+                        projection,
+                        PIECE_PIXELS,
+                        supersample,
+                        'shadow'
+                    )
+                )
+            ),
             ...HOUSE_COLORS.flatMap((color) => [
-                ...[false, true].map((settled) =>
-                    look(houseLook(color, settled), town, (supersample) =>
-                        drawHouse(color, settled, projection, PIECE_PIXELS, supersample)
+                look(signLook(color), town, (supersample) =>
+                    drawSign(color, projection, PIECE_PIXELS, supersample)
+                ),
+                ...HOUSE_PARTS.map((part) =>
+                    look(houseLook(color, part), town, (supersample) =>
+                        drawHouse(color, part, projection, PIECE_PIXELS, supersample)
                     )
                 ),
                 ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
                     look(buildingLook(color, k + 1), town, (supersample) =>
-                        drawBuilding(color, k + 1, projection, PIECE_PIXELS, supersample)
+                        drawBuilding(color, k + 1, projection, PIECE_PIXELS, supersample, 'piece')
                     )
                 )
             ]),

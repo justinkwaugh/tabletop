@@ -47,13 +47,21 @@ const LIVE = {
 // a stack flip over to their plain side once it stands, as the players turn them.
 const DROP = { at: 0.4, height: 0.6, fall: 0.2, hop: 0.1, hopHeight: 0.05, stagger: 0.14 }
 const FLIP = { up: 0.13, down: 0.17, lift: 0.24, hop: 0.1, hopHeight: 0.03 }
-// The town's taken house shakes, then falls in on itself in a cloud of dust; the blocks it makes
-// room for go up a storey at a time, a floor's slab rising with the walls, then the roof goes on;
-// and as each block is finished, the houses it settles grow a garden and a hedge round them.
-const BULLDOZE = { shake: 0.14, sway: 0.04, fall: 0.22 }
-const DUST = { swell: 0.55, drift: 0.12, stagger: 0.03, opacity: 0.7 }
-const BUILD = { at: 0.4, storey: 0.15, pause: 0.03, roof: 0.12, stagger: 0.12 }
-const GROW = 0.45
+// The town goes to work as one job, its parts overlapping. The taken house was only planned: its
+// sign is worked loose and pulled up, its posts raising a little dust. As it goes, each lot to be
+// built on is paved, its kerb laid round it and asphalt poured, and the signs of the houses it
+// settles are pulled up in turn. The block goes up a storey at a time, a floor's slab rising with
+// the walls, then the roof goes on; and while it does, those houses are built: a timber frame, then
+// walls and roof closing over it, and last a garden and a hedge spreading round it.
+const PULL = { shake: 0.14, sway: 0.03, rise: 0.24, height: 0.42 }
+const DUST = { swell: 0.4, drift: 0.07, stagger: 0.02, opacity: 0.7 }
+// A lot is paved from `at`, or once the sign is off it where the taken house's own lot is built on;
+// its walls start `walls` later.
+const PAVE = { at: 0.14, cleared: 0.34, lay: 0.4, walls: 0.32, stagger: 0.12 }
+const BUILD = { storey: 0.16, pause: 0.03, roof: 0.14 }
+// The first house beside a block is framed `ahead` of the block's being finished, or as soon as its
+// sign is gone.
+const HOME = { sign: 0.06, frame: 0.22, close: 0.26, garden: 0.32, ahead: 0.42, stagger: 0.06 }
 // The streetcar fades in as it sets off and away once it has stopped at the stretch's end.
 const TRAM = { leave: 0.14 }
 // Steps without an action finish within the 0.2 s actionless budget.
@@ -99,8 +107,17 @@ export function tramKey(key: string): string {
     return `${key}:tram`
 }
 
-// The puffs of dust round a house knocked down.
-export const DUST_PUFFS = 6
+// A building lot's paving being laid, and a planned house's sign, apart from the house built there.
+export function pavingKey(key: string): string {
+    return `${key}:paving`
+}
+
+export function signKey(key: string): string {
+    return `${key}:sign`
+}
+
+// The puffs of dust where a sign is pulled up.
+export const DUST_PUFFS = 4
 
 export function dustKey(key: string, puff: number): string {
     return `${key}:dust-${puff}`
@@ -132,9 +149,9 @@ export class BoardAnimator implements MoveInterrupter {
         void this.session.gameState
         return new Set<number>()
     })
-    // The town's houses knocked down, its blocks going up a storey at a time, and the houses
-    // growing a garden round them, each drawn in its parts.
-    bulldozing: ReadonlySet<number> = $derived.by(() => {
+    // The town's lots being cleared of their signs, its blocks going up a storey at a time, and
+    // the houses being built, each drawn in its parts.
+    clearing: ReadonlySet<number> = $derived.by(() => {
         void this.session.gameState
         return new Set<number>()
     })
@@ -201,7 +218,7 @@ export class BoardAnimator implements MoveInterrupter {
     }
 
     // A piece drawn part way through being made: `drawAt` draws it `at` along, in the piece's own
-    // measure (a block's storeys, a garden's share of its spread).
+    // measure (a block's storeys, a house's steps from frame to garden).
     stage(
         key: string,
         drawAt: (element: SVGGElement, at: number) => void
@@ -247,7 +264,7 @@ export class BoardAnimator implements MoveInterrupter {
         this.laying = []
         this.rising = new Set()
         this.stacking = new Set()
-        this.bulldozing = new Set()
+        this.clearing = new Set()
         this.constructing = new Set()
         this.settling = new Set()
     }
@@ -296,10 +313,10 @@ export class BoardAnimator implements MoveInterrupter {
         this.rising = new Set(raised.map((building) => building.id))
         const stacking = abstract && !quick && taken.length > 0
         this.stacking = new Set(stacking ? raised.map((building) => building.id) : [])
-        // In the town a taken house is knocked down to make room for the blocks.
+        // In the town a taken house's sign is pulled up, to make room for the blocks.
         const developing = !abstract && !quick && taken.length > 0
         const settledBy = developing ? this.settledBy(to, raised) : new Map<number, House[]>()
-        this.bulldozing = new Set(developing ? taken.map((house) => house.id) : [])
+        this.clearing = new Set(developing ? taken.map((house) => house.id) : [])
         this.constructing = new Set(developing ? raised.map((building) => building.id) : [])
         this.settling = new Set([...settledBy.values()].flat().map((house) => house.id))
 
@@ -321,19 +338,27 @@ export class BoardAnimator implements MoveInterrupter {
             this.lay(lay, duration, timeline)
         }
         for (const house of taken) {
-            if (developing) this.bulldoze(houseKey(house), timeline, touched)
+            if (developing) this.pullUp(houseKey(house), houseKey(house), 0, timeline, touched)
             else this.lift(houseKey(house), quick, timeline, touched)
         }
         for (const house of returned) this.drop(houseKey(house), timeline, touched)
         if (stacking) {
             this.stackAll(to, raised, timeline, touched)
         } else if (developing) {
+            const cleared = new Set(taken.map((house) => house.cell))
             raised.forEach((building, index) => {
-                const done = this.construct(building, index, timeline, touched)
+                const begins = PAVE.at + index * PAVE.stagger
+                const from = cleared.has(building.cell) ? Math.max(PAVE.cleared, begins) : begins
+                const done = this.construct(building, from, timeline)
                 this.stands(building, done, timeline)
-                for (const house of settledBy.get(building.id) ?? []) {
-                    this.grow(houseKey(house), done - BUILD.roof / 2, timeline)
-                }
+                settledBy.get(building.id)?.forEach((house, k) => {
+                    const key = houseKey(house)
+                    const wait = k * HOME.stagger
+                    const pulled = begins + HOME.sign + wait
+                    this.pullUp(signKey(key), key, pulled, timeline, touched)
+                    const clear = pulled + PULL.shake + PULL.rise
+                    this.settle(key, Math.max(clear, done - HOME.ahead + wait), timeline)
+                })
             })
         } else {
             raised.forEach((building, index) =>
@@ -356,7 +381,7 @@ export class BoardAnimator implements MoveInterrupter {
                 this.laying = []
                 this.rising = new Set()
                 this.stacking = new Set()
-                this.bulldozing = new Set()
+                this.clearing = new Set()
                 this.constructing = new Set()
                 this.settling = new Set()
                 return
@@ -725,94 +750,101 @@ export class BoardAnimator implements MoveInterrupter {
         this.fadeShadow(key, 1, 0, 0, QUICK, timeline, touched)
     }
 
-    // The town's taken house shakes, and falls in on itself as its dust rises.
-    private bulldoze(key: string, timeline: Timeline, touched: Set<SVGElement>) {
+    // A sign is worked loose from side to side, then pulled up and away; `key` is what is drawn,
+    // `lot` the house whose lot raises the dust.
+    private pullUp(
+        key: string,
+        lot: string,
+        at: number,
+        timeline: Timeline,
+        touched: Set<SVGElement>
+    ) {
         const node = this.nodeOf(key, touched)
         const pose = poseOf(node)
         this.tweened.add(pose)
         this.tweened.add(node)
-        const sway = BULLDOZE.sway * CELL
+        const sway = PULL.sway * CELL
         const shakes = [sway, -sway, sway * 0.7, -sway * 0.5, 0]
         shakes.forEach((x, k) => {
-            const each = BULLDOZE.shake / shakes.length
-            timeline.to(pose, { x, duration: each, ease: 'sine.inOut' }, k * each)
+            const each = PULL.shake / shakes.length
+            timeline.to(pose, { x, duration: each, ease: 'sine.inOut' }, at + k * each)
         })
-        const falls = BULLDOZE.shake
-        timeline.fromTo(
+        const loose = at + PULL.shake
+        timeline.to(
             pose,
-            { stretch: 1, scale: 1 },
-            { stretch: 0, scale: 1.12, duration: BULLDOZE.fall, ease: 'power2.in' },
-            falls
+            { y: -PULL.height * CELL, duration: PULL.rise, ease: 'back.in(1.4)' },
+            loose
         )
         timeline.to(
             node,
-            { opacity: 0, duration: 0.06, ease: 'none' },
-            falls + BULLDOZE.fall - 0.06
+            { opacity: 0, duration: PULL.rise * 0.4, ease: 'none' },
+            loose + PULL.rise * 0.6
         )
         for (let puff = 0; puff < DUST_PUFFS; puff++) {
-            const dust = this.nodeOf(dustKey(key, puff), touched)
+            const dust = this.nodeOf(dustKey(lot, puff), touched)
             const pose = poseOf(dust)
             this.tweened.add(pose)
             this.tweened.add(dust)
-            const at = falls + BULLDOZE.fall * 0.5 + puff * DUST.stagger
+            const rises = loose + PULL.rise * 0.4 + puff * DUST.stagger
             timeline.fromTo(
                 pose,
                 { scale: 0.5, y: 0 },
                 { scale: 1.3, y: -DUST.drift * CELL, duration: DUST.swell, ease: 'power2.out' },
-                at
+                rises
             )
             timeline.fromTo(
                 dust,
                 { opacity: 0 },
                 { opacity: DUST.opacity, duration: DUST.swell * 0.25, ease: 'power1.out' },
-                at
+                rises
             )
             timeline.to(
                 dust,
                 { opacity: 0, duration: DUST.swell * 0.75, ease: 'power1.in' },
-                at + DUST.swell * 0.25
+                rises + DUST.swell * 0.25
             )
         }
     }
 
-    // A block goes up a storey at a time once the lot is clear, then its roof goes on; it returns
-    // when the block is finished.
-    private construct(
-        building: Building,
-        index: number,
-        timeline: Timeline,
-        touched: Set<SVGElement>
-    ): number {
-        const key = buildingKey(building)
+    private stageOf(key: string): { at: number } {
         const draw = this.stages.get(key)
-        if (draw === undefined) throw Error(`${key} is drawn before it is built`)
-        const progress = this.progress(draw, 0)
+        if (draw === undefined) throw Error(`${key} is drawn before it is made`)
         draw(0)
-        const start = BUILD.at + index * BUILD.stagger
+        return this.progress(draw, 0)
+    }
+
+    // A block's lot is paved, then it goes up a storey at a time and its roof goes on; it returns
+    // when the block is finished.
+    private construct(building: Building, from: number, timeline: Timeline): number {
+        const key = buildingKey(building)
+        const paving = this.stageOf(pavingKey(key))
+        timeline.to(paving, { at: 1, duration: PAVE.lay, ease: 'power1.inOut' }, from)
+        const block = this.stageOf(key)
+        const start = from + PAVE.walls
         const each = BUILD.storey + BUILD.pause
-        this.fadeShadow(key, 0, 1, start - 0.1, 0.16, timeline, touched, true)
         for (let level = 0; level < building.height; level++) {
             timeline.to(
-                progress,
+                block,
                 { at: level + 1, duration: BUILD.storey, ease: 'power1.inOut' },
                 start + level * each
             )
         }
         const roof = start + building.height * each
         timeline.to(
-            progress,
+            block,
             { at: building.height + 1, duration: BUILD.roof, ease: 'power1.out' },
             roof
         )
         return roof + BUILD.roof
     }
 
-    // A settled house's garden spreads out from it to the hedge.
-    private grow(key: string, at: number, timeline: Timeline) {
-        const draw = this.stages.get(key)
-        if (draw === undefined) throw Error(`${key} is drawn before its garden grows`)
-        const progress = this.progress(draw, 0)
-        draw(0)
-        timeline.to(progress, { at: 1, duration: GROW, ease: 'power1.out' }, at)
+    // A house the town settles is built: framed, closed in, and its garden laid out.
+    private settle(key: string, at: number, timeline: Timeline) {
+        const home = this.stageOf(key)
+        const closes = at + HOME.frame
+        const spreads = closes + HOME.close
+        timeline.to(home, { at: 1, duration: HOME.frame, ease: 'power1.out' }, at)
+        timeline.to(home, { at: 2, duration: HOME.close, ease: 'power1.inOut' }, closes)
+        timeline.to(home, { at: 3, duration: HOME.garden, ease: 'power1.out' }, spreads)
     }
 }

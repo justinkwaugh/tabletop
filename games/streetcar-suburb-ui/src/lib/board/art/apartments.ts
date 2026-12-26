@@ -8,7 +8,7 @@
 // each colour: blue level with a cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { clamp, linear, type Raster, type Vec } from './noise.js'
-import { BLOCK, TOWN_SCALE } from '../townSizes.js'
+import { BLOCK, TOWN_SCALE, wallsAt } from '../townSizes.js'
 import {
     block,
     hit,
@@ -17,21 +17,14 @@ import {
     renderSdf,
     type Field,
     type Hit,
+    type LookLayer,
     type Material,
     type Projection
 } from './sdf.js'
-import { grown, PANE, softTexture } from './houses.js'
+import { grown, PANE, soft, softTexture } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
 const S = { wall: 0, trim: 1, pane: 2, roof: 3, door: 4, plant: 5 } as const
-
-const soft = (hex: string): Material => ({
-    albedo: linear(hex),
-    specular: 0.03,
-    shininess: 16,
-    sheen: 0.02,
-    reflect: 0.02
-})
 
 const PLANT = soft('#a3a29d')
 const PALE_PANE: Material = { ...PANE, albedo: linear('#aeb8c2') }
@@ -96,19 +89,16 @@ const STYLES: Record<HouseColor, Style> = {
     }
 }
 
-// In space widths: the block's half width and half depth, each storey's height, and how far the
-// false front rises over the roof.
-const { halfWidth: HALF_W, halfDepth: HALF_D, storey: STOREY } = BLOCK
+// In space widths.
+const { halfWidth: HALF_W, halfDepth: HALF_D } = BLOCK
+// The storey the windows' heights are given for; a lower one has them lower to match.
+const FULL_STOREY = 0.29
 // The most any false front rises.
 const RISE = 0.14
 const RECESS = 0.014
 // The roof's low parapet round the back and sides, and the false front's thickness.
 const PARAPET = 0.022
 const WALL = 0.022
-
-export function buildingTop(height: number): number {
-    return height * STOREY
-}
 
 // How far over the roof the false front rises at `x` across it (its own outline, a 2D distance
 // in x and z from the roof line at z = 0; negative inside).
@@ -138,7 +128,7 @@ const box = (p: Vec, x0: number, x1: number, y0: number, y1: number, z0: number,
     block(p, x0, x1, y0, y1, z0, z1, 0.004)
 
 function massOf(style: Style, height: number, p: Vec): Hit {
-    const top = buildingTop(height)
+    const top = wallsAt(height)
     // The walls up to the roof, and the parapet round the roof's edge.
     let result = hit(box(p, -HALF_W, HALF_W, -HALF_D, HALF_D, 0, top - 0.02), S.wall)
     const parapet = Math.max(
@@ -175,7 +165,7 @@ function massOf(style: Style, height: number, p: Vec): Hit {
     result = nearer(result, hit(unit, S.plant))
     // A band standing a little out of the walls at each floor.
     for (let floor = 1; floor < height; floor++) {
-        const z = floor * STOREY
+        const z = wallsAt(floor)
         const band = box(
             p,
             -HALF_W - 0.007,
@@ -252,7 +242,7 @@ function carve(result: Hit, outline: number, into: number, depth: number, materi
 }
 
 // The entrance, in the middle of the ground floor's front, with a hood over it.
-const DOOR = { half: 0.03, head: 0.2 }
+const DOOR = { half: 0.03, head: 0.186 }
 
 function entrance(p: Vec, face: Face, result: Hit): Hit {
     const door = Math.max(Math.abs(face.across) - DOOR.half, p.z - DOOR.head)
@@ -268,12 +258,17 @@ function entrance(p: Vec, face: Face, result: Hit): Hit {
 
 function buildingField(color: HouseColor, height: number): Field {
     const style = STYLES[color]
-    const top = buildingTop(height)
-    return (p) => {
+    const top = wallsAt(height)
+    return (own) => {
+        const p = { x: own.x, y: own.y + BLOCK.forward, z: own.z }
         let result = massOf(style, height, p)
         if (p.z >= top) return result
-        const storey = clamp(Math.floor(p.z / STOREY), 0, height - 1)
-        const mid = (storey + 0.5) * STOREY
+        const storey =
+            p.z < BLOCK.ground
+                ? 0
+                : clamp(1 + Math.floor((p.z - BLOCK.ground) / BLOCK.storey), 1, height - 1)
+        const foot = wallsAt(storey)
+        const head = wallsAt(storey + 1)
         for (const [k, face] of faces(p).entries()) {
             if (face.into > RECESS + 0.04 || face.into < -0.03) continue
             // The ground floor's front has two windows, either side of the door.
@@ -284,8 +279,8 @@ function buildingField(color: HouseColor, height: number): Field {
                 face.width,
                 front ? style.windows : 2,
                 front ? style.half : 0.03,
-                style.tall + 0.02,
-                mid
+                ((style.tall + 0.02) * (head - foot)) / FULL_STOREY,
+                (foot + head) / 2
             )
             result = carve(result, outline, face.into, RECESS, S.pane)
             if (k === 0 && storey === 0) result = entrance(p, face, result)
@@ -299,10 +294,11 @@ export function drawBuilding(
     height: number,
     projection: Projection,
     pixels: number,
-    supersample?: number
+    supersample: number | undefined,
+    layer: LookLayer
 ): Raster {
     const style = STYLES[color]
-    const top = (buildingTop(height) + RISE + 0.01) * TOWN_SCALE
+    const top = (wallsAt(height) + RISE + 0.01) * TOWN_SCALE
     const reach = 0.36 * TOWN_SCALE
     return renderSdf({
         field: grown(buildingField(color, height), TOWN_SCALE),
@@ -321,6 +317,7 @@ export function drawBuilding(
         top,
         reach,
         lighting: TOWN_LIGHT,
-        supersample
+        supersample,
+        layer
     })
 }

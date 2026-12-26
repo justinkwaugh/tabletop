@@ -78,6 +78,22 @@ const kept = (name) => {
     throw Error(`${name} is not drawn in this run nor kept from an earlier one: draw it too`)
 }
 
+// A shadow that still shows at its picture's edge is cut off there in a straight line:
+// `lookRegion` in board/art/sdf.ts leaves it too little room.
+const FAINT = 6
+const cutOff = []
+function checkWhole({ sheet, name, width, height, rgba }) {
+    const pixels = Buffer.from(rgba, 'base64')
+    let most = 0
+    for (let y = 0; y < height; y++) {
+        const edge = y === 0 || y === height - 1
+        for (let x = 0; x < width; x += edge ? 1 : Math.max(1, width - 1)) {
+            most = Math.max(most, pixels[(y * width + x) * 4 + 3])
+        }
+    }
+    if (most > FAINT) cutOff.push(`${sheet} ${name} (alpha ${most})`)
+}
+
 const plan = BOARDS_ONLY ? [] : (await drawing('part=sheets')).sheets
 const unknown = (CHOSEN_SHEETS ?? []).filter((name) => !plan.some((sheet) => sheet.name === name))
 if (unknown.length > 0) throw Error(`No sheet ${unknown.join(', ')}`)
@@ -96,6 +112,7 @@ const pieces = []
 const worker = async () => {
     for (let query = queue.shift(); query !== undefined; query = queue.shift()) {
         for (const look of (await drawing(query)).pieces) {
+            checkWhole(look)
             const key = { ...look, name: keyOf(look.sheet, look.name) }
             keep(key)
             pieces.push(key)
@@ -111,6 +128,7 @@ const [boardPart] = await Promise.all([
     ...Array.from({ length: workers }, worker)
 ])
 const boards = boardPart.boards
+if (cutOff.length > 0) throw Error(`Cut off at the picture's edge: ${cutOff.join(', ')}`)
 
 const unpacked = ({ name, width, height, anchorX, anchorY, rgba }) => ({
     name: name.split('--')[1],

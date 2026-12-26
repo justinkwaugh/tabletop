@@ -5,168 +5,288 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 7.756,
-    height: 3.9,
+    width: 8.136,
+    height: 3.22,
     looks: {
         'building-black-1': {
-            x: -0.292,
-            y: -0.468,
-            width: 1.052,
-            height: 0.704,
-            sheetX: 5.288,
-            sheetY: 2.216
+            x: -0.227,
+            y: -0.249,
+            width: 0.452,
+            height: 0.476,
+            sheetX: 0.024,
+            sheetY: 2.72
         },
         'building-black-2': {
-            x: -0.292,
-            y: -0.69,
-            width: 1.352,
-            height: 0.928,
-            sheetX: 6.136,
-            sheetY: 1.128
+            x: -0.231,
+            y: -0.339,
+            width: 0.464,
+            height: 0.564,
+            sheetX: 4.188,
+            sheetY: 2.036
         },
         'building-black-3': {
-            x: -0.292,
-            y: -0.801,
-            width: 1.608,
-            height: 1.04,
-            sheetX: 0.024,
-            sheetY: 1.128
+            x: -0.231,
+            y: -0.433,
+            width: 0.464,
+            height: 0.66,
+            sheetX: 4.788,
+            sheetY: 1.2
         },
         'building-blue-1': {
-            x: -0.292,
-            y: -0.468,
-            width: 1.052,
-            height: 0.704,
-            sheetX: 3.088,
-            sheetY: 2.216
+            x: -0.235,
+            y: -0.249,
+            width: 0.468,
+            height: 0.476,
+            sheetX: 7.144,
+            sheetY: 2.036
         },
         'building-blue-2': {
-            x: -0.292,
-            y: -0.69,
-            width: 1.352,
-            height: 0.928,
-            sheetX: 3.336,
-            sheetY: 1.128
+            x: -0.235,
+            y: -0.339,
+            width: 0.468,
+            height: 0.564,
+            sheetX: 3.16,
+            sheetY: 2.036
         },
         'building-blue-3': {
-            x: -0.292,
-            y: -0.801,
-            width: 1.608,
-            height: 1.04,
-            sheetX: 4.468,
+            x: -0.235,
+            y: -0.433,
+            width: 0.468,
+            height: 0.66,
+            sheetX: 3.76,
+            sheetY: 1.2
+        },
+        'building-shadow-1': {
+            x: -0.279,
+            y: -0.413,
+            width: 1.028,
+            height: 0.696,
+            sheetX: 1.684,
+            sheetY: 1.2
+        },
+        'building-shadow-2': {
+            x: -0.279,
+            y: -0.631,
+            width: 1.316,
+            height: 0.916,
+            sheetX: 6.096,
+            sheetY: 0.024
+        },
+        'building-shadow-3': {
+            x: -0.279,
+            y: -0.845,
+            width: 1.58,
+            height: 1.128,
+            sheetX: 0.024,
             sheetY: 0.024
         },
         'building-white-1': {
-            x: -0.292,
-            y: -0.468,
-            width: 1.004,
-            height: 0.704,
-            sheetX: 6.388,
-            sheetY: 2.216
+            x: -0.227,
+            y: -0.249,
+            width: 0.452,
+            height: 0.476,
+            sheetX: 1.12,
+            sheetY: 2.72
         },
         'building-white-2': {
-            x: -0.292,
-            y: -0.69,
-            width: 1.352,
-            height: 0.928,
-            sheetX: 0.024,
-            sheetY: 2.216
+            x: -0.231,
+            y: -0.339,
+            width: 0.464,
+            height: 0.564,
+            sheetX: 4.7,
+            sheetY: 2.036
         },
         'building-white-3': {
-            x: -0.292,
-            y: -0.801,
-            width: 1.608,
-            height: 1.04,
-            sheetX: 1.68,
-            sheetY: 1.128
+            x: -0.231,
+            y: -0.433,
+            width: 0.464,
+            height: 0.66,
+            sheetX: 5.3,
+            sheetY: 1.2
         },
         'building-yellow-1': {
-            x: -0.292,
-            y: -0.468,
-            width: 1.052,
-            height: 0.704,
-            sheetX: 4.188,
-            sheetY: 2.216
+            x: -0.227,
+            y: -0.249,
+            width: 0.452,
+            height: 0.476,
+            sheetX: 7.66,
+            sheetY: 2.036
         },
         'building-yellow-2': {
-            x: -0.292,
-            y: -0.69,
-            width: 1.352,
-            height: 0.928,
-            sheetX: 4.736,
-            sheetY: 1.128
+            x: -0.231,
+            y: -0.339,
+            width: 0.464,
+            height: 0.564,
+            sheetX: 3.676,
+            sheetY: 2.036
         },
         'building-yellow-3': {
-            x: -0.292,
-            y: -0.801,
-            width: 1.608,
-            height: 1.04,
-            sheetX: 6.124,
-            sheetY: 0.024
+            x: -0.231,
+            y: -0.433,
+            width: 0.464,
+            height: 0.66,
+            sheetX: 4.276,
+            sheetY: 1.2
         },
-        'house-black': {
-            x: -0.303,
-            y: -0.383,
-            width: 0.944,
-            height: 0.612,
-            sheetX: 1.016,
-            sheetY: 3.192
+        'house-black-bare': {
+            x: -0.25,
+            y: -0.246,
+            width: 0.5,
+            height: 0.4,
+            sheetX: 2.692,
+            sheetY: 2.72
+        },
+        'house-black-frame': {
+            x: -0.25,
+            y: -0.222,
+            width: 0.5,
+            height: 0.4,
+            sheetX: 2.144,
+            sheetY: 2.72
         },
         'house-black-settled': {
-            x: -0.477,
-            y: -0.549,
+            x: -0.476,
+            y: -0.548,
             width: 1.136,
-            height: 1.056,
-            sheetX: 2.224,
+            height: 1.096,
+            sheetX: 3.852,
             sheetY: 0.024
         },
-        'house-blue': {
-            x: -0.243,
-            y: -0.475,
-            width: 0.744,
-            height: 0.752,
-            sheetX: 1.424,
-            sheetY: 2.216
+        'house-black-shadow': {
+            x: -0.302,
+            y: -0.386,
+            width: 0.96,
+            height: 0.616,
+            sheetX: 2.152,
+            sheetY: 2.036
+        },
+        'house-blue-bare': {
+            x: -0.19,
+            y: -0.334,
+            width: 0.38,
+            height: 0.536,
+            sheetX: 5.212,
+            sheetY: 2.036
+        },
+        'house-blue-frame': {
+            x: -0.194,
+            y: -0.302,
+            width: 0.384,
+            height: 0.528,
+            sheetX: 5.64,
+            sheetY: 2.036
         },
         'house-blue-settled': {
-            x: -0.477,
-            y: -0.549,
+            x: -0.476,
+            y: -0.548,
             width: 0.98,
-            height: 1.056,
-            sheetX: 0.024,
+            height: 1.096,
+            sheetX: 1.652,
             sheetY: 0.024
         },
-        'house-white': {
-            x: -0.291,
-            y: -0.423,
-            width: 0.824,
-            height: 0.712,
-            sheetX: 2.216,
-            sheetY: 2.216
+        'house-blue-shadow': {
+            x: -0.242,
+            y: -0.51,
+            width: 0.74,
+            height: 0.788,
+            sheetX: 0.024,
+            sheetY: 1.2
+        },
+        'house-white-bare': {
+            x: -0.274,
+            y: -0.298,
+            width: 0.548,
+            height: 0.476,
+            sheetX: 0.524,
+            sheetY: 2.72
+        },
+        'house-white-frame': {
+            x: -0.238,
+            y: -0.25,
+            width: 0.476,
+            height: 0.452,
+            sheetX: 1.62,
+            sheetY: 2.72
         },
         'house-white-settled': {
-            x: -0.477,
-            y: -0.549,
+            x: -0.476,
+            y: -0.548,
             width: 1.012,
-            height: 1.056,
-            sheetX: 3.408,
+            height: 1.096,
+            sheetX: 5.036,
             sheetY: 0.024
         },
-        'house-yellow': {
-            x: -0.303,
-            y: -0.395,
-            width: 0.944,
-            height: 0.684,
-            sheetX: 0.024,
-            sheetY: 3.192
+        'house-white-shadow': {
+            x: -0.29,
+            y: -0.422,
+            width: 0.824,
+            height: 0.712,
+            sheetX: 0.812,
+            sheetY: 1.2
+        },
+        'house-yellow-bare': {
+            x: -0.25,
+            y: -0.27,
+            width: 0.488,
+            height: 0.484,
+            sheetX: 6.608,
+            sheetY: 2.036
+        },
+        'house-yellow-frame': {
+            x: -0.25,
+            y: -0.246,
+            width: 0.488,
+            height: 0.484,
+            sheetX: 6.072,
+            sheetY: 2.036
         },
         'house-yellow-settled': {
-            x: -0.477,
-            y: -0.549,
+            x: -0.476,
+            y: -0.548,
             width: 1.124,
-            height: 1.056,
-            sheetX: 1.052,
+            height: 1.096,
+            sheetX: 2.68,
             sheetY: 0.024
+        },
+        'house-yellow-shadow': {
+            x: -0.302,
+            y: -0.398,
+            width: 0.952,
+            height: 0.688,
+            sheetX: 2.76,
+            sheetY: 1.2
+        },
+        'sign-black': {
+            x: -0.235,
+            y: -0.423,
+            width: 1.016,
+            height: 0.636,
+            sheetX: 0.024,
+            sheetY: 2.036
+        },
+        'sign-blue': {
+            x: -0.235,
+            y: -0.423,
+            width: 1.016,
+            height: 0.636,
+            sheetX: 5.812,
+            sheetY: 1.2
+        },
+        'sign-white': {
+            x: -0.235,
+            y: -0.423,
+            width: 1.016,
+            height: 0.636,
+            sheetX: 1.088,
+            sheetY: 2.036
+        },
+        'sign-yellow': {
+            x: -0.235,
+            y: -0.423,
+            width: 1.016,
+            height: 0.636,
+            sheetX: 6.876,
+            sheetY: 1.2
         }
     }
 }

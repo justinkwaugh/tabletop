@@ -21,6 +21,7 @@
     import {
         boardLook,
         buildingLook,
+        buildingShadowLook,
         CUBE,
         cubeLook,
         DISC_SHADOW,
@@ -29,6 +30,7 @@
         lookSheetOf,
         lookViewOf,
         PROJECTIONS,
+        signLook,
         stackLook,
         stackShadowLook,
         stackVariant
@@ -48,12 +50,13 @@
         dustKey,
         houseKey,
         partKey,
+        pavingKey,
         shadowKey,
+        signKey,
         tramKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
-    import { trial } from './BackgroundTrial.svelte'
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
@@ -63,7 +66,7 @@
     const lookView = $derived(lookViewOf(view.topDown))
     const groundUrl = $derived(LOOK_URLS[boardLook(session.boardStyle, lookView)])
     const sheetName = $derived(lookSheetOf(session.boardStyle, lookView))
-    const sheet = $derived(trial.sheet(sheetName) ?? LOOK_SHEETS[sheetName])
+    const sheet = $derived(LOOK_SHEETS[sheetName])
     // The board on show first, then the other view's and style's at low priority, so a switch is
     // quick.
     const loadLooks: Attachment = () => {
@@ -89,41 +92,81 @@
     const ROOF = 0.18 * TOWN_SCALE
     const BLOCK = DRAWN.block
     // A block `level` storeys up: its walls show below the floor going on, that floor's slab over
-    // them; past the top storey the roof goes on as the slab goes. Its shadow on the ground beside
-    // it deepens as it rises.
+    // them; past the top storey the roof goes on as the slab goes. Its shadow passes from each
+    // storey's to the next's as it rises.
     function buildTo(element: SVGGElement, height: number, level: number) {
         const { depth, rise } = projection
-        const walls = Math.min(level, height) * BLOCK.storey * rise * CELL
+        const walls = BLOCK.wallsAt(Math.min(level, height)) * rise * CELL
         const deck = 2 * BLOCK.halfDepth * depth * CELL
         const roof = Math.max(0, level - height) * (deck + ROOF * rise * CELL)
-        const front = BLOCK.halfDepth * depth * CELL
+        const front = (BLOCK.halfDepth + BLOCK.forward) * depth * CELL
         const cut = level <= 0 ? CELL : front - walls - roof
         element.querySelector('.cut')?.setAttribute('y', String(round(cut)))
-        const shade = Math.min(level, height + 1) / (height + 1)
-        element.querySelector('.shade')?.setAttribute('opacity', String(round(shade)))
+        element.querySelectorAll('.shade').forEach((shade, k) => {
+            const storeys = k + 1
+            const passing = storeys < height && level > storeys ? 1 - (level - storeys) : 1
+            const shown = Math.min(passing, level - storeys + 1)
+            shade.setAttribute('opacity', String(round(Math.min(1, Math.max(0, shown)))))
+        })
         const slab = element.querySelector('.slab')
         slab?.setAttribute('transform', `translate(0 ${round(front - walls - deck)})`)
         slab?.setAttribute('opacity', String(level <= 0 ? 0 : Math.min(1, height + 1 - level)))
     }
-    // A settled house's garden spread `at` of the way out from it: the lot's hexagon, raised at the
-    // back by the hedge's height, reaching past the hedge and its shadow when it is done.
+    // A lot being paved: its kerb laid right round it, and asphalt poured out from its middle to the
+    // kerb.
+    function paveTo(element: SVGGElement, cell: Cell, at: number) {
+        const laid = Math.min(1, at / 0.65)
+        const poured = Math.max(0, (at - 0.3) / 0.7)
+        for (const kerb of element.querySelectorAll('.kerb')) {
+            kerb.setAttribute('stroke-dasharray', `${round(laid)} 1`)
+        }
+        const { x, y } = view.centre(cell)
+        element
+            .querySelector('.poured')
+            ?.setAttribute(
+                'transform',
+                `translate(${round(x)} ${round(y)}) scale(${round(poured)}) translate(${round(-x)} ${round(-y)})`
+            )
+    }
+    // A planned house as it is built once its sign is off the lot: 0 to 1, its timber frame goes up;
+    // 1 to 2, its walls and then its roof close over the frame from the foot up; 2 to 3, its garden
+    // spreads out from it, the lot's hexagon, raised at the back by the hedge's height, reaching past
+    // the hedge and its shadow when it is done.
     const GARDEN_REACH = 0.64 * TOWN_SCALE
-    function gardenTo(element: SVGGElement, at: number) {
+    // From the house's front at its foot to the back of its ridge, in space widths on the ground and
+    // up.
+    const HOME = { front: 0.24, back: 0.2, top: 0.36 }
+    function homeTo(element: SVGGElement, at: number) {
         const { depth, rise } = projection
-        const r = (0.12 + (GARDEN_REACH - 0.12) * at) * CELL
+        const share = (from: number) => Math.min(1, Math.max(0, at - from))
+        const foot = HOME.front * depth * CELL
+        const height = foot + (HOME.back * depth + HOME.top * rise) * CELL
+        const cutTo = (clip: string, shown: number) =>
+            element.querySelector(clip)?.setAttribute('y', String(round(foot - height * shown)))
+        cutTo('.frame-cut', share(0))
+        cutTo('.house-cut', share(1))
+        element.querySelector('.frame')?.setAttribute('opacity', at >= 2 ? '0' : '1')
+        const shade = 0.5 * share(0) + 0.5 * share(1)
+        element.querySelector('.shade')?.setAttribute('opacity', String(round(shade)))
+        const garden = share(2)
+        const r = garden === 0 ? 0 : (0.12 + (GARDEN_REACH - 0.12) * garden) * CELL
         const points = Array.from({ length: 6 }, (_, k) => {
             const angle = Math.PI / 2 + (k * Math.PI) / 3
-            const back = Math.sin(angle) > 0.1 ? 1.5 * DRAWN.hedgeHeight * rise * CELL : 0
+            const back =
+                garden > 0 && Math.sin(angle) > 0.1 ? 1.5 * DRAWN.hedgeHeight * rise * CELL : 0
             return { x: r * Math.cos(angle), y: -r * Math.sin(angle) * depth - back }
         })
         element.querySelector('.spread')?.setAttribute('d', pathOf(points))
     }
-    // The dust round a house knocked down, in a ring about its foot.
+    // The dust where a sign's posts come out of the ground, about the foot of each in turn.
     const DUST = Array.from({ length: DUST_PUFFS }, (_, k) => {
-        const angle = (k * 2 * Math.PI) / DUST_PUFFS + 0.4
-        const reach = (k % 2 === 0 ? 0.26 : 0.17) * TOWN_SCALE
-        const r = (0.1 + (k % 3) * 0.025) * TOWN_SCALE
-        return { x: reach * Math.cos(angle), y: reach * Math.sin(angle), r }
+        const post = k % 2 === 0 ? -0.14 : 0.14
+        const aside = (Math.floor(k / 2) - 0.5) * 0.09
+        return {
+            x: (post + aside) * TOWN_SCALE,
+            y: -0.07 * TOWN_SCALE,
+            r: (0.055 + (k % 3) * 0.012) * TOWN_SCALE
+        }
     })
 
     // The streetcar riding a stretch as it is laid, in space widths: a body in the line's colour,
@@ -373,8 +416,7 @@
     }
 
     // A building under a mouse or pen fades a little, so the streets and lines behind it show
-    // through. Its picture's box, to the left of which its shadow never falls, from its top down
-    // to the front of its lot.
+    // through. Its picture's box, from its top down to the front of its lot.
     let pointer: Point | undefined = $state()
     function boardPoint(svg: SVGSVGElement, clientX: number, clientY: number): Point | undefined {
         const ctm = svg.getScreenCTM()
@@ -455,7 +497,8 @@
                     if (part === undefined) return false
                     const centre = view.centre(building.cell)
                     return (
-                        Math.abs(at.x - centre.x) <= -part.x * CELL &&
+                        at.x >= centre.x + part.x * CELL &&
+                        at.x <= centre.x + (part.x + part.width) * CELL &&
                         at.y >= centre.y + part.y * CELL &&
                         at.y <= centre.y + 0.2 * CELL
                     )
@@ -487,12 +530,9 @@
         const [a, b] = view.edgeEnds(edge)
         return a.y + b.y
     }
-    // A lot's whole hexagon, or its middle while edges are offered too, with the house's height
-    // above it, which stands over the lot behind.
+    // A lot's whole hexagon, or its middle while edges are offered too.
     function houseTarget(cell: Cell): string {
-        const ground = view.hexagon(cell, both ? 0.21 : 0)
-        const raise = view.topDown ? 0 : view.lift(0.3)
-        return pathOf(ground.map((p, k) => (k === 1 || k === 2 ? { x: p.x, y: p.y - raise } : p)))
+        return pathOf(view.hexagon(cell, both ? 0.21 : 0))
     }
 
     function labelOf(edge: EdgeId): string {
@@ -512,33 +552,46 @@
     {@const color = houseColor(item.id)}
     {@const isSettled = settled.has(item.cell)}
     {#if town && animator.settling.has(item.id)}
-        {@render growing(item)}
+        {@render homeGoingUp(item)}
     {:else}
         <LookImage
-            sheet={trial.houseSheet(sheetName, isSettled) ?? sheet}
-            look={town ? houseLook(color, isSettled) : discLook(color, !isSettled)}
+            {sheet}
+            look={!town
+                ? discLook(color, !isSettled)
+                : isSettled
+                  ? houseLook(color, 'settled')
+                  : signLook(color)}
         />
     {/if}
 {/snippet}
 
-<!-- A house the town settles: its garden and hedge spread out from it over the lawn, the settled
-     picture shown through a hexagon that grows. -->
-{#snippet growing(item: House)}
+<!-- A house the town settles: its sign is pulled up, its frame goes up and is closed in over its
+     shadow, each shown below a line that rises, and its garden and hedge spread out from it over the
+     lawn, the settled picture shown through a hexagon that grows. The animator moves them. -->
+{#snippet homeGoingUp(item: House)}
     {@const color = houseColor(item.id)}
-    {@const clipId = `${uid}-garden-${item.id}`}
-    <g {@attach animator.stage(houseKey(item), gardenTo)}>
-        <LookImage
-            sheet={trial.houseSheet(sheetName, false) ?? sheet}
-            look={houseLook(color, false)}
-        />
-        <clipPath id={clipId}><path class="spread" d=""></path></clipPath>
-        <g clip-path="url(#{clipId})">
-            <LookImage
-                sheet={trial.houseSheet(sheetName, true) ?? sheet}
-                look={houseLook(color, true)}
-            />
+    {@const key = houseKey(item)}
+    {@const clipId = `${uid}-home-${item.id}`}
+    <g {@attach animator.stage(key, homeTo)}>
+        {#each ['frame', 'house'] as part (part)}
+            <clipPath id="{clipId}-{part}">
+                <rect class="{part}-cut" x={-CELL} y={CELL} width={2 * CELL} height={2 * CELL}
+                ></rect>
+            </clipPath>
+        {/each}
+        <clipPath id="{clipId}-garden"><path class="spread" d=""></path></clipPath>
+        <g class="shade" opacity="0"><LookImage {sheet} look={houseLook(color, 'shadow')} /></g>
+        <g class="frame" clip-path="url(#{clipId}-frame)">
+            <LookImage {sheet} look={houseLook(color, 'frame')} />
+        </g>
+        <g clip-path="url(#{clipId}-house)">
+            <LookImage {sheet} look={houseLook(color, 'bare')} />
+        </g>
+        <g clip-path="url(#{clipId}-garden)">
+            <LookImage {sheet} look={houseLook(color, 'settled')} />
         </g>
     </g>
+    <g {@attach animator.node(signKey(key))}><LookImage {sheet} look={signLook(color)} /></g>
 {/snippet}
 
 <!-- Seen straight down a stack's sides show as thin bands, so its top cube carries its count. -->
@@ -554,6 +607,7 @@
 {/snippet}
 
 {#snippet building(item: Building)}
+    {#if town}<LookImage {sheet} look={buildingShadowLook(item.height)} />{/if}
     <LookImage {sheet} look={buildingLookOf(item)} />
 {/snippet}
 
@@ -582,26 +636,24 @@
 {/snippet}
 
 <!-- A block going up a storey at a time: the block drawn below a line that rises, and the slab of
-     the floor going on at the line; and beside it, its shadow on the ground, fading in. The
+     the floor going on at the line; under it, the shadow of each count of storeys in turn. The
      animator moves them. -->
 {#snippet construction(item: Building)}
     {@const clipId = `${uid}-build-${item.id}`}
     {@const half = (BLOCK.halfWidth + 0.012) * CELL}
-    {@const side = (BLOCK.halfWidth + 0.03) * CELL}
     {@const deck = round(2 * BLOCK.halfDepth * projection.depth * CELL)}
     <g
         {@attach animator.stage(buildingKey(item), (element, level) =>
             buildTo(element, item.height, level)
         )}
     >
-        <clipPath id="{clipId}-shade">
-            <rect x={side} y={-2 * CELL} width={2 * CELL} height={4 * CELL}></rect>
-        </clipPath>
         <clipPath id={clipId}>
-            <rect class="cut" x={-CELL} y={CELL} width={CELL + side} height={3 * CELL}></rect>
+            <rect class="cut" x={-CELL} y={CELL} width={2 * CELL} height={3 * CELL}></rect>
         </clipPath>
-        <g class="shade" opacity="0" clip-path="url(#{clipId}-shade)">{@render building(item)}</g>
-        <g clip-path="url(#{clipId})">{@render building(item)}</g>
+        {#each { length: item.height } as _, k (k)}
+            <g class="shade" opacity="0"><LookImage {sheet} look={buildingShadowLook(k + 1)} /></g>
+        {/each}
+        <g clip-path="url(#{clipId})"><LookImage {sheet} look={buildingLookOf(item)} /></g>
         <g class="slab" opacity="0">
             <rect class="deck" x={-half} y={0} width={2 * half} height={deck}></rect>
             <rect
@@ -615,7 +667,31 @@
     </g>
 {/snippet}
 
-<!-- The puffs of dust a house knocked down raises. -->
+<!-- A building lot's paving inside its kerb, the kerb measured as one so it can be laid round. -->
+{#snippet forecourt(cell: Cell)}
+    {@const d = roundedPathOf(view.hexagon(cell, STREET_HALF), KERB.corner)}
+    <g class="poured">
+        <path {d} class="shaded-asphalt"></path>
+        <path {d} class="asphalt" transform={kerbShift(1.6, -1.8)}></path>
+    </g>
+    <path
+        {d}
+        class="kerb far"
+        pathLength="1"
+        stroke-width={KERB.width}
+        transform={kerbShift(1, -0.5)}
+    ></path>
+    <path
+        {d}
+        class="kerb near"
+        pathLength="1"
+        stroke-width={KERB.width}
+        transform={kerbShift(0, 1.2)}
+    ></path>
+    <path {d} class="kerb" pathLength="1" stroke-width={KERB.width}></path>
+{/snippet}
+
+<!-- The puffs of dust a sign pulled up raises. -->
 {#snippet dust(key: string)}
     {#each DUST as puff, k (k)}
         <g transform="translate({round(puff.x * CELL)} {round(-puff.y * projection.depth * CELL)})">
@@ -731,29 +807,24 @@
         {/if}
 
         <!-- In the town each building stands on a paved forecourt, its lot no longer lawn, so a
-             building reads apart from the houses as a cube does from a disc. It fades in as the
-             building goes up (`BoardAnimator.fadeShadow`). -->
+             building reads apart from the houses as a cube does from a disc. It is laid before the
+             building goes up, or fades in with it where a step has no action. -->
         {#if town && ready}
             {#each things as item (item.key)}
                 {#if item.kind === 'building'}
-                    {@const d = roundedPathOf(view.hexagon(item.cell, STREET_HALF), KERB.corner)}
-                    <g class="forecourt" {@attach animator.node(shadowKey(item.key))}>
-                        <path {d} class="shaded-asphalt"></path>
-                        <path {d} class="asphalt" transform={kerbShift(1.6, -1.8)}></path>
-                        <path
-                            {d}
-                            class="kerb far"
-                            stroke-width={KERB.width}
-                            transform={kerbShift(1, -0.5)}
-                        ></path>
-                        <path
-                            {d}
-                            class="kerb near"
-                            stroke-width={KERB.width}
-                            transform={kerbShift(0, 1.2)}
-                        ></path>
-                        <path {d} class="kerb" stroke-width={KERB.width}></path>
-                    </g>
+                    {#if animator.constructing.has(item.building.id)}
+                        <g
+                            {@attach animator.stage(pavingKey(item.key), (element, at) =>
+                                paveTo(element, item.cell, at)
+                            )}
+                        >
+                            {@render forecourt(item.cell)}
+                        </g>
+                    {:else}
+                        <g {@attach animator.node(shadowKey(item.key))}>
+                            {@render forecourt(item.cell)}
+                        </g>
+                    {/if}
                 {/if}
             {/each}
         {/if}
@@ -890,7 +961,7 @@
                             {#if !town && view.topDown && item.kind === 'building' && !stacked && !animator.rising.has(item.building.id)}
                                 {@render count(item.building)}
                             {/if}
-                            {#if town && item.kind === 'house' && animator.bulldozing.has(item.house.id)}
+                            {#if town && item.kind === 'house' && (animator.clearing.has(item.house.id) || animator.settling.has(item.house.id))}
                                 {@render dust(item.key)}
                             {/if}
                         </g>

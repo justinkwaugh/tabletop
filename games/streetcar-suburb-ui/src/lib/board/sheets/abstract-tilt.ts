@@ -5,1231 +5,1231 @@ import type { LookSheet } from './sheet.js'
 
 export const sheet: LookSheet = {
     url,
-    width: 8.104,
-    height: 6.648,
+    width: 8.176,
+    height: 6.736,
     looks: {
         'cube-black-1-1': {
-            x: -0.183,
-            y: -0.318,
+            x: -0.182,
+            y: -0.317,
             width: 0.364,
             height: 0.444,
-            sheetX: 0.844,
-            sheetY: 4.808
+            sheetX: 2.916,
+            sheetY: 4.872
         },
         'cube-black-1-2': {
-            x: -0.183,
-            y: -0.522,
+            x: -0.182,
+            y: -0.521,
             width: 0.368,
             height: 0.448,
-            sheetX: 6.232,
-            sheetY: 4.304
+            sheetX: 0.864,
+            sheetY: 4.872
         },
         'cube-black-1-3': {
-            x: -0.175,
-            y: -0.682,
+            x: -0.174,
+            y: -0.685,
             width: 0.352,
-            height: 0.436,
-            sheetX: 6.616,
-            sheetY: 4.808
+            height: 0.44,
+            sheetX: 6.992,
+            sheetY: 4.872
         },
         'cube-black-2-1': {
-            x: -0.187,
-            y: -0.322,
-            width: 0.376,
+            x: -0.186,
+            y: -0.321,
+            width: 0.372,
             height: 0.452,
-            sheetX: 4.452,
-            sheetY: 4.304
+            sheetX: 0.444,
+            sheetY: 4.872
         },
         'cube-black-2-2': {
-            x: -0.171,
-            y: -0.502,
-            width: 0.348,
+            x: -0.174,
+            y: -0.501,
+            width: 0.352,
             height: 0.436,
-            sheetX: 0.024,
-            sheetY: 5.3
+            sheetX: 2.172,
+            sheetY: 5.372
         },
         'cube-black-2-3': {
-            x: -0.163,
-            y: -0.714,
+            x: -0.167,
+            y: -0.713,
             width: 0.364,
-            height: 0.448,
-            sheetX: 6.648,
-            sheetY: 4.304
+            height: 0.444,
+            sheetX: 3.328,
+            sheetY: 4.872
         },
         'cube-black-3-1': {
             x: -0.191,
-            y: -0.326,
+            y: -0.325,
             width: 0.384,
             height: 0.46,
-            sheetX: 4.504,
-            sheetY: 3.796
+            sheetX: 1.424,
+            sheetY: 4.364
         },
         'cube-black-3-2': {
             x: -0.195,
-            y: -0.534,
+            y: -0.533,
             width: 0.388,
             height: 0.464,
-            sheetX: 4.408,
-            sheetY: 3.28
+            sheetX: 4.164,
+            sheetY: 3.852
         },
         'cube-black-3-3': {
-            x: -0.179,
-            y: -0.722,
-            width: 0.392,
-            height: 0.468,
-            sheetX: 0.464,
-            sheetY: 3.28
+            x: -0.178,
+            y: -0.721,
+            width: 0.388,
+            height: 0.464,
+            sheetX: 4.6,
+            sheetY: 3.852
         },
         'cube-black-4-1': {
-            x: -0.155,
-            y: -0.302,
-            width: 0.312,
-            height: 0.412,
-            sheetX: 7.192,
-            sheetY: 5.3
+            x: -0.159,
+            y: -0.301,
+            width: 0.316,
+            height: 0.408,
+            sheetX: 3.308,
+            sheetY: 5.86
         },
         'cube-black-4-2': {
             x: -0.159,
-            y: -0.498,
+            y: -0.497,
             width: 0.336,
-            height: 0.428,
-            sheetX: 2.94,
-            sheetY: 5.3
+            height: 0.424,
+            sheetX: 6.164,
+            sheetY: 5.372
         },
         'cube-black-4-3': {
-            x: -0.159,
-            y: -0.686,
-            width: 0.348,
-            height: 0.432,
-            sheetX: 1.22,
-            sheetY: 5.3
+            x: -0.163,
+            y: -0.689,
+            width: 0.352,
+            height: 0.436,
+            sheetX: 3.528,
+            sheetY: 5.372
         },
         'cube-blue-1-1': {
-            x: -0.187,
-            y: -0.322,
-            width: 0.376,
+            x: -0.191,
+            y: -0.325,
+            width: 0.38,
             height: 0.456,
-            sheetX: 6.736,
-            sheetY: 3.796
+            sheetX: 2.716,
+            sheetY: 4.364
         },
         'cube-blue-1-2': {
-            x: -0.175,
-            y: -0.506,
-            width: 0.372,
-            height: 0.452,
-            sheetX: 2.336,
-            sheetY: 4.304
-        },
-        'cube-blue-1-3': {
-            x: -0.179,
-            y: -0.71,
+            x: -0.178,
+            y: -0.509,
             width: 0.376,
             height: 0.456,
-            sheetX: 7.16,
-            sheetY: 3.796
+            sheetX: 3.144,
+            sheetY: 4.364
+        },
+        'cube-blue-1-3': {
+            x: -0.182,
+            y: -0.709,
+            width: 0.376,
+            height: 0.456,
+            sheetX: 3.568,
+            sheetY: 4.364
         },
         'cube-blue-2-1': {
-            x: -0.191,
-            y: -0.326,
-            width: 0.384,
-            height: 0.46,
-            sheetX: 0.456,
-            sheetY: 3.796
+            x: -0.195,
+            y: -0.329,
+            width: 0.388,
+            height: 0.464,
+            sheetX: 6.444,
+            sheetY: 3.328
         },
         'cube-blue-2-2': {
             x: -0.199,
-            y: -0.518,
+            y: -0.517,
             width: 0.392,
-            height: 0.468,
-            sheetX: 4.52,
-            sheetY: 2.752
+            height: 0.464,
+            sheetX: 6.88,
+            sheetY: 3.328
         },
         'cube-blue-2-3': {
-            x: -0.179,
-            y: -0.714,
+            x: -0.178,
+            y: -0.717,
             width: 0.384,
             height: 0.46,
-            sheetX: 0.888,
-            sheetY: 3.796
+            sheetX: 6.872,
+            sheetY: 3.852
         },
         'cube-blue-3-1': {
             x: -0.195,
-            y: -0.33,
-            width: 0.392,
+            y: -0.329,
+            width: 0.388,
             height: 0.468,
-            sheetX: 5.4,
-            sheetY: 2.752
+            sheetX: 1.616,
+            sheetY: 3.328
         },
         'cube-blue-3-2': {
-            x: -0.175,
-            y: -0.51,
+            x: -0.174,
+            y: -0.509,
             width: 0.388,
             height: 0.464,
-            sheetX: 1.784,
-            sheetY: 3.28
+            sheetX: 1.004,
+            sheetY: 3.852
         },
         'cube-blue-3-3': {
             x: -0.191,
-            y: -0.714,
+            y: -0.717,
             width: 0.392,
-            height: 0.464,
-            sheetX: 2.22,
-            sheetY: 3.28
+            height: 0.468,
+            sheetX: 2.052,
+            sheetY: 3.328
         },
         'cube-blue-4-1': {
-            x: -0.187,
-            y: -0.322,
+            x: -0.186,
+            y: -0.325,
             width: 0.376,
-            height: 0.452,
-            sheetX: 3.18,
-            sheetY: 4.304
+            height: 0.456,
+            sheetX: 4.416,
+            sheetY: 4.364
         },
         'cube-blue-4-2': {
-            x: -0.175,
-            y: -0.522,
+            x: -0.174,
+            y: -0.525,
             width: 0.376,
-            height: 0.452,
-            sheetX: 3.604,
-            sheetY: 4.304
+            height: 0.456,
+            sheetX: 4.84,
+            sheetY: 4.364
         },
         'cube-blue-4-3': {
-            x: -0.179,
-            y: -0.702,
-            width: 0.368,
-            height: 0.448,
-            sheetX: 5.816,
-            sheetY: 4.304
+            x: -0.182,
+            y: -0.705,
+            width: 0.372,
+            height: 0.452,
+            sheetX: 7.616,
+            sheetY: 4.364
         },
         'cube-white-1-1': {
             x: -0.195,
-            y: -0.33,
-            width: 0.392,
+            y: -0.329,
+            width: 0.388,
             height: 0.468,
-            sheetX: 1.344,
-            sheetY: 3.28
+            sheetX: 5.572,
+            sheetY: 3.328
         },
         'cube-white-1-2': {
             x: -0.191,
-            y: -0.518,
+            y: -0.517,
             width: 0.392,
             height: 0.464,
-            sheetX: 5.944,
-            sheetY: 3.28
+            sheetX: 5.036,
+            sheetY: 3.852
         },
         'cube-white-1-3': {
             x: -0.203,
-            y: -0.722,
+            y: -0.721,
             width: 0.388,
             height: 0.464,
-            sheetX: 6.384,
-            sheetY: 3.28
+            sheetX: 5.476,
+            sheetY: 3.852
         },
         'cube-white-2-1': {
-            x: -0.179,
-            y: -0.314,
+            x: -0.178,
+            y: -0.317,
             width: 0.356,
             height: 0.44,
-            sheetX: 4.464,
-            sheetY: 4.808
+            sheetX: 7.796,
+            sheetY: 4.872
         },
         'cube-white-2-2': {
-            x: -0.179,
-            y: -0.494,
-            width: 0.336,
+            x: -0.178,
+            y: -0.493,
+            width: 0.332,
             height: 0.424,
-            sheetX: 4.232,
-            sheetY: 5.3
+            sheetX: 6.548,
+            sheetY: 5.372
         },
         'cube-white-2-3': {
-            x: -0.175,
-            y: -0.69,
+            x: -0.178,
+            y: -0.689,
             width: 0.356,
             height: 0.44,
-            sheetX: 4.868,
-            sheetY: 4.808
+            sheetX: 0.024,
+            sheetY: 5.372
         },
         'cube-white-3-1': {
             x: -0.159,
-            y: -0.302,
-            width: 0.32,
+            y: -0.301,
+            width: 0.316,
             height: 0.412,
-            sheetX: 1.296,
-            sheetY: 5.784
+            sheetX: 2.58,
+            sheetY: 5.86
         },
         'cube-white-3-2': {
-            x: -0.143,
-            y: -0.486,
-            width: 0.328,
+            x: -0.142,
+            y: -0.485,
+            width: 0.324,
             height: 0.42,
-            sheetX: 5.544,
-            sheetY: 5.3
+            sheetX: 0.024,
+            sheetY: 5.86
         },
         'cube-white-3-3': {
-            x: -0.155,
-            y: -0.694,
-            width: 0.34,
-            height: 0.432,
-            sheetX: 1.616,
-            sheetY: 5.3
+            x: -0.159,
+            y: -0.693,
+            width: 0.344,
+            height: 0.428,
+            sheetX: 5.772,
+            sheetY: 5.372
         },
         'cube-white-4-1': {
-            x: -0.175,
-            y: -0.314,
-            width: 0.352,
-            height: 0.436,
-            sheetX: 0.82,
-            sheetY: 5.3
+            x: -0.178,
+            y: -0.317,
+            width: 0.356,
+            height: 0.44,
+            sheetX: 0.832,
+            sheetY: 5.372
         },
         'cube-white-4-2': {
-            x: -0.187,
-            y: -0.53,
+            x: -0.191,
+            y: -0.529,
             width: 0.376,
             height: 0.456,
-            sheetX: 1.912,
-            sheetY: 4.304
+            sheetX: 6.232,
+            sheetY: 4.364
         },
         'cube-white-4-3': {
-            x: -0.179,
-            y: -0.718,
+            x: -0.178,
+            y: -0.717,
             width: 0.384,
             height: 0.46,
-            sheetX: 5.88,
-            sheetY: 3.796
+            sheetX: 1.856,
+            sheetY: 4.364
         },
         'cube-yellow-1-1': {
-            x: -0.179,
-            y: -0.318,
+            x: -0.178,
+            y: -0.317,
             width: 0.36,
             height: 0.444,
-            sheetX: 7.468,
-            sheetY: 4.304
+            sheetX: 1.688,
+            sheetY: 4.872
         },
         'cube-yellow-1-2': {
             x: -0.191,
-            y: -0.498,
+            y: -0.501,
             width: 0.356,
-            height: 0.436,
-            sheetX: 6.212,
-            sheetY: 4.808
+            height: 0.44,
+            sheetX: 5.616,
+            sheetY: 4.872
         },
         'cube-yellow-1-3': {
-            x: -0.171,
-            y: -0.702,
+            x: -0.174,
+            y: -0.701,
             width: 0.36,
             height: 0.444,
-            sheetX: 0.024,
-            sheetY: 4.808
+            sheetX: 2.096,
+            sheetY: 4.872
         },
         'cube-yellow-2-1': {
             x: -0.191,
-            y: -0.326,
+            y: -0.325,
             width: 0.384,
             height: 0.46,
-            sheetX: 2.696,
-            sheetY: 3.796
+            sheetX: 7.736,
+            sheetY: 3.852
         },
         'cube-yellow-2-2': {
-            x: -0.183,
-            y: -0.534,
-            width: 0.396,
+            x: -0.182,
+            y: -0.533,
+            width: 0.392,
             height: 0.468,
-            sheetX: 5.84,
-            sheetY: 2.752
+            sheetX: 2.492,
+            sheetY: 3.328
         },
         'cube-yellow-2-3': {
-            x: -0.195,
-            y: -0.718,
-            width: 0.388,
-            height: 0.464,
-            sheetX: 2.66,
-            sheetY: 3.28
+            x: -0.199,
+            y: -0.721,
+            width: 0.392,
+            height: 0.468,
+            sheetX: 2.932,
+            sheetY: 3.328
         },
         'cube-yellow-3-1': {
             x: -0.195,
-            y: -0.33,
+            y: -0.329,
             width: 0.392,
             height: 0.468,
-            sheetX: 6.724,
-            sheetY: 2.752
+            sheetX: 3.812,
+            sheetY: 3.328
         },
         'cube-yellow-3-2': {
             x: -0.191,
-            y: -0.518,
-            width: 0.392,
+            y: -0.517,
+            width: 0.388,
             height: 0.464,
-            sheetX: 3.096,
-            sheetY: 3.28
+            sheetX: 1.44,
+            sheetY: 3.852
         },
         'cube-yellow-3-3': {
-            x: -0.179,
-            y: -0.726,
+            x: -0.178,
+            y: -0.725,
             width: 0.392,
-            height: 0.468,
-            sheetX: 7.164,
-            sheetY: 2.752
+            height: 0.464,
+            sheetX: 1.876,
+            sheetY: 3.852
         },
         'cube-yellow-4-1': {
             x: -0.195,
-            y: -0.326,
+            y: -0.329,
             width: 0.388,
             height: 0.464,
-            sheetX: 3.972,
-            sheetY: 3.28
+            sheetX: 2.752,
+            sheetY: 3.852
         },
         'cube-yellow-4-2': {
-            x: -0.183,
-            y: -0.514,
-            width: 0.392,
+            x: -0.186,
+            y: -0.513,
+            width: 0.396,
             height: 0.468,
-            sheetX: 7.604,
-            sheetY: 2.752
+            sheetX: 4.252,
+            sheetY: 3.328
         },
         'cube-yellow-4-3': {
-            x: -0.207,
-            y: -0.726,
+            x: -0.206,
+            y: -0.725,
             width: 0.392,
             height: 0.468,
-            sheetX: 0.024,
-            sheetY: 3.28
+            sheetX: 4.696,
+            sheetY: 3.328
         },
         'disc-black': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 1.368,
             sheetY: 1.64
         },
         'disc-black-marked': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 2.04,
             sheetY: 1.64
         },
         'disc-blue': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
-            sheetX: 6.784,
+            sheetX: 6.8,
             sheetY: 0.936
         },
         'disc-blue-marked': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
-            sheetX: 7.456,
+            sheetX: 7.472,
             sheetY: 0.936
         },
         'disc-shadow': {
-            x: -0.34,
-            y: -0.276,
-            width: 0.744,
+            x: -0.367,
+            y: -0.275,
+            width: 0.768,
             height: 0.552,
-            sheetX: 5.992,
+            sheetX: 5.984,
             sheetY: 0.936
         },
         'disc-white': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 2.712,
             sheetY: 1.64
         },
         'disc-white-marked': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 3.384,
             sheetY: 1.64
         },
         'disc-yellow': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 0.024,
             sheetY: 1.64
         },
         'disc-yellow-marked': {
-            x: -0.312,
-            y: -0.308,
+            x: -0.311,
+            y: -0.307,
             width: 0.624,
             height: 0.528,
             sheetX: 0.696,
             sheetY: 1.64
         },
         'stack-black-1-1': {
-            x: -0.183,
-            y: -0.318,
+            x: -0.182,
+            y: -0.317,
             width: 0.364,
             height: 0.444,
-            sheetX: 0.432,
-            sheetY: 4.808
+            sheetX: 2.504,
+            sheetY: 4.872
         },
         'stack-black-1-1-shadow': {
-            x: -0.239,
-            y: -0.178,
-            width: 0.652,
+            x: -0.238,
+            y: -0.177,
+            width: 0.648,
             height: 0.372,
-            sheetX: 0.732,
-            sheetY: 6.244
+            sheetX: 2.868,
+            sheetY: 6.328
         },
         'stack-black-1-2': {
-            x: -0.187,
-            y: -0.322,
-            width: 0.376,
+            x: -0.186,
+            y: -0.321,
+            width: 0.372,
             height: 0.452,
-            sheetX: 4.028,
-            sheetY: 4.304
+            sheetX: 0.024,
+            sheetY: 4.872
         },
         'stack-black-1-2-shadow': {
-            x: -0.243,
-            y: -0.182,
+            x: -0.242,
+            y: -0.181,
             width: 0.66,
             height: 0.38,
-            sheetX: 0.024,
-            sheetY: 6.244
+            sheetX: 2.16,
+            sheetY: 6.328
         },
         'stack-black-1-3': {
             x: -0.191,
-            y: -0.326,
+            y: -0.325,
             width: 0.384,
             height: 0.46,
-            sheetX: 4.072,
-            sheetY: 3.796
+            sheetX: 0.992,
+            sheetY: 4.364
         },
         'stack-black-1-3-shadow': {
-            x: -0.247,
-            y: -0.186,
+            x: -0.246,
+            y: -0.185,
             width: 0.668,
             height: 0.388,
-            sheetX: 5.976,
-            sheetY: 5.784
+            sheetX: 7.288,
+            sheetY: 5.86
         },
         'stack-black-1-4': {
-            x: -0.155,
-            y: -0.302,
-            width: 0.312,
-            height: 0.412,
-            sheetX: 6.832,
-            sheetY: 5.3
+            x: -0.159,
+            y: -0.301,
+            width: 0.316,
+            height: 0.408,
+            sheetX: 2.944,
+            sheetY: 5.86
         },
         'stack-black-1-4-shadow': {
-            x: -0.211,
-            y: -0.158,
-            width: 0.596,
-            height: 0.332,
-            sheetX: 4.152,
-            sheetY: 6.244
+            x: -0.214,
+            y: -0.161,
+            width: 0.6,
+            height: 0.336,
+            sheetX: 5.632,
+            sheetY: 6.328
         },
         'stack-black-2-1': {
-            x: -0.183,
-            y: -0.522,
+            x: -0.182,
+            y: -0.521,
             width: 0.368,
             height: 0.648,
-            sheetX: 3.12,
+            sheetX: 3.116,
             sheetY: 0.936
         },
         'stack-black-2-1-shadow': {
-            x: -0.239,
-            y: -0.178,
-            width: 0.888,
+            x: -0.238,
+            y: -0.177,
+            width: 0.892,
             height: 0.428,
-            sheetX: 2.004,
-            sheetY: 5.3
+            sheetX: 4.832,
+            sheetY: 5.372
         },
         'stack-black-2-2': {
-            x: -0.187,
-            y: -0.502,
-            width: 0.376,
+            x: -0.186,
+            y: -0.501,
+            width: 0.372,
             height: 0.632,
             sheetX: 3.968,
             sheetY: 0.936
         },
         'stack-black-2-2-shadow': {
-            x: -0.243,
-            y: -0.182,
+            x: -0.242,
+            y: -0.181,
             width: 0.888,
             height: 0.436,
-            sheetX: 7.016,
-            sheetY: 4.808
+            sheetX: 1.236,
+            sheetY: 5.372
         },
         'stack-black-2-3': {
             x: -0.195,
-            y: -0.534,
+            y: -0.533,
             width: 0.388,
             height: 0.668,
-            sheetX: 7.452,
+            sheetX: 7.444,
             sheetY: 0.024
         },
         'stack-black-2-3-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 0.896,
-            height: 0.44,
-            sheetX: 3.116,
-            sheetY: 4.808
+            x: -0.246,
+            y: -0.185,
+            width: 0.908,
+            height: 0.436,
+            sheetX: 2.572,
+            sheetY: 5.372
         },
         'stack-black-2-4': {
             x: -0.159,
-            y: -0.498,
+            y: -0.497,
             width: 0.336,
-            height: 0.608,
-            sheetX: 5.216,
+            height: 0.604,
+            sheetX: 5.212,
             sheetY: 0.936
         },
         'stack-black-2-4-shadow': {
-            x: -0.211,
-            y: -0.162,
-            width: 0.856,
+            x: -0.214,
+            y: -0.161,
+            width: 0.86,
             height: 0.412,
-            sheetX: 0.024,
-            sheetY: 5.784
+            sheetX: 1.308,
+            sheetY: 5.86
         },
         'stack-black-3-1': {
-            x: -0.183,
-            y: -0.682,
+            x: -0.182,
+            y: -0.685,
             width: 0.368,
-            height: 0.808,
-            sheetX: 5.796,
+            height: 0.812,
+            sheetX: 5.384,
             sheetY: 0.024
         },
         'stack-black-3-1-shadow': {
-            x: -0.239,
-            y: -0.178,
-            width: 1.08,
-            height: 0.48,
-            sheetX: 1.148,
-            sheetY: 2.752
+            x: -0.238,
+            y: -0.177,
+            width: 1.124,
+            height: 0.508,
+            sheetX: 4.832,
+            sheetY: 2.216
         },
         'stack-black-3-2': {
-            x: -0.187,
-            y: -0.714,
-            width: 0.388,
+            x: -0.186,
+            y: -0.713,
+            width: 0.384,
             height: 0.844,
-            sheetX: 3.216,
+            sheetX: 3.212,
             sheetY: 0.024
         },
         'stack-black-3-2-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 1.084,
-            height: 0.484,
-            sheetX: 6.832,
-            sheetY: 2.216
+            x: -0.242,
+            y: -0.181,
+            width: 1.148,
+            height: 0.492,
+            sheetX: 4.752,
+            sheetY: 2.772
         },
         'stack-black-3-3': {
             x: -0.195,
-            y: -0.722,
-            width: 0.408,
+            y: -0.721,
+            width: 0.404,
             height: 0.856,
-            sheetX: 1.396,
+            sheetX: 1.4,
             sheetY: 0.024
         },
         'stack-black-3-3-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 1.088,
-            height: 0.488,
-            sheetX: 3.432,
+            x: -0.246,
+            y: -0.185,
+            width: 1.164,
+            height: 0.508,
+            sheetX: 6.004,
             sheetY: 2.216
         },
         'stack-black-3-4': {
-            x: -0.159,
-            y: -0.686,
-            width: 0.348,
+            x: -0.163,
+            y: -0.689,
+            width: 0.352,
             height: 0.796,
-            sheetX: 6.604,
+            sheetX: 6.596,
             sheetY: 0.024
         },
         'stack-black-3-4-shadow': {
-            x: -0.211,
-            y: -0.162,
-            width: 1.052,
-            height: 0.464,
-            sheetX: 4.844,
-            sheetY: 3.28
+            x: -0.214,
+            y: -0.161,
+            width: 1.112,
+            height: 0.484,
+            sheetX: 5.948,
+            sheetY: 2.772
         },
         'stack-blue-1-1': {
-            x: -0.187,
-            y: -0.322,
-            width: 0.376,
+            x: -0.191,
+            y: -0.325,
+            width: 0.38,
             height: 0.456,
-            sheetX: 6.312,
-            sheetY: 3.796
+            sheetX: 2.288,
+            sheetY: 4.364
         },
         'stack-blue-1-1-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 0.66,
-            height: 0.38,
-            sheetX: 6.692,
-            sheetY: 5.784
+            x: -0.246,
+            y: -0.185,
+            width: 0.664,
+            height: 0.384,
+            sheetX: 0.024,
+            sheetY: 6.328
         },
         'stack-blue-1-2': {
-            x: -0.191,
-            y: -0.326,
-            width: 0.384,
-            height: 0.46,
-            sheetX: 0.024,
-            sheetY: 3.796
+            x: -0.195,
+            y: -0.329,
+            width: 0.388,
+            height: 0.464,
+            sheetX: 6.008,
+            sheetY: 3.328
         },
         'stack-blue-1-2-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 0.668,
+            x: -0.251,
+            y: -0.185,
+            width: 0.672,
             height: 0.388,
-            sheetX: 3.824,
-            sheetY: 5.784
+            sheetX: 6.568,
+            sheetY: 5.86
         },
         'stack-blue-1-3': {
             x: -0.195,
-            y: -0.33,
-            width: 0.392,
+            y: -0.329,
+            width: 0.388,
             height: 0.468,
-            sheetX: 4.96,
-            sheetY: 2.752
+            sheetX: 1.18,
+            sheetY: 3.328
         },
         'stack-blue-1-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.672,
+            x: -0.251,
+            y: -0.189,
+            width: 0.676,
             height: 0.392,
-            sheetX: 2.384,
-            sheetY: 5.784
+            sheetX: 3.672,
+            sheetY: 5.86
         },
         'stack-blue-1-4': {
-            x: -0.187,
-            y: -0.322,
+            x: -0.186,
+            y: -0.325,
             width: 0.376,
-            height: 0.452,
-            sheetX: 2.756,
-            sheetY: 4.304
+            height: 0.456,
+            sheetX: 3.992,
+            sheetY: 4.364
         },
         'stack-blue-1-4-shadow': {
-            x: -0.243,
-            y: -0.182,
+            x: -0.242,
+            y: -0.185,
             width: 0.66,
-            height: 0.38,
-            sheetX: 7.4,
-            sheetY: 5.784
+            height: 0.384,
+            sheetX: 0.736,
+            sheetY: 6.328
         },
         'stack-blue-2-1': {
-            x: -0.187,
-            y: -0.506,
-            width: 0.384,
-            height: 0.636,
-            sheetX: 3.536,
+            x: -0.191,
+            y: -0.509,
+            width: 0.388,
+            height: 0.64,
+            sheetX: 3.532,
             sheetY: 0.936
         },
         'stack-blue-2-1-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 0.892,
-            height: 0.448,
-            sheetX: 4.876,
-            sheetY: 4.304
+            x: -0.246,
+            y: -0.185,
+            width: 0.912,
+            height: 0.452,
+            sheetX: 6.656,
+            sheetY: 4.364
         },
         'stack-blue-2-2': {
             x: -0.199,
-            y: -0.518,
+            y: -0.517,
             width: 0.392,
             height: 0.652,
-            sheetX: 0.912,
+            sheetX: 0.9,
             sheetY: 0.936
         },
         'stack-blue-2-2-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 0.896,
-            height: 0.456,
-            sheetX: 0.024,
-            sheetY: 4.304
+            x: -0.251,
+            y: -0.189,
+            width: 0.912,
+            height: 0.46,
+            sheetX: 5.912,
+            sheetY: 3.852
         },
         'stack-blue-2-3': {
             x: -0.195,
-            y: -0.51,
+            y: -0.509,
             width: 0.408,
             height: 0.648,
-            sheetX: 2.664,
+            sheetX: 2.208,
             sheetY: 0.936
         },
         'stack-blue-2-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.896,
-            height: 0.46,
-            sheetX: 1.32,
-            sheetY: 3.796
+            x: -0.251,
+            y: -0.189,
+            width: 0.932,
+            height: 0.464,
+            sheetX: 0.024,
+            sheetY: 3.852
         },
         'stack-blue-2-4': {
-            x: -0.187,
-            y: -0.522,
+            x: -0.186,
+            y: -0.525,
             width: 0.388,
-            height: 0.652,
-            sheetX: 1.352,
+            height: 0.656,
+            sheetX: 0.024,
             sheetY: 0.936
         },
         'stack-blue-2-4-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 0.892,
-            height: 0.436,
-            sheetX: 5.272,
-            sheetY: 4.808
+            x: -0.242,
+            y: -0.185,
+            width: 0.912,
+            height: 0.44,
+            sheetX: 3.74,
+            sheetY: 4.872
         },
         'stack-blue-3-1': {
-            x: -0.187,
-            y: -0.71,
-            width: 0.384,
+            x: -0.191,
+            y: -0.709,
+            width: 0.388,
             height: 0.84,
-            sheetX: 3.652,
+            sheetX: 3.644,
             sheetY: 0.024
         },
         'stack-blue-3-1-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 1.084,
-            height: 0.484,
-            sheetX: 4.568,
+            x: -0.246,
+            y: -0.185,
+            width: 1.148,
+            height: 0.508,
+            sheetX: 0.024,
             sheetY: 2.216
         },
         'stack-blue-3-2': {
             x: -0.199,
-            y: -0.714,
+            y: -0.717,
             width: 0.404,
-            height: 0.848,
-            sheetX: 2.764,
+            height: 0.852,
+            sheetX: 2.304,
             sheetY: 0.024
         },
         'stack-blue-3-2-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 1.088,
-            height: 0.488,
-            sheetX: 0.024,
-            sheetY: 2.216
+            x: -0.251,
+            y: -0.189,
+            width: 1.164,
+            height: 0.512,
+            sheetX: 5.264,
+            sheetY: 1.64
         },
         'stack-blue-3-3': {
             x: -0.195,
-            y: -0.714,
+            y: -0.717,
             width: 0.408,
             height: 0.852,
-            sheetX: 1.852,
+            sheetX: 2.756,
             sheetY: 0.024
         },
         'stack-blue-3-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 1.088,
-            height: 0.492,
+            x: -0.251,
+            y: -0.189,
+            width: 1.16,
+            height: 0.516,
             sheetX: 4.056,
             sheetY: 1.64
         },
         'stack-blue-3-4': {
-            x: -0.187,
-            y: -0.702,
+            x: -0.186,
+            y: -0.705,
             width: 0.388,
-            height: 0.832,
+            height: 0.836,
             sheetX: 4.524,
             sheetY: 0.024
         },
         'stack-blue-3-4-shadow': {
-            x: -0.243,
-            y: -0.182,
-            width: 1.084,
-            height: 0.484,
-            sheetX: 5.7,
-            sheetY: 2.216
+            x: -0.242,
+            y: -0.185,
+            width: 1.14,
+            height: 0.512,
+            sheetX: 6.476,
+            sheetY: 1.64
         },
         'stack-white-1-1': {
             x: -0.195,
-            y: -0.33,
-            width: 0.392,
+            y: -0.329,
+            width: 0.388,
             height: 0.468,
-            sheetX: 0.904,
-            sheetY: 3.28
+            sheetX: 5.136,
+            sheetY: 3.328
         },
         'stack-white-1-1-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.672,
+            x: -0.251,
+            y: -0.189,
+            width: 0.676,
             height: 0.392,
-            sheetX: 3.104,
-            sheetY: 5.784
+            sheetX: 5.844,
+            sheetY: 5.86
         },
         'stack-white-1-2': {
-            x: -0.179,
-            y: -0.314,
+            x: -0.178,
+            y: -0.317,
             width: 0.356,
             height: 0.44,
-            sheetX: 4.06,
-            sheetY: 4.808
+            sheetX: 7.392,
+            sheetY: 4.872
         },
         'stack-white-1-2-shadow': {
-            x: -0.235,
-            y: -0.174,
-            width: 0.644,
-            height: 0.364,
-            sheetX: 2.124,
-            sheetY: 6.244
+            x: -0.234,
+            y: -0.177,
+            width: 0.64,
+            height: 0.368,
+            sheetX: 4.256,
+            sheetY: 6.328
         },
         'stack-white-1-3': {
             x: -0.159,
-            y: -0.302,
-            width: 0.32,
+            y: -0.301,
+            width: 0.316,
             height: 0.412,
-            sheetX: 0.928,
-            sheetY: 5.784
+            sheetX: 2.216,
+            sheetY: 5.86
         },
         'stack-white-1-3-shadow': {
-            x: -0.215,
-            y: -0.162,
+            x: -0.214,
+            y: -0.161,
             width: 0.604,
-            height: 0.34,
-            sheetX: 3.5,
-            sheetY: 6.244
+            height: 0.336,
+            sheetX: 6.28,
+            sheetY: 6.328
         },
         'stack-white-1-4': {
-            x: -0.175,
-            y: -0.314,
-            width: 0.352,
-            height: 0.436,
-            sheetX: 0.42,
-            sheetY: 5.3
+            x: -0.178,
+            y: -0.317,
+            width: 0.356,
+            height: 0.44,
+            sheetX: 0.428,
+            sheetY: 5.372
         },
         'stack-white-1-4-shadow': {
-            x: -0.231,
-            y: -0.174,
-            width: 0.636,
+            x: -0.234,
+            y: -0.173,
+            width: 0.64,
             height: 0.364,
-            sheetX: 2.816,
-            sheetY: 6.244
+            sheetX: 4.944,
+            sheetY: 6.328
         },
         'stack-white-2-1': {
             x: -0.195,
-            y: -0.518,
+            y: -0.517,
             width: 0.396,
-            height: 0.656,
-            sheetX: 0.468,
+            height: 0.652,
+            sheetX: 1.34,
             sheetY: 0.936
         },
         'stack-white-2-1-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.896,
-            height: 0.46,
-            sheetX: 4.936,
-            sheetY: 3.796
+            x: -0.251,
+            y: -0.189,
+            width: 0.92,
+            height: 0.456,
+            sheetX: 5.264,
+            sheetY: 4.364
         },
         'stack-white-2-2': {
-            x: -0.179,
-            y: -0.494,
+            x: -0.178,
+            y: -0.493,
             width: 0.356,
-            height: 0.62,
-            sheetX: 4.812,
+            height: 0.616,
+            sheetX: 4.808,
             sheetY: 0.936
         },
         'stack-white-2-2-shadow': {
-            x: -0.235,
-            y: -0.174,
-            width: 0.86,
-            height: 0.428,
-            sheetX: 3.324,
-            sheetY: 5.3
+            x: -0.234,
+            y: -0.177,
+            width: 0.856,
+            height: 0.432,
+            sheetX: 3.928,
+            sheetY: 5.372
         },
         'stack-white-2-3': {
             x: -0.159,
-            y: -0.486,
-            width: 0.344,
+            y: -0.485,
+            width: 0.34,
             height: 0.596,
-            sheetX: 5.6,
+            sheetX: 5.596,
             sheetY: 0.936
         },
         'stack-white-2-3-shadow': {
-            x: -0.215,
-            y: -0.162,
+            x: -0.214,
+            y: -0.161,
             width: 0.864,
             height: 0.416,
-            sheetX: 5.92,
-            sheetY: 5.3
+            sheetX: 0.396,
+            sheetY: 5.86
         },
         'stack-white-2-4': {
-            x: -0.187,
-            y: -0.53,
+            x: -0.191,
+            y: -0.529,
             width: 0.376,
             height: 0.652,
-            sheetX: 2.24,
+            sheetX: 1.784,
             sheetY: 0.936
         },
         'stack-white-2-4-shadow': {
-            x: -0.231,
-            y: -0.174,
-            width: 0.88,
+            x: -0.234,
+            y: -0.177,
+            width: 0.888,
             height: 0.424,
-            sheetX: 4.616,
-            sheetY: 5.3
+            sheetX: 6.928,
+            sheetY: 5.372
         },
         'stack-white-3-1': {
             x: -0.203,
-            y: -0.722,
+            y: -0.721,
             width: 0.404,
-            height: 0.86,
-            sheetX: 0.944,
+            height: 0.856,
+            sheetX: 1.852,
             sheetY: 0.024
         },
         'stack-white-3-1-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 1.088,
-            height: 0.492,
-            sheetX: 6.328,
-            sheetY: 1.64
+            x: -0.251,
+            y: -0.189,
+            width: 1.144,
+            height: 0.508,
+            sheetX: 0.024,
+            sheetY: 2.772
         },
         'stack-white-3-2': {
-            x: -0.179,
-            y: -0.69,
-            width: 0.36,
-            height: 0.816,
-            sheetX: 5.388,
+            x: -0.178,
+            y: -0.689,
+            width: 0.356,
+            height: 0.812,
+            sheetX: 5.8,
             sheetY: 0.024
         },
         'stack-white-3-2-shadow': {
-            x: -0.235,
-            y: -0.178,
-            width: 1.076,
-            height: 0.48,
-            sheetX: 2.276,
-            sheetY: 2.752
+            x: -0.234,
+            y: -0.177,
+            width: 1.12,
+            height: 0.504,
+            sheetX: 1.216,
+            sheetY: 2.772
         },
         'stack-white-3-3': {
             x: -0.159,
-            y: -0.694,
+            y: -0.693,
             width: 0.344,
             height: 0.804,
-            sheetX: 6.212,
+            sheetX: 6.204,
             sheetY: 0.024
         },
         'stack-white-3-3-shadow': {
-            x: -0.215,
-            y: -0.162,
-            width: 1.056,
-            height: 0.464,
-            sheetX: 6.82,
-            sheetY: 3.28
+            x: -0.214,
+            y: -0.161,
+            width: 1.108,
+            height: 0.476,
+            sheetX: 0.024,
+            sheetY: 3.328
         },
         'stack-white-3-4': {
-            x: -0.187,
-            y: -0.718,
-            width: 0.392,
+            x: -0.191,
+            y: -0.717,
+            width: 0.396,
             height: 0.84,
-            sheetX: 4.084,
+            sheetX: 4.08,
             sheetY: 0.024
         },
         'stack-white-3-4-shadow': {
-            x: -0.231,
-            y: -0.174,
-            width: 1.072,
-            height: 0.476,
-            sheetX: 3.4,
-            sheetY: 2.752
+            x: -0.234,
+            y: -0.177,
+            width: 1.144,
+            height: 0.496,
+            sheetX: 3.56,
+            sheetY: 2.772
         },
         'stack-yellow-1-1': {
-            x: -0.179,
-            y: -0.318,
+            x: -0.178,
+            y: -0.317,
             width: 0.36,
             height: 0.444,
-            sheetX: 7.06,
-            sheetY: 4.304
+            sheetX: 1.28,
+            sheetY: 4.872
         },
         'stack-yellow-1-1-shadow': {
-            x: -0.235,
-            y: -0.178,
+            x: -0.234,
+            y: -0.177,
             width: 0.644,
             height: 0.368,
-            sheetX: 1.432,
-            sheetY: 6.244
+            sheetX: 3.564,
+            sheetY: 6.328
         },
         'stack-yellow-1-2': {
             x: -0.191,
-            y: -0.326,
+            y: -0.325,
             width: 0.384,
             height: 0.46,
-            sheetX: 2.264,
-            sheetY: 3.796
+            sheetX: 7.304,
+            sheetY: 3.852
         },
         'stack-yellow-1-2-shadow': {
-            x: -0.247,
-            y: -0.186,
+            x: -0.246,
+            y: -0.185,
             width: 0.668,
-            height: 0.388,
-            sheetX: 4.54,
-            sheetY: 5.784
+            height: 0.384,
+            sheetX: 1.444,
+            sheetY: 6.328
         },
         'stack-yellow-1-3': {
             x: -0.195,
-            y: -0.33,
+            y: -0.329,
             width: 0.392,
             height: 0.468,
-            sheetX: 6.284,
-            sheetY: 2.752
+            sheetX: 3.372,
+            sheetY: 3.328
         },
         'stack-yellow-1-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.672,
-            height: 0.396,
-            sheetX: 1.664,
-            sheetY: 5.784
+            x: -0.255,
+            y: -0.189,
+            width: 0.68,
+            height: 0.392,
+            sheetX: 4.396,
+            sheetY: 5.86
         },
         'stack-yellow-1-4': {
             x: -0.195,
-            y: -0.326,
+            y: -0.329,
             width: 0.388,
             height: 0.464,
-            sheetX: 3.536,
-            sheetY: 3.28
+            sheetX: 2.316,
+            sheetY: 3.852
         },
         'stack-yellow-1-4-shadow': {
-            x: -0.247,
-            y: -0.186,
+            x: -0.251,
+            y: -0.189,
             width: 0.672,
-            height: 0.388,
-            sheetX: 5.256,
-            sheetY: 5.784
+            height: 0.392,
+            sheetX: 5.124,
+            sheetY: 5.86
         },
         'stack-yellow-2-1': {
             x: -0.191,
-            y: -0.498,
+            y: -0.501,
             width: 0.372,
-            height: 0.624,
-            sheetX: 4.392,
+            height: 0.628,
+            sheetX: 4.388,
             sheetY: 0.936
         },
         'stack-yellow-2-1-shadow': {
-            x: -0.235,
-            y: -0.178,
+            x: -0.234,
+            y: -0.177,
             width: 0.868,
             height: 0.44,
-            sheetX: 1.256,
-            sheetY: 4.808
+            sheetX: 4.7,
+            sheetY: 4.872
         },
         'stack-yellow-2-2': {
             x: -0.191,
-            y: -0.534,
-            width: 0.404,
+            y: -0.533,
+            width: 0.4,
             height: 0.668,
-            sheetX: 7,
+            sheetX: 6.996,
             sheetY: 0.024
         },
         'stack-yellow-2-2-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 0.896,
+            x: -0.246,
+            y: -0.185,
+            width: 0.924,
             height: 0.44,
-            sheetX: 2.172,
-            sheetY: 4.808
+            sheetX: 6.02,
+            sheetY: 4.872
         },
         'stack-yellow-2-3': {
             x: -0.195,
-            y: -0.518,
-            width: 0.396,
+            y: -0.517,
+            width: 0.392,
             height: 0.656,
-            sheetX: 0.024,
+            sheetX: 0.46,
             sheetY: 0.936
         },
         'stack-yellow-2-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 0.896,
+            x: -0.255,
+            y: -0.189,
+            width: 0.92,
             height: 0.46,
-            sheetX: 3.128,
-            sheetY: 3.796
+            sheetX: 0.024,
+            sheetY: 4.364
         },
         'stack-yellow-2-4': {
             x: -0.195,
-            y: -0.514,
+            y: -0.513,
             width: 0.404,
-            height: 0.652,
-            sheetX: 1.788,
+            height: 0.648,
+            sheetX: 2.664,
             sheetY: 0.936
         },
         'stack-yellow-2-4-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 0.896,
-            height: 0.456,
-            sheetX: 0.968,
-            sheetY: 4.304
+            x: -0.251,
+            y: -0.189,
+            width: 0.928,
+            height: 0.464,
+            sheetX: 3.188,
+            sheetY: 3.852
         },
         'stack-yellow-3-1': {
             x: -0.191,
-            y: -0.702,
-            width: 0.38,
+            y: -0.701,
+            width: 0.376,
             height: 0.828,
             sheetX: 4.96,
             sheetY: 0.024
         },
         'stack-yellow-3-1-shadow': {
-            x: -0.235,
-            y: -0.178,
-            width: 1.076,
-            height: 0.48,
-            sheetX: 0.024,
-            sheetY: 2.752
+            x: -0.234,
+            y: -0.177,
+            width: 1.128,
+            height: 0.496,
+            sheetX: 2.384,
+            sheetY: 2.772
         },
         'stack-yellow-3-2': {
-            x: -0.195,
-            y: -0.718,
+            x: -0.199,
+            y: -0.721,
             width: 0.408,
-            height: 0.852,
-            sheetX: 2.308,
+            height: 0.856,
+            sheetX: 0.944,
             sheetY: 0.024
         },
         'stack-yellow-3-2-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 1.088,
-            height: 0.488,
-            sheetX: 1.16,
+            x: -0.246,
+            y: -0.185,
+            width: 1.148,
+            height: 0.508,
+            sheetX: 1.22,
             sheetY: 2.216
         },
         'stack-yellow-3-3': {
             x: -0.195,
-            y: -0.726,
+            y: -0.725,
             width: 0.408,
             height: 0.864,
             sheetX: 0.024,
             sheetY: 0.024
         },
         'stack-yellow-3-3-shadow': {
-            x: -0.247,
-            y: -0.19,
-            width: 1.088,
-            height: 0.492,
-            sheetX: 5.192,
-            sheetY: 1.64
+            x: -0.255,
+            y: -0.189,
+            width: 1.176,
+            height: 0.508,
+            sheetX: 2.416,
+            sheetY: 2.216
         },
         'stack-yellow-3-4': {
-            x: -0.207,
-            y: -0.726,
+            x: -0.206,
+            y: -0.725,
             width: 0.416,
             height: 0.86,
             sheetX: 0.48,
             sheetY: 0.024
         },
         'stack-yellow-3-4-shadow': {
-            x: -0.247,
-            y: -0.186,
-            width: 1.088,
-            height: 0.488,
-            sheetX: 2.296,
+            x: -0.251,
+            y: -0.189,
+            width: 1.144,
+            height: 0.508,
+            sheetX: 3.64,
             sheetY: 2.216
         }
     }
