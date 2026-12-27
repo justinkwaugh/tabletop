@@ -27,7 +27,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'disneyland',
         name: 'Disneyland',
         players: 5,
-        modules: [Module.Planes, Module.Bombs],
+        requires: [Module.Planes, Module.Bombs],
         rows: [
             [0, 'm w s s s w m'],
             [-1, 'm w s p p s w m'],
@@ -71,7 +71,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'differences',
         name: 'Differences',
         players: 5,
-        modules: [Module.Planes, Module.Bombs],
+        requires: [Module.Planes, Module.Bombs],
         rows: [
             [0, 'm0 w23 r m w w r s'],
             [0, 'w25 p s s p12 p w'],
@@ -88,7 +88,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'rings-etcetera',
         name: 'Rings (&Cetera)',
         players: 5,
-        modules: [
+        requires: [
             Module.Electricity,
             Module.Management,
             Module.Art,
@@ -114,7 +114,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'rondvaart',
         name: 'Rondvaart',
         players: 5,
-        modules: [Module.Art, Module.FundamentalResearch],
+        requires: [Module.Art, Module.FundamentalResearch],
         rows: [
             [0, 's s s s s s s s'],
             [-1, 's w w r p25 d m w s'],
@@ -132,7 +132,7 @@ export const FIVE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'conflicts',
         name: 'Conflicts',
         players: 5,
-        modules: [Module.Electricity, Module.Management, Module.FundamentalResearch],
+        requires: [Module.Electricity, Module.Management, Module.FundamentalResearch],
         rows: [
             [0, 's m'],
             [-3, 'o o o r p'],

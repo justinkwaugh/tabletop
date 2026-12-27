@@ -58,21 +58,26 @@ test('catalog generation preserves resolved metadata without loading runtime or 
     }
 })
 
-test('catalog generation carries the client capabilities the UI declares', async () => {
+test('catalog generation carries the client capabilities and the pictures of choices the UI declares', async () => {
+    const choicePictures = {
+        map: {
+            egypt: { url: '/games/example/ui/2.0.0/assets/egypt-abc123.webp' },
+            random: { url: '/games/example/ui/2.0.0/assets/random-abc123.webp', examplePlayers: 3 }
+        }
+    }
     const directory = await mkdtemp(path.join(tmpdir(), 'catalog-build-'))
     try {
         await writeUiDefinition(directory, {
             id: 'example',
             metadata,
             thumbnailUrl: '/cover.jpg',
-            clientCapabilities: ['calledGames']
+            clientCapabilities: ['calledGames'],
+            choicePictures
         })
         await writeGameCatalog(directory)
-        assert.deepEqual(
-            JSON.parse(await readFile(path.join(directory, 'catalog.json'), 'utf8'))
-                .clientCapabilities,
-            ['calledGames']
-        )
+        const entry = JSON.parse(await readFile(path.join(directory, 'catalog.json'), 'utf8'))
+        assert.deepEqual(entry.clientCapabilities, ['calledGames'])
+        assert.deepEqual(entry.choicePictures, choicePictures)
     } finally {
         await rm(directory, { recursive: true, force: true })
     }

@@ -8,6 +8,11 @@ export enum ConfigOptionType {
     NumberInput = 'NumberInput'
 }
 
+// The Player counts an option or a choice is for; one without them is for every count.
+const SuitedPlayerCounts = Type.Optional(Type.Array(Type.Integer({ minimum: 1 })))
+
+const OptionIds = Type.Optional(Type.Array(Type.String()))
+
 export type BaseConfigOption = Type.Static<typeof BaseConfigOption>
 export const BaseConfigOption = Type.Object({
     id: Type.String(),
@@ -16,7 +21,8 @@ export const BaseConfigOption = Type.Object({
     description: Type.String(),
     alwaysShow: Type.Optional(Type.Boolean()),
     // Shown in place of the option at a table whose seats are assigned, where the seat decides it.
-    seatedValue: Type.Optional(Type.String())
+    seatedValue: Type.Optional(Type.String()),
+    playerCounts: SuitedPlayerCounts
 })
 
 export type BooleanConfigOption = Type.Static<typeof BooleanConfigOption>
@@ -26,18 +32,25 @@ export const BooleanConfigOption = Type.Object({
     default: Type.Boolean()
 })
 
+export type ListChoice = Type.Static<typeof ListChoice>
+export const ListChoice = Type.Object({
+    name: Type.String(),
+    value: Type.String(),
+    description: Type.Optional(Type.String()),
+    playerCounts: SuitedPlayerCounts,
+    // Yes/No options that are on with this choice; the host may switch a suggested one off.
+    requires: OptionIds,
+    suggests: OptionIds,
+    // Options that change nothing with this choice.
+    excludes: OptionIds
+})
+
 export type ListConfigOption = Type.Static<typeof ListConfigOption>
 export const ListConfigOption = Type.Object({
     ...BaseConfigOption.properties,
     type: Type.Literal(ConfigOptionType.List),
     default: Type.String(),
-    options: Type.Array(
-        Type.Object({
-            name: Type.String(),
-            value: Type.String(),
-            description: Type.Optional(Type.String())
-        })
-    )
+    options: Type.Array(ListChoice)
 })
 
 export type InputConfigOption = Type.Static<typeof InputConfigOption>
@@ -74,15 +87,18 @@ export function isListConfigOption(option: ConfigOption): option is ListConfigOp
     return option.type === ConfigOptionType.List
 }
 
+export function chosenListChoice(
+    option: ListConfigOption,
+    value: GameConfig[string] | undefined
+): ListChoice | undefined {
+    return option.options.find((choice) => choice.value === (value ?? option.default))
+}
+
 export function listOptionDescription(
     option: ListConfigOption,
     value: GameConfig[string] | undefined
 ): string {
-    const selected = value ?? option.default
-    return (
-        option.options.find((choice) => choice.value === selected)?.description ??
-        option.description
-    )
+    return chosenListChoice(option, value)?.description ?? option.description
 }
 
 export function isBooleanConfigOption(option: ConfigOption): option is BooleanConfigOption {

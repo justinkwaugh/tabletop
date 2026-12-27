@@ -14,7 +14,7 @@
         normalizeMasterSeed,
         GameVisibility,
         getCatalogVisibility,
-        defaultGameConfig,
+        hostPicks,
         normalizeGameConfig,
         GAME_PACE_PRESETS,
         gamePaceOf,
@@ -30,6 +30,7 @@
         isBooleanConfigOption,
         GAME_PACE_LABELS,
         isListConfigOption,
+        picturedChoice,
         isListedPublicGame,
         listOptionDescription,
         isNumberInputConfigOption,
@@ -42,6 +43,7 @@
         PlayerStatus,
         range,
         StringInputConfigOption,
+        tableOptions,
         type HydratedGameState
     } from '@tabletop/common'
     import { nanoid } from 'nanoid'
@@ -51,6 +53,7 @@
     import { APIError } from '$lib/network/errors.js'
     import { trim } from '$lib/utils/trimInput.js'
     import Typeahead from '$lib/components/Typeahead.svelte'
+    import OptionPicture from '$lib/components/OptionPicture.svelte'
     import SegmentedControl from '$lib/components/SegmentedControl.svelte'
     import { getAppContext } from '$lib/model/appContext.js'
     import { continuationGame, type EditableGame } from '$lib/utils/gameContinuation.svelte.js'
@@ -126,9 +129,7 @@
     let unexpectedError = $state(false)
     let errors: Record<string, string[]> = $state({})
     let name = $state(editedGame.name)
-    let config = $state(
-        untrack(() => normalizeGameConfig(editedGame.config, gameTitle.info.configurator))
-    )
+    let picks = $state(untrack(() => hostPicks(editedGame.config, gameTitle.info.configurator)))
     let seed = $state('')
     let selectedCounts: number[] = $state(
         mode === EditMode.Edit || continueFrom
@@ -191,6 +192,9 @@
     let minPlayers: number = $derived(gameTitle?.info.metadata.minPlayers ?? 1)
     let maxPlayers: number = $derived(gameTitle?.info.metadata.maxPlayers ?? 1)
     let playerCounts = $derived(isHotseat ? undefined : normalizePlayerCounts(selectedCounts))
+    let tableCounts = $derived(isHotseat ? [numPlayers] : selectedCounts)
+    let configOptions = $derived(gameTitle.info.configurator?.options ?? [])
+    let table = $derived(tableOptions(configOptions, picks, tableCounts))
 
     function initialAccess(): GameAccess {
         if (hotseatOnly || editedGame.hotseat) return GameAccess.Hotseat
@@ -208,12 +212,34 @@
         return getCatalogVisibility(gameTitle.info.metadata) === GameVisibility.Public
     }
 
-    function generateDefaultOptions() {
-        return defaultGameConfig(gameTitle.info.configurator?.options ?? [])
+    function isOptionDisabled(option: ConfigOption): boolean {
+        return (
+            requiredBy(option) !== undefined ||
+            gameTitle.info.configurator?.isOptionDisabled?.(table.config, option.id) === true
+        )
     }
 
-    function isOptionDisabled(option: ConfigOption): boolean {
-        return gameTitle.info.configurator?.isOptionDisabled?.(config, option.id) === true
+    function requiredBy({ id }: ConfigOption): string | undefined {
+        return table.required.find(({ optionId }) => optionId === id)?.requiredBy
+    }
+
+    function playersText(counts: number[]): string {
+        const text = playerCountsText(counts, 'en')
+        return `${text} ${text === '1' ? 'player' : 'players'}`
+    }
+
+    function notesOn(option: ConfigOption): string[] {
+        const { id, playerCounts } = option
+        const choice = requiredBy(option)
+        return [
+            ...(choice ? [`Required by ${choice}.`] : []),
+            ...table.unsuited
+                .filter(({ optionId }) => optionId === id)
+                .map((choice) => `${choice.name} is only for ${playersText(choice.playerCounts)}.`),
+            ...(playerCounts && tableCounts.some((count) => !playerCounts.includes(count))
+                ? [`Only with ${playersText(playerCounts)}.`]
+                : [])
+        ]
     }
 
     function optionLabelColor(option: ConfigOption): 'disabled' | 'gray' {
@@ -237,7 +263,7 @@
         }
 
         assertExists(gameTitle?.info.configurator, 'No configurator found for selected title')
-        gameTitle.info.configurator.updateConfig(config, { id: option.id, value })
+        gameTitle.info.configurator.updateConfig(picks, { id: option.id, value })
     }
 
     function ownerPlayer(): Player {
@@ -325,10 +351,6 @@
             }
         }
 
-        const chosenConfig = $state.snapshot(config)
-        const defaultConfig = generateDefaultOptions()
-        const mergedConfig = normalizeGameConfig({ ...defaultConfig, ...chosenConfig })
-
         const gameData = <Partial<Game>>{
             id: editedGame.id,
             name: (formData.get('name') as string).trim(),
@@ -340,7 +362,7 @@
             hotseat: isHotseat,
             storage: isHotseat ? GameStorage.Local : GameStorage.Remote,
             ownerId: editedGame.ownerId,
-            config: mergedConfig
+            config: normalizeGameConfig($state.snapshot(table.config))
         }
 
         let options: GameCreationOptions | undefined = continueFrom
@@ -428,6 +450,26 @@
     }
 </script>
 
+{#snippet notes(option: ConfigOption)}
+    {#each notesOn(option) as note (note)}
+        <Helper class="mt-1 text-xs dark:text-gray-200 leading-tight">{note}</Helper>
+    {/each}
+{/snippet}
+
+{#snippet picture(option: ListConfigOption)}
+    {@const shown = picturedChoice(option, table.config, gameTitle.info.choicePictures)}
+    {#if shown}
+        <div class="w-full">
+            <OptionPicture
+                {...shown}
+                caption={shown.picture.examplePlayers
+                    ? `An example for ${playersText([shown.picture.examplePlayers])}. Each game gets a new one.`
+                    : undefined}
+            />
+        </div>
+    {/if}
+{/snippet}
+
 {#snippet stringInputOption(option: StringInputConfigOption)}
     <Label class="mb-2" color={optionLabelColor(option)}>
         {option.name}
@@ -436,9 +478,10 @@
         onchange={(event: Event) => onOptionChange(option, event)}
         id={option.id}
         placeholder={option.placeholder}
-        value={`${config[option.id] ?? option.default ?? ''}`}
+        value={`${table.config[option.id] ?? option.default ?? ''}`}
         disabled={isOptionDisabled(option)}
     ></Input>
+    {@render notes(option)}
 {/snippet}
 
 {#snippet numberInputOption(option: NumberInputConfigOption)}
@@ -449,22 +492,24 @@
         type="number"
         onchange={(event: Event) => onOptionChange(option, event)}
         id={option.id}
-        value={`${config[option.id] ?? option.default ?? ''}`}
+        value={`${table.config[option.id] ?? option.default ?? ''}`}
         disabled={isOptionDisabled(option)}
     ></Input>
+    {@render notes(option)}
 {/snippet}
 
 {#snippet booleanOption(option: BooleanConfigOption)}
     <Toggle
         onchange={(event: Event) => onOptionChange(option, event)}
         id={option.id}
-        checked={(config[option.id] as boolean) ?? option.default}
+        checked={table.config[option.id] === true}
         disabled={isOptionDisabled(option)}
         ><div class="flex flex-col leading-tight justify-center items-start">
             {option.name}
             <Helper class="text-[.65rem] dark:text-gray-400 leading-tight">
                 {option.description}
             </Helper>
+            {@render notes(option)}
         </div></Toggle
     >
 {/snippet}
@@ -478,14 +523,16 @@
         id={option.id}
         size="sm"
         items={option.options}
-        value={`${config[option.id] ?? option.default}`}
+        value={`${table.config[option.id]}`}
         disabled={isOptionDisabled(option)}
         required
         class="w-fit"
     />
     <Helper class="mt-1 text-[.65rem] dark:text-gray-400 leading-tight">
-        {listOptionDescription(option, config[option.id])}
+        {listOptionDescription(option, table.config[option.id])}
     </Helper>
+    {@render notes(option)}
+    {@render picture(option)}
 {/snippet}
 
 {#if showHeading}
@@ -504,7 +551,8 @@
         An unexpected error occurred. Please try again and hopefully it will be better next time.
     </Alert>
 {/if}
-<form class="flex flex-col space-y-4 text-left" action="/" onsubmit={submit}>
+<!-- Positioned, so that the hidden checkbox of a switch does not make the dialog around it scroll. -->
+<form class="relative flex flex-col space-y-4 text-left" action="/" onsubmit={submit}>
     <Label class="mb-2">Name</Label>
     <Input
         type="text"
@@ -665,11 +713,11 @@
             {#if PaceNote}<PaceNote paceMinutes={Number(paceMinutes)} />{/if}
         </div>
     {/if}
-    {#if gameTitle.info.configurator && gameTitle.info.configurator.options.length > 0}
+    {#if configOptions.length > 0}
         <div
             class="p-4 border-2 border-gray-700 rounded-lg flex flex-col space-y-4 justify-center items-start"
         >
-            {#each gameTitle.info.configurator.options as option (option.id)}
+            {#each table.offered as option (option.id)}
                 {#if isBooleanConfigOption(option)}
                     {@render booleanOption(option)}
                 {:else if isListConfigOption(option)}
@@ -679,6 +727,8 @@
                 {:else if isStringInputConfigOption(option)}
                     {@render stringInputOption(option)}
                 {/if}
+            {:else}
+                <Helper class="dark:text-gray-400">No options for this player count.</Helper>
             {/each}
         </div>
     {/if}

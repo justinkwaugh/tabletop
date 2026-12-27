@@ -143,7 +143,7 @@ export const THREE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'lago-titicaca',
         name: 'Lago Titicaca',
         players: 3,
-        modules: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
+        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
         rows: [
             [0, 'r s s s s s r'],
             [0, 's w w w w s s'],
@@ -198,7 +198,7 @@ export const THREE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'entangled',
         name: 'Entangled',
         players: 3,
-        modules: [Module.Planes, Module.Bombs],
+        requires: [Module.Planes, Module.Bombs],
         rows: [
             [0, 'm m r s s m d m'],
             [0, 'w w s m p s w'],
@@ -215,7 +215,7 @@ export const THREE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'finland',
         name: 'Finland',
         players: 3,
-        modules: [Module.Planes],
+        requires: [Module.Planes],
         rows: [
             [0, 'm2 m s m s m m1'],
             [-1, 'p15 s m m1 m m s p24'],

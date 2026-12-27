@@ -77,7 +77,10 @@ import {
     StartedWithoutYouNotification,
     joinedPlayers,
     joinedSeats,
+    listedPlayerCounts,
+    normalizeGameConfig,
     normalizePlayerCounts,
+    unsuitedChoices,
     ownerMayStartEarly,
     reachedSmallestPlayerCount,
     GameState,
@@ -147,6 +150,7 @@ import {
     DisallowedPlayerVoteError,
     DuplicatePlayerError,
     GameAlreadyStartedError,
+    GameChoicesUnsuitedError,
     GameNotFoundError,
     FinishedGameDeletionError,
     GameNotInProgressError,
@@ -342,6 +346,7 @@ export class GameService {
 
         this.validatePlayerCount(newGame.id, newGame.players, definition)
         this.validatePlayerCounts(newGame.id, newGame.playerCounts, newGame.players, definition)
+        this.validateChoices(newGame, listedPlayerCounts(newGame), definition)
 
         this.assertOwnerSeatedUnlessDeveloper(newGame, owner)
 
@@ -1400,6 +1405,14 @@ export class GameService {
                 }
 
                 const updated = { ...existingGame, ...fieldsToUpdate }
+                if (fieldsToUpdate.players !== undefined || fieldsToUpdate.config !== undefined) {
+                    this.validateChoices(
+                        updated,
+                        listedPlayerCounts(updated),
+                        this.getRequiredTitle(existingGame)
+                    )
+                }
+
                 const nameOrPublicSettingChanged =
                     updated.name !== existingGame.name || updated.isPublic !== existingGame.isPublic
                 if (nameOrPublicSettingChanged) this.assertGameNameAllowed(updated, user)
@@ -1617,9 +1630,9 @@ export class GameService {
         }
 
         const { minPlayers } = definition.info.metadata
-        const seatedGame = ownerMayStartEarly(game, minPlayers)
-            ? { ...game, players: joinedPlayers(game) }
-            : game
+        const startsEarly = ownerMayStartEarly(game, minPlayers)
+        if (startsEarly) this.validateChoices(game, [joinedSeats(game)], definition)
+        const seatedGame = startsEarly ? { ...game, players: joinedPlayers(game) } : game
         const startedGame = await this.startReadyGame(definition, seatedGame, (existingGame) => {
             if (
                 existingGame.status !== GameStatus.WaitingToStart &&
@@ -3337,6 +3350,20 @@ export class GameService {
         const largest = playerCounts[playerCounts.length - 1]
         if (playerCounts[0] < minPlayers || largest > maxPlayers || largest !== players.length)
             throw new GamePlayerCountsInvalidError({ id, playerCounts })
+    }
+
+    private validateChoices(
+        { id, config }: Pick<Game, 'id' | 'config'>,
+        playerCounts: number[],
+        { info: { configurator } }: GameDefinition
+    ): void {
+        if (!configurator) return
+        const choices = unsuitedChoices(
+            configurator.options,
+            normalizeGameConfig(config, configurator),
+            playerCounts
+        )
+        if (choices.length > 0) throw new GameChoicesUnsuitedError({ id, playerCounts, choices })
     }
 
     private becomesStartable(game: Game): boolean {

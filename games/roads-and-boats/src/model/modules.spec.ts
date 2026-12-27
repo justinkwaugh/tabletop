@@ -322,5 +322,6 @@ describe('Jumpstart', () => {
     it('is not held with fewer than three players', () => {
         const table = new Table(2, 11, { [Module.Jumpstart]: true })
         expect(table.state.machineState).toBe(MachineState.ChoosingHomes)
+        expect(table.state.modules).toEqual([])
     })
 })

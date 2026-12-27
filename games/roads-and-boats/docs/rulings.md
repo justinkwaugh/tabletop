@@ -71,4 +71,4 @@ These are departures, made so that a game can be played by people who are not at
 8. **Aral.** When brick 45 dries the sea up, everybody with a boat out of the water is asked in the order of play which of them to give up. The load of a boat that goes stays on its tile. One that is kept is not asked about again.
 9. **Polders, cities and trains** are options for random maps. The designers' maps have the ones that are drawn on them.
 10. **Playing alone with polders.** The seventeen neutral bricks on the wonder end on a green row, so the polders start as land.
-11. **Suggested modules.** A map says which modules its designers suggest. It does not switch them on.
+11. **Modules of a map.** The &Cetera book shows the extra rules beside a map: they are required, unless the map is marked as also playable without any expansion (Beehive, Joraltagui, Jejobrapjath), where they are only suggested. The publisher's site says that Archipelago may be played without them too, and that Finland and Mississippi for Four require Planes & Trains. Required modules are always on; suggested ones start on.

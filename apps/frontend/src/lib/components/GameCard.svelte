@@ -19,13 +19,15 @@
         ownerMayStartEarly,
         joinedSeats,
         playerCountsText,
-        stalledGameEndsAt
+        stalledGameEndsAt,
+        picturedChoices,
+        unsuitedChoices
     } from '@tabletop/common'
     import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
     import { browserTimeZone } from '$lib/utils/timeZones'
     import { recordedFinalScores } from '$lib/utils/gameScores'
-    import { gameCardOptions } from '$lib/utils/gameOptions'
+    import { gameCardOptions, unsuitedChoiceText } from '$lib/utils/gameOptions'
     import { gameCardAppearance } from '$lib/utils/gameCardAppearance'
     import {
         activePlayerText,
@@ -43,7 +45,7 @@
     import DeleteModal from './DeleteModal.svelte'
     import GameProgressBar from './GameProgressBar.svelte'
     import CopyGameLinkButton from './CopyGameLinkButton.svelte'
-    import { GameEditForm } from '@tabletop/frontend-components'
+    import { OptionPicture, GameEditForm } from '@tabletop/frontend-components'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import { m } from '$lib/paraglide/messages'
     import { getLocale } from '$lib/paraglide/runtime'
@@ -142,6 +144,9 @@
         !game.tournament &&
             isOwnedByMe &&
             (game.status === GameStatus.WaitingToStart || startsEarly)
+    )
+    let choicesAgainstEarlyStart = $derived(
+        unsuitedChoices(catalogEntry?.configOptions ?? [], game.config, [joinedSeats(game)])
     )
     let confirmEarlyStart = $state(false)
     let canPlay = $derived(isMine && game.status === GameStatus.Started)
@@ -377,6 +382,16 @@
 
     let finalScores = $derived(recordedFinalScores(game, metadata))
     let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser, browserTimeZone()))
+    // Once a Game has started, its table shows what it is played on.
+    let pictures = $derived(
+        game.status === GameStatus.WaitingForPlayers || game.status === GameStatus.WaitingToStart
+            ? picturedChoices(
+                  catalogEntry?.configOptions ?? [],
+                  game.config ?? {},
+                  catalogEntry?.choicePictures
+              )
+            : []
+    )
     let displayableConfigs = $derived(
         gameCardOptions(game.config ?? {}, catalogEntry?.configOptions ?? [])
     )
@@ -710,6 +725,9 @@
                 out:slide={{ axis: 'y', duration: 400 }}
             >
                 <div in:fade={{ duration: 400 }} out:fade={{ duration: 75 }}>
+                    {#each pictures as { name, picture } (picture.url)}
+                        <div class="mb-4"><OptionPicture {picture} {name} /></div>
+                    {/each}
                     <div class="flex flex-col text-sm">
                         <div class="flex flex-row justify-between">
                             <div class="text-xs font-semibold">
@@ -933,17 +951,26 @@
         outsideclose
         onclick={(e) => e.stopPropagation()}
     >
-        <p class="font-medium text-gray-200">
-            {m.games_card_start_early_question({ joined: joinedSeats(game), seats: totalSeats })}
-        </p>
-        <p class="mt-2 text-sm text-gray-400">{m.games_card_start_early_detail()}</p>
+        {#each choicesAgainstEarlyStart as choice (choice.optionId)}
+            <p class="font-medium text-gray-200">{unsuitedChoiceText(choice)}</p>
+        {:else}
+            <p class="font-medium text-gray-200">
+                {m.games_card_start_early_question({
+                    joined: joinedSeats(game),
+                    seats: totalSeats
+                })}
+            </p>
+            <p class="mt-2 text-sm text-gray-400">{m.games_card_start_early_detail()}</p>
+        {/each}
         <div class="mt-4 flex justify-end gap-2">
             <Button size="sm" color="light" onclick={() => (confirmEarlyStart = false)}
-                >{m.cancel()}</Button
+                >{choicesAgainstEarlyStart.length > 0 ? m.close() : m.cancel()}</Button
             >
-            <Button size="sm" color="primary" onclick={beginGame}
-                >{m.games_card_start_game()}</Button
-            >
+            {#if choicesAgainstEarlyStart.length === 0}
+                <Button size="sm" color="primary" onclick={beginGame}
+                    >{m.games_card_start_game()}</Button
+                >
+            {/if}
         </div>
     </Modal>
 {/if}

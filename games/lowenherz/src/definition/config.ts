@@ -21,8 +21,9 @@ export const LowenherzGameConfigOptions: GameConfigOptions = [
         type: ConfigOptionType.Boolean,
         name: 'Standard rulebook setup',
         description:
-            'Begin from the fixed board layout printed in the rulebook instead of players placing their own castles and knights. Ignored in a 2-player game, whose variant is built on player placement.',
-        default: false
+            'Begin from the fixed board layout printed in the rulebook instead of players placing their own castles and knights.',
+        default: false,
+        playerCounts: [3, 4]
     },
     {
         id: 'allowZeroDucatOffers',

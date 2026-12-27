@@ -3,16 +3,18 @@ import {
     HydratedTurnManager,
     Prng,
     assertExists,
+    pickRandom,
     shuffle,
     type Game,
+    type GameConfig,
     type GameInitializer,
     type StartingPositionAssignment,
     type UninitializedGameState
 } from '@tabletop/common'
-import { Module } from '../components/modules.js'
+import { JUMPSTART_PLAYER_COUNTS, MODULES, Module } from '../components/modules.js'
 import { CHEAP_BRICKS } from '../components/wonder.js'
+import { scenariosFor } from '../maps/catalog.js'
 import { generateMap } from '../maps/generate.js'
-import { SMALLEST_AUCTION } from '../model/auction.js'
 import {
     HydratedRoadsAndBoatsGameState,
     type Lot,
@@ -22,7 +24,7 @@ import {
 import { Phase } from '../model/phases.js'
 import type { RoadsAndBoatsPlayerState } from '../model/playerState.js'
 import { RoadsAndBoatsColors } from './colors.js'
-import { mapChoiceOf, modulesOf, type MapChoice } from './gameConfig.js'
+import { mapChoiceOf, modulesOf } from './gameConfig.js'
 import { MachineState } from './states.js'
 
 export class RoadsAndBoatsGameInitializer
@@ -43,8 +45,8 @@ export class RoadsAndBoatsGameInitializer
         const turnManager = HydratedTurnManager.generate(players, prng.random, assignment)
         const { turnOrder } = turnManager
         const solo = players.length === 1
-        const modules = modulesOf(game.config)
-        const auctions = modules.includes(Module.Jumpstart) && players.length >= SMALLEST_AUCTION
+        const { modules, ...map } = this.layMap(game.config, players.length, prng)
+        const auctions = modules.includes(Module.Jumpstart)
         const roadsAndBoatsState: RoadsAndBoatsGameState = Object.assign(state, {
             players: turnOrder.map((playerId) => {
                 const player = players.find((candidate) => candidate.playerId === playerId)
@@ -56,7 +58,7 @@ export class RoadsAndBoatsGameInitializer
             turnManager,
             modules,
             turn: 0,
-            ...this.layMap(mapChoiceOf(game.config), players.length, prng),
+            ...map,
             roads: [],
             powerLines: [],
             bridges: [],
@@ -102,14 +104,27 @@ export class RoadsAndBoatsGameInitializer
     }
 
     private layMap(
-        choice: MapChoice,
+        config: GameConfig,
         playerCount: number,
         prng: Prng
-    ): Pick<RoadsAndBoatsGameState, 'map' | 'layout'> {
-        const { id } = choice
-        return 'scenario' in choice
-            ? { map: id }
-            : { map: id, layout: generateMap(playerCount, choice, prng) }
+    ): Pick<RoadsAndBoatsGameState, 'map' | 'layout' | 'modules'> {
+        const choice = mapChoiceOf(config)
+        const modules = modulesOf(config).filter(
+            (module) => module !== Module.Jumpstart || JUMPSTART_PLAYER_COUNTS.includes(playerCount)
+        )
+        if ('plan' in choice) {
+            const { id, plan } = choice
+            return { map: id, layout: generateMap(playerCount, plan, prng), modules }
+        }
+        if ('scenario' in choice) return { map: choice.scenario.id, modules }
+        const drawn = pickRandom(scenariosFor(playerCount), prng.random)
+        const brought = [...(drawn.requires ?? []), ...(drawn.suggests ?? [])]
+        return {
+            map: drawn.id,
+            modules: MODULES.filter(
+                (module) => modules.includes(module) || brought.includes(module)
+            )
+        }
     }
 
     private emptyLots(playerCount: number, prng: Prng): Lot[] {

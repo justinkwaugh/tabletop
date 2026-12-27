@@ -108,7 +108,7 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'rocket-science',
         name: 'Rocket Science',
         players: 1,
-        modules: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
+        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
         firstRow: -1,
         rows: [
             [2, 'm'],
@@ -138,7 +138,7 @@ export const ONE_PLAYER_MAPS: readonly Scenario[] = [
         id: 'charing-cross',
         name: 'Charing Cross',
         players: 1,
-        modules: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
+        requires: [Module.FundamentalResearch, Module.Planes, Module.Bombs],
         firstRow: -3,
         rows: [
             [5, 's m'],

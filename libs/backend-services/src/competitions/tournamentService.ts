@@ -38,6 +38,7 @@ import {
     ranksByAveragePlace,
     type TournamentTable,
     type TournamentTitles,
+    unsuitedChoices,
     type WithdrawTournamentEntrantRequest,
     receivesGameAndCompetitionEmail,
     KNOCKOUT_MATCH_GAMES,
@@ -192,7 +193,7 @@ export class TournamentService {
         league: LeagueGroupReference
         entrantIds: string[]
     }): Promise<Tournament> {
-        const draft = this.validateGroupDraft(input)
+        const draft = this.validateGroupRules(input)
         if (new Set(entrantIds).size !== entrantIds.length)
             throw new TournamentError('A league group cannot list a player twice', 400)
         if (entrantIds.length < draft.rules.tableSize || entrantIds.length > 256)
@@ -673,6 +674,14 @@ export class TournamentService {
     }
 
     validateGroupDraft(input: TournamentDraft): TournamentDraft {
+        const draft = this.validateGroupRules(input)
+        this.assertChoicesSuitTable(draft)
+        return draft
+    }
+
+    // A season starts from rules that can no longer be changed, so what was allowed when they were
+    // published stays allowed.
+    private validateGroupRules(input: TournamentDraft): TournamentDraft {
         const draft = this.validateRules(input)
         if (draft.rules.registration.kind !== 'assigned')
             throw new TournamentError('A league group has an assigned roster', 400)
@@ -890,6 +899,7 @@ export class TournamentService {
 
     private validateDraft(input: TournamentDraft): TournamentDraft {
         const draft = this.validateRules(input)
+        this.assertChoicesSuitTable(draft)
         const rules = draft.rules
         const registration = rules.registration
         if (registration.kind === 'assigned')
@@ -967,5 +977,21 @@ export class TournamentService {
             throw new TournamentError('Invalid game configuration', 400)
         }
         return draft
+    }
+
+    private assertChoicesSuitTable({ rules, format }: TournamentDraft): void {
+        const options = lookupTitle(this.titles, rules.titleId)?.info.configurator?.options ?? []
+        const configs =
+            format.kind === 'knockout'
+                ? [rules.gameConfig, format.deciderGameConfig]
+                : [rules.gameConfig]
+        const unsuited = configs.flatMap((config) =>
+            unsuitedChoices(options, config, [rules.tableSize])
+        )
+        if (unsuited.length > 0)
+            throw new TournamentError(
+                `This table size does not suit ${unsuited.map(({ name }) => name).join(', ')}`,
+                400
+            )
     }
 }

@@ -545,6 +545,32 @@
     "games_option_yes": "Oui",
     "games_option_no": "Non",
     "games_option_none": "Aucun",
+    "games_option_required_by": "Obligatoire avec {choice}.",
+    "games_option_example_picture": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Un exemple pour {count} joueur. Chaque partie a le sien.",
+                "countPlural=*": "Un exemple pour {count} joueurs. Chaque partie a le sien."
+            }
+        }
+    ],
+    "games_option_choice_player_counts": [
+        {
+            "declarations": [
+                "input choice",
+                "input counts",
+                "input largest",
+                "local largestPlural = largest: plural"
+            ],
+            "selectors": ["largestPlural"],
+            "match": {
+                "largestPlural=one": "{choice} se joue uniquement à {counts} joueur.",
+                "largestPlural=*": "{choice} se joue uniquement à {counts} joueurs."
+            }
+        }
+    ],
     "games_delete_confirm": "Voulez-vous vraiment supprimer cette partie ?",
     "games_delete_cannot_undo": "Cette action est irréversible.",
     "games_no_cancel": "Non, annuler",

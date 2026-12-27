@@ -6,13 +6,13 @@
         bridgeSpan,
         carriesRoad,
         lanePoints,
-        railPoints,
         roadEnds,
         wayPath
     } from '$lib/map/ways.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bridgeKey } from '$lib/animators/boardChange.js'
     import BridgePlanks from './BridgePlanks.svelte'
+    import MapRails from './MapRails.svelte'
 
     let { gameState, land }: { gameState: HydratedRoadsAndBoatsGameState; land: Land } = $props()
     const { animator } = getGameSession()
@@ -27,17 +27,9 @@
             .join('')
     )
     const nodes = $derived(roadEnds(land, gameState.roads))
-    const rails = $derived(gameState.rails.flatMap((rail) => railPoints(land, rail)))
 </script>
 
-{#if rails.length > 0}
-    <path class="bed" d={rails.map(wayPath).join('')}></path>
-    <path class="ties" d={rails.map(wayPath).join('')}></path>
-    <path
-        class="rails"
-        d={rails.flatMap((points) => [beside(points, 9), beside(points, -9)].map(wayPath)).join('')}
-    ></path>
-{/if}
+<MapRails {land} rails={gameState.rails} />
 {#if roads}
     <path class="casing" d={roads}></path>
     {#each nodes as { x, y } (`${x} ${y}`)}
@@ -90,23 +82,6 @@
         stroke-width: 4;
         stroke-linecap: butt;
         stroke-dasharray: 14 12;
-    }
-
-    .bed {
-        stroke: #1d1713;
-        stroke-width: 40;
-    }
-
-    .ties {
-        stroke: #8a6a4b;
-        stroke-width: 32;
-        stroke-linecap: butt;
-        stroke-dasharray: 8 9;
-    }
-
-    .rails {
-        stroke: #e6e2dc;
-        stroke-width: 5;
     }
 
     .wire-edge {

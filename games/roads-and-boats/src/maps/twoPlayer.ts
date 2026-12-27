@@ -100,7 +100,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'archipelago',
         name: 'Archipelago',
         players: 2,
-        modules: [Module.Planes, Module.Bombs],
+        suggests: [Module.Planes, Module.Bombs],
         firstRow: -2,
         rows: [
             [6, 'r m'],
@@ -120,7 +120,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'sandbank',
         name: 'Sandbank',
         players: 2,
-        modules: [Module.Planes, Module.Bombs],
+        requires: [Module.Planes, Module.Bombs],
         rows: [
             [0, 'w w p d p m m'],
             [-1, 'p s p s s p s p'],
@@ -215,7 +215,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'the-great-plains',
         name: 'The Great Plains',
         players: 2,
-        modules: [Module.Planes, Module.Bombs],
+        requires: [Module.Planes, Module.Bombs],
         rows: [
             [0, 'r w p w r'],
             [-1, 'r p p p p r'],
@@ -232,7 +232,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'river-madness',
         name: 'River Madness',
         players: 2,
-        modules: [Module.FundamentalResearch, Module.Planes],
+        requires: [Module.FundamentalResearch, Module.Planes],
         rows: [
             [0, 'm m s s d s s m m'],
             [-1, 'p r s d d d d s r p'],
@@ -265,7 +265,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'unequal',
         name: 'Unequal',
         players: 2,
-        modules: [Module.Electricity, Module.Management, Module.FundamentalResearch],
+        requires: [Module.Electricity, Module.Management, Module.FundamentalResearch],
         rows: [
             [0, 'c p03 p03 m3'],
             [-1, 'w w04 r23 m m'],
@@ -281,7 +281,7 @@ export const TWO_PLAYER_MAPS: readonly Scenario[] = [
         id: 'holland-for-two',
         name: 'Holland for Two',
         players: 2,
-        modules: [Module.Electricity, Module.Management],
+        requires: [Module.Electricity, Module.Management],
         rows: [
             [0, 'p p p r w w'],
             [-1, 's s s s w p p'],

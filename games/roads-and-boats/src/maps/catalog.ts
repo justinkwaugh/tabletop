@@ -22,6 +22,10 @@ export function findScenario(id: string): Scenario | undefined {
     return SCENARIOS.find((scenario) => scenario.id === id)
 }
 
+export function scenariosFor(playerCount: number): Scenario[] {
+    return SCENARIOS.filter(({ players }) => players === playerCount)
+}
+
 export type MapLayout = Type.Static<typeof MapLayout>
 export const MapLayout = Type.Object({ tiles: Type.Array(Tile), rails: Type.Array(RailId) })
 

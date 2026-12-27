@@ -150,6 +150,7 @@
                 {league}
                 titleName={titleInfo?.metadata.name ?? league.rules.titleId}
                 configOptions={titleInfo?.configOptions}
+                pictures={titleInfo?.choicePictures}
             />
         {/snippet}
         <header class="mt-4 border-b border-gray-200 pb-4 dark:border-gray-700/60">

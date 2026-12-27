@@ -583,6 +583,32 @@
     "games_option_yes": "Tak",
     "games_option_no": "Nie",
     "games_option_none": "Brak",
+    "games_option_required_by": "Wymagane przez: {choice}.",
+    "games_option_example_picture": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Przykład dla {count} gracza. Każda gra dostaje nowy układ.",
+                "countPlural=*": "Przykład dla {count} graczy. Każda gra dostaje nowy układ."
+            }
+        }
+    ],
+    "games_option_choice_player_counts": [
+        {
+            "declarations": [
+                "input choice",
+                "input counts",
+                "input largest",
+                "local largestPlural = largest: plural"
+            ],
+            "selectors": ["largestPlural"],
+            "match": {
+                "largestPlural=one": "{choice}: tylko dla {counts} gracza.",
+                "largestPlural=*": "{choice}: tylko dla {counts} graczy."
+            }
+        }
+    ],
     "games_delete_confirm": "Na pewno chcesz usunąć tę grę?",
     "games_delete_cannot_undo": "Tej operacji nie da się cofnąć.",
     "games_no_cancel": "Nie, anuluj",

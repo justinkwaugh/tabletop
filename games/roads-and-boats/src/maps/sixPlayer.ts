@@ -6,7 +6,7 @@ export const SIX_PLAYER_MAPS: readonly Scenario[] = [
         id: 'jejobrapjath',
         name: 'Jejobrapjath',
         players: 6,
-        modules: [Module.Trade],
+        suggests: [Module.Trade],
         rows: [
             [0, 'd s d p m p12 d p w'],
             [0, 's w r d p25 m4 m s'],
@@ -25,7 +25,7 @@ export const SIX_PLAYER_MAPS: readonly Scenario[] = [
         id: 'joraltagui',
         name: 'Joraltagui',
         players: 6,
-        modules: [Module.Electricity, Module.Management, Module.Trade],
+        suggests: [Module.Electricity, Module.Management, Module.Trade],
         rows: [
             [0, 'p s s m w p p s p'],
             [0, 'w w s s r m2 w m'],
@@ -45,7 +45,7 @@ export const SIX_PLAYER_MAPS: readonly Scenario[] = [
         id: 'beehive',
         name: 'Beehive',
         players: 6,
-        modules: [
+        suggests: [
             Module.Electricity,
             Module.Management,
             Module.Art,
@@ -74,7 +74,7 @@ export const SIX_PLAYER_MAPS: readonly Scenario[] = [
         id: 'fortress',
         name: 'Fortress',
         players: 6,
-        modules: [Module.Trade],
+        requires: [Module.Trade],
         rows: [
             [0, 'p r p m s s s m p r p'],
             [0, 'p w w m0 s s m3 w w p'],

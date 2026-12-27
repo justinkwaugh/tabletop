@@ -3,6 +3,7 @@ import {
     defaultGameConfig,
     normalizeGame,
     normalizeGameConfig,
+    tableOptions,
     type GameConfig
 } from '@tabletop/common'
 import { LowenherzConfigurator } from './configurator.js'
@@ -22,6 +23,13 @@ describe('Lowenherz configuration compatibility', () => {
         expectTypeOf(game.config).toEqualTypeOf<LowenherzGameConfig>()
         expectTypeOf(game.id).toEqualTypeOf<string>()
         expect(game).toEqual({ id: 'saved-game', config: { ...defaults, privateMoney: true } })
+    })
+
+    it('offers the rulebook setup to three or four players', () => {
+        const offered = [2, 3, 4].map((count) =>
+            tableOptions(configurator.options, {}, [count]).offered.map(({ id }) => id)
+        )
+        expect(offered.map((ids) => ids.includes('standardSetup'))).toEqual([false, true, true])
     })
 
     it('creates ordinary booleans with all variants off', () => {

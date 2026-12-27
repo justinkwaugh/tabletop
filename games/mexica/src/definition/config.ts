@@ -15,10 +15,11 @@ export const MexicaGameConfigOptions: GameConfigOptions = [
     {
         id: 'neutralTemples',
         type: ConfigOptionType.Boolean,
-        name: 'Neutral temples (2 players)',
+        name: 'Neutral temples',
         description:
-            "Peter Steinert's two-player rule: ten neutral temples, twenty levels in all, start on the island at random and compete for places in every district.",
-        default: true
+            "Peter Steinert's variant: ten neutral temples, twenty levels in all, start on the island at random and compete for places in every district.",
+        default: true,
+        playerCounts: [2]
     }
 ]
 

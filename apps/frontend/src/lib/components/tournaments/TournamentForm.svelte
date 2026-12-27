@@ -12,19 +12,16 @@
     } from 'flowbite-svelte'
     import TournamentSelect from './TournamentSelect.svelte'
     import GameConfigFields from './GameConfigFields.svelte'
+    import { OptionPicks } from './optionPicks.svelte.js'
     import CompetitionScoringField from './CompetitionScoringField.svelte'
     import { localDateTimeInputValue } from '$lib/utils/dateTimeInput'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import {
         range,
-        defaultGameConfig,
         getMiniTournamentDefaults,
         miniTournamentDefaults,
-        normalizeGameConfig,
         tournamentCapacity,
         KNOCKOUT_MATCH_GAMES,
-        type ConfigOption,
-        type GameConfig,
         type Tournament,
         type TournamentDraft
     } from '@tabletop/common'
@@ -54,9 +51,6 @@
         initial?.format.kind === 'knockout' ? 'knockout' : 'mini'
     )
     let knockout = $derived(formatKind === 'knockout')
-    let deciderRawConfig = $state<GameConfig>(
-        initial?.format.kind === 'knockout' ? { ...initial.format.deciderGameConfig } : {}
-    )
     let description = $state(initial?.description ?? '')
     let tableSize = $state(initial?.rules.tableSize ?? 4)
     let registrationKind = $state<'whenFull' | 'deadline'>(
@@ -98,9 +92,12 @@
         initial?.rules.scoring
     )
     let entry = $derived(game.entry)
-    let title = $derived(game.definition)
-    let config = $derived(game.config)
-    let deciderConfig = $derived(normalizeGameConfig(deciderRawConfig, title?.info.configurator))
+    const deciderOptions = new OptionPicks(
+        () => game.definition?.info.configurator,
+        initial?.format.kind === 'knockout' ? initial.format.deciderGameConfig : undefined
+    )
+    let table = $derived(game.options.at(tableSize))
+    let deciderTable = $derived(deciderOptions.at(tableSize))
     const headToHead = (metadata: { minPlayers: number; maxPlayers: number }) =>
         metadata.minPlayers <= 2 && metadata.maxPlayers >= 2
     let titles = $derived(
@@ -110,11 +107,9 @@
     onMount(() => game.loadEligibleTitles(api, m.tournaments_form_titles_load_failed()))
 
     function selectTitle(selectedTitleId: string) {
-        const selected = game.select(selectedTitleId, (loaded) => {
-            deciderRawConfig = defaultGameConfig(loaded.info.configurator?.options ?? [])
-        })
+        const selected = game.select(selectedTitleId)
+        deciderOptions.clear()
         if (!selected) return
-        if (!game.definition) deciderRawConfig = {}
         if (!knockout) setTableSize(selected.metadata.defaultPlayerCount)
     }
 
@@ -123,18 +118,12 @@
         if (kind === 'knockout') {
             if (entry && !headToHead(entry.metadata)) {
                 game.select('')
-                deciderRawConfig = {}
+                deciderOptions.clear()
             }
             tableSize = 2
             capacity = 8
             minimumEntrants = 4
         } else if (entry) setTableSize(entry.metadata.defaultPlayerCount)
-    }
-
-    function updateDeciderOption(option: ConfigOption, value: string | number | boolean | null) {
-        const updated = { ...deciderConfig }
-        title?.info.configurator?.updateConfig(updated, { id: option.id, value })
-        deciderRawConfig = updated
     }
 
     function setTableSize(value: number) {
@@ -181,14 +170,14 @@
                                   gamesPerEntrant: KNOCKOUT_MATCH_GAMES
                               }
                           ],
-                          deciderGameConfig: deciderConfig
+                          deciderGameConfig: deciderTable.config
                       },
                       rules: {
                           titleId: game.titleId,
                           tableSize: 2,
                           registration,
                           concurrency: KNOCKOUT_MATCH_GAMES,
-                          gameConfig: config,
+                          gameConfig: table.config,
                           scoring: 'splitWinsV1'
                       }
                   }
@@ -204,7 +193,7 @@
                           tableSize,
                           registration,
                           concurrency,
-                          gameConfig: config,
+                          gameConfig: table.config,
                           scoring: game.scoring
                       }
                   }
@@ -236,7 +225,7 @@
         event.preventDefault()
         void save()
     }}
-    class="text-left"
+    class="relative text-left"
 >
     <fieldset disabled={disabled || busy} class="space-y-4 disabled:opacity-60">
         <div>
@@ -313,15 +302,15 @@
                 onretry={() => game.retryDefinition()}
             />
         {:else}
-            {#if title?.info.configurator?.options.length}
+            {#if table.offered.length}
                 <Hr class="my-4" />
                 <GameConfigFields
-                    options={title.info.configurator.options}
-                    {config}
-                    onupdate={(option, value) => game.updateOption(option, value)}
+                    {table}
+                    pictures={game.definition?.info.choicePictures}
+                    onupdate={(option, value) => game.options.pick(option, value)}
                 />
             {/if}
-            {#if knockout && title?.info.configurator?.options.length}
+            {#if knockout && deciderTable.offered.length}
                 <Hr class="my-4" />
                 <div>
                     <h3 class="text-sm font-medium text-gray-900 dark:text-white">
@@ -331,9 +320,9 @@
                     <GameConfigFields
                         idPrefix="tournament-decider-option"
                         seated={false}
-                        options={title.info.configurator.options}
-                        config={deciderConfig}
-                        onupdate={updateDeciderOption}
+                        table={deciderTable}
+                        pictures={game.definition?.info.choicePictures}
+                        onupdate={(option, value) => deciderOptions.pick(option, value)}
                     />
                 </div>
             {/if}

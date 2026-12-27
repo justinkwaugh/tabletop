@@ -549,6 +549,27 @@
     "games_option_yes": "Sim",
     "games_option_no": "Não",
     "games_option_none": "Nenhum",
+    "games_option_required_by": "Obrigatório com {choice}.",
+    "games_option_example_picture": [
+        {
+            "declarations": ["input count"],
+            "selectors": ["count"],
+            "match": {
+                "count=1": "Um exemplo para {count} jogador. Cada jogo tem o seu.",
+                "count=*": "Um exemplo para {count} jogadores. Cada jogo tem o seu."
+            }
+        }
+    ],
+    "games_option_choice_player_counts": [
+        {
+            "declarations": ["input choice", "input counts", "input largest"],
+            "selectors": ["largest"],
+            "match": {
+                "largest=1": "{choice} é só para {counts} jogador.",
+                "largest=*": "{choice} é só para {counts} jogadores."
+            }
+        }
+    ],
     "games_delete_confirm": "Quer mesmo apagar esta partida?",
     "games_delete_cannot_undo": "Esta ação não pode ser desfeita.",
     "games_no_cancel": "Não, cancelar",

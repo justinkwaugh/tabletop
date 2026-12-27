@@ -8,6 +8,7 @@ import {
     type RoadsAndBoatsProjectedState
 } from '@tabletop/roads-and-boats'
 import coverImg from '$lib/images/cover.webp'
+import { mapPictures } from '$lib/images/mapPictures.js'
 
 export const UiDefinition: GameUiDefinition<
     RoadsAndBoatsProjectedState,
@@ -16,6 +17,7 @@ export const UiDefinition: GameUiDefinition<
     info: {
         ...RoadsAndBoatsInfo,
         thumbnailUrl: coverImg,
+        choicePictures: { map: mapPictures },
         clientCapabilities: gameClientCapabilities({ replay: true })
     },
     runtime: async () => {

@@ -550,6 +550,32 @@
     "games_option_yes": "Yes",
     "games_option_no": "No",
     "games_option_none": "None",
+    "games_option_required_by": "Required by {choice}.",
+    "games_option_example_picture": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "An example for {count} player. Each game gets a new one.",
+                "countPlural=other": "An example for {count} players. Each game gets a new one."
+            }
+        }
+    ],
+    "games_option_choice_player_counts": [
+        {
+            "declarations": [
+                "input choice",
+                "input counts",
+                "input largest",
+                "local largestPlural = largest: plural"
+            ],
+            "selectors": ["largestPlural"],
+            "match": {
+                "largestPlural=one": "{choice} is only for {counts} player.",
+                "largestPlural=other": "{choice} is only for {counts} players."
+            }
+        }
+    ],
     "games_delete_confirm": "Are you sure you want to delete this game?",
     "games_delete_cannot_undo": "This action cannot be undone.",
     "games_no_cancel": "No, cancel",

@@ -6,6 +6,7 @@ import {
     TRANSPORTER_NAMES,
     Terrain,
     isPlaceHolder,
+    moduleWords,
     plain,
     tileOf,
     type Building,
@@ -45,6 +46,11 @@ export const PHASE_VERBS: Record<Phase, string> = {
     [Phase.Movement]: 'moving',
     [Phase.Building]: 'building',
     [Phase.Wonder]: 'at the wonder'
+}
+
+export function mapWords({ scenario, modules }: HydratedRoadsAndBoatsGameState): string {
+    const ground = scenario?.name ?? 'a new map'
+    return modules.length > 0 ? `${ground}, with ${moduleWords(modules)}` : ground
 }
 
 export function buildingName(type: BuildingType): string {

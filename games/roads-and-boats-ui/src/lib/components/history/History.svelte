@@ -2,6 +2,7 @@
     import { fade } from 'svelte/transition'
     import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { mapWords } from '$lib/words/landWords.js'
     import EntryLine from './EntryLine.svelte'
 
     const session = getGameSession()
@@ -13,9 +14,7 @@
             if (entry.kind === 'turn') told.push({ turn: entry.turn, entries: [] })
             else told[told.length - 1].entries.unshift(entry)
         }
-        return told
-            .filter(({ turn, entries }) => turn !== undefined || entries.length > 0)
-            .toReversed()
+        return told.toReversed()
     })
 </script>
 
@@ -26,9 +25,10 @@
             {#each entries as entry (entry.id)}
                 <div class="one" in:fade={{ duration: 200 }}><EntryLine {entry} /></div>
             {/each}
+            {#if turn === undefined}
+                <div class="one">The game began on {mapWords(session.gameState)}</div>
+            {/if}
         </section>
-    {:else}
-        <p>Nothing has happened yet</p>
     {/each}
 </div>
 
@@ -65,11 +65,5 @@
 
     .one + .one {
         border-top: 1.5px solid var(--rb-board-low);
-    }
-
-    p {
-        padding: 16px 0;
-        text-align: center;
-        color: var(--rb-quiet);
     }
 </style>

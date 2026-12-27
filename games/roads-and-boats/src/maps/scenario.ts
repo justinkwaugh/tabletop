@@ -16,8 +16,11 @@ export type Scenario = {
     readonly id: string
     readonly name: string
     readonly players: number
-    // What the designers suggest for it (&Cetera, scenarios; splotter.nl).
-    readonly modules?: readonly Module[]
+    // &Cetera's maps are played with the rules shown beside them, unless they are marked as also
+    // playable without. The publisher's site says the same of Archipelago, and that Finland and
+    // Mississippi for Four need Planes & Trains.
+    readonly requires?: readonly Module[]
+    readonly suggests?: readonly Module[]
     readonly firstRow?: number
     readonly rows: readonly (readonly [number, string])[]
     readonly homes?: HomeRule

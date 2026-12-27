@@ -1,9 +1,10 @@
-import { BaseError, Player, User } from '@tabletop/common'
+import { BaseError, Player, User, type UnsuitedChoice } from '@tabletop/common'
 
 enum GameServiceError {
     GameNotFound = 'GameNotFoundError',
     GamePlayerCountInvalid = 'GamePlayerCountInvalidError',
     GamePlayerCountsInvalid = 'GamePlayerCountsInvalidError',
+    GameChoicesUnsuited = 'GameChoicesUnsuitedError',
     GamePropertyIsRequired = 'GamePropertyIsRequiredError',
     GameNotWaitingForPlayers = 'GameNotWaitingForPlayersError',
     GameNotWaitingToStart = 'GameNotWaitingToStartError',
@@ -59,6 +60,27 @@ export class GamePlayerCountsInvalidError extends BaseError {
             name: GameServiceError.GamePlayerCountsInvalid,
             message: `The game with id ${id} lists player counts ${playerCounts.join(', ')} that are outside the title's range or do not end at its seat count`,
             metadata: { id, playerCounts }
+        })
+    }
+}
+
+export class GameChoicesUnsuitedError extends BaseError {
+    constructor({
+        id,
+        playerCounts,
+        choices
+    }: {
+        id: string
+        playerCounts: number[]
+        choices: UnsuitedChoice[]
+    }) {
+        const reasons = choices.map(
+            (choice) => `${choice.name} is only for ${choice.playerCounts.join(', ')}`
+        )
+        super({
+            name: GameServiceError.GameChoicesUnsuited,
+            message: `The game with id ${id} is set to choices that do not suit player counts ${playerCounts.join(', ')}: ${reasons.join('; ')}`,
+            metadata: { id, playerCounts, choices }
         })
     }
 }

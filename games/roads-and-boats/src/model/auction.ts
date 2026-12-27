@@ -6,7 +6,6 @@ type State = HydratedRoadsAndBoatsGameState
 
 export const GOODS_PER_PLAYER = 5
 export const BID_STEP = 5
-export const SMALLEST_AUCTION = 3
 
 const MODULE_GOODS: Partial<Record<Module, readonly Good[]>> = {
     [Module.Management]: [Good.Manager],

@@ -5,11 +5,16 @@ import {
     type BooleanConfigOption,
     type GameConfig,
     type GameConfigOptions,
-    type GameConfigurator,
     type ListConfigOption
 } from '@tabletop/common'
 import { Terrain } from '../components/terrain.js'
-import { MODULES, MODULE_NAMES, Module } from '../components/modules.js'
+import {
+    JUMPSTART_PLAYER_COUNTS,
+    MODULES,
+    MODULE_NAMES,
+    Module,
+    moduleWords
+} from '../components/modules.js'
 import { SCENARIOS, findScenario } from '../maps/catalog.js'
 import { MAP_FEATURES, MapFeature } from '../maps/features.js'
 import { MapSize, type MapPlan } from '../maps/generate.js'
@@ -24,11 +29,12 @@ export const RANDOM_MAPS: Readonly<Record<string, MapSize>> = {
     'random-large': MapSize.Large
 }
 const DEFAULT_MAP = 'random-medium'
+const RANDOM_SCENARIO = 'random-scenario'
 
 const RANDOM_NAMES: Record<MapSize, string> = {
-    [MapSize.Small]: 'Random, small',
-    [MapSize.Medium]: 'Random, medium',
-    [MapSize.Large]: 'Random, large'
+    [MapSize.Small]: 'Random map, small',
+    [MapSize.Medium]: 'Random map, medium',
+    [MapSize.Large]: 'Random map, large'
 }
 const RANDOM_DESCRIPTIONS: Record<MapSize, string> = {
     [MapSize.Small]: 'A new map with about 8 land tiles for each player.',
@@ -36,13 +42,10 @@ const RANDOM_DESCRIPTIONS: Record<MapSize, string> = {
     [MapSize.Large]: 'A new map with about 15 land tiles for each player.'
 }
 
-function seats(players: number): string {
-    return players === 1 ? '1 player' : `${players} players`
-}
-
 const WHEN_IRRIGATED = 'when the wonder irrigates the deserts'
 
-function describeScenario({ rows, rails, players, irrigation, modules }: Scenario): string {
+function describeScenario(scenario: Scenario): string {
+    const { rows, rails, irrigation, requires, suggests } = scenario
     const terrains = new Set(tilesOf({ rows }).map(({ terrain }) => terrain))
     const features = [
         terrains.has(Terrain.Polder) ? 'polders' : [],
@@ -51,12 +54,11 @@ function describeScenario({ rows, rails, players, irrigation, modules }: Scenari
         irrigation?.into[Terrain.Sea] ? `a sea that dries up ${WHEN_IRRIGATED}` : [],
         irrigation?.into[Terrain.Pasture] ? `pastures that sink ${WHEN_IRRIGATED}` : []
     ].flat()
-    const maker = `By Splotter Spellen, for ${seats(players)}.`
-    const suggested = (modules ?? []).map((module) => MODULE_NAMES[module].toLowerCase())
     return [
-        maker,
+        'By Splotter Spellen.',
         features.length > 0 ? `With ${LIST.format(features)}.` : [],
-        suggested.length > 0 ? `Suggested modules: ${LIST.format(suggested)}.` : []
+        requires ? `Requires ${moduleWords(requires)}.` : [],
+        suggests ? `Suggests ${moduleWords(suggests)}.` : []
     ]
         .flat()
         .join(' ')
@@ -66,7 +68,7 @@ const mapOption: ListConfigOption = {
     id: MAP,
     type: ConfigOptionType.List,
     name: 'Map',
-    description: 'A new map, or one of the designers’ own. Each says for how many players it is.',
+    description: 'A new map, or one of the designers’ scenarios.',
     default: DEFAULT_MAP,
     options: [
         ...Object.entries(RANDOM_MAPS).map(([value, size]) => ({
@@ -74,10 +76,21 @@ const mapOption: ListConfigOption = {
             name: RANDOM_NAMES[size],
             description: RANDOM_DESCRIPTIONS[size]
         })),
+        {
+            value: RANDOM_SCENARIO,
+            name: 'Random scenario',
+            description:
+                'One of the designers’ maps for the number of players, drawn when the game starts. The modules it requires or suggests are added.',
+            excludes: [...MAP_FEATURES]
+        },
         ...SCENARIOS.map((scenario) => ({
             value: scenario.id,
-            name: `${seats(scenario.players)}: ${scenario.name}`,
-            description: describeScenario(scenario)
+            name: scenario.name,
+            description: describeScenario(scenario),
+            playerCounts: [scenario.players],
+            requires: [...(scenario.requires ?? [])],
+            suggests: [...(scenario.suggests ?? [])],
+            excludes: [...MAP_FEATURES]
         }))
     ]
 }
@@ -92,8 +105,7 @@ const MODULE_DESCRIPTIONS: Record<Module, string> = {
     [Module.FundamentalResearch]: 'One more subject, which makes later research cheaper.',
     [Module.Planes]: 'Airports build planes, which fly goods anywhere.',
     [Module.Bombs]: 'Bombs destroy buildings that were not strengthened.',
-    [Module.Jumpstart]:
-        'With three or more players: first fill lots with goods and bid points for them.'
+    [Module.Jumpstart]: 'First fill lots with goods and bid points for them.'
 }
 
 const moduleOptions: BooleanConfigOption[] = MODULES.map((module) => ({
@@ -101,7 +113,8 @@ const moduleOptions: BooleanConfigOption[] = MODULES.map((module) => ({
     type: ConfigOptionType.Boolean,
     name: MODULE_NAMES[module],
     description: MODULE_DESCRIPTIONS[module],
-    default: false
+    default: false,
+    ...(module === Module.Jumpstart ? { playerCounts: JUMPSTART_PLAYER_COUNTS } : {})
 }))
 
 const FEATURE_NAMES: Record<MapFeature, string> = {
@@ -111,10 +124,9 @@ const FEATURE_NAMES: Record<MapFeature, string> = {
 }
 
 const FEATURE_DESCRIPTIONS: Record<MapFeature, string> = {
-    [MapFeature.Polders]:
-        'On a random map: tiles that are land and sea by turns as the wonder grows.',
-    [MapFeature.Cities]: 'On a random map: tiles for two buildings, with a moat around them.',
-    [MapFeature.Trains]: 'On a random map: a railway that carries transporters any distance.'
+    [MapFeature.Polders]: 'Tiles that are land and sea by turns as the wonder grows.',
+    [MapFeature.Cities]: 'Tiles for two buildings, with a moat around them.',
+    [MapFeature.Trains]: 'A railway that carries transporters any distance.'
 }
 
 const featureOptions: BooleanConfigOption[] = MAP_FEATURES.map((feature) => ({
@@ -125,7 +137,6 @@ const featureOptions: BooleanConfigOption[] = MAP_FEATURES.map((feature) => ({
     default: false
 }))
 
-export type RoadsAndBoatsGameConfig = Type.Static<typeof RoadsAndBoatsGameConfig>
 export const RoadsAndBoatsGameConfig = Type.Object({
     [MAP]: Type.Optional(Type.String()),
     [MapFeature.Polders]: Type.Optional(Type.Boolean()),
@@ -141,12 +152,14 @@ export const RoadsAndBoatsGameConfig = Type.Object({
     [Module.Jumpstart]: Type.Optional(Type.Boolean())
 })
 
-export class RoadsAndBoatsConfigurator
-    extends BaseConfigurator<RoadsAndBoatsGameConfig>
-    implements GameConfigurator<RoadsAndBoatsGameConfig>
-{
+export class RoadsAndBoatsConfigurator extends BaseConfigurator {
     schema = RoadsAndBoatsGameConfig
     options: GameConfigOptions = [mapOption, ...featureOptions, ...moduleOptions]
+
+    normalizeConfig(config: GameConfig): GameConfig {
+        const required = findScenario(mapIdOf(config))?.requires ?? []
+        return { ...config, ...Object.fromEntries(required.map((module) => [module, true])) }
+    }
 
     override validateConfig(config: GameConfig) {
         super.validateConfig(config)
@@ -158,13 +171,22 @@ export function modulesOf(config: GameConfig): Module[] {
     return MODULES.filter((module) => config[module] === true)
 }
 
-export type MapChoice = { readonly id: string } & (MapPlan | { readonly scenario: Scenario })
+export type MapChoice =
+    | { readonly id: string; readonly plan: MapPlan }
+    | { readonly scenario: Scenario }
+    | { readonly drawn: true }
 
 export function mapChoiceOf(config: GameConfig): MapChoice {
-    const id = typeof config[MAP] === 'string' ? config[MAP] : DEFAULT_MAP
+    const id = mapIdOf(config)
+    if (id === RANDOM_SCENARIO) return { drawn: true }
     const scenario = findScenario(id)
-    if (scenario) return { id, scenario }
+    if (scenario) return { scenario }
     const size = RANDOM_MAPS[id]
     if (size === undefined) throw Error(`There is no map ${id}`)
-    return { id, size, features: MAP_FEATURES.filter((feature) => config[feature] === true) }
+    const features = MAP_FEATURES.filter((feature) => config[feature] === true)
+    return { id, plan: { size, features } }
+}
+
+function mapIdOf(config: GameConfig): string {
+    return typeof config[MAP] === 'string' ? config[MAP] : DEFAULT_MAP
 }

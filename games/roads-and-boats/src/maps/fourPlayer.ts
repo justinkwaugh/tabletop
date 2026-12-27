@@ -146,7 +146,7 @@ export const FOUR_PLAYER_MAPS: readonly Scenario[] = [
         id: 'meeting-place',
         name: 'Meeting Place',
         players: 4,
-        modules: [Module.Trade, Module.FundamentalResearch],
+        requires: [Module.Trade, Module.FundamentalResearch],
         rows: [
             [0, 'r m m r d d m d'],
             [0, 'd m0 p013 p23 m1 r m'],
@@ -179,7 +179,7 @@ export const FOUR_PLAYER_MAPS: readonly Scenario[] = [
         id: 'mississippi-for-four',
         name: 'Mississippi for Four',
         players: 4,
-        modules: [Module.Planes],
+        requires: [Module.Planes],
         rows: [
             [0, 'p r r d m m m'],
             [-1, 'p w02 p13 d d02 p03 m03 m3'],

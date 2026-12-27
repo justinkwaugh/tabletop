@@ -66,8 +66,7 @@
         initial?.rules.scoring
     )
     let entry = $derived(game.entry)
-    let title = $derived(game.definition)
-    let config = $derived(game.config)
+    let table = $derived(game.options.at(tableSize))
     let leagueTitles = $derived(game.titles.filter((item) => playerCounts(item).length))
 
     onMount(() => game.loadEligibleTitles(api, m.leagues_form_titles_load_failed()))
@@ -107,7 +106,7 @@
                     tableSize,
                     gamesPerEntrant,
                     concurrency,
-                    gameConfig: config,
+                    gameConfig: table.config,
                     scoring: game.scoring
                 },
                 signUp: { opensAutomatically, days: signUpDays }
@@ -133,7 +132,7 @@
         event.preventDefault()
         void save()
     }}
-    class="text-left"
+    class="relative text-left"
 >
     <fieldset disabled={disabled || busy} class="space-y-4 disabled:opacity-60">
         <div>
@@ -210,12 +209,12 @@
                 failed={game.definitionLoadFailed}
                 onretry={() => game.retryDefinition()}
             />
-        {:else if title?.info.configurator?.options.length}
+        {:else if table.offered.length}
             <Hr class="my-4" />
             <GameConfigFields
-                options={title.info.configurator.options}
-                {config}
-                onupdate={(option, value) => game.updateOption(option, value)}
+                {table}
+                pictures={game.definition?.info.choicePictures}
+                onupdate={(option, value) => game.options.pick(option, value)}
             />
         {/if}
         <Hr class="my-4" />

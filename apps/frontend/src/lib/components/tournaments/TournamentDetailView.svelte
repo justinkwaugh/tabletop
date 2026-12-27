@@ -765,14 +765,18 @@
                 </section>
                 <TournamentGameOptions
                     config={tournament.rules.gameConfig}
+                    tableSize={tournament.rules.tableSize}
                     configOptions={titleInfo?.configOptions}
+                    pictures={titleInfo?.choicePictures}
                 />
                 {#if tournament.format.kind === 'knockout'}
                     <TournamentGameOptions
                         heading={m.tournaments_detail_decider_options()}
                         seated={false}
                         config={tournament.format.deciderGameConfig}
+                        tableSize={tournament.rules.tableSize}
                         configOptions={titleInfo?.configOptions}
+                        pictures={titleInfo?.choicePictures}
                     />
                 {/if}
                 <section

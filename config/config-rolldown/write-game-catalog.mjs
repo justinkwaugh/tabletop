@@ -38,11 +38,11 @@ export async function writeGameCatalog(bundleDirectory) {
     const hooks = registerRuntimeImportHook(runtimesDir)
     try {
         const { UiDefinition } = await import(pathToFileURL(path.join(bundleDirectory, 'index.js')))
-        const { id, metadata, thumbnailUrl, clientCapabilities } = UiDefinition.info
+        const { id, metadata, thumbnailUrl, choicePictures, clientCapabilities } = UiDefinition.info
         if (!id || !metadata || !thumbnailUrl) {
             throw new Error('UI definition must provide catalog identity, metadata, and cover URL')
         }
-        const entry = { id, metadata, thumbnailUrl, clientCapabilities }
+        const entry = { id, metadata, thumbnailUrl, choicePictures, clientCapabilities }
         const error = Value.Errors(GameCatalogEntry, entry)[0]
         if (error) {
             throw new Error(

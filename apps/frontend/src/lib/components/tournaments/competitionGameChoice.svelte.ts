@@ -1,29 +1,21 @@
-import {
-    defaultGameConfig,
-    normalizeGameConfig,
-    type ConfigOption,
-    type GameCatalogEntry,
-    type GameConfig,
-    type TournamentScoring
-} from '@tabletop/common'
+import type { GameCatalogEntry, GameConfig, TournamentScoring } from '@tabletop/common'
 import type { TabletopApi } from '@tabletop/frontend-components'
 import type { CatalogService } from '$lib/services/catalogService.svelte'
 import type { LibraryService } from '$lib/services/libraryService.svelte'
 import { TitleDefinitionLoader } from '$lib/utils/titleDefinitionLoader.svelte'
+import { OptionPicks } from './optionPicks.svelte.js'
 
 type TitleCatalog = Pick<CatalogService, 'entries' | 'entriesById' | 'whenReady'>
 type TitleLibrary = Pick<LibraryService, 'titlesById' | 'loadTitle'>
-type LibraryTitle = LibraryService['titlesById'][string]
 
 export class CompetitionGameChoice {
     titleId = $state('')
-    rawConfig: GameConfig = $state({})
     titlesError = $state('')
     eligibleTitleIds: Set<string> | undefined = $state()
     placementTitleIds: Set<string> | undefined = $state()
     chosenScoring: TournamentScoring = $state('splitWinsV1')
+    readonly options: OptionPicks
     private readonly definitionLoader: TitleDefinitionLoader
-    private rawConfigDirty = false
 
     entry = $derived.by(() => this.catalog.entriesById[this.titleId])
     definition = $derived.by(() => this.library.titlesById[this.titleId])
@@ -42,9 +34,6 @@ export class CompetitionGameChoice {
     scoring: TournamentScoring = $derived.by(() =>
         this.supportsPlacement ? this.chosenScoring : 'splitWinsV1'
     )
-    config = $derived.by(() =>
-        normalizeGameConfig(this.rawConfig, this.definition?.info.configurator)
-    )
     titles = $derived.by(() =>
         this.catalog.entries
             .filter(
@@ -57,12 +46,12 @@ export class CompetitionGameChoice {
         private readonly catalog: TitleCatalog,
         private readonly library: TitleLibrary,
         private readonly initialTitleId = '',
-        initialConfig: GameConfig = {},
+        initialConfig?: GameConfig,
         private readonly initialScoring: TournamentScoring = 'splitWinsV1'
     ) {
         this.definitionLoader = new TitleDefinitionLoader(library)
         this.titleId = initialTitleId
-        this.rawConfig = { ...initialConfig }
+        this.options = new OptionPicks(() => this.definition?.info.configurator, initialConfig)
         this.chosenScoring = initialScoring
         void this.catalog.whenReady()
         if (initialTitleId) {
@@ -80,31 +69,14 @@ export class CompetitionGameChoice {
         }
     }
 
-    select(
-        titleId: string,
-        onLoaded?: (definition: LibraryTitle) => void
-    ): GameCatalogEntry | undefined {
+    select(titleId: string): GameCatalogEntry | undefined {
         this.titleId = titleId
-        this.rawConfigDirty = false
-        this.rawConfig = {}
-        const selected = this.catalog.entriesById[titleId]
-        this.definitionLoader.load(titleId, (definition) => {
-            if (!this.rawConfigDirty) {
-                this.rawConfig = defaultGameConfig(definition.info.configurator?.options ?? [])
-            }
-            onLoaded?.(definition)
-        })
-        return selected
+        this.options.clear()
+        this.definitionLoader.load(titleId)
+        return this.catalog.entriesById[titleId]
     }
 
     retryDefinition(): void {
         this.definitionLoader.retry()
-    }
-
-    updateOption(option: ConfigOption, value: string | number | boolean | null) {
-        this.rawConfigDirty = true
-        const updated = { ...this.config }
-        this.definition?.info.configurator?.updateConfig(updated, { id: option.id, value })
-        this.rawConfig = updated
     }
 }
