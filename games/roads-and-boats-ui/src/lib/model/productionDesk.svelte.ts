@@ -1,10 +1,6 @@
 import {
-    ActionType,
     BreedDonkeys,
-    FirePlant,
     LeaveManager,
-    LeavePlant,
-    MachineState,
     MakeTransporter,
     Phase,
     Produce,
@@ -14,7 +10,6 @@ import {
     asIngredients,
     crewAt,
     fleetRecipe,
-    fuelFor,
     isPlaceHolder,
     leavingSites,
     mustUnload,
@@ -23,13 +18,13 @@ import {
     productionChoices,
     researchCost,
     roomFor,
+    runsUnattended,
     samePosition,
     sourcesAt,
     tileOf,
     type Building,
     type BuildingType,
     type FleetOffer,
-    type Fuel,
     type Good,
     type GoodsRecipe,
     type HolderId,
@@ -42,8 +37,9 @@ import {
     type TileId,
     type Transporter
 } from '@tabletop/roads-and-boats'
+import { Kept } from './kept.svelte.js'
 import { waysToPay, type Way } from './payers.js'
-import type { RoadsAndBoatsGameSession } from './session.svelte.js'
+import type { RoadsAndBoatsGameSession, Submission } from './session.svelte.js'
 
 export type Job = { readonly key: string; readonly tile: TileId } & (
     | { readonly kind: 'goods'; readonly building: Building; readonly offers: readonly Offer[] }
@@ -72,11 +68,6 @@ export type Station = {
     readonly tile: TileId
     readonly job?: Job
     readonly building?: Building
-}
-
-// All it could do is make a transporter that has to be given up at once.
-function isWasteful(job: Job): boolean {
-    return isJob(job, 'fleet') && job.offer.toRetire?.length === 0
 }
 
 const NOTHING: ProductionChoices = {
@@ -150,19 +141,22 @@ export class ProductionDesk {
         ]
     })
 
-    private kept: { decision: string; key: string; tile: TileId } | undefined = $state.raw()
-    private last: { key: string; tile: TileId } | undefined = $derived.by(() =>
-        this.kept?.decision === this.session.decision ? this.kept : undefined
-    )
+    private readonly last = new Kept<Pick<Job, 'key' | 'tile'>>(() => this.session.decision)
     private wanted: string | undefined = $derived.by(
-        () => this.session.chosen('job') ?? this.last?.key
+        () => this.session.chosen('job') ?? this.last.value?.key
     )
 
-    toDo: Job[] = $derived.by(() => this.jobs.filter((job) => !isWasteful(job)))
+    toDo: Job[] = $derived.by(() => this.jobs.filter((job) => !this.isWasteful(job)))
+
+    // All it could do is make a transporter that has to be given up at once.
+    private isWasteful(job: Job): boolean {
+        return isJob(job, 'fleet') && job.offer.toRetire?.length === 0
+    }
 
     tile: TileId | undefined = $derived.by(
         () =>
-            (this.jobs.find(({ key }) => key === this.wanted) ?? this.toDo.at(0) ?? this.last)?.tile
+            (this.jobs.find(({ key }) => key === this.wanted) ?? this.toDo.at(0) ?? this.last.value)
+                ?.tile
     )
 
     private finished: Building[] = $derived.by(() => {
@@ -201,10 +195,12 @@ export class ProductionDesk {
     )
 
     take(job: Job) {
-        if (this.session.busy) return
-        this.kept = undefined
-        this.session.lookAt(job.tile)
-        this.session.choose('job', job.key)
+        const { session, jobs } = this
+        if (session.busy) return
+        const isAlone = jobs.filter(({ tile }) => tile === job.tile).length === 1
+        this.last.forget()
+        session.lookAt(job.tile)
+        session.choose('job', isAlone ? undefined : job.key)
     }
 
     goTo({ job, tile }: Station) {
@@ -214,7 +210,7 @@ export class ProductionDesk {
 
     ahead: string[] = $derived.by(() => {
         const { job, session, toRetire, replaceable } = this
-        if (!job) return []
+        if (!job || isJob(job, 'manager')) return []
         const here = session.aheadOn([job.tile])
         return here.length > 0 || toRetire?.length !== 0 || !replaceable
             ? here
@@ -294,17 +290,23 @@ export class ProductionDesk {
         ...new Set(this.ways.flatMap((way) => this.outletsFor(way)))
     ])
 
+    private wantedOutlet: HolderId | undefined = $derived.by(() =>
+        this.outlets.find((outlet) => outlet === this.session.chosen('to'))
+    )
+
     outletOf(way: Way): HolderId | undefined {
-        const { session, job } = this
+        const { session, job, wantedOutlet } = this
         const open = this.outletsFor(way)
-        const chosen = open.find((outlet) => outlet === session.chosen('to'))
-        if (chosen !== undefined || !job) return chosen
+        if (wantedOutlet !== undefined) return open.find((outlet) => outlet === wantedOutlet)
+        if (!job) return undefined
         const shared = session.gameState
             .transportersOn(job.tile)
             .some(({ playerId }) => playerId !== this.me)
         return (shared ? open.find((outlet) => !isPlaceHolder(outlet)) : undefined) ?? open[0]
     }
-    outlet: HolderId | undefined = $derived.by(() => this.way && this.outletOf(this.way))
+    outlet: HolderId | undefined = $derived.by(
+        () => this.wantedOutlet ?? (this.way && this.outletOf(this.way))
+    )
 
     putInto(outlet: HolderId) {
         this.session.revise('to', outlet)
@@ -322,10 +324,9 @@ export class ProductionDesk {
         )
     }
 
-    private async submitFor(job: Job, action: Parameters<RoadsAndBoatsGameSession['submit']>[0]) {
-        const { session } = this
-        this.kept = { decision: session.decision, key: job.key, tile: job.tile }
-        await session.submit(action, {})
+    private async submitFor({ key, tile }: Job, action: Submission) {
+        this.last.keep({ key, tile })
+        await this.session.submit(action, {})
     }
 
     donkeys: readonly Transporter[] = $derived.by(() =>
@@ -351,9 +352,14 @@ export class ProductionDesk {
         }
         return isJob(job, 'breeding') ? job.toRetire : undefined
     })
-    toRetire: readonly Transporter[] | undefined = $derived.by(() =>
-        this.replaceable?.filter(({ place }) => this.session.aheadOn([tileOf(place)]).length === 0)
-    )
+    toRetire: readonly Transporter[] | undefined = $derived.by(() => {
+        const { session } = this
+        const { toAnnounce } = session.order
+        return this.replaceable?.filter(({ place }) => {
+            const tile = tileOf(place)
+            return !toAnnounce.includes(tile) && session.aheadOn([tile]).length === 0
+        })
+    })
     retired: Transporter | undefined = $derived.by(() =>
         this.toRetire?.find(({ id }) => id === this.session.chosen('retired'))
     )
@@ -394,7 +400,7 @@ export class ProductionDesk {
     sites: readonly Position[] = $derived.by(() =>
         isJob(this.job, 'fleet') ? (this.job.offer.sites ?? []) : []
     )
-    hasRoom: boolean = $derived.by(
+    private hasRoom: boolean = $derived.by(
         () =>
             this.toRetire === undefined ||
             this.scraps ||
@@ -492,7 +498,7 @@ export class ProductionDesk {
 
     async useManager() {
         const { session, job } = this
-        if (!isJob(job, 'manager') || this.ahead.length > 0) return
+        if (!isJob(job, 'manager')) return
         await this.submitFor(job, session.createPlayerAction(UseManager, { tile: job.tile }))
     }
 
@@ -500,36 +506,15 @@ export class ProductionDesk {
         () => this.job !== undefined && this.session.order.toAnnounce.includes(this.job.tile)
     )
 
+    usedUnattended: boolean = $derived.by(() => {
+        const { gameState, land } = this.session
+        const { job } = this
+        return job !== undefined && runsUnattended(gameState, job.tile, land)
+    })
+
     async leaveManager() {
         const { session, job } = this
         if (!isJob(job, 'manager') || !this.othersWait) return
         await this.submitFor(job, session.createPlayerAction(LeaveManager, { tile: job.tile }))
-    }
-
-    firing: boolean = $derived.by(
-        () => this.session.acting && this.session.machineState === MachineState.FiringPlants
-    )
-    plants: { plant: Building; fuels: Fuel[] }[] = $derived.by(() => {
-        const { me } = this
-        const { gameState, land } = this.session
-        if (!this.firing || me === undefined) return []
-        return gameState.firing
-            .filter(({ asked }) => asked[0] === me)
-            .map(({ plantId }) => {
-                const plant = gameState.building(plantId)
-                return { plant, fuels: fuelFor(gameState, me, plant, land) }
-            })
-    })
-
-    async fire(plantId: string, { from, good }: Fuel) {
-        if (!this.session.canAct(ActionType.FirePlant)) return
-        await this.session.submit(
-            this.session.createPlayerAction(FirePlant, { plantId, from, good })
-        )
-    }
-
-    async leaveCold(plantId: string) {
-        if (!this.session.canAct(ActionType.LeavePlant)) return
-        await this.session.submit(this.session.createPlayerAction(LeavePlant, { plantId }))
     }
 }

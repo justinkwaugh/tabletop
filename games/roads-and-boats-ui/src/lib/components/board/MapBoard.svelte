@@ -42,9 +42,9 @@
     const session = getGameSession()
     const { map, cargo, animator } = session
 
-    const { land } = $derived(session)
     // As drawn: ahead of the session's own state while pieces move.
     const gameState = $derived(map.pieces)
+    const land = $derived(gameState.land())
     const box = $derived(mapBox(land))
 
     const buildings = $derived(

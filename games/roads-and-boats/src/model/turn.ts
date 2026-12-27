@@ -28,7 +28,7 @@ type State = HydratedRoadsAndBoatsGameState
 export type TurnReport = Type.Static<typeof TurnReport>
 export const TurnReport = Type.Object({
     turn: Type.Integer(),
-    fired: Type.Array(PlaceId),
+    burned: Type.Array(Type.Object({ place: PlaceId, good: Type.Enum(Good) })),
     output: Type.Array(Made),
     bred: Type.Array(TileId),
     unattended: Type.Array(Made),
@@ -117,7 +117,7 @@ export function openProduction(state: State): TurnReport {
     resetForTurn(state)
     const land = state.land()
     const sawn = sawBeforeFiring(state, land)
-    const plants = firePlants(state, land)
+    const { plants, burned } = firePlants(state, land)
     const powered = new Set(plants.flatMap((plant) => poweredBy(state, plant, land)))
     const output = produceAll(state, powered)
     const bred = breedGeese(state, land)
@@ -125,8 +125,7 @@ export function openProduction(state: State): TurnReport {
         ...sawn,
         ...deserted(state, land).map((tile) => runUnattended(state, tile, land))
     ])
-    const fired = plants.map(({ place }) => place)
-    return { turn: state.turn, fired, output, bred, unattended, wasted }
+    return { turn: state.turn, burned, output, bred, unattended, wasted }
 }
 
 function deserted(state: State, land: Land): TileId[] {
@@ -161,16 +160,19 @@ function settleGoods(state: State) {
     for (const transporter of state.transporters) transporter.cargo = plain(transporter.cargo)
 }
 
-function firePlants(state: State, land: Land): Building[] {
+function firePlants(state: State, land: Land): { plants: Building[] } & Pick<TurnReport, 'burned'> {
+    const burned: TurnReport['burned'] = []
     const plants = plantsOf(state).filter((plant) => {
         if (state.fired.includes(plant.id)) return true
         const fuel = burnsByItself(state, plant, land)
-        if (fuel) pay(state, [fuel])
-        return fuel !== undefined
+        if (!fuel) return false
+        pay(state, [fuel])
+        for (const { good } of fuel.goods) burned.push({ place: plant.place, good })
+        return true
     })
     state.fired = []
     state.firing = []
-    return plants
+    return { plants, burned }
 }
 
 function produceAll(state: State, powered: ReadonlySet<Building>): Made[] {

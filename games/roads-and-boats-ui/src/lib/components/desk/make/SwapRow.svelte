@@ -2,7 +2,6 @@
     import type { Snippet } from 'svelte'
     import Icon from '../../ui/Icon.svelte'
 
-    // Something that costs no goods: what is there, and what it turns into.
     let {
         verb,
         disabled = false,

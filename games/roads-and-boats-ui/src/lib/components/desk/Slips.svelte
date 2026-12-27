@@ -1,9 +1,11 @@
 <script lang="ts">
     import {
-        Phase,
+        ActionType,
+        mergeGoods,
         tileOf,
         type Exchange,
         type Goods,
+        type Handover,
         type TradeOffer
     } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -13,43 +15,24 @@
     import Name from '../ui/Name.svelte'
     import Slip from '../ui/Slip.svelte'
 
-    // What others want from the player, and what they still have to be waited for.
     const session = getGameSession()
-    const { trade, exchange, order, production, construction } = session
+    const { trade, exchange, order } = session
 
     const me = $derived(session.me?.playerId)
-    const { heldUpBy } = $derived(order)
-    const elsewhere = $derived(session.chosen('held') !== undefined)
-    const ahead = $derived.by(() => {
-        if (elsewhere) return heldUpBy
-        if (exchange.asking) return exchange.ahead
-        if (session.cargo.hand) return session.cargo.ahead
-        if (session.working === Phase.Production) return production.ahead
-        return session.working === Phase.Building ? construction.ahead : []
-    })
+    const { ahead } = $derived(order)
     const others = $derived(ahead.filter((playerId) => playerId !== me))
-    const isStillProducing = $derived.by(() => {
-        const held = session.chosen('held')
-        return held !== undefined && session.aheadOn(held.uncontested).length === 0
-    })
     const news = $derived.by(() => {
-        const many = others.length > 1
-        if (isStillProducing)
-            return many ? 'are still producing there.' : 'is still producing there.'
-        return `may still come ${elsewhere ? 'there' : 'here'} first.`
+        if (order.isHeldByProducers) {
+            return `${others.length > 1 ? 'are' : 'is'} still producing there.`
+        }
+        return `may still come ${order.isHeldElsewhere ? 'there' : 'here'} first.`
     })
 
     const forMe = ({ toId }: TradeOffer) => toId === me
     const tileFor = ({ transporterId }: Exchange) =>
         tileOf(session.gameState.transporter(transporterId).place)
-    const gives = ({ handovers, otherId }: Exchange) =>
-        handovers.filter(({ to }) => to === otherId).flatMap(({ goods }) => goods)
-    const takes = ({ handovers, otherId }: Exchange) =>
-        handovers.filter(({ from }) => from === otherId).flatMap(({ goods }) => goods)
-    const ferries = ({ handovers, otherId }: Exchange) =>
-        handovers
-            .filter(({ from, to }) => from !== otherId && to !== otherId)
-            .flatMap(({ goods }) => goods)
+    const goodsIn = (handovers: readonly Handover[]) =>
+        mergeGoods(...handovers.map(({ goods }) => goods))
 </script>
 
 {#snippet yesOrNo(accepts: () => void, declines: () => void, can: boolean)}
@@ -74,9 +57,12 @@
 {/snippet}
 
 {#snippet bargain(asked: Exchange)}
-    {@const given = gives(asked)}
-    {@const taken = takes(asked)}
-    {@const ferried = ferries(asked)}
+    {@const { handovers, otherId } = asked}
+    {@const given = goodsIn(handovers.filter(({ to }) => to === otherId))}
+    {@const taken = goodsIn(handovers.filter(({ from }) => from === otherId))}
+    {@const ferried = goodsIn(
+        handovers.filter(({ from, to }) => from !== otherId && to !== otherId)
+    )}
     {@render swap(given, taken)}
     {#if ferried.length > 0}ferries <GoodsRow goods={ferried} size={28} />{/if}
 {/snippet}
@@ -123,7 +109,7 @@
             {@const first = exchange.heldUpBy(asked)}
             <Slip>
                 <Name playerId={asked.fromId} /> gives {@render bargain(asked)}
-                {#if first.includes(me ?? '') && session.me}<small
+                {#if session.me && first.includes(session.me.playerId)}<small
                         >Finish {PHASE_VERBS[session.me.phase]} first.</small
                     >{:else if first.length > 0}<small
                         >{#each first as playerId (playerId)}<Name {playerId} />{' '}{/each}comes
@@ -144,9 +130,11 @@
                 You asked <Name playerId={asked.toId} />: {@render bargain(asked)}
                 {#snippet actions()}
                     {@render show(asked)}
-                    <button type="button" class="rb-button" onclick={() => exchange.withdraw(asked)}
-                        >Withdraw</button
-                    >
+                    {#if session.canAct(ActionType.WithdrawExchange)}<button
+                            type="button"
+                            class="rb-button"
+                            onclick={() => exchange.withdraw(asked)}>Withdraw</button
+                        >{/if}
                 {/snippet}
             </Slip>
         {/each}
@@ -158,7 +146,7 @@
                 {#each others as playerId (playerId)}<Name {playerId} />{/each}
                 {news}
                 {#snippet actions()}
-                    {#if elsewhere}
+                    {#if order.isHeldElsewhere}
                         <button
                             type="button"
                             class="rb-button"

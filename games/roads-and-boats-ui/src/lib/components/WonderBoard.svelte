@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { WONDER_ROWS, startOfRow } from '@tabletop/roads-and-boats'
+    import { WONDER_ROWS, rowOfBrick } from '@tabletop/roads-and-boats'
     import { wonderArt } from '$lib/images/art.js'
     import { brickKey } from '$lib/animators/boardChange.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -34,16 +34,17 @@
     const { wonder, temple } = $derived(map.pieces)
     const bricks = $derived(wonder.map((playerId, index) => ({ ...spots[index], playerId, index })))
     const next = $derived(map.pieces.result ? undefined : spots.at(wonder.length))
-    const rowNow = $derived(WONDER_ROWS.findLastIndex((_, row) => startOfRow(row) <= wonder.length))
+    const rowNow = $derived(rowOfBrick(wonder.length))
+    const label = $derived.by(() => {
+        const rows = wonder.length === 0 ? 0 : rowOfBrick(wonder.length - 1) + 1
+        const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`
+        return `The wonder: ${counted(wonder.length, 'brick')}, ${counted(rows, 'row')}`
+    })
 </script>
 
 <div class="room" bind:clientWidth={width} bind:clientHeight={height}>
-    <svg
-        viewBox={seen}
-        role="img"
-        aria-label="The wonder: {wonder.length} bricks, {rowNow + 1} rows"
-    >
-        <image href={wonderArt} x="70" y="30" width="1160" height="1262"></image>
+    <svg viewBox={seen} role="img" aria-label={label}>
+        <image href={wonderArt} x={LEFT} y={TOP} width={WIDE} height={TALL}></image>
         {#each bricks as { x, y, playerId, index } (index)}
             <g {@attach animator.piece(brickKey(index))}>
                 <rect class="shadow" x={x + 5} y={y + 6} width={WIDTH} height={HEIGHT} rx="8"

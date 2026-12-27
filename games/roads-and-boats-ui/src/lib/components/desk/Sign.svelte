@@ -3,19 +3,17 @@
 
     let {
         label,
-        pressed,
         onpress,
         children
     }: {
         label?: string
-        pressed?: boolean
         onpress?: () => void
         children: Snippet
     } = $props()
 </script>
 
 {#if onpress}
-    <button type="button" class="sign" aria-label={label} aria-pressed={pressed} onclick={onpress}
+    <button type="button" class="sign" aria-label={label} onclick={onpress}
         >{@render children()}</button
     >
 {:else}<span class="sign">{@render children()}</span>{/if}
@@ -41,11 +39,6 @@
     button.sign {
         min-height: 40px;
         touch-action: manipulation;
-    }
-
-    .sign[aria-pressed='true'] {
-        color: var(--rb-paper);
-        background: var(--rb-ink);
     }
 
     button.sign:focus-visible {

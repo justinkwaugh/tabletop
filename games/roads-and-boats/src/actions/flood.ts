@@ -44,7 +44,7 @@ export class HydratedFlee extends HydratableAction<typeof Flee> implements Flee 
         actingPlayer(state, this.playerId, MachineState.Fleeing)
         const transporter = state.transporter(this.transporterId)
         assertNoProblem(fleeProblem(state, this.playerId, transporter, this.to))
-        const details = tripDetails(state, transporter)
+        const details = tripDetails(state, transporter, this.to.place)
         flee(state, transporter, this.to)
         this.metadata = { ...details, ...showDetails(state, transporter) }
     }

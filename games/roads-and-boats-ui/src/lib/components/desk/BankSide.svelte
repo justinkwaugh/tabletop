@@ -2,7 +2,6 @@
     import type { Shore } from '$lib/model/shores.js'
     import Bank from './Bank.svelte'
 
-    // The banks on one side of a river, from north to south.
     let { shores, choosable }: { shores: readonly Shore[]; choosable: boolean } = $props()
 
     const isParted = $derived(shores.length > 1)

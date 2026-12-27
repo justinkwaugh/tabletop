@@ -41,6 +41,6 @@
         chosen={production.outlet}
         name={(holder) => holderName(session.gameState, holder)}
         onchoose={(outlet) => production.putInto(outlet)}
-        >{#snippet children(holder)}<Holder {holder} width={32} />{/snippet}</Segments
+        >{#snippet children(holder)}<Holder {holder} width={32} laden />{/snippet}</Segments
     >
 {/if}

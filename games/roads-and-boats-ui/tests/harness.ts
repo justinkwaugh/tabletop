@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
-import type { TileId } from '@tabletop/roads-and-boats'
+import type { RoadsAndBoatsGameState, TileId, Transporter } from '@tabletop/roads-and-boats'
 import type { RoadsAndBoatsGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -41,8 +42,24 @@ async function exposeSession(page: Page) {
     })
 }
 
-export async function openScenario(page: Page, name: string) {
+type Change = (state: RoadsAndBoatsGameState) => void
+
+async function serveChanged(page: Page, name: string, change: Change) {
+    const file = `${name.toLowerCase().replaceAll(' ', '-')}.json`
+    const path = new URL(`../src/scenarios/${file}`, import.meta.url)
+    const scenario: { state: RoadsAndBoatsGameState } = JSON.parse(readFileSync(path, 'utf8'))
+    change(scenario.state)
+    await page.route(`**/scenarios/${file}*`, (route) =>
+        route.fulfill({
+            contentType: 'text/javascript',
+            body: `export default ${JSON.stringify(scenario)}`
+        })
+    )
+}
+
+export async function openScenario(page: Page, name: string, change?: Change) {
     await exposeSession(page)
+    if (change) await serveChanged(page, name, change)
     await page.goto('/', { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Scenarios' }).click()
     await page.getByText(name, { exact: true }).click()
@@ -91,4 +108,14 @@ export async function pressTile(page: Page, tile: TileId, dx = 0, dy = 0) {
         { q, r, dx, dy }
     )
     await pressAt(page, at.x, at.y)
+}
+
+export function placeTransporter(
+    state: RoadsAndBoatsGameState,
+    id: string,
+    changes: Partial<Transporter>
+) {
+    const transporter = state.transporters.find((one) => one.id === id)
+    if (!transporter) throw Error(`No transporter ${id}`)
+    Object.assign(transporter, changes)
 }

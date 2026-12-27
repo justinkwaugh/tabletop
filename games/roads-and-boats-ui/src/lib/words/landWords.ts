@@ -72,7 +72,7 @@ export function transporterWords({ kind, cargo }: Transporter): string {
 
 export function holderName(state: HydratedRoadsAndBoatsGameState, holder: HolderId): string {
     if (isPlaceHolder(holder)) return 'Ground'
-    return `The ${TRANSPORTER_NAMES[state.transporter(holder).kind]}`
+    return `The ${transporterWords(state.transporter(holder))}`
 }
 
 function withArticle(name: string): string {
@@ -143,12 +143,15 @@ export function placeWords(
     return bank ? `the ${bank} of ${where}` : where
 }
 
-export function irrigationWords(irrigation: Irrigation | undefined): string {
-    const greened = 'The deserts were irrigated, and are pastures now'
-    if (irrigation?.into[Terrain.Pasture] === Terrain.Sea) {
-        return `${greened}. The old pastures sink into the sea`
-    }
-    return irrigation?.into[Terrain.Sea] === Terrain.Desert
-        ? `${greened}. The seas dried up into deserts`
-        : greened
+export function irrigationWords(land: Land, irrigation: Irrigation | undefined): string[] {
+    const hadDesert = land.tiles.some(({ terrain }) => terrain === Terrain.Desert)
+    return [
+        ...(hadDesert ? ['The deserts were irrigated, and are pastures now'] : []),
+        ...(irrigation?.into[Terrain.Pasture] === Terrain.Sea
+            ? ['The old pastures sink into the sea']
+            : []),
+        ...(irrigation?.into[Terrain.Sea] === Terrain.Desert
+            ? ['The seas dried up into deserts']
+            : [])
+    ]
 }

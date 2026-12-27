@@ -4,7 +4,6 @@
     import Fleet from '../ui/Fleet.svelte'
     import Ground from './Ground.svelte'
 
-    // The land changes under the player's pieces: into sea, or the sea into desert.
     const session = getGameSession()
     const { flood, drought } = session
 

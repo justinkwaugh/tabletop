@@ -4,6 +4,7 @@ import {
     DeclineExchange,
     OfferExchange,
     WithdrawExchange,
+    addGood,
     contentsOf,
     countIn,
     exchangeProblem,
@@ -23,7 +24,7 @@ import {
     type Transporter
 } from '@tabletop/roads-and-boats'
 import type { Asking } from './stagedSelection.js'
-import { oneLess } from './worth.js'
+import { lessGoods, oneLess } from './worth.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
 export type Passage = {
@@ -31,8 +32,6 @@ export type Passage = {
     readonly to: HolderId
     readonly ferried?: true
 }
-
-const samePassage = (a: Passage, b: Passage) => a.from === b.from && a.to === b.to
 
 export class ExchangeDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
@@ -50,7 +49,7 @@ export class ExchangeDesk {
     })
 
     // The one in hand, or the only one the player has on the tile.
-    private hand: Transporter | undefined = $derived.by(() => {
+    hand: Transporter | undefined = $derived.by(() => {
         const { cargo } = this.session
         if (!this.session.canAct(ActionType.OfferExchange)) return undefined
         return cargo.hand ?? (cargo.crew.length === 1 ? cargo.crew[0] : undefined)
@@ -74,9 +73,7 @@ export class ExchangeDesk {
     }
 
     turnTo({ id }: Transporter) {
-        const { session, hand } = this
-        if (hand && !session.cargo.hand) session.cargo.take(hand)
-        session.choose(
+        this.session.choose(
             'asking',
             this.asking?.otherId === id ? undefined : { otherId: id, handovers: [] }
         )
@@ -95,21 +92,34 @@ export class ExchangeDesk {
     private crossings(hand: Transporter, partner: Transporter): Passage[] {
         const { gameState, land } = this.session
         if (!land.isRiver(partner.place) || land.isRiver(hand.place)) return []
-        const reached = reachablePlaces(gameState, hand.place, land)
-        const [across] = reachablePlaces(gameState, partner.place, land).filter(
-            (place) => !land.isRiver(place) && !reached.includes(place)
-        )
-        if (across === undefined) return []
-        return [
-            { from: hand.place, to: across, ferried: true },
-            { from: across, to: hand.place, ferried: true }
-        ]
+        const near = joinedBanks(gameState, hand.place, land)
+        const across: PlaceId[] = []
+        for (const place of reachablePlaces(gameState, partner.place, land)) {
+            if (land.isRiver(place) || near.includes(place)) continue
+            const joined = joinedBanks(gameState, place, land)
+            if (!across.some((bank) => joined.includes(bank))) across.push(place)
+        }
+        return across.flatMap((bank): Passage[] => [
+            { from: hand.place, to: bank, ferried: true },
+            { from: bank, to: hand.place, ferried: true }
+        ])
     }
 
-    private heldAt({ from, ferried }: Passage): { holder: HolderId; goods: Goods }[] {
+    // What is there to give this way, less what is given another way already.
+    private heldAt({ from, to, ferried }: Passage): { holder: HolderId; goods: Goods }[] {
         const { gameState, land } = this.session
         const holders: PlaceId[] = ferried ? joinedBanks(gameState, from, land) : [from]
-        return holders.map((holder) => ({ holder, goods: plain(contentsOf(gameState, holder)) }))
+        const elsewhere = (this.asking?.handovers ?? []).filter((handover) => handover.to !== to)
+        return holders.map((holder) => {
+            const given = elsewhere.filter((handover) => handover.from === holder)
+            return {
+                holder,
+                goods: lessGoods(
+                    plain(contentsOf(gameState, holder)),
+                    mergeGoods(...given.map(({ goods }) => goods))
+                )
+            }
+        })
     }
 
     stockOf(passage: Passage): Goods {
@@ -129,18 +139,19 @@ export class ExchangeDesk {
         if (!asking) return
         const { to } = passage
         const source = this.heldAt(passage).find(({ holder, goods }) => {
-            const given = asking.handovers.find((handover) =>
-                samePassage(handover, { from: holder, to })
+            const given = asking.handovers.find(
+                (handover) => handover.from === holder && handover.to === to
             )
             return countIn(given?.goods ?? [], good) < countIn(goods, good)
         })
         if (!source) return
-        const way = { from: source.holder, to }
-        const known = asking.handovers.find((handover) => samePassage(handover, way))
-        const goods = mergeGoods(known?.goods ?? [], [{ good, count: 1 }])
+        const { holder: from } = source
+        const known = asking.handovers.find(
+            (handover) => handover.from === from && handover.to === to
+        )
         this.rewrite([
             ...asking.handovers.filter((handover) => handover !== known),
-            { ...way, goods }
+            { from, to, goods: addGood(known?.goods ?? [], good) }
         ])
     }
 
@@ -174,16 +185,17 @@ export class ExchangeDesk {
             handovers: [...asking.handovers]
         }
     })
-    problem: string | undefined = $derived.by(() =>
-        this.terms
-            ? exchangeProblem(this.session.gameState, this.terms, this.session.land)
-            : 'Choose the goods'
-    )
     ahead: string[] = $derived.by(() => (this.terms ? this.heldUpBy(this.terms) : []))
+    canAsk: boolean = $derived.by(() => {
+        const { terms, ahead } = this
+        const { gameState, land } = this.session
+        if (!terms || ahead.length > 0) return false
+        return exchangeProblem(gameState, terms, land) === undefined
+    })
 
     async ask() {
         const { asking, hand, session } = this
-        if (!asking || !hand || this.problem !== undefined || this.ahead.length > 0) return
+        if (!asking || !hand || !this.canAsk) return
         await session.submit(
             session.createPlayerAction(OfferExchange, {
                 transporterId: hand.id,

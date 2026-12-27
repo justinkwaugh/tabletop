@@ -563,6 +563,7 @@ function until(table, machineState) {
                 : ActionType.EndPhase
         table.act(playerId, { type, ...(type === ActionType.EndPhase ? { phase } : {}) })
     }
+    if (table.state.machineState !== machineState) throw new Error(`Never came to ${machineState}`)
     return table
 }
 

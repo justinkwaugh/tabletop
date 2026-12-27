@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { tileOf, type Building, type Fuel } from '@tabletop/roads-and-boats'
+    import { tileOf, type Fuel } from '@tabletop/roads-and-boats'
+    import type { ColdPlant } from '$lib/model/plantDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { goodName } from '$lib/words/goodWords.js'
     import { holderName } from '$lib/words/landWords.js'
@@ -9,10 +10,10 @@
     import Houses from './Houses.svelte'
     import Sign from './Sign.svelte'
 
-    let { plant, fuels }: { plant: Building; fuels: readonly Fuel[] } = $props()
+    let { plant, fuels }: ColdPlant = $props()
 
     const session = getGameSession()
-    const { production } = session
+    const { plant: desk } = session
 
     const tile = $derived(tileOf(plant.place))
     const fromWhom = ({ from }: Fuel) => holderName(session.gameState, from).toLowerCase()
@@ -29,14 +30,14 @@
                 type="button"
                 class="rb-button"
                 aria-label="Burn {goodName(fuel.good)} from {fromWhom(fuel)}"
-                onclick={() => production.fire(plant.id, fuel)}
+                onclick={() => desk.fire(plant.id, fuel)}
                 >Burn <GoodTile good={fuel.good} size={34} flat /><Holder
                     holder={fuel.from}
                     width={32}
                 /></button
             >
         {/each}
-        <button type="button" class="rb-button" onclick={() => production.leaveCold(plant.id)}
+        <button type="button" class="rb-button" onclick={() => desk.leaveCold(plant.id)}
             >Leave it cold</button
         >
     </div>

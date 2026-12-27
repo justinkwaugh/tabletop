@@ -2,6 +2,7 @@
     import { LAST_BRICK, ROW_POINTS, wonderScores } from '@tabletop/roads-and-boats'
     import { wonderMark } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { keepsOwnEvents } from './ownEvents.js'
     import Icon from './ui/Icon.svelte'
     import Name from './ui/Name.svelte'
     import WonderBoard from './WonderBoard.svelte'
@@ -34,6 +35,7 @@
     popover="auto"
     class="board"
     onbeforetoggle={({ newState }) => (isOpen = newState === 'open')}
+    {@attach keepsOwnEvents}
 >
     {#if isOpen}<div class="whole"><WonderBoard /></div>{/if}
     <div class="laid">
@@ -42,7 +44,8 @@
                 ><Name {playerId} />
                 {bricks}
                 {bricks === 1 ? 'brick' : 'bricks'},
-                <b>{points}</b> points</span
+                <b>{points}</b>
+                {points === 1 ? 'point' : 'points'}</span
             >
         {/each}
     </div>

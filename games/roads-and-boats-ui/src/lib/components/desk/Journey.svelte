@@ -9,7 +9,6 @@
     import Segments from '../ui/Segments.svelte'
     import Stepper from '../ui/Stepper.svelte'
 
-    // How the transporter in hand goes: with what geese, by train, aboard a boat.
     const session = getGameSession()
     const { movement, cargo } = session
 
@@ -35,7 +34,7 @@
         /></button
     >
 {/each}
-{#if max > 0}
+{#if max > 0 && cargo.hand && movement.canGo(cargo.hand)}
     <Stepper
         label={min > 0 ? 'Geese that must follow' : 'Geese that follow'}
         value={movement.geese}
@@ -72,6 +71,7 @@
         label="Drop"
         options={drops}
         chosen={movement.dropping}
+        clearable
         name={(good) => `Drop ${goodName(good)} on the way`}
         onchoose={(good) => movement.chooseDrop(good)}
     >

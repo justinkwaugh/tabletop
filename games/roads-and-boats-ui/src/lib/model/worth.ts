@@ -23,8 +23,12 @@ export const WORTH: readonly Good[] = [
     Good.Stock
 ]
 
+export function byGood(a: { good: Good }, b: { good: Good }): number {
+    return WORTH.indexOf(a.good) - WORTH.indexOf(b.good)
+}
+
 export function byWorth(goods: Goods): Goods {
-    return goods.toSorted((a, b) => WORTH.indexOf(a.good) - WORTH.indexOf(b.good))
+    return goods.toSorted(byGood)
 }
 
 export function cheapest(goods: Goods, wanted: number): Goods {

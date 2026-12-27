@@ -1,13 +1,12 @@
 <script lang="ts">
-    import { tileOf, type Good, type PlaceId } from '@tabletop/roads-and-boats'
+    import { tileOf } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import type { Shore } from '$lib/model/shores.js'
     import { goodName } from '$lib/words/goodWords.js'
     import { bankName } from '$lib/words/landWords.js'
     import GoodTile from '../ui/GoodTile.svelte'
-    import Pile from '../ui/Pile.svelte'
+    import LoadPile from './LoadPile.svelte'
 
-    // One bank with what lies on it, and where there is a choice, the button to unload there.
     let {
         shore,
         choosable,
@@ -23,10 +22,6 @@
         shore.places.find((candidate) => cargo.banks.includes(candidate)) ?? shore.places[0]
     )
     const isChosen = $derived(shore.places.some((candidate) => candidate === cargo.ground))
-
-    function loadMany(from: PlaceId, good: Good, count: number) {
-        void cargo.load(from, cargo.loadOf(from, [{ good, count }]))
-    }
 </script>
 
 <div class="bank" class:far={cargo.hand !== undefined && !isReached}>
@@ -42,15 +37,7 @@
     <div class="lie" class:one={rows === 1}>
         {#each shore.piles as pile (`${pile.place} ${pile.good}`)}
             {#if cargo.hand}
-                <Pile
-                    good={pile.good}
-                    count={pile.count}
-                    {size}
-                    verb="Load"
-                    can={cargo.canLoad(pile.place, pile.good)}
-                    onpress={() => cargo.load(pile.place, [{ good: pile.good, count: 1 }])}
-                    onhold={() => loadMany(pile.place, pile.good, pile.count)}
-                />
+                <LoadPile from={pile.place} good={pile.good} count={pile.count} {size} />
             {:else}
                 <span class="still" title={goodName(pile.good, pile.count)}
                     ><GoodTile good={pile.good} count={pile.count} {size} /></span

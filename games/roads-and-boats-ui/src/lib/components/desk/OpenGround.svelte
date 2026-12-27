@@ -34,7 +34,7 @@
         <Sign
             >{title}{#if host}<Home playerId={host.playerId} size={23} />{/if}</Sign
         >
-        {#if session.onStrip}
+        {#if session.canLookAway}
             <button
                 type="button"
                 class="rb-button"

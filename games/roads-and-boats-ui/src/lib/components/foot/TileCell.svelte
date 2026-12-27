@@ -11,7 +11,7 @@
     const session = getGameSession()
 
     const building = $derived(session.gameState.buildingsOn(tile).at(0))
-    const [builder] = $derived(session.cargo.crewOn(tile))
+    const [builder] = $derived(session.construction.buildersOn(tile))
     const label = $derived(
         `${building ? buildingName(building.type) : TERRAIN_NAMES[session.land.terrain(tile)]}, build here`
     )

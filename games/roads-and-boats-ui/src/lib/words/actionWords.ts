@@ -20,7 +20,9 @@ import {
     isWait,
     isWithdrawExchange,
     isWithdrawTrade,
-    isAcceptTrade
+    isAcceptExchange,
+    isAcceptTrade,
+    isFirePlant
 } from '@tabletop/roads-and-boats'
 import { countedGood } from './goodWords.js'
 import { PHASE_VERBS } from './landWords.js'
@@ -39,9 +41,11 @@ export function actionWords(action: GameAction): string | undefined {
     if (isAddToLot(action)) return `Added ${countedGood(action.good, 1)} to a lot`
     if (isBid(action)) return `Bid ${action.price} for a lot`
     if (isChooseHome(action)) return 'Settled at home'
+    if (isFirePlant(action)) return `Burned ${countedGood(action.good, 1)} in a power plant`
     if (isLeavePlant(action)) return 'Left the power plant cold'
     if (isOfferExchange(action)) return 'Asked for an exchange'
     if (isWithdrawExchange(action)) return 'No longer asked for an exchange'
+    if (isAcceptExchange(action)) return 'Accepted an exchange'
     if (isDeclineExchange(action)) return 'Declined an exchange'
     if (isOfferTrade(action)) return 'Offered a trade'
     if (isWithdrawTrade(action)) return 'Withdrew an offer'

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { paidGoods } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { goodsWords } from '$lib/words/goodWords.js'
     import type { Way } from '$lib/model/payers.js'
@@ -9,7 +10,7 @@
 
     const { production } = getGameSession()
 
-    const wayName = ({ payment }: Way) => goodsWords(payment.flatMap(({ goods }) => goods))
+    const wayName = ({ payment }: Way) => goodsWords(paidGoods(payment))
 </script>
 
 {#snippet paid({ payment }: Way)}

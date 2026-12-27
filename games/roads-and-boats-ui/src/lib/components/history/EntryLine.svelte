@@ -1,13 +1,7 @@
 <script lang="ts">
     import { CalledGameDescription } from '@tabletop/frontend-components'
-    import {
-        Good,
-        mergeGoods,
-        tileOf,
-        type BuildingType,
-        type PlaceId
-    } from '@tabletop/roads-and-boats'
-    import { gatherTrips } from '$lib/history/deeds.js'
+    import { Good, mergeGoods, totalIn, type BuildingType } from '@tabletop/roads-and-boats'
+    import { gathered } from '$lib/history/deeds.js'
     import type { Brick, HistoryEntry } from '$lib/history/historyEntries.js'
     import { buildingArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -21,8 +15,6 @@
     let { entry, brief = false }: { entry: HistoryEntry; brief?: boolean } = $props()
 
     const session = getGameSession()
-
-    const groundOf = (to: PlaceId) => session.land.terrain(tileOf(to))
 
     function byLayer(bricks: readonly Brick[]) {
         return [...new Set(bricks.map(({ playerId }) => playerId))].map((playerId) => {
@@ -44,7 +36,7 @@
     {#if entry.kind === 'turn'}
         <span>Turn {entry.turn} began</span>
     {:else if entry.kind === 'land'}
-        <div class="line">Produced</div>
+        {#if entry.yields.length > 0 || entry.geese > 0}<div class="line">Produced</div>{/if}
         <div class="yields">
             {#each entry.yields as { type, goods } (type)}
                 <span class="yield">{@render building(type)}<GoodsRow {goods} /></span>
@@ -55,6 +47,9 @@
                 >
             {/if}
         </div>
+        {#if entry.burned.length > 0}
+            <div class="line">Burned in power plants <GoodsRow goods={entry.burned} /></div>
+        {/if}
         {#if entry.wasted.length > 0}
             <div class="line">Used up on the ground <GoodsRow goods={entry.wasted} /></div>
         {/if}
@@ -70,7 +65,7 @@
             {#if !brief}<span class="phase">{PHASE_NAMES[entry.phase]}</span>{/if}
         </div>
         <ul>
-            {#each gatherTrips(entry.deeds, groundOf) as deed, index (index)}
+            {#each gathered(entry.deeds) as deed, index (index)}
                 <li><DeedView {deed} fill={session.colorOf(entry.playerId)} /></li>
             {/each}
         </ul>
@@ -115,9 +110,11 @@
                 {#if paid.length > 0}<span class="unit">for <GoodsRow goods={paid} /></span>{/if}
             </div>
         {/each}
-        {#if entry.irrigates}<div>
-                {irrigationWords(session.gameState.scenario?.irrigation)}
-            </div>{/if}
+        {#if entry.irrigates}
+            {#each irrigationWords(session.land, session.gameState.scenario?.irrigation) as words (words)}
+                <div>{words}</div>
+            {/each}
+        {/if}
         {#if entry.floods !== undefined}
             <div>The polders {entry.floods ? 'flooded' : 'fell dry'}</div>
         {/if}
@@ -139,7 +136,11 @@
             chose {entry.playerIds.length === 1 ? 'a home' : 'their homes'}
         </div>
     {:else if entry.kind === 'lots'}
-        <div class="line">{@render names(entry.filledBy)} filled the lots</div>
+        <div class="line">
+            {@render names(entry.filledBy)}
+            {#if brief}added <GoodsRow goods={entry.goods} /> to
+                {totalIn(entry.goods) === 1 ? 'a lot' : 'the lots'}{:else}filled the lots{/if}
+        </div>
     {:else if entry.kind === 'auction'}
         {#each entry.bids as { lotId, goods, price, playerId } (lotId)}
             <div class="line"><Name {playerId} /> bid {price} for <GoodsRow {goods} /></div>

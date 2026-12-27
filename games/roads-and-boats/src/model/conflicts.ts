@@ -3,7 +3,7 @@ import { LAND_FACTORIES, WATER_FACTORIES } from '../components/recipes.js'
 import { TransporterKind, isBoat } from '../components/transporters.js'
 import { buildersAt } from './access.js'
 import { unloadOptions } from './carrying.js'
-import { tilesOfWork, type Work } from './construction.js'
+import { tilesOfWork, worksFrom, type Work } from './construction.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type PlaceId } from './land.js'
 import { managersToAnnounce } from './managers.js'
@@ -183,7 +183,21 @@ export function producersOn(state: State, playerId: string, tiles: readonly Tile
         .map(({ playerId: id }) => id)
 }
 
+// A line needs the tile across it too, and a docked boat that builds or pays the sea beside it.
+function groundOfBuilding(state: State, land: Land, playerId: string): TileId[] {
+    return state.transportersOf(playerId).flatMap((transporter) => {
+        const works = worksFrom(state, transporter, land)
+        const { place, dock } = transporter
+        const sea = works.length > 0 && dock !== undefined ? [acrossSide(tileOf(place), dock)] : []
+        return [...works.flatMap(tilesOfWork), ...sea]
+    })
+}
+
 export function rivals(state: State, playerId: string, land: Land = state.land()): string[] {
     const player = state.getPlayerState(playerId)
-    return blockers(state, playerId, claimOf(state, land, player, player.phase), land)
+    const claim = claimOf(state, land, player, player.phase)
+    if (player.phase === Phase.Building) {
+        for (const tile of groundOfBuilding(state, land, playerId)) claim.add(tile)
+    }
+    return blockers(state, playerId, claim, land)
 }

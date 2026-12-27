@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
+import { isMove } from '../actions/transport.js'
 import { Good } from '../components/goods.js'
+import { Terrain } from '../components/terrain.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
 import { ActionType } from '../definition/actions.js'
 import { Position, type Spot } from '../testing/position.js'
 import { unloadOptions } from './carrying.js'
 import { launchSites, waysOf } from './movement.js'
+import { canStillMove } from './movers.js'
 import { Phase } from './phases.js'
 
 function reach(position: Position, id: string): string[] {
@@ -57,6 +60,13 @@ describe('land transporters', () => {
         expect(reach(position, wagon)).toEqual([])
         expect(reach(position, truck)).toContain('4,0/0')
         expect(reach(position, truck)).not.toContain('5,0/0')
+    })
+
+    it('is told with the land it went to, whatever becomes of that land', () => {
+        const position = new Position({ rows: [[0, 'p d']] })
+        const donkey = position.transporter('ann', Kind.Donkey, '0,0/0')
+        move(position, donkey, '1,0/0')
+        expect(position.table.last(isMove).metadata?.ground).toBe(Terrain.Desert)
     })
 
     it('needs a road for a wagon', () => {
@@ -285,6 +295,28 @@ describe('carried transporters', () => {
         expect(() => unload({ place: '1,0/0' })).toThrow('cannot be unloaded')
         unload({ place: '1,0/0', dock: 0 })
         expect(position.find(raft)).toMatchObject({ place: '1,0/0', dock: 0 })
+    })
+})
+
+describe('what is left to move', () => {
+    it('is neither who went aboard nor who ended its trip', () => {
+        const position = new Position({ rows: [[0, 'p p']] })
+        const wagon = position.transporter('ann', Kind.Wagon, '0,0/0')
+        const [rider, walker] = [1, 2].map(() => position.transporter('ann', Kind.Donkey, '0,0/0'))
+        position.edit((state) => state.roads.push('0,0:0'))
+        const left = () =>
+            [wagon, rider, walker].filter((id) => canStillMove(position.state, position.find(id)))
+        expect(left()).toEqual([wagon, rider, walker])
+        position.table.act('ann', {
+            type: ActionType.Board,
+            transporterId: rider,
+            carrierId: wagon
+        })
+        expect(left()).toEqual([wagon, walker])
+        position.edit((state) => state.roads.splice(0))
+        expect(left()).toEqual([walker])
+        move(position, walker, '1,0/0')
+        expect(left()).toEqual([])
     })
 })
 

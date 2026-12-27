@@ -3,7 +3,6 @@
     import { byWorth } from '$lib/model/worth.js'
     import Pile from '../ui/Pile.svelte'
 
-    // Goods set apart to pay or to give away.
     let {
         goods,
         slots,

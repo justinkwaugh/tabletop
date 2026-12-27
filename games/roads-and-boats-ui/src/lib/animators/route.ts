@@ -13,7 +13,7 @@ import {
 } from '@tabletop/roads-and-boats'
 import { middleOf } from '$lib/map/anatomy.js'
 import { add, distance, sideMiddle, tileCenter, toward, type Point } from '$lib/map/geometry.js'
-import { lanePoints } from '$lib/map/ways.js'
+import { crossing, lanePoints } from '$lib/map/ways.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
@@ -47,11 +47,19 @@ function legOf(
     const road = laneBetween(land, state.roads, from.place, to.place)
     if (road !== undefined) return along(land, road, from.place)
     if (from.dock !== undefined || to.dock !== undefined) return []
-    const [tile, next] = [tileOf(from.place), tileOf(to.place)]
+    const crossed = crossedBetween(land, from.place, to.place)
+    if (crossed === undefined) return []
+    const isStraight = isFirst || land.isSea(tileOf(from.place))
+    return isStraight ? [crossed] : [middleOf(land, from.place), crossed]
+}
+
+function crossedBetween(land: Land, from: PlaceId, to: PlaceId): Point | undefined {
+    const [tile, next] = [tileOf(from), tileOf(to)]
+    const lanes = land.lanes(tile).map(({ id }) => id)
+    const lane = laneBetween(land, lanes, from, to)
+    if (lane !== undefined) return crossing(land.lane(lane))
     const side = SIDES.find((candidate) => land.neighbor(tile, candidate) === next)
-    if (side === undefined) return []
-    const crossed = add(tileCenter(tile), sideMiddle(side))
-    return isFirst || land.isSea(tile) ? [crossed] : [middleOf(land, from.place), crossed]
+    return side === undefined ? undefined : add(tileCenter(tile), sideMiddle(side))
 }
 
 function byRail(state: State, land: Land, from: PlaceId, to: PlaceId): Point[][] {

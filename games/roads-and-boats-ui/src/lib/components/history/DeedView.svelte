@@ -1,14 +1,7 @@
 <script lang="ts">
-    import {
-        BuildingType,
-        Good,
-        SUBJECT_NAMES,
-        tileOf,
-        type ShowReport
-    } from '@tabletop/roads-and-boats'
+    import { BuildingType, Good, SUBJECT_NAMES, type ShowReport } from '@tabletop/roads-and-boats'
     import type { Deed, Line, Trip, Way } from '$lib/history/deeds.js'
     import { buildingArt, goodArt, researchArt } from '$lib/images/art.js'
-    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { TERRAIN_NAMES, aBuilding, buildingName } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import GoodsRow from '../ui/GoodsRow.svelte'
@@ -23,8 +16,6 @@
         gap: ['a wall', 'walls']
     }
 
-    const session = getGameSession()
-
     const HOW: Record<Way, string> = {
         way: 'to',
         air: 'flew to',
@@ -32,8 +23,8 @@
         refuge: 'fled to'
     }
 
-    function tripWords({ by, to }: Trip): string {
-        return `${HOW[by]} the ${TERRAIN_NAMES[session.land.terrain(tileOf(to))].toLowerCase()}`
+    function tripWords({ by, ground }: Trip): string {
+        return `${HOW[by]} the ${TERRAIN_NAMES[ground].toLowerCase()}`
     }
 
     function linesWords(line: Line, count: number): string {
@@ -87,6 +78,7 @@
             {#if deed.passenger}<Fleet kind={deed.passenger} {fill} width={24} />{/if}
         </span>
         {tripWords(deed)}
+        {#if deed.dropped.length > 0}and dropped <GoodsRow goods={deed.dropped} />{/if}
         {#if deed.show}{@render opened(deed.show)}{/if}
     {:else if deed.kind === 'aboard'}
         put <Fleet kind={deed.rider} {fill} width={26} /> on

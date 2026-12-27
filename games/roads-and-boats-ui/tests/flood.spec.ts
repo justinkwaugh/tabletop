@@ -4,7 +4,7 @@ import { DESK, PHONE, expectNoErrors, openScenario, settle, watchErrors } from '
 test.beforeEach(({ page }) => watchErrors(page))
 test.afterEach(({ page }) => expectNoErrors(page))
 
-const GEESE = /^Choose the donkey with 2 geese/
+const LOADED = /^Choose the donkey with 1 clay/
 
 function saved(page: Page) {
     return page.evaluate(() => {
@@ -23,13 +23,41 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
     test.describe(`on a ${screen}`, () => {
         test.use(use)
 
+        test('looks back to before the flood, and on again', async ({ page }) => {
+            await openScenario(page, 'Leave the pastures')
+            const done = page.getByRole('button', { name: /^Done/ })
+            const isFleeing = () => page.evaluate(() => window.roadsSession.flood.open)
+            while (await isFleeing()) {
+                await done.click()
+                await settle(page)
+            }
+            const seas = () =>
+                page.evaluate(() => {
+                    const { land } = window.roadsSession
+                    return land.tiles.filter(({ id }) => land.isSea(id)).length
+                })
+            const after = await seas()
+            const back = page.getByRole('button', { name: 'step backwards' })
+            for (let step = 0; step < 3; step++) {
+                await back.filter({ visible: true }).click()
+                await settle(page)
+            }
+            expect(await seas()).toBeLessThan(after)
+            await page
+                .getByRole('button', { name: 'go to current' })
+                .filter({ visible: true })
+                .click()
+            await settle(page)
+            await expect.poll(seas).toBe(after)
+        })
+
         test('saves a donkey and the home before the pastures sink', async ({ page }) => {
             await openScenario(page, 'Leave the pastures')
             const before = await saved(page)
             const done = page.getByRole('button', { name: /^Done/ })
             await expect(done).toContainText('3 left')
 
-            await page.getByRole('button', { name: GEESE }).click()
+            await page.getByRole('button', { name: LOADED }).click()
             await expect(page.getByText('Choose where the donkey flees.')).toBeVisible()
             await pressSpot(page)
             expect((await saved(page)).places).not.toEqual(before.places)

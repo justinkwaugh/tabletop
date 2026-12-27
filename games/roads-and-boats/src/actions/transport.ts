@@ -5,6 +5,7 @@ import { ActionType } from '../definition/actions.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
 
 import { Goods } from '../components/goods.js'
+import { Terrain } from '../components/terrain.js'
 import { MOST_STEPS, TransporterKind, isBoat } from '../components/transporters.js'
 import { MachineState } from '../definition/states.js'
 import { board, boardProblem, unload, unloadProblem } from '../model/carrying.js'
@@ -28,12 +29,18 @@ import {
     actInPhase
 } from './shared.js'
 
-export function tripDetails(state: HydratedRoadsAndBoatsGameState, transporter: Transporter) {
+// With the land as it is now: a later flood or irrigation changes it.
+export function tripDetails(
+    state: HydratedRoadsAndBoatsGameState,
+    transporter: Transporter,
+    to: PlaceId
+) {
     const { id, kind, place, cargo } = transporter
     const passenger = state.passengerOf(id)
     return {
         kind,
         from: place,
+        ground: state.land().terrain(tileOf(to)),
         load: plain(cargo),
         ...(passenger ? { passenger: passenger.kind } : {})
     }
@@ -131,6 +138,7 @@ export type TripDetails = Type.Static<typeof TripDetails>
 export const TripDetails = Type.Object({
     kind: Type.Enum(TransporterKind),
     from: PlaceId,
+    ground: Type.Enum(Terrain),
     load: Goods,
     passenger: Type.Optional(Type.Enum(TransporterKind)),
     show: Type.Optional(ShowReport)
@@ -178,7 +186,7 @@ export class HydratedMove extends HydratableAction<typeof Move> implements Move 
         const touched = groundOfTrip(state, transporter, place, this.geese)
         assertNobodyProduces(state, this.playerId, [tileOf(transporter.place), tileOf(place)])
         if (touched.length > 0) assertUncontested(state, this.playerId, touched)
-        const details = tripDetails(state, transporter)
+        const details = tripDetails(state, transporter, place)
         takeJourney(state, this)
         this.metadata = { ...details, ...showDetails(state, transporter) }
     }
@@ -223,7 +231,7 @@ export class HydratedFly extends HydratableAction<typeof Fly> implements Fly {
         assertNoProblem(flightProblem(state, this.playerId, this))
         assertUncontested(state, this.playerId, tilesOfFlight(state, this))
         const plane = state.transporter(this.transporterId)
-        this.metadata = tripDetails(state, plane)
+        this.metadata = tripDetails(state, plane, this.to)
         fly(state, this)
     }
 }
@@ -269,7 +277,7 @@ export class HydratedTakeTrain extends HydratableAction<typeof TakeTrain> implem
         assertNoProblem(trainProblem(state, this.playerId, this))
         const transporter = state.transporter(this.transporterId)
         assertUncontested(state, this.playerId, [tileOf(transporter.place), tileOf(this.to.place)])
-        const details = tripDetails(state, transporter)
+        const details = tripDetails(state, transporter, this.to.place)
         rideTrain(state, this)
         this.metadata = { ...details, ...showDetails(state, transporter) }
     }

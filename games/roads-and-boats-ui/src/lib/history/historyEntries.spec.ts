@@ -5,13 +5,14 @@ import {
     BuildingType,
     Good,
     Phase,
+    Terrain,
     TransporterKind,
     isMove,
     isStartTurn
 } from '@tabletop/roads-and-boats'
 import { recordedAction } from '../../testing/actions.js'
 import { scenarioActions, scenarioFiles } from '../../testing/scenarios.js'
-import { gatherTrips, withDeed, type Deed } from './deeds.js'
+import { gathered, withDeed, type Deed, type Trip } from './deeds.js'
 import {
     historyEntries,
     type EntryKind,
@@ -59,17 +60,54 @@ describe('the history of a game', () => {
     })
 })
 
+const trip = (transporterId: string, details: Partial<Trip> = {}): Trip => ({
+    kind: 'trip',
+    transporterId,
+    mover: TransporterKind.Donkey,
+    load: [],
+    to: '0,1/0',
+    ground: Terrain.Woods,
+    dropped: [],
+    steps: 2,
+    by: 'way',
+    count: 1,
+    ...details
+})
+
 describe('deeds that belong together', () => {
-    const cargo = (loaded: number, unloaded: number): Deed => ({
+    const cargo = (loaded: number, unloaded: number, place = '0,0/0', of = 'wagon'): Deed => ({
         kind: 'cargo',
+        transporterId: of,
+        place,
         loaded: loaded > 0 ? [{ good: Good.Boards, count: loaded }] : [],
         unloaded: unloaded > 0 ? [{ good: Good.Boards, count: unloaded }] : []
     })
+    const drive = trip('wagon')
 
     it('keeps only what stayed on board', () => {
         const [deed, ...others] = withDeed(withDeed([], cargo(3, 0)), cargo(0, 1))
         expect(others).toEqual([])
         expect(deed).toEqual(cargo(2, 0))
+    })
+
+    it('tells what was brought to another place', () => {
+        const deeds = [cargo(3, 0), drive, cargo(0, 3, '0,1/0'), drive]
+        expect(deeds.reduce<Deed[]>(withDeed, [])).toEqual(deeds)
+    })
+
+    it('tells the end of a trip on which more was loaded', () => {
+        const deeds = [drive, cargo(1, 0, '0,1/0'), { ...drive, to: '0,2/0' }]
+        expect(deeds.reduce<Deed[]>(withDeed, [])).toEqual([
+            cargo(1, 0, '0,1/0'),
+            { ...drive, to: '0,2/0', steps: 4 }
+        ])
+    })
+
+    it('does not set the load of one transporter against that of another', () => {
+        const deeds = [cargo(0, 2), cargo(2, 0, '0,0/0', 'truck')]
+        const told = deeds.reduce<Deed[]>(withDeed, [])
+        expect(told).toEqual(deeds)
+        expect(gathered(told)).toEqual([cargo(2, 2)])
     })
 
     it('adds up the roads of a phase, and keeps the bridges apart', () => {
@@ -80,37 +118,28 @@ describe('deeds that belong together', () => {
 })
 
 describe('trips told together', () => {
-    const { Donkey, Wagon } = TransporterKind
-    const trip = (to: string, mover = Donkey, ...load: Good[]): Deed => ({
-        kind: 'trip',
-        transporterId: `to ${to}`,
-        mover,
-        load: load.map((good) => ({ good, count: 1 })),
-        to,
-        steps: 2,
-        by: 'way',
-        count: 1
-    })
-    const groundOf = (to: string) => (to.startsWith('0') ? 'the woods' : 'the rock')
-    const counts = (deeds: Deed[]) =>
-        gatherTrips(deeds, groundOf).map((deed) => (deed.kind === 'trip' ? deed.count : 0))
+    const stone = [{ good: Good.Stone, count: 1 }]
 
     it('are those of the same kind with the same load to the same ground', () => {
-        const [together, ...others] = gatherTrips([trip('0,1/0'), trip('0,2/0')], groundOf)
+        const [together, ...others] = gathered([trip('ann:1'), trip('ann:2', { to: '0,2/0' })])
         expect(others).toEqual([])
         expect(together).toMatchObject({ count: 2, steps: 4, to: '0,1/0' })
     })
 
     it('are apart when anything about them differs', () => {
-        const loaded = trip('0,1/0', Donkey, Good.Stone)
-        expect(counts([trip('0,1/0'), trip('1,1/0'), trip('0,1/0', Wagon), loaded])).toEqual([
-            1, 1, 1, 1
-        ])
+        const trips = [
+            trip('ann:1'),
+            trip('ann:2', { ground: Terrain.Rock }),
+            trip('ann:3', { mover: TransporterKind.Wagon }),
+            trip('ann:4', { load: stone }),
+            trip('ann:5', { dropped: stone })
+        ]
+        expect(gathered(trips)).toEqual(trips)
     })
 
     it('leave what was done in between in its place', () => {
-        const loading: Deed = { kind: 'made', goods: [{ good: Good.Boards, count: 2 }] }
-        const told = gatherTrips([trip('0,1/0'), loading, trip('0,2/0')], groundOf)
+        const making: Deed = { kind: 'made', goods: [{ good: Good.Boards, count: 2 }] }
+        const told = gathered([trip('ann:1'), making, trip('ann:2')])
         expect(told.map(({ kind }) => kind)).toEqual(['trip', 'made'])
     })
 })
@@ -120,7 +149,7 @@ describe('a turn told', () => {
     const nothing = { made: [], wasted: [] }
     const report = (turn: number, more: object = {}) => ({
         turn,
-        fired: [],
+        burned: [],
         output: [],
         bred: [],
         unattended: [],
@@ -131,15 +160,20 @@ describe('a turn told', () => {
         told.filter((entry) => entry.kind === kind)
     const endPhase = (playerId: string, phase: Phase, metadata: object = nothing) =>
         recordedAction(EndPhase, playerId, { phase, metadata })
-    const trip = {
+    const travel = {
         transporterId: 'ann:1',
         geese: 0,
-        metadata: { kind: TransporterKind.Donkey, from: '0,0/0', load: [] }
+        metadata: {
+            kind: TransporterKind.Donkey,
+            from: '0,0/0',
+            ground: Terrain.Desert,
+            load: []
+        }
     }
 
     it('tells every trip of a player under movement', () => {
         const move = () =>
-            recordedAction(ActionType.Move, 'ann', { ...trip, path: [{ place: '0,1/0' }] })
+            recordedAction(ActionType.Move, 'ann', { ...travel, path: [{ place: '0,1/0' }] })
         const told = historyEntries([
             endPhase('ann', Phase.Production),
             move(),
@@ -150,8 +184,24 @@ describe('a turn told', () => {
         expect(told[0]).toMatchObject({
             playerId: 'ann',
             phase: Phase.Movement,
-            deeds: [{ kind: 'trip', steps: 2 }]
+            deeds: [{ kind: 'trip', steps: 2, ground: Terrain.Desert }]
         })
+    })
+
+    it('tells what a plane dropped apart from what it landed with', () => {
+        const [gold, stone] = [Good.Gold, Good.Stone].map((good) => ({ good, count: 1 }))
+        const flight = recordedAction(ActionType.Fly, 'ann', {
+            ...travel,
+            to: '3,0/0',
+            drops: [
+                { place: '1,0/0', goods: [gold] },
+                { place: '2,0/0', goods: [stone] }
+            ],
+            metadata: { ...travel.metadata, load: [{ ...gold, count: 2 }, stone] }
+        })
+        expect(historyEntries([flight])).toMatchObject([
+            { deeds: [{ kind: 'trip', by: 'air', load: [gold], dropped: [stone, gold] }] }
+        ])
     })
 
     it('tells what was used up for nothing where a player leaves production', () => {
@@ -210,6 +260,17 @@ describe('a turn told', () => {
             ],
             geese: 2,
             wasted: [{ good: Good.Gold, count: 1 }]
+        })
+    })
+
+    it('tells what the power plants burned of their own accord', () => {
+        const burned = ['1,3/0', '2,0/0'].map((place) => ({ place, good: Good.Trunks }))
+        const [, land] = historyEntries([
+            recordedAction(ActionType.StartTurn, undefined, { metadata: report(4, { burned }) })
+        ])
+        expect(land).toMatchObject({
+            kind: 'land',
+            burned: [{ good: Good.Trunks, count: 2 }]
         })
     })
 
@@ -306,7 +367,7 @@ describe('a turn told', () => {
         }
         const told = historyEntries([
             endPhase('ann', Phase.Building),
-            recordedAction(ActionType.Flee, 'ann', { ...trip, to: { place: '0,1/0' } }),
+            recordedAction(ActionType.Flee, 'ann', { ...travel, to: { place: '0,1/0' } }),
             recordedAction(ActionType.MoveHome, 'ann', { to: '0,1/0' }),
             recordedAction(ActionType.SinkLand, undefined, { metadata: report })
         ])

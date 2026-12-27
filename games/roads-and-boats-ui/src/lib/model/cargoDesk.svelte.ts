@@ -2,14 +2,13 @@ import {
     ActionType,
     MachineState,
     MoveGoods,
-    Phase,
     isCaravan,
     isHandsFree,
     isPlaceHolder,
+    loadableFrom,
     plain,
     reachablePlaces,
     roomOn,
-    runsUnattended,
     sinkingTiles,
     tileOf,
     totalIn,
@@ -19,9 +18,11 @@ import {
     type Goods,
     type HolderId,
     type PlaceId,
+    type Reachable,
     type TileId,
     type Transporter
 } from '@tabletop/roads-and-boats'
+import { Kept } from './kept.svelte.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Shore } from './shores.js'
 
@@ -29,10 +30,8 @@ export class CargoDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
 
     // Stays in hand after an Action of its own, which clears what the player chose.
-    private kept: { decision: string; id: string; shore?: PlaceId; rests: boolean } | undefined =
-        $state.raw()
-    private stillKept = $derived.by(() =>
-        this.kept?.decision === this.session.decision ? this.kept : undefined
+    private readonly kept = new Kept<{ id: string; shore?: PlaceId; rests: boolean }>(
+        () => this.session.decision
     )
 
     fleet: Transporter[] = $derived.by(() => {
@@ -53,18 +52,19 @@ export class CargoDesk {
     hand: Transporter | undefined = $derived.by(() => {
         const { session } = this
         if (!session.acting) return undefined
-        const wanted = session.chosen('hand') ?? this.stillKept?.id
+        const wanted = session.chosen('hand') ?? this.kept.value?.id
         return this.fleet.find(({ id }) => id === wanted)
     })
 
     // Arrived, and in hand only for its load: it does not go on before the player says so, for the
     // next press on the map may be meant for another.
     rests: boolean = $derived.by(
-        () => this.session.chosen('hand') === undefined && this.stillKept?.rests === true
+        () => this.session.chosen('hand') === undefined && this.kept.value?.rests === true
     )
 
     goOn() {
-        if (this.stillKept) this.kept = { ...this.stillKept, rests: false }
+        const { value } = this.kept
+        if (value) this.kept.keep({ ...value, rests: false })
     }
 
     take({ id }: Transporter) {
@@ -79,11 +79,11 @@ export class CargoDesk {
     }
 
     keep(id: string, { shore, rests }: { shore?: PlaceId; rests: boolean }) {
-        this.kept = { decision: this.session.decision, id, shore, rests }
+        this.kept.keep({ id, shore, rests })
     }
 
     forget() {
-        this.kept = undefined
+        this.kept.forget()
     }
 
     putAway() {
@@ -99,9 +99,9 @@ export class CargoDesk {
         return reachablePlaces(gameState, hand.place, land).filter((place) => !land.isRiver(place))
     })
     ground: PlaceId | undefined = $derived.by(() => {
-        const { hand, stillKept } = this
-        const kept = stillKept?.id === hand?.id ? stillKept?.shore : undefined
-        const wanted = this.session.chosen('shore') ?? kept
+        const { hand, kept } = this
+        const last = kept.value?.id === hand?.id ? kept.value?.shore : undefined
+        const wanted = this.session.chosen('shore') ?? last
         return this.banks.find((place) => place === wanted) ?? this.banks.at(0)
     })
 
@@ -129,14 +129,14 @@ export class CargoDesk {
             : []
     )
 
-    private problem(from: HolderId, to: HolderId, goods: Goods): string | undefined {
+    private canMove(from: HolderId, to: HolderId, goods: Goods): boolean {
         const { session, hand } = this
-        if (!this.open || !hand || !session.me) return 'Nothing can be moved now'
+        if (!this.open || !hand || !session.me) return false
         const overGround = isPlaceHolder(from) || isPlaceHolder(to)
-        if (overGround && this.ahead.length > 0) return 'Somebody else comes first here'
+        if (overGround && this.ahead.length > 0) return false
         const { playerId } = session.me
         const move = { playerId, transporterId: hand.id, from, to, goods }
-        return transferProblem(session.gameState, move, session.land)
+        return transferProblem(session.gameState, move, session.land) === undefined
     }
 
     canLoad(from: HolderId, good: Good): boolean {
@@ -144,7 +144,7 @@ export class CargoDesk {
         return (
             hand !== undefined &&
             hand.id !== from &&
-            this.problem(from, hand.id, [{ good, count: 1 }]) === undefined
+            this.canMove(from, hand.id, [{ good, count: 1 }])
         )
     }
 
@@ -153,9 +153,17 @@ export class CargoDesk {
         return (
             hand !== undefined &&
             ground !== undefined &&
-            this.problem(hand.id, ground, [{ good, count: 1 }]) === undefined
+            this.canMove(hand.id, ground, [{ good, count: 1 }])
         )
     }
+
+    // The player's other transporters that it can take goods from.
+    fellows: Reachable[] = $derived.by(() => {
+        const { hand } = this
+        const { gameState, land } = this.session
+        if (!this.open || !hand) return []
+        return loadableFrom(gameState, hand, land).filter(({ holder }) => !isPlaceHolder(holder))
+    })
 
     loadOf(from: HolderId, goods: Goods): Goods {
         const { hand } = this
@@ -182,7 +190,6 @@ export class CargoDesk {
         if (hand && ground !== undefined) await this.move(hand.id, ground, goods)
     }
 
-    // Everything that lies here and may be loaded.
     private within: { from: PlaceId; goods: Goods }[] = $derived.by(() =>
         this.banks.map((from) => ({
             from,
@@ -209,6 +216,12 @@ export class CargoDesk {
         plain(this.hand?.cargo ?? []).filter(({ good }) => this.canPutDown(good))
     )
     canUnload: boolean = $derived.by(() => this.aboard.length > 0)
+    hasWork: boolean = $derived.by(
+        () =>
+            this.canUnload ||
+            this.fellows.length > 0 ||
+            this.within.some(({ goods }) => goods.length > 0)
+    )
 
     async putAllDown() {
         await this.putDown(this.aboard)
@@ -216,19 +229,10 @@ export class CargoDesk {
 
     private async move(from: HolderId, to: HolderId, goods: Goods) {
         const { session, hand } = this
-        if (!hand || goods.length === 0 || this.problem(from, to, goods) !== undefined) return
+        if (!hand || goods.length === 0 || !this.canMove(from, to, goods)) return
         await session.submit(
             session.createPlayerAction(MoveGoods, { transporterId: hand.id, from, to, goods }),
             { tile: session.focus, hand: hand.id, shore: this.ground }
         )
     }
-
-    usedUnattended: boolean = $derived.by(() => {
-        const { working, focus, gameState, land } = this.session
-        return (
-            working === Phase.Production &&
-            focus !== undefined &&
-            runsUnattended(gameState, focus, land)
-        )
-    })
 }

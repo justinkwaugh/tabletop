@@ -11,8 +11,16 @@ import {
     type Transporter
 } from '@tabletop/roads-and-boats'
 import { arrange } from '$lib/map/arrangement.js'
-import { add, distance, hexCorners, isInside, tileCenter, type Point } from '$lib/map/geometry.js'
-import { railPoints } from '$lib/map/ways.js'
+import {
+    add,
+    distance,
+    hexCorners,
+    isInside,
+    sideMiddle,
+    tileCenter,
+    type Point
+} from '$lib/map/geometry.js'
+import { crossing, railPoints } from '$lib/map/ways.js'
 import { played, scenario } from '../../testing/scenarios.js'
 import { boardChange, brickKey, isNothing, pileKey, type BoardChange } from './boardChange.js'
 import { Route, legsOf } from './route.js'
@@ -187,6 +195,16 @@ describe('the way a transporter goes', () => {
         for (const point of points) {
             expect(Math.min(...onRails.map((rail) => distance(rail, point)))).toBeLessThan(1)
         }
+    })
+
+    it('crosses beside a river, on the bank it goes along, without a road too', () => {
+        const { before, action } = driven('movement', 'ann:7', '0,5/0')
+        const land = before.land()
+        const lane = land.lane('0,4:1.0')
+        expect(before.roads).not.toContain(lane.id)
+        const [[crossed]] = legsOf(before, land, action)
+        expect(crossed).toEqual(crossing(lane))
+        expect(distance(crossed, add(tileCenter('0,4'), sideMiddle(1)))).toBeGreaterThan(40)
     })
 
     it('keeps an even pace, and rounds a corner', () => {

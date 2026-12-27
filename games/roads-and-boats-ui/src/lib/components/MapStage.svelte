@@ -32,9 +32,9 @@
         }
     }
 
-    let broughtClose = map.closeUp
+    let broughtClose = map.closeUp.value
     const bringClose: Attachment = () => {
-        const { closeUp } = map
+        const { value: closeUp } = map.closeUp
         if (!closeUp || !scaler || closeUp === broughtClose) return
         broughtClose = closeUp
         untrack(() =>
@@ -119,7 +119,7 @@
     // The buttons over the map give way while it is dragged or pinched.
     const watchHolding: Attachment<HTMLElement> = (node) => {
         const hold = ({ target }: Event) => {
-            isHeld = !(target instanceof Element && target.closest('.strip'))
+            isHeld = !(target instanceof Element && target.closest('.strip, [popover]'))
         }
         const drag = (event: MouseEvent) => {
             if (event.buttons === 1) hold(event)
@@ -166,7 +166,10 @@
                     {#if session.compact}
                         <MapControls
                             onfull={() => scaler?.toggleExpanded()}
-                            onwhole={() => scaler?.fitToContent({ animate: true })}
+                            onwhole={() => {
+                                map.closeUp.forget()
+                                scaler?.fitToContent({ animate: true })
+                            }}
                         />
                     {/if}
                 </div>

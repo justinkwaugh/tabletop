@@ -12,6 +12,7 @@ import {
     type TileId
 } from '@tabletop/roads-and-boats'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
+import type { Crossing } from './stagedSelection.js'
 
 export class OrderDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
@@ -61,9 +62,22 @@ export class OrderDesk {
             .map(({ playerId }) => playerId)
     })
 
-    heldUpBy: string[] = $derived.by(() => {
-        const held = this.session.chosen('held')
-        return held ? this.session.heldUpBy(held) : []
+    private heldAt: Crossing | undefined = $derived.by(() => this.session.chosen('held'))
+    isHeldElsewhere: boolean = $derived.by(() => this.heldAt !== undefined)
+    // Nobody comes there any more, but somebody may still use what a factory makes there.
+    isHeldByProducers: boolean = $derived.by(
+        () =>
+            this.heldAt !== undefined && this.session.aheadOn(this.heldAt.uncontested).length === 0
+    )
+    // Whom the player waits for with what is chosen now, themselves where a phase must end first.
+    ahead: string[] = $derived.by(() => {
+        const { session, heldAt } = this
+        const { exchange, cargo, production, construction } = session
+        if (heldAt) return session.heldUpBy(heldAt)
+        if (exchange.asking) return exchange.ahead
+        if (cargo.hand) return cargo.ahead
+        if (session.working === Phase.Production) return production.ahead
+        return session.working === Phase.Building ? construction.ahead : []
     })
 
     playElsewhere() {

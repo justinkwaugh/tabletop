@@ -1,14 +1,18 @@
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     BuyBrick,
     MachineState,
     PassWonder,
+    Phase,
+    addGood,
     asIngredients,
     brickCost,
+    canBuyBrick,
     countIn,
     goodsForWonder,
     mergeGoods,
-    sourcesAt,
+    sourcesForWonder,
     suggestPayment,
     totalIn,
     type Good,
@@ -37,24 +41,24 @@ export class WonderDesk {
     )
     missing: number = $derived.by(() => this.cost - totalIn(this.offering))
 
-    givenOf(good: Good): number {
-        return countIn(this.offering, good)
-    }
+    mayLayBricks: boolean = $derived.by(() => {
+        const { me, gameState, land, working } = this.session
+        return working === Phase.Building && me !== undefined && canBuyBrick(gameState, me, land)
+    })
 
     give(good: Good) {
-        const given = this.givenOf(good)
-        if (given >= countIn(this.stock, good)) return
+        if (countIn(this.offering, good) >= countIn(this.stock, good)) return
         let left = mergeGoods(this.offering)
         if (totalIn(left) >= this.cost) {
             const [out] = byWorth(left.filter((amount) => amount.good !== good))
             if (!out) return
             left = oneLess(left, out.good)
         }
-        this.session.push('offering', mergeGoods(left, [{ good, count: 1 }]))
+        this.session.push('offering', addGood(left, good))
     }
 
     takeBack(good: Good) {
-        if (this.givenOf(good) > 0) {
+        if (countIn(this.offering, good) > 0) {
             this.session.push('offering', oneLess(this.offering, good))
         }
     }
@@ -62,12 +66,13 @@ export class WonderDesk {
     async lay() {
         const { session } = this
         const { me, gameState, land } = session
-        if (!me?.home || this.missing > 0 || !session.canAct(ActionType.BuyBrick)) return
+        if (!me || this.missing > 0 || !session.canAct(ActionType.BuyBrick)) return
         const payment = suggestPayment(
-            sourcesAt(gameState, me.playerId, me.home, land),
+            sourcesForWonder(gameState, me, land),
             asIngredients(this.offering)
         )
-        if (payment) await session.submit(session.createPlayerAction(BuyBrick, { payment }))
+        assertExists(payment, 'What is offered for a brick is at hand')
+        await session.submit(session.createPlayerAction(BuyBrick, { payment }))
     }
 
     async pass() {

@@ -1,7 +1,7 @@
 <script lang="ts">
-    import type { Good, TileId } from '@tabletop/roads-and-boats'
     import { goodArt } from '$lib/images/art.js'
     import { TILE_RADIUS, hexPath, tileCenter, type Point } from '$lib/map/geometry.js'
+    import type { Spot } from '$lib/model/mapDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // What can be pressed on the map. A pointer presses the map itself, which knows the nearest
@@ -9,23 +9,13 @@
     const session = getGameSession()
     const { map } = session
 
-    type Target = {
-        readonly key: string
-        readonly words: string
-        readonly tile: TileId
-        readonly at?: Point
-        readonly cost?: number
-        readonly good?: Good
-        readonly count?: number
-        readonly waits?: boolean
-        readonly press: () => void
-    }
+    type Target = Omit<Spot, 'at' | 'place'> & { readonly at?: Point }
 
     const COST_Y = TILE_RADIUS - 40
     const targets: Target[] = $derived([
         ...map.marks.flatMap((mark): Target[] => {
             if (map.spots.some(({ tile }) => tile === mark.tile)) return []
-            const { tile, words, cost, waits, spots } = mark
+            const { tile, words, cost, waits, press } = mark
             const { x, y } = tileCenter(tile)
             return [
                 {
@@ -35,7 +25,7 @@
                     waits,
                     cost,
                     ...(cost !== undefined || waits ? { at: { x, y: y + COST_Y } } : {}),
-                    press: () => (spots.length > 0 ? spots[0].press() : map.pressTile(tile))
+                    press
                 }
             ]
         }),

@@ -8,7 +8,6 @@ import {
 import type { Job } from './productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
-// What the ground below the map, or in the column beside it, is about.
 export type Scene =
     | { readonly kind: 'auction' | 'end' | 'flood' | 'plants' | 'trade' | 'wonder' }
     | {
@@ -30,33 +29,33 @@ export function sceneOf(session: RoadsAndBoatsGameSession): Scene | undefined {
     )
 }
 
+export function sceneAside(session: RoadsAndBoatsGameSession): Scene | undefined {
+    return sceneAnywhere(session) ?? sceneOfPhase(session)
+}
+
 // These wait for the player to be done looking at a tile.
 function sceneAnywhere(session: RoadsAndBoatsGameSession): Scene | undefined {
-    const { machineState, gameState, production } = session
+    const { machineState, gameState, plant } = session
     if (session.over && !session.isViewingHistory) return { kind: 'end' }
     if (machineState === MachineState.Auctioning) return { kind: 'auction' }
     if (machineState === MachineState.SettingOrder && gameState.setting) {
         const { slots, phase } = gameState.setting
         return { kind: 'order', slots, phase }
     }
-    return session.acting && production.firing ? { kind: 'plants' } : undefined
+    return plant.open ? { kind: 'plants' } : undefined
 }
 
 function sceneInHand({ cargo, exchange }: RoadsAndBoatsGameSession): Scene | undefined {
-    const { hand } = cargo
-    const { partner } = exchange
-    if (!hand) return undefined
-    return partner ? { kind: 'exchange', hand, partner } : { kind: 'hand', hand }
+    const { hand, partner } = exchange
+    if (hand && partner) return { kind: 'exchange', hand, partner }
+    return cargo.hand && { kind: 'hand', hand: cargo.hand }
 }
 
 function sceneOn(session: RoadsAndBoatsGameSession, tile: TileId): Scene {
-    const { production, construction, cargo } = session
+    const { production, construction } = session
     const { job } = production
     if (production.open && job?.tile === tile) return { kind: 'job', job }
-    const builds =
-        construction.open &&
-        cargo.crew.length > 0 &&
-        (construction.here.length > 0 || construction.wished.length > 0)
+    const builds = construction.here.length + construction.wished.length > 0
     return { kind: builds ? 'building' : 'tile', tile }
 }
 
@@ -70,7 +69,6 @@ function sceneOfPhase(session: RoadsAndBoatsGameSession): Scene | undefined {
     return tile === undefined ? undefined : { kind: 'tile', tile }
 }
 
-// The column beside the map always shows some ground, for the map not to jump about.
 function restingPlace({ onStrip, me, gameState }: RoadsAndBoatsGameSession): TileId | undefined {
     if (onStrip || !me?.home) return undefined
     const home = tileOf(me.home)

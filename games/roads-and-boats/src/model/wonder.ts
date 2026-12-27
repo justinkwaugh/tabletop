@@ -15,7 +15,7 @@ import { askAboutBoats } from './drought.js'
 import { sinkingTiles } from './flood.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land } from './land.js'
-import { paidGoods, paymentProblem, sourcesAt, type Payment } from './payment.js'
+import { paidGoods, paymentProblem, sourcesAt, type Payment, type Source } from './payment.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
 
 type State = HydratedRoadsAndBoatsGameState
@@ -25,11 +25,18 @@ export function brickCost(state: State, player: Player): number {
     return state.firstBrickCost + player.bricksBought
 }
 
+export function sourcesForWonder(
+    state: State,
+    player: Player,
+    land: Land = state.land()
+): Source[] {
+    return player.home === undefined
+        ? []
+        : sourcesAt(state, player.playerId, player.home, land, buildersAt)
+}
+
 export function goodsForWonder(state: State, player: Player, land: Land = state.land()): Goods {
-    if (player.home === undefined) return []
-    return sourcesAt(state, player.playerId, player.home, land, buildersAt).flatMap(
-        ({ goods }) => goods
-    )
+    return sourcesForWonder(state, player, land).flatMap(({ goods }) => goods)
 }
 
 export function canBuyBrick(state: State, player: Player, land: Land = state.land()): boolean {

@@ -33,6 +33,14 @@ export function landingPlaces(state: State, land: Land = state.land()): PlaceId[
     return land.tiles.flatMap(({ id }) => (mayLandOn(state, id) ? land.banks(id) : []))
 }
 
+export function dropPlaces(land: Land): PlaceId[] {
+    return land.tiles.flatMap(({ id }) => (land.isSea(id) ? [] : land.banks(id)))
+}
+
+export function mayFly(plane: Transporter): boolean {
+    return plane.kind === TransporterKind.Plane && plane.trip === undefined && mayTravel(plane)
+}
+
 export function flightProblem(
     state: State,
     playerId: string,
@@ -42,17 +50,15 @@ export function flightProblem(
     const plane = state.transporter(transporterId)
     if (plane.playerId !== playerId) return 'That is not your transporter'
     if (plane.kind !== TransporterKind.Plane) return 'Only planes fly'
-    if (plane.trip !== undefined || !mayTravel(plane)) return 'It cannot fly this turn'
+    if (!mayFly(plane)) return 'It cannot fly this turn'
     if (state.passengerOf(plane.id)) return 'A plane cannot carry a transporter'
     if (geese > willingGeese(state, plane, land)) return 'There are not that many geese'
     const flying = mergeGoods(plane.cargo, geese > 0 ? [{ good: Good.Goose, count: geese }] : [])
     if (!holds(flying, mergeGoods(...drops.map(({ goods }) => goods)))) {
         return 'The plane does not carry that'
     }
-    const badDrop = drops.some(
-        ({ place }) => !land.isPlace(place) || land.isRiver(place) || land.isSea(tileOf(place))
-    )
-    if (badDrop) return 'Goods are dropped on land'
+    const onLand = dropPlaces(land)
+    if (drops.some(({ place }) => !onLand.includes(place))) return 'Goods are dropped on land'
     if (land.isRiver(to) || !land.isPlace(to)) return 'It cannot land there'
     return mayLandAfter(state, plane, to, drops, geese)
 }

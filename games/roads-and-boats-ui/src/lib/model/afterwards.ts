@@ -15,7 +15,6 @@ import {
 
 export type Afterwards = { tile?: TileId; hand?: string; shore?: PlaceId }
 
-// A press on the map brought it there.
 export function isArrival(action: GameAction): boolean {
     return isMove(action) || isFly(action) || isTakeTrain(action) || isUnload(action)
 }

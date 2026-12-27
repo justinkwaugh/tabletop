@@ -4,9 +4,7 @@
     import { groundArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // The ground of a tile seen from the side: what stands on it against the sky, what lies on it
-    // below. Without a tile it is a sheet of cardboard. What stands tall at the
-    // right reaches into the sky, and takes that many pixels of it.
+    // What stands tall at the right reaches into the sky, and takes `tall` pixels of it.
     let {
         tile,
         label,

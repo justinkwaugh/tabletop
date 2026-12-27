@@ -14,7 +14,6 @@
     {#each production.ways as way (way.key)}
         <WayRow
             {way}
-            verb="Make"
             label="Make {countedGood(output.good, count)}"
             disabled={production.ahead.length > 0 || production.outletOf(way) === undefined}
             onpress={() => production.produce(way)}

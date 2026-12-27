@@ -31,8 +31,9 @@ Pieces, spots, lines and tiles take a mouse or a finger. Everything that can be 
 - One thing is chosen at a time. Going by train, dropping a good, moving home and a building with a question left each replace the choices of the transporter in hand.
 - A bank asked for wins over everything a press could mean on that tile.
 - The tile looked at combines with work to do and with lines. With a transporter in hand the frame is on the tile it stands on.
+- A look at a tile can take the ground from any decision: the lots, the order, the trade, the bricks. A second press on the tile or Close in its ground gives the decision back, wherever there is one to go back to.
 - With no tile looked at and nothing in hand, the ground beside the map rests on the player's home, or on the first of their transporters. On a phone there is none, and the map has its room.
-- Held up replaces the white edge of the same tile; another choice on that tile that is free keeps it.
+- Held up replaces the white edge of the same tile; another choice on that tile that is free keeps it. A line is held up by who may still come to the tile across it, and what a docked boat builds or pays for by who may still come to the sea beside it. The player's own manager is held up by nobody.
 - What the slip says after a press on a tile held up stands beside every other choice: the transporter, the train or the good to drop stay chosen. It goes when nobody is in the way any more, when anything else is chosen or looked at, and first of all with Undo.
 - While pieces move, no edge, shade, disc or line is drawn. They come back with the state they belong to.
 - An exchange takes the ground of its tile from production and building until it is asked for or turned away from.
@@ -42,22 +43,23 @@ Pieces, spots, lines and tiles take a mouse or a finger. Everything that can be 
 
 ## Shared visual state
 
-The **staged selection** (transporter in hand, bank, job, mode, payer, fare, drops, bid, boats to give up, a press held up and the rest) is what the player has chosen and not yet done. The session holds it, and the map, the ground, the foot and the prompt read it. It belongs to one decision, that is one turn, step, player and phase. It is empty in any other and in History View, and starts empty when the same decision comes back later in the turn. An action by another player leaves it alone, since everybody plays at once. Undo takes back its last stage before it takes back an Action, one drop at a time, and then puts the transporter of that Action, or the boats given up, back in hand.
+The **staged selection** (transporter in hand, bank, job, mode, payer, fare, drops, bid, boats to give up, a press held up and the rest) is what the player has chosen and not yet done. The session holds it, and the map, the ground, the foot and the prompt read it. It belongs to one decision, that is one turn, step, player and phase. It is empty in any other and in History View, and starts empty when the same decision comes back later in the turn. An action or an Undo by another player leaves it alone, since everybody plays at once. A choice that the player did not make, like the only transporter for an exchange, is no stage. Undo takes back its last stage before it takes back an Action, one drop at a time, and then puts the transporter of that Action, or the boats given up, back in hand.
 
 The **tile looked at** has the same lifetime. After an Action of the player's own, a Redo too, it follows the transporter that did it, or the boat that took it in. It is no choice, so Undo passes over it. While something moves, a press changes neither.
 
-What **goes on** after an Action of the player's own, within the same decision: the transporter in hand and its bank, the factory at work, who pays, and the kind of line that is shown. None of it is a stage, so Undo passes over it.
+What **goes on** after an Action of the player's own, within the same decision: the transporter in hand and its bank, the factory at work, who pays, the kind of line that is shown, and who the trade is with. None of it is a stage, so Undo passes over it.
 
 The **pieces** on the map run ahead of the session's state while they move, so that they arrive before anything else changes. Only the animator writes them, and they are the session's state again when it is done or cut short.
 
 The **arrangement** says where everything on a tile stands, and how large. The drawing, a press on a piece and the animator all read the same one. It is worked out from the pieces and from the arrangement before it, so what stands somewhere keeps its spot: whoever arrives goes round it, a new building moves only what it would cover, and when one of two alike is loaded the other stays. A tile that fills up is drawn smaller, and never laid out anew. Undo and steps through the history bring back the spots a tile had. The map desk keeps it for as long as the table is open. It is not saved, so after a reload everything is laid out afresh.
 
-The **close-up**, **full screen** and the **folded side column** are about the view, belong to no decision, and are not undone. On a phone the map moves by itself only when the player's own choice changes, never because of what others do. It then shows the tile in question and as many of its choices as fit above the ground, the nearest first, and does not change its scale.
+The **close-up** belongs to the decision that asked for it, and ends when the whole map is shown. **Full screen** and the **folded side column** belong to none. All three are about the view, and are not undone. On a phone the map moves by itself only when the player's own choice changes, never because of what others do. It then shows the tile in question and as many of its choices as fit above the ground, the nearest first, and does not change its scale.
 
 ## Render ownership
 
 - The map desk decides what is marked, and gives each press its meaning; the board only draws. The order that matters: ground, ways, shade, edges and the frame, buildings, homes, transporters, goods, moving pieces, discs. Edges lie under the pieces so that a full tile stays readable, and discs over them because they are what is pressed.
 - Transporters under way are drawn by themselves, never within the group that stays behind.
+- With a transporter in hand, the player's other transporters that it can take goods from stand in the ground beside the banks, with their goods to press. That is the only way to hand goods over at sea.
 - The ground is drawn from the state and the desks, by one component for each thing it can be about. What stands tall at its right reaches into the sky, and nothing else is laid there.
 - The ground and the foot never repeat a choice that the map takes, except the transporters that are left to move and, for the flood, those to save or to save goods with.
 - While the map is dragged or pinched its own buttons go. The ground stays.
@@ -66,7 +68,7 @@ The **close-up**, **full screen** and the **folded side column** are about the v
 ## On a phone
 
 - A game column under 780 px is a phone's: the turn, the prompt with Undo and Redo, the map, and the foot. The ground lies over the lower edge of the map, so the map keeps its size whatever there is to do, about two thirds of the screen.
-- What is pressed or scrolled in the ground is not meant for the map under it. The sky between the houses is the map's.
+- What is pressed or scrolled in the ground, or in the wonder opened over the map, is not meant for the map under it. The sky between the houses is the map's.
 - The history buttons are always in sight, in a row of their own above the turn.
 - A phone on its side has the ground and the foot in a column beside the map, and the side column folded away.
 - The wonder is a button on the map that shows the bricks laid, and opens it.
@@ -99,4 +101,13 @@ Each has a position of the same name in the harness, under Scenarios. "Automated
 | Movement, on a phone held sideways: fill the screen        | The ground keeps its width beside the map, and its buttons act                                                | Automated |
 | Turn five, on a phone: step back                           | The history buttons are always there, and the map stays in place                                              | Automated |
 | Movement: drive onto a full tile, build where goods lie    | Nobody makes way for who arrives; a building moves only what it would cover                                   | Automated |
+| Lots, trade, bricks, plants, order, end: look at a tile    | A second press on the tile, and Close, both give the decision back; also on a phone held sideways             | Automated |
+| Lay bricks, Building: a transporter that carries another   | It lays a brick, and builds                                                                                   | Automated |
+| Share a manager, with everybody else ahead                 | The manager is put to work, and only the factories wait                                                       | Automated |
+| Building: pay for a bridge from the other bank             | The payer chosen pays                                                                                         | Automated |
+| Building: a boat docked beside a sea that others may reach | A slip names them, and Wait waits                                                                             | Automated |
+| Building: another player undoes an Action                  | What is in hand stays there                                                                                   | Automated |
+| Movement: two rafts of one player at sea                   | The goods of one are in the ground of the other, and go over with a press                                     | Automated |
+| Leave the pastures: step back over the flood and on again  | The old land and what stood on it, then the new                                                               | Automated |
+| Movement, on a phone held sideways: scroll the wonder      | It scrolls, stays in sight, and the map does not move                                                         | Automated |
 | Take the train, on a phone: By train                       | The map moves until the stations that fit are in sight                                                        | Manual    |

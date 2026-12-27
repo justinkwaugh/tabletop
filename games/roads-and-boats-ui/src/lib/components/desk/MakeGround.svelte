@@ -22,7 +22,7 @@
     let { job }: { job: Job } = $props()
 
     const session = getGameSession()
-    const { production, cargo } = session
+    const { production } = session
 
     const fill = $derived(session.colorOf(session.me?.playerId))
     const title = $derived.by(() => {
@@ -82,7 +82,7 @@
                 {#snippet to()}<Fleet kind={TransporterKind.Donkey} {fill} width={40} />{/snippet}
             </SwapRow>
         {/if}
-        {#if cargo.usedUnattended && hasGoods}
+        {#if production.usedUnattended && hasGoods}
             <p>Goods left here are used up at the end of production.</p>
         {/if}
     </div>

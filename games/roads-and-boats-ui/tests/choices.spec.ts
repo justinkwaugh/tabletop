@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test'
-import { DESK, expectNoErrors, openScenario, pressTile, settle, watchErrors } from './harness.js'
+import {
+    DESK,
+    SIDEWAYS,
+    expectNoErrors,
+    map,
+    openScenario,
+    pressTile,
+    settle,
+    watchErrors
+} from './harness.js'
 
 test.use(DESK)
 test.beforeEach(({ page }) => watchErrors(page))
@@ -113,6 +122,7 @@ test('nobody is waited for once they are done', async ({ page }) => {
     )
     await expect(page.getByText('Choose where the truck drives.')).toBeVisible()
     await expect(page.getByRole('button', { name: 'Play elsewhere' })).toHaveCount(0)
+    expect(await page.evaluate(() => window.roadsSession.chosen('held'))).toBeUndefined()
 })
 
 test('Undo takes back one drop at a time, and gives the plane back once it has flown', async ({
@@ -188,3 +198,39 @@ test('goods that can be saved from the flood count as work left', async ({ page 
     await press(page, 'Undo')
     await expect(done).toContainText('1 left')
 })
+
+for (const [screen, use] of Object.entries({ desktop: DESK, 'phone held sideways': SIDEWAYS })) {
+    test.describe(`on a ${screen}`, () => {
+        test.use(use)
+
+        test('a look at a tile ends with a second press, or with Close', async ({ page }) => {
+            for (const name of [
+                'Bid for lots',
+                'Trade',
+                'Lay bricks',
+                'Fire power plant',
+                'Choose place in order',
+                'End of game'
+            ]) {
+                await openScenario(page, name)
+                const whole = page.getByRole('button', { name: 'The whole map' })
+                if (await whole.isVisible()) await whole.tap()
+                await expect
+                    .poll(async () => (await map(page).boundingBox())?.height)
+                    .toBeLessThan(use.viewport.height)
+                const scene = () => page.evaluate(() => window.roadsSession.scene?.kind)
+                const before = await scene()
+                const ends = {
+                    'a second press': () => pressTile(page, '1,2'),
+                    Close: () => page.getByRole('button', { name: /^Close / }).click()
+                }
+                for (const [way, end] of Object.entries(ends)) {
+                    await pressTile(page, '1,2')
+                    expect(await scene(), `${name}, ${way}`).toBe('tile')
+                    await end()
+                    expect(await scene(), `${name}, ${way}`).toBe(before)
+                }
+            }
+        })
+    })
+}

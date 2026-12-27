@@ -9,14 +9,12 @@
     let {
         transporter,
         slot = 44,
-        verb = 'Unload',
         can,
         onpress,
         passenger
     }: {
         transporter: Transporter
         slot?: number
-        verb?: string
         can?: (good: Good) => boolean
         onpress?: (good: Good) => void
         passenger?: Snippet
@@ -48,7 +46,7 @@
                     {#if onpress}
                         <Pile
                             {good}
-                            {verb}
+                            verb="Unload"
                             size={slot}
                             flat
                             can={can?.(good) ?? true}

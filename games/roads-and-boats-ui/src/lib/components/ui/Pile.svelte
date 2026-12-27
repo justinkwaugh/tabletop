@@ -11,7 +11,6 @@
         verb,
         can = true,
         flat = false,
-        tag,
         onpress,
         onhold
     }: {
@@ -21,7 +20,6 @@
         verb: string
         can?: boolean
         flat?: boolean
-        tag?: string
         onpress: () => void
         onhold?: () => void
     } = $props()
@@ -71,7 +69,6 @@
     {@attach holds}
 >
     <GoodTile {good} {count} {size} {flat} />
-    {#if tag}<span class="tag">{tag}</span>{/if}
 </button>
 
 <style>
@@ -121,16 +118,5 @@
     button:focus-visible {
         outline: 4px solid #fff;
         outline-offset: 2px;
-    }
-
-    .tag {
-        position: absolute;
-        top: -9px;
-        left: -7px;
-        padding: 0 4px;
-        border: 2px solid var(--rb-ink);
-        border-radius: 3px;
-        font: 900 16px/19px var(--rb-cut);
-        background: var(--rb-paper);
     }
 </style>

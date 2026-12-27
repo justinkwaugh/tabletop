@@ -8,7 +8,6 @@
     import WaitingRow from './WaitingRow.svelte'
     import WonderPrices from './WonderPrices.svelte'
 
-    // The player's row of work, and the button that ends it.
     const session = getGameSession()
     const { order, trade, wonder, construction, movement, production, drought, flood, cargo } =
         session
@@ -94,7 +93,7 @@
                     <button
                         type="button"
                         class="rb-button partner"
-                        aria-pressed={trade.dealing.toId === playerId}
+                        aria-pressed={trade.dealing?.toId === playerId}
                         onclick={() => trade.dealWith(playerId)}
                         >{session.getPlayerName(playerId)}</button
                     >
@@ -111,7 +110,7 @@
                 >
             {:else if working !== undefined}
                 <OrderCall />
-                {#if construction.mayLayBricks}
+                {#if wonder.mayLayBricks}
                     <button
                         type="button"
                         class="rb-button"

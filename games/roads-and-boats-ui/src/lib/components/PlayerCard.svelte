@@ -1,11 +1,10 @@
 <script lang="ts">
     import {
-        ARTWORKS,
-        Good,
         MachineState,
         SUBJECT_NAMES,
         TransporterKind,
-        countIn,
+        WEALTH,
+        isArtwork,
         isAtWork,
         isPaused,
         mergeGoods,
@@ -49,9 +48,7 @@
         mergeGoods(...gameState.transportersOf(playerId).map(({ cargo }) => cargo))
     )
     const riches = $derived(
-        [Good.Gold, Good.Coins, Good.Stock, ...ARTWORKS]
-            .map((good) => ({ good, count: countIn(carried, good) }))
-            .filter(({ count }) => count > 0)
+        carried.filter(({ good }) => WEALTH[good] !== undefined || isArtwork(good))
     )
     const points = $derived(wealthOf(gameState, playerId).total)
 

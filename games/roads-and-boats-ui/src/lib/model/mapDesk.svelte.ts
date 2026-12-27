@@ -28,7 +28,9 @@ import { bridgeSpan, crossing } from '$lib/map/ways.js'
 import { standLayout } from '$lib/pieces/standLayout.js'
 import { placeWords, tileWords } from '$lib/words/landWords.js'
 import { Travel, type Destination } from './movementDesk.svelte.js'
-import type { WorkOf } from './constructionDesk.svelte.js'
+import type { LineWork } from './constructionDesk.svelte.js'
+import { Kept } from './kept.svelte.js'
+import { isJob } from './productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 
 export type Spot = {
@@ -50,6 +52,7 @@ export type Mark = {
     readonly cost?: number
     readonly waits: boolean
     readonly spots: readonly Spot[]
+    readonly press: () => void
 }
 
 const PIECE_REACH = 60
@@ -193,10 +196,20 @@ export class MapDesk {
         return [...new Set(this.busyTiles())].map((tile) => ({
             tile,
             words: this.capitalized(tileWords(gameState, land, tile)),
-            waits: session.working !== Phase.Movement && session.aheadOn([tile]).length > 0,
-            spots: []
+            waits: this.isHeldUp(tile),
+            spots: [],
+            press: () => this.pressTile(tile)
         }))
     })
+
+    // The player's own manager waits for nobody.
+    private isHeldUp(tile: TileId): boolean {
+        const { session } = this
+        const { working, production } = session
+        if (working === Phase.Movement) return false
+        const managed = production.jobs.some((job) => isJob(job, 'manager') && job.tile === tile)
+        return !managed && session.aheadOn([tile]).length > 0
+    }
 
     private capitalized(words: string): string {
         return words[0].toUpperCase() + words.slice(1)
@@ -220,8 +233,7 @@ export class MapDesk {
 
     lines: { spot: Spot; work: LineWork }[] = $derived.by(() => {
         const { construction } = this.session
-        return construction.lines.flatMap((work) => {
-            if (!this.isLine(work)) return []
+        return construction.lines.map((work) => {
             const [{ good, count }] = work.cost
             const spot: Spot = {
                 key: `${work.kind} ${this.lineId(work)}`,
@@ -234,7 +246,7 @@ export class MapDesk {
                 waits: construction.contested(work) !== undefined,
                 press: () => void construction.layLine(work)
             }
-            return [{ spot, work }]
+            return { spot, work }
         })
     })
 
@@ -253,7 +265,7 @@ export class MapDesk {
         return 'edge' in work ? edgeMiddle(work.edge) : toward(crossing(work.lane), center, -0.1)
     }
 
-    closeUp: { readonly tile: TileId } | undefined = $state.raw()
+    readonly closeUp = new Kept<{ readonly tile: TileId }>(() => this.session.decision)
 
     pressed(point: Point, tileOnScreen: number, by: keyof typeof PRECISE) {
         const precise = tileOnScreen >= PRECISE[by]
@@ -272,7 +284,7 @@ export class MapDesk {
         if (!mark || mark.spots.length === 0) return this.pressTile(tile)
         if (mark.spots.length === 1) return mark.spots[0].press()
         if (!precise) {
-            this.closeUp = { tile }
+            this.closeUp.keep({ tile })
             return
         }
         this.closestIn(mark, tile, point)?.press()
@@ -288,13 +300,12 @@ export class MapDesk {
     // tile, and must not send a piece there that the player did not choose.
     pressTile(tile: TileId) {
         const { session } = this
-        const { cargo, drought, working } = session
+        const { cargo, drought } = session
         const isHeld = cargo.hand !== undefined && tileOf(cargo.hand.place) === tile
         if (isHeld) return cargo.putAway()
         const boats = drought.boats.filter(({ place }) => tileOf(place) === tile)
         if (boats.length === 1) return drought.toggle(boats[0])
-        const closes = session.onStrip && session.focus === tile && working !== undefined
-        session.lookAt(closes ? undefined : tile)
+        session.lookAt(session.focus === tile && session.canLookAway ? undefined : tile)
     }
 
     private closestIn({ spots }: Mark, tile: TileId, point: Point): Spot | undefined {
@@ -349,16 +360,6 @@ export class MapDesk {
         )
     }
 
-    private isLine(work: { kind: WorkKind }): work is LineWork {
-        return [
-            WorkKind.Road,
-            WorkKind.PowerLine,
-            WorkKind.Bridge,
-            WorkKind.Wall,
-            WorkKind.Demolition
-        ].includes(work.kind)
-    }
-
     private tilesOf(work: LineWork): TileId[] {
         if ('edge' in work) return edgeSides(work.edge).map(({ tile }) => tile)
         if (work.kind === WorkKind.Bridge) return []
@@ -379,13 +380,10 @@ export class MapDesk {
                 tile,
                 words: own[0].words,
                 spots: own,
+                press: own[0].press,
                 waits: own.every(({ waits }) => waits === true),
                 ...(costs.length > 0 ? { cost: Math.min(...costs) } : {})
             }
         })
     }
 }
-
-export type LineWork = WorkOf<
-    WorkKind.Road | WorkKind.PowerLine | WorkKind.Bridge | WorkKind.Wall | WorkKind.Demolition
->

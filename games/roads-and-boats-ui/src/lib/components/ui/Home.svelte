@@ -1,7 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // A player's home marker.
     let { playerId, size = 26 }: { playerId: string; size?: number } = $props()
 
     const session = getGameSession()

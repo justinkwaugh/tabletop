@@ -1,5 +1,6 @@
 <script lang="ts">
-    import { tileOf, type Transporter } from '@tabletop/roads-and-boats'
+    import { assertExists } from '@tabletop/common'
+    import { tileOf, type PlaceId, type Transporter } from '@tabletop/roads-and-boats'
     import type { Passage } from '$lib/model/exchangeDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bankName, transporterWords } from '$lib/words/landWords.js'
@@ -31,11 +32,15 @@
     )
 
     function titleOf({ from, to, ferried }: Passage): string {
-        if (ferried) {
-            const bank = bankName(session.land, tileOf(to), to)?.toLowerCase()
-            return `To the ${bank ?? 'other bank'}`
-        }
+        if (ferried && from === hand.place) return `To the ${bankAt(to)}`
+        if (ferried) return `From the ${bankAt(from)}`
         return from === hand.id ? 'You give' : 'Gives'
+    }
+
+    function bankAt(place: PlaceId): string {
+        const name = bankName(session.land, tileOf(place), place)
+        assertExists(name, 'A river has a bank on either side')
+        return name.toLowerCase()
     }
 
     function verbOf({ from, ferried }: Passage): string {
@@ -54,12 +59,7 @@
             onclick={() => exchange.turnTo(partner)}><Icon name="close" size={18} /></button
         >
     {/snippet}
-    <Barter
-        {sides}
-        verb="Ask"
-        can={exchange.problem === undefined && exchange.ahead.length === 0}
-        onpress={() => exchange.ask()}
-    />
+    <Barter {sides} verb="Ask" can={exchange.canAsk} onpress={() => exchange.ask()} />
 </Ground>
 
 <style>

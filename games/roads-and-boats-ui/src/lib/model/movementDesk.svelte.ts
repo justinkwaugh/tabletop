@@ -7,9 +7,11 @@ import {
     Phase,
     TRANSPORTERS,
     TakeTrain,
-    TransporterKind,
     Unload,
     boardProblem,
+    canStillMove,
+    countIn,
+    dropPlaces,
     faresFor,
     flightProblem,
     flockPlaces,
@@ -19,6 +21,7 @@ import {
     isShowAt,
     joinedBanks,
     landingPlaces,
+    mayFly,
     mergeGoods,
     tileOf,
     trainStops,
@@ -27,11 +30,12 @@ import {
     willingGeese,
     type Drop,
     type Fare,
+    type Goods,
     type PlaceId,
     type Position,
     type Transporter
 } from '@tabletop/roads-and-boats'
-import { WORTH, lessGoods } from './worth.js'
+import { byGood, lessGoods } from './worth.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Crossing } from './stagedSelection.js'
 
@@ -71,13 +75,7 @@ export class MovementDesk {
     movers: Transporter[] = $derived.by(() => {
         const { working, cargo, gameState, land } = this.session
         if (working !== Phase.Movement) return []
-        const able = cargo.fleet.filter(
-            (transporter) =>
-                this.passengers.includes(transporter) ||
-                this.mayFly(transporter) ||
-                waysOf(gameState, transporter, land).length > 0 ||
-                trainStops(gameState, transporter, land).length > 0
-        )
+        const able = cargo.fleet.filter((transporter) => canStillMove(gameState, transporter, land))
         return able.toSorted((a, b) => Number(hasMoved(a)) - Number(hasMoved(b)))
     })
 
@@ -100,14 +98,6 @@ export class MovementDesk {
 
     mover: Transporter | undefined = $derived.by(() => this.rider ?? this.hand)
 
-    private mayFly(transporter: Transporter): boolean {
-        return (
-            transporter.kind === TransporterKind.Plane &&
-            transporter.trip === undefined &&
-            transporter.aboard === undefined
-        )
-    }
-
     canTakeTrain: boolean = $derived.by(
         () =>
             this.hand !== undefined &&
@@ -124,7 +114,7 @@ export class MovementDesk {
         if (!this.hand) return []
         return faresFor(this.session.gameState, this.hand, this.session.land)
             .flatMap(({ from, goods }) => goods.map(({ good }) => ({ from, good })))
-            .toSorted((a, b) => WORTH.indexOf(a.good) - WORTH.indexOf(b.good))
+            .toSorted(byGood)
     })
     fare: Fare | undefined = $derived.by(() => {
         const chosen = this.session.chosen('fare')
@@ -141,8 +131,9 @@ export class MovementDesk {
     geeseRange: { min: number; max: number } = $derived.by(() => {
         const { gameState, land } = this.session
         if (!this.hand) return { min: 0, max: 0 }
+        const dropped = countIn(this.dropped, Good.Goose) - countIn(this.hand.cargo, Good.Goose)
         return {
-            min: geeseThatMustFollow(gameState, this.hand, land),
+            min: Math.max(geeseThatMustFollow(gameState, this.hand, land), dropped),
             max: willingGeese(gameState, this.hand, land)
         }
     })
@@ -153,22 +144,23 @@ export class MovementDesk {
 
     lead(geese: number) {
         this.session.revise('geese', geese)
+        if (geese === 0) this.session.revise('landing', undefined)
     }
 
     drops: readonly Drop[] = $derived.by(() => this.session.chosen('drops') ?? [])
+    private dropped: Goods = $derived.by(() => mergeGoods(...this.drops.map(({ goods }) => goods)))
     dropping: Good | undefined = $derived.by(() => {
         const mode = this.session.chosen('mode')
         return mode?.kind === 'drop' ? mode.good : undefined
     })
-    isPlane: boolean = $derived.by(() => this.hand !== undefined && this.mayFly(this.hand))
-    toDrop: { good: Good; count: number }[] = $derived.by(() => {
+    isPlane: boolean = $derived.by(() => this.hand !== undefined && mayFly(this.hand))
+    toDrop: Goods = $derived.by(() => {
         if (!this.hand || !this.isPlane) return []
-        const dropped = mergeGoods(...this.drops.map(({ goods }) => goods))
         const aboard = mergeGoods(
             this.hand.cargo,
             this.geese > 0 ? [{ good: Good.Goose, count: this.geese }] : []
         )
-        return lessGoods(aboard, dropped)
+        return lessGoods(aboard, this.dropped)
     })
 
     chooseDrop(good: Good) {
@@ -187,29 +179,29 @@ export class MovementDesk {
         const { gameState, land } = this.session
         const { hand, rider } = this
         if (rider) {
-            return unloadOptions(gameState, rider, land).map((at) => destination(Travel.Unload, at))
+            return unloadOptions(gameState, rider, land).map((at) =>
+                this.straightTo(Travel.Unload, at)
+            )
         }
         if (!hand) return []
         const landing = this.session.chosen('landing')
         if (landing) {
             return flockPlaces(gameState, landing, land).map((place) =>
-                destination(Travel.Settle, { place })
+                this.straightTo(Travel.Settle, { place })
             )
         }
-        if (this.byTrain) {
-            return trainStops(gameState, hand, land).map((at) => destination(Travel.Train, at))
-        }
+        if (this.byTrain) return this.trains
         if (this.dropping !== undefined) {
-            return land.tiles
-                .filter(({ id }) => land.isDry(id))
-                .flatMap(({ id }) => land.banks(id))
-                .map((place) => destination(Travel.Drop, { place }))
+            return dropPlaces(land).map((place) => this.straightTo(Travel.Drop, { place }))
         }
         if (this.isPlane) return this.flights
         return this.session.cargo.rests ? [] : this.drives
     })
 
-    // It has arrived with steps left.
+    private straightTo(travel: Travel, at: Position): Destination {
+        return { travel, at, path: [at] }
+    }
+
     canGoOn: boolean = $derived.by(() => this.session.cargo.rests && this.drives.length > 0)
 
     private drives: Destination[] = $derived.by(() => {
@@ -238,7 +230,8 @@ export class MovementDesk {
                         land
                     ) === undefined
             )
-            .map((place) => destination(Travel.Fly, { place }))
+            .map((place) => this.straightTo(Travel.Fly, { place }))
+        if (drops.length > 0) return flights
         const flown = new Set(flights.map(({ at }) => at.place))
         return [...flights, ...this.drives.filter(({ at }) => !flown.has(at.place))]
     })
@@ -299,7 +292,7 @@ export class MovementDesk {
     private trains: Destination[] = $derived.by(() => {
         if (!this.hand || !this.byTrain) return []
         return trainStops(this.session.gameState, this.hand, this.session.land).map((at) =>
-            destination(Travel.Train, at)
+            this.straightTo(Travel.Train, at)
         )
     })
 
@@ -360,8 +353,4 @@ export class MovementDesk {
             { tile: session.focus, hand: carrier.id }
         )
     }
-}
-
-function destination(travel: Travel, at: Position): Destination {
-    return { travel, at, path: [at] }
 }

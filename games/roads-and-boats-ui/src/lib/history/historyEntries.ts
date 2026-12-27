@@ -1,6 +1,7 @@
 import { isCallGameAction, type GameAction } from '@tabletop/common'
 import {
     Phase,
+    addGood,
     isAcceptExchange,
     isAcceptTrade,
     isAddToLot,
@@ -35,7 +36,8 @@ import {
     type Made,
     type SkipPhase,
     type StartTurn,
-    type TradeOffer
+    type TradeOffer,
+    type TurnReport
 } from '@tabletop/roads-and-boats'
 import { deedOf, saysSomething, withDeed, type Deed } from './deeds.js'
 
@@ -45,11 +47,11 @@ export type Fire = { playerId: string; good: Good }
 export type Passed = { playerId: string; verb: 'gave' | 'ferried' | 'took'; goods: Goods }
 
 export type HistoryEntry = { id: string } & (
-    | { kind: 'lots'; filledBy: string[] }
+    | { kind: 'lots'; filledBy: string[]; goods: Goods }
     | { kind: 'auction'; bids: LotBid[] }
     | { kind: 'homes'; playerIds: string[] }
     | { kind: 'turn'; turn: number }
-    | { kind: 'land'; yields: Yield[]; geese: number; wasted: Goods }
+    | { kind: 'land'; yields: Yield[]; geese: number; burned: Goods; wasted: Goods }
     | { kind: 'fires'; fires: Fire[] }
     | { kind: 'work'; playerId: string; phase: Phase; deeds: Deed[] }
     | { kind: 'order'; callerId: string; gaveUp: string[]; phase: Phase; order?: string[] }
@@ -152,16 +154,20 @@ class Story {
         this.entries.push({ id, kind: 'turn', turn: report?.turn ?? 1 })
         if (this.lit) this.entries.push(this.lit)
         this.lit = undefined
-        if (report && report.output.length + report.unattended.length + report.bred.length > 0) {
-            const { output, unattended, bred, wasted } = report
-            this.entries.push({
-                id: `${id} land`,
-                kind: 'land',
-                yields: yieldsOf([...output, ...unattended]),
-                geese: bred.length,
-                wasted: mergeGoods(...wasted.map(({ goods }) => goods))
-            })
-        }
+        if (report) this.tellLand(id, report)
+    }
+
+    private tellLand(id: string, { output, unattended, bred, burned, wasted }: TurnReport) {
+        const reported = [output, unattended, bred, burned, wasted]
+        if (reported.every(({ length }) => length === 0)) return
+        this.entries.push({
+            id: `${id} land`,
+            kind: 'land',
+            yields: yieldsOf([...output, ...unattended]),
+            geese: bred.length,
+            burned: burned.reduce<Goods>((goods, { good }) => addGood(goods, good), []),
+            wasted: mergeGoods(...wasted.map(({ goods }) => goods))
+        })
     }
 
     private burn({ id, playerId, good }: FirePlant) {
@@ -192,8 +198,9 @@ class Story {
     private setUp(action: GameAction): boolean {
         const { id } = action
         if (isAddToLot(action)) {
-            const { filledBy } = this.open('lots', () => ({ id, kind: 'lots', filledBy: [] }))
-            if (!filledBy.includes(action.playerId)) filledBy.push(action.playerId)
+            const lots = this.open('lots', () => ({ id, kind: 'lots', filledBy: [], goods: [] }))
+            if (!lots.filledBy.includes(action.playerId)) lots.filledBy.push(action.playerId)
+            lots.goods = addGood(lots.goods, action.good)
             return true
         }
         if (isBid(action)) {

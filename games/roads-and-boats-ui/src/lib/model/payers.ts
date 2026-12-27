@@ -8,7 +8,7 @@ import {
     type Source
 } from '@tabletop/roads-and-boats'
 
-export function payerFirst(sources: readonly Source[], first?: HolderId): Source[] {
+function payerFirst(sources: readonly Source[], first?: HolderId): Source[] {
     return sources.toSorted((a, b) => Number(b.from === first) - Number(a.from === first))
 }
 
@@ -16,10 +16,11 @@ function allows(ingredients: readonly Ingredient[], good: Good): boolean {
     return ingredients.some(({ goods }) => goods.length > 1 && goods.includes(good))
 }
 
-export function woodFirst(ingredients: readonly Ingredient[], first?: Good): readonly Ingredient[] {
-    if (first === undefined || !allows(ingredients, first)) return ingredients
+// Payments take from the end of the goods that will do.
+function preferring(ingredients: readonly Ingredient[], wood?: Good): readonly Ingredient[] {
+    if (wood === undefined || !allows(ingredients, wood)) return ingredients
     return ingredients.map(({ goods, count }) => ({
-        goods: goods.toSorted((a, b) => Number(a === first) - Number(b === first)),
+        goods: goods.toSorted((a, b) => Number(a === wood) - Number(b === wood)),
         count
     }))
 }
@@ -34,10 +35,7 @@ export function payersFor(
         .map(({ from }) => from)
 }
 
-export function woodsFor(
-    sources: readonly Source[],
-    ingredients: readonly Ingredient[]
-): readonly Good[] {
+function woodsFor(sources: readonly Source[], ingredients: readonly Ingredient[]): readonly Good[] {
     const held = WOOD.filter(
         (good) =>
             allows(ingredients, good) &&
@@ -51,7 +49,7 @@ export function paymentFrom(
     ingredients: readonly Ingredient[],
     { times = 1, payer, wood }: { times?: number; payer?: HolderId; wood?: Good } = {}
 ): Payment | undefined {
-    return suggestPayment(payerFirst(sources, payer), woodFirst(ingredients, wood), times)
+    return suggestPayment(payerFirst(sources, payer), preferring(ingredients, wood), times)
 }
 
 // One of the ways to pay for something, by whose goods go first and by what kind of wood.

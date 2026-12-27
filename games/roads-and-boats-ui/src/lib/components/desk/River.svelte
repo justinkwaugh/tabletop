@@ -1,5 +1,5 @@
 <script lang="ts">
-    // The river between two banks, as tall as they are. Where it forks an arm runs to one side.
+    // Where the river forks, an arm of it runs to one side.
     let { arm }: { arm?: 'west' | 'east' } = $props()
 
     let width = $state(36)

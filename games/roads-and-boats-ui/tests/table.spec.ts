@@ -235,9 +235,9 @@ test.describe('on a phone', () => {
         const height = async () => (await head.boundingBox())?.height
         await expect(back).toHaveCount(1)
         await expect(head).toContainText('Turn 5')
-        await expect(head).toContainText('Movement')
+        await expect(head).toContainText('Production')
         const before = await height()
-        for (const phase of ['Production', 'Wonder', 'Wonder']) {
+        for (const phase of ['Production', 'Wonder', 'Building']) {
             await back.tap()
             await expect(head).toContainText('History')
             await expect(head).toContainText(phase)
@@ -270,6 +270,28 @@ test.describe('on a phone held sideways', () => {
         await page.getByRole('button', { name: 'Unload all' }).tap()
         await settle(page)
         expect(await page.evaluate(() => window.roadsSession.cargo.hand?.cargo.length)).toBe(0)
+    })
+
+    test('the wonder is read to its end, and the map under it stays still', async ({ page }) => {
+        await openScenario(page, 'Movement')
+        await page.getByRole('button', { name: /^The wonder,/ }).tap()
+        const wonder = page.locator('[popover]:popover-open')
+        const box = await wonder.boundingBox()
+        if (!box) throw Error('The wonder is not shown')
+        const mapBefore = await map(page).boundingBox()
+        const [x, y] = [box.x + box.width / 2, box.y + box.height * 0.7]
+        const touch = await page.context().newCDPSession(page)
+        const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', by: number) =>
+            touch.send('Input.dispatchTouchEvent', {
+                type,
+                touchPoints: type === 'touchEnd' ? [] : [{ x, y: y - by }]
+            })
+        await send('touchStart', 0)
+        for (let by = 10; by <= 120; by += 10) await send('touchMove', by)
+        await expect(wonder).toBeVisible()
+        await send('touchEnd', 0)
+        expect(await wonder.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(40)
+        expect(await map(page).boundingBox()).toEqual(mapBefore)
     })
 })
 

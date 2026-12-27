@@ -14,7 +14,7 @@
     import WonderGround from './WonderGround.svelte'
 
     const session = getGameSession()
-    const { production } = session
+    const { plant: desk } = session
 
     const { scene } = $derived(session)
 </script>
@@ -23,7 +23,7 @@
 {:else if scene?.kind === 'auction'}<AuctionGround />
 {:else if scene?.kind === 'order'}<OrderGround slots={scene.slots} phase={scene.phase} />
 {:else if scene?.kind === 'plants'}
-    {#each production.plants as { plant, fuels } (plant.id)}<PlantGround {plant} {fuels} />{/each}
+    {#each desk.plants as { plant, fuels } (plant.id)}<PlantGround {plant} {fuels} />{/each}
 {:else if scene?.kind === 'exchange'}<ExchangeGround hand={scene.hand} partner={scene.partner} />
 {:else if scene?.kind === 'hand'}<HandGround hand={scene.hand} />
 {:else if scene?.kind === 'job'}<MakeGround job={scene.job} />

@@ -1,9 +1,9 @@
 <script lang="ts">
     import { cubicOut } from 'svelte/easing'
     import { prefersReducedMotion } from 'svelte/motion'
-    import type { Attachment } from 'svelte/attachments'
     import { fly } from 'svelte/transition'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { keepsOwnEvents } from '../ownEvents.js'
     import Desk from './Desk.svelte'
     import Slips from './Slips.svelte'
 
@@ -14,17 +14,6 @@
     const FLIGHT = 260
     const duration = $derived(prefersReducedMotion.current ? 0 : FLIGHT)
     const isUp = $derived(session.scene !== undefined)
-
-    // What is pressed or scrolled here is not meant for the map under it.
-    // Presses go on: Svelte answers them at the root.
-    const OWN_EVENTS = ['mousedown', 'touchstart', 'touchmove', 'wheel'] as const
-    const keepsOwnEvents: Attachment<HTMLElement> = (node) => {
-        const keep = (event: Event) => event.stopPropagation()
-        for (const type of OWN_EVENTS) node.addEventListener(type, keep, { passive: true })
-        return () => {
-            for (const type of OWN_EVENTS) node.removeEventListener(type, keep)
-        }
-    }
 </script>
 
 <div class="strip" {@attach keepsOwnEvents}>

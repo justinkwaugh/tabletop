@@ -10,7 +10,6 @@
     import Bed from '../ui/Bed.svelte'
     import Fleet from '../ui/Fleet.svelte'
 
-    // Every transporter on the tile but the one in hand, each with its load under it.
     let { tile, large = false }: { tile: TileId; large?: boolean } = $props()
 
     const session = getGameSession()
@@ -20,6 +19,7 @@
         session.gameState
             .transportersOn(tile)
             .filter(({ id, aboard }) => !cargo.hand || ![id, aboard].includes(cargo.hand.id))
+            .filter(({ id }) => !cargo.fellows.some(({ holder }) => holder === id))
             .toSorted((a, b) => Number(isMine(b)) - Number(isMine(a)))
     )
 

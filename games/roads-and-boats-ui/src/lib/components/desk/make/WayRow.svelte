@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
-    import { TransporterKind, isPlaceHolder } from '@tabletop/roads-and-boats'
+    import { TransporterKind, isPlaceHolder, paidGoods, totalIn } from '@tabletop/roads-and-boats'
     import type { Way } from '$lib/model/payers.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { byWorth } from '$lib/model/worth.js'
@@ -11,10 +11,8 @@
     import Holder from '../../ui/Holder.svelte'
     import Icon from '../../ui/Icon.svelte'
 
-    // One way to pay, and what it makes: goods, an arrow and a button.
     let {
         way,
-        verb,
         label,
         donkeys = 0,
         disabled = false,
@@ -23,7 +21,6 @@
         product
     }: {
         way: Way
-        verb: string
         label: string
         donkeys?: number
         disabled?: boolean
@@ -34,7 +31,7 @@
 
     const session = getGameSession()
 
-    const total = $derived(way.payment.flatMap(({ goods }) => goods).length + donkeys)
+    const total = $derived(totalIn(paidGoods(way.payment)) + donkeys)
     const size = $derived(total > 3 ? 34 : 42)
     const words = $derived(
         way.payment
@@ -71,7 +68,7 @@
         {disabled}
         aria-pressed={chosen}
         aria-label="{label}, for {words}"
-        onclick={onpress}>{verb}{@render product?.()}</button
+        onclick={onpress}>Make{@render product?.()}</button
     >
 </div>
 
@@ -95,11 +92,6 @@
 
     .to {
         color: #fff;
-        filter: none;
-    }
-
-    .to :global(path) {
-        paint-order: stroke;
     }
 
     button {

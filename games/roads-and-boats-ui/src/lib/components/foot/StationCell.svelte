@@ -14,9 +14,16 @@
 
     const { job, building } = $derived(station)
     const label = $derived.by(() => {
-        if (building) return buildingName(building.type)
         if (isJob(job, 'research')) return 'Research'
-        return isJob(job, 'breeding') ? 'Breed donkeys' : 'Use a manager'
+        if (isJob(job, 'breeding')) return 'Breed donkeys'
+        if (building === undefined) return 'Use a manager'
+        const name = `the ${buildingName(building.type).toLowerCase()}`
+        if (job === undefined) return `Done with ${name}`
+        return isJob(job, 'upgrade') ? `Improve ${name}` : `Make in ${name}`
+    })
+    const mark = $derived.by(() => {
+        if (job === undefined) return 'check'
+        return isJob(job, 'upgrade') ? 'up' : undefined
     })
 </script>
 
@@ -24,7 +31,7 @@
     type="button"
     class:done={job === undefined}
     aria-pressed={chosen}
-    aria-label="{label}{job ? '' : ', done'}"
+    aria-label={label}
     title={label}
     onclick={() => production.goTo(station)}
 >
@@ -41,7 +48,7 @@
                 />{/each}
         </span>
     {/if}
-    {#if !job}<span class="mark"><Icon name="check" size={12} weight={4.4} /></span>{/if}
+    {#if mark}<span class="mark"><Icon name={mark} size={12} weight={4.4} /></span>{/if}
 </button>
 
 <style>

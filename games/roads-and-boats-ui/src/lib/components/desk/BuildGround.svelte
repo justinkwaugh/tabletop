@@ -2,10 +2,9 @@
     import {
         BUILDING_TYPES,
         BuildingType,
-        Good,
         MIXTURES,
-        SHAFT_COST,
         WorkKind,
+        goodsOf,
         type Mixture,
         type SchoolSite,
         type TileId
@@ -14,7 +13,7 @@
     import { LineKind } from '$lib/model/constructionDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { oreWords } from '$lib/words/goodWords.js'
-    import { holderName } from '$lib/words/landWords.js'
+    import { buildingName, holderName } from '$lib/words/landWords.js'
     import GoodsRow from '../ui/GoodsRow.svelte'
     import Holder from '../ui/Holder.svelte'
     import Price from '../ui/Price.svelte'
@@ -37,9 +36,9 @@
         [LineKind.Demolition]: 'Break'
     }
     const REPAIRS = {
-        [WorkKind.Shaft]: 'New shaft',
-        [WorkKind.Strengthening]: 'Strengthen',
-        [WorkKind.Bombing]: 'Bomb it'
+        [WorkKind.Shaft]: { name: 'New shaft', label: 'New shaft for' },
+        [WorkKind.Strengthening]: { name: 'Strengthen', label: 'Strengthen' },
+        [WorkKind.Bombing]: { name: 'Bomb it', label: 'Bomb' }
     }
     const cards = $derived(
         [
@@ -51,14 +50,7 @@
     )
     const asks = $derived(construction.mixtures.length + construction.schools.length > 0)
 
-    function oreOf(mixture: Mixture) {
-        const { gold, iron } = MIXTURES[mixture].ore
-        return [
-            { good: Good.Gold, count: gold },
-            { good: Good.Iron, count: iron }
-        ].filter(({ count }) => count > 0)
-    }
-
+    const oreOf = (mixture: Mixture) => goodsOf(MIXTURES[mixture].ore)
     const schoolArt = (school: SchoolSite) =>
         buildingArt({ type: BuildingType.BusinessSchool, school })
 </script>
@@ -73,7 +65,7 @@
                 chosen={construction.payer}
                 name={(holder) => holderName(session.gameState, holder)}
                 onchoose={(payer) => construction.payFrom(payer)}
-                >{#snippet children(holder)}<Holder {holder} width={32} />{/snippet}</Segments
+                >{#snippet children(holder)}<Holder {holder} width={32} laden />{/snippet}</Segments
             >
         {/if}
         <span class="gap"></span>
@@ -120,10 +112,13 @@
             {#if cards.length + construction.repairs.length > 0}
                 <div class="cards">
                     {#each construction.repairs as work (`${work.kind} ${work.buildingId}`)}
+                        {@const building = session.gameState.building(work.buildingId).type}
+                        {@const { name, label } = REPAIRS[work.kind]}
                         <BuildCard
-                            building={session.gameState.building(work.buildingId).type}
-                            name={REPAIRS[work.kind]}
-                            cost={work.kind === WorkKind.Shaft ? SHAFT_COST : work.cost}
+                            {building}
+                            {name}
+                            label="{label} the {buildingName(building).toLowerCase()}"
+                            cost={work.cost}
                             chosen={construction.shaft === work}
                             onpress={() => construction.repair(work)}
                         />
@@ -146,7 +141,7 @@
                 <span class="none"
                     ><Sign
                         >{session.gameState.buildingsOn(tile).length > 0
-                            ? 'There is room for one building on a tile'
+                            ? 'There is no room for another building'
                             : 'No building can go here'}</Sign
                     ></span
                 >

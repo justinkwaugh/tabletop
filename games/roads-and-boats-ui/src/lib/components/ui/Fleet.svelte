@@ -6,20 +6,18 @@
         kind,
         fill,
         width = 30,
-        halo = false,
-        flat = false
+        halo = false
     }: {
         kind: TransporterKind
         fill: string
         width?: number
         halo?: boolean
-        flat?: boolean
     } = $props()
 
     const shape = $derived(SILHOUETTES[kind])
     const unit = $derived(shape.width / width)
     const height = $derived((shape.height * width) / shape.width)
-    const deep = $derived(flat ? 0 : Math.max(2, Math.min(5, width / 16)) * unit)
+    const deep = $derived(Math.max(2, Math.min(5, width / 16)) * unit)
 </script>
 
 <svg
@@ -33,15 +31,13 @@
         <path class="rim" d={shape.path} stroke-width={15 * unit}></path>
         <path class="white" d={shape.path} stroke-width={10 * unit}></path>
     {/if}
-    {#if !flat}
-        <path
-            class="side"
-            transform="translate({deep} {deep})"
-            d={shape.path}
-            stroke-width={1.8 * unit}
-            style:--fill={fill}
-        ></path>
-    {/if}
+    <path
+        class="side"
+        transform="translate({deep} {deep})"
+        d={shape.path}
+        stroke-width={1.8 * unit}
+        style:--fill={fill}
+    ></path>
     <path d={shape.path} stroke-width={1.8 * unit} style:fill></path>
 </svg>
 

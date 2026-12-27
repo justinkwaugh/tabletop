@@ -7,13 +7,15 @@ import { Phase } from './phases.js'
 
 const AHEAD = 'Somebody ahead of you'
 
+// Ann comes first and lies at sea, where she could wall the coast off.
+function coast(stone: number) {
+    const position = new Position({ rows: [[0, 's p p']], phase: Phase.Building })
+    const pirate = position.transporter('ann', Kind.Raft, '0,0/0', { cargo: { stone } })
+    return { position, pirate }
+}
+const price: Counts = { boards: 2, stone: 1 }
+
 describe('building from a docked boat', () => {
-    // Ann comes first and lies at sea, where she could wall the coast off.
-    function coast(stone: number) {
-        const position = new Position({ rows: [[0, 's p p']], phase: Phase.Building })
-        const pirate = position.transporter('ann', Kind.Raft, '0,0/0', { cargo: { stone } })
-        return { position, pirate }
-    }
     const saw = (position: Position, payment: ReturnType<typeof from>[]) =>
         position.table.act('ben', {
             type: ActionType.Build,
@@ -21,7 +23,6 @@ describe('building from a docked boat', () => {
             place: '1,0/0',
             payment
         })
-    const price: Counts = { boards: 2, stone: 1 }
 
     it('waits for whoever could still put it back to sea', () => {
         const { position, pirate } = coast(3)
@@ -49,6 +50,40 @@ describe('building from a docked boat', () => {
         )
         saw(position, [ground, from(donkey, { boards: 1 })])
         expect(position.state.buildings).toHaveLength(1)
+    })
+})
+
+describe('waiting in the building phase', () => {
+    const wait = (position: Position) => position.table.act('ben', { type: ActionType.Wait })
+
+    it('is for whoever stands across the line to build', () => {
+        const position = new Position({ rows: [[0, 'p p']], phase: Phase.Building })
+        position.transporter('ann', Kind.Donkey, '0,0/0')
+        const donkey = position.transporter('ben', Kind.Donkey, '1,0/0')
+        expect(() => wait(position)).toThrow('nobody to wait for')
+        position.edit((state) =>
+            state.transporter(donkey).cargo.push(...from('', { stone: 1 }).goods)
+        )
+        const road = () =>
+            position.table.act('ben', {
+                type: ActionType.BuildRoad,
+                lane: '0,0:0',
+                from: '1,0/0',
+                payment: [from(donkey, { stone: 1 })]
+            })
+        expect(road).toThrow(AHEAD)
+        wait(position)
+        expect(position.state.getPlayerState('ben').waitingFor).toEqual(['ann'])
+        position.table.act('ann', { type: ActionType.EndPhase, phase: Phase.Building })
+        road()
+        expect(position.state.roads).toEqual(['0,0:0'])
+    })
+
+    it('is for whoever could put the boat that builds back to sea', () => {
+        const { position } = coast(3)
+        position.transporter('ben', Kind.Raft, '1,0/0', { cargo: { boards: 3 }, dock: 3 })
+        wait(position)
+        expect(position.state.getPlayerState('ben').waitingFor).toEqual(['ann'])
     })
 })
 

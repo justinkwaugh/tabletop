@@ -8,6 +8,7 @@
     let {
         building,
         name = buildingName(building),
+        label = name,
         cost = BUILDINGS[building].cost,
         chosen,
         pale = false,
@@ -15,6 +16,7 @@
     }: {
         building: BuildingType
         name?: string
+        label?: string
         cost?: Goods
         chosen: boolean
         pale?: boolean
@@ -26,7 +28,7 @@
     type="button"
     class:pale
     aria-pressed={chosen}
-    aria-label="{name}, for {goodsWords(cost)}{pale ? ', you lack the goods' : ''}"
+    aria-label="{label}, for {goodsWords(cost)}{pale ? ', you lack the goods' : ''}"
     onclick={onpress}
 >
     <span class="art"><img src={buildingArt({ type: building })} alt="" /></span>

@@ -45,8 +45,8 @@
     })
 </script>
 
-{#snippet told(action: GameAction, _named: boolean)}
-    <DeedLine {action} />
+{#snippet told(action: GameAction, named: boolean)}
+    <DeedLine {action} {named} />
 {/snippet}
 
 {#if usable}
@@ -76,7 +76,7 @@
             aria-expanded={undoList.offered ? undoList.shown : undefined}
             aria-controls={undoList.shown ? undoListId : undefined}
             {...undoList.handlers}
-            disabled={!canUndo || session.isViewingHistory}
+            disabled={!canUndo || blocked}
             aria-label="Undo"
             title="Undo"><Icon name="undo" /></button
         >

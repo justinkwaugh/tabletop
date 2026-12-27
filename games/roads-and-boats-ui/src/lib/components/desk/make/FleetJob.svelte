@@ -24,7 +24,6 @@
     {#each production.ways as way (way.key)}
         <WayRow
             {way}
-            verb="Make"
             label="Make {aTransporter(kind)}"
             donkeys={fleetRecipe(job.building)?.fromDonkey ? 1 : 0}
             disabled={!production.canMake}

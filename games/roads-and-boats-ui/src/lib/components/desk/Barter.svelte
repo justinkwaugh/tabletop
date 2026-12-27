@@ -22,7 +22,6 @@
     import Pile from '../ui/Pile.svelte'
     import Crate from './Crate.svelte'
 
-    // What each side has, and the crate it puts its part of the bargain into.
     let {
         sides,
         verb,

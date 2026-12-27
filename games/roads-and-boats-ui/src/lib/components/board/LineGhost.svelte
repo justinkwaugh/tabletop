@@ -2,7 +2,7 @@
     import { WorkKind, edgeSides, type Land } from '@tabletop/roads-and-boats'
     import { edgeMiddle, sideAngle } from '$lib/map/geometry.js'
     import { beside, bridgeSpan, lanePoints, wayPath } from '$lib/map/ways.js'
-    import type { LineWork } from '$lib/model/mapDesk.svelte.js'
+    import type { LineWork } from '$lib/model/constructionDesk.svelte.js'
 
     let { work, land }: { work: LineWork; land: Land } = $props()
 

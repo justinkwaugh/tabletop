@@ -4,7 +4,6 @@
     const session = getGameSession()
     const { wonder } = session
 
-    // Each brick of a turn costs one good more than the one before.
     const prices = $derived([0, 1, 2].map((more) => wonder.cost + more))
 </script>
 

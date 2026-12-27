@@ -8,6 +8,7 @@
     import Icon, { type IconName } from '../ui/Icon.svelte'
     import BankSide from './BankSide.svelte'
     import Banks from './Banks.svelte'
+    import Fellows from './Fellows.svelte'
     import Ground from './Ground.svelte'
     import Houses from './Houses.svelte'
     import Journey from './Journey.svelte'
@@ -114,10 +115,12 @@
                 {@render mine()}
             </div>
             <BankSide shores={sides.east} choosable={cargo.open} />
+            <div class="fellows"><Fellows /></div>
         </div>
     {:else}
         <div class="hand">
             <Banks {tile} />
+            <Fellows />
             {@render all()}
             {@render mine()}
         </div>
@@ -184,6 +187,13 @@
         grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         gap: 5px;
         min-height: var(--rb-strip-least, 118px);
+    }
+
+    .fellows {
+        position: relative;
+        display: flex;
+        grid-column: 1 / -1;
+        justify-content: center;
     }
 
     .stream {
