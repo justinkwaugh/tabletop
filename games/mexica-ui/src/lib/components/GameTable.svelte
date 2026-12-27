@@ -26,7 +26,7 @@
     import ViewMenu from '$lib/components/ViewMenu.svelte'
     import { setTokenFlights, TokenFlights } from '$lib/animators/tokenFlights.svelte.js'
     import { ScoreTicker, setScoreTicker } from '$lib/animators/scoreTicker.svelte.js'
-    import { freeCorner } from '$lib/board/corners.js'
+    import { type Corner, freeCorner } from '$lib/board/corners.js'
     import { TABLE_PICTURES } from '$lib/board/tablePictures.js'
     import { zoomLimits } from '$lib/board/zoom.js'
     import { BoardSpace } from '$lib/model/boardSpace.svelte.js'
@@ -55,7 +55,14 @@
             boardSpace.space
         )
     )
-    const corner = $derived(freeCorner(session.quarterTurns))
+    // The controls stay where they are while the View options list is open, so the board can be
+    // turned and turned back under them, and go to the free corner once it closes.
+    let heldCorner: Corner | undefined = $state()
+    const corner = $derived(heldCorner ?? freeCorner(session.quarterTurns))
+    const viewMenuOpen = {
+        get: () => heldCorner !== undefined,
+        set: (open: boolean) => (heldCorner = open ? corner : undefined)
+    }
 
     let scaler: ScalingWrapper | undefined = $state()
     let sideTab: DefaultTab | undefined = $state()
@@ -186,6 +193,7 @@
                         {/if}
                         <ViewMenu
                             {corner}
+                            bind:open={viewMenuOpen.get, viewMenuOpen.set}
                             onfullscreen={boardSpace.wide
                                 ? undefined
                                 : () => scaler?.toggleExpanded()}
