@@ -11,7 +11,7 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { assert } from '@tabletop/common'
+    import { assert, assertExists } from '@tabletop/common'
     import type { HydratedTakGameState, TakGameState } from '@tabletop/tak'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
@@ -19,12 +19,13 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import PlayerStrip from '$lib/components/PlayerStrip.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
+    import ViewMenu from '$lib/components/ViewMenu.svelte'
     import CardoBold from '$lib/fonts/Cardo-700.woff2'
-    import { prepareView } from '$lib/board/viewImages.js'
+    import { changeView, prepareViewChange, type ViewChange } from '$lib/board/viewChange.js'
     import { viewFor } from '$lib/board/geometry.js'
-    import { placeToggles } from '$lib/board/toggleLayout.js'
-    import type { ViewOptions } from '$lib/board/looks.js'
+    import { emptyCells, placeToggles } from '$lib/board/toggleLayout.js'
     import { TakGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -33,29 +34,13 @@
     setGameSession(gameSession)
     const session = getGameSession()
 
-    // A change of view loads and decodes the images the new view draws from before it switches,
-    // so the board never shows without them; pressing the button starts the loading.
-    type ViewChange = 'topDownView' | 'diagonal' | 'shapedPieces' | 'onPoints' | 1 | -1
-    function viewAfter(change: ViewChange): ViewOptions {
-        // Straight down and corner on each switch the other off (TakGameSession.toggle).
-        const flat = change === 'topDownView' ? !session.topDownView : session.topDownView
-        const diagonal = change === 'diagonal' ? !session.diagonal : session.diagonal
-        return {
-            flat: change === 'diagonal' && diagonal ? false : flat,
-            square: change === 'shapedPieces' ? !session.squarePieces : session.squarePieces,
-            turns: typeof change === 'number' ? (session.turns + change + 4) % 4 : session.turns,
-            diagonal: change === 'topDownView' && flat ? false : diagonal,
-            points: change === 'onPoints' ? !session.onPoints : session.onPoints
-        }
-    }
-    function prepare(change: ViewChange) {
-        return prepareView(session.gameState.board.size, viewAfter(change))
-    }
-    async function changeView(change: ViewChange) {
-        await prepare(change)
-        if (typeof change === 'number') session.turnBoard(change)
-        else session.toggle(change)
-    }
+    const prepare = (to: ViewChange) => prepareViewChange(session, to)
+    const change = (to: ViewChange) => changeView(session, to)
+
+    // Below 40rem DefaultTableLayout lies its columns side by side past the screen's edge. Only
+    // upright does the game column show the small player cards: held sideways, however narrow,
+    // the board keeps the height.
+    const uprightPhone = new MediaQuery('(width < 40rem) and (orientation: portrait)')
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -79,6 +64,15 @@
     function openSideAt(tab: DefaultTab) {
         sideTab = tab
         foldSide(false)
+    }
+
+    // The columns a phone swipes between, the players' the first.
+    let table: HTMLElement | undefined = $state()
+    function showPlayers() {
+        sideTab = 'players'
+        const columns = table?.querySelector('.table-scroller')
+        assertExists(columns, 'The table lays its columns out in a scroller')
+        columns.scrollTo({ left: 0, behavior: 'smooth' })
     }
 
     // The shared wrapper exposes full screen only as its dialog becoming modal.
@@ -144,41 +138,13 @@
 {/snippet}
 
 {#snippet toggles()}
-    <OverlayToggle
-        glyph="A1"
-        label="Coordinates"
-        pressed={session.showCoordinates}
-        onToggle={() => session.toggle('showCoordinates')}
-    />
-    <OverlayToggle
-        label="Shaped pieces"
-        pressed={!session.squarePieces}
-        onPrepare={() => prepare('shapedPieces')}
-        onToggle={() => changeView('shapedPieces')}
-    >
-        <!-- The maple stones' trapezoid. -->
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path d="M -6.5 4.5 H 6.5 L 3.5 -4.5 H -3.5 Z" class="line"></path>
-        </svg>
-    </OverlayToggle>
-    <OverlayToggle
-        label="On the points"
-        pressed={session.onPoints}
-        onPrepare={() => prepare('onPoints')}
-        onToggle={() => changeView('onPoints')}
-    >
-        <!-- Two lines crossing, the board's diamond inlaid where they meet. -->
-        <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
-            <path d="M -6.5 0 H 6.5 M 0 -6.5 V 6.5" class="line thin"></path>
-            <path d="M 0 -3.2 L 3.2 0 L 0 3.2 L -3.2 0 Z" class="dot"></path>
-        </svg>
-    </OverlayToggle>
+    <ViewMenu />
     <OverlayToggle
         label="Top-down view"
         title={session.topDownView ? 'Show tilted view' : 'Show top-down view'}
         pressed={session.topDownView}
         onPrepare={() => prepare('topDownView')}
-        onToggle={() => changeView('topDownView')}
+        onToggle={() => change('topDownView')}
     >
         <!-- The board seen straight down: a square grid. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
@@ -192,7 +158,7 @@
         label="Corner on"
         pressed={session.diagonal}
         onPrepare={() => prepare('diagonal')}
-        onToggle={() => changeView('diagonal')}
+        onToggle={() => change('diagonal')}
     >
         <!-- The board turned an eighth: a diamond. -->
         <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
@@ -207,7 +173,7 @@
         <OverlayToggle
             label="Turn anticlockwise"
             onPrepare={() => prepare(1)}
-            onToggle={() => changeView(1)}
+            onToggle={() => change(1)}
         >
             <!-- The board's square, an arrow running round its corner to the left. -->
             <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
@@ -220,7 +186,7 @@
         <OverlayToggle
             label="Turn clockwise"
             onPrepare={() => prepare(-1)}
-            onToggle={() => changeView(-1)}
+            onToggle={() => change(-1)}
         >
             <svg width="16" height="16" viewBox="-8 -8 16 16" aria-hidden="true">
                 <path
@@ -239,7 +205,7 @@
     <div class="action-card tak-frame">
         <div class="tak-parchment"><ActionPanel /></div>
     </div>
-    <div class="side-toggles pairs grid justify-center gap-1">
+    <div class="side-toggles grid justify-center gap-1">
         {@render toggles()}
     </div>
 {/snippet}
@@ -247,8 +213,11 @@
 <!-- The box's serif (Cardo, SIL OFL): its bold only, for the cards and the prompt. -->
 <CustomFont fontFamily="Tak Serif" url={CardoBold} format="woff2" fontWeight="700" />
 
-<div class="tak-table">
-    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
+<div class="tak-table" bind:this={table}>
+    <DefaultTableLayout
+        bind:sideFolded={() => sideFolded, foldSide}
+        phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
+    >
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
             <HistoryControls
@@ -296,6 +265,9 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
+            {#if uprightPhone.current}
+                <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
+            {/if}
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
@@ -330,10 +302,11 @@
                             <div
                                 {@attach measureSurface}
                                 class={[
-                                    'pointer-events-auto absolute z-10 grid gap-1.5',
+                                    'pointer-events-none absolute z-10 grid gap-1.5',
                                     togglePlace.columns === 1 && 'single',
-                                    togglePlace.columns % 2 === 0 && 'pairs'
+                                    'offset'
                                 ]}
+                                style:--first-column={emptyCells(togglePlace.columns) + 1}
                                 style:right="{12 - togglePlace.padRight}px"
                                 style:bottom="{8 - togglePlace.padBottom}px"
                                 style:grid-template-columns="repeat({togglePlace.columns}, auto)"
@@ -368,20 +341,6 @@
         isolation: isolate;
         background: var(--tak-table-deep);
         color: var(--tak-table-ink);
-    }
-
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge.
-       The history controls sit above the table there, so the board takes all but a
-       sliver of the narrower player cards; the tabs drop their icons to fit. */
-    @media (width < 40rem) {
-        .tak-table :global(.game-column.game-column) {
-            min-width: calc(100vw - 20px);
-        }
-
-        .tak-table :global(div:has(+ .game-column)) {
-            width: 260px;
-            min-width: 260px;
-        }
     }
 
     .board-side {
@@ -440,7 +399,7 @@
     }
 
     .side-toggles {
-        grid-template-columns: repeat(4, auto);
+        grid-template-columns: repeat(5, auto);
     }
 
     .turns {
@@ -450,10 +409,15 @@
         gap: 0.375rem;
     }
 
-    /* In even columns the top-left cell stays empty, so the last row is full and the turns end
-       it, side by side. */
-    .pairs > :global(:first-child) {
-        grid-column-start: 2;
+    /* Where the toggles leave cells over, they are the top row's first, so the last row is full
+       and the turns end it, side by side. */
+    .offset > :global(:first-child) {
+        grid-column-start: var(--first-column);
+    }
+
+    /* The board may reach into the cells left empty, so only the toggles take a tap. */
+    .offset > :global(*) {
+        pointer-events: auto;
     }
 
     .single .turns {

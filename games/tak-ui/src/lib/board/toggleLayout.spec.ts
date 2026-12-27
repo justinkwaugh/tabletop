@@ -6,6 +6,7 @@ import {
     overlaps,
     placeToggles,
     toggleBlock,
+    toggleRects,
     zoomBlock,
     type Surface
 } from './toggleLayout.js'
@@ -17,20 +18,33 @@ function place(surface: Surface, view: ReturnType<typeof viewFor>) {
 }
 
 describe('placeToggles', () => {
-    // 6×6 on the points in a 1000 by 800 desktop window, where four by two covered the labels.
+    // 6×6 on the points in a 1000 by 800 desktop window, where a block of seven covered the labels.
     const desktop = { width: 656, height: 564, centred: false }
 
-    it('keeps the corner where the board leaves it clear', () => {
+    it('keeps one row in the corner where the board leaves it clear', () => {
         const phone = { width: 375, height: 500, centred: false }
         for (const view of [viewFor(6, false, 0, false, true), viewFor(6, true, 0, false, true)]) {
             expect(place(phone, view)).toEqual({
-                layout: 'corner',
-                columns: 4,
+                layout: 'row',
+                columns: 5,
                 padBottom: 0,
                 padRight: 0
             })
         }
-        expect(place(desktop, viewFor(6, false, 0, true, true, true)).layout).toBe('corner')
+        expect(place(desktop, viewFor(6, false, 0, true, true, true)).layout).toBe('row')
+    })
+
+    it('stands the menu over the other four where one row would not clear the zoom controls', () => {
+        const narrow = { width: 320, height: 500, centred: false }
+        expect(place(narrow, viewFor(6, false, 0, false, true)).layout).toBe('menu-over')
+    })
+
+    it('draws the menu alone at the right of its row, the cells before it free', () => {
+        const surface = { width: 320, height: 500, centred: false }
+        const [menu, row] = toggleRects(surface, 4)
+        expect(menu.width).toBe(36)
+        expect(menu.x + menu.width).toBe(row.x + row.width)
+        expect(row.y - (menu.y + menu.height)).toBe(6)
     })
 
     it('centres a board in full screen in the space above the controls, where that costs it nothing', () => {
@@ -62,8 +76,8 @@ describe('placeToggles', () => {
     })
 
     it('falls back to one column where the board would shrink much more for the others', () => {
-        const short = { width: 360, height: 300, centred: false }
-        expect(place(short, viewFor(6, false, 0, false, true, true)).layout).toBe('column')
+        const short = { width: 320, height: 240, centred: false }
+        expect(place(short, viewFor(5, false, 0, false, true, true)).layout).toBe('column')
     })
 
     it('keeps every board and its labels clear of the toggles and the zoom controls', () => {
@@ -93,7 +107,7 @@ describe('placeToggles', () => {
                             toggles.padRight
                         )
                         for (const block of [
-                            toggleBlock(surface, toggles.columns),
+                            ...toggleRects(surface, toggles.columns),
                             zoomBlock(surface)
                         ]) {
                             expect(overlaps(shown.outline, block)).toBe(false)

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import {
     actionCount,
     activePlayer,
+    closeViewMenu,
     createGame,
     expectNoErrors,
     isWallAt,
@@ -12,7 +13,9 @@ import {
     press,
     settle,
     stackAt,
+    toggleView,
     undoButton,
+    viewControl,
     watchErrors
 } from './harness.js'
 
@@ -301,7 +304,7 @@ test("the last move's space is shaded, in the squares and on the points", async 
     await expect(shading).toHaveCount(1)
     await expect(shading).toHaveAttribute('fill-opacity', '0.8')
 
-    await page.getByRole('button', { name: 'On the points', exact: true }).first().click()
+    await toggleView(page, 'On the points')
     await expect(page.locator('.last-move path.strip')).toHaveCount(1)
 })
 
@@ -309,10 +312,10 @@ test('every toggle and both turns redraw the board whole, mid-game', async ({ pa
     await openScenario(page, 'Midgame')
     const held = await piecesHeld(page)
     for (const toggle of TOGGLES) {
-        await page.getByRole('button', { name: toggle }).click()
+        await toggleView(page, toggle)
         await settle(page)
         expect(await piecesDrawn(page), toggle).toBe(held)
-        await page.getByRole('button', { name: toggle }).click()
+        await toggleView(page, toggle)
         await settle(page)
     }
     for (const turn of ['Turn clockwise', 'Turn anticlockwise']) {
@@ -327,7 +330,7 @@ for (const view of ['tilted', 'Top-down view', 'Corner on', 'On the points'] as 
     test(`a tap on a space's centre acts there, among stacks, ${view}`, async ({ page }) => {
         await openScenario(page, 'Midgame')
         if (view !== 'tilted') {
-            await page.getByRole('button', { name: view }).click()
+            await toggleView(page, view)
             await settle(page)
         }
         // Lift a stack, then tap it again under the hand to carry one fewer.
@@ -367,10 +370,14 @@ test.describe('the view toggles in a short, wide window', () => {
                 'Top-down view': [view]
             }[view]
             for (const toggle of toggles) {
-                const button = page.getByRole('button', { name: toggle })
-                await button.click()
+                const control = await viewControl(page, toggle)
+                await control.click()
                 // The view changes once its images have loaded.
-                await expect(button).toHaveAttribute('aria-pressed', 'true')
+                await expect(control).toHaveAttribute(
+                    toggle === 'On the points' ? 'aria-checked' : 'aria-pressed',
+                    'true'
+                )
+                await closeViewMenu(page)
                 await settle(page)
             }
             const boxes = await page.evaluate(() => {
@@ -395,7 +402,7 @@ test.describe('the view toggles in a short, wide window', () => {
                 }
             }
             const rows = new Set(boxes.toggles.map((toggle) => Math.round(toggle.top)))
-            expect(rows.size).toBe({ tilted: 1, 'Corner on': 2, 'Top-down view': 4 }[view])
+            expect(rows.size).toBe({ tilted: 1, 'Corner on': 1, 'Top-down view': 3 }[view])
         })
     }
 })
@@ -459,11 +466,60 @@ test.describe('a phone held sideways', () => {
     })
 })
 
+for (const [width, height] of [
+    [568, 320],
+    [600, 540]
+] as const) {
+    test.describe(`a narrow screen held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+        test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+            await openScenario(page, 'Midgame')
+            await expect(page.locator('.strip')).toHaveCount(0)
+        })
+    })
+}
+
+test.describe('a narrow phone held upright', () => {
+    test.use({ viewport: { width: 320, height: 640 }, hasTouch: true, isMobile: true })
+
+    test('stands View options over the other four, the cells beside it left to the board', async ({
+        page
+    }) => {
+        await openScenario(page, 'Midgame')
+        const menu = await page.getByRole('button', { name: 'View options' }).boundingBox()
+        const turn = await page.getByRole('button', { name: 'Top-down view' }).boundingBox()
+        if (menu === null || turn === null) throw Error('The toggles are drawn')
+        expect(menu.y + menu.height).toBeLessThanOrEqual(turn.y)
+        // Where the first empty cell lies, left of the menu.
+        const caught = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest('.offset') !== null,
+            { x: turn.x + turn.width / 2, y: menu.y + menu.height / 2 }
+        )
+        expect(caught).toBe(false)
+    })
+})
+
 test.describe('a phone held upright', () => {
     test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
     test('has no rail', async ({ page }) => {
         await openScenario(page, 'Midgame')
         await expect(page.locator('.tak-rail')).toHaveCount(0)
+    })
+
+    test("opens on the game, a player's small card turning to the players", async ({ page }) => {
+        await openScenario(page, 'Midgame')
+        const card = page.locator('.tray').first()
+        const left = async () => (await card.boundingBox())?.x ?? NaN
+        expect(await left()).toBeLessThan(0)
+        await page.getByRole('button', { name: /^Alice: .*Show the players$/ }).click()
+        await expect.poll(left).toBeGreaterThanOrEqual(0)
+        const box = await card.boundingBox()
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390)
+        await expect(page.getByRole('tab', { name: 'Players' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        )
     })
 })

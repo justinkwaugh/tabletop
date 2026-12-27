@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 import type { TakGameSession } from '../src/lib/model/session.svelte.js'
 
 declare global {
@@ -125,4 +125,30 @@ export function activePlayer(page: Page) {
 // The panel's prompt row.
 export function panel(page: Page) {
     return page.locator('.panel').first()
+}
+
+const VIEW_OPTIONS = new Set(['Coordinates', 'Shaped pieces', 'On the points'])
+
+// A view toggle by its name; for an option in the view menu, the menu is opened first.
+export async function viewControl(page: Page, name: string): Promise<Locator> {
+    if (!VIEW_OPTIONS.has(name)) return page.getByRole('button', { name, exact: true }).first()
+    const option = page.getByRole('menuitemcheckbox', { name, exact: true })
+    if (!(await option.isVisible())) {
+        await page.getByRole('button', { name: 'View options', exact: true }).first().click()
+    }
+    await expect(option).toBeVisible()
+    return option
+}
+
+export async function closeViewMenu(page: Page) {
+    const menu = page.getByRole('menu', { name: 'View options' })
+    if (!(await menu.isVisible())) return
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+}
+
+// Switches a view toggle or option, the view menu closed again after.
+export async function toggleView(page: Page, name: string) {
+    await (await viewControl(page, name)).click()
+    await closeViewMenu(page)
 }
