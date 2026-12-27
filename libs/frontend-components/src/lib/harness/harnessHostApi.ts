@@ -1,5 +1,7 @@
 import {
     ActionSource,
+    isOtherPlayersGroupAction,
+    isSameSimultaneousGroup,
     isUndoTargetAt,
     assert,
     assertExists,
@@ -82,9 +84,6 @@ export class HarnessHostApi extends DummyRemoteApiService {
         assertExists(target, 'Undo action is unavailable')
         assert(isUndoTargetAt(actions, targetIndex), 'Undo cannot start partway through a turn')
         const suffix = actions.slice(targetIndex)
-        const sameGroup = (action: GameAction) =>
-            target.simultaneousGroupId !== undefined &&
-            target.simultaneousGroupId === action.simultaneousGroupId
         if (!this.hostView) {
             assert(
                 this.perspective.kind === 'player' && target.playerId === this.perspective.playerId,
@@ -96,7 +95,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
                     (action) =>
                         action.source === ActionSource.System ||
                         action.playerId === target.playerId ||
-                        sameGroup(action)
+                        isSameSimultaneousGroup(action, target)
                 ),
                 'Cannot undo across another player’s turn'
             )
@@ -109,12 +108,7 @@ export class HarnessHostApi extends DummyRemoteApiService {
         const retained = actions.slice(0, targetIndex)
         const reapplied = suffix
             .slice(1)
-            .filter(
-                (action) =>
-                    action.source === ActionSource.User &&
-                    action.playerId !== target.playerId &&
-                    sameGroup(action)
-            )
+            .filter((action) => isOtherPlayersGroupAction(action, target))
             .map((action) => {
                 const redo = structuredClone(action)
                 delete redo.index

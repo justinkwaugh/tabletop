@@ -24,7 +24,7 @@ import {
     isUndoTargetAt,
     isStandingDeclaration,
     movesPlay,
-    isSameSimultaneousGroup,
+    isOtherPlayersGroupAction,
     type CallVote,
     createCallGameAction,
     createStalledGameAction,
@@ -2306,7 +2306,9 @@ export class GameService {
         }
         if (declaredWinnerId !== undefined) vote.declaredWinnerId = declaredWinnerId
         if (playerVoteOutcome(vote, game.players) === PlayerVoteOutcome.Passed) {
-            return this.passCall({ user, definition, game, vote })
+            return this.carryOutVote(game, vote, () =>
+                this.endGameByCall({ user, definition, gameId, vote })
+            )
         }
         return this.openVote(game, player, vote)
     }
@@ -2414,16 +2416,18 @@ export class GameService {
         ) {
             return updatedGame
         }
-        return vote.kind === PlayerVoteKind.Undo
-            ? this.resolveUndoVote({
-                  user,
-                  definition,
-                  gameId,
-                  vote,
-                  approvingPlayer: player,
-                  capturesReplay
-              })
-            : this.passCall({ user, definition, game: updatedGame, vote })
+        return this.carryOutVote(updatedGame, vote, () =>
+            vote.kind === PlayerVoteKind.Undo
+                ? this.resolveUndoVote({
+                      user,
+                      definition,
+                      gameId,
+                      vote,
+                      approvingPlayer: player,
+                      capturesReplay
+                  })
+                : this.endGameByCall({ user, definition, gameId, vote })
+        )
     }
 
     @Timed('game.declineVote')
@@ -2545,21 +2549,15 @@ export class GameService {
         return representation.game
     }
 
-    private async passCall({
-        user,
-        definition,
-        game,
-        vote
-    }: {
-        user: User
-        definition: GameDefinition
-        game: Game
-        vote: CallVote
-    }): Promise<Game> {
+    private async carryOutVote(
+        game: Game,
+        vote: PlayerVote,
+        carryOut: () => Promise<Game>
+    ): Promise<Game> {
         try {
-            return await this.endGameByCall({ user, definition, gameId: game.id, vote })
+            return await carryOut()
         } catch (error) {
-            // Nobody is left to vote on a passed call, so a call that cannot be appended closes.
+            // Nobody is left to vote on a passed vote, so one that cannot be carried out closes.
             await this.closeVote(game, vote.id)
             throw error
         }
@@ -2915,7 +2913,7 @@ export class GameService {
             if (position === 0) continue
             if (
                 isStandingDeclaration(actions, position) ||
-                isSameSimultaneousGroup(action, actionToUndo)
+                isOtherPlayersGroupAction(action, actionToUndo)
             ) {
                 const redoAction = structuredClone(action)
                 // These fields will be re-assigned by the game engine

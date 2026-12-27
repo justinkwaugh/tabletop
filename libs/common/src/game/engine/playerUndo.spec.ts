@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource } from './gameAction.js'
 import { CALL_GAME_ACTION_TYPE } from './callGame.js'
 import {
+    isOtherPlayersGroupAction,
     isUndoTargetAt,
     latestPlayerUndoTarget,
     playerUndoReach,
@@ -80,6 +81,28 @@ describe('playerUndoReach', () => {
     it('stops at another player’s declaration that acted at once', () => {
         const actions = history({ playerId: 'a' }, { playerId: 'b', outOfTurn: true }, system)
         expect(playerUndoReach(actions, 'a')).toBeUndefined()
+    })
+})
+
+describe('isOtherPlayersGroupAction', () => {
+    const [target, own, other, outside, cascaded, ungrouped] = history(
+        { playerId: 'a', simultaneousGroupId: 'g' },
+        { playerId: 'a', simultaneousGroupId: 'g' },
+        { playerId: 'b', simultaneousGroupId: 'g' },
+        { playerId: 'b', simultaneousGroupId: 'h' },
+        { ...system, playerId: 'b', simultaneousGroupId: 'g' },
+        { playerId: 'b' }
+    )
+
+    it('holds for another player’s own action in the group of the target only', () => {
+        expect(isOtherPlayersGroupAction(other, target)).toBe(true)
+        for (const action of [own, outside, cascaded, ungrouped]) {
+            expect(isOtherPlayersGroupAction(action, target)).toBe(false)
+        }
+    })
+
+    it('never holds for a target outside every group', () => {
+        expect(isOtherPlayersGroupAction(ungrouped, { playerId: 'a' })).toBe(false)
     })
 })
 

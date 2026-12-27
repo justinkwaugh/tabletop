@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
-    ActionSource,
     GameSyncStatus,
     NotificationCategory,
     Role,
@@ -12,7 +11,7 @@ import {
     type User
 } from '@tabletop/common'
 import * as Value from 'typebox/value'
-import { SyntheticDefinition as Definition, type PlaceBid } from './tests/syntheticGame.js'
+import { SyntheticDefinition as Definition } from './tests/syntheticGame.js'
 import { createSyntheticHost, syntheticUser } from './tests/syntheticHost.js'
 import { userTopic } from '../notifications/topics.js'
 
@@ -32,15 +31,6 @@ function createHost(options?: Parameters<typeof createSyntheticHost>[0]) {
         host.apply(action, { kind: 'redo', undoneActionId })
     const replayStep = (action: GameAction, undoneActionId: string) =>
         host.apply(action, { kind: 'replayStep', undoneActionId })
-    const bid = (id: string, playerId: string, amount: number): PlaceBid => ({
-        id,
-        gameId: host.game.id,
-        type: 'bid',
-        source: ActionSource.User,
-        playerId,
-        amount,
-        index: host.state().actionCount
-    })
     const undoByVote = async (targetActionId: string, by: string) => {
         await host.service.openUndoVote({
             definition: Definition,
@@ -88,7 +78,7 @@ function createHost(options?: Parameters<typeof createSyntheticHost>[0]) {
             expectedRevision,
             edit: change
         })
-    return { ...host, undo, redo, replayStep, bid, undoByVote, sentReplayUpdates, load, edit }
+    return { ...host, undo, redo, replayStep, undoByVote, sentReplayUpdates, load, edit }
 }
 
 function ids(branch: PlayerReplayBranch | undefined): string[] | undefined {
