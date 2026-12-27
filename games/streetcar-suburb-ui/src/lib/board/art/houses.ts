@@ -1,13 +1,15 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
 // The town's single-family houses, in simple masses: walls in the house's colour, a pitched roof
-// in a deeper tone of it with a chimney through it, a door and two windows, in one shape for each
-// colour. A house is built once it is settled, next to a building (until then its lot has a sign:
-// `signs.ts`), in a garden of deep lawn with a dark hedge right round it, open only at the gate,
-// and a paved path from the gate to the door. Its timber frame, and the house without its garden,
+// in a deeper tone of it with a chimney through it, a door and two windows in a deeper tone of the
+// walls, so nothing on it stands out from its colour, in one shape for each colour. A house is
+// built once it is settled, next to a building (until then its lot has a sign: `signs.ts`), in a
+// garden of deep lawn with a hedge right round it, open only at the gate, and a paved path from
+// the gate to the door. Its timber frame, and the house without its garden,
 // are drawn too, as it stands while it is built.
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import {
+    clamp,
     fractal3,
     linear,
     linearChannel,
@@ -41,9 +43,8 @@ const M = {
     hedge: 3,
     garden: 4,
     paving: 5,
-    joint: 6,
-    timber: 7,
-    slab: 8
+    timber: 6,
+    slab: 7
 } as const
 
 export const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
@@ -55,18 +56,9 @@ export const soft = (hex: string, rest: Partial<Material> = {}): Material => ({
     ...rest
 })
 
-export const PANE: Material = {
-    albedo: linear('#3a4856'),
-    specular: 0.3,
-    shininess: 40,
-    sheen: 0.04,
-    reflect: 0.35,
-    mirror: 0.25
-}
-export const HEDGE = soft('#1f4d1c')
+const HEDGE = soft('#35762a')
 const GARDEN = soft('#4a8a2a')
 const PAVING = '#d8d0bc'
-const JOINT = soft('#7f7869')
 const TIMBER = soft('#dba964')
 const SLAB_CONCRETE = soft('#cdc7bb')
 
@@ -75,6 +67,14 @@ const PALETTES: Record<HouseColor, { wall: string; roof: string }> = {
     [HouseColor.Yellow]: { wall: '#f5c533', roof: '#c27f17' },
     [HouseColor.Black]: { wall: '#33353b', roof: '#18191c' },
     [HouseColor.White]: { wall: '#faf8f2', roof: '#959ca6' }
+}
+
+// Windows and doors: the walls' own colour, deeper, or paler on black.
+export const GLASS: Record<HouseColor, string> = {
+    [HouseColor.Blue]: '#2f62ab',
+    [HouseColor.Yellow]: '#cf961d',
+    [HouseColor.Black]: '#6c717c',
+    [HouseColor.White]: '#6e7e94'
 }
 
 type Mass = {
@@ -157,10 +157,9 @@ function hedge(p: Vec): number {
 // The front door, on the house's own scale: its centre across and the front wall's line.
 type Door = { x: number; y: number }
 
-// A paved path from the gate, square across the hedge's opening, to the door: square slabs, a
-// little proud of a darker bed that shows between them and round their edge as the joins. A door
-// off the middle is reached by a soft S, so the path leaves the gate and meets the door head on.
-const PATH = { half: 0.032, slab: 0.046, joint: 0.0035, rim: 0.005 }
+// A plain paved path from the gate, square across the hedge's opening, to the door. A door off the
+// middle is reached by a soft S, so the path leaves the gate and meets the door head on.
+const PATH_HALF = 0.032
 // The S takes the middle of the way; the path runs straight before and after it.
 const BEND = { from: 0.2, to: 0.8 }
 
@@ -169,45 +168,14 @@ function pathway(door: Door): (p: Vec) => Hit {
     const end = door.y * HOUSE_SCALE
     const shift = door.x * HOUSE_SCALE
     const span = (BEND.to - BEND.from) * (end - start)
-    // The centre line's x and slope at y.
-    const centre = (y: number) => {
-        const u = Math.min(
-            1,
-            Math.max(0, ((y - start) / (end - start) - BEND.from) / (BEND.to - BEND.from))
-        )
-        return { x: shift * u * u * (3 - 2 * u), slope: (shift * 6 * u * (1 - u)) / span }
-    }
-    // The distance along the centre line from the gate, at even steps of y.
-    const STEPS = 64
-    const step = (end - start) / STEPS
-    const run = [0]
-    for (let k = 0; k < STEPS; k++) {
-        run.push(run[k] + step * Math.hypot(1, centre(start + (k + 0.5) * step).slope))
-    }
-    const length = run[STEPS]
-    const runAt = (y: number) => {
-        const k = (y - start) / step
-        if (k <= 0) return k * step
-        if (k >= STEPS) return length + (k - STEPS) * step
-        const whole = Math.floor(k)
-        return run[whole] + (run[whole + 1] - run[whole]) * (k - whole)
-    }
     return (p) => {
-        const { x, slope } = centre(p.y)
-        const stretch = Math.hypot(1, slope)
-        const across = Math.abs(p.x - x) / stretch
-        const along = runAt(p.y) + ((p.x - x) * slope) / stretch
-        const inside = Math.max(-along, along - length)
-        const bed = Math.max(across - PATH.half, inside, p.z - 0.005, -p.z - 0.01)
-        const local = along - PATH.slab * (Math.floor(along / PATH.slab) + 0.5)
-        const slabs = Math.max(
-            across - (PATH.half - PATH.rim),
-            Math.abs(local) - (PATH.slab / 2 - PATH.joint),
-            inside,
-            p.z - 0.009,
-            -p.z - 0.01
-        )
-        return nearer(hit(bed, M.joint), hit(slabs, M.paving))
+        const along = (p.y - start) / (end - start)
+        const u = clamp((along - BEND.from) / (BEND.to - BEND.from), 0, 1)
+        const x = shift * u * u * (3 - 2 * u)
+        const slope = (shift * 6 * u * (1 - u)) / span
+        const across = Math.abs(p.x - x) / Math.hypot(1, slope)
+        const paved = Math.max(across - PATH_HALF, start - p.y, p.y - end, p.z - 0.009, -p.z - 0.01)
+        return hit(paved, M.paving)
     }
 }
 
@@ -415,7 +383,7 @@ export function softTexture(roof: number): Texture {
     }
 }
 
-// The path's slabs are washed in the house's colour, mixed as paint is, before the light.
+// The path is washed in the house's colour, mixed as paint is, before the light.
 const WASH = 0.65
 const mixed = (a: string, b: string, t: number): Rgb => {
     const channels = (hex: string) =>
@@ -431,11 +399,10 @@ function materials(color: HouseColor): Material[] {
     return [
         soft(palette.wall),
         soft(palette.roof),
-        PANE,
+        soft(GLASS[color]),
         HEDGE,
         GARDEN,
         paving,
-        JOINT,
         TIMBER,
         SLAB_CONCRETE
     ]

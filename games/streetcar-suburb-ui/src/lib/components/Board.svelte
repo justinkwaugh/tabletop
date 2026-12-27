@@ -85,9 +85,9 @@
     // The town's pieces being made, drawn as the pictures are: in space widths, on the ground at
     // `depth` of a width and up at `rise` of a height.
     const projection = $derived(PROJECTIONS[lookView])
-    // A stack's count, set ten times larger inside scale(0.1): small text is snapped to whole
+    // A building's count, set ten times larger inside scale(0.1): small text is snapped to whole
     // pixels on phones and drifts off its face.
-    const COUNT_SIZE = 0.2 * CELL * 10
+    const countSize = $derived((town ? 0.24 : 0.2) * CELL * 10)
     // How far the roof's false front and parapet rise over the top storey.
     const ROOF = 0.18 * TOWN_SCALE
     const BLOCK = DRAWN.block
@@ -594,14 +594,16 @@
     <g {@attach animator.node(signKey(key))}><LookImage {sheet} look={signLook(color)} /></g>
 {/snippet}
 
-<!-- Seen straight down a stack's sides show as thin bands, so its top cube carries its count. -->
+<!-- Seen straight down a stack's or a block's sides show as thin bands, so its top carries its count. -->
 {#snippet count(item: Building)}
-    {@const top = item.height * CUBE * projection.rise * CELL}
+    {@const top = town
+        ? (BLOCK.wallsAt(item.height) * projection.rise + BLOCK.roofMiddle - BLOCK.forward) * CELL
+        : item.height * CUBE * projection.rise * CELL}
     <text
-        class="count"
+        class={['count', { painted: town }]}
         transform="translate(0 {round(-top)}) scale(0.1)"
-        dy={COUNT_SIZE * 0.35}
-        font-size={COUNT_SIZE}
+        dy={countSize * 0.35}
+        font-size={countSize}
         fill={PIECE_COLORS[item.color].ink}>{item.height}</text
     >
 {/snippet}
@@ -958,7 +960,7 @@
                                     {@render building(item.building)}
                                 {/if}
                             </g>
-                            {#if !town && view.topDown && item.kind === 'building' && !stacked && !animator.rising.has(item.building.id)}
+                            {#if view.topDown && item.kind === 'building' && !stacked && !built && !animator.rising.has(item.building.id)}
                                 {@render count(item.building)}
                             {/if}
                             {#if town && item.kind === 'house' && (animator.clearing.has(item.house.id) || animator.settling.has(item.house.id))}
@@ -1046,6 +1048,12 @@
         font-weight: 800;
         letter-spacing: 0;
         pointer-events: none;
+    }
+
+    /* Painted on a block's roof in the game's display letters. */
+    .count.painted {
+        font-family: var(--sc-display);
+        font-weight: 400;
     }
 
     .labels text {

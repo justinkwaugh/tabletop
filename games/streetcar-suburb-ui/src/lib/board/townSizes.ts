@@ -18,7 +18,10 @@ export const BLOCK = {
     halfDepth: 0.168,
     forward: 0.045,
     ground: 0.285,
-    storey: 0.24
+    storey: 0.24,
+    // Seen straight down, how far behind the block's middle lies the middle of the roof that shows
+    // past the false front.
+    roofMiddle: 0.02
 }
 
 // How high a block's walls stand with that many storeys up, the last perhaps part way.
@@ -37,6 +40,7 @@ export const DRAWN = {
         halfWidth: BLOCK.halfWidth * TOWN_SCALE,
         halfDepth: BLOCK.halfDepth * TOWN_SCALE,
         forward: BLOCK.forward * TOWN_SCALE,
+        roofMiddle: BLOCK.roofMiddle * TOWN_SCALE,
         wallsAt: (storeys: number) => wallsAt(storeys) * TOWN_SCALE
     },
     hedgeHeight: HEDGE_HEIGHT * TOWN_SCALE

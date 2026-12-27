@@ -2,12 +2,12 @@
 //
 // The town's buildings, as blocks of flats in simple masses, as the designer's own cubes are
 // printed: a storey of flats for each cube, every one alike, with windows let into the walls and a
-// pale band round the walls at each floor, so the storeys count as the cubes do, and a door with a
-// hood over it in the middle of the ground floor's front. They stand tall and narrow on their lots,
-// as a stack of cubes does. A false front rises over the flat roof at the street side, shaped for
+// band round the walls at each floor, so the storeys count as the cubes do, and a door in the
+// middle of the ground floor's front. Only the bands stand out from the walls: windows and door are
+// a deeper tone of them. They stand tall and narrow on their lots, as a stack of cubes does. A false front rises over the flat roof at the street side, shaped for
 // each colour: blue level with a cornice, yellow stepped, black with two corner piers, white curved.
 import { HouseColor } from '@tabletop/streetcar-suburb'
-import { clamp, linear, type Raster, type Vec } from './noise.js'
+import { clamp, type Raster, type Vec } from './noise.js'
 import { BLOCK, TOWN_SCALE, wallsAt } from '../townSizes.js'
 import {
     block,
@@ -18,16 +18,12 @@ import {
     type Field,
     type Hit,
     type LookLayer,
-    type Material,
     type Projection
 } from './sdf.js'
-import { grown, PANE, soft, softTexture } from './houses.js'
+import { GLASS, grown, soft, softTexture } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 
-const S = { wall: 0, trim: 1, pane: 2, roof: 3, door: 4, plant: 5 } as const
-
-const PLANT = soft('#a3a29d')
-const PALE_PANE: Material = { ...PANE, albedo: linear('#aeb8c2') }
+const S = { wall: 0, trim: 1, pane: 2, roof: 3 } as const
 
 type Front = 'cornice' | 'stepped' | 'piers' | 'curved'
 
@@ -36,13 +32,10 @@ type Style = {
     wall: string
     trim: string
     roof: string
-    door: string
     // Windows to a storey on the street front, and each one's half width and half height.
     windows: number
     half: number
     tall: number
-    // Glass lit pale, where the usual dark glass would vanish into the walls.
-    pale?: boolean
 }
 
 const STYLES: Record<HouseColor, Style> = {
@@ -51,7 +44,6 @@ const STYLES: Record<HouseColor, Style> = {
         wall: '#4583d4',
         trim: '#e8edf3',
         roof: '#22549a',
-        door: '#1f4884',
         windows: 3,
         half: 0.042,
         tall: 0.045
@@ -61,7 +53,6 @@ const STYLES: Record<HouseColor, Style> = {
         wall: '#f3c232',
         trim: '#fbf3dc',
         roof: '#c27f17',
-        door: '#7a5416',
         windows: 3,
         half: 0.03,
         tall: 0.05
@@ -69,20 +60,17 @@ const STYLES: Record<HouseColor, Style> = {
     [HouseColor.Black]: {
         front: 'piers',
         wall: '#33353b',
-        trim: '#c4c0b6',
+        trim: '#a9abb0',
         roof: '#1d1e22',
-        door: '#16171a',
         windows: 2,
         half: 0.032,
-        tall: 0.058,
-        pale: true
+        tall: 0.058
     },
     [HouseColor.White]: {
         front: 'curved',
         wall: '#f8f6ef',
-        trim: '#ffffff',
+        trim: '#8c98a8',
         roof: '#959ca6',
-        door: '#2f6f5e',
         windows: 2,
         half: 0.05,
         tall: 0.045
@@ -160,9 +148,6 @@ function massOf(style: Style, height: number, p: Vec): Hit {
             S.roof
         )
     )
-    // A plant box on the roof, toward the back.
-    const unit = box(p, 0.04, 0.13, 0.01, 0.09, top - 0.01, top + 0.045)
-    result = nearer(result, hit(unit, S.plant))
     // A band standing a little out of the walls at each floor.
     for (let floor = 1; floor < height; floor++) {
         const z = wallsAt(floor)
@@ -177,7 +162,7 @@ function massOf(style: Style, height: number, p: Vec): Hit {
         )
         result = nearer(result, hit(band, S.trim))
     }
-    // The false front over the street, as thick as a wall, with a pale coping along its top.
+    // The false front over the street, as thick as a wall, with a coping along its top.
     const fromFront = p.y + HALF_D
     const outline = frontOutline(style.front, p.x, p.z - top)
     const thick = Math.max(-fromFront, fromFront - WALL)
@@ -241,20 +226,10 @@ function carve(result: Hit, outline: number, into: number, depth: number, materi
     return -cut > result.distance ? hit(-cut, material) : result
 }
 
-// The entrance, in the middle of the ground floor's front, with a hood over it.
+// The entrance, in the middle of the ground floor's front.
 const DOOR = { half: 0.03, head: 0.186 }
-
-function entrance(p: Vec, face: Face, result: Hit): Hit {
-    const door = Math.max(Math.abs(face.across) - DOOR.half, p.z - DOOR.head)
-    result = carve(result, door, face.into, RECESS, S.door)
-    const hood = Math.max(
-        Math.abs(face.across) - DOOR.half - 0.018,
-        Math.abs(p.z - DOOR.head - 0.016) - 0.008,
-        -face.into - 0.03,
-        face.into
-    )
-    return nearer(result, hit(hood - 0.002, S.trim))
-}
+const entrance = (p: Vec, face: Face) =>
+    Math.max(Math.abs(face.across) - DOOR.half, p.z - DOOR.head)
 
 function buildingField(color: HouseColor, height: number): Field {
     const style = STYLES[color]
@@ -283,7 +258,9 @@ function buildingField(color: HouseColor, height: number): Field {
                 (foot + head) / 2
             )
             result = carve(result, outline, face.into, RECESS, S.pane)
-            if (k === 0 && storey === 0) result = entrance(p, face, result)
+            if (k === 0 && storey === 0) {
+                result = carve(result, entrance(p, face), face.into, RECESS, S.pane)
+            }
         }
         return result
     }
@@ -302,14 +279,7 @@ export function drawBuilding(
     const reach = 0.36 * TOWN_SCALE
     return renderSdf({
         field: grown(buildingField(color, height), TOWN_SCALE),
-        materials: [
-            soft(style.wall),
-            soft(style.trim),
-            style.pale ? PALE_PANE : PANE,
-            soft(style.roof),
-            soft(style.door),
-            PLANT
-        ],
+        materials: [soft(style.wall), soft(style.trim), soft(GLASS[color]), soft(style.roof)],
         texture: softTexture(-1),
         projection,
         region: lookRegion(projection, TOWN_LIGHT, reach, top),
