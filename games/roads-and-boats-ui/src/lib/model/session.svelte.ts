@@ -1,0 +1,400 @@
+import { MediaQuery } from 'svelte/reactivity'
+import type { GameAction, PlayerAction } from '@tabletop/common'
+import {
+    GameSession,
+    undoableStagedSelection,
+    type PresentedTransition
+} from '@tabletop/frontend-components'
+import {
+    MachineState,
+    Phase,
+    claimsAgainst,
+    isAtWork,
+    isPaused,
+    phaseRank,
+    producersOn,
+    simultaneousGroupId,
+    tileOf,
+    waitingFor,
+    type ActionType,
+    type Claims,
+    type HydratedRoadsAndBoatsGameState,
+    type HydratedRoadsAndBoatsPlayerState,
+    type Land,
+    type RoadsAndBoatsProjectedState,
+    type TileId
+} from '@tabletop/roads-and-boats'
+import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
+import { turnYield, type Yielded } from '$lib/history/turnYield.js'
+import { haltsHistory, sinceLastHalt } from '$lib/history/historyStops.js'
+import { AuctionDesk } from './auctionDesk.svelte.js'
+import { followUp, isArrival, type Afterwards } from './afterwards.js'
+import { CargoDesk } from './cargoDesk.svelte.js'
+import { ConstructionDesk } from './constructionDesk.svelte.js'
+import { DroughtDesk } from './droughtDesk.svelte.js'
+import { ExchangeDesk } from './exchangeDesk.svelte.js'
+import { FloodDesk } from './floodDesk.svelte.js'
+import { HomeDesk } from './homeDesk.svelte.js'
+import { MapDesk } from './mapDesk.svelte.js'
+import { MovementDesk } from './movementDesk.svelte.js'
+import { OrderDesk } from './orderDesk.svelte.js'
+import { ProductionDesk } from './productionDesk.svelte.js'
+import { TradeDesk } from './tradeDesk.svelte.js'
+import { WonderDesk } from './wonderDesk.svelte.js'
+import { restaged } from './restaged.js'
+import { sceneOf, type Scene } from './scene.js'
+import { turnRestart, type TurnRestart } from './turnRestart.js'
+import { undoReach } from './undoReach.js'
+import {
+    STAGES,
+    chooseStage,
+    pushStage,
+    reviseStage,
+    type Crossing,
+    type Selection,
+    type SelectionValues,
+    type Stage
+} from './stagedSelection.js'
+
+type SessionOptions = ConstructorParameters<
+    typeof GameSession<RoadsAndBoatsProjectedState, HydratedRoadsAndBoatsGameState>
+>[0]
+
+const AT_THE_WONDER = [
+    MachineState.Trading,
+    MachineState.BuildingWonder,
+    MachineState.GivingUpBoats,
+    MachineState.Fleeing
+]
+
+function decisionOf(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string | undefined,
+    acting: boolean = playerId !== undefined && state.activePlayerIds.includes(playerId)
+): string {
+    const phase = state.players.find((player) => player.playerId === playerId)?.phase
+    return [state.turn, state.machineState, playerId, phase, acting].join()
+}
+
+export class RoadsAndBoatsGameSession extends GameSession<
+    RoadsAndBoatsProjectedState,
+    HydratedRoadsAndBoatsGameState
+> {
+    me: HydratedRoadsAndBoatsPlayerState | undefined = $derived(this.myPlayerState)
+    machineState: MachineState = $derived(this.gameState.machineState)
+    land: Land = $derived(this.gameState.land())
+
+    over: boolean = $derived(this.gameState.result !== undefined || this.gameCall !== undefined)
+    acting: boolean = $derived(
+        !this.isViewingHistory &&
+            !this.over &&
+            this.isMyTurn &&
+            this.me !== undefined &&
+            this.gameState.activePlayerIds.includes(this.me.playerId)
+    )
+
+    working: Phase | undefined = $derived(
+        this.acting &&
+            this.machineState === MachineState.Working &&
+            this.me !== undefined &&
+            isAtWork(this.gameState, this.me)
+            ? this.me.phase
+            : undefined
+    )
+
+    phase: Phase = $derived.by(() => {
+        if (this.machineState !== MachineState.Working) {
+            return this.machineState === MachineState.SettingOrder
+                ? (this.gameState.setting?.phase ?? Phase.Production)
+                : AT_THE_WONDER.includes(this.machineState)
+                  ? Phase.Wonder
+                  : Phase.Production
+        }
+        if (this.me && !isPaused(this.gameState, this.me.playerId)) return this.me.phase
+        return this.gameState.players
+            .map(({ phase }) => phase)
+            .toSorted((a, b) => phaseRank(a) - phaseRank(b))[0]
+    })
+
+    decision: string = $derived(decisionOf(this.gameState, this.me?.playerId, this.acting))
+    private stored: { decision: string; selection: Selection } = $state.raw({
+        decision: '',
+        selection: {}
+    })
+    private chosenNow: Selection = $derived(
+        this.stored.decision === this.decision && !this.isViewingHistory
+            ? this.stored.selection
+            : {}
+    )
+    selection: Selection = $derived.by(() => {
+        const { held, ...rest } = this.chosenNow
+        return held && this.heldUpBy(held.value).length > 0 ? { ...rest, held } : rest
+    })
+
+    readonly cargo: CargoDesk
+    readonly production: ProductionDesk
+    readonly movement: MovementDesk
+    readonly construction: ConstructionDesk
+    readonly wonder: WonderDesk
+    readonly exchange: ExchangeDesk
+    readonly home: HomeDesk
+    readonly drought: DroughtDesk
+    readonly flood: FloodDesk
+    readonly auction: AuctionDesk
+    readonly order: OrderDesk
+    readonly trade: TradeDesk
+    readonly map: MapDesk
+    readonly animator: BoardAnimator
+
+    constructor(options: SessionOptions) {
+        super(options)
+        this.localSelections.register(
+            undoableStagedSelection(
+                STAGES,
+                () => this.selection,
+                (selection) => this.select(selection)
+            )
+        )
+        this.cargo = new CargoDesk(this)
+        this.production = new ProductionDesk(this)
+        this.movement = new MovementDesk(this)
+        this.construction = new ConstructionDesk(this)
+        this.wonder = new WonderDesk(this)
+        this.exchange = new ExchangeDesk(this)
+        this.home = new HomeDesk(this)
+        this.drought = new DroughtDesk(this)
+        this.flood = new FloodDesk(this)
+        this.auction = new AuctionDesk(this)
+        this.order = new OrderDesk(this)
+        this.trade = new TradeDesk(this)
+        this.map = new MapDesk(this)
+        this.animator = new BoardAnimator(this, this.map)
+    }
+
+    // Everybody works at the same time; what others do leaves this player's own choices alone.
+    protected override keepsLocalSelections(transition: PresentedTransition): boolean {
+        return transition.kind === 'other-action' || transition.kind === 'reconciliation'
+    }
+
+    // What the player's own Undo puts back in their hand, until a state other than an Undo's is
+    // presented: a hosted Undo presents twice.
+    private returning: { playerId: string; index: number; selection: Selection } | undefined
+
+    override willUndo(action: GameAction): void {
+        const { playerId, index } = action
+        const selection = action.id === this.undoableAction?.id ? restaged(action) : undefined
+        this.returning =
+            selection && playerId !== undefined && index !== undefined
+                ? { playerId, index, selection }
+                : undefined
+    }
+
+    override shouldAutoStepAction(action: GameAction, next?: GameAction): boolean {
+        return !haltsHistory(action) && super.shouldAutoStepAction(action, next)
+    }
+
+    latestStep: GameAction[] = $derived(
+        sinceLastHalt(this.actions, (action, next) => this.shouldAutoStepAction(action, next))
+    )
+
+    yielded: Yielded | undefined = $derived(
+        turnYield(this.actions, this.isViewingHistory ? undefined : this.me?.playerId)
+    )
+
+    private underWay: { actionId: string; afterwards: Afterwards } | undefined
+
+    // A Redo comes without the desk that did it first, so the Action itself says how to go on.
+    private afterwardsOf(actions: readonly GameAction[]): Afterwards | undefined {
+        const { underWay, incomingGameState } = this
+        this.underWay = undefined
+        if (underWay && actions.some(({ id }) => id === underWay.actionId)) {
+            return underWay.afterwards
+        }
+        const own = actions.findLast(({ playerId }) => playerId === this.me?.playerId)
+        return own && incomingGameState ? followUp(own, incomingGameState) : undefined
+    }
+
+    private goOn(actions: readonly GameAction[]) {
+        const afterwards = this.afterwardsOf(actions)
+        if (!afterwards) return
+        const { tile, hand, shore } = afterwards
+        const looks = tile !== undefined && hand === undefined
+        this.looking = looks ? { decision: this.decision, tile } : undefined
+        if (hand === undefined) this.cargo.forget()
+        else {
+            const rested = this.cargo.rests && this.cargo.hand?.id === hand
+            this.cargo.keep(hand, { shore, rests: rested || actions.some(isArrival) })
+        }
+    }
+
+    override beforeNewState({ kind, actions }: PresentedTransition): void {
+        const { incomingGameState: incoming } = this
+        if (kind === 'undo') return this.goBack(incoming)
+        this.returning = undefined
+        if (kind === 'own-action') this.goOn(actions)
+        if (kind === 'own-action' || kind === 'other-action' || kind === 'reconciliation') {
+            this.leaveDecision(incoming)
+        }
+    }
+
+    private goBack(incoming: HydratedRoadsAndBoatsGameState | undefined) {
+        const { returning } = this
+        if (!incoming || !returning || incoming.actionCount < returning.index) return
+        if (!incoming.activePlayerIds.includes(returning.playerId)) return
+        const decision = decisionOf(incoming, returning.playerId)
+        this.stored = { decision, selection: returning.selection }
+        this.cargo.forget()
+    }
+
+    // The same decision can come again in a turn; what was chosen before must not come with it.
+    private leaveDecision(incoming: HydratedRoadsAndBoatsGameState | undefined) {
+        const playerId = this.me?.playerId
+        if (!incoming || decisionOf(incoming, playerId) === decisionOf(this.gameState, playerId)) {
+            return
+        }
+        this.stored = { decision: '', selection: {} }
+        this.looking = undefined
+        this.cargo.forget()
+    }
+
+    private select(selection: Selection) {
+        this.stored = { decision: this.decision, selection }
+    }
+
+    chosen<S extends Stage>(stage: S): SelectionValues[S] | undefined {
+        return this.selection[stage]?.value
+    }
+
+    choose<S extends Stage>(stage: S, value: SelectionValues[S] | undefined) {
+        if (this.busy) return
+        this.select(chooseStage(this.selection, stage, value))
+    }
+
+    push<S extends Stage>(stage: S, value: SelectionValues[S]) {
+        if (this.busy) return
+        this.select(pushStage(this.selection, stage, value))
+    }
+
+    revise<S extends Stage>(stage: S, value: SelectionValues[S] | undefined) {
+        if (this.busy) return
+        this.select(reviseStage(this.selection, stage, value))
+    }
+
+    // A phone on its side, with the width for the desk beside the map and no height to spare.
+    private readonly lying = new MediaQuery('(height < 480px) and (orientation: landscape)')
+    sideways: boolean = $derived(this.lying.current)
+    private isNarrow: boolean = $state(false)
+    compact: boolean = $derived(this.isNarrow || this.sideways)
+
+    // As the container queries in the head: below this the ground lies over the map.
+    measure(width: number | undefined) {
+        this.isNarrow = width !== undefined && width < 780
+    }
+
+    // The ground lies over the lower edge of the map, for want of room beside it.
+    onStrip: boolean = $derived(this.compact && !this.sideways)
+    mapFills: boolean = $state(false)
+    // On a phone the head shows the history buttons only when asked for.
+    private stepping: boolean = $state(false)
+    showsSteps: boolean = $derived(this.stepping || this.isViewingHistory)
+
+    toggleSteps() {
+        this.stepping = !this.stepping
+    }
+
+    private looking: { decision: string; tile: TileId | undefined } | undefined = $state.raw()
+    focus: TileId | undefined = $derived.by(() => {
+        const { hand } = this.cargo
+        if (hand) return tileOf(hand.place)
+        if (this.looking?.decision === this.decision) return this.looking.tile
+        return this.wantedFocus
+    })
+    private wantedFocus: TileId | undefined = $derived.by(() => {
+        if (!this.acting) return undefined
+        if (this.drought.open) return this.drought.tile
+        if (this.flood.open) return this.flood.tile
+        if (this.working === Phase.Production) return this.production.tile
+        if (this.working === Phase.Building) return this.construction.firstTile
+        return undefined
+    })
+
+    scene: Scene | undefined = $derived.by(() => sceneOf(this))
+
+    // How much of the map the ground and the slips on it cover, or will once they have flown up.
+    groundHeight: number = $state(0)
+    slipsHeight: number = $state(0)
+    groundCover: number = $derived(this.onStrip && this.scene ? this.groundHeight : 0)
+    stripCover: number = $derived(this.onStrip ? this.groundCover + this.slipsHeight : 0)
+
+    lookAt(tile: TileId | undefined) {
+        if (this.busy) return
+        this.cargo.putAway()
+        if (this.selection.held) this.choose('held', undefined)
+        this.looking = { decision: this.decision, tile }
+    }
+
+    private claims: Claims | undefined = $derived(
+        this.working !== undefined && this.me && !this.gameState.solo
+            ? claimsAgainst(this.gameState, this.me.playerId, this.land)
+            : undefined
+    )
+
+    aheadOn(tiles: Iterable<TileId>): string[] {
+        return this.claims ? waitingFor(this.claims, tiles) : []
+    }
+
+    heldUpBy({ uncontested, quiet }: Crossing): string[] {
+        const producers = this.me ? producersOn(this.gameState, this.me.playerId, quiet) : []
+        return [...new Set([...this.aheadOn(uncontested), ...producers])]
+    }
+
+    canAct(type: ActionType): boolean {
+        return this.acting && this.validActionTypes.includes(type)
+    }
+
+    async submit(
+        action: PlayerAction & { type: ActionType },
+        afterwards: Afterwards = { tile: this.focus }
+    ): Promise<void> {
+        if (this.busy) return
+        this.underWay = { actionId: action.id, afterwards }
+        const group = simultaneousGroupId(this.gameState, action.type)
+        if (group !== undefined) action.simultaneousGroupId = group
+        await this.applyAction(this.withSupersededAction(action))
+    }
+
+    nameOf(playerId: string): string {
+        return playerId === this.me?.playerId ? 'You' : this.getPlayerName(playerId)
+    }
+
+    colorOf(playerId?: string): string {
+        return this.colors.getPlayerBgColorValue(playerId)
+    }
+
+    inkOn(playerId?: string): string {
+        return this.colors.getPlayerTextColorValue(playerId)
+    }
+
+    protected override undoableActions(options: { stopAtReveal: boolean }): GameAction[] {
+        const actions = super.undoableActions(options)
+        if (this.me === undefined || this.machineState !== MachineState.Working) return actions
+        const { game, state, perspective } = this.actionTarget
+        return undoReach(
+            { runtime: this.runtime, game, state, perspective },
+            actions,
+            this.me.playerId
+        )
+    }
+
+    turnRestart: TurnRestart | undefined = $derived.by(() => {
+        if (!this.acting || this.me === undefined || !this.undoableAction) return undefined
+        const reach = this.actions.length - this.undoableActions({ stopAtReveal: false }).length
+        return turnRestart(this.actions, reach, this.me.playerId)
+    })
+
+    async restartTurn() {
+        const target = this.turnRestart?.target
+        if (target === undefined || this.busy) return
+        await this.undoCommittedAction(target)
+    }
+}

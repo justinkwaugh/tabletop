@@ -1,0 +1,277 @@
+import { tick } from 'svelte'
+import type { Attachment } from 'svelte/attachments'
+import { prefersReducedMotion } from 'svelte/motion'
+import { gsap } from 'gsap'
+import type {
+    AnimationContext,
+    TransitionKind,
+    TransitionStep
+} from '@tabletop/frontend-components'
+import type { GameAction } from '@tabletop/common'
+import { isFly, type HydratedRoadsAndBoatsGameState } from '@tabletop/roads-and-boats'
+import { arrange } from '$lib/map/arrangement.js'
+import { TILE_WIDTH, type Point } from '$lib/map/geometry.js'
+import type { MapDesk } from '$lib/model/mapDesk.svelte.js'
+import type { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
+import {
+    boardChange,
+    isNothing,
+    travelerKey,
+    type BoardChange,
+    type Growth,
+    type Settling,
+    type Traveler
+} from './boardChange.js'
+import { NodePose } from './pose.js'
+import { Route, legsOf } from './route.js'
+
+const ANIMATED: ReadonlySet<TransitionKind> = new Set<TransitionKind>([
+    'own-action',
+    'other-action',
+    'undo',
+    'history',
+    'exploration'
+])
+
+// Seconds.
+const QUICK = 0.17
+const SETTLE = 0.24
+const LEAVE = 0.18
+const POP = 0.26
+const DROP = { fall: 0.24, give: 0.05, back: 0.1 }
+const TRIP = { least: 0.4, tile: 0.3, most: 1.8 }
+const HEIGHT_OF_FLIGHT = 0.55
+
+type Timeline = gsap.core.Timeline
+type State = HydratedRoadsAndBoatsGameState
+type Step = TransitionStep<State, AnimationContext>
+type Drawn = { node: SVGGElement; pose: NodePose; center: Point }
+
+export class BoardAnimator {
+    travelers: readonly Traveler[] = $state.raw([])
+    presenting: boolean = $state(false)
+
+    private readonly nodes = new Map<string, SVGGElement>()
+    private drawn = new Map<SVGGElement, Drawn>()
+    private readonly listener = (step: Step) => this.onGameStateChange(step)
+    private timeline: Timeline | undefined
+    private finish: (() => void) | undefined
+
+    constructor(
+        private readonly session: RoadsAndBoatsGameSession,
+        private readonly map: MapDesk
+    ) {}
+
+    readonly attach: Attachment = () => {
+        this.session.addGameStateChangeListener(this.listener)
+        return () => {
+            this.session.removeGameStateChangeListener(this.listener)
+            this.timeline?.kill()
+            this.finish?.()
+        }
+    }
+
+    piece(key: string): Attachment<SVGGElement> {
+        return (node) => {
+            this.nodes.set(key, node)
+            return () => {
+                if (this.nodes.get(key) === node) this.nodes.delete(key)
+            }
+        }
+    }
+
+    private async onGameStateChange(step: Step) {
+        try {
+            await this.present(step)
+        } catch (error) {
+            this.map.pieces = this.session.gameState
+            this.travelers = []
+            this.presenting = false
+            throw error
+        }
+    }
+
+    private async present({ kind, to, action, animationContext }: Step) {
+        const { map, session } = this
+        const from = map.pieces
+        if (!ANIMATED.has(kind) || prefersReducedMotion.current || from.map !== to.map) return
+        const change = boardChange(from, to, map.arrangement, arrange(to, to.land()))
+        if (isNothing(change)) return
+        const shown = session.gameState
+        map.pieces = to
+        this.travelers = change.travelers
+        this.presenting = true
+        await tick()
+
+        const timeline = gsap.timeline()
+        animationContext.actionTimeline.add(timeline, 0)
+        this.timeline = timeline
+        if (action) this.play(change, { from, action }, timeline)
+        else this.shift(change, timeline)
+
+        const finish = () => {
+            if (this.finish !== finish) return
+            this.finish = undefined
+            this.timeline = undefined
+            for (const { node, pose } of this.drawn.values()) {
+                pose.rest()
+                gsap.set(node, { clearProps: 'opacity' })
+            }
+            this.drawn.clear()
+            this.travelers = []
+            this.presenting = false
+            // A switch of view while the step played has already shown another state, which
+            // this one must not cover.
+            if (session.gameState === shown) map.pieces = to
+        }
+        this.finish = finish
+        animationContext.afterAnimations(finish)
+    }
+
+    private play(
+        change: BoardChange,
+        { from, action }: { from: State; action: GameAction },
+        timeline: Timeline
+    ) {
+        const legs = legsOf(from, from.land(), action)
+        const trips = change.travelers.map((traveler) => ({
+            traveler,
+            route: new Route(traveler.from, legs, traveler.to)
+        }))
+        const going = Math.max(0, ...trips.map(({ route }) => timeFor(route)))
+        for (const { traveler, route } of trips) {
+            this.travel(traveler, { route, duration: going, flies: isFly(action) }, timeline)
+        }
+        for (const settling of change.settling) this.slide(settling, SETTLE, timeline)
+        for (const grown of change.grown) this.pop(grown, going * 0.75, timeline)
+        for (const [index, key] of change.built.entries()) {
+            this.setDown(key, index * 0.08, timeline)
+        }
+    }
+
+    // Undo and steps through the history: everything straight to its place.
+    private shift(change: BoardChange, timeline: Timeline) {
+        for (const { id, from, to } of change.travelers) {
+            this.slide({ key: travelerKey(id), from, to }, QUICK, timeline)
+        }
+        for (const settling of change.settling) this.slide(settling, QUICK, timeline)
+    }
+
+    private find(key: string, center?: Point): Drawn | undefined {
+        const node = this.nodes.get(key)
+        if (!node) return undefined
+        const known = this.drawn.get(node)
+        if (known) return known
+        const about = center ?? middleOf(node)
+        const drawn = { node, center: about, pose: new NodePose(node, about) }
+        this.drawn.set(node, drawn)
+        return drawn
+    }
+
+    private travel(
+        traveler: Traveler,
+        { route, duration, flies }: { route: Route; duration: number; flies: boolean },
+        timeline: Timeline
+    ) {
+        const drawn = this.find(travelerKey(traveler.id), traveler.stand.at)
+        if (!drawn) return
+        const { pose, center } = drawn
+        if (duration > 0) {
+            const drive = new Drive((share) => {
+                const { x, y } = route.at(share)
+                const lift = flies ? Math.sin(share * Math.PI) * HEIGHT_OF_FLIGHT : 0
+                const scale = traveler.fromScale + (1 - traveler.fromScale) * share + lift
+                pose.moveTo({ x: x - center.x, y: y - center.y, scale })
+            })
+            timeline.fromTo(
+                drive,
+                { share: 0 },
+                { share: 1, duration, ease: 'sine.inOut', immediateRender: true },
+                0
+            )
+        }
+        if (traveler.leaves) {
+            timeline.to(drawn.node, { opacity: 0, duration: LEAVE, ease: 'none' }, duration)
+        }
+    }
+
+    private slide({ key, from, to }: Settling, duration: number, timeline: Timeline) {
+        const drawn = this.find(key, to)
+        if (!drawn) return
+        timeline.fromTo(
+            drawn.pose,
+            { x: from.x - to.x, y: from.y - to.y },
+            { x: 0, y: 0, duration, ease: 'power1.inOut', immediateRender: true },
+            0
+        )
+    }
+
+    private pop({ key, center, isNew }: Growth, at: number, timeline: Timeline) {
+        const drawn = this.find(key, center)
+        if (!drawn) return
+        timeline.fromTo(
+            drawn.pose,
+            { scale: isNew ? 0.4 : 1.22 },
+            {
+                scale: 1,
+                duration: POP,
+                ease: isNew ? 'back.out(1.8)' : 'power2.out',
+                immediateRender: isNew
+            },
+            at
+        )
+        if (isNew) this.fadeIn(drawn, at, timeline)
+    }
+
+    private setDown(key: string, at: number, timeline: Timeline) {
+        const drawn = this.find(key)
+        if (!drawn) return
+        const { fall, give, back } = DROP
+        timeline.fromTo(
+            drawn.pose,
+            { y: -34, scale: 1.16 },
+            { y: 0, scale: 1, duration: fall, ease: 'power2.in', immediateRender: true },
+            at
+        )
+        this.fadeIn(drawn, at, timeline)
+        timeline.to(drawn.pose, { scale: 0.975, duration: give, ease: 'power1.out' }, at + fall)
+        timeline.to(
+            drawn.pose,
+            { scale: 1, duration: back, ease: 'power1.inOut' },
+            at + fall + give
+        )
+    }
+
+    private fadeIn({ node }: Drawn, at: number, timeline: Timeline) {
+        timeline.fromTo(
+            node,
+            { opacity: 0 },
+            { opacity: 1, duration: 0.1, ease: 'none', immediateRender: true },
+            at
+        )
+    }
+}
+
+function timeFor({ length }: Route): number {
+    if (length < 1) return 0
+    return Math.min(TRIP.most, TRIP.least + (length / TILE_WIDTH) * TRIP.tile)
+}
+
+class Drive {
+    private at = 0
+
+    constructor(private readonly turn: (share: number) => void) {}
+
+    get share() {
+        return this.at
+    }
+    set share(share: number) {
+        this.at = share
+        this.turn(share)
+    }
+}
+
+function middleOf(node: SVGGElement): Point {
+    const { x, y, width, height } = node.getBBox()
+    return { x: x + width / 2, y: y + height / 2 }
+}

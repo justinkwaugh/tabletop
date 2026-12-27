@@ -1,0 +1,21 @@
+export enum Phase {
+    Production = 'production',
+    Movement = 'movement',
+    Building = 'building',
+    Wonder = 'wonder'
+}
+
+export const PHASES: readonly Phase[] = [
+    Phase.Production,
+    Phase.Movement,
+    Phase.Building,
+    Phase.Wonder
+]
+
+export function phaseRank(phase: Phase): number {
+    return PHASES.indexOf(phase)
+}
+
+export function phaseAfter(phase: Phase): Phase {
+    return PHASES[Math.min(phaseRank(phase) + 1, PHASES.length - 1)]
+}

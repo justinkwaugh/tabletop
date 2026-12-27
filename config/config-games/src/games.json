@@ -314,5 +314,9 @@
     {
         "gameId": "antiquity",
         "packageId": "antiquity"
+    },
+    {
+        "gameId": "roads-and-boats",
+        "packageId": "roads-and-boats"
     }
 ]

@@ -1,0 +1,390 @@
+import * as Type from 'typebox'
+import { Compile } from 'typebox/compile'
+import { HydratableAction, assert, assertExists, type GameAction } from '@tabletop/common'
+import { ActionType } from '../definition/actions.js'
+import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
+
+import { Goods } from '../components/goods.js'
+import { MOST_STEPS, TransporterKind, isBoat } from '../components/transporters.js'
+import { MachineState } from '../definition/states.js'
+import { board, boardProblem, unload, unloadProblem } from '../model/carrying.js'
+import { Drop, flightProblem, fly, tilesOfFlight } from '../model/flight.js'
+import { isEndangered, sinks } from '../model/flood.js'
+import { groundOfTrip, journeyProblem, takeJourney } from '../model/journey.js'
+import { PlaceId, tileOf } from '../model/land.js'
+import { HolderId, MOST_PARTS, isPlaceHolder } from '../model/payment.js'
+import { Phase } from '../model/phases.js'
+import { Fare, rideTrain, trainProblem } from '../model/rails.js'
+import { ShowReport, holdShow, isShowAt } from '../model/shows.js'
+import { plain } from '../model/stacks.js'
+import { transfer, transferProblem } from '../model/transfer.js'
+import { Position, type Transporter } from '../model/transporter.js'
+import {
+    PlayerAction,
+    actingPlayer,
+    assertNobodyProduces,
+    assertNoProblem,
+    assertUncontested,
+    actInPhase
+} from './shared.js'
+
+export function tripDetails(state: HydratedRoadsAndBoatsGameState, transporter: Transporter) {
+    const { id, kind, place, cargo } = transporter
+    const passenger = state.passengerOf(id)
+    return {
+        kind,
+        from: place,
+        load: plain(cargo),
+        ...(passenger ? { passenger: passenger.kind } : {})
+    }
+}
+
+export function showDetails(state: HydratedRoadsAndBoatsGameState, transporter: Transporter) {
+    const show = holdShow(state, transporter)
+    return show ? { show } : {}
+}
+
+export type MoveGoodsDetails = Type.Static<typeof MoveGoodsDetails>
+export const MoveGoodsDetails = Type.Object({
+    kind: Type.Enum(TransporterKind),
+    place: PlaceId,
+    otherKind: Type.Optional(Type.Enum(TransporterKind))
+})
+
+export type MoveGoods = Type.Static<typeof MoveGoods>
+export const MoveGoods = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.MoveGoods),
+            transporterId: Type.String(),
+            from: HolderId,
+            to: HolderId,
+            goods: Goods,
+            metadata: Type.Optional(MoveGoodsDetails)
+        })
+    ])
+)
+
+const MoveGoodsValidator = Compile(MoveGoods)
+
+export function isMoveGoods(action?: GameAction): action is MoveGoods {
+    return action?.type === ActionType.MoveGoods
+}
+
+export class HydratedMoveGoods extends HydratableAction<typeof MoveGoods> implements MoveGoods {
+    declare type: ActionType.MoveGoods
+    declare playerId: string
+    declare transporterId: string
+    declare from: HolderId
+    declare to: HolderId
+    declare goods: Goods
+    declare metadata?: MoveGoodsDetails
+
+    constructor(data: MoveGoods) {
+        super(data, MoveGoodsValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        this.assertMayHandle(state)
+        assertNoProblem(transferProblem(state, this))
+        const { kind, place } = state.transporter(this.transporterId)
+        const usesGround = isPlaceHolder(this.from) || isPlaceHolder(this.to)
+        if (usesGround && state.machineState === MachineState.Working) {
+            assertUncontested(state, this.playerId, [tileOf(place)])
+        }
+        const other = [this.from, this.to].find(
+            (holder) => !isPlaceHolder(holder) && holder !== this.transporterId
+        )
+        this.metadata = {
+            kind,
+            place,
+            ...(other ? { otherKind: state.transporter(other).kind } : {})
+        }
+        transfer(state, this)
+    }
+
+    // At home a player can still load what they bought in the wonder phase, before anyone else can
+    // (&Cetera, Trade).
+    private assertMayHandle(state: HydratedRoadsAndBoatsGameState) {
+        if (state.machineState === MachineState.Working) {
+            actInPhase(state, this.playerId, Phase.Production, Phase.Movement, Phase.Building)
+            return
+        }
+        const { home } = actingPlayer(
+            state,
+            this.playerId,
+            MachineState.Trading,
+            MachineState.BuildingWonder,
+            MachineState.Fleeing
+        )
+        const { place } = state.transporter(this.transporterId)
+        if (state.machineState === MachineState.Fleeing) {
+            assert(sinks(state, place), 'Only where the land sinks')
+            return
+        }
+        assert(home !== undefined && tileOf(home) === tileOf(place), 'Only at home')
+    }
+}
+
+export type TripDetails = Type.Static<typeof TripDetails>
+export const TripDetails = Type.Object({
+    kind: Type.Enum(TransporterKind),
+    from: PlaceId,
+    load: Goods,
+    passenger: Type.Optional(Type.Enum(TransporterKind)),
+    show: Type.Optional(ShowReport)
+})
+
+export type Move = Type.Static<typeof Move>
+export const Move = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.Move),
+            transporterId: Type.String(),
+            path: Type.Array(Position, { maxItems: MOST_STEPS }),
+            geese: Type.Integer({ minimum: 0 }),
+            geeseTo: Type.Optional(PlaceId),
+            metadata: Type.Optional(TripDetails)
+        })
+    ])
+)
+
+const MoveValidator = Compile(Move)
+
+export function isMove(action?: GameAction): action is Move {
+    return action?.type === ActionType.Move
+}
+
+export class HydratedMove extends HydratableAction<typeof Move> implements Move {
+    declare type: ActionType.Move
+    declare playerId: string
+    declare transporterId: string
+    declare path: Position[]
+    declare geese: number
+    declare geeseTo?: PlaceId
+    declare metadata?: TripDetails
+
+    constructor(data: Move) {
+        super(data, MoveValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        assertNoProblem(journeyProblem(state, this.playerId, this))
+        const transporter = state.transporter(this.transporterId)
+        const { place } = this.path[this.path.length - 1]
+        const touched = groundOfTrip(state, transporter, place, this.geese)
+        assertNobodyProduces(state, this.playerId, [tileOf(transporter.place), tileOf(place)])
+        if (touched.length > 0) assertUncontested(state, this.playerId, touched)
+        const details = tripDetails(state, transporter)
+        takeJourney(state, this)
+        this.metadata = { ...details, ...showDetails(state, transporter) }
+    }
+}
+
+export type Fly = Type.Static<typeof Fly>
+export const Fly = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.Fly),
+            transporterId: Type.String(),
+            to: PlaceId,
+            drops: Type.Array(Drop, { maxItems: MOST_PARTS }),
+            geese: Type.Integer({ minimum: 0 }),
+            metadata: Type.Optional(TripDetails)
+        })
+    ])
+)
+
+const FlyValidator = Compile(Fly)
+
+export function isFly(action?: GameAction): action is Fly {
+    return action?.type === ActionType.Fly
+}
+
+export class HydratedFly extends HydratableAction<typeof Fly> implements Fly {
+    declare type: ActionType.Fly
+    declare playerId: string
+    declare transporterId: string
+    declare to: PlaceId
+    declare drops: Drop[]
+    declare geese: number
+    declare metadata?: TripDetails
+
+    constructor(data: Fly) {
+        super(data, FlyValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        assertNoProblem(flightProblem(state, this.playerId, this))
+        assertUncontested(state, this.playerId, tilesOfFlight(state, this))
+        const plane = state.transporter(this.transporterId)
+        this.metadata = tripDetails(state, plane)
+        fly(state, this)
+    }
+}
+
+export type TakeTrain = Type.Static<typeof TakeTrain>
+export const TakeTrain = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.TakeTrain),
+            transporterId: Type.String(),
+            to: Position,
+            fare: Fare,
+            geese: Type.Integer({ minimum: 0 }),
+            geeseTo: Type.Optional(PlaceId),
+            metadata: Type.Optional(TripDetails)
+        })
+    ])
+)
+
+const TakeTrainValidator = Compile(TakeTrain)
+
+export function isTakeTrain(action?: GameAction): action is TakeTrain {
+    return action?.type === ActionType.TakeTrain
+}
+
+export class HydratedTakeTrain extends HydratableAction<typeof TakeTrain> implements TakeTrain {
+    declare type: ActionType.TakeTrain
+    declare playerId: string
+    declare transporterId: string
+    declare to: Position
+    declare fare: Fare
+    declare geese: number
+    declare geeseTo?: PlaceId
+    declare metadata?: TripDetails
+
+    constructor(data: TakeTrain) {
+        super(data, TakeTrainValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        assertNoProblem(trainProblem(state, this.playerId, this))
+        const transporter = state.transporter(this.transporterId)
+        assertUncontested(state, this.playerId, [tileOf(transporter.place), tileOf(this.to.place)])
+        const details = tripDetails(state, transporter)
+        rideTrain(state, this)
+        this.metadata = { ...details, ...showDetails(state, transporter) }
+    }
+}
+
+export type CarryDetails = Type.Static<typeof CarryDetails>
+export const CarryDetails = Type.Object({
+    kind: Type.Enum(TransporterKind),
+    carrier: Type.Enum(TransporterKind),
+    place: PlaceId,
+    show: Type.Optional(ShowReport)
+})
+
+export type Board = Type.Static<typeof Board>
+export const Board = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.Board),
+            transporterId: Type.String(),
+            carrierId: Type.String(),
+            metadata: Type.Optional(CarryDetails)
+        })
+    ])
+)
+
+const BoardValidator = Compile(Board)
+
+export function isBoard(action?: GameAction): action is Board {
+    return action?.type === ActionType.Board
+}
+
+export class HydratedBoard extends HydratableAction<typeof Board> implements Board {
+    declare type: ActionType.Board
+    declare playerId: string
+    declare transporterId: string
+    declare carrierId: string
+    declare metadata?: CarryDetails
+
+    constructor(data: Board) {
+        super(data, BoardValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        const passenger = state.transporter(this.transporterId)
+        const carrier = state.transporter(this.carrierId)
+        this.assertMayBoard(state, passenger, carrier)
+        assert(carrier.playerId === this.playerId, 'That is not your transporter')
+        assertNoProblem(boardProblem(state, passenger, carrier))
+        board(state, passenger, carrier)
+        this.metadata = { kind: passenger.kind, carrier: carrier.kind, place: carrier.place }
+    }
+
+    private assertMayBoard(
+        state: HydratedRoadsAndBoatsGameState,
+        passenger: Transporter,
+        carrier: Transporter
+    ) {
+        if (state.machineState !== MachineState.Fleeing) {
+            actInPhase(state, this.playerId, Phase.Production, Phase.Movement, Phase.Building)
+            return
+        }
+        actingPlayer(state, this.playerId, MachineState.Fleeing)
+        assert(isEndangered(state, passenger), 'It is safe where it is')
+        assert(isBoat(carrier.kind), 'Only a boat is safe there')
+    }
+}
+
+export type Unload = Type.Static<typeof Unload>
+export const Unload = Type.Evaluate(
+    Type.Intersect([
+        PlayerAction,
+        Type.Object({
+            type: Type.Literal(ActionType.Unload),
+            transporterId: Type.String(),
+            at: Position,
+            metadata: Type.Optional(CarryDetails)
+        })
+    ])
+)
+
+const UnloadValidator = Compile(Unload)
+
+export function isUnload(action?: GameAction): action is Unload {
+    return action?.type === ActionType.Unload
+}
+
+export class HydratedUnload extends HydratableAction<typeof Unload> implements Unload {
+    declare type: ActionType.Unload
+    declare playerId: string
+    declare transporterId: string
+    declare at: Position
+    declare metadata?: CarryDetails
+
+    constructor(data: Unload) {
+        super(data, UnloadValidator)
+    }
+
+    apply(state: HydratedRoadsAndBoatsGameState) {
+        actInPhase(state, this.playerId, Phase.Movement)
+        const passenger = state.transporter(this.transporterId)
+        assertNoProblem(unloadProblem(state, this.playerId, passenger, this.at))
+        assertExists(passenger.aboard, 'It is being carried')
+        const carrier = state.transporter(passenger.aboard)
+        const { place } = carrier
+        const tiles = [tileOf(this.at.place)]
+        if (isShowAt(state, passenger, this.at.place))
+            assertUncontested(state, this.playerId, tiles)
+        else assertNobodyProduces(state, this.playerId, tiles)
+        unload(passenger, this.at)
+        this.metadata = {
+            kind: passenger.kind,
+            carrier: carrier.kind,
+            place,
+            ...showDetails(state, passenger)
+        }
+    }
+}

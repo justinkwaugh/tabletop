@@ -1,0 +1,59 @@
+<script lang="ts">
+    import { tileOf, type Building, type Fuel } from '@tabletop/roads-and-boats'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { goodName } from '$lib/words/goodWords.js'
+    import { holderName } from '$lib/words/landWords.js'
+    import GoodTile from '../ui/GoodTile.svelte'
+    import Holder from '../ui/Holder.svelte'
+    import Ground from './Ground.svelte'
+    import Houses from './Houses.svelte'
+    import Sign from './Sign.svelte'
+
+    let { plant, fuels }: { plant: Building; fuels: readonly Fuel[] } = $props()
+
+    const session = getGameSession()
+    const { production } = session
+
+    const tile = $derived(tileOf(plant.place))
+    const fromWhom = ({ from }: Fuel) => holderName(session.gameState, from).toLowerCase()
+</script>
+
+<Ground {tile} label="Power plant">
+    {#snippet sky()}
+        <Houses {tile} />
+        <Sign>Doubles what its power lines reach</Sign>
+    {/snippet}
+    <div class="fuels">
+        {#each fuels as fuel (`${fuel.from} ${fuel.good}`)}
+            <button
+                type="button"
+                class="rb-button"
+                aria-label="Burn {goodName(fuel.good)} from {fromWhom(fuel)}"
+                onclick={() => production.fire(plant.id, fuel)}
+                >Burn <GoodTile good={fuel.good} size={34} flat /><Holder
+                    holder={fuel.from}
+                    width={32}
+                /></button
+            >
+        {/each}
+        <button type="button" class="rb-button" onclick={() => production.leaveCold(plant.id)}
+            >Leave it cold</button
+        >
+    </div>
+</Ground>
+
+<style>
+    .fuels {
+        display: flex;
+        flex-wrap: wrap;
+        align-content: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--rb-strip-least, 118px);
+        padding: 14px 9px 10px;
+    }
+
+    button {
+        min-height: 48px;
+    }
+</style>

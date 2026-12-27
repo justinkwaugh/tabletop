@@ -1,0 +1,232 @@
+<script lang="ts">
+    import { ScalingWrapper } from '@tabletop/frontend-components'
+    import type { Snippet } from 'svelte'
+    import { untrack } from 'svelte'
+    import type { Attachment } from 'svelte/attachments'
+    import { MachineState, tileOf, type TileId } from '@tabletop/roads-and-boats'
+    import { TILE_WIDTH, boxOf, distance, tileCenter } from '$lib/map/geometry.js'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import MapControls from './MapControls.svelte'
+    import WonderButton from './WonderButton.svelte'
+    import MapBoard, { MAP_SCALE, mapBox } from './board/MapBoard.svelte'
+    import Strip from './desk/Strip.svelte'
+
+    let { head, foot, column }: { head: Snippet; foot: Snippet; column: Snippet } = $props()
+
+    const session = getGameSession()
+    const { map } = session
+
+    let scaler: ScalingWrapper | undefined = $state()
+    let isHeld = $state(false)
+
+    const OPENING_SCALE = 0.75
+    const whole = $derived(mapBox(session.land))
+
+    function inView(tiles: readonly TileId[], margin: number) {
+        const box = boxOf(tiles, margin)
+        return {
+            x: (box.x - whole.x) * MAP_SCALE,
+            y: (box.y - whole.y) * MAP_SCALE,
+            width: box.width * MAP_SCALE,
+            height: box.height * MAP_SCALE
+        }
+    }
+
+    let broughtClose = map.closeUp
+    const bringClose: Attachment = () => {
+        const { closeUp } = map
+        if (!closeUp || !scaler || closeUp === broughtClose) return
+        broughtClose = closeUp
+        untrack(() =>
+            scaler?.focusRect(inView([closeUp.tile], TILE_WIDTH * 0.45), {
+                maxScale: 2.6,
+                animate: true
+            })
+        )
+    }
+
+    // Where the player's work is, for the map to open on it.
+    const matter: readonly TileId[] = $derived.by(() => {
+        const { me, gameState } = session
+        const marked = map.marks.map(({ tile }) => tile)
+        if (marked.length > 0 || !me) return marked
+        const mine = gameState.transportersOf(me.playerId).map(({ place }) => tileOf(place))
+        return [...new Set([...mine, ...(me.home ? [tileOf(me.home)] : [])])]
+    })
+
+    // The tile the player looks at, then where they can go from it, the nearest first.
+    const inQuestion: readonly TileId[] = $derived.by(() => {
+        const { focus } = session
+        if (focus === undefined) return map.choosing ? matter : []
+        const from = tileCenter(focus)
+        const targets = map.choosing ? map.marks.map(({ tile }) => tile) : []
+        const nearest = targets.toSorted(
+            (a, b) => distance(tileCenter(a), from) - distance(tileCenter(b), from)
+        )
+        return [...new Set([focus, ...nearest])]
+    })
+
+    // The map stays where the player put it. It moves only for a new question about tiles that lie
+    // out of sight, or behind the ground at its lower edge.
+    let shown: { decision?: string; question?: string; covered: number } = { covered: 0 }
+    const follow: Attachment<HTMLElement> = (node) => {
+        const { compact, decision, focus, stripCover: covered, isViewingHistory } = session
+        const mode = session.chosen('mode')?.kind
+        if (!scaler || !compact || isViewingHistory) return
+        untrack(() => {
+            const before = shown
+            const question = focus && [focus, mode, map.choosing].join()
+            shown = { decision, question, covered }
+            if (before.decision === undefined && matter.length > 0) {
+                scaler?.focusRect(overStrip(matter, 10, covered / OPENING_SCALE), {
+                    maxScale: OPENING_SCALE
+                })
+            } else if (question !== undefined && isNew(before)) reveal(node, inQuestion)
+            else if (before.decision !== decision && question === undefined) reveal(node, matter)
+        })
+    }
+
+    function isNew({ question, covered }: typeof shown): boolean {
+        return question !== shown.question || covered < shown.covered
+    }
+
+    // As many of the tiles as the map has room for, in their order.
+    function reveal(node: HTMLElement, tiles: readonly TileId[]) {
+        if (!scaler || tiles.length === 0) return
+        const scale = scaler.viewScale()
+        const covered = shown.covered / scale
+        const fits = (count: number) => {
+            const box = overStrip(tiles.slice(0, count), 12, covered)
+            return (
+                box.width * scale <= node.clientWidth - 12 &&
+                box.height * scale <= node.clientHeight - 12
+            )
+        }
+        let count = 1
+        while (count < tiles.length && fits(count + 1)) count += 1
+        scaler.revealRect(overStrip(tiles.slice(0, count), 12, covered), {
+            animate: true,
+            padding: 6
+        })
+    }
+
+    // With room below the tiles for the ground that covers the lower edge of the map.
+    function overStrip(tiles: readonly TileId[], margin: number, covered: number) {
+        const box = inView(tiles, margin)
+        return { ...box, height: box.height + covered }
+    }
+
+    // The buttons over the map give way while it is dragged or pinched.
+    const watchHolding: Attachment<HTMLElement> = (node) => {
+        const hold = ({ target }: Event) => {
+            isHeld = !(target instanceof Element && target.closest('.strip'))
+        }
+        const drag = (event: MouseEvent) => {
+            if (event.buttons === 1) hold(event)
+        }
+        const release = () => (isHeld = false)
+        node.addEventListener('touchmove', hold, { passive: true })
+        node.addEventListener('touchend', release)
+        node.addEventListener('touchcancel', release)
+        node.addEventListener('mousemove', drag)
+        window.addEventListener('mouseup', release)
+        return () => {
+            node.removeEventListener('touchmove', hold)
+            node.removeEventListener('touchend', release)
+            node.removeEventListener('touchcancel', release)
+            node.removeEventListener('mousemove', drag)
+            window.removeEventListener('mouseup', release)
+        }
+    }
+</script>
+
+<div
+    class="frame"
+    class:compact={session.compact}
+    {@attach bringClose}
+    {@attach follow}
+    {@attach watchHolding}
+>
+    <ScalingWrapper
+        bind:this={scaler}
+        bind:expanded={session.mapFills}
+        justify="center"
+        controls={session.compact ? 'none' : 'bottom-left'}
+        controlsYieldToTouch
+        expandable
+        renderAtViewScale
+        overpan="both"
+        maxScale={3}
+        maxFitScale={1.6}
+    >
+        <MapBoard />
+        {#snippet overlay()}
+            <div class="over">
+                <div class="corner left" class:gone={isHeld}>
+                    {#if session.compact}
+                        <MapControls
+                            onfull={() => scaler?.toggleExpanded()}
+                            onwhole={() => scaler?.fitToContent({ animate: true })}
+                        />
+                    {/if}
+                </div>
+                <div class="corner right" class:gone={isHeld}>
+                    {#if session.machineState !== MachineState.Auctioning}<WonderButton />{/if}
+                </div>
+                {#if session.onStrip}<Strip />{/if}
+            </div>
+        {/snippet}
+        {#snippet toolbar()}
+            {#if session.mapFills && !session.sideways}{@render head()}{/if}
+        {/snippet}
+        {#snippet below()}{#if session.mapFills && session.onStrip}{@render foot()}{/if}{/snippet}
+        {#snippet beside()}
+            {#if session.mapFills && !session.onStrip}{@render column()}{/if}
+        {/snippet}
+    </ScalingWrapper>
+</div>
+
+<style>
+    .frame {
+        --zoom-controls-border: 2px solid var(--rb-ink);
+        --zoom-controls-radius: 4px;
+        --zoom-controls-background: var(--rb-board);
+        --zoom-controls-color: var(--rb-ink);
+        --zoom-controls-off-color: var(--rb-off);
+        --zoom-controls-margin: 12px;
+        --zoom-controls-padding: 6px 10px;
+        --full-screen-background: var(--rb-night);
+        --full-screen-padding: 0;
+        position: relative;
+        grid-area: map;
+        min-width: 0;
+        min-height: 0;
+        background: var(--rb-night);
+    }
+
+    .over {
+        position: absolute;
+        inset: 0;
+        container: stage / size;
+        overflow: clip;
+        pointer-events: none;
+    }
+
+    .corner {
+        position: absolute;
+        top: 7px;
+        pointer-events: auto;
+    }
+
+    .left {
+        left: 7px;
+    }
+
+    .right {
+        right: 7px;
+    }
+
+    .gone {
+        visibility: hidden;
+    }
+</style>
