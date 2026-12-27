@@ -152,17 +152,17 @@ const HOUSE_COLORS_ORDER = [HouseColor.Blue, HouseColor.Yellow, HouseColor.Black
 
 const grain = fractal2(noise2(61), 4)
 
-// How each colour's paint takes the light at a cube's edges, worn a little paler there, and how
-// dark it goes where one cube meets the next: the pale paint has only the joins to tell its cubes
-// apart, the dark ones their edges.
-const EDGES: Record<HouseColor, { worn: Rgb; edge: number; join: number }> = {
-    [HouseColor.Blue]: { worn: linear('#6f9fe0'), edge: 0.45, join: 0.35 },
-    [HouseColor.Yellow]: { worn: linear('#f6d45c'), edge: 0.2, join: 0.15 },
-    [HouseColor.Black]: { worn: linear('#80848e'), edge: 0.5, join: 0 },
-    [HouseColor.White]: { worn: linear('#ffffff'), edge: 0, join: 0.6 }
+// How dark each colour's paint goes where one cube meets the next, which tells a stack's cubes apart
+// where the light alone would not. Black can go no darker, so there the lip of the lower cube is a
+// little paler instead. The top of a stack is left as the light finds it.
+const JOINS: Record<HouseColor, number> = {
+    [HouseColor.Blue]: 0.4,
+    [HouseColor.Yellow]: 0.15,
+    [HouseColor.Black]: 0,
+    [HouseColor.White]: 0.6
 }
-const RIM = 0.03
 const JOIN = 0.055
+const LIP = { paint: linear('#80848e'), amount: 0.35, width: 0.03 }
 
 // The cubes from level `from` up to `height`.
 function stackField(color: HouseColor, height: number, variant: number, from = 0): Field {
@@ -198,17 +198,18 @@ function woodTexture(color: HouseColor, height: number, variant: number): Textur
         const ring = grain(across * 6 + level * 3.1, (Math.abs(n.z) > 0.7 ? q.y : q.z) * 60)
         const albedo: Rgb = scale(base, 0.93 + 0.12 * ring)
         const painted = mix(albedo, base, 0.35)
-        const { worn, edge, join } = EDGES[color]
         const up = p.z - (level + 0.5) * CUBE
         const near = (reach: number, width: number) => clamp((reach - (CUBE / 2 - width)) / width)
-        const [side, other] = [Math.abs(q.x), Math.abs(q.y)]
-        // The edges round its top, and more faintly the upright ones; never those at its foot.
-        const top = Math.min(near(Math.max(side, other), RIM), near(up, RIM))
-        const upright = near(Math.min(side, other), RIM) * 0.6
-        const lit = mix(painted, worn, edge * Math.max(top, upright))
-        const met = up > 0 ? (level < height - 1 ? 1 : 0) : level > 0 ? 0.6 : 0
-        const seam = met * near(Math.abs(up), JOIN) ** 1.5
-        return { albedo: scale(lit, 1 - join * seam * (1 - edge * top)) }
+        const covered = level < height - 1
+        if (color === HouseColor.Black) {
+            const side = Math.max(Math.abs(q.x), Math.abs(q.y))
+            const lip = covered ? Math.min(near(side, LIP.width), near(up, LIP.width)) : 0
+            return { albedo: mix(painted, LIP.paint, LIP.amount * lip) }
+        }
+        const met = up > 0 ? (covered ? 1 : 0) : level > 0 ? 0.6 : 0
+        return {
+            albedo: scale(painted, 1 - JOINS[color] * met * near(Math.abs(up), JOIN) ** 1.5)
+        }
     }
 }
 
