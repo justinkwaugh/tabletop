@@ -138,6 +138,24 @@ it('does not request a bookmark or report unread messages when not tracking a re
     expect(setBookmark).not.toHaveBeenCalled()
 })
 
+it('keeps the loaded chat when a rebuilt session claims the same game', async () => {
+    const { service, getChat } = fixture(true)
+    service.setGameId('game')
+    await vi.waitFor(() => expect(service.currentGameChat).toEqual(chat))
+    service.setGameId('game')
+    expect(service.currentGameChat).toEqual(chat)
+    expect(getChat).toHaveBeenCalledTimes(1)
+})
+
+it('starts tracking the read position when a rebuilt session for the same game takes a seat', async () => {
+    const { service, getBookmark } = fixture(true)
+    service.setGameId('game', { trackReadPosition: false })
+    await vi.waitFor(() => expect(service.currentGameChat).toEqual(chat))
+    service.setGameId('game', { trackReadPosition: true })
+    await vi.waitFor(() => expect(service.lastReadTimestamp).toEqual(new Date(0)))
+    expect(getBookmark).toHaveBeenCalledTimes(1)
+})
+
 it('loads immediately if the user channel was already attached', async () => {
     const { service, getChat } = fixture(true)
     service.setGameId('game')

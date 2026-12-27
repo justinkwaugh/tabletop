@@ -86,13 +86,14 @@ export class ChatService {
     }
 
     setGameId(gameId: string, options: ChatGameOptions = {}) {
-        if (gameId === this.currentGameId) {
+        const trackReadPosition = options.trackReadPosition ?? true
+        if (gameId === this.currentGameId && trackReadPosition === this.trackReadPosition) {
             return
         }
 
         this.clear()
         this.currentGameId = gameId
-        this.trackReadPosition = options.trackReadPosition ?? true
+        this.trackReadPosition = trackReadPosition
         this.loading = true
         if (!this.notificationService.isUserChannelReady()) return
         this.loadGameChat().catch((error) => {

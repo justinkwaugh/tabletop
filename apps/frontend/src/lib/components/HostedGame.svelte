@@ -34,12 +34,13 @@
             }, 2000)
 
             gameSession.listenToGame()
+        } else {
+            chatService.clear()
         }
         return () => {
             gameSession.stopListeningToGame()
             gameSession.dispose()
             gameService.currentGameSession = undefined
-            chatService.clear()
         }
     })
 </script>
