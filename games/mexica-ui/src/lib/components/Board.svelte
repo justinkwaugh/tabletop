@@ -63,6 +63,7 @@
         templeLook
     } from '$lib/board/looks.js'
     import { DESIGN, templeBounds } from '$lib/board/templeShape.js'
+    import { SeeThrough } from '$lib/board/seeThrough.svelte.js'
     import { templeMark } from '$lib/board/templeMarks.js'
     import TempleMarks from './TempleMarks.svelte'
     import CommonSupply from './CommonSupply.svelte'
@@ -337,8 +338,43 @@
 
     // A walk's spot, in board units.
     const WALK_SPOT = 6
-    // The radius of a walk's cost badge.
-    const BADGE_RADIUS = 5.2
+    // With Move costs on, a walk's spot is a larger one with its cost painted in it, sized to read
+    // at the board's fitted scale on a phone.
+    const COST_SPOT = { radius: 10, text: 14 }
+    // From the spot's middle to the foot of its number.
+    const COST_DROP = COST_SPOT.text * 0.36
+    // A token's numbers, each with its middle's distance from the face's: as large as the widest,
+    // 13 and "7 · 4", can be inside the token's ring, with room for a wider system font.
+    const TOKEN_SIZE_TEXT = { size: 15.7, above: 7.66 }
+    const TOKEN_POINTS_TEXT = { size: 12, below: 7.58 }
+
+    // The temples and other players' Pilli Mexica drawn over a point of the board, which the viewer
+    // looks past there, to what stands or is written behind them.
+    function piecesAt(at: Point): string[] {
+        const under = (centre: Point, { x, y, width, height }: Box) => {
+            const [across, down] = [at.x - centre.x - x, at.y - centre.y - y]
+            return across >= 0 && across <= width && down >= 0 && down <= height
+        }
+        return [
+            ...drawn.temples
+                .filter(({ cell, level }) =>
+                    under(view.centre(cell), templeBounds(level, view.tilt))
+                )
+                .map(({ cell }) => `temple-${cell}`),
+            ...drawn.pillis
+                .filter(
+                    ({ playerId, cell }) =>
+                        playerId !== session.myPlayer?.id &&
+                        !animator.walking.has(playerId) &&
+                        under(pilliSpot(view, cell, decks), pilliBounds(view.tilt))
+                )
+                .map(({ playerId }) => `pilli-${playerId}`)
+        ]
+    }
+    const looking = new SeeThrough((at) => piecesAt(at).length > 0)
+    const seenThrough: ReadonlySet<string> = $derived(
+        new Set(looking.at === undefined ? [] : piecesAt(looking.at))
+    )
 
     // The square under the pointer, whose move's cost shows in a pill: a mark like the others,
     // which fades with them as a move starts, and starts hidden when put up during one.
@@ -457,7 +493,7 @@
     }
 
     // The marks that are many: a canal's or a temple's washes, the Pilli Mexica's walk spots and
-    // teleport dots. On the ground each kind is one path (and the walks' cost badges another), so
+    // teleport dots. On the ground each kind is one path (and the walks' cost spots another), so
     // the marks that come back after each move or Undo are a few elements rather than one or two
     // per square. Squares on a bridge's deck keep their own, drawn with the bridge.
     type ManyKind = 'wash' | 'walk' | 'teleport'
@@ -489,20 +525,33 @@
         const tile = markTile(cell)
         return { x: tile.x + tile.width / 2, y: tile.y + tile.height / 2 }
     }
-    // A walk's cost badge sits on its spot's ring at the upper right.
-    const badgeCentre = (cell: Cell): Point => {
-        const { x, y } = spotCentre(cell)
-        return {
-            x: x + WALK_SPOT * Math.SQRT1_2,
-            y: y - WALK_SPOT * view.tilt * Math.SQRT1_2
-        }
+    // A walk's cost lies at its square's middle, or as far back as a tall temple in front of the
+    // square makes it to be seen, without leaving the square.
+    const COST_CLEARANCE = 0.5
+    function costCentre(cell: Cell): Point {
+        const middle = spotCentre(cell)
+        const front = cellAt(columnOf(cell) + view.nearer.column, rowOf(cell) + view.nearer.row)
+        const temple = drawn.temples.find((temple) => temple.cell === front)
+        if (temple === undefined) return middle
+        const top = view.centre(temple.cell).y + templeBounds(temple.level, view.tilt).y
+        const foot = middle.y + COST_DROP * view.tilt + COST_CLEARANCE
+        const room = (CELL / 2 - COST_SPOT.radius) * view.tilt
+        return { x: middle.x, y: middle.y - Math.min(Math.max(foot - top, 0), room) }
     }
     const costed = $derived(
-        session.moveCosts ? many.walk.filter((cell) => session.moves.has(cell)) : []
+        session.moveCosts
+            ? many.walk.flatMap((cell) => {
+                  const move = session.moves.get(cell)
+                  return move === undefined ? [] : [{ cell, at: costCentre(cell), cost: move.cost }]
+              })
+            : []
+    )
+    const uncosted = $derived(
+        session.moveCosts ? many.walk.filter((cell) => !session.moves.has(cell)) : many.walk
     )
     const manyPaths = $derived({
         wash: roundedRectsPath(many.wash.map(markTile), 2),
-        walk: ellipsesPath(many.walk.map(spotCentre), WALK_SPOT, WALK_SPOT * view.tilt),
+        walk: ellipsesPath(uncosted.map(spotCentre), WALK_SPOT, WALK_SPOT * view.tilt),
         teleport: ellipsesPath(
             many.teleport.map((cell) => {
                 const c = view.centre(cell)
@@ -511,9 +560,40 @@
             TELEPORT_DOT.radius,
             TELEPORT_DOT.radius * view.tilt
         ),
-        badges: ellipsesPath(costed.map(badgeCentre), BADGE_RADIUS, BADGE_RADIUS)
+        costs: ellipsesPath(
+            costed.map(({ at }) => at),
+            COST_SPOT.radius,
+            COST_SPOT.radius * view.tilt
+        )
     })
 </script>
+
+<!-- Painted on the ground, so foreshortened as the spot is. -->
+{#snippet costNumber(at: Point, cost: number, onDeck: boolean)}
+    <text
+        transform="translate({at.x} {at.y}) scale(1 {view.tilt})"
+        dy={COST_DROP}
+        font-size={COST_SPOT.text}
+        text-anchor="middle"
+        class="cost-number"
+        class:deck={onDeck}
+        {@attach animator.mark()}>{cost}</text
+    >
+{/snippet}
+
+{#snippet costSpot(at: Point, cost: number, onDeck: boolean)}
+    {#each ['under', 'over'] as layer (layer)}
+        <ellipse
+            cx={at.x}
+            cy={at.y}
+            rx={COST_SPOT.radius}
+            ry={COST_SPOT.radius * view.tilt}
+            class="cost-spot walk {layer}"
+            {@attach animator.mark()}
+        ></ellipse>
+    {/each}
+    {@render costNumber(at, cost, onDeck)}
+{/snippet}
 
 <!-- Where the chosen tool or the Pilli Mexica can go, at the height of the square's top. -->
 {#snippet choiceMark(cell: Cell)}
@@ -543,35 +623,19 @@
             <!-- Walks are many and reach onto bridges, where a wash would not show: a spot. -->
             {@const cx = tile.x + tile.width / 2}
             {@const cy = tile.y + tile.height / 2}
-            {#each ['under', 'over'] as layer (layer)}
-                <ellipse
-                    {cx}
-                    {cy}
-                    rx={WALK_SPOT}
-                    ry={WALK_SPOT * view.tilt}
-                    class="walk {layer}"
-                    {@attach animator.mark()}
-                ></ellipse>
-            {/each}
             {#if session.moveCosts && move !== undefined}
-                <!-- What the move costs, in a badge on the spot's ring at its upper right. -->
-                {@const bx = cx + WALK_SPOT * Math.SQRT1_2}
-                {@const by = cy - WALK_SPOT * view.tilt * Math.SQRT1_2}
-                <circle
-                    cx={bx}
-                    cy={by}
-                    r={BADGE_RADIUS}
-                    class="cost-badge"
-                    {@attach animator.mark()}
-                ></circle>
-                <text
-                    x={bx}
-                    y={by}
-                    dy="2.9"
-                    text-anchor="middle"
-                    class="cost-number"
-                    {@attach animator.mark()}>{move.cost}</text
-                >
+                {@render costSpot(costCentre(cell), move.cost, decks.has(cell))}
+            {:else}
+                {#each ['under', 'over'] as layer (layer)}
+                    <ellipse
+                        {cx}
+                        {cy}
+                        rx={WALK_SPOT}
+                        ry={WALK_SPOT * view.tilt}
+                        class="walk {layer}"
+                        {@attach animator.mark()}
+                    ></ellipse>
+                {/each}
             {/if}
         {:else if session.tool === 'moveBridge' && layout.bridges.has(cell)}
             {@const bridge = layout.bridges.get(cell)}
@@ -656,17 +720,19 @@
         ></image>
         <text
             class="token-size"
-            y={face - 6.6 * view.tilt}
-            dy="5.6"
+            y={face - TOKEN_SIZE_TEXT.above * view.tilt}
+            dy={TOKEN_SIZE_TEXT.size * 0.35}
+            font-size={TOKEN_SIZE_TEXT.size}
             text-anchor="middle"
             fill={TOKEN_INK}>{tokenSize(tokenId)}</text
         >
         <text
             class="token-points"
-            y={face + 7.6 * view.tilt}
-            dy="3.5"
+            y={face + TOKEN_POINTS_TEXT.below * view.tilt}
+            dy={TOKEN_POINTS_TEXT.size * 0.35}
+            font-size={TOKEN_POINTS_TEXT.size}
             text-anchor="middle"
-            fill={TOKEN_INK}>{second} · {third}</text
+            fill={TOKEN_INK}>{second}&thinsp;·&thinsp;{third}</text
         >
     </g>
 {/snippet}
@@ -680,6 +746,7 @@
         role="group"
         aria-label="The island of Tenochtitlan"
         {@attach animator.attach}
+        {@attach looking.attach}
     >
         <defs>
             <!-- Either side of the jagged crack a ruled-out token breaks along, round its middle. -->
@@ -990,18 +1057,13 @@
                 <path d={manyPaths.walk} class="walk {layer}" {@attach animator.mark()}></path>
             {/each}
         {/if}
-        {#if manyPaths.badges !== ''}
-            <path d={manyPaths.badges} class="cost-badge" {@attach animator.mark()}></path>
-            {#each costed as cell (cell)}
-                {@const at = badgeCentre(cell)}
-                <text
-                    x={at.x}
-                    y={at.y}
-                    dy="2.9"
-                    text-anchor="middle"
-                    class="cost-number"
-                    {@attach animator.mark()}>{session.moves.get(cell)?.cost}</text
-                >
+        {#if manyPaths.costs !== ''}
+            {#each ['under', 'over'] as layer (layer)}
+                <path d={manyPaths.costs} class="cost-spot walk {layer}" {@attach animator.mark()}
+                ></path>
+            {/each}
+            {#each costed as { cell, at, cost } (cell)}
+                {@render costNumber(at, cost, false)}
             {/each}
         {/if}
         {#if manyPaths.teleport !== ''}
@@ -1089,7 +1151,11 @@
                 {/if}
             {:else if piece.kind === 'temple'}
                 {@const mark = templeMark(piece.level, view.tilt)}
-                <g transform="translate({centre.x} {centre.y})" class="piece">
+                <g
+                    transform="translate({centre.x} {centre.y})"
+                    class="piece temple"
+                    class:see-through={seenThrough.has(keyOf(piece))}
+                >
                     <g {@attach animator.piece(`temple-${piece.cell}`, 'shadow')}>
                         <ellipse
                             cx="2"
@@ -1121,7 +1187,11 @@
                 {@const spot = pilliSpot(view, piece.cell, decks)}
                 {@const look = pilliLook(view.flat)}
                 {@const key = `pilli-${piece.playerId}`}
-                <g transform="translate({spot.x} {spot.y})" class="piece">
+                <g
+                    transform="translate({spot.x} {spot.y})"
+                    class="piece pilli"
+                    class:see-through={seenThrough.has(key)}
+                >
                     <g {@attach animator.piece(key, 'whole')}>
                         <g {@attach animator.piece(key, 'shadow')}>
                             <ellipse
@@ -1330,7 +1400,7 @@
                 {/if}
             {/each}
         {/if}
-        <!-- With Move costs on, the badges already say it. -->
+        <!-- With Move costs on, the cost spots already say it. -->
         {#if hovered !== undefined && session.moves.get(hovered) && !session.moveCosts}
             {@const move = session.moves.get(hovered)}
             {@const centre = view.centre(hovered)}
@@ -1382,13 +1452,11 @@
     }
 
     .token-size {
-        font-size: 16px;
         font-weight: 700;
         pointer-events: none;
     }
 
     .token-points {
-        font-size: 10px;
         font-weight: 600;
         pointer-events: none;
     }
@@ -1411,6 +1479,15 @@
         stroke-width: 3.5;
         stroke-linejoin: round;
         paint-order: stroke;
+    }
+
+    .temple,
+    .pilli {
+        transition: opacity 0.15s ease-out;
+    }
+
+    .see-through {
+        opacity: 0.4;
     }
 
     .temple-trace {
@@ -1581,18 +1658,15 @@
         stroke-width: 2;
     }
 
-    .cost-badge {
-        fill: #1d2a33;
-        stroke: var(--mx-mark);
-        stroke-width: 1.2;
+    .cost-number {
+        font-weight: 800;
+        fill: #0d1f27;
         pointer-events: none;
     }
 
-    .cost-number {
-        font-size: 7.5px;
-        font-weight: 800;
+    /* Dark ink sinks into a bridge's wood. */
+    .cost-number.deck {
         fill: #fff;
-        pointer-events: none;
     }
 
     .hover-cost {

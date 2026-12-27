@@ -15,7 +15,7 @@ declare global {
     }
 }
 
-const BADGES = 'svg.mx-board :is(.cost-badge, .cost-number)'
+const COST_SPOTS = 'svg.mx-board :is(.cost-spot, .cost-number)'
 
 async function moveCostsOff(page: Page) {
     if (await page.evaluate(() => window.mexicaSession.moveCosts)) {
@@ -23,21 +23,21 @@ async function moveCostsOff(page: Page) {
     }
 }
 
-test('cost badges switched on during a walk start hidden', async ({ page }) => {
+test('cost spots switched on during a walk start hidden', async ({ page }) => {
     await openScenario(page, 'Jump over')
     await moveCostsOff(page)
-    await page.evaluate((badges) => {
+    await page.evaluate((spots) => {
         window.seen = []
         window.mexicaSession.addGameStateChangeListener(async ({ action }) => {
             if (action === undefined) return
-            // Once the walk plays, and two frames on, so the badges are drawn.
+            // Once the walk plays, and two frames on, so the spots are drawn.
             setTimeout(() => {
                 window.mexicaSession.toggleMoveCosts()
                 requestAnimationFrame(() =>
                     requestAnimationFrame(() => {
                         window.seen.push({
                             updating: window.mexicaSession.updatingVisibleState,
-                            opacities: [...document.querySelectorAll(badges)].map(
+                            opacities: [...document.querySelectorAll(spots)].map(
                                 (node) => getComputedStyle(node).opacity
                             )
                         })
@@ -45,7 +45,7 @@ test('cost badges switched on during a walk start hidden', async ({ page }) => {
                 )
             }, 150)
         })
-    }, BADGES)
+    }, COST_SPOTS)
     const [to] = await choices(page)
     await page.getByRole('button', { name: to, exact: true }).press('Enter')
     await expect.poll(() => page.evaluate(() => window.seen.length)).toBe(1)
@@ -54,11 +54,11 @@ test('cost badges switched on during a walk start hidden', async ({ page }) => {
     expect(during.updating).toBe(true)
     expect(during.opacities.length).toBeGreaterThan(0)
     expect(new Set(during.opacities)).toEqual(new Set(['0']))
-    // The new state's badges show once it is.
+    // The new state's spots show once it is.
     const shown = await page.evaluate(
-        (badges) =>
-            [...document.querySelectorAll(badges)].map((node) => getComputedStyle(node).opacity),
-        BADGES
+        (spots) =>
+            [...document.querySelectorAll(spots)].map((node) => getComputedStyle(node).opacity),
+        COST_SPOTS
     )
     expect(shown.length).toBeGreaterThan(0)
     expect(new Set(shown)).toEqual(new Set(['1']))

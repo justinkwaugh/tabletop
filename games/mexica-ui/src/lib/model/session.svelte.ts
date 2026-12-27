@@ -63,7 +63,6 @@ type SessionOptions = ConstructorParameters<
 >[0]
 
 const AXES = [Axis.NorthSouth, Axis.EastWest]
-const QUARTER_TURNS: readonly QuarterTurns[] = [0, 1, 2, 3]
 
 export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexicaGameState> {
     selection: MexicaSelection = $state({})
@@ -112,6 +111,9 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         this.tallSpace ? this.preferences.values.tallTurns : this.preferences.values.wideTurns
     )
 
+    // The board stood on its side, its long edge up the screen.
+    vertical: boolean = $derived(this.quarterTurns % 2 === 1)
+
     view: BoardView = $derived(boardView(this.flatBoard, this.quarterTurns))
 
     // The end of the game is on screen.
@@ -151,10 +153,9 @@ export class MexicaGameSession extends GameSession<MexicaGameState, HydratedMexi
         this.preferences.set({ flatBoard: !this.flatBoard })
     }
 
-    // Clockwise for 1, anticlockwise for -1.
-    turnBoard(way: 1 | -1) {
+    toggleVertical() {
         this.interruptMoves()
-        const turns = QUARTER_TURNS[(this.quarterTurns + way + 4) % 4]
+        const turns: QuarterTurns = this.vertical ? 0 : 1
         this.preferences.set(this.tallSpace ? { tallTurns: turns } : { wideTurns: turns })
     }
 

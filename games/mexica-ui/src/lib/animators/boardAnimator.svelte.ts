@@ -222,7 +222,7 @@ export class BoardAnimator implements MoveInterrupter {
     // Marks faded by a move, kept hidden until the state the move leads to is shown.
     private readonly fadedMarks = new Set<SVGElement>()
     // From a move's start until the state it leads to is shown: a mark put up meanwhile, such as
-    // the cost badges switched on or a square hovered again, belongs to the state being left.
+    // the cost spots switched on or a square hovered again, belongs to the state being left.
     private holdingMarks = false
     private readonly springNodes = new Map<string, SVGCircleElement>()
     private readonly floodPavings = new Map<string, SVGImageElement>()
