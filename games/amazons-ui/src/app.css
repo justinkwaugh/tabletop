@@ -65,8 +65,9 @@
     --amazons-table-ink: #e7e2cf;
     /* The ring round a square focused from the keyboard. */
     --amazons-mark: #5ef0ff;
-    /* The squares the latest turn touched. */
-    --amazons-recent: #f2c14e;
+    /* The squares the latest turn touched, and the dark casing under their edges. */
+    --amazons-recent: #ffd04d;
+    --amazons-recent-edge: #2e1f06;
 
     /* Carved capitals, as on a temple's lintel, for names, the turn and the prompt. */
     --amazons-inscription: 'Amazons Marcellus', Georgia, 'Times New Roman', serif;
