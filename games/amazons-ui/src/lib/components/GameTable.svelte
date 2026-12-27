@@ -11,7 +11,7 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { assert } from '@tabletop/common'
+    import { assert, assertExists } from '@tabletop/common'
     import type { AmazonsGameState, HydratedAmazonsGameState } from '@tabletop/amazons'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
@@ -19,6 +19,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionCard from '$lib/components/ActionCard.svelte'
     import ViewMenu from '$lib/components/ViewMenu.svelte'
+    import PlayerStrip from '$lib/components/PlayerStrip.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { AmazonsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -37,6 +38,11 @@
     // Zoomed in, the board is drawn whole at its size on screen, so the screen's pixel ratio sets
     // how far it may go.
     const zoom = $derived(zoomLimits(devicePixelRatio.current ?? 1))
+
+    // Below 40rem DefaultTableLayout lies its columns side by side past the screen's edge. Only
+    // upright does the game column show the small player cards: held sideways, however narrow,
+    // the board keeps the height.
+    const uprightPhone = new MediaQuery('(width < 40rem) and (orientation: portrait)')
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -58,6 +64,15 @@
     function openSideAt(tab: DefaultTab) {
         sideTab = tab
         foldSide(false)
+    }
+
+    // The columns a phone swipes between, the players' the first.
+    let table: HTMLElement | undefined = $state()
+    function showPlayers() {
+        sideTab = 'players'
+        const columns = table?.querySelector('.table-scroller')
+        assertExists(columns, 'The table lays its columns out in a scroller')
+        columns.scrollTo({ left: 0, behavior: 'smooth' })
     }
 
     let expanded = $state(false)
@@ -88,8 +103,11 @@
 
 <CustomFont fontFamily="Amazons Marcellus" url={MarcellusFont} format="woff2" />
 
-<div class="amazons-table">
-    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
+<div class="amazons-table" bind:this={table}>
+    <DefaultTableLayout
+        bind:sideFolded={() => sideFolded, foldSide}
+        phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
+    >
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
             <HistoryControls
@@ -137,6 +155,9 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
+            {#if uprightPhone.current}
+                <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
+            {/if}
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
@@ -194,20 +215,6 @@
             0 2px 0 #6d6350, 0 3px 6px rgb(10 15 5 / 0.35);
         --zoom-controls-color: var(--amazons-ink);
         --zoom-controls-off-color: var(--amazons-control-off);
-    }
-
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge.
-       The history controls sit above the table there, so the board takes all but a
-       sliver of the narrower player cards; the tabs drop their icons to fit. */
-    @media (width < 40rem) {
-        .amazons-table :global(.game-column.game-column) {
-            min-width: calc(100vw - 20px);
-        }
-
-        .amazons-table :global(div:has(+ .game-column)) {
-            width: 260px;
-            min-width: 260px;
-        }
     }
 
     .board-side {
