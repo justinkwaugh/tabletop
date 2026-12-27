@@ -8,12 +8,22 @@
     // the window on the sheet and turns the group round it. Hidden at rest, and absent until the
     // sheet is ready.
     let { class: className }: { class?: string } = $props()
+
+    // Clipped to the window for the same reason as a look at rest (LookImage.svelte); the
+    // animator moves the clip with the window.
+    const uid = $props.id()
+    const clipId = `volo-turning-${uid}`
 </script>
 
 {#if lookSheetReady()}
     <g class="turning {className}" style="display: none">
         <svg>
-            <image href={LOOK_SHEET.url} width={LOOK_SHEET.width} height={LOOK_SHEET.height}
+            <clipPath id={clipId}><rect></rect></clipPath>
+            <image
+                href={LOOK_SHEET.url}
+                width={LOOK_SHEET.width}
+                height={LOOK_SHEET.height}
+                clip-path="url(#{clipId})"
             ></image>
         </svg>
     </g>
