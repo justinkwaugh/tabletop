@@ -11,19 +11,18 @@ throughout their operating turns. The seller approves an external offer; a share
 controller settles directly. Absorption transfers cash, the train and an extra
 station unless the buyer already occupies the city. The train cannot run for its
 buyer during that OR. Purchases, seller responses and automatic consequences
-support History and Undo in the 18xx playground.
+support History and Undo.
 
 Steamboat, Meat Packing and Boomtown markers benefit their owning corporation.
 Purchases offer immediate placement; Steamboat can move once per OR before routes.
 Mail Contract adds $10 for every visited location on one train, including unpaid
-3/5 stops. The playground exposes placement, skip, marker labels and scored routes.
+3/5 stops.
 
 MC/O&I can lay connected pairs of free yellow tiles; LSL grants a free green
 upgrade. Little Miami must create a Cincinnati–Dayton connection using new track
 on each changed tile. These are extra construction, available throughout the
 owner's operation. C&WI places an extra free Chicago station, and TBC discounts
-mountains, passes and tunnels. The playground stages private tile plans with a
-board preview, Back and explicit confirmation.
+mountains, passes and tunnels.
 
 Corporations can negotiate train purchases from other majors during train buying,
 with seller consent for different presidents. A corporation that cannot pay for a
@@ -46,24 +45,20 @@ player wins when all others go bankrupt. These flows support History and Undo.
 Phase III adds 4/6 and 5 trains, the three-train limit, deferred retirement of 2s,
 compulsory discards and resale of either face of returned certificates. Private
 companies and remaining independents close; corporate Mail and placed revenue
-markers survive. Higher offboard revenue applies. The playground exposes discards,
-returned trains, current limits and phase/retirement results with History and Undo.
+markers survive. Higher offboard revenue applies.
 
 Brown construction includes the complete tile supply, three-slot Z cities and
-four separate Chicago cities. The playground supports brown choices and rendering;
-construction retains the one-upgrade limit and supports History and Undo.
+four separate Chicago cities. Construction keeps the one-upgrade limit.
 
 Phase IV adds unlimited 6 and 7/8 trains, the two-train limit, immediate removal
 of remaining 2s and deferred retirement of 3/5s and 4s. Revenue markers and
 special station reservations expire; Mail and station placement rights survive.
-Gray construction completes the tile supply. The playground exposes these trains,
-upgrades and phase results with History and Undo.
+Gray construction completes the tile supply.
 
 Bank exhaustion finishes the current stock/two-OR sequence. The game ends
 immediately when all companies close or one player remains solvent. Final
 wealth counts personal cash and stock at final prices, plus surviving privately
-owned companies at face value; treasury assets are excluded. The playground
-shows the final set, ending reason, winners and totals, with History and Undo.
+owned companies at face value; treasury assets are excluded.
 
 The two-player variant uses $600 starting cash, a $7,000 bank, north/south
 corporation removals and public company purchases. The non-priority player must
@@ -83,12 +78,9 @@ pair as the final set; a bank break can finish the game sooner.
 
 Physical-board artwork is not supplied.
 
-Run `pnpm --filter @tabletop/1846 build` and
-`pnpm --filter @tabletop/1846-ui build`, then open `/table` in the 18xx playground and select **1846**.
-The shared table offers 2–5 player opening, stock, construction, route, train,
-private purchase and ending scenarios. It uses the same shared board, market,
-company sheets, history, Undo and action controls as the other titles.
-The title UI dev host is also available on port 4193.
+`pnpm --filter @tabletop/1846-ui dev` serves the standalone harness on port 4193. It uses the
+same shared board, market, company sheets, history, Undo and action controls as the other
+titles.
 Run logic tests with `pnpm exec vitest run games/1846/src`.
 
 Use the harness's Protected mode to inspect Player, spectator, and Host views.

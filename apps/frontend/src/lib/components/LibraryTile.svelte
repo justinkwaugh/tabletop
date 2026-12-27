@@ -80,7 +80,10 @@
         height: auto;
         border-radius: 5px;
         object-fit: contain;
-        filter: drop-shadow(0 8px 6px #0006);
+        /* A box-shadow, not filter: drop-shadow. WebKit draws a filter in its
+           own bitmap after the cover fades in, so the shadow popped in late on
+           the series cycler. Covers are opaque rectangles, so it looks the same. */
+        box-shadow: 0 8px 6px #0006;
         transition: transform 180ms;
     }
 

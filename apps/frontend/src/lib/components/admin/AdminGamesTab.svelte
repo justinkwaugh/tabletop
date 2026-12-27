@@ -5,12 +5,10 @@
     import DashboardGameList from '$lib/components/DashboardGameList.svelte'
 
     let { titleId, onselect }: { titleId: string; onselect: (titleId: string) => void } = $props()
-    const { api, libraryService } = getAppContext()
+    const { api, catalogService } = getAppContext()
 
     let titles = $derived(
-        Object.values(libraryService.titlesById).toSorted((a, b) =>
-            a.info.metadata.name.localeCompare(b.info.metadata.name)
-        )
+        catalogService.entries.toSorted((a, b) => a.metadata.name.localeCompare(b.metadata.name))
     )
     let games = $state<Game[]>([])
     let busy = $state(false)
@@ -55,8 +53,8 @@
         class="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-100"
     >
         <option value="">Choose a game</option>
-        {#each titles as title (title.info.id)}
-            <option value={title.info.id}>{title.info.metadata.name}</option>
+        {#each titles as title (title.id)}
+            <option value={title.id}>{title.metadata.name}</option>
         {/each}
     </select>
 </label>

@@ -69,6 +69,12 @@ describe('turnBarOf', () => {
         })
     })
 
+    it('R-1.9 — a continued game’s board choice reads as Setup', () => {
+        const state = board({ machineState: MachineState.ChooseBoard })
+        state.turnManager.series = []
+        expect(turnBarOf(state).phase).toBe('Setup')
+    })
+
     it('names the Chancellor’s roll between rounds', () => {
         const state = board({ machineState: MachineState.EndOfRound })
         state.turnManager.series = [{ type: 'turn', playerId: 'turn', start: 0, end: 4 }]

@@ -7,7 +7,8 @@ export const DvonnPreferences = Type.Object(
         showCoordinates: Type.Boolean(),
         turned: Type.Boolean(),
         shrinkStacks: Type.Boolean(),
-        heightBadges: Type.Boolean()
+        heightBadges: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -20,7 +21,8 @@ export const DvonnPreferenceDefinition = {
             showCoordinates: true,
             turned: false,
             shrinkStacks: false,
-            heightBadges: true
+            heightBadges: true,
+            showLastTurn: true
         },
         version: 1
     }

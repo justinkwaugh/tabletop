@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { Prng, type GameAction } from '@tabletop/common'
-import { ActionType, isEndStateTurn, isPayTribute, isRevolt } from '@tabletop/ur-1830-bc'
+import {
+    ActionType,
+    isEndStateTurn,
+    isFlowWater,
+    isPayTribute,
+    isRevolt
+} from '@tabletop/ur-1830-bc'
 import { Table } from '@tabletop/ur-1830-bc/testing'
 import { describeAction } from './describe.js'
 import { HistoryPhase, historyChapters, type HistoryBlock } from './historyChapters.js'
@@ -22,15 +28,20 @@ const blocksOf = (actions: GameAction[]) =>
         round.phases.flatMap((chapter) => chapter.blocks.map((block) => ({ chapter, block })))
     )
 
+const actionsOf = (block: HistoryBlock) =>
+    block.kind === 'harvest' ? block.actions : block.lines.map((line) => line.action)
+
 describe('the grouped history', () => {
     const actions = playedRecord(4, 5, 600)
 
     it('records every action that says something, once and in order', () => {
         const shown = blocksOf(actions).flatMap(({ block }) =>
-            block.lines.map((line) => line.action.id)
+            actionsOf(block).map((action) => action.id)
         )
+        // The rains coming is the rainy season's heading, not a line of its own.
         const said = actions
             .filter((action) => describeAction(action, nameOf) !== undefined)
+            .filter((action) => !isFlowWater(action))
             .map((action) => action.id)
         expect(shown.filter((id) => said.includes(id))).toEqual(said)
         expect(new Set(shown).size).toBe(shown.length)
@@ -57,7 +68,7 @@ describe('the grouped history', () => {
                 (action) =>
                     isPayTribute(action) &&
                     development.blocks.some((block) =>
-                        block.lines.some((line) => line.action.id === action.id)
+                        actionsOf(block).some((recorded) => recorded.id === action.id)
                     )
             )
             const order = tribute && isPayTribute(tribute) ? tribute.metadata?.order : undefined
@@ -91,12 +102,10 @@ describe('the grouped history', () => {
 
     it('says passes one after another together', () => {
         const passes = blocksOf(actions).filter(({ block }) => block.kind === 'passes')
-        expect(passes.some(({ block }) => block.lines.length > 1)).toBe(true)
+        expect(passes.some(({ block }) => actionsOf(block).length > 1)).toBe(true)
         for (const { block } of passes) {
-            for (const line of block.lines) {
-                expect([ActionType.PassNations, ActionType.PassSettlement]).toContain(
-                    line.action.type
-                )
+            for (const action of actionsOf(block)) {
+                expect([ActionType.PassNations, ActionType.PassSettlement]).toContain(action.type)
             }
         }
     })

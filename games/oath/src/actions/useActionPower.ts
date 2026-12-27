@@ -39,9 +39,12 @@ import { powerInPlay } from '../util/powersInPlay.js'
 import { effectFor } from '../powers/registry.js'
 import { HydratedPlayFacedownAdviser, PLAY_NOT_YET_KNOWN } from './playFacedownAdviser.js'
 import { OathRevision, isAtLeastOathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type UseActionPowerMetadata = Type.Static<typeof UseActionPowerMetadata>
 export const UseActionPowerMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     ...PowerOutcome.properties,
     summary: Type.String(),
     /** R-10.13 — whose warbands the summary counts, when they were one owner's. */
@@ -97,6 +100,14 @@ export class HydratedUseActionPower
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const reason = HydratedUseActionPower.reasonCannotUse(
             state,
             this.playerId,

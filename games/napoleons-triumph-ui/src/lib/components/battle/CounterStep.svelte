@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { CounterStage } from '$lib/model/battleStage.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { counterAttackLabel } from '$lib/utils/counterAttackLabel.js'
     import Force from './Force.svelte'
     import ResultRule from './ResultRule.svelte'
 
@@ -46,7 +47,7 @@
         disabled={stage.problem !== undefined}
         onclick={() => gameSession.counterAttack()}
     >
-        {stage.counterAttackers.length === 0 ? 'No counter-attack' : 'Counter-attack'}
+        {counterAttackLabel(stage)}
     </button>
     {#if stage.problem}
         <span class="nt-battle-warning">{stage.problem}.</span>

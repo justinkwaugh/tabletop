@@ -1,0 +1,1458 @@
+{
+ "game": {
+  "id": "scenario-last-step",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "antiquity",
+  "deleted": false,
+  "name": "last step",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "ann"
+  ],
+  "createdAt": "2026-12-26T15:07:41.716Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "iZbIvb9tKADjowC-kCsFH",
+  "gameId": "scenario-last-step",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 1962
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 15
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "blue",
+    "estate": {
+     "cityIds": [
+      "city-4",
+      "city-5",
+      "city-6",
+      "city-7"
+     ],
+     "buildings": [
+      {
+       "id": "dump-1",
+       "type": "dump",
+       "x": 0,
+       "y": 0,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "biology-1",
+       "type": "biology",
+       "x": 3,
+       "y": 0,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "university-1",
+       "type": "university",
+       "x": 0,
+       "y": 3,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "philosophy-1",
+       "type": "philosophy",
+       "x": 2,
+       "y": 3,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "alchemy-1",
+       "type": "alchemy",
+       "x": 0,
+       "y": 0,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "forcedLabour-1",
+       "type": "forcedLabour",
+       "x": 2,
+       "y": 0,
+       "cityId": "city-5",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "harbour-1",
+       "type": "harbour",
+       "x": 5,
+       "y": 3,
+       "cityId": "city-4",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "brewery-1",
+       "type": "brewery",
+       "x": 4,
+       "y": 0,
+       "cityId": "city-5",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "hospital-1",
+       "type": "hospital",
+       "x": 0,
+       "y": 3,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "market-1",
+       "type": "market",
+       "x": 0,
+       "y": 5,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "x": 6,
+       "y": 0,
+       "cityId": "city-4",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "granary-1",
+       "type": "granary",
+       "x": 2,
+       "y": 4,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "x": 0,
+       "y": 0,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "saint": "nicolo"
+      },
+      {
+       "id": "storage-1",
+       "type": "storage",
+       "x": 3,
+       "y": 0,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "size": {
+        "width": 2,
+        "height": 4
+       }
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "x": 4,
+       "y": 4,
+       "cityId": "city-5",
+       "turn": 3,
+       "manned": false
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "x": 0,
+       "y": 3,
+       "cityId": "city-6",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "x": 2,
+       "y": 3,
+       "cityId": "city-6",
+       "turn": 1,
+       "manned": false
+      },
+      {
+       "id": "cartShop-4",
+       "type": "cartShop",
+       "x": 4,
+       "y": 3,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "fountain-1",
+       "type": "fountain",
+       "x": 3,
+       "y": 2,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "fountain-2",
+       "type": "fountain",
+       "x": 2,
+       "y": 3,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false
+      },
+      {
+       "id": "house-1",
+       "type": "house",
+       "x": 6,
+       "y": 4,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "x": 6,
+       "y": 5,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "x": 2,
+       "y": 6,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "x": 3,
+       "y": 6,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false,
+       "house": 4
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "x": 4,
+       "y": 6,
+       "cityId": "city-4",
+       "turn": 0,
+       "manned": false,
+       "house": 5
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "x": 4,
+       "y": 1,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false,
+       "house": 6
+      },
+      {
+       "id": "house-7",
+       "type": "house",
+       "x": 4,
+       "y": 2,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false,
+       "house": 7
+      },
+      {
+       "id": "house-8",
+       "type": "house",
+       "x": 0,
+       "y": 5,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false,
+       "house": 8
+      },
+      {
+       "id": "house-9",
+       "type": "house",
+       "x": 1,
+       "y": 5,
+       "cityId": "city-5",
+       "turn": 0,
+       "manned": false,
+       "house": 9
+      },
+      {
+       "id": "house-10",
+       "type": "house",
+       "x": 0,
+       "y": 0,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 10
+      },
+      {
+       "id": "house-11",
+       "type": "house",
+       "x": 2,
+       "y": 0,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 11
+      },
+      {
+       "id": "house-12",
+       "type": "house",
+       "x": 5,
+       "y": 0,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 12
+      },
+      {
+       "id": "house-13",
+       "type": "house",
+       "x": 5,
+       "y": 1,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 13
+      },
+      {
+       "id": "house-14",
+       "type": "house",
+       "x": 0,
+       "y": 2,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 14
+      },
+      {
+       "id": "house-15",
+       "type": "house",
+       "x": 2,
+       "y": 2,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 15
+      },
+      {
+       "id": "house-16",
+       "type": "house",
+       "x": 5,
+       "y": 2,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 16
+      },
+      {
+       "id": "house-17",
+       "type": "house",
+       "x": 0,
+       "y": 5,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 17
+      },
+      {
+       "id": "house-18",
+       "type": "house",
+       "x": 1,
+       "y": 5,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 18
+      },
+      {
+       "id": "house-19",
+       "type": "house",
+       "x": 2,
+       "y": 5,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 19
+      },
+      {
+       "id": "house-20",
+       "type": "house",
+       "x": 3,
+       "y": 5,
+       "cityId": "city-6",
+       "turn": 0,
+       "manned": false,
+       "house": 20
+      }
+     ],
+     "graves": [
+      {
+       "cityId": "city-7",
+       "x": 3,
+       "y": 5
+      },
+      {
+       "cityId": "city-7",
+       "x": 4,
+       "y": 5
+      },
+      {
+       "cityId": "city-7",
+       "x": 5,
+       "y": 5
+      }
+     ],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0,
+    "pollution": {
+     "amount": 10,
+     "wave": 1
+    }
+   },
+   {
+    "playerId": "ben",
+    "color": "yellow",
+    "estate": {
+     "cityIds": [
+      "city-3"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "fountain-1",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 2,
+       "y": 2,
+       "turn": 0,
+       "house": 6
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 2,
+       "y": 2,
+       "turn": 0,
+       "saint": "nicolo"
+      },
+      {
+       "id": "fountain-2",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 4,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "dump-1",
+       "type": "dump",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 4,
+       "turn": 0
+      },
+      {
+       "id": "granary-1",
+       "type": "granary",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 5,
+       "y": 2,
+       "turn": 1
+      },
+      {
+       "id": "brewery-1",
+       "type": "brewery",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 3,
+       "y": 5,
+       "turn": 2
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "cleo",
+    "color": "black",
+    "estate": {
+     "cityIds": [
+      "city-2"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-2",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 2,
+       "turn": 0,
+       "house": 6
+      },
+      {
+       "id": "fountain-1",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 2,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "fountain-2",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "fountain-3",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 4,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "hospital-1",
+       "type": "hospital",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 5,
+       "y": 2,
+       "turn": 1
+      },
+      {
+       "id": "granary-1",
+       "type": "granary",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 1,
+       "y": 3,
+       "turn": 0
+      },
+      {
+       "id": "brewery-1",
+       "type": "brewery",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 3,
+       "turn": 1
+      },
+      {
+       "id": "market-1",
+       "type": "market",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 5,
+       "turn": 0
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 3,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "dirk",
+    "color": "red",
+    "estate": {
+     "cityIds": [
+      "city-1"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 1,
+       "y": 2,
+       "turn": 2,
+       "saint": "christofori"
+      },
+      {
+       "id": "dump-1",
+       "type": "dump",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 4,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "granary-1",
+       "type": "granary",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 4,
+       "turn": 1
+      },
+      {
+       "id": "fountain-1",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "fountain-2",
+       "type": "fountain",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 3,
+       "y": 2,
+       "turn": 0
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 1,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 2,
+      "stone": 5
+     }
+    },
+    "gravesDue": 0
+   }
+  ],
+  "machineState": "Polluting",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "dirk",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 6,
+    "ben": 6,
+    "cleo": 8,
+    "dirk": 5
+   },
+   "seriesKeeps": "latest"
+  },
+  "rounds": {
+   "series": [
+    {
+     "type": "round",
+     "start": 0,
+     "number": 1,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 2,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 3,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 4,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 5,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 6,
+     "end": 0
+    },
+    {
+     "type": "round",
+     "start": 0,
+     "number": 7
+    }
+   ]
+  },
+  "famine": 2,
+  "countryside": {
+   "tiles": [
+    {
+     "tileId": "6",
+     "rotation": 0,
+     "center": {
+      "q": -9,
+      "r": 4
+     }
+    },
+    {
+     "tileId": "8",
+     "rotation": 3,
+     "center": {
+      "q": 0,
+      "r": 0
+     }
+    },
+    {
+     "tileId": "5",
+     "rotation": 3,
+     "center": {
+      "q": 9,
+      "r": -4
+     }
+    },
+    {
+     "tileId": "4",
+     "rotation": 4,
+     "center": {
+      "q": 4,
+      "r": 5
+     }
+    },
+    {
+     "tileId": "2",
+     "rotation": 4,
+     "center": {
+      "q": -5,
+      "r": 9
+     }
+    },
+    {
+     "tileId": "4",
+     "rotation": 4,
+     "center": {
+      "q": -10,
+      "r": 18
+     }
+    },
+    {
+     "tileId": "8",
+     "rotation": 5,
+     "center": {
+      "q": -1,
+      "r": 14
+     }
+    },
+    {
+     "tileId": "6",
+     "rotation": 4,
+     "center": {
+      "q": 8,
+      "r": 10
+     }
+    }
+   ],
+   "cities": [
+    {
+     "id": "city-1",
+     "playerId": "dirk",
+     "center": "-10,4"
+    },
+    {
+     "id": "city-2",
+     "playerId": "cleo",
+     "center": "-8,17"
+    },
+    {
+     "id": "city-3",
+     "playerId": "ben",
+     "center": "10,-3"
+    },
+    {
+     "id": "city-4",
+     "playerId": "ann",
+     "center": "11,8"
+    },
+    {
+     "id": "city-5",
+     "playerId": "ann",
+     "center": "8,7"
+    },
+    {
+     "id": "city-6",
+     "playerId": "ann",
+     "center": "4,9"
+    },
+    {
+     "id": "city-7",
+     "playerId": "ann",
+     "center": "1,13"
+    }
+   ],
+   "inns": [],
+   "producers": [
+    {
+     "id": "producer-22",
+     "playerId": "cleo",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "-11,17",
+     "stock": [
+      "-11,17",
+      "-12,18",
+      "-12,17"
+     ]
+    },
+    {
+     "id": "producer-27",
+     "playerId": "cleo",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "-6,16",
+     "stock": [
+      "-6,16"
+     ]
+    },
+    {
+     "id": "producer-28",
+     "playerId": "cleo",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "-11,20",
+     "stock": [
+      "-11,20"
+     ]
+    }
+   ],
+   "producersBuilt": 28,
+   "cleared": [
+    "9,7",
+    "9,6",
+    "10,6",
+    "10,7",
+    "9,8",
+    "8,8",
+    "7,-2",
+    "7,-3",
+    "8,-3",
+    "8,-2",
+    "7,-1",
+    "6,-2",
+    "-9,20",
+    "-8,19",
+    "-8,20",
+    "-9,21",
+    "-10,21",
+    "-10,20",
+    "-9,1",
+    "-9,0",
+    "-8,0",
+    "-9,2",
+    "-10,2",
+    "-10,1",
+    "12,9",
+    "11,-5",
+    "12,-5",
+    "10,-5",
+    "12,-4",
+    "12,-3",
+    "-11,17",
+    "-11,16",
+    "-10,17",
+    "-11,18",
+    "-12,18",
+    "-12,17",
+    "-8,2",
+    "9,-4",
+    "9,-1",
+    "9,11",
+    "8,12",
+    "-6,16",
+    "-6,15",
+    "-6,17",
+    "-11,20",
+    "-10,19"
+   ],
+   "polluted": [
+    "8,10",
+    "9,9",
+    "9,10",
+    "7,11",
+    "7,10",
+    "10,-7",
+    "11,-7",
+    "9,-5",
+    "9,-6",
+    "-10,18",
+    "-9,19",
+    "-12,21",
+    "-12,20",
+    "-7,3",
+    "-7,2",
+    "-6,3",
+    "-8,3",
+    "10,6",
+    "12,10",
+    "11,11",
+    "12,-6",
+    "8,-4",
+    "13,-6",
+    "-8,14",
+    "-7,14",
+    "-9,15",
+    "-11,2",
+    "-12,3",
+    "-7,4",
+    "10,11",
+    "9,12",
+    "8,11",
+    "7,12",
+    "-7,1",
+    "-8,1",
+    "8,-1",
+    "7,0",
+    "-4,16",
+    "-3,17",
+    "8,9",
+    "11,6",
+    "-8,5",
+    "-9,6",
+    "-10,7",
+    "13,-5",
+    "13,-4",
+    "-6,14",
+    "-10,16",
+    "-5,14",
+    "11,10",
+    "10,10",
+    "10,-1",
+    "-7,15",
+    "-10,1",
+    "-11,7",
+    "-12,7",
+    "10,7",
+    "9,0",
+    "8,0",
+    "-5,15",
+    "-5,16",
+    "-12,5",
+    "-12,6",
+    "-12,19",
+    "-13,4",
+    "-10,2",
+    "-9,2",
+    "10,-6",
+    "-10,6",
+    "-9,5",
+    "-11,6",
+    "-13,5",
+    "-11,3",
+    "11,-6",
+    "-9,1",
+    "-8,2",
+    "7,-1",
+    "-8,4"
+   ],
+   "counters": [
+    "3,-3",
+    "-2,2",
+    "6,-4",
+    "5,7",
+    "2,4",
+    "-5,12",
+    "-5,8",
+    "-1,17",
+    "-1,12",
+    "5,13"
+   ],
+   "ranges": [
+    {
+     "range": "11,11",
+     "good": "gold"
+    },
+    {
+     "range": "-13,7",
+     "good": "stone"
+    },
+    {
+     "range": "8,-1",
+     "good": "stone"
+    },
+    {
+     "range": "-7,16",
+     "good": "gold"
+    }
+   ]
+  },
+  "buried": [
+   {
+    "hex": "-10,5",
+    "good": "wine"
+   },
+   {
+    "hex": "-9,1",
+    "good": "olives"
+   },
+   {
+    "hex": "3,-3",
+    "good": "olives"
+   },
+   {
+    "hex": "-2,2",
+    "good": "grain"
+   },
+   {
+    "hex": "12,-4",
+    "good": "wine"
+   },
+   {
+    "hex": "6,-4",
+    "good": "grain"
+   },
+   {
+    "hex": "5,7",
+    "good": "olives"
+   },
+   {
+    "hex": "2,4",
+    "good": "sheep"
+   },
+   {
+    "hex": "-5,12",
+    "good": "sheep"
+   },
+   {
+    "hex": "-5,8",
+    "good": "olives"
+   },
+   {
+    "hex": "-9,20",
+    "good": "sheep"
+   },
+   {
+    "hex": "-12,17",
+    "good": "grain"
+   },
+   {
+    "hex": "-1,17",
+    "good": "wine"
+   },
+   {
+    "hex": "-1,12",
+    "good": "sheep"
+   },
+   {
+    "hex": "9,10",
+    "good": "grain"
+   },
+   {
+    "hex": "5,13",
+    "good": "wine"
+   }
+  ],
+  "discovered": [
+   "wine"
+  ],
+  "offers": [],
+  "offersMade": 0,
+  "cathedralsBuilt": 0,
+  "pollutionWaves": 1
+ },
+ "actions": []
+}

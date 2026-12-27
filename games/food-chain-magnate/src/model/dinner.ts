@@ -37,7 +37,7 @@ import { MilestoneGain, isInPlay, mayReach, reachMilestone } from './milestones.
 import type { Employee, HydratedFoodChainPlayerState } from './playerState.js'
 import { restaurantEntrances } from './reach.js'
 import { ReserveOutcome } from './reserve.js'
-import { shiftsAmong, shiftsOf } from './shifts.js'
+import { shiftsAmong } from './shifts.js'
 import { returnEmployee } from './staff.js'
 import { availableEmployees, staffCapacity, starBilling } from './structure.js'
 
@@ -63,17 +63,36 @@ export type PriceRange = { low: number; high: number }
 
 // A chain cutting its price for the first time also takes the milestone, where that is still to
 // be had.
+function lowersPrices(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    changes: readonly number[],
+    rules: Rules
+): boolean {
+    return (
+        player.has(MilestoneId.FirstToLowerPrices) ||
+        (mayReach(state, player, MilestoneId.FirstToLowerPrices, rules) &&
+            changes.some((change) => change < 0))
+    )
+}
+
+export function draftLowersPrices(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    workers: readonly Employee[],
+    rules: Rules
+): boolean {
+    return lowersPrices(state, player, priceChanges(workers), rules)
+}
+
 function openingPrice(
     state: HydratedFoodChainGameState,
     player: HydratedFoodChainPlayerState,
     changes: readonly number[],
     rules: Rules
 ): number {
-    const lowered =
-        player.has(MilestoneId.FirstToLowerPrices) ||
-        (mayReach(state, player, MilestoneId.FirstToLowerPrices, rules) &&
-            changes.some((change) => change < 0))
     const managed = changes.reduce((total, change) => total + change, 0)
+    const lowered = lowersPrices(state, player, changes, rules)
     return state.basePrice() + managed - (lowered ? LOWER_PRICES_DISCOUNT : 0)
 }
 
@@ -129,9 +148,13 @@ export function priceRange(
 
 // A waitress on the night shift counts as two.
 export function waitresses(player: HydratedFoodChainPlayerState): number {
-    return player
-        .workersOf(EmployeeType.Waitress)
-        .reduce((total, waitress) => total + shiftsOf(player, waitress), 0)
+    return waitressesAmong(player.workers())
+}
+
+export function waitressesAmong(workers: readonly Employee[]): number {
+    return workers
+        .filter((employee) => employee.type === EmployeeType.Waitress)
+        .reduce((total, waitress) => total + shiftsAmong(workers, waitress), 0)
 }
 
 export function waitressesPossible(

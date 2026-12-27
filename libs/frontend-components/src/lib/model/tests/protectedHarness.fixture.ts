@@ -4,6 +4,7 @@ import {
     assert,
     assertExists,
     GameStorage,
+    scenarioFromGame,
     type GameState,
     type HydratedGameState
 } from '@tabletop/common'
@@ -16,6 +17,7 @@ import {
     PlaySchema
 } from '@tabletop/common/test-fixtures/private-hand'
 import { createHarnessAppContext, type HarnessAppContext } from '../../harness/harnessContext.js'
+import { scenarioFromJson } from '../../harness/harnessScenarios.js'
 import { HarnessSessions } from '../../harness/harnessSessions.svelte.js'
 import { GameSession } from '../gameSession.svelte.js'
 import { uiRuntime, settle } from './privateHandSession.fixture.js'
@@ -231,6 +233,48 @@ export async function runProtectedHarnessExploration() {
             'Exploration secrets survived return'
         )
         return { hypothetical: true, localUndo: true, restoredHistory: true }
+    } finally {
+        sessions.dispose()
+    }
+}
+
+export async function runReportedExploration() {
+    const { host, app, sessions } = await setup()
+    try {
+        await sessions.load(host.game.id, true, 'p1')
+        const session = await active(sessions)
+        await session.startExploring()
+        await settle(session)
+        await session.play('r1')
+        await settle(session)
+        const reported = session.explorations.getCurrentExploration()
+        assertExists(reported, 'No exploration to report')
+        const { game, state, actions } = reported
+        assert(game.storage === GameStorage.None, 'The exploration was saved before the report')
+        const json = JSON.stringify(scenarioFromGame({ ...game, state }, actions))
+
+        const opened = await app.gameService.loadScenario(scenarioFromJson(json))
+        await sessions.load(opened.id, false)
+        const alone = await active(sessions)
+        assert(
+            Value.Equal(alone.privateState.dehydrate(), JSON.parse(JSON.stringify(state))),
+            'The file opened at another position'
+        )
+        assert(alone.actions.length === 1, 'The exploration lost its actions')
+        await alone.undo()
+        await settle(alone)
+        assert(alone.privateState.actionCount === 0, 'The opened exploration cannot be undone')
+
+        await app.gameService.loadScenario(scenarioFromJson(json))
+        await sessions.load(host.game.id, false)
+        const source = await active(sessions)
+        await source.startExploring()
+        await settle(source)
+        assert(
+            source.isExploring && source.game.id === game.id && source.actions.length === 1,
+            'Explore did not go to the loaded exploration'
+        )
+        return { opensAlone: true, undo: true, opensFromItsGame: true }
     } finally {
         sessions.dispose()
     }

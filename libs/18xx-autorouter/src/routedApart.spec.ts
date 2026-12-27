@@ -10,7 +10,7 @@ import {
     type TrainDistance
 } from '@tabletop/18xx'
 import { Autorouter } from './autorouter.js'
-import { linePosition as position } from './testing/linePosition.js'
+import { linePosition as position, moveHome } from './testing/linePosition.js'
 
 let router: Autorouter
 beforeAll(async () => {
@@ -45,7 +45,7 @@ it('ends a route where it reaches a terminus and starts one there freely', () =>
     const fromOutside = position(faces, [stops(3)])
     expect(router.solve(fromOutside.state, fromOutside.rules, 'A').result.revenue).toBe(50)
     const fromTerminus = position(faces, [stops(3)])
-    fromTerminus.state.stations[0].position.locationId = '1'
+    moveHome(fromTerminus.state, '1')
     expect(router.solve(fromTerminus.state, fromTerminus.rules, 'A').result.revenue).toBe(70)
 })
 
@@ -63,11 +63,11 @@ it('runs on across a link of terminus track only from a station on its near side
     const nearStation = position(towardLink, [stops(3)])
     expect(router.solve(nearStation.state, nearStation.rules, 'A').result.revenue).toBe(90)
     const farStation = position(towardLink, [stops(3)])
-    farStation.state.stations[0].position.locationId = '2'
+    moveHome(farStation.state, '2')
     expect(router.solve(farStation.state, farStation.rules, 'A').result.revenue).toBe(70)
     const awayFromLink = [terminusCity([0], 40), link(3), city('yellow', [3], 20, 1)]
     const lastStation = position(awayFromLink, [stops(3)])
-    lastStation.state.stations[0].position.locationId = '2'
+    moveHome(lastStation.state, '2')
     expect(router.solve(lastStation.state, lastStation.rules, 'A').result.revenue).toBe(90)
 })
 

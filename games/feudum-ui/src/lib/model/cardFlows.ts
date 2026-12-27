@@ -31,6 +31,7 @@ import {
     Migrate,
     MigrateFood,
     migrateOffers,
+    nextMarkerRole,
     type PawnNumber,
     PlayDefend,
     reasonConquerRefused,
@@ -68,7 +69,8 @@ import {
     spaceTarget,
     stackTarget,
     type BoardTarget,
-    type ChipNote
+    type ChipNote,
+    type PickTarget
 } from './boardOffer.js'
 import type { CardAction, PrintedCost, TurnContext } from './cardModes.js'
 import type { SendPreview } from './confirmingSend.js'
@@ -193,6 +195,8 @@ export interface TallyLine {
 export interface FlowView {
     readonly picks: readonly FlowPick[]
     readonly picked: readonly BoardTarget[]
+    /** R-X.1 */
+    readonly marks: readonly PickTarget[]
     readonly rows: readonly PanelChoice[]
     readonly popup?: FlowPopup
     readonly line?: string
@@ -219,7 +223,15 @@ export interface FlowInput extends TurnContext {
     readonly read: <K extends TurnStage>(stage: K) => TurnDraftValues[K] | undefined
 }
 
-const Empty: FlowView = { picks: [], picked: [], rows: [] }
+const Empty: FlowView = { picks: [], picked: [], marks: [], rows: [] }
+
+/** Everything the flow draws on the map: its picks, then the send's own spaces. */
+export function flowTargets(view: Pick<FlowView, 'picks' | 'marks'>): readonly PickTarget[] {
+    return [
+        ...view.picks.map(({ target, notes }) => ({ target, ...(notes ? { notes } : {}) })),
+        ...view.marks
+    ]
+}
 
 const Pick =
     <K extends TurnStage>(stage: K, value: TurnDraftValues[K]): TurnPress =>
@@ -412,6 +424,12 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
     const money = read('money')
     const spaces = read('spaces') ?? []
     const moneyNote: ChipNote = { kind: 'cost', label: 'Money is Influence · 1s' }
+    /** R-3.8.3, R-4.1.2 Money is Influence always puts the seat on top. */
+    const roleNote = (spaceId: SpaceId): ChipNote => {
+        const role = spaceId === money ? 'ruler' : nextMarkerRole(state.spaces[spaceId], playerId)
+        assertExists(role, `R-3.8.1 ${spaceId} takes the seat's marker`)
+        return { kind: 'role', label: role }
+    }
     const data = {
         ...input,
         ...(offers.short ? { spaceIds: [...spaces] } : {}),
@@ -437,6 +455,7 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
             line: `Place ${spaces.length} of ${offers.markers}`,
             picks: offers.spaces.map((spaceId) => ({
                 target: spaceTarget(spaceId),
+                notes: [roleNote(spaceId)],
                 press: (draft) => {
                     if (spaces.includes(spaceId)) {
                         draft.stack(
@@ -463,6 +482,13 @@ function influenceFlow({ state, playerId, input, read }: FlowInput): FlowView {
     return {
         ...Empty,
         ...primary,
+        marks: offers.spaces
+            .filter((spaceId) => !offers.moneyIsInfluence.includes(spaceId))
+            .map((spaceId) => ({
+                target: spaceTarget(spaceId),
+                notes: [roleNote(spaceId)],
+                fixed: true
+            })),
         picks: offers.moneyIsInfluence.map((spaceId) => ({
             target: spaceTarget(spaceId),
             notes: [moneyNote],

@@ -7,6 +7,4 @@ and the existing Game Client support.
 There is no published artwork: the map is the boardless presentation, and
 companies, shares, privates and trains use generic presentation. `EighteenThirtyMapView`
 supplies the station colors and the node layouts for the printed two-city hexes.
-The [18xx Playground](../../apps/18xx-playground/README.md) hosts it at `/table`
-and `/maps`; `pnpm --filter @tabletop/1830-ui dev` serves the standalone harness
-on port 4191.
+`pnpm --filter @tabletop/1830-ui dev` serves the standalone harness on port 4191.

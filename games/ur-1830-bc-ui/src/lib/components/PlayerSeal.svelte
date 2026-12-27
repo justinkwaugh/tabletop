@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Crown from './Crown.svelte'
     import type { Color } from '@tabletop/common'
     import { Ink, SealFill, SealInk } from '$lib/utils/palette.js'
     import { KINGDOMS, type KingdomId, type LandHolding, type NationId } from '@tabletop/ur-1830-bc'
@@ -105,7 +106,7 @@
                             <svg viewBox={shape.viewBox} class="shape" aria-hidden="true">
                                 <path d={shape.outline} fill="currentColor"></path>
                             </svg>
-                            {#if state.monarch}<span aria-hidden="true">♛</span>{/if}
+                            {#if state.monarch}<Crown />{/if}
                             <span class="state-name">{name}</span>
                             <b>{state.held}</b>
                         </li>
@@ -242,9 +243,12 @@
         line-height: 18px;
         color: color-mix(in srgb, var(--seal-ink) 70%, transparent);
     }
+    /* Packed to the top: the label beside them runs to two lines, and a single row of pills
+       would otherwise stretch to its height. */
     .states {
         display: flex;
         flex-wrap: wrap;
+        align-content: flex-start;
         gap: 4px;
         margin: 0;
         padding: 0;
@@ -298,6 +302,7 @@
     .titles {
         display: flex;
         flex-wrap: wrap;
+        align-content: flex-start;
         gap: 4px;
         font-size: 12px;
         font-weight: 700;

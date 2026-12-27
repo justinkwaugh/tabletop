@@ -57,3 +57,23 @@ Permission granted by Andy Looney, on behalf of John Cooper and Looney Labs, on 
 ### Volo
 
 Permission granted by Dieter Stein (nestorgames) to Geoff deRosenroll on 2026-12-07 for non-commercial use of Volo when hosted on https://boardtogether.games
+
+### King's Valley
+
+Permission granted by Mitsuo Yamamoto (Logy Games) to Geoff deRosenroll on 2026-12-12 for non-commercial use of King's Valley, King's Valley Labyrinth and King's Valley Hex when hosted on https://boardtogether.games
+
+### Ponte del Diavolo
+
+Permission granted by Martin Ebel to Geoff deRosenroll on 2026-12-21 for non-commercial use of Ponte del Diavolo when hosted on https://boardtogether.games, on the published 10 × 10 board only, crediting Martin Ebel as its designer and telling that the game is an homage to Alex Randolph.
+
+### Pax Pamir (first edition)
+
+Permission granted by Cole Wehrle to Justin Waugh for non-commercial use of Pax Pamir, first edition, and its graphical assets when hosted on https://boardtogether.games
+
+### Mexica
+
+Permission granted by Wolfgang Kramer to Geoff deRosenroll on 2026-12-03 for a non-commercial online implementation of Mexica
+
+### Splotter Spellen
+
+Permission granted by Joris Wiersinga (Splotter Spellen) to Justin Waugh on 2026-12-25 for non-commercial use of Splotter Spellen's games, including Antiquity, when hosted on https://boardtogether.games. A game that Splotter asks to have excluded will be listed here.

@@ -9,7 +9,8 @@ This document is the architectural map for implementing a new game title or maki
 - For a structural change to an existing game, inspect the current canonical interfaces and trace the affected behavior through that game. The new-game completion checklist is not relevant unless the change alters game registration or package boundaries.
 - For a new game, use a maintained sibling game for package configuration and integration conventions, while treating the canonical interfaces as authoritative.
 - For a Hosted Game that must conceal game information from clients, read the implemented [hidden-information contract](hidden-information.md) and [per-title adoption catalog](hidden-information-game-catalog.md).
-- For a new game's UI, start from the [default table layout](game-ui-layout.md).
+- For a new game, first agree what it includes: the edition, expansions, modules, variants and player counts. Name anything you would leave out and get the user's answer before building.
+- For a new game's UI, read the [game UI layout](game-ui-layout.md): what every table shares, and what to design for this game. Before showing it, walk the [first-pass list](game-ui-first-pass.md).
 - For UI-only work, also read [user interaction semantics](user-interactions.md), the game’s visual contract when present, and the [game UI animation skill](../.agents/skills/game-ui-animation/SKILL.md) when animation is involved.
 
 ## Canonical interfaces
@@ -209,6 +210,9 @@ A new game is structurally complete when:
 - Both definitions provide every required runtime dependency.
 - All states and serialized actions are registered.
 - Rule ambiguities are tracked and resolved behavior is covered by tests.
+- The turn header has the [reversal controls](user-interactions.md#undo) the game's turns call for: Undo and Redo with the Replay list always, and Restart turn with the Undo list when a turn can hold several Actions.
+- The UI has been walked through the [first-pass list](game-ui-first-pass.md).
+- The table's columns [page on phones](game-ui-layout.md#columns-on-a-phone).
 - UI behavior that meets the visual-contract trigger has a maintained contract.
 - Relevant package verification passes.
 

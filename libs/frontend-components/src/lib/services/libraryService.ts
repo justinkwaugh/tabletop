@@ -1,13 +1,8 @@
 import type { GameUiDefinition } from '$lib/definition/gameUiDefinition.js'
-import type { User, GameState, HydratedGameState } from '@tabletop/common'
+import type { GameState, HydratedGameState } from '@tabletop/common'
 
 export type LibraryService = {
     titlesById: Record<string, GameUiDefinition<GameState, HydratedGameState>>
-    loading: boolean
-    whenReady: () => Promise<void>
-    getTitles(user: User): GameUiDefinition<GameState, HydratedGameState>[]
+    loadTitle: (id: string) => Promise<GameUiDefinition<GameState, HydratedGameState> | undefined>
     getTitle(id: string): GameUiDefinition<GameState, HydratedGameState> | undefined
-    getUiVersionForTitle(id: string): string | undefined
-    getNameForTitle(id: string): string
-    getThumbnailForTitle(id: string): string
 }

@@ -1,0 +1,135 @@
+{
+    "game": {
+        "id": "scenario-trap-the-king",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "kings-valley",
+        "deleted": false,
+        "name": "Trap the king",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "board": "Classic",
+            "setup": "Standard",
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-12T18:48:07.392Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-12T18:48:07.393Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 moves played"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "EhmaRDE82Qs4pk7Ycm89X",
+        "gameId": "scenario-trap-the-king",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "black"
+            }
+        ],
+        "machineState": "Moving",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 3,
+                "player-2": 3
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "layout": "Classic",
+            "pieces": [
+                {
+                    "id": 0,
+                    "cell": 2
+                },
+                {
+                    "id": 1,
+                    "cell": 15
+                },
+                {
+                    "id": 2,
+                    "cell": 16
+                },
+                {
+                    "id": 3,
+                    "cell": 3
+                },
+                {
+                    "id": 4,
+                    "cell": 24
+                },
+                {
+                    "id": 5,
+                    "cell": 20
+                },
+                {
+                    "id": 6,
+                    "cell": 9
+                },
+                {
+                    "id": 7,
+                    "cell": 14
+                },
+                {
+                    "id": 8,
+                    "cell": 13
+                },
+                {
+                    "id": 9,
+                    "cell": 5
+                }
+            ],
+            "pillars": []
+        }
+    },
+    "actions": []
+}

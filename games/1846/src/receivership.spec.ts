@@ -18,7 +18,9 @@ import {
     treasuryPoolId,
     type RoutePath,
     type Owner,
-    presidentOf
+    presidentOf,
+    isBuyShares,
+    isDeclareBankruptcy
 } from '@tabletop/18xx'
 import { emergencyBuyingGame, fundTrain, fundingModel } from '../test/testSupport.js'
 import { ReceivershipRules1846 } from './receivership.js'
@@ -67,7 +69,7 @@ function funding(price = 40, cash = 0) {
 /** Funds the train and exhausts the president, so the runtime declares their bankruptcy. */
 function goBankrupt(table: Table, definitionId?: string) {
     const { processedActions: actions } = fundTrain(table, definitionId)
-    const declared = actions.find((action) => action.type === 'DeclareBankruptcy')
+    const declared = actions.find(isDeclareBankruptcy)
     assertExists(declared, 'The exhausted president goes bankrupt')
     return { actions, declared }
 }
@@ -157,9 +159,7 @@ describe('1846 bankruptcy and receivership', () => {
             shares: 1,
             expectedProceeds: 20
         })
-        const declared = table.actions
-            .slice(start)
-            .find((action) => action.type === 'DeclareBankruptcy')
+        const declared = table.actions.slice(start).find(isDeclareBankruptcy)
         expect(declared?.metadata).toMatchObject({
             changes: { forcedSales: [{ shares: 5, price: 10, proceeds: 50 }] }
         })
@@ -391,7 +391,7 @@ describe('1846 bankruptcy and receivership', () => {
         const price = Market1846.companySpace(table.state.stockMarket, 'IC').price
         const result = table.buy('IC', 'bank')
         expect(presidentOf(table.state, 'IC')).toEqual({ kind: 'player', playerId: 'p2' })
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isBuyShares)?.metadata).toMatchObject({
             presidencyClaim: { companyId: 'IC' }
         })
         expect(finiteCashOwnedBy(table.state, { kind: 'player', playerId: 'p2' })).toBe(

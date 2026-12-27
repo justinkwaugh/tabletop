@@ -3,7 +3,7 @@ import type { Point } from '@tabletop/common'
 import { PyramidColor, PyramidSize } from '@tabletop/homeworlds'
 import { badgeSpot, towerOutline } from './bank.js'
 import type { TowerPlacement } from './layout.js'
-import { FLAT_VIEW, onTable, TILTED_VIEW } from './view.js'
+import { TOP_DOWN_VIEW, onTable, TILTED_VIEW } from './view.js'
 
 function inside(point: Point, polygon: readonly Point[]): boolean {
     let crossings = 0
@@ -57,8 +57,8 @@ describe('the Bank', () => {
 
     it("sets a count on its base's near right corner, seen from above", () => {
         const tower = column[2]
-        const spot = badgeSpot(FLAT_VIEW, [{ tower, count: 3 }], tower, 3)
+        const spot = badgeSpot(TOP_DOWN_VIEW, [{ tower, count: 3 }], tower, 3)
         expect(spot.x).toBeGreaterThan(tower.x)
-        expect(spot.y).toBeGreaterThan(onTable(FLAT_VIEW, tower.x, tower.y).y)
+        expect(spot.y).toBeGreaterThan(onTable(TOP_DOWN_VIEW, tower.x, tower.y).y)
     })
 })

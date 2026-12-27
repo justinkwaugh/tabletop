@@ -3,6 +3,7 @@ import { assertExists } from '@tabletop/common'
 import {
     certificatesInPool,
     certificatesOwnedBy,
+    getCompany,
     sameOwner,
     sharesOwned,
     type Owner,
@@ -197,6 +198,14 @@ export function purchasableShares(
         const terms = rules.purchaseTerms(state, certificate, buyer)
         return typeof terms === 'string' ? [] : [{ certificate, price: terms.price }]
     })
+}
+
+/** An ownership limit that holds for every company but a minor, whose director owns all of it. */
+export function minorsOwnedWhole<Rest extends unknown[]>(
+    limit: (state: StockState, companyId: string, ...rest: Rest) => number
+): (state: StockState, companyId: string, ...rest: Rest) => number {
+    return (state, companyId, ...rest) =>
+        getCompany(state, companyId).kind === 'minor' ? 100 : limit(state, companyId, ...rest)
 }
 
 export function exceedsStockLimits(state: StockState, owner: Owner, rules: StockRules): boolean {

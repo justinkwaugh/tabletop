@@ -25,9 +25,6 @@ The title is listed as Beta.
 - Supplied rulebook: `Shikoku 1889 Rulebook.pdf`, 32 pages, available locally at
   `/workspace/Shikoku 1889 Rulebook.pdf`.
   SHA-256: `cb8a11af8adb0467571e24c6d828279b8ac290a950bd1ac60e04afa3ca2ba7a2`.
-- [Pinned research implementation](https://github.com/tobymao/18xx/tree/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1889),
-  identified there as production. Its game definitions and inherited engine
-  behavior can be consulted for canonical rule questions alongside the supplied PDF.
 
 Standard and Beginner Game supplies are separate manifests. The standard runtime
 is implemented; beginner-specific runtime differences remain deferred, along with

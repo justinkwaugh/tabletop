@@ -7,7 +7,12 @@ import {
     type Game,
     type UndoVote
 } from '@tabletop/common'
-import { awaitedFromUser, isUsersNonHotseatTurn, nextTurnGame } from './dashboardGames'
+import {
+    anyGameAwaitsUser,
+    awaitedFromUser,
+    isUsersNonHotseatTurn,
+    nextTurnGame
+} from './dashboardGames'
 
 function game(id: string, overrides: Partial<Game> = {}): Game {
     return {
@@ -77,6 +82,20 @@ describe('non-hotseat turn', () => {
         )
         expect(isUsersNonHotseatTurn(game('a'), 'spectator')).toBe(false)
         expect(isUsersNonHotseatTurn(game('a'))).toBe(false)
+    })
+})
+
+describe('any game awaits the user', () => {
+    it('counts started non-hotseat games outside Exploration only', () => {
+        const waiting = [game('mine'), game('theirs', { activePlayerIds: ['opponent'] })]
+        expect(anyGameAwaitsUser(waiting, 'user')).toBe(true)
+        expect(anyGameAwaitsUser(waiting.slice(1), 'user')).toBe(false)
+        expect(anyGameAwaitsUser([game('a', { hotseat: true })], 'user')).toBe(false)
+        expect(anyGameAwaitsUser([game('a', { category: GameCategory.Exploration })], 'user')).toBe(
+            false
+        )
+        expect(anyGameAwaitsUser([game('a', { status: GameStatus.Finished })], 'user')).toBe(false)
+        expect(anyGameAwaitsUser(waiting)).toBe(false)
     })
 })
 

@@ -3,6 +3,7 @@ import { assert } from '@tabletop/common'
 import {
     card,
     CardIdSchema,
+    isTrull,
     isTrump,
     Pagat,
     suitOf,
@@ -108,9 +109,34 @@ function withoutEarlyPagat(hand: readonly string[], options: string[]): string[]
 }
 
 // The highest trump wins; without trumps, or where trumps do not win, the highest card of the suit
-// led.
-export function trickWinner(plays: readonly TrickPlay[], trumpsWin: boolean): string {
-    return winningPlay(plays, trumpsWin).playerId
+// led. With the Emperor Trick (house rule), a trick that a trump wins goes to the Pagat when Sküs,
+// Mond and Pagat are all in it.
+export function trickWinner(
+    plays: readonly TrickPlay[],
+    trumpsWin: boolean,
+    emperorTrick = false
+): string {
+    const winner = winningPlay(plays, trumpsWin)
+    if (emperorTrick && isTrump(winner.cardId)) {
+        const pagat = plays.find((play) => play.cardId === PagatId)
+        if (pagat !== undefined && isEmperorTrick(plays)) {
+            return pagat.playerId
+        }
+    }
+    return winner.playerId
+}
+
+export function isEmperorTrick(plays: readonly TrickPlay[]): boolean {
+    return plays.filter((play) => isTrull(play.cardId)).length === 3
+}
+
+// Whether the Emperor Trick decided a completed trick. Beside the Sküs and the Mond, the Pagat can
+// win no other way.
+export function wonByEmperorTrick({ plays, winnerId }: CompletedTrick): boolean {
+    return (
+        isEmperorTrick(plays) &&
+        plays.some((play) => play.cardId === PagatId && play.playerId === winnerId)
+    )
 }
 
 function winningPlay(plays: readonly TrickPlay[], trumpsWin: boolean): TrickPlay {

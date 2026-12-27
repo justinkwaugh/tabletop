@@ -16,8 +16,7 @@ import type {
 import { createStandingStockInstruction, stockPositionChange } from './stockInstructionSnapshot.js'
 import { evaluateStockInstruction } from './stockInstructionEvaluation.js'
 import type { StockRules } from './stockRules.js'
-import type { StockState } from './stockState.js'
-import type { PrivateExchangeTerms, PrivateRules } from '../privates/privateRules.js'
+import type { PrivateExchangeTerms, PrivateRules, PrivateState } from '../privates/privateRules.js'
 
 const owner = { kind: 'player', playerId: TestPlayerId } as const
 const rival = { kind: 'player', playerId: 'blair' } as const
@@ -26,7 +25,7 @@ function share(id: string, holder: typeof owner | typeof rival) {
     return { id, companyId: TestCompanyId, kind: 'share' as const, shares: 1, owner: holder }
 }
 
-function contested(): StockState {
+function contested(): PrivateState {
     const state = minimalPlayState()
     state.players.push({ playerId: rival.playerId, color: state.players[0].color })
     state.companies[0].started = true
@@ -46,7 +45,7 @@ function withHooks(instructions: StockInstructionRules): StockRules {
 }
 
 function positionChange(
-    state: StockState,
+    state: PrivateState,
     standing: StandingStockInstruction,
     rules: StockRules = minimalStockRules,
     privateRules: Pick<PrivateRules, 'exchangeTerms'> = minimalPrivateRules
@@ -103,7 +102,7 @@ describe('standing instruction title hooks', () => {
 
     const threatened = { code: 'presidency-threatened', companyId: TestCompanyId }
 
-    function passing(state: StockState, rules: StockRules = minimalStockRules) {
+    function passing(state: PrivateState, rules: StockRules = minimalStockRules) {
         return createStandingStockInstruction(state, TestPlayerId, { kind: 'pass' }, rules)
     }
 
@@ -198,7 +197,7 @@ describe('standing instruction title hooks', () => {
     })
 
     function buying(
-        state: StockState,
+        state: PrivateState,
         companyId: string,
         until: BuyStockInstruction['until']
     ): StandingStockInstruction {

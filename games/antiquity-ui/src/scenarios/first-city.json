@@ -1,0 +1,346 @@
+{
+ "game": {
+  "id": "scenario-first-city",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "antiquity",
+  "deleted": false,
+  "name": "first city",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "dirk",
+    "name": "GrainAndGlory77",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "dirk"
+  ],
+  "createdAt": "2026-12-26T15:07:35.202Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "9q-w48bwV0v2yJHz6TlLd",
+  "gameId": "scenario-first-city",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 37
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 15
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "dirk"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "blue",
+    "estate": {
+     "cityIds": [],
+     "buildings": [],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 6,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "ben",
+    "color": "yellow",
+    "estate": {
+     "cityIds": [],
+     "buildings": [],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 6,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "cleo",
+    "color": "black",
+    "estate": {
+     "cityIds": [],
+     "buildings": [],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 6,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "dirk",
+    "color": "red",
+    "estate": {
+     "cityIds": [],
+     "buildings": [],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 6,
+      "stone": 0
+     }
+    },
+    "gravesDue": 0
+   }
+  ],
+  "machineState": "PlacingCities",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo",
+    "dirk"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0,
+    "dirk": 0
+   },
+   "seriesKeeps": "latest"
+  },
+  "rounds": {
+   "series": []
+  },
+  "famine": 0,
+  "countryside": {
+   "tiles": [
+    {
+     "tileId": "6",
+     "rotation": 0,
+     "center": {
+      "q": -9,
+      "r": 4
+     }
+    },
+    {
+     "tileId": "8",
+     "rotation": 3,
+     "center": {
+      "q": 0,
+      "r": 0
+     }
+    },
+    {
+     "tileId": "5",
+     "rotation": 3,
+     "center": {
+      "q": 9,
+      "r": -4
+     }
+    },
+    {
+     "tileId": "4",
+     "rotation": 4,
+     "center": {
+      "q": 4,
+      "r": 5
+     }
+    },
+    {
+     "tileId": "2",
+     "rotation": 4,
+     "center": {
+      "q": -5,
+      "r": 9
+     }
+    },
+    {
+     "tileId": "4",
+     "rotation": 4,
+     "center": {
+      "q": -10,
+      "r": 18
+     }
+    },
+    {
+     "tileId": "8",
+     "rotation": 5,
+     "center": {
+      "q": -1,
+      "r": 14
+     }
+    },
+    {
+     "tileId": "6",
+     "rotation": 4,
+     "center": {
+      "q": 8,
+      "r": 10
+     }
+    }
+   ],
+   "cities": [],
+   "inns": [],
+   "producers": [],
+   "producersBuilt": 0,
+   "cleared": [],
+   "polluted": [],
+   "counters": [
+    "-10,5",
+    "-9,1",
+    "3,-3",
+    "-2,2",
+    "12,-4",
+    "6,-4",
+    "5,7",
+    "2,4",
+    "-5,12",
+    "-5,8",
+    "-9,20",
+    "-12,17",
+    "-1,17",
+    "-1,12",
+    "9,10",
+    "5,13"
+   ],
+   "ranges": []
+  },
+  "buried": [
+   {
+    "hex": "-10,5",
+    "good": "wine"
+   },
+   {
+    "hex": "-9,1",
+    "good": "olives"
+   },
+   {
+    "hex": "3,-3",
+    "good": "olives"
+   },
+   {
+    "hex": "-2,2",
+    "good": "grain"
+   },
+   {
+    "hex": "12,-4",
+    "good": "wine"
+   },
+   {
+    "hex": "6,-4",
+    "good": "grain"
+   },
+   {
+    "hex": "5,7",
+    "good": "olives"
+   },
+   {
+    "hex": "2,4",
+    "good": "sheep"
+   },
+   {
+    "hex": "-5,12",
+    "good": "sheep"
+   },
+   {
+    "hex": "-5,8",
+    "good": "olives"
+   },
+   {
+    "hex": "-9,20",
+    "good": "sheep"
+   },
+   {
+    "hex": "-12,17",
+    "good": "grain"
+   },
+   {
+    "hex": "-1,17",
+    "good": "wine"
+   },
+   {
+    "hex": "-1,12",
+    "good": "sheep"
+   },
+   {
+    "hex": "9,10",
+    "good": "grain"
+   },
+   {
+    "hex": "5,13",
+    "good": "wine"
+   }
+  ],
+  "discovered": [],
+  "offers": [],
+  "offersMade": 0,
+  "cathedralsBuilt": 0,
+  "pollutionWaves": 0
+ },
+ "actions": []
+}

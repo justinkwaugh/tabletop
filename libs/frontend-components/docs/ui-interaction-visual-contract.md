@@ -433,6 +433,50 @@ ScalingWrapper callers may gate the F shortcut with allowFullscreenShortcut,
 evaluated at keypress time. isVisible reports current rendered visibility. This
 does not disable fullscreen buttons or Escape handling.
 
+ScalingWrapper's `expanded` prop is bindable: it follows every way in and out of full
+screen, setting it enters or leaves, and it turns false when the wrapper is taken away.
+The game's panels go in `toolbar` (above, across the whole width), `below` (under, across
+the whole width) and `beside` (at the right of the board). They are laid out the same on the
+page and in full screen, and the view fits the room they leave from the first painted frame.
+The zoom controls lie in the chosen corner of the board's own room, never over a panel, except
+under a toolbar as tall as the screen, where they stay in sight over it. `controls="none"`
+draws none; the F key, double tap and `expand()` still work.
+
+The controls take their look from `--zoom-controls-background`, `-border`, `-radius`,
+`-shadow`, `-padding`, `-margin`, `-color` and `-off-color`, and full screen from
+`--full-screen-background` and `--full-screen-padding`, the margin from the edges of the screen
+for the board and a `beside` panel alike. Unset, they look as before. The view's box, its corners
+included, is set inline, so a rule a game writes for the dialogs of its table (Food Chain Magnate
+has one) does not reach it; a rule for their `::backdrop` still shows behind the view. The styles
+are the component's own, so a UI Artifact no longer borrows them from the site's stylesheet;
+artifacts published earlier do, so `apps/frontend/src/app.css` keeps those utilities.
+
+Entering full screen leaves the keyboard focus on the control that had it, or else on the
+board's surface, and focuses nothing on the way: no control is under a stray Space, and a
+board that reveals what has focus stays where it was.
+
+Verification (automated in `tests/scalingWrapper.spec.ts`):
+
+- Setting `expanded` enters full screen, Escape clears it, and taking the wrapper away while in
+  full screen clears it.
+- With panels in all three places, on the page and in full screen, the board fits the room they
+  leave and the controls stand in the corner of that room. In full screen a `beside` panel keeps
+  the board's margin from the edges, and a `beside` that draws nothing takes no room.
+- With every custom property set, the controls and full screen take each one, the controls at the
+  set distance from the corner on the page and in full screen.
+- The board takes a press right under or over the controls, along the whole side they stand at.
+- With `controls="none"` no control is drawn, and F still enters full screen.
+- Under a toolbar as tall as the screen the exit stays wholly in view and works, in a top and a
+  bottom corner, whatever the controls' padding and margin.
+- A game's rule for its own dialogs changes neither the view's box nor its colors, on the page or
+  in full screen.
+- Entering full screen by keyboard with nothing focused focuses the board's surface, so Space
+  presses nothing; with a board control focused, that control keeps the focus.
+
+This changes bundled rendering only, with no host-bridge interface change. A game adopts it when
+its UI Artifact is next republished; Mexica, Amazons, King's Valley and Prairie Railroads, which
+use the settings, must be republished to show them.
+
 ScalingWrapper fullscreen uses a modal dialog in the browser top layer, escaping
 ancestor stacking contexts and overflow. The same wrapper/content stay mounted;
 Escape or the fullscreen control returns it to normal flow. Pane shells, content,

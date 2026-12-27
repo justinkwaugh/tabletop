@@ -10,12 +10,14 @@ import {
     ClaimColor,
     isMoveStack,
     LyngkPreferenceDefinition,
+    LyngkSetup,
     MoveStack,
     PIECE_COLORS,
     PieceColor,
     PlacePiece,
     pointKey,
     POINTS,
+    setupFromConfig,
     type LyngkGameState,
     type LyngkPreferences,
     type HydratedLyngkGameState,
@@ -24,6 +26,7 @@ import {
 import { LyngkStageOrder, setLyngkSelection, type LyngkSelection } from './stagedSelection.js'
 import { viewOf, type BoardView } from '$lib/board/geometry.js'
 import { boardNotation, type BoardNotation } from '$lib/board/coordinates.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -91,6 +94,18 @@ export class LyngkGameSession extends GameSession<LyngkGameState, HydratedLyngkG
     toggleTurned() {
         for (const interrupter of this.moveInterrupters) interrupter.interrupt()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    // I set, you start: one player sets the whole board, so its pieces are no one's turn.
+    private setsBoard: boolean = $derived(
+        setupFromConfig(this.game.config) === LyngkSetup.ISetYouStart
+    )
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions, !this.setsBoard))
+
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
+
+    toggleLastTurn() {
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     view: BoardView = $derived(viewOf(this.turned))

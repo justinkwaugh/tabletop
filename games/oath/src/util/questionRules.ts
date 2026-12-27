@@ -273,7 +273,7 @@ export const QUESTION_RULES: { [K in PowerQuestionKind]: QuestionRules<K> } = {
             const favor = matched.answer.favor
             // R-10.4, R-9.3 — secrets are unlimited.
             spendFavor(state, playerId, favor)
-            burnFavor(state, favor)
+            burnFavor(state, playerId, favor)
             asked.secrets += favor
             return favor > 0 ? `burned ${favor} favor for ${favor} secrets` : 'burned no favor'
         }

@@ -1,12 +1,7 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    let {
-        expanded
-    }: {
-        // Full screen, where the zoom bar stands 8 px in from the dialog's corner.
-        expanded: boolean
-    } = $props()
+    let { side }: { side: 'left' | 'right' } = $props()
 
     const gameSession = getGameSession()
 </script>
@@ -14,12 +9,12 @@
 <!-- Contract, Map, Board look: the player's own board look, one button beside the map's zoom and
      full-screen buttons, dressed as their bar. Pressing it switches the ground at once and saves the
      choice to the player's account; it changes nothing in the game, so a save in flight does not
-     hold it. The zoom bar stands in the wrapper's top-left corner, 108 px wide: three 24 px buttons
-     8 px apart, 8 px of padding and a 2 px border each side. -->
+     hold it. The zoom bar stands in the wrapper's top corner on the same side, 108 px wide: three
+     24 px buttons 8 px apart, 8 px of padding and a 2 px border each side. -->
 <button
     type="button"
     class="board-look"
-    class:expanded
+    style="{side}: 112px"
     aria-label="Board look: {gameSession.boardLook}"
     onclick={() => gameSession.toggleBoardLook()}
     data-board-look-button
@@ -44,12 +39,11 @@
 </button>
 
 <style>
-    /* Level with the zoom bar and 4 px past its right end, as tall as it: 24 px of icon, 4 px of
+    /* Level with the zoom bar and 4 px past its inner end, as tall as it: 24 px of icon, 4 px of
        padding above and below and a 2 px border. Above the map, which pans beneath it. */
     .board-look {
         position: absolute;
         top: 0;
-        left: 112px;
         z-index: 1;
         display: flex;
         align-items: center;
@@ -59,12 +53,6 @@
         background: var(--pr-control);
         color: var(--pr-control-ink);
         touch-action: manipulation;
-    }
-
-    /* In full screen the zoom bar keeps an 8 px margin from the dialog's corner. */
-    .board-look.expanded {
-        top: 8px;
-        left: 120px;
     }
 
     .board-look svg {

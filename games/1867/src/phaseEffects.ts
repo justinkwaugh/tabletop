@@ -3,7 +3,13 @@ import { CnId } from './companies.js'
 import { LoanRules1867 } from './loans.js'
 import { MontrealLocationId } from './map.js'
 import { CnStations, cnMontrealStationDue, nationalise1867 } from './national.js'
-import { EndingRules1867, OperatingRules1867, PhaseRules1867 } from './operating.js'
+import {
+    EndingRules1867,
+    OperatingRules1867,
+    PhaseRules1867,
+    TrainRules1867,
+    TransferRules1867
+} from './operating.js'
 import { PrivateCatalog1867, PrivateIds1867 } from './privates.js'
 import { requireState1867, type StateHandler1867 } from './state.js'
 import {
@@ -39,9 +45,14 @@ export const PhaseNationalisation1867 = new PhaseNationalisation({
     // the designer rules his Rules of Play definitive (RoP §7.4).
 })
 
-/** Interest and repayments as a company comes to buy trains; unpaid interest nationalises (GTG §8.10). */
-export const LoanSettlements1867 = new LoanSettlements(LoanRules1867, (state, companyId) =>
-    nationalise1867(requireState1867(state), companyId)
+/**
+ * Interest and repayments as a company comes to buy trains, once its director is done buying
+ * privates; unpaid interest nationalises (§10, GTG §8.10).
+ */
+export const LoanSettlements1867 = new LoanSettlements(
+    LoanRules1867,
+    (state, companyId) => nationalise1867(requireState1867(state), companyId),
+    { transfers: TransferRules1867, trains: TrainRules1867 }
 )
 
 export const NationalActions1867 = CnStations.actions()

@@ -2,7 +2,7 @@ import { EmployeeType, employeeDefinition, isManager } from '../components/emplo
 import { MilestoneId } from '../components/milestones.js'
 import { AIRPLANE_ORDER_SLOTS, CEO_HIRES } from '../components/setup.js'
 import type { HydratedFoodChainGameState } from './gameState.js'
-import type { HydratedFoodChainPlayerState } from './playerState.js'
+import type { Employee, HydratedFoodChainPlayerState } from './playerState.js'
 import { shiftsOf } from './shifts.js'
 
 export type StructureFit = { managers: number; staff: number; slots: number; fits: boolean }
@@ -84,7 +84,15 @@ export function openSlots(
     state: HydratedFoodChainGameState,
     player: HydratedFoodChainPlayerState
 ): number {
-    const types = player.workers().map((employee) => employee.type)
+    return openSlotsAmong(state, player, player.workers())
+}
+
+export function openSlotsAmong(
+    state: HydratedFoodChainGameState,
+    player: HydratedFoodChainPlayerState,
+    workers: readonly Employee[]
+): number {
+    const types = workers.map((employee) => employee.type)
     const fit = structureFit(types, state.ceoSlotsOf(player))
     const bonus = player.has(MilestoneId.FirstAirplane) ? AIRPLANE_ORDER_SLOTS : 0
     return fit.slots - types.length + bonus

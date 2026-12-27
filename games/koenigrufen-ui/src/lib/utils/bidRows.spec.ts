@@ -1,6 +1,7 @@
 import { Bonus, Contract, type BidChoice } from '@tabletop/koenigrufen'
 import { describe, expect, it } from 'vitest'
 import { bidRows, referenceRows } from './bidRows.js'
+import { StandardRules } from './contractText.js'
 
 const Opening: BidChoice[] = [
     { contract: Contract.Piccolo },
@@ -107,7 +108,10 @@ describe('bid rows', () => {
     })
 
     it('gives the Trischaken talon by trick when the game was created so', () => {
-        const [row] = bidRows([{ contract: Contract.Trischaken }], { talonByTrick: true })
+        const [row] = bidRows([{ contract: Contract.Trischaken }], {
+            ...StandardRules,
+            talonByTrick: true
+        })
         expect(row.talon).toBe('1 per trick')
         expect(row.details).toContain('First 6 trick winners each reveal and take 1 talon card.')
         expect(row.details).not.toContain('Last trick')

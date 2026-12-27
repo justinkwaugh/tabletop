@@ -11,10 +11,8 @@ holds that the rules take precedence over his posts ("if it isn't in the rules, 
 rule"), so forum answers settle gaps and never override the text. Section numbers below are
 the rulebook's.
 
-The research engine (`g_1828`, 18xx.games's "1828.Games") supplied hex coordinates, terrain,
-pre-printed track and the market grid, each checked against the designer's map and market. The
-designer called its 2021 merger trading wrong (thread 2732606) and it is a renamed variant, so it
-is not a rules reference: where it differs from the rulebook, the rulebook wins.
+Hex coordinates, terrain, pre-printed track and the market grid are checked against the
+designer's map and market. Where anything differs from the rulebook, the rulebook wins.
 
 Scope: the whole game for 3–5 players, with the rulebook's beginners' advice (one of the GT, N&W
 and OS&H privates kept) as a game option.
@@ -280,7 +278,7 @@ like either one would justify revisiting this.
     at once, on whichever company's turn the tile was laid, and that company's track step goes on;
     otherwise it chooses as it next operates (§8.3.2, §13.3.2).
 14. **Tile counts follow the designer's manifest** (`track_tiles.csv`): three #4, fifteen #8,
-    twelve #9, where the research engine has four, sixteen and sixteen.
+    twelve #9.
 15. **The bank is unlimited** (`amount: 'unlimited'`), as the designer advises for digital play, so the board shows no bank. Games started before this change (logic 0.4.1 and earlier) keep a $1,000,000 bank in their stored state.
 16. **The game ends after the set of operating rounds that starts in purple** (designer, thread
     2377057).

@@ -1,6 +1,5 @@
 <script lang="ts">
     import { getAppContext } from '$lib/stores/appContext.svelte'
-    import { restoreDefaultFavicon, showTurnFavicon } from '$lib/utils/favicon'
     import type { UserAwaited } from '$lib/utils/dashboardGames'
     import { m } from '$lib/paraglide/messages'
 
@@ -23,13 +22,5 @@
                 document.title = 'Board Together'
             }
         }
-    })
-
-    $effect(() => {
-        if (!awaited) {
-            return
-        }
-        showTurnFavicon()
-        return restoreDefaultFavicon
     })
 </script>

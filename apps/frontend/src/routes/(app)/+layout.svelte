@@ -21,14 +21,17 @@
     } from 'flowbite-svelte'
     import darkLogo from '$lib/components/images/dark-logo.png'
     import { afterNavigate, goto, onNavigate, replaceState } from '$app/navigation'
+    import { page } from '$app/state'
     import LoginPanel, { loginViewTitles, type LoginView } from '$lib/components/LoginPanel.svelte'
     import AuthModal from '$lib/components/AuthModal.svelte'
     import BugReportModal from '$lib/components/BugReportModal.svelte'
+    import TurnFavicon from '$lib/components/TurnFavicon.svelte'
     import CallGameModal from '$lib/components/CallGameModal.svelte'
     import ReportContentModal from '$lib/components/ReportContentModal.svelte'
     import { contentReport } from '$lib/stores/contentReport.svelte'
     import { callGameOffer } from '$lib/utils/callGameOffer'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
+    import { browserTimeZone } from '$lib/utils/timeZones'
     import { getAppContext as getSiteContext } from '$lib/stores/appContext.svelte'
     import PreferencesPanel from '$lib/components/PreferencesPanel.svelte'
     import LanguageMenu from '$lib/components/LanguageMenu.svelte'
@@ -48,7 +51,6 @@
     } from '@tabletop/common'
     import {
         VersionChange,
-        GameEditForm,
         getAppContext,
         attachGlobalCssVarFromRect
     } from '@tabletop/frontend-components'
@@ -78,12 +80,10 @@
         gameService,
         notificationService,
         visibilityService,
-        libraryService,
         manifestService,
         chatService
     } = getAppContext()
-    let titlesById = $derived(libraryService.titlesById)
-    let loading = $derived(libraryService.loading)
+    const catalogService = getSiteContext().catalogService
 
     let { children } = $props()
 
@@ -117,11 +117,16 @@
             : undefined
     )
     const siteGameService = getSiteContext().gameService
+    let currentTitleInfo = $derived(
+        gameService.currentGameSession
+            ? catalogService.getEntry(gameService.currentGameSession.primaryGame.typeId)
+            : undefined
+    )
     let bgStatsUrl = $derived.by(() => {
         const session = gameService.currentGameSession
         if (!session) return undefined
         const game = siteGameService.cachedGame(session.primaryGame.id) ?? session.primaryGame
-        return bgStatsPlayUrl(game, titlesById[game.typeId]?.info.metadata, sessionUser)
+        return bgStatsPlayUrl(game, currentTitleInfo?.metadata, sessionUser, browserTimeZone())
     })
     let callOffer = $derived.by(() => {
         const session = gameService.currentGameSession
@@ -130,7 +135,7 @@
         return callGameOffer(
             game ?? session.primaryGame,
             sessionUser.id,
-            titlesById[session.primaryGame.typeId]?.info.clientCapabilities ?? []
+            currentTitleInfo?.clientCapabilities ?? []
         )
     })
     let reportGame = $derived.by(() => {
@@ -139,6 +144,10 @@
         return siteGameService.cachedGame(session.primaryGame.id) ?? session.primaryGame
     })
     const followedGames = getSiteContext().followedGames
+    const unreadChats = getSiteContext().unreadChats
+    const showDashboardUnreadBadge = $derived(
+        unreadChats.hasUnreadGames && page.url.pathname !== '/dashboard'
+    )
     let followableGame = $derived.by(() => {
         const game = gameService.currentGameSession?.primaryGame
         return game && followedGames.canToggle(game) ? game : undefined
@@ -153,6 +162,13 @@
             })
         }
     })
+    $effect(() => {
+        if (sessionUser?.status === UserStatus.Active) {
+            unreadChats.loadOnce().catch((error) => {
+                console.error('Error loading unread chats', error)
+            })
+        }
+    })
     function toggleFollowing() {
         if (!followableGame) return
         followedGames
@@ -163,7 +179,6 @@
     let showCallGame = $state(false)
     let showBugReport = $state(false)
     let showPreferences = $state(false)
-    let showCreateGameModel = $state(false)
     let showCancelPrompt = $state(false)
     let showLoginModal = $state(false)
     let loginView = $state<LoginView>('signin')
@@ -268,18 +283,8 @@
         return manifestService.getUiVersion(game.typeId)
     })
 
-    let currentDefinition = $derived.by(() => {
-        if (!gameService.currentGameSession) {
-            return undefined
-        }
-
-        return titlesById[gameService.currentGameSession.primaryGame.typeId]
-    })
-
     let currentMaturity = $derived(
-        currentDefinition
-            ? getTitleMaturity(currentDefinition.info.metadata)
-            : TitleMaturity.Released
+        currentTitleInfo ? getTitleMaturity(currentTitleInfo.metadata) : TitleMaturity.Released
     )
 
     async function onLogout() {
@@ -338,23 +343,6 @@
 
         gameService.currentGameSession?.bridge.setChosenAdminPlayerId(undefined)
         authorizationService.adminCapabilitiesEnabled = event.currentTarget.checked
-    }
-
-    function createGame() {
-        if (loading) {
-            toast.info(m.loading_game_library())
-            return
-        }
-        showCreateGameModel = true
-    }
-
-    async function closeCreateModal() {
-        showCreateGameModel = false
-    }
-
-    async function onGameCreate() {
-        await closeCreateModal()
-        notificationService.showPrompt()
     }
 
     onDiscordAuthorizationResult((result) => {
@@ -583,11 +571,18 @@
                             <Button
                                 size="xs"
                                 color="blue"
-                                class="{showPwaRefresh || canInstallPwa ? 'me-1' : 'me-4'} h-[30px]"
+                                class="{showPwaRefresh || canInstallPwa
+                                    ? 'me-1'
+                                    : 'me-4'} relative h-[30px]"
                                 onclick={gotoDashboard}
                                 ><span class="my-games-label">{m.nav_my_games()}</span><span
                                     class="games-label">{m.nav_games()}</span
-                                ></Button
+                                >{#if showDashboardUnreadBadge}<span
+                                        class="pointer-events-none absolute -top-1 -end-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white dark:ring-gray-800"
+                                        aria-hidden="true"
+                                    ></span><span class="sr-only">
+                                        ({m.nav_unread_chat()})</span
+                                    >{/if}</Button
                             >
                             {#if showPwaRefresh}
                                 <button
@@ -880,17 +875,6 @@
     </Modal>
 {/if}
 <Modal
-    bind:open={showCreateGameModel}
-    size="xs"
-    autoclose={false}
-    class="w-full"
-    outsideclose
-    dismissable={false}
-    onclick={(e) => e.stopPropagation()}
->
-    <GameEditForm oncancel={() => closeCreateModal()} onsave={(game) => onGameCreate()} />
-</Modal>
-<Modal
     bind:open={showCancelPrompt}
     size="xs"
     autoclose={false}
@@ -920,6 +904,7 @@
         </div>
     </Alert>
 </Modal>
+<TurnFavicon />
 {@render children()}
 
 <style>

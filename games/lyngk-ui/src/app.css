@@ -63,6 +63,8 @@
     --lyngk-card-quiet: #6b604c;
     --lyngk-card-rule: #cfc7b4;
     --lyngk-target: #e08a00;
+    --lyngk-last-turn: #f09a1a;
+    --lyngk-last-turn-edge: #8a4f00;
     --lyngk-link: #0a8fb0;
     /* Marks on the pieces, drawn over a dark band so they read on every disc color. */
     --lyngk-mark: #5ef0ff;

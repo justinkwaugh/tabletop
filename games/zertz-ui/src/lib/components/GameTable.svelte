@@ -17,6 +17,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import { ZertzGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -184,6 +185,7 @@
                                     Auto-jump {autoJumpNotice ? 'ON' : 'OFF'}
                                 </div>
                             {/if}
+                            <LastTurnToggle />
                             <OverlayToggle
                                 label="Far side"
                                 hint={gameSession.turned

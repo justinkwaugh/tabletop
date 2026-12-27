@@ -83,10 +83,14 @@ export function takeBonus(
 
 export const UntrainedHires = Type.Array(Type.Enum(EmployeeType))
 
+// Missing on actions recorded before it was kept.
+export const WorkedBy = Type.Optional(Type.Array(Type.Enum(EmployeeType)))
+
 export type LateStepMetadata = Type.Static<typeof LateStepMetadata>
 export const LateStepMetadata = Type.Object({
     untrained: UntrainedHires,
-    milestones: Type.Optional(MilestonesReached)
+    milestones: Type.Optional(MilestonesReached),
+    by: WorkedBy
 })
 
 export type LateStep = { turn: WorkTurn; untrained: EmployeeType[] }

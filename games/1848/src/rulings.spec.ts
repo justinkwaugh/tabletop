@@ -284,6 +284,7 @@ describe('the COM (§5.3)', () => {
                 for (const certificate of state.certificates)
                     if (
                         certificate.companyId === companyId &&
+                        certificate.kind === 'share' &&
                         (certificate.president || /:share:[1-4]$/.test(certificate.id))
                     ) {
                         certificate.owner = { kind: 'player', playerId: game.player }

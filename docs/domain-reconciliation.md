@@ -103,6 +103,13 @@ Unless stated otherwise, every open item below is documented but not implemented
 - **Evidence**: `libs/common/src/game/definition/gameInitializer.ts:25`; `apps/backend/src/app/routes/api/game/update.ts:5`; `libs/backend-services/src/games/gameService.ts:416`
 - **Invariant**: Game Configuration is validated by its Game Title, editable during Recruiting and Ready, and frozen after start.
 
+### Stored game and competition configurations are normalized on read
+
+- **Classification**: Planned cleanup (read-path compatibility containment)
+- **Observed**: Historical `Game`, `Tournament`, `League`, and `LeagueSeason` documents for titles that define `GameConfigurator.normalizeConfig` may still hold legacy configuration shapes. Because display views now render option labels from `/catalog` without loading title UI bundles, `FirestoreGameStore`, `FirestoreTournamentStore`, and `FirestoreLeagueStore` normalize stored configs non-mutatingly on read and on post-commit write returns via `normalizeStoredConfig`, logging and falling back to the raw config if a title normalizer throws so one malformed legacy document cannot break dashboard or listing reads. Unrelated writes intentionally preserve the stored document rather than performing opportunistic migrations.
+- **Evidence**: `libs/backend-services/src/games/normalizeStoredConfig.ts`; `libs/backend-services/src/persistence/firestore/gameStore.ts`; `libs/backend-services/src/persistence/firestore/tournamentStore.ts`; `libs/backend-services/src/persistence/firestore/leagueStore.ts`
+- **Invariant**: Stored Game and Competition configurations should conform to the current title's canonical schema at write time. Once a one-time backfill migrates legacy stored configurations for titles with `normalizeConfig`, read-path normalization and its error-containment fallback can be removed in favor of write-boundary normalization.
+
 ### Fork accepts a position beyond Action History
 
 - **Classification**: Defect
@@ -601,16 +608,16 @@ Unless stated otherwise, every open item below is documented but not implemented
 
 ### One broken title can collapse or fragment the catalog
 
-- **Classification**: Availability defects
-- **Observed**: Backend title loading is aggregated so one missing Logic Artifact can leave GameService with no titles and register no title routes. The frontend instead catches individual UI import failures and silently omits those titles, allowing frontend and backend catalogs to disagree.
-- **Evidence**: `apps/backend/src/app/plugins/services.ts:78`; `apps/backend/src/app/plugins/games.ts:90`; `apps/frontend/src/lib/services/libraryService.svelte.ts:45`
+- **Classification**: Availability defect (backend); frontend isolated
+- **Observed**: Backend title loading is aggregated so one missing Logic Artifact can leave GameService with no titles and register no title routes. The frontend now reads catalog metadata from `CatalogService` (`/game/catalog`) independently of UI module imports and loads each title's UI module on demand via `LibraryService.loadTitle` with error logging and a cache-busting retry, so a failed UI import no longer hides the title from the catalog or blocks other titles.
+- **Evidence**: `apps/backend/src/app/plugins/services.ts:78`; `apps/backend/src/app/plugins/games.ts:90`; `apps/frontend/src/lib/services/catalogService.svelte.ts`; `apps/frontend/src/lib/services/libraryService.svelte.ts`
 - **Invariant**: Failure is isolated to the affected Publication. It becomes explicitly Unavailable while other published Game Titles and routes remain available, and frontend and backend expose the same availability state.
 
 ### Catalog discovery requires executable title code
 
-- **Classification**: Planned boundary improvement with unresolved configuration dependency
-- **Observed**: Catalog presentation metadata is exposed through title definitions, and the frontend imports each title's UI entry module before it can render that title. Failed imports therefore remove titles from the visible catalog. Title configuration behavior is also attached to executable definitions, making a data-only separation non-trivial.
-- **Evidence**: `libs/common/src/game/definition/gameDefinition.ts:12`; `libs/frontend-components/src/lib/definition/gameUiDefinition.ts:57`; `apps/frontend/src/lib/services/libraryService.svelte.ts:45`
+- **Classification**: Partially aligned; configuration remains on executable definitions
+- **Observed**: Frontend discovery and display views (including dashboard cards, lobby/series tables, and tournament/league detail views) read lightweight `GameCatalogEntry` records with serializable `configOptions` from `CatalogService` (`/catalog`) without importing any title UI modules, while the backend normalizes stored legacy game/competition configs on read. `LibraryService.loadTitle` imports a title's UI entry module only on demand for play, editing, or configuring a chosen title in creation/competition forms.
+- **Evidence**: `libs/common/src/game/definition/gameCatalogEntry.ts`; `apps/frontend/src/lib/services/catalogService.svelte.ts`; `apps/frontend/src/lib/services/libraryService.svelte.ts`
 - **Invariant**: Game Distribution should eventually expose a lightweight, non-executable Catalog Entry so browsing and identifying an eligible Game Title does not require loading its UI Artifact. The Game Title package may remain the metadata authoring source and Publication may extract the Catalog Entry. This is an ideal boundary to work toward rather than a requirement for the initial documentation or current implementation.
 - **Planned improvement**: Catalog discovery and title configuration become a two-stage load. Selecting Play loads the current Publication's title-specific Configuration Definition and UI capability. The Game Title owns option identities, meanings, domains, defaults, dependencies, and compatibility; Game Client renders the form; Game Runtime authoritatively defaults and validates the complete proposal; Game Lifecycle stores the chosen Game Configuration and governs when it may change. Executable configuration behavior is not forced into the Catalog Entry.
 

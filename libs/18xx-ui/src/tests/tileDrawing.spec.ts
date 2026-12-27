@@ -8,11 +8,12 @@ import {
     createTownTileFace,
     createTrackTileFace,
     parseTileDefinition,
+    rotateTileFace,
     type TileFace,
     type TilePath,
     type TileRotation
 } from '@tabletop/18xx'
-import { createTileDrawing } from '../lib/tiles/tileDrawing.js'
+import { createTileDrawing, type TileLayout } from '../lib/tiles/tileDrawing.js'
 import { revenueBadgeHalfWidth } from '../lib/tiles/revenueBadge.js'
 import { filterTileDefinitions } from '../lib/tiles/tilePresentation.js'
 import { tilePathPoint } from '../lib/tiles/tileTrackGeometry.js'
@@ -20,7 +21,118 @@ import { StandardTileLayouts } from '../lib/tiles/standardTileLayouts.js'
 
 const rotations: readonly TileRotation[] = [0, 1, 2, 3, 4, 5]
 
+const doubleCity: TileFace = {
+    color: 'green',
+    labels: ['OO'],
+    nodes: [
+        { id: 'west', kind: 'city', stationSlots: 1, revenue: { kind: 'fixed', amount: 20 } },
+        { id: 'east', kind: 'city', stationSlots: 2, revenue: { kind: 'fixed', amount: 30 } }
+    ],
+    paths: [
+        {
+            id: 'west',
+            endpoints: [
+                { kind: 'edge', edge: 1 },
+                { kind: 'node', nodeId: 'west' }
+            ]
+        },
+        {
+            id: 'east',
+            endpoints: [
+                { kind: 'edge', edge: 4 },
+                { kind: 'node', nodeId: 'east' }
+            ]
+        }
+    ]
+}
+const doubleCityLayout: TileLayout = {
+    nodePositions: { west: { x: -18, y: 0 }, east: { x: 18, y: 0 } }
+}
+const offboard = createOffboardTileFace(
+    [0, 1],
+    createStagedTileRevenue([
+        ['yellow', 20],
+        ['brown', 50]
+    ])
+)
+
 describe('tile drawing geometry', () => {
+    it.each([HexOrientation.Flat, HexOrientation.Pointy])(
+        'ends every track at its edge’s midpoint or its stop’s centre, at every rotation, %s',
+        (orientation) => {
+            const hex = calculateHexGeometry(
+                { orientation, dimensions: { radius: 50 } },
+                { q: 0, r: 0 }
+            )
+            const edgeCorners =
+                orientation === HexOrientation.Flat ? [3, 4, 5, 0, 1, 2] : [2, 3, 4, 5, 0, 1]
+            const faces: [TileFace, TileLayout | undefined][] = [
+                ...StandardTileCatalog.entries().map((tile): [TileFace, TileLayout | undefined] => [
+                    tile.face,
+                    StandardTileLayouts[tile.id]
+                ]),
+                [doubleCity, doubleCityLayout],
+                [offboard, undefined]
+            ]
+            for (const [face, layout] of faces) {
+                const printed = JSON.stringify(face)
+                for (const rotation of rotations) {
+                    const drawing = createTileDrawing(face, orientation, rotation, layout)
+                    const rotated = rotateTileFace(face, rotation)
+                    expect(drawing.paths.map((path) => path.id)).toEqual(
+                        face.paths.map((path) => path.id)
+                    )
+                    for (const [index, path] of rotated.paths.entries()) {
+                        const drawn = [drawing.paths[index].start, drawing.paths[index].end]
+                        path.endpoints.forEach((endpoint, end) => {
+                            if (endpoint.kind === 'edge') {
+                                const corner = edgeCorners[endpoint.edge]
+                                const a = hex.vertices[corner]
+                                const b = hex.vertices[(corner + 1) % 6]
+                                expect(drawn[end].x).toBeCloseTo((a.x + b.x) / 2)
+                                expect(drawn[end].y).toBeCloseTo((a.y + b.y) / 2)
+                            } else {
+                                expect(drawn[end]).toEqual(
+                                    drawing.nodes.find((node) => node.node.id === endpoint.nodeId)
+                                        ?.center
+                                )
+                            }
+                        })
+                    }
+                    for (const node of drawing.nodes)
+                        expect(node.slots).toHaveLength(
+                            node.node.kind === 'city' ? node.node.stationSlots : 0
+                        )
+                }
+                expect(JSON.stringify(face)).toBe(printed)
+            }
+        }
+    )
+
+    it('requires a position for each stop of a tile with more than one, and turns them with it', () => {
+        expect(() => createTileDrawing(doubleCity)).toThrow('requires a position')
+        const base = createTileDrawing(doubleCity, HexOrientation.Flat, 0, doubleCityLayout)
+        const turned = createTileDrawing(doubleCity, HexOrientation.Flat, 3, doubleCityLayout)
+        expect(turned.nodes[0].center.x).toBeCloseTo(-base.nodes[0].center.x)
+        expect(turned.nodes[0].center.y).toBeCloseTo(-base.nodes[0].center.y)
+    })
+
+    it('bends a track by its path hints without moving its ends', () => {
+        const curve = StandardTileCatalog.get('18xx:8').face
+        const hinted = createTileDrawing(curve, HexOrientation.Flat, 0, {
+            pathControls: {
+                'path-0': [
+                    { x: 20, y: 10 },
+                    { x: -20, y: -10 }
+                ]
+            }
+        })
+        const plain = createTileDrawing(curve)
+        expect(hinted.paths[0].start).toEqual(plain.paths[0].start)
+        expect(hinted.paths[0].end).toEqual(plain.paths[0].end)
+        expect(hinted.paths[0].d).not.toBe(plain.paths[0].d)
+    })
+
     it('keeps the two town markers on 56 outside the other track circle', () => {
         const tile = StandardTileCatalog.get('18xx:56')
         for (const orientation of [HexOrientation.Flat, HexOrientation.Pointy]) {

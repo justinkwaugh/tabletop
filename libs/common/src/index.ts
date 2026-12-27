@@ -85,6 +85,7 @@ export * from './graph/utils/rectilinear.js'
 
 export * from './site/notifications/notification.js'
 export * from './site/notifications/gameNotification.js'
+export * from './site/notifications/chatNotification.js'
 export * from './site/notifications/userNotification.js'
 export * from './site/notifications/replayNotification.js'
 export * from './site/notifications/systemNotification.js'

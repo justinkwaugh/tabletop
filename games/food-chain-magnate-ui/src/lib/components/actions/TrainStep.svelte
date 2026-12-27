@@ -34,54 +34,56 @@
     )
 </script>
 
-<p class="fc-prompt">
-    {#if groups.length === 0}
-        Nobody can be trained.
-    {:else if !session.trainee}
-        Choose who to train — {left} {left === 1 ? 'training' : 'trainings'} left today.
-    {:else}
-        Choose what the {cardName(session.trainee.type)} becomes.
-    {/if}
-</p>
-<div class="lesson">
-    <div class="cards">
-        {#each groups as group (group.key)}
-            <StaffCard
-                card={group.type}
-                count={group.employees.length}
-                chosen={group.chosen}
-                note={group.owed > 0 ? 'Train today' : group.atWork ? 'At work' : undefined}
-                disabled={!session.canAct}
-                onpress={() => session.chooseTrainee(group.first.id)}
-            />
-        {/each}
-    </div>
-    {#if session.trainee}
-        <svg class="arrow" viewBox="0 0 28 20" aria-hidden="true">
-            <path d="M2 10h21M16 3l8 7-8 7"></path>
-        </svg>
+{#if groups.length > 0 || shops === 0}
+    <p class="fc-prompt">
+        {#if groups.length === 0}
+            Nobody can be trained.
+        {:else if !session.trainee}
+            Choose who to train — {left} {left === 1 ? 'training' : 'trainings'} left today.
+        {:else}
+            Choose what the {cardName(session.trainee.type)} becomes.
+        {/if}
+    </p>
+    <div class="lesson">
         <div class="cards">
-            {#each session.trainingTargets as target (target.to)}
-                {@const cost =
-                    target.steps.length > 1 ? `${target.steps.length} trainings` : undefined}
-                {@const does = cardHint(target.to)}
-                <span title={target.problem}>
-                    <StaffCard
-                        card={target.to}
-                        note={does || cost}
-                        caution={does ? cost : undefined}
-                        dim={target.problem !== undefined}
-                        disabled={!session.canAct || target.problem !== undefined}
-                        label="Train into {cardName(target.to)}"
-                        onpress={() => session.train(target)}
-                    />
-                </span>
+            {#each groups as group (group.key)}
+                <StaffCard
+                    card={group.type}
+                    count={group.employees.length}
+                    chosen={group.chosen}
+                    note={group.owed > 0 ? 'Train today' : group.atWork ? 'At work' : undefined}
+                    disabled={!session.canAct}
+                    onpress={() => session.chooseTrainee(group.first.id)}
+                />
             {/each}
         </div>
-    {/if}
-</div>
+        {#if session.trainee}
+            <svg class="arrow" viewBox="0 0 28 20" aria-hidden="true">
+                <path d="M2 10h21M16 3l8 7-8 7"></path>
+            </svg>
+            <div class="cards">
+                {#each session.trainingTargets as target (target.to)}
+                    {@const cost =
+                        target.steps.length > 1 ? `${target.steps.length} trainings` : undefined}
+                    {@const does = cardHint(target.to)}
+                    <span title={target.problem}>
+                        <StaffCard
+                            card={target.to}
+                            note={does || cost}
+                            caution={does ? cost : undefined}
+                            dim={target.problem !== undefined}
+                            disabled={!session.canAct || target.problem !== undefined}
+                            label="Train into {cardName(target.to)}"
+                            onpress={() => session.train(target)}
+                        />
+                    </span>
+                {/each}
+            </div>
+        {/if}
+    </div>
+{/if}
 {#if shops > 0}
-    <div class="shops">
+    <div class="shops" class:after={groups.length > 0}>
         <p class="fc-prompt">
             <span class="fc-label">Coffee</span>
             The barista’s training opens {shops === 1 ? 'a coffee shop' : `${shops} coffee shops`}:
@@ -99,6 +101,8 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
+    }
+    .shops.after {
         padding-top: 8px;
         border-top: 1.5px dashed var(--fc-paper-edge);
     }

@@ -1,11 +1,13 @@
 <script lang="ts">
     import { sameCoordinates, type AxialCoordinates } from '@tabletop/common'
     import { LINES, POINTS, pointKey, pointName } from '@tabletop/yinsh'
+    import { planeStrip } from '$lib/board/planeStrip.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { includesCoords } from '$lib/model/rowChoice.js'
     import { VIEW } from '$lib/board/geometry.js'
     import { boardLines } from '$lib/board/boardLines.js'
-    import { markerSeed } from '$lib/board/ringSeeds.js'
+    import { markerSeed, ringSeed } from '$lib/board/ringSeeds.js'
+    import type { Taken } from '$lib/board/lastTurn.js'
     import { boardLabels } from '$lib/board/coordinates.js'
     import {
         MARKER_HEIGHT,
@@ -26,8 +28,23 @@
     import type { Tone } from '$lib/board/pieceStyle.js'
 
     const session = getGameSession()
+    const uid = $props.id()
+    const lastTurnRampId = `yinsh-last-turn-ramp-${uid}`
 
     const view = $derived(session.view)
+
+    // The last turn's strip reaches just past a ring's edge, so it shows round the ring and the
+    // markers it passed.
+    const LAST_TURN_HALF = RING_OUTER + 3
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
+
+    // A taken ring's specks, from its id: its owner's rings taken off this turn are the last of
+    // their rings taken off, in the same order.
+    function takenRingSeed(taken: Taken, ringsTaken: readonly Taken[]): string {
+        const ids = session.gameState.getPlayerState(taken.playerId).removedRingIds
+        const theirs = ringsTaken.filter((ring) => ring.playerId === taken.playerId)
+        return ringSeed(ids[ids.length - theirs.length + theirs.indexOf(taken)])
+    }
     const labels = $derived(boardLabels(POINTS, view))
     const frame = $derived(view.frame(labels.map((label) => label.at)))
     const outline = $derived(view.playAreaOutline())
@@ -279,6 +296,52 @@
             {/each}
         {/if}
 
+        {#if lastTurn}
+            {@const points = lastTurn.path.map((coords) => view.center(coords))}
+            {@const start = points[0]}
+            {@const end = points[points.length - 1]}
+            <g class="last-turn">
+                <!-- Faint at the marker left behind, full at the ring. -->
+                <linearGradient
+                    id={lastTurnRampId}
+                    gradientUnits="userSpaceOnUse"
+                    x1={start.x}
+                    y1={start.y}
+                    x2={end.x}
+                    y2={end.y}
+                >
+                    <stop offset="0" class="ramp-stop" stop-opacity="0.3"></stop>
+                    <stop offset="1" class="ramp-stop" stop-opacity="0.75"></stop>
+                </linearGradient>
+                <path
+                    d={planeStrip(points, LAST_TURN_HALF, view.tilt)}
+                    style:fill={points.length > 1 ? `url(#${lastTurnRampId})` : undefined}
+                    class="strip"
+                    class:single={points.length === 1}
+                ></path>
+                <!-- A ghost of each marker and ring taken, in its owner's colour, where it
+                         stood. -->
+                {#each lastTurn.markersTaken as taken (pointKey(taken.coords))}
+                    {@const center = view.center(taken.coords)}
+                    <g transform="translate({center.x} {center.y})" class="ghost">
+                        {@render marker(
+                            session.toneOfPlayer(taken.playerId),
+                            markerSeed(taken.coords)
+                        )}
+                    </g>
+                {/each}
+                {#each lastTurn.ringsTaken as taken (pointKey(taken.coords))}
+                    {@const center = view.center(taken.coords)}
+                    <g transform="translate({center.x} {center.y})" class="ghost">
+                        {@render ring(
+                            session.toneOfPlayer(taken.playerId),
+                            takenRingSeed(taken, lastTurn.ringsTaken)
+                        )}
+                    </g>
+                {/each}
+            </g>
+        {/if}
+
         {#each sides as side (side.playerId)}
             {#each side.slots as slot, index (index)}
                 <g transform="translate({slot.x} {slot.y})">
@@ -418,6 +481,34 @@
 
     /* Centred by `dy` on the alphabetic baseline, and spaced in user units: WebKit misplaces a
        central baseline and Safari em lengths under the board's zoom. */
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn {
+        --tint: var(--yinsh-last-turn);
+        --tint-edge: var(--yinsh-last-turn-edge);
+    }
+
+    .ghost {
+        opacity: 0.4;
+    }
+
+    .last-turn .ramp-stop {
+        stop-color: var(--tint);
+    }
+
+    .last-turn .strip {
+        stroke: var(--tint-edge);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+
+    .last-turn .strip.single {
+        fill: var(--tint);
+        fill-opacity: 0.75;
+    }
+
     .coordinate-label {
         fill: var(--yinsh-label);
         font-size: 15px;

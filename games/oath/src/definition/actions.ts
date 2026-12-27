@@ -62,6 +62,8 @@ export enum ActionType {
     /** R-2.11-H1 — the title changing hands, recorded as its own System Action. */
     TransferOathkeeper = 'transferOathkeeper',
 
+    /** R-1.9 — a continued game's non-Chancellor chooses a board, in turn order. */
+    ChooseBoard = 'chooseBoard',
     /** R-1.23.1–R-1.23.3 */
     SetupChoice = 'setupChoice',
 

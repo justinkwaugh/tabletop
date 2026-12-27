@@ -149,7 +149,7 @@ Review every applicable design area, including package and state boundaries, run
 
 Fail this gate for every violated invariant, missing required integration point, unresolved ambiguity that prevents the affected behavior from being proven, or applicable verification command that fails or cannot be completed. A verification command that fails identically on `main` for a sibling title, because of a shared package, is a **platform failure**: record it with the sibling evidence in the verification details; it does not count against the title. Treat recommendations as findings only when the authoritative guidance makes them required or the implementation causes a concrete architectural defect.
 
-Every title's UI package carries its own dev harness, even when a shared playground also hosts the title: a `dev` script, `vite.config.ts`, `src/app.html`, and `src/routes/+page.svelte` rendering the shared `Harness` with the title's `UiDefinition` (`dev_harness`). Record each missing piece as a violation.
+Every title's UI package carries its own dev harness: a `dev` script, `vite.config.ts`, `src/app.html`, and `src/routes/+page.svelte` rendering the shared `Harness` with the title's `UiDefinition` (`dev_harness`). Record each missing piece as a violation.
 
 Player Identity is the player ID ([player relationships](../../../docs/DESIGN.md#player-relationships)): changing player colors leaves attribution, rules, scoring, action availability, replay, and undo unchanged. Color may be a rule fact, such as the color of a player's pieces, when relationships are stored against player IDs. Record this item explicitly, reporting each rule where color stands in for a player ID.
 

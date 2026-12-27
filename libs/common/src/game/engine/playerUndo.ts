@@ -37,6 +37,19 @@ export function isSameSimultaneousGroup(
     )
 }
 
+/** Whether Undo of `target` reapplies `action`. The cascade regenerates a group's System Actions. */
+export function isOtherPlayersGroupAction(
+    action: Pick<GameAction, 'source' | 'playerId' | 'simultaneousGroupId'>,
+    target: Pick<GameAction, 'playerId' | 'simultaneousGroupId'>
+): boolean {
+    return (
+        action.source === ActionSource.User &&
+        action.playerId !== undefined &&
+        action.playerId !== target.playerId &&
+        isSameSimultaneousGroup(action, target)
+    )
+}
+
 export function playerUndoRestriction(
     undoneActions: readonly UndoAction[],
     target: Pick<GameAction, 'simultaneousGroupId'>,

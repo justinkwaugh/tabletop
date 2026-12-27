@@ -4,7 +4,8 @@ import type { TitlePreferenceDefinition } from '@tabletop/common'
 export const LyngkPreferences = Type.Object(
     {
         showCoordinates: Type.Boolean(),
-        turned: Type.Boolean()
+        turned: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -14,7 +15,8 @@ export const LyngkPreferenceDefinition = {
         schema: LyngkPreferences,
         defaults: {
             showCoordinates: true,
-            turned: false
+            turned: false,
+            showLastTurn: true
         },
         version: 2
     }

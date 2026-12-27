@@ -175,6 +175,16 @@
     .top {
         flex-shrink: 0;
     }
+    /* The iPhone Home Screen app misdraws the column, and taps miss what it shows, after the
+       column stops being scrollable. Opening and closing a chain's panel flips it whenever the
+       table fits the screen exactly, so the column keeps one point to scroll. */
+    @media (pointer: coarse) {
+        .column {
+            flex-shrink: 0;
+            height: auto;
+            min-height: calc(100% + 1px);
+        }
+    }
     .action-area {
         border-bottom: 2px solid var(--fc-ink);
     }

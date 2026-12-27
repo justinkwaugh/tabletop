@@ -7,7 +7,7 @@
     import DashboardGameList from './DashboardGameList.svelte'
     import { historyGames } from '$lib/utils/historyGames'
 
-    const { api, gameService, notificationService } = getAppContext()
+    const { api, gameService, notificationService, unreadChats } = getAppContext()
     let games = $state<Game[]>([])
     let cursor: string | undefined
     let exhausted = $state(false)
@@ -23,14 +23,18 @@
             { allPagesLoaded: exhausted }
         )
     )
-    const visible = $derived(finished.slice(0, visibleLimit))
+    const unreadFinished = $derived(unreadChats.finishedGames)
+    const unreadIds = $derived(new Set(unreadFinished.map((game) => game.id)))
+    const remainingFinished = $derived(finished.filter((game) => !unreadIds.has(game.id)))
+    const visible = $derived(remainingFinished.slice(0, visibleLimit))
+    const totalShownCount = $derived(unreadFinished.length + remainingFinished.length)
 
     async function loadGames() {
         if (busy) return
         busy = true
         failed = false
         try {
-            while (!disposed && !exhausted && finished.length < visibleLimit) {
+            while (!disposed && !exhausted && remainingFinished.length < visibleLimit) {
                 const page = await api.getMyGameHistory(cursor)
                 if (disposed) return
                 const known = new Set(games.map((game) => game.id))
@@ -84,6 +88,20 @@
 
 <div class="history-panel">
     <div class="history-results" aria-busy={busy}>
+        {#if unreadFinished.length}
+            <section class="unread-section" aria-labelledby="history-unread-chat-heading">
+                <h2 id="history-unread-chat-heading" class="section-heading">
+                    <span class="unread-dot" aria-hidden="true"></span>
+                    {m.dashboard_history_unread_chat()}
+                </h2>
+                <DashboardGameList games={unreadFinished} ondelete={removeGame} />
+            </section>
+            {#if visible.length || busy || failed}
+                <div class="section-divider" aria-hidden="true">
+                    <span>{m.dashboard_history_completed_games()}</span>
+                </div>
+            {/if}
+        {/if}
         {#if visible.length}<DashboardGameList games={visible} ondelete={removeGame} />{/if}
         {#if failed}
             <p class="message" role="alert">
@@ -92,15 +110,15 @@
             </p>
         {:else if busy}
             <p class="message" role="status">{m.dashboard_history_loading()}</p>
-        {:else if !visible.length}
+        {:else if !visible.length && !unreadFinished.length}
             <p class="message">{m.dashboard_history_empty()}</p>
         {/if}
-        {#if !failed && !busy && (!exhausted || finished.length > visibleLimit)}
+        {#if !failed && !busy && (!exhausted || remainingFinished.length > visibleLimit)}
             <button class="load-more" onclick={loadMore}>{m.dashboard_history_load_more()}</button>
         {/if}
-        {#if exhausted && visible.length && finished.length <= visibleLimit}
+        {#if exhausted && totalShownCount > 0 && remainingFinished.length <= visibleLimit}
             <p class="end">
-                {m.dashboard_history_all_shown({ count: finished.length })}
+                {m.dashboard_history_all_shown({ count: totalShownCount })}
             </p>
         {/if}
     </div>
@@ -121,6 +139,38 @@
         min-height: 0;
         padding: 2px 4px 48px;
         margin: -2px -4px 0;
+    }
+    .unread-section {
+        margin-bottom: 8px;
+    }
+    .section-heading {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--color-red-400);
+    }
+    .section-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 18px 0 14px;
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--color-gray-500);
+    }
+    .section-divider::before,
+    .section-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--color-gray-800);
     }
     .message {
         padding: 28px;

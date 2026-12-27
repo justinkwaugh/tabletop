@@ -5,6 +5,7 @@ import {
     StationPlacement,
     TrackConstruction,
     TrainPurchase,
+    crisisSales,
     evaluateSharePurchase,
     evaluateShareSale,
     finiteCashOwnedBy,
@@ -107,21 +108,9 @@ export function botMove(game: Table, random: Random): Move {
             return move('PassSelectionAuction')
         }
         case 'RaisingCash': {
-            if (valid.includes('SellShares'))
-                for (const entry of state.companies) {
-                    const sales = [{ companyId: entry.id, shares: 1 }]
-                    const sale = evaluateShareSale(
-                        state,
-                        { playerId, seller: me, sales },
-                        EighteenUSACashCrisisRules
-                    )
-                    if (sale.details)
-                        return move('SellShares', {
-                            seller: me,
-                            sales,
-                            expectedProceeds: sale.details.proceeds
-                        })
-                }
+            const [sale] = crisisSales(state, EighteenUSACashCrisisRules, playerId)
+            if (sale)
+                return move('SellSharesToPay', { sale: sale.sale, expectedProceeds: sale.proceeds })
             return move('GoBankrupt')
         }
         case 'StockRound': {

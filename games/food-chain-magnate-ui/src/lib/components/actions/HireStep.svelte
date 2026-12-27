@@ -1,6 +1,7 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { hireToTrainText } from '$lib/utils/describe.js'
+    import { mayHire, type HireOffer } from '$lib/utils/hiring.js'
     import { cardHint, cardName } from '$lib/utils/staff.js'
     import { withArticle } from '@tabletop/food-chain-magnate'
     import StaffCard from '../staff/StaffCard.svelte'
@@ -9,6 +10,12 @@
     const left = $derived(session.hiresLeft)
     const remind = $derived(session.hireToTrain)
     const hired = $derived(session.hiredToday)
+
+    function noteOn(offer: HireOffer): string {
+        if (offer.limitReached) return 'One per chain'
+        if (offer.stock > 0) return cardHint(offer.type)
+        return offer.borrowed ? 'Train today' : 'None left'
+    }
 </script>
 
 <div class="fc-row ask">
@@ -25,20 +32,18 @@
 {/if}
 <div class="cards">
     {#each session.hirable as offer (offer.type)}
-        {@const none = offer.stock === 0 && !offer.borrowed}
+        {@const closed = left === 0 || !mayHire(offer)}
         <StaffCard
             card={offer.type}
-            note={offer.stock === 0
-                ? offer.borrowed
-                    ? 'Train today'
-                    : 'None left'
-                : cardHint(offer.type)}
+            note={noteOn(offer)}
             caution={offer.stock > 0 && remind?.cannot.includes(offer.type)
                 ? 'Cannot be trained'
                 : undefined}
-            dim={left === 0 || none}
-            disabled={!session.canAct || left === 0 || none}
-            label="Hire {withArticle(cardName(offer.type))}, {offer.stock} left"
+            dim={closed}
+            disabled={!session.canAct || closed}
+            label="Hire {withArticle(cardName(offer.type))}, {offer.stock} left{offer.limitReached
+                ? ', one per chain'
+                : ''}"
             onpress={() => session.hire(offer.type)}
         >
             {#snippet corner()}

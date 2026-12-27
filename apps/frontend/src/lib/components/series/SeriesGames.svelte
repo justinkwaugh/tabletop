@@ -52,7 +52,7 @@
         filter: SeriesFilter
         onfilter: (filter: SeriesFilter) => void
     } = $props()
-    const { gameService, libraryService } = getAppContext()
+    const { gameService } = getAppContext()
 
     let summaryState = $state<LoadState>('loading')
     let summary = $state<LobbySummary>()
@@ -80,11 +80,6 @@
             : (summary?.seats.finished ?? [])
     )
     const visibleOpen = $derived(filterSeriesGames(open, filter))
-    const creatableTitles = $derived(
-        titles
-            .map((entry) => libraryService.getTitle(entry.id))
-            .filter((title) => title !== undefined)
-    )
     const createdNote = $derived.by(() => {
         if (!createdGame) return undefined
         if (!isListedOpenGame(createdGame)) return 'unlisted'
@@ -160,7 +155,6 @@
     }
 
     function startGame() {
-        void libraryService.whenReady()
         creating = true
     }
 
@@ -257,7 +251,7 @@
 
 <CreateGameModal
     bind:open={creating}
-    titles={creatableTitles}
+    {titles}
     {counts}
     initialTitleId={filter.titleIds.length === 1 && filter.seriesIds.length === 0
         ? filter.titleIds[0]

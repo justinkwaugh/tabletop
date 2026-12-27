@@ -3,6 +3,7 @@ import { ActionSource, type GameAction } from '@tabletop/common'
 import {
     ActionType,
     CampaignTargetKind,
+    isCampaignResolveVictory,
     isCampaignSacrifice,
     ownWarbandOwner
 } from '@tabletop/oath'
@@ -107,6 +108,68 @@ describe('R-5.5 — the closing card’s ledger, from the Campaign’s own recor
             '1 warband killed at Plains, Plains, Cup of Plenty, 2 favor; banished to River'
         )
         expect(dana.gained).toBe('Plains (2 warbands placed), Cup of Plenty, 3 warbands')
+    })
+
+    describe('Vow of Renewal — the favor a victory burns from the defender (R-5.5.7.III)', () => {
+        const taken = (table: PlayedTable) =>
+            stepOf(table, isCampaignResolveVictory).metadata?.burnedFavorTaken
+        const favorOf = (table: PlayedTable) =>
+            Object.fromEntries(table.state.players.map((seat) => [seat.playerId, seat.favor]))
+
+        it('held by the defender: the favor they took back is not lost, and nobody gains it', async () => {
+            const table = campaignLedgerTable({ vow: 'Rhys' })
+            expect(taken(table)).toEqual([{ playerId: 'Rhys', count: 2, own: true }])
+            expect(favorOf(table)).toMatchObject({ Dana: 3, Rhys: 5 })
+            const [dana, rhys] = campaignLedger(
+                table.actions,
+                seatsById(await namesOf(table))
+            ).sides
+            expect(rhys.lost).toBe(
+                '1 warband killed at Plains, Plains, Cup of Plenty; banished to River'
+            )
+            expect(rhys.gained).toBeUndefined()
+            expect(dana.gained).toBe(attacker.gained)
+        })
+
+        it('held by the attacker: the defender still loses it, and the attacker gains it, last', async () => {
+            const table = campaignLedgerTable({ vow: 'Dana' })
+            expect(taken(table)).toEqual([{ playerId: 'Dana', count: 2, own: false }])
+            expect(favorOf(table)).toMatchObject({ Dana: 5, Rhys: 3 })
+            const [dana, rhys] = campaignLedger(
+                table.actions,
+                seatsById(await namesOf(table))
+            ).sides
+            expect(dana.gained).toBe(`${attacker.gained}, 2 favor (Vow of Renewal)`)
+            expect(rhys.lost).toBe(
+                '1 warband killed at Plains, Plains, Cup of Plenty, 2 favor; banished to River'
+            )
+        })
+
+        it('held by a seat outside the Campaign: the card reads as it does with no Vow', async () => {
+            const table = campaignLedgerTable({ vow: 'Ann' })
+            expect(taken(table)).toEqual([{ playerId: 'Ann', count: 2, own: false }])
+            const plain = campaignLedgerTable()
+            expect(taken(plain)).toBeUndefined()
+            expect(campaignLedger(table.actions, seatsById(await namesOf(table)))).toEqual(
+                campaignLedger(plain.actions, seatsById(await namesOf(plain)))
+            )
+        })
+
+        it.each(['Rhys', 'Dana'] as const)(
+            'a victory recorded without who took it, %s holding the Vow: the card reads as it does with no Vow',
+            async (vow) => {
+                const table = campaignLedgerTable({ vow })
+                const recorded = table.actions.map((step) => {
+                    if (!isCampaignResolveVictory(step) || !step.metadata) return step
+                    const { burnedFavorTaken: _, ...metadata } = step.metadata
+                    return { ...step, metadata }
+                })
+                const plain = campaignLedgerTable()
+                expect(campaignLedger(recorded, seatsById(await namesOf(table)))).toEqual(
+                    campaignLedger(plain.actions, seatsById(await namesOf(plain)))
+                )
+            }
+        )
     })
 
     it('R-5.5.6 — a loss nobody was asked to pick is taken from the rolled force in its order, and read where it fell', () => {

@@ -17,6 +17,7 @@
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import ColorStrip from '$lib/components/ColorStrip.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import { LyngkGameSession } from '$lib/model/session.svelte.js'
     import { setGameSession } from '$lib/model/sessionContext.svelte.js'
 
@@ -118,6 +119,7 @@
                                 pressed={gameSession.showCoordinates}
                                 onToggle={() => gameSession.toggleCoordinates()}
                             />
+                            <LastTurnToggle />
                             <!-- Half a turn round, so what tall stacks hide comes in front. -->
                             <OverlayToggle
                                 label="Far side"

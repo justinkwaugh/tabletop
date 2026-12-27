@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ActionSource, replaceSupersededAction, type GameAction } from '@tabletop/common'
+import {
+    ActionSource,
+    assertExists,
+    replaceSupersededAction,
+    type GameAction
+} from '@tabletop/common'
 import {
     evaluateSharePurchase,
     evaluateShareSale,
@@ -10,6 +15,7 @@ import {
     standingStockInstructionFor,
     stockPositionChange,
     stoppedStockInstructionFor,
+    type BuyShares,
     type EighteenXXState,
     type SellShares
 } from '@tabletop/18xx'
@@ -17,6 +23,9 @@ import { exampleGame } from '@tabletop/18xx/scenarios'
 import { finishTurn, setInstruction, setInstructionStops } from '@tabletop/18xx/testing'
 import { Definition as Shikoku, Shikoku1889PrivateRules, Shikoku1889StockRules } from './index.js'
 import { Shikoku1889Scenarios } from './scenarios/index.js'
+import type { HydratedShikoku1889State, Shikoku1889State } from './state.js'
+
+type Example = ReturnType<typeof exampleGame<Shikoku1889State, HydratedShikoku1889State>>
 
 function currentPlayerId(state: {
     turnManager: { series: readonly { type: string; playerId?: string; end?: number }[] }
@@ -118,6 +127,7 @@ describe('Standing stock instructions', () => {
             { playerId: 'alex', seller: alex, sales },
             Shikoku1889StockRules
         )
+        assertExists(terms.details, 'Alex may sell an AR share')
         const sale: SellShares = {
             id: 'alex-sells',
             gameId: game.id,
@@ -126,7 +136,7 @@ describe('Standing stock instructions', () => {
             playerId: 'alex',
             seller: alex,
             sales,
-            expectedProceeds: terms.details!.proceeds
+            expectedProceeds: terms.details.proceeds
         }
         const sold = engine.executeCanonicalAction({
             game,
@@ -270,19 +280,21 @@ it('reinstates a stopped instruction when the change that stopped it is undone',
         { playerId: 'alex', seller: alex, sales },
         Shikoku1889StockRules
     )
+    assertExists(terms.details, 'Alex may sell an AR share')
+    const sale: SellShares = {
+        id: 'alex-sells',
+        gameId: game.id,
+        source: ActionSource.User,
+        type: 'SellShares',
+        playerId: 'alex',
+        seller: alex,
+        sales,
+        expectedProceeds: terms.details.proceeds
+    }
     const sold = engine.executeCanonicalAction({
         game,
         state: declared.updatedState,
-        action: {
-            id: 'alex-sells',
-            gameId: game.id,
-            source: ActionSource.User,
-            type: 'SellShares',
-            playerId: 'alex',
-            seller: alex,
-            sales,
-            expectedProceeds: terms.details!.proceeds
-        }
+        action: sale
     })
     const finished = engine.executeCanonicalAction({
         game,
@@ -442,7 +454,7 @@ it('lets a player change an instruction that has already acted by declaring afre
 })
 
 describe('Ignored stops', () => {
-    function alexSellsAR(example: ReturnType<typeof exampleGame>, state: EighteenXXState) {
+    function alexSellsAR(example: Example, state: Shikoku1889State) {
         const alex = { kind: 'player', playerId: 'alex' } as const
         const sales = [{ companyId: 'AR', shares: 1 }]
         const terms = evaluateShareSale(
@@ -450,19 +462,21 @@ describe('Ignored stops', () => {
             { playerId: 'alex', seller: alex, sales },
             Shikoku1889StockRules
         )
+        assertExists(terms.details, 'Alex may sell an AR share')
+        const sale: SellShares = {
+            id: 'alex-sells',
+            gameId: example.game.id,
+            source: ActionSource.User,
+            type: 'SellShares',
+            playerId: 'alex',
+            seller: alex,
+            sales,
+            expectedProceeds: terms.details.proceeds
+        }
         return example.engine.executeCanonicalAction({
             game: example.game,
             state,
-            action: {
-                id: 'alex-sells',
-                gameId: example.game.id,
-                source: ActionSource.User,
-                type: 'SellShares',
-                playerId: 'alex',
-                seller: alex,
-                sales,
-                expectedProceeds: terms.details!.proceeds
-            }
+            action: sale
         }).updatedState
     }
 
@@ -616,19 +630,21 @@ describe('Ignored stops', () => {
             { playerId: 'alex', buyer: alex, certificateId: 'IR:share:5' },
             Shikoku1889StockRules
         )
+        assertExists(purchase.details, 'Alex may buy an IR share')
+        const buy: BuyShares = {
+            id: 'alex-buys',
+            gameId: game.id,
+            source: ActionSource.User,
+            type: 'BuyShares',
+            playerId: 'alex',
+            buyer: alex,
+            certificateId: 'IR:share:5',
+            expectedPrice: purchase.details.price
+        }
         const bought = engine.executeCanonicalAction({
             game,
             state: declared.updatedState,
-            action: {
-                id: 'alex-buys',
-                gameId: game.id,
-                source: ActionSource.User,
-                type: 'BuyShares',
-                playerId: 'alex',
-                buyer: alex,
-                certificateId: 'IR:share:5',
-                expectedPrice: purchase.details!.price
-            }
+            action: buy
         })
         const sold = alexSellsAR(example, bought.updatedState)
         const finished = engine.executeCanonicalAction({

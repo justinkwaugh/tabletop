@@ -5,8 +5,8 @@ export const BUG_REPORT_SCREENSHOT_MAX_COUNT = 3
 export const BUG_REPORT_SCREENSHOT_MAX_BYTES = 500_000
 export const BUG_REPORT_SCREENSHOT_MAX_BASE64_LENGTH =
     Math.ceil(BUG_REPORT_SCREENSHOT_MAX_BYTES / 3) * 4
-// Long 18xx games measure 1–2.5 MB; this keeps one beside every screenshot under Discord's 10 MB upload limit.
-export const BUG_REPORT_LOCAL_GAME_MAX_LENGTH = 4_000_000
+// Long 18xx games measure 1–2.5 MB; this keeps a local game and an exploration of it together under Discord's 10 MB upload limit.
+export const BUG_REPORT_SCENARIO_MAX_LENGTH = 4_000_000
 
 export type BugReportView = Type.Static<typeof BugReportView>
 export const BugReportView = Type.Object({
@@ -27,6 +27,11 @@ export const BugReportClient = Type.Object({
     userAgent: Type.String({ maxLength: 512 }),
     viewport: Type.String({ maxLength: 64 }),
     installedApp: Type.Boolean()
+})
+
+const BugReportScenario = Type.String({
+    minLength: 1,
+    maxLength: BUG_REPORT_SCENARIO_MAX_LENGTH
 })
 
 const JPEG_START_IN_BASE64 = '/9j/'
@@ -54,9 +59,8 @@ export const BugReportRequest = Type.Object(
                 maxItems: BUG_REPORT_SCREENSHOT_MAX_COUNT
             })
         ),
-        localGame: Type.Optional(
-            Type.String({ minLength: 1, maxLength: BUG_REPORT_LOCAL_GAME_MAX_LENGTH })
-        )
+        localGame: Type.Optional(BugReportScenario),
+        exploration: Type.Optional(BugReportScenario)
     },
     { additionalProperties: false }
 )

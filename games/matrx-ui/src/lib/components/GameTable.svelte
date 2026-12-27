@@ -15,6 +15,7 @@
     import Board from '$lib/components/Board.svelte'
     import { MAX_FIT_SCALE } from '$lib/board/geometry.js'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import ReserveStrip from '$lib/components/ReserveStrip.svelte'
@@ -151,6 +152,7 @@
                                     <ellipse rx="2.6" ry="1.95"></ellipse>
                                 </svg>
                             </OverlayToggle>
+                            <LastTurnToggle />
                             <OverlayToggle
                                 label="Far side"
                                 pressed={gameSession.turned}

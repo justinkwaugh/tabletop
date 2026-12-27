@@ -3,6 +3,7 @@ import { Compile } from 'typebox/compile'
 
 export enum NotificationCategory {
     Game = 'game',
+    Chat = 'chat',
     User = 'user',
     System = 'system',
     Tournament = 'tournament',

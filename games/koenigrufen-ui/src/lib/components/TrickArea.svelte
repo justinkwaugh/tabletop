@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { wonByEmperorTrick } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import type { ShownTrick } from '$lib/utils/trickMotion.js'
     import Card from './Card.svelte'
@@ -29,7 +30,7 @@
     }
 
     const plays = $derived(placed(gameSession.shownTrick))
-    const winnerId = $derived(gameSession.shownTrick.won?.winnerId)
+    const won = $derived(gameSession.shownTrick.won)
 </script>
 
 <div class="trick">
@@ -45,9 +46,11 @@
             </div>
         </div>
     {/each}
-    {#if winnerId}
+    {#if won}
         <div class="caption" class:inside={captionInside} {@attach animator.winnerMark('caption')}>
-            {gameSession.getPlayerName(winnerId)} won the trick
+            {gameSession.getPlayerName(won.winnerId)} won the {wonByEmperorTrick(won)
+                ? 'Emperor Trick'
+                : 'trick'}
         </div>
     {/if}
 </div>

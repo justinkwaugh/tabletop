@@ -74,7 +74,8 @@ const dataContext: BugReportDataContext = {
     reporterUserId: 'u-1',
     liveActionCount: 142,
     storedLocally: false,
-    reportedAt: new Date('2026-10-02T18:30:00.000Z')
+    reportedAt: new Date('2026-10-02T18:30:00.000Z'),
+    attachedFilenames: []
 }
 
 function fieldValue(post: ReturnType<typeof bugReportPost>, name: string): string | undefined {
@@ -203,6 +204,34 @@ describe('bugReportDataMessage', () => {
         expect(dataFieldValue(message, 'Viewing')).toBe('History, after 97 of 142 actions')
     })
 
+    it('places a view of an exploration relative to its own actions', () => {
+        const message = bugReportDataMessage(
+            game,
+            { ...report, view: { actionCount: 148, inHistory: true, exploring: true } },
+            {
+                ...dataContext,
+                exploration: {
+                    actionCount: 150,
+                    scenario: { attached: true, filename: 'bug-report-game-1-exploration.json' }
+                }
+            }
+        )
+
+        expect(dataFieldValue(message, 'Viewing')).toBe('Exploration, after 148 of 150 actions')
+        expect(dataFieldValue(message, 'Exploration')).toContain(
+            '`bug-report-game-1-exploration.json`'
+        )
+    })
+
+    it('says when a report from an exploration came without it', () => {
+        const exploring = { actionCount: 150, inHistory: false, exploring: true }
+        const message = bugReportDataMessage(game, { ...report, view: exploring }, dataContext)
+
+        expect(dataFieldValue(message, 'Exploration')).toBe(
+            "Not sent: too large, or the reporter's page was loaded before reports carried explorations"
+        )
+    })
+
     it('reports a game that has not started', () => {
         const message = bugReportDataMessage(
             { ...game, status: GameStatus.WaitingForPlayers, activePlayerIds: undefined },
@@ -217,7 +246,8 @@ describe('bugReportDataMessage', () => {
     it('attaches the scenario and says where it goes', () => {
         const message = bugReportDataMessage(game, report, {
             ...dataContext,
-            scenario: { attached: true, filename: 'bug-report-game-1.json' }
+            scenario: { attached: true, filename: 'bug-report-game-1.json' },
+            attachedFilenames: ['bug-report-game-1.json']
         })
 
         expect(message.attachments).toEqual([{ id: 0, filename: 'bug-report-game-1.json' }])

@@ -1,0 +1,7766 @@
+{
+ "game": {
+  "id": "scenario-city-building-introductory",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "antiquity",
+  "deleted": false,
+  "name": "city building introductory",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "TheMarbledMerchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "Wilhelmina_vdBerg",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "cartographer_joe",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "introductory": true
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "ann",
+   "ben",
+   "cleo"
+  ],
+  "createdAt": "2026-12-26T15:07:35.602Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "E8uTiyFzRvmceB6cV0Xck",
+  "gameId": "scenario-city-building-introductory",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 697
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 11
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "ann",
+   "ben",
+   "cleo"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 104,
+  "actionChecksum": 705869959,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "blue",
+    "estate": {
+     "cityIds": [
+      "city-3"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 1,
+       "y": 2,
+       "turn": 2,
+       "saint": "giorgio"
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 0,
+       "y": 2,
+       "turn": 0,
+       "house": 6
+      },
+      {
+       "id": "dump-1",
+       "type": "dump",
+       "manned": false,
+       "cityId": "city-3",
+       "x": 4,
+       "y": 2,
+       "turn": 0
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 3,
+      "wine": 0,
+      "pearls": 1,
+      "dye": 0,
+      "gold": 0,
+      "wood": 1,
+      "stone": 1
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "ben",
+    "color": "yellow",
+    "estate": {
+     "cityIds": [
+      "city-2"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 0,
+       "y": 2,
+       "turn": 0,
+       "house": 6
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "manned": false,
+       "cityId": "city-2",
+       "x": 1,
+       "y": 2,
+       "turn": 2,
+       "saint": "maria"
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 3,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 1,
+      "gold": 0,
+      "wood": 1,
+      "stone": 1
+     }
+    },
+    "gravesDue": 0
+   },
+   {
+    "playerId": "cleo",
+    "color": "black",
+    "estate": {
+     "cityIds": [
+      "city-1"
+     ],
+     "buildings": [
+      {
+       "id": "house-1",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 0,
+       "turn": 0,
+       "house": 1
+      },
+      {
+       "id": "house-2",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 1,
+       "y": 0,
+       "turn": 0,
+       "house": 2
+      },
+      {
+       "id": "house-3",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 2,
+       "y": 0,
+       "turn": 0,
+       "house": 3
+      },
+      {
+       "id": "house-4",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 3,
+       "y": 0,
+       "turn": 0,
+       "house": 4
+      },
+      {
+       "id": "cartShop-1",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 3,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-2",
+       "type": "cartShop",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 5,
+       "y": 0,
+       "turn": 0
+      },
+      {
+       "id": "explorer-1",
+       "type": "explorer",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 1,
+       "turn": 0
+      },
+      {
+       "id": "cartShop-3",
+       "type": "cartShop",
+       "manned": true,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 2,
+       "turn": 0
+      },
+      {
+       "id": "house-5",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 5,
+       "y": 0,
+       "turn": 0,
+       "house": 5
+      },
+      {
+       "id": "house-6",
+       "type": "house",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 0,
+       "y": 2,
+       "turn": 0,
+       "house": 6
+      },
+      {
+       "id": "cathedral-1",
+       "type": "cathedral",
+       "manned": false,
+       "cityId": "city-1",
+       "x": 1,
+       "y": 2,
+       "turn": 2,
+       "saint": "barbara"
+      }
+     ],
+     "graves": [],
+     "goods": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 2,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 1,
+      "stone": 1
+     }
+    },
+    "gravesDue": 0
+   }
+  ],
+  "machineState": "BuildingCities",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "ann",
+     "start": 93,
+     "end": 96
+    },
+    {
+     "type": "turn",
+     "playerId": "ben",
+     "start": 95,
+     "end": 98
+    },
+    {
+     "type": "turn",
+     "playerId": "cleo",
+     "start": 97,
+     "end": 100
+    }
+   ],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 3,
+    "ben": 3,
+    "cleo": 3
+   },
+   "seriesKeeps": "latest"
+  },
+  "rounds": {
+   "series": [
+    {
+     "type": "round",
+     "start": 3,
+     "number": 1,
+     "end": 58
+    },
+    {
+     "type": "round",
+     "start": 57,
+     "number": 2,
+     "end": 78
+    },
+    {
+     "type": "round",
+     "start": 77,
+     "number": 3,
+     "end": 104
+    },
+    {
+     "type": "round",
+     "start": 103,
+     "number": 4
+    }
+   ]
+  },
+  "famine": 0,
+  "countryside": {
+   "tiles": [
+    {
+     "tileId": "5",
+     "rotation": 5,
+     "center": {
+      "q": 0,
+      "r": 0
+     }
+    },
+    {
+     "tileId": "7",
+     "rotation": 4,
+     "center": {
+      "q": 4,
+      "r": 5
+     }
+    },
+    {
+     "tileId": "4",
+     "rotation": 2,
+     "center": {
+      "q": -5,
+      "r": 9
+     }
+    },
+    {
+     "tileId": "6",
+     "rotation": 5,
+     "center": {
+      "q": -10,
+      "r": 18
+     }
+    },
+    {
+     "tileId": "6",
+     "rotation": 3,
+     "center": {
+      "q": -1,
+      "r": 14
+     }
+    },
+    {
+     "tileId": "8",
+     "rotation": 4,
+     "center": {
+      "q": 8,
+      "r": 10
+     }
+    }
+   ],
+   "cities": [
+    {
+     "id": "city-1",
+     "playerId": "cleo",
+     "center": "1,2"
+    },
+    {
+     "id": "city-2",
+     "playerId": "ben",
+     "center": "-9,18"
+    },
+    {
+     "id": "city-3",
+     "playerId": "ann",
+     "center": "6,13"
+    }
+   ],
+   "inns": [],
+   "producers": [
+    {
+     "id": "producer-1",
+     "playerId": "ann",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "8,10",
+     "stock": [
+      "8,10"
+     ]
+    },
+    {
+     "id": "producer-2",
+     "playerId": "ann",
+     "kind": "mine",
+     "good": "stone",
+     "hex": "6,10",
+     "stock": [
+      "6,10",
+      "6,9",
+      "5,10"
+     ]
+    },
+    {
+     "id": "producer-3",
+     "playerId": "ben",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "-6,16",
+     "stock": [
+      "-6,16",
+      "-7,16"
+     ]
+    },
+    {
+     "id": "producer-4",
+     "playerId": "ben",
+     "kind": "fishery",
+     "good": "fish",
+     "hex": "-11,20",
+     "second": "-12,20",
+     "stock": [
+      "-12,19"
+     ]
+    },
+    {
+     "id": "producer-5",
+     "playerId": "cleo",
+     "kind": "woodcutter",
+     "good": "wood",
+     "hex": "4,1",
+     "stock": [
+      "4,1",
+      "5,1",
+      "3,1"
+     ]
+    },
+    {
+     "id": "producer-7",
+     "playerId": "ann",
+     "kind": "fishery",
+     "good": "fish",
+     "hex": "9,11",
+     "second": "10,10",
+     "stock": [
+      "10,9"
+     ]
+    },
+    {
+     "id": "producer-8",
+     "playerId": "ben",
+     "kind": "mine",
+     "good": "stone",
+     "hex": "-9,16",
+     "stock": [
+      "-9,16",
+      "-10,16"
+     ]
+    },
+    {
+     "id": "producer-9",
+     "playerId": "cleo",
+     "kind": "mine",
+     "good": "stone",
+     "hex": "-1,4",
+     "stock": [
+      "-1,4"
+     ]
+    },
+    {
+     "id": "producer-10",
+     "playerId": "ann",
+     "kind": "fishery",
+     "good": "pearls",
+     "hex": "3,13",
+     "second": "3,12",
+     "stock": [
+      "2,12"
+     ]
+    },
+    {
+     "id": "producer-11",
+     "playerId": "ben",
+     "kind": "fishery",
+     "good": "dye",
+     "hex": "-11,17",
+     "second": "-12,18",
+     "stock": [
+      "-12,17"
+     ]
+    },
+    {
+     "id": "producer-12",
+     "playerId": "cleo",
+     "kind": "fishery",
+     "good": "fish",
+     "hex": "3,-1",
+     "second": "2,-1",
+     "stock": [
+      "1,0"
+     ]
+    }
+   ],
+   "producersBuilt": 12,
+   "cleared": [
+    "8,10",
+    "9,9",
+    "9,10",
+    "7,11",
+    "-6,16",
+    "-6,15",
+    "-6,17",
+    "-7,17",
+    "-7,16",
+    "4,1",
+    "4,0",
+    "5,1",
+    "4,2",
+    "3,2",
+    "3,1"
+   ],
+   "polluted": [
+    "6,10",
+    "6,9",
+    "7,10",
+    "6,11",
+    "5,11",
+    "5,10",
+    "-11,19",
+    "-11,21",
+    "-12,21",
+    "-12,19",
+    "1,6",
+    "3,5",
+    "2,6",
+    "9,12",
+    "8,11",
+    "10,9",
+    "-9,16",
+    "-8,15",
+    "-10,17",
+    "-10,16",
+    "-1,4",
+    "0,4",
+    "-2,4",
+    "2,13",
+    "2,12",
+    "-11,16",
+    "-12,17",
+    "2,0",
+    "1,0"
+   ],
+   "counters": [
+    "-3,3",
+    "3,-3",
+    "4,6",
+    "-3,6",
+    "-6,12",
+    "-13,18",
+    "0,13",
+    "-1,17",
+    "11,10"
+   ],
+   "ranges": [
+    {
+     "range": "3,11",
+     "good": "stone"
+    },
+    {
+     "range": "-5,12",
+     "good": "stone"
+    },
+    {
+     "range": "-2,4",
+     "good": "stone"
+    }
+   ]
+  },
+  "buried": [
+   {
+    "hex": "-3,3",
+    "good": "olives"
+   },
+   {
+    "hex": "3,-3",
+    "good": "wine"
+   },
+   {
+    "hex": "4,6",
+    "good": "sheep"
+   },
+   {
+    "hex": "4,2",
+    "good": "olives"
+   },
+   {
+    "hex": "-3,6",
+    "good": "grain"
+   },
+   {
+    "hex": "-6,12",
+    "good": "wine"
+   },
+   {
+    "hex": "-10,19",
+    "good": "wine"
+   },
+   {
+    "hex": "-13,18",
+    "good": "grain"
+   },
+   {
+    "hex": "0,13",
+    "good": "grain"
+   },
+   {
+    "hex": "-1,17",
+    "good": "sheep"
+   },
+   {
+    "hex": "11,10",
+    "good": "olives"
+   },
+   {
+    "hex": "6,10",
+    "good": "sheep"
+   }
+  ],
+  "discovered": [],
+  "offers": [],
+  "offersMade": 0,
+  "cathedralsBuilt": 0,
+  "pollutionWaves": 0
+ },
+ "actions": [
+  {
+   "id": "a0",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "placeFirstCity",
+   "center": "1,2",
+   "createdAt": "2026-12-26T15:07:35.605Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/estate/cityIds/0"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/cities/0"
+    }
+   ]
+  },
+  {
+   "id": "a1",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "placeFirstCity",
+   "center": "-9,18",
+   "createdAt": "2026-12-26T15:07:35.607Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -110999630
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/estate/cityIds/0"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/cities/1"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/counters/6",
+     "value": "-10,19"
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "placeFirstCity",
+   "center": "6,13",
+   "createdAt": "2026-12-26T15:07:35.610Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 133782140
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/estate/cityIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "PlacingCities"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/cities/2"
+    }
+   ]
+  },
+  {
+   "id": "bzucVP4aMGFYNzZh6LrZ4",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "startRound",
+   "createdAt": "2026-12-26T15:07:35.610Z",
+   "metadata": {
+    "round": 1,
+    "famine": 0
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": [
+      "ann"
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 71941552
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/0"
+    }
+   ]
+  },
+  {
+   "id": "a4",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 1,
+    "placement": {
+     "cityId": "city-3",
+     "x": 0,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.611Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1028938350
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan"
+    }
+   ]
+  },
+  {
+   "id": "a5",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 2,
+    "placement": {
+     "cityId": "city-3",
+     "x": 1,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.612Z",
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -660314819
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/1"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a6",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 3,
+    "placement": {
+     "cityId": "city-3",
+     "x": 2,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.612Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 864896714
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/2"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/2"
+    }
+   ]
+  },
+  {
+   "id": "a7",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 4,
+    "placement": {
+     "cityId": "city-3",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.613Z",
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1008715421
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/3"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/3"
+    }
+   ]
+  },
+  {
+   "id": "a8",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-3",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.614Z",
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 913260903
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/4"
+    }
+   ]
+  },
+  {
+   "id": "a9",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.615Z",
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -456917624
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a10",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-3",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.615Z",
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 858149320
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/wood",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/5"
+    }
+   ]
+  },
+  {
+   "id": "a11",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-2",
+   "createdAt": "2026-12-26T15:07:35.616Z",
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 559011905
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/5/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a12",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "explorer",
+    "placement": {
+     "cityId": "city-3",
+     "x": 0,
+     "y": 1,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.617Z",
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 760361728
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/wood",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/6"
+    }
+   ]
+  },
+  {
+   "id": "a13",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "explorer-1",
+   "createdAt": "2026-12-26T15:07:35.618Z",
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1272806000
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/6/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a14",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-3",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.619Z",
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -847315305
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/7"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/wood",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/7"
+    }
+   ]
+  },
+  {
+   "id": "a15",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-3",
+   "createdAt": "2026-12-26T15:07:35.620Z",
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -893718886
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/7/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a16",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-1",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.621Z",
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1701438745
+    }
+   ]
+  },
+  {
+   "id": "a17",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 1,
+    "placement": {
+     "cityId": "city-2",
+     "x": 0,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.622Z",
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1051867661
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan"
+    }
+   ]
+  },
+  {
+   "id": "a18",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 2,
+    "placement": {
+     "cityId": "city-2",
+     "x": 1,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.623Z",
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1123957335
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/1"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a19",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 3,
+    "placement": {
+     "cityId": "city-2",
+     "x": 2,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.624Z",
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1705306115
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/2"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/2"
+    }
+   ]
+  },
+  {
+   "id": "a20",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 4,
+    "placement": {
+     "cityId": "city-2",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.625Z",
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1214857747
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/3"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/3"
+    }
+   ]
+  },
+  {
+   "id": "a21",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-2",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.626Z",
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1134330600
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/4"
+    }
+   ]
+  },
+  {
+   "id": "a22",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.627Z",
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -283064219
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a23",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-2",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.628Z",
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -837595888
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/goods/wood",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/5"
+    }
+   ]
+  },
+  {
+   "id": "a24",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-2",
+   "createdAt": "2026-12-26T15:07:35.629Z",
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -824571385
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/5/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a25",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "explorer",
+    "placement": {
+     "cityId": "city-2",
+     "x": 0,
+     "y": 1,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.630Z",
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1633625201
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/goods/wood",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/6"
+    }
+   ]
+  },
+  {
+   "id": "a26",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "explorer-1",
+   "createdAt": "2026-12-26T15:07:35.632Z",
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -701461632
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/6/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a27",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-2",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.633Z",
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1238817581
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/7"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/goods/wood",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/7"
+    }
+   ]
+  },
+  {
+   "id": "a28",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-3",
+   "createdAt": "2026-12-26T15:07:35.634Z",
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1118451542
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/7/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a29",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-1",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.636Z",
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1876294235
+    }
+   ]
+  },
+  {
+   "id": "a30",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 1,
+    "placement": {
+     "cityId": "city-1",
+     "x": 0,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.637Z",
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 492483946
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan"
+    }
+   ]
+  },
+  {
+   "id": "a31",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 2,
+    "placement": {
+     "cityId": "city-1",
+     "x": 1,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.638Z",
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -144266384
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/1"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a32",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 3,
+    "placement": {
+     "cityId": "city-1",
+     "x": 2,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.639Z",
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -37033256
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/2"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/2"
+    }
+   ]
+  },
+  {
+   "id": "a33",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 4,
+    "placement": {
+     "cityId": "city-1",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": []
+   },
+   "createdAt": "2026-12-26T15:07:35.641Z",
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1769461737
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/3"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/3"
+    }
+   ]
+  },
+  {
+   "id": "a34",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-1",
+     "x": 3,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.642Z",
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -415390628
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/4"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/4"
+    }
+   ]
+  },
+  {
+   "id": "a35",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.643Z",
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 951439778
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a36",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-1",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.645Z",
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -951247514
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/5"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/goods/wood",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/5"
+    }
+   ]
+  },
+  {
+   "id": "a37",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-2",
+   "createdAt": "2026-12-26T15:07:35.646Z",
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1278625302
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/5/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a38",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "explorer",
+    "placement": {
+     "cityId": "city-1",
+     "x": 0,
+     "y": 1,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.647Z",
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1627797218
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/6"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/goods/wood",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/6"
+    }
+   ]
+  },
+  {
+   "id": "a39",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "explorer-1",
+   "createdAt": "2026-12-26T15:07:35.649Z",
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1158390041
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/6/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a40",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "build",
+   "order": {
+    "building": "cartShop",
+    "placement": {
+     "cityId": "city-1",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "wood"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.650Z",
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -19557034
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/7"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/goods/wood",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/7"
+    }
+   ]
+  },
+  {
+   "id": "a41",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "manBuilding",
+   "buildingId": "cartShop-3",
+   "createdAt": "2026-12-26T15:07:35.652Z",
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 327019917
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/7/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a42",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-1",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.653Z",
+   "index": 42,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 67
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1244149798
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "BuildingCities"
+    }
+   ]
+  },
+  {
+   "id": "LHkIZ3HR3t6TIzxdRqApk",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "revealCities",
+   "revealsInfo": true,
+   "createdAt": "2026-12-26T15:07:35.653Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [],
+         "house": 1
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 2
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 3
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 4
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "explorer",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "ben",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [],
+         "house": 1
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 2
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 3
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 4
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "explorer",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "cleo",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [],
+         "house": 1
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 2
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 3
+        },
+        {
+         "type": "house",
+         "payment": [],
+         "house": 4
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "explorer",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "type": "cartShop",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     }
+    ],
+    "famineBefore": 0,
+    "famineAfter": 0
+   },
+   "index": 43,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 102
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 43
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 106738064
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "add",
+     "path": "/players/0/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-3"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 2,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-1",
+         "payment": []
+        },
+        {
+         "buildingId": "house-2",
+         "payment": []
+        },
+        {
+         "buildingId": "house-3",
+         "payment": []
+        },
+        {
+         "buildingId": "house-4",
+         "payment": []
+        },
+        {
+         "buildingId": "cartShop-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-2",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "explorer-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-3",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "add",
+     "path": "/players/1/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-2"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 2,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-1",
+         "payment": []
+        },
+        {
+         "buildingId": "house-2",
+         "payment": []
+        },
+        {
+         "buildingId": "house-3",
+         "payment": []
+        },
+        {
+         "buildingId": "house-4",
+         "payment": []
+        },
+        {
+         "buildingId": "cartShop-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-2",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "explorer-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-3",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 6
+    },
+    {
+     "op": "add",
+     "path": "/players/2/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-1"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 2,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-1",
+         "payment": []
+        },
+        {
+         "buildingId": "house-2",
+         "payment": []
+        },
+        {
+         "buildingId": "house-3",
+         "payment": []
+        },
+        {
+         "buildingId": "house-4",
+         "payment": []
+        },
+        {
+         "buildingId": "cartShop-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-2",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "explorer-1",
+         "payment": [
+          "wood"
+         ]
+        },
+        {
+         "buildingId": "cartShop-3",
+         "payment": [
+          "wood"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "Tz7WjJ5lxVr4r7K4AnpQA",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "setOrderOfPlay",
+   "createdAt": "2026-12-26T15:07:35.654Z",
+   "metadata": {
+    "before": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "after": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "travellers": {
+     "ann": 4,
+     "ben": 4,
+     "cleo": 4
+    }
+   },
+   "index": 44,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 44
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 131054852
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "remove",
+     "path": "/fieldTurn"
+    }
+   ]
+  },
+  {
+   "id": "a45",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "buildProducer",
+   "kind": "woodcutter",
+   "good": "wood",
+   "hex": "8,10",
+   "createdAt": "2026-12-26T15:07:35.656Z",
+   "metadata": {
+    "producerId": "producer-1",
+    "stock": [
+     "8,10",
+     "9,9",
+     "9,10",
+     "7,11"
+    ],
+    "freeSeed": false
+   },
+   "index": 45,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 45
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -606262462
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/0"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/cleared",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "a46",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "buildProducer",
+   "kind": "mine",
+   "good": "stone",
+   "hex": "6,10",
+   "createdAt": "2026-12-26T15:07:35.657Z",
+   "metadata": {
+    "producerId": "producer-2",
+    "stock": [
+     "6,10",
+     "6,9",
+     "7,10",
+     "6,11",
+     "5,11",
+     "5,10"
+    ],
+    "freeSeed": false
+   },
+   "index": 46,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 204263880
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/5/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/1"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/polluted",
+     "value": []
+    },
+    {
+     "op": "add",
+     "path": "/countryside/counters/10",
+     "value": "6,10"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/ranges/0"
+    }
+   ]
+  },
+  {
+   "id": "a47",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.658Z",
+   "index": 47,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 89866108
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a48",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "buildProducer",
+   "kind": "woodcutter",
+   "good": "wood",
+   "hex": "-6,16",
+   "createdAt": "2026-12-26T15:07:35.660Z",
+   "metadata": {
+    "producerId": "producer-3",
+    "stock": [
+     "-6,16",
+     "-6,15",
+     "-6,17",
+     "-7,17",
+     "-7,16"
+    ],
+    "freeSeed": false
+   },
+   "index": 48,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 176341135
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/2"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/cleared",
+     "value": [
+      "8,10",
+      "9,9",
+      "9,10",
+      "7,11"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a49",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "fish",
+   "hex": "-11,20",
+   "second": "-12,20",
+   "createdAt": "2026-12-26T15:07:35.662Z",
+   "metadata": {
+    "producerId": "producer-4",
+    "stock": [
+     "-11,19",
+     "-11,21",
+     "-12,21",
+     "-12,19"
+    ],
+    "freeSeed": false
+   },
+   "index": 49,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 49
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1174897904
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/5/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/3"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/polluted",
+     "value": [
+      "6,10",
+      "6,9",
+      "7,10",
+      "6,11",
+      "5,11",
+      "5,10"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a50",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.663Z",
+   "index": 50,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 50
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 719261899
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "a51",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "buildProducer",
+   "kind": "woodcutter",
+   "good": "wood",
+   "hex": "4,1",
+   "createdAt": "2026-12-26T15:07:35.665Z",
+   "metadata": {
+    "producerId": "producer-5",
+    "stock": [
+     "4,1",
+     "4,0",
+     "5,1",
+     "4,2",
+     "3,2",
+     "3,1"
+    ],
+    "freeSeed": false
+   },
+   "index": 51,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 51
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -920414592
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/4"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/cleared",
+     "value": [
+      "8,10",
+      "9,9",
+      "9,10",
+      "7,11",
+      "-6,16",
+      "-6,15",
+      "-6,17",
+      "-7,17",
+      "-7,16"
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/countryside/counters/3",
+     "value": "4,2"
+    }
+   ]
+  },
+  {
+   "id": "a52",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "fish",
+   "hex": "1,5",
+   "second": "2,5",
+   "createdAt": "2026-12-26T15:07:35.667Z",
+   "metadata": {
+    "producerId": "producer-6",
+    "stock": [
+     "1,6",
+     "3,5",
+     "2,6"
+    ],
+    "freeSeed": false
+   },
+   "index": 52,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -501519878
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/5/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/5"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/polluted",
+     "value": [
+      "6,10",
+      "6,9",
+      "7,10",
+      "6,11",
+      "5,11",
+      "5,10",
+      "-11,19",
+      "-11,21",
+      "-12,21",
+      "-12,19"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a53",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.668Z",
+   "index": 53,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 137
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 53
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -636513288
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "WorkingCountryside"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/fieldTurn",
+     "value": {
+      "seedUsed": false,
+      "cleaned": false,
+      "resting": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "o18vqtfSGVepfVRZb7BCt",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "spoilGoods",
+   "createdAt": "2026-12-26T15:07:35.668Z",
+   "metadata": {
+    "players": []
+   },
+   "index": 54,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 172
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 54
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2107512129
+    }
+   ]
+  },
+  {
+   "id": "hOfLdJXVJ4aFtQC8d5LOc",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "harvest",
+   "createdAt": "2026-12-26T15:07:35.668Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 0,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-1",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "7,11"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-2",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "7,10"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     },
+     {
+      "playerId": "ben",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 1,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 0
+      },
+      "producers": [
+       {
+        "producerId": "producer-3",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "-6,15"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-4",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "-11,19"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     },
+     {
+      "playerId": "cleo",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 1,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 0
+      },
+      "producers": [
+       {
+        "producerId": "producer-5",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "4,0"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-6",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "1,6"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     }
+    ]
+   },
+   "index": 55,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 207
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 55
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1570184592
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/stone",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/fish",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/fish",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/0/stock/3",
+     "value": "7,11"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/1/stock/2",
+     "value": "7,10"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/2/stock/1",
+     "value": "-6,15"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/3/stock/0",
+     "value": "-11,19"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/4/stock/1",
+     "value": "4,0"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/5/stock/0",
+     "value": "1,6"
+    }
+   ]
+  },
+  {
+   "id": "7rCxSCStodaWZFa9aTZ3X",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "checkVictory",
+   "createdAt": "2026-12-26T15:07:35.668Z",
+   "metadata": {
+    "fulfilled": [],
+    "winnerIds": [],
+    "allLost": false
+   },
+   "index": 56,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 242
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 56
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -79096216
+    }
+   ]
+  },
+  {
+   "id": "cavwDVADuid2clHr4TCXU",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "startRound",
+   "createdAt": "2026-12-26T15:07:35.669Z",
+   "metadata": {
+    "round": 2,
+    "famine": 0
+   },
+   "index": 57,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 57
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1632808686
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/1"
+    }
+   ]
+  },
+  {
+   "id": "a58",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-2",
+   "type": "build",
+   "order": {
+    "building": "cathedral",
+    "saint": "giorgio",
+    "placement": {
+     "cityId": "city-3",
+     "x": 1,
+     "y": 2,
+     "turn": 2
+    },
+    "payment": [
+     "stone"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.670Z",
+   "index": 58,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 58
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 118419965
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan"
+    }
+   ]
+  },
+  {
+   "id": "a59",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-2",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.672Z",
+   "index": 59,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 59
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1363053669
+    }
+   ]
+  },
+  {
+   "id": "a60",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-2",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 5,
+    "placement": {
+     "cityId": "city-2",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.673Z",
+   "index": 60,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 60
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -898694503
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan"
+    }
+   ]
+  },
+  {
+   "id": "a61",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-2",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.675Z",
+   "index": 61,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 61
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 266398282
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a62",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-2",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.676Z",
+   "index": 62,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 62
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1005400952
+    }
+   ]
+  },
+  {
+   "id": "a63",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-2",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 5,
+    "placement": {
+     "cityId": "city-1",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.678Z",
+   "index": 63,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 63
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2048689093
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan"
+    }
+   ]
+  },
+  {
+   "id": "a64",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-2",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.680Z",
+   "index": 64,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 64
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1533821748
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a65",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-2",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.681Z",
+   "index": 65,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 277
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 65
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1385303091
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "BuildingCities"
+    }
+   ]
+  },
+  {
+   "id": "YVm7EOVB0tL430q4IWHUP",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "revealCities",
+   "revealsInfo": true,
+   "createdAt": "2026-12-26T15:07:35.681Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "report": {
+       "built": [
+        {
+         "type": "cathedral",
+         "payment": [
+          "stone"
+         ],
+         "saint": "giorgio"
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "ben",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 5
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "cleo",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 5
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     }
+    ],
+    "famineBefore": 0,
+    "famineAfter": 0
+   },
+   "index": 66,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 312
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 66
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1873479094
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/estate/buildings/8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/0/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-3"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "cathedral-1",
+         "type": "cathedral",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 1,
+         "y": 2,
+         "turn": 2,
+         "saint": "giorgio"
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "cathedral-1",
+         "payment": [
+          "stone"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/4/manned",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/estate/buildings/8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/fish",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/1/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-2"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "house-5",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 5,
+         "y": 0,
+         "turn": 0,
+         "house": 5
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-5",
+         "payment": [
+          "fish"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/4/manned",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/estate/buildings/8"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/fish",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/2/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-1"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "house-5",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 5,
+         "y": 0,
+         "turn": 0,
+         "house": 5
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-5",
+         "payment": [
+          "fish"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/cathedralsBuilt",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "Dv8RQtois0e5kYYAxowYN",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "setOrderOfPlay",
+   "createdAt": "2026-12-26T15:07:35.682Z",
+   "metadata": {
+    "before": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "after": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "travellers": {
+     "ann": 2,
+     "ben": 3,
+     "cleo": 3
+    }
+   },
+   "index": 67,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 67
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -708126971
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "remove",
+     "path": "/fieldTurn"
+    }
+   ]
+  },
+  {
+   "id": "a68",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "fish",
+   "hex": "9,11",
+   "second": "10,10",
+   "createdAt": "2026-12-26T15:07:35.684Z",
+   "metadata": {
+    "producerId": "producer-7",
+    "stock": [
+     "9,12",
+     "8,11",
+     "10,9"
+    ],
+    "freeSeed": false
+   },
+   "index": 68,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 68
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1957252816
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/7/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/6"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 6
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/15"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/14"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/13"
+    }
+   ]
+  },
+  {
+   "id": "a69",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.685Z",
+   "index": 69,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 69
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1949811795
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 44,
+      "end": 48
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "a70",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "buildProducer",
+   "kind": "mine",
+   "good": "stone",
+   "hex": "-9,16",
+   "createdAt": "2026-12-26T15:07:35.687Z",
+   "metadata": {
+    "producerId": "producer-8",
+    "stock": [
+     "-9,16",
+     "-8,15",
+     "-10,17",
+     "-10,16"
+    ],
+    "freeSeed": false
+   },
+   "index": 70,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 70
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -437021466
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/7"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/polluted",
+     "value": [
+      "6,10",
+      "6,9",
+      "7,10",
+      "6,11",
+      "5,11",
+      "5,10",
+      "-11,19",
+      "-11,21",
+      "-12,21",
+      "-12,19",
+      "1,6",
+      "3,5",
+      "2,6",
+      "9,12",
+      "8,11",
+      "10,9"
+     ]
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/ranges/1"
+    }
+   ]
+  },
+  {
+   "id": "a71",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.688Z",
+   "index": 71,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 71
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -882971799
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 47,
+      "end": 51
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "a72",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "buildProducer",
+   "kind": "mine",
+   "good": "stone",
+   "hex": "-1,4",
+   "createdAt": "2026-12-26T15:07:35.690Z",
+   "metadata": {
+    "producerId": "producer-9",
+    "stock": [
+     "-1,4",
+     "0,4",
+     "-2,4"
+    ],
+    "freeSeed": false
+   },
+   "index": 72,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 72
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2074544786
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/8"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 8
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/22"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/21"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/20"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/ranges/2"
+    }
+   ]
+  },
+  {
+   "id": "a73",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.692Z",
+   "index": 73,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 347
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 73
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -486934429
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "WorkingCountryside"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 50,
+      "end": 54
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/fieldTurn",
+     "value": {
+      "seedUsed": false,
+      "cleaned": false,
+      "resting": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "LViGz6vyBTyUFDfV83Maf",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "spoilGoods",
+   "createdAt": "2026-12-26T15:07:35.692Z",
+   "metadata": {
+    "players": []
+   },
+   "index": 74,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 382
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 74
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1333296831
+    }
+   ]
+  },
+  {
+   "id": "T3rIxvDMfHk2Lox3RHZf0",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "harvest",
+   "createdAt": "2026-12-26T15:07:35.692Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 2,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-1",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "9,9"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-2",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "6,11"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-7",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "9,12"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 1,
+      "forced": false
+     },
+     {
+      "playerId": "ben",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 1,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-3",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "-6,17"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-4",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "-11,21"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-8",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "-8,15"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     },
+     {
+      "playerId": "cleo",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 1,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-5",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "4,2"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-6",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "3,5"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-9",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "0,4"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     }
+    ]
+   },
+   "index": 75,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 417
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 75
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -278194188
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/0/stock/1",
+     "value": "9,9"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/1/stock/2",
+     "value": "6,11"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/2/stock/1",
+     "value": "-6,17"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/3/stock/0",
+     "value": "-11,21"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/4/stock/2",
+     "value": "4,2"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/5/stock/0",
+     "value": "3,5"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/6/stock/0",
+     "value": "9,12"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/7/stock/1",
+     "value": "-8,15"
+    },
+    {
+     "op": "add",
+     "path": "/countryside/producers/8/stock/1",
+     "value": "0,4"
+    }
+   ]
+  },
+  {
+   "id": "eg53tFMi5k1dARb7S7bwm",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "checkVictory",
+   "createdAt": "2026-12-26T15:07:35.692Z",
+   "metadata": {
+    "fulfilled": [],
+    "winnerIds": [],
+    "allLost": false
+   },
+   "index": 76,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 452
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 76
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -167686485
+    }
+   ]
+  },
+  {
+   "id": "Uy5izS88hz8qmOLgVALCw",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "startRound",
+   "createdAt": "2026-12-26T15:07:35.693Z",
+   "metadata": {
+    "round": 3,
+    "famine": 0
+   },
+   "index": 77,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2083606345
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/cathedralsBuilt",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "a78",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 5,
+    "placement": {
+     "cityId": "city-3",
+     "x": 5,
+     "y": 0,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.694Z",
+   "index": 78,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 78
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 560157570
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan"
+    }
+   ]
+  },
+  {
+   "id": "a79",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 6,
+    "placement": {
+     "cityId": "city-3",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.696Z",
+   "index": 79,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 79
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -709342163
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/fish",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a80",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.697Z",
+   "index": 80,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 80
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1064517479
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a81",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "manBuilding",
+   "buildingId": "cartShop-2",
+   "createdAt": "2026-12-26T15:07:35.699Z",
+   "index": 81,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 81
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -826065118
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/buildings/5/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a82",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "dump",
+    "placement": {
+     "cityId": "city-3",
+     "x": 4,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "stone"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.701Z",
+   "index": 82,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 82
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1260978049
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/estate/buildings/11"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/plan/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/plan/work/built/2"
+    }
+   ]
+  },
+  {
+   "id": "a83",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "simultaneousGroupId": "cities-3",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.702Z",
+   "index": 83,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 83
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1429858156
+    }
+   ]
+  },
+  {
+   "id": "a84",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 6,
+    "placement": {
+     "cityId": "city-2",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.704Z",
+   "index": 84,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 84
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1891793106
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan"
+    }
+   ]
+  },
+  {
+   "id": "a85",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-3",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.706Z",
+   "index": 85,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 85
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 16205873
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a86",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "cathedral",
+    "saint": "maria",
+    "placement": {
+     "cityId": "city-2",
+     "x": 1,
+     "y": 2,
+     "turn": 2
+    },
+    "payment": [
+     "stone"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.708Z",
+   "index": 86,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 86
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1872223344
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/estate/buildings/10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/plan/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a87",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "simultaneousGroupId": "cities-3",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.710Z",
+   "index": 87,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 87
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 233857794
+    }
+   ]
+  },
+  {
+   "id": "a88",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "house",
+    "house": 6,
+    "placement": {
+     "cityId": "city-1",
+     "x": 0,
+     "y": 2,
+     "turn": 0
+    },
+    "payment": [
+     "fish"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.712Z",
+   "index": 88,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 88
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 381174396
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan"
+    }
+   ]
+  },
+  {
+   "id": "a89",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-3",
+   "type": "manBuilding",
+   "buildingId": "cartShop-1",
+   "createdAt": "2026-12-26T15:07:35.714Z",
+   "index": 89,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 89
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -984899657
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/buildings/4/manned",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a90",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-3",
+   "type": "build",
+   "order": {
+    "building": "cathedral",
+    "saint": "barbara",
+    "placement": {
+     "cityId": "city-1",
+     "x": 1,
+     "y": 2,
+     "turn": 2
+    },
+    "payment": [
+     "stone"
+    ]
+   },
+   "createdAt": "2026-12-26T15:07:35.716Z",
+   "index": 90,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 90
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1995684630
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/estate/buildings/10"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/plan/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/plan/work/built/1"
+    }
+   ]
+  },
+  {
+   "id": "a91",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "simultaneousGroupId": "cities-3",
+   "type": "finishCities",
+   "createdAt": "2026-12-26T15:07:35.719Z",
+   "index": 91,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 487
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 91
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1975163244
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "BuildingCities"
+    }
+   ]
+  },
+  {
+   "id": "45EmdEKR8wEyDNZwlIfNf",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "revealCities",
+   "revealsInfo": true,
+   "createdAt": "2026-12-26T15:07:35.719Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 5
+        },
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 6
+        },
+        {
+         "type": "dump",
+         "payment": [
+          "stone"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "cartShop",
+       "explorer"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "ben",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 6
+        },
+        {
+         "type": "cathedral",
+         "payment": [
+          "stone"
+         ],
+         "saint": "maria"
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     },
+     {
+      "playerId": "cleo",
+      "report": {
+       "built": [
+        {
+         "type": "house",
+         "payment": [
+          "fish"
+         ],
+         "house": 6
+        },
+        {
+         "type": "cathedral",
+         "payment": [
+          "stone"
+         ],
+         "saint": "barbara"
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "manned": [
+       "cartShop",
+       "explorer",
+       "cartShop"
+      ],
+      "idleMen": 0,
+      "withdrawn": []
+     }
+    ],
+    "famineBefore": 0,
+    "famineAfter": 0
+   },
+   "index": 92,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 522
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 92
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1989209406
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/4/manned",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/5/manned",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/estate/buildings/11"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/estate/buildings/10"
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/estate/buildings/9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/fish",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/0/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-3"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "cathedral-1",
+         "type": "cathedral",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 1,
+         "y": 2,
+         "turn": 2,
+         "saint": "giorgio"
+        },
+        {
+         "id": "house-5",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 5,
+         "y": 0,
+         "turn": 0,
+         "house": 5
+        },
+        {
+         "id": "house-6",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 0,
+         "y": 2,
+         "turn": 0,
+         "house": 6
+        },
+        {
+         "id": "dump-1",
+         "type": "dump",
+         "manned": false,
+         "cityId": "city-3",
+         "x": 4,
+         "y": 2,
+         "turn": 0
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-5",
+         "payment": [
+          "fish"
+         ]
+        },
+        {
+         "buildingId": "house-6",
+         "payment": [
+          "fish"
+         ]
+        },
+        {
+         "buildingId": "dump-1",
+         "payment": [
+          "stone"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/4/manned",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/estate/buildings/10"
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/estate/buildings/9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/fish",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/1/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-2"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "house-5",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 5,
+         "y": 0,
+         "turn": 0,
+         "house": 5
+        },
+        {
+         "id": "house-6",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 0,
+         "y": 2,
+         "turn": 0,
+         "house": 6
+        },
+        {
+         "id": "cathedral-1",
+         "type": "cathedral",
+         "manned": false,
+         "cityId": "city-2",
+         "x": 1,
+         "y": 2,
+         "turn": 2,
+         "saint": "maria"
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-6",
+         "payment": [
+          "fish"
+         ]
+        },
+        {
+         "buildingId": "cathedral-1",
+         "payment": [
+          "stone"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/4/manned",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/estate/buildings/10"
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/estate/buildings/9"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/fish",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/stone",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/players/2/plan",
+     "value": {
+      "estate": {
+       "cityIds": [
+        "city-1"
+       ],
+       "buildings": [
+        {
+         "id": "house-1",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 0,
+         "turn": 0,
+         "house": 1
+        },
+        {
+         "id": "house-2",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 1,
+         "y": 0,
+         "turn": 0,
+         "house": 2
+        },
+        {
+         "id": "house-3",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 2,
+         "y": 0,
+         "turn": 0,
+         "house": 3
+        },
+        {
+         "id": "house-4",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0,
+         "house": 4
+        },
+        {
+         "id": "cartShop-1",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 3,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-2",
+         "type": "cartShop",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 5,
+         "y": 0,
+         "turn": 0
+        },
+        {
+         "id": "explorer-1",
+         "type": "explorer",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 1,
+         "turn": 0
+        },
+        {
+         "id": "cartShop-3",
+         "type": "cartShop",
+         "manned": true,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 2,
+         "turn": 0
+        },
+        {
+         "id": "house-5",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 5,
+         "y": 0,
+         "turn": 0,
+         "house": 5
+        },
+        {
+         "id": "house-6",
+         "type": "house",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 0,
+         "y": 2,
+         "turn": 0,
+         "house": 6
+        },
+        {
+         "id": "cathedral-1",
+         "type": "cathedral",
+         "manned": false,
+         "cityId": "city-1",
+         "x": 1,
+         "y": 2,
+         "turn": 2,
+         "saint": "barbara"
+        }
+       ],
+       "graves": [],
+       "goods": {
+        "grain": 0,
+        "olives": 0,
+        "sheep": 0,
+        "fish": 0,
+        "wine": 0,
+        "pearls": 0,
+        "dye": 0,
+        "gold": 0,
+        "wood": 1,
+        "stone": 0
+       }
+      },
+      "work": {
+       "built": [
+        {
+         "buildingId": "house-6",
+         "payment": [
+          "fish"
+         ]
+        },
+        {
+         "buildingId": "cathedral-1",
+         "payment": [
+          "stone"
+         ]
+        }
+       ],
+       "deals": [],
+       "gravesCleared": 0,
+       "rearranged": false
+      },
+      "freeHousesBelow": []
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/cathedralsBuilt",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "0jQ0cMowD5RcNUpvLyB9M",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "setOrderOfPlay",
+   "createdAt": "2026-12-26T15:07:35.719Z",
+   "metadata": {
+    "before": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "after": [
+     "ann",
+     "ben",
+     "cleo"
+    ],
+    "travellers": {
+     "ann": 3,
+     "ben": 3,
+     "cleo": 3
+    }
+   },
+   "index": 93,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 93
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1489757485
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "remove",
+     "path": "/fieldTurn"
+    }
+   ]
+  },
+  {
+   "id": "a94",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "pearls",
+   "hex": "3,13",
+   "second": "3,12",
+   "createdAt": "2026-12-26T15:07:35.721Z",
+   "metadata": {
+    "producerId": "producer-10",
+    "stock": [
+     "2,13",
+     "2,12"
+    ],
+    "freeSeed": false
+   },
+   "index": 94,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 94
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1946018264
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/9"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 9
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/24"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/23"
+    }
+   ]
+  },
+  {
+   "id": "a95",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.723Z",
+   "index": 95,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 95
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1980059639
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ann",
+      "start": 67,
+      "end": 70
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ann",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "a96",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "dye",
+   "hex": "-11,17",
+   "second": "-12,18",
+   "createdAt": "2026-12-26T15:07:35.724Z",
+   "metadata": {
+    "producerId": "producer-11",
+    "stock": [
+     "-11,16",
+     "-12,17"
+    ],
+    "freeSeed": false
+   },
+   "index": 96,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 96
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -925384912
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/10"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 10
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/26"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/25"
+    }
+   ]
+  },
+  {
+   "id": "a97",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.726Z",
+   "index": 97,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 97
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2033687856
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "ben",
+      "start": 69,
+      "end": 72
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/ben",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "a98",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "buildProducer",
+   "kind": "fishery",
+   "good": "fish",
+   "hex": "3,-1",
+   "second": "2,-1",
+   "createdAt": "2026-12-26T15:07:35.728Z",
+   "metadata": {
+    "producerId": "producer-12",
+    "stock": [
+     "2,0",
+     "1,0"
+    ],
+    "freeSeed": false
+   },
+   "index": 98,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 98
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -396856258
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/buildings/4/manned",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods/wood",
+     "value": 1
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/producers/11"
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producersBuilt",
+     "value": 11
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/28"
+    },
+    {
+     "op": "remove",
+     "path": "/countryside/polluted/27"
+    }
+   ]
+  },
+  {
+   "id": "a99",
+   "gameId": "scenario-city-building-introductory",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endFieldTurn",
+   "createdAt": "2026-12-26T15:07:35.729Z",
+   "index": 99,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 557
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 99
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 548775319
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "WorkingCountryside"
+    },
+    {
+     "op": "add",
+     "path": "/turnManager/series/0",
+     "value": {
+      "type": "turn",
+      "playerId": "cleo",
+      "start": 71,
+      "end": 74
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/cleo",
+     "value": 2
+    },
+    {
+     "op": "add",
+     "path": "/fieldTurn",
+     "value": {
+      "seedUsed": false,
+      "cleaned": false,
+      "resting": []
+     }
+    }
+   ]
+  },
+  {
+   "id": "HfhLcXqsexuFojNNepKUa",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "spoilGoods",
+   "createdAt": "2026-12-26T15:07:35.729Z",
+   "metadata": {
+    "players": []
+   },
+   "index": 100,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 592
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 100
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 382525234
+    }
+   ]
+  },
+  {
+   "id": "DnJUmDbt71rP2jn2xF5aE",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "harvest",
+   "createdAt": "2026-12-26T15:07:35.729Z",
+   "metadata": {
+    "players": [
+     {
+      "playerId": "ann",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 3,
+       "wine": 0,
+       "pearls": 1,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-1",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "9,10"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-2",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "5,11"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-7",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "8,11"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-10",
+        "kind": "fishery",
+        "good": "pearls",
+        "hexes": [
+         "2,13"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 2,
+      "forced": false
+     },
+     {
+      "playerId": "ben",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 3,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 1,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-3",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "-7,17"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-4",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "-12,21"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-8",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "-10,17"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-11",
+        "kind": "fishery",
+        "good": "dye",
+        "hexes": [
+         "-11,16"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 2,
+      "forced": false
+     },
+     {
+      "playerId": "cleo",
+      "goods": {
+       "grain": 0,
+       "olives": 0,
+       "sheep": 0,
+       "fish": 2,
+       "wine": 0,
+       "pearls": 0,
+       "dye": 0,
+       "gold": 0,
+       "wood": 1,
+       "stone": 1
+      },
+      "producers": [
+       {
+        "producerId": "producer-5",
+        "kind": "woodcutter",
+        "good": "wood",
+        "hexes": [
+         "3,2"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-6",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "2,6"
+        ],
+        "gained": 1,
+        "finished": true
+       },
+       {
+        "producerId": "producer-9",
+        "kind": "mine",
+        "good": "stone",
+        "hexes": [
+         "-2,4"
+        ],
+        "gained": 1,
+        "finished": false
+       },
+       {
+        "producerId": "producer-12",
+        "kind": "fishery",
+        "good": "fish",
+        "hexes": [
+         "2,0"
+        ],
+        "gained": 1,
+        "finished": false
+       }
+      ],
+      "fish": 0,
+      "forced": false
+     }
+    ]
+   },
+   "index": 101,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 627
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 101
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1420294483
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/estate/goods",
+     "value": {
+      "grain": 0,
+      "olives": 0,
+      "sheep": 0,
+      "fish": 0,
+      "wine": 0,
+      "pearls": 0,
+      "dye": 0,
+      "gold": 0,
+      "wood": 0,
+      "stone": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/countryside/producers",
+     "value": [
+      {
+       "id": "producer-1",
+       "playerId": "ann",
+       "kind": "woodcutter",
+       "good": "wood",
+       "hex": "8,10",
+       "stock": [
+        "8,10",
+        "9,10"
+       ]
+      },
+      {
+       "id": "producer-2",
+       "playerId": "ann",
+       "kind": "mine",
+       "good": "stone",
+       "hex": "6,10",
+       "stock": [
+        "6,10",
+        "6,9",
+        "5,11",
+        "5,10"
+       ]
+      },
+      {
+       "id": "producer-3",
+       "playerId": "ben",
+       "kind": "woodcutter",
+       "good": "wood",
+       "hex": "-6,16",
+       "stock": [
+        "-6,16",
+        "-7,17",
+        "-7,16"
+       ]
+      },
+      {
+       "id": "producer-4",
+       "playerId": "ben",
+       "kind": "fishery",
+       "good": "fish",
+       "hex": "-11,20",
+       "second": "-12,20",
+       "stock": [
+        "-12,21",
+        "-12,19"
+       ]
+      },
+      {
+       "id": "producer-5",
+       "playerId": "cleo",
+       "kind": "woodcutter",
+       "good": "wood",
+       "hex": "4,1",
+       "stock": [
+        "4,1",
+        "5,1",
+        "3,2",
+        "3,1"
+       ]
+      },
+      {
+       "id": "producer-6",
+       "playerId": "cleo",
+       "kind": "fishery",
+       "good": "fish",
+       "hex": "1,5",
+       "second": "2,5",
+       "stock": [
+        "2,6"
+       ]
+      },
+      {
+       "id": "producer-7",
+       "playerId": "ann",
+       "kind": "fishery",
+       "good": "fish",
+       "hex": "9,11",
+       "second": "10,10",
+       "stock": [
+        "8,11",
+        "10,9"
+       ]
+      },
+      {
+       "id": "producer-8",
+       "playerId": "ben",
+       "kind": "mine",
+       "good": "stone",
+       "hex": "-9,16",
+       "stock": [
+        "-9,16",
+        "-10,17",
+        "-10,16"
+       ]
+      },
+      {
+       "id": "producer-9",
+       "playerId": "cleo",
+       "kind": "mine",
+       "good": "stone",
+       "hex": "-1,4",
+       "stock": [
+        "-1,4",
+        "-2,4"
+       ]
+      },
+      {
+       "id": "producer-10",
+       "playerId": "ann",
+       "kind": "fishery",
+       "good": "pearls",
+       "hex": "3,13",
+       "second": "3,12",
+       "stock": [
+        "2,13",
+        "2,12"
+       ]
+      },
+      {
+       "id": "producer-11",
+       "playerId": "ben",
+       "kind": "fishery",
+       "good": "dye",
+       "hex": "-11,17",
+       "second": "-12,18",
+       "stock": [
+        "-11,16",
+        "-12,17"
+       ]
+      },
+      {
+       "id": "producer-12",
+       "playerId": "cleo",
+       "kind": "fishery",
+       "good": "fish",
+       "hex": "3,-1",
+       "second": "2,-1",
+       "stock": [
+        "2,0",
+        "1,0"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "QC3MFfgzrY2ibVb1JOhJ8",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "checkVictory",
+   "createdAt": "2026-12-26T15:07:35.730Z",
+   "metadata": {
+    "fulfilled": [],
+    "winnerIds": [],
+    "allLost": false
+   },
+   "index": 102,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 662
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 102
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -221000069
+    }
+   ]
+  },
+  {
+   "id": "43l8cCrd1PdgRMu1DablW",
+   "gameId": "scenario-city-building-introductory",
+   "source": "system",
+   "type": "startRound",
+   "createdAt": "2026-12-26T15:07:35.731Z",
+   "metadata": {
+    "round": 4,
+    "famine": 0
+   },
+   "index": 103,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds",
+     "value": []
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 103
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -776784405
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/rounds/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/cathedralsBuilt",
+     "value": 2
+    }
+   ]
+  }
+ ]
+}

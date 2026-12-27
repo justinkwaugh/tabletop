@@ -9,12 +9,15 @@ export const load: PageLoad = async ({ url }) => {
             intendedUrl: url
         })
     ) {
-        const { gameService, followedGames } = getAppContext()
+        const { gameService, followedGames, unreadChats } = getAppContext()
         gameService.loadGames().catch((e) => {
             console.error('Error loading games', e)
         })
         followedGames.load().catch((e) => {
             console.error('Error loading followed games', e)
+        })
+        unreadChats.loadOnce().catch((e) => {
+            console.error('Error loading unread chats', e)
         })
     }
 }

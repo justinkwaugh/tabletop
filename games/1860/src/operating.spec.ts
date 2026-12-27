@@ -3,7 +3,7 @@ import { TrackConstruction, getCompany, type TileRotation } from '@tabletop/18xx
 import { assertExists } from '@tabletop/common'
 import { companiesToClose } from './endgame.js'
 import { homeTileChoices } from './homeTile.js'
-import { dividendSteps, EarningsRules1860 } from './operating.js'
+import { dividendSteps, EarningsRules1860, TrainRules1860 } from './operating.js'
 import type { State1860 } from './state.js'
 import { Market1860, marketSpaceIdAt } from './stockMarket.js'
 import { TileSet1860 } from './tiles.js'
@@ -192,6 +192,21 @@ describe('dividends and the share price', () => {
             draft.nationalisation = { closedCompanyIds: [], dividends: {} }
         })
         expect(EarningsRules1860.choices(game.state, 'IOW')).toEqual(['pay'])
+    })
+})
+
+describe('buying trains', () => {
+    it('makes a company without a train buy a 9+5 it can pay for, once only those are left (TN-6)', () => {
+        const mustBuy = (cash: number) => {
+            const game = openedWith(seated(3))
+            edit(game, (draft) => {
+                running(draft, 'IOW', 'p3', { cash })
+                draft.trainInventory.trains = []
+            })
+            return TrainRules1860.requiresTrain(game.state, 'IOW')
+        }
+        expect(mustBuy(800)).toBe(true)
+        expect(mustBuy(790)).toBe(false)
     })
 })
 

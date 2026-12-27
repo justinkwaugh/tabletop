@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { Prng } from '@tabletop/common'
 import { firstRestaurantSites } from '../actions/setup.js'
 import { stillToChoose } from '../actions/structure.js'
+import { isStoreGoods } from '../actions/rounds.js'
 import { goodsTotal } from '../components/goods.js'
 import { MilestoneId } from '../components/milestones.js'
 import { Board } from '../model/board.js'
@@ -82,9 +83,17 @@ describe('the freezer at clean up', () => {
         })
         table.playBotUntil(MachineState.CleanUp, random)
         expect(table.state.activePlayerIds).toEqual([holder])
-        table.act(holder, { type: ActionType.StoreGoods, keep: goods({ burger: 1 }) })
+        const held = table.hydrated.getPlayerState(holder).goods
+        const [stored] = table.act(holder, {
+            type: ActionType.StoreGoods,
+            keep: goods({ burger: 1 })
+        })
         expect(table.state.machineState).toBe(MachineState.Restructuring)
         expect(table.hydrated.getPlayerState(holder).goods).toEqual(goods({ burger: 1 }))
+        // The history shows what did not fit; coffee is poured away and never counted.
+        expect(isStoreGoods(stored) && stored.metadata).toEqual({
+            thrownAway: goods({ burger: held.burger - 1, soda: held.soda })
+        })
     })
 
     it('asks nobody whose freezer is empty', () => {

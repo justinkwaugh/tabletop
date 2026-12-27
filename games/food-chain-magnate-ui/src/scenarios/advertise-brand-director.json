@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -40,13 +40,13 @@
   "activePlayerIds": [
    "alice"
   ],
-  "createdAt": "2026-12-17T20:11:04.698Z",
+  "createdAt": "2026-12-20T20:01:02.756Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "hMaNU4u96niVhDklOoQkc",
+  "id": "ydXHR6LnJQ_t7uDnN4Mhp",
   "gameId": "scenario-advertise-brand-director",
   "seed": 3367980177,
   "prng": {

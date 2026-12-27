@@ -9,7 +9,6 @@ market from setup until the Treaty of Boston, then while debts are owed. Mines, 
 
 `pnpm --filter @tabletop/18royalgorge-ui dev` serves the standalone harness on port 4238.
 
-The company logos in `src/lib/images/logos` are 18xx.games's 18RoyalGorge logos, as 18Chesapeake's
-are, with CF&I's renamed `CFI`. Their colours are toned so the two greens (CM, CSCC), the two
+CF&I's logo is named `CFI`. The company logos' colours are toned so the two greens (CM, CSCC), the two
 blacks (NO, CS) and the two grays (KP, CF&I) read apart. The cover is the 18Wood / Mr. B Games box
 art from BoardGameGeek.

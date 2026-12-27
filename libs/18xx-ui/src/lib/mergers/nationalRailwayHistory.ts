@@ -87,7 +87,7 @@ export function describeNationalRailwayAction(
                 important: true
             }
         if (!settled.interest && !settled.repayments.length)
-            return { text: 'No loans', routine: true }
+            return { text: 'No interest or repayments', routine: true }
         return {
             text: `${companyName(action.companyId)} settled its loans`,
             detail: joinDetails(

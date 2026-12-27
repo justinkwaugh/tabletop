@@ -8,6 +8,7 @@
         Terrain,
         hex,
         homeland,
+        type CanalId,
         type HexId,
         type NationId,
         type UrGameState
@@ -17,6 +18,7 @@
     import {
         MAP_FRAME,
         RIVER_NUMBER,
+        areasOutline,
         cellPoints,
         riverStrokes,
         type MapCell
@@ -42,6 +44,7 @@
     import MarkersLayer from './MarkersLayer.svelte'
     import WaterLayer from './WaterLayer.svelte'
     import MarksLayer, { choiceWash } from './MarksLayer.svelte'
+    import TracedCanals from './TracedCanals.svelte'
 
     // The land between the rivers as the second edition (2025) board draws it: a rectangle of flat
     // land colours with their small drawings, a dark river ribbon with its flow marked, the states
@@ -52,21 +55,32 @@
         nameOf,
         marks = new Map(),
         trace = [],
+        traceCanals = [],
         path = [],
         pumpWater = new Map(),
         onHex,
-        spotlight
+        spotlight,
+        still = false
     }: {
         gameState: UrGameState
         colorOf: (playerId: string) => Color | undefined
         nameOf: (playerId: string) => string
         marks?: Map<HexId, HexMark>
         trace?: HexId[]
+        // The canals the history's step dug, lit over everything else.
+        traceCanals?: readonly CanalId[]
         path?: HexId[]
         pumpWater?: Map<HexId, number>
         onHex?: (hexId: HexId) => void
         spotlight?: Spotlight
+        // A past position: drawn as it stood, with none of the live table's motion or water.
+        still?: boolean
     } = $props()
+
+    // A second map on the page, a past position, names its state-drawn masks apart from the live
+    // map's, which share the page's id space.
+    const uid = $props.id()
+    const ids = $derived(still ? `${uid}-` : '')
 
     const WIDTH = MAP_FRAME.right - MAP_FRAME.left
     const HEIGHT = MAP_FRAME.bottom - MAP_FRAME.top
@@ -113,6 +127,11 @@
         if ('nationId' in spotlight) return nationLand(spotlight.nationId)
         return states.find((state) => state.kingdomId === spotlight.kingdomId)?.areas
     })
+
+    // A past position dims everything but where its step happened, so the eye finds it.
+    const traceLand = $derived(
+        still && trace.length + traceCanals.length > 0 ? areasOutline(trace) : undefined
+    )
 
     function areaTitle(hexId: HexId) {
         const area = hex(hexId)
@@ -201,12 +220,12 @@
             </pattern>
         {/each}
         {#each states as state (state.kingdomId)}
-            <clipPath id="ur-state-{state.kingdomId}">
+            <clipPath id="{ids}ur-state-{state.kingdomId}">
                 <path d={state.land}></path>
             </clipPath>
         {/each}
         <mask
-            id="ur-border-gaps"
+            id="{ids}ur-border-gaps"
             maskUnits="userSpaceOnUse"
             x={MAP_FRAME.left}
             y={MAP_FRAME.top}
@@ -234,16 +253,16 @@
                 {/each}
             </g>
         </mask>
-        <clipPath id="ur-board-frame">
+        <clipPath id="{ids}ur-board-frame">
             <rect x={MAP_FRAME.left} y={MAP_FRAME.top} width={WIDTH} height={HEIGHT}></rect>
         </clipPath>
     </defs>
 
-    <g clip-path="url(#ur-board-frame)">
+    <g clip-path="url(#{ids}ur-board-frame)">
         <!-- The land, out to the frame -->
         {#each cells as cell, index (index)}
             <polygon
-                id={cell.hexId ? `ur-hex-${cell.hexId}` : undefined}
+                id={cell.hexId ? `${ids}ur-hex-${cell.hexId}` : undefined}
                 points={cellPoints(cell.centre)}
                 fill="url(#ur-board-{terrainOf(cell)})"
                 stroke={DARK}
@@ -319,7 +338,7 @@
         {/each}
 
         <MapTokens {gameState} />
-        <MarkersLayer {lowered} />
+        <MarkersLayer {lowered} still={still ? { state: gameState, colorOf } : undefined} />
     </g>
     <!-- The washes dim the areas out of a choice and the map around a spotlit state or nation;
          the water stays bright over them -->
@@ -328,7 +347,17 @@
             class="press-marks choice-wash"
             d={choosingWash}
             fill={DIM}
-            clip-path="url(#ur-board-frame)"
+            clip-path="url(#{ids}ur-board-frame)"
+            pointer-events="none"
+        ></path>
+    {/if}
+    {#if traceLand !== undefined}
+        <path
+            class="trace-wash"
+            d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {traceLand}"
+            fill="rgba(20, 12, 8, 0.5)"
+            fill-rule="evenodd"
+            clip-path="url(#{ids}ur-board-frame)"
             pointer-events="none"
         ></path>
     {/if}
@@ -338,16 +367,16 @@
             d="M{MAP_FRAME.left},{MAP_FRAME.top} h{WIDTH} v{HEIGHT} h{-WIDTH} Z {spotlightLand}"
             fill="rgba(20, 12, 8, 0.5)"
             fill-rule="evenodd"
-            clip-path="url(#ur-board-frame)"
+            clip-path="url(#{ids}ur-board-frame)"
             pointer-events="none"
         ></path>
     {/if}
     <!-- State borders, and the frame where each state meets it: over the washes, so a dimmed
          state keeps its border, and cut away where the rivers and canals cross, so those run
          over it -->
-    <g clip-path="url(#ur-board-frame)" mask="url(#ur-border-gaps)" pointer-events="none">
+    <g clip-path="url(#{ids}ur-board-frame)" mask="url(#{ids}ur-border-gaps)" pointer-events="none">
         {#each states as state (state.kingdomId)}
-            <g clip-path="url(#ur-state-{state.kingdomId})">
+            <g clip-path="url(#{ids}ur-state-{state.kingdomId})">
                 <path
                     d={state.rim}
                     fill="none"
@@ -368,10 +397,15 @@
         {/each}
     </g>
     <!-- The water may hang off the board's edge: a drop at a river's source, the sea's figure -->
-    <WaterLayer ink={RIVER} />
-    <SeaForecast />
-    <g clip-path="url(#ur-board-frame)">
-        <CostTags />
+    {#if !still}
+        <WaterLayer ink={RIVER} />
+        <SeaForecast />
+    {/if}
+    <g clip-path="url(#{ids}ur-board-frame)">
+        {#if traceCanals.length > 0}
+            <TracedCanals {gameState} canals={traceCanals} canalInk={RIVER} />
+        {/if}
+        {#if !still}<CostTags />{/if}
         <MarksLayer {marks} {trace} {path} {pumpWater} {onHex} />
     </g>
 </svg>

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { assert } from '@tabletop/common'
 import {
     accessRightsLeft,
     cashOwnedBy,
@@ -583,6 +584,10 @@ describe('the Bonds variant (§14.2)', () => {
                 (owner.kind === 'company' && owner.companyId === companyId) ||
                 (owner.kind === 'player' && owner.playerId === playerId)
             if (!drained) continue
+            assert(
+                typeof bank.amount === 'number' && typeof entry.amount === 'number',
+                'Finite cash'
+            )
             const keep = owner.kind === 'player' ? cash : 0
             bank.amount += entry.amount - keep
             entry.amount = keep
@@ -660,6 +665,10 @@ describe('the Bonds variant (§14.2)', () => {
                       ? 50
                       : undefined
             if (keep === undefined) continue
+            assert(
+                typeof bank.amount === 'number' && typeof entry.amount === 'number',
+                'Finite cash'
+            )
             bank.amount += entry.amount - keep
             entry.amount = keep
         }
@@ -678,6 +687,10 @@ describe('the Bonds variant (§14.2)', () => {
         )
         const bank = state.cash.find((cash) => cash.owner.kind === 'bank')
         if (!treasury || !bank) throw new Error('No treasury or bank')
+        assert(
+            typeof bank.amount === 'number' && typeof treasury.amount === 'number',
+            'Finite cash'
+        )
         bank.amount -= 600 - treasury.amount
         treasury.amount = 600
         const closure = closeCorporation1849(state, companyId)

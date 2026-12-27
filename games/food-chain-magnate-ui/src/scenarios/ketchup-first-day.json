@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -54,13 +54,13 @@
   "winningPlayerIds": [],
   "seed": 11,
   "activePlayerIds": [],
-  "createdAt": "2026-12-17T20:11:03.727Z",
+  "createdAt": "2026-12-20T20:01:01.634Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "tJfh_ASW8KG6MyAZGodaK",
+  "id": "21cJT5fk4IWAamVCryx-x",
   "gameId": "scenario-ketchup-first-day",
   "seed": 3367980177,
   "prng": {
@@ -545,7 +545,7 @@
     "x": 17,
     "y": 18
    },
-   "createdAt": "2026-12-17T20:11:03.729Z",
+   "createdAt": "2026-12-20T20:01:01.636Z",
    "index": 0,
    "undoPatch": [
     {
@@ -588,7 +588,7 @@
    "source": "user",
    "playerId": "alice",
    "type": "PassFirstRestaurant",
-   "createdAt": "2026-12-17T20:11:03.730Z",
+   "createdAt": "2026-12-20T20:01:01.637Z",
    "index": 1,
    "undoPatch": [
     {
@@ -639,7 +639,7 @@
     "x": 9,
     "y": 6
    },
-   "createdAt": "2026-12-17T20:11:03.732Z",
+   "createdAt": "2026-12-20T20:01:01.638Z",
    "index": 2,
    "undoPatch": [
     {
@@ -690,7 +690,7 @@
     "x": 3,
     "y": 3
    },
-   "createdAt": "2026-12-17T20:11:03.733Z",
+   "createdAt": "2026-12-20T20:01:01.639Z",
    "index": 3,
    "undoPatch": [
     {
@@ -746,7 +746,7 @@
     "x": 3,
     "y": 8
    },
-   "createdAt": "2026-12-17T20:11:03.734Z",
+   "createdAt": "2026-12-20T20:01:01.640Z",
    "index": 4,
    "undoPatch": [
     {
@@ -803,7 +803,7 @@
    "playerId": "flo",
    "type": "ChooseReserve",
    "amount": 20,
-   "createdAt": "2026-12-17T20:11:03.735Z",
+   "createdAt": "2026-12-20T20:01:01.640Z",
    "index": 5,
    "undoPatch": [
     {
@@ -834,7 +834,7 @@
    "playerId": "mel",
    "type": "ChooseReserve",
    "amount": 5,
-   "createdAt": "2026-12-17T20:11:03.735Z",
+   "createdAt": "2026-12-20T20:01:01.641Z",
    "index": 6,
    "undoPatch": [
     {
@@ -865,7 +865,7 @@
    "playerId": "vera",
    "type": "ChooseReserve",
    "amount": 20,
-   "createdAt": "2026-12-17T20:11:03.735Z",
+   "createdAt": "2026-12-20T20:01:01.641Z",
    "index": 7,
    "undoPatch": [
     {
@@ -896,7 +896,7 @@
    "playerId": "alice",
    "type": "ChooseReserve",
    "amount": 20,
-   "createdAt": "2026-12-17T20:11:03.736Z",
+   "createdAt": "2026-12-20T20:01:01.641Z",
    "index": 8,
    "undoPatch": [
     {
@@ -948,7 +948,7 @@
    "source": "system",
    "type": "OpenStructures",
    "revealsInfo": true,
-   "createdAt": "2026-12-17T20:11:03.736Z",
+   "createdAt": "2026-12-20T20:01:01.641Z",
    "metadata": {
     "structures": [
      {
@@ -1021,7 +1021,7 @@
    "playerId": "mel",
    "type": "ChooseOrder",
    "position": 0,
-   "createdAt": "2026-12-17T20:11:03.736Z",
+   "createdAt": "2026-12-20T20:01:01.642Z",
    "index": 10,
    "undoPatch": [
     {
@@ -1066,7 +1066,7 @@
    "playerId": "flo",
    "type": "ChooseOrder",
    "position": 2,
-   "createdAt": "2026-12-17T20:11:03.737Z",
+   "createdAt": "2026-12-20T20:01:01.642Z",
    "index": 11,
    "undoPatch": [
     {
@@ -1111,7 +1111,7 @@
    "playerId": "alice",
    "type": "ChooseOrder",
    "position": 3,
-   "createdAt": "2026-12-17T20:11:03.737Z",
+   "createdAt": "2026-12-20T20:01:01.643Z",
    "index": 12,
    "undoPatch": [
     {
@@ -1161,7 +1161,7 @@
    "type": "ChooseOrder",
    "playerId": "vera",
    "position": 1,
-   "createdAt": "2026-12-17T20:11:03.737Z",
+   "createdAt": "2026-12-20T20:01:01.643Z",
    "index": 13,
    "undoPatch": [
     {

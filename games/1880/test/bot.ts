@@ -11,7 +11,6 @@ import {
     pendingHomeChoice,
     placeableStations,
     playerLoan,
-    presidencyExchangeOptions,
     purchaseChoices,
     trainsOwnedBy,
     type Owner
@@ -80,12 +79,6 @@ export function botMove(game: Table, random: Random, steering: BotSteering = {})
 
     if (valid.includes('RespondToPurchaseOffer') && state.purchaseOffer)
         return move('RespondToPurchaseOffer', { offerId: state.purchaseOffer.id, accept: true })
-    const exchange = state.presidencyExchanges?.[0]
-    if (valid.includes('ChoosePresidencyExchange') && exchange)
-        return move('ChoosePresidencyExchange', {
-            companyId: exchange.companyId,
-            certificateIds: pick(presidencyExchangeOptions(exchange))
-        })
     if (valid.includes('ParCompany') && state.pendingPar) {
         const companyId = state.pendingPar.companyId
         const marketSpaceId = pick(CompanyRules1880.awardParSpaces?.(state, companyId) ?? [])

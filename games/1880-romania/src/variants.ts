@@ -86,8 +86,8 @@ const trains = (
 })
 
 /**
- * The base game (§IV 13; the rulebook prints Ł360 for six players, the stock market board and
- * 18xx.games Ł340, followed here).
+ * The base game (§IV 13; the rulebook prints Ł360 for six players, the stock market board Ł340,
+ * followed here).
  */
 export const StandardSetupRomania: SetupRomania = {
     startingCash: { 3: 600, 4: 480, 5: 400, 6: 340 },

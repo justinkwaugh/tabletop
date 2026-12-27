@@ -967,7 +967,8 @@ describe('the full boundary: game 2 of a chronicle to the world game 3 is dealt 
         const { initialState } = new GameEngine(Definition.runtime).startGame(next, {
             continuation: continuation as GameContinuation<OathProjectedState>
         })
-        expect(initialState.machineState).toBe(MachineState.Setup)
+        // R-1.9 — the continued game opens on its board choice.
+        expect(initialState.machineState).toBe(MachineState.ChooseBoard)
         expect(initialState.chronicleRecord).toEqual(final.chronicleRecord)
     })
 })

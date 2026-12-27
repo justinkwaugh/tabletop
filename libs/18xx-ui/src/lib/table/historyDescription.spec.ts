@@ -11,25 +11,37 @@ import type {
     BuyAuctionLot,
     BuyLotAtPrice,
     BuyShares,
+    BuyTrain,
+    ChooseHomeStation,
     CompleteStockRound,
     CorporateFinance,
     DeclareBankruptcy,
     DiscardTrain,
+    DistributeEarnings,
     FundTrain,
     LayPrivateTile,
     LayTile,
     LowerLotPrice,
     OfferPurchase,
     PresidencyChange,
+    RequestTrackConsent,
     ResolveAuction,
     ResolveDescendingSale,
+    RespondToTrackConsent,
     RouteBonus,
     RunTrains,
+    SellFundingShares,
     StartCompany,
     StartStockRound,
     TrackLayDetails
 } from '@tabletop/18xx'
-import { afterPlayerName, historyDescription } from './historyDescription.js'
+import {
+    afterPlayerName,
+    departurePaymentsDetail,
+    historyDescription
+} from './historyDescription.js'
+import { moneyFormat } from '../presentation/money.js'
+import { earnings } from './roundActions.fixture.js'
 import type { RunNames } from '../routes/routePresentation.js'
 import { historyStateFixture } from './history.fixture.js'
 import { TestCharters, TestCompanyId, TestMarket } from '@tabletop/18xx/testing'
@@ -635,5 +647,216 @@ it('describes a sale at falling prices: purchases, cuts and the income when all 
     expect(historyDescription(income, state, TestMarket)).toMatchObject({
         text: 'Everyone passed: the sold privates paid their income',
         detail: 'alex $15'
+    })
+})
+
+it('says what the president owed and was short before selling to fund a train', () => {
+    const seller = { kind: 'player' as const, playerId: 'alex' }
+    const sale = (requiredContribution: number, cashShortfall: number): SellFundingShares => ({
+        id: 'sale',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'SellFundingShares',
+        companyId: 'S',
+        shares: 2,
+        seller,
+        expectedProceeds: 220,
+        metadata: {
+            seller,
+            sales: [
+                {
+                    companyId: 'S',
+                    shares: 2,
+                    certificateIds: ['S:share:2', 'S:share:3'],
+                    destinationPoolId: 'market',
+                    price: 110,
+                    proceeds: 220,
+                    fromMarketSpaceId: '0:1',
+                    toMarketSpaceId: '0:0'
+                }
+            ],
+            payments: [],
+            proceeds: 220,
+            requiredContribution,
+            cashShortfall
+        }
+    })
+    const describe = (action: SellFundingShares) =>
+        historyDescription(action, historyStateFixture(), TestMarket)
+    expect(describe(sale(400, 135))).toMatchObject({
+        beforeText: 'President owes $400 and is short $135',
+        text: 'Sold 2 S for $220',
+        detail: 'Market 110 → 100'
+    })
+    expect(describe(sale(400, 0)).beforeText).toBe('President owes $400')
+    expect(describe(sale(0, 0)).beforeText).toBeUndefined()
+})
+
+it('says when a company ran no trains and when it paid nothing out', () => {
+    const run: RunTrains = {
+        id: 'run',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'RunTrains',
+        companyId: 'R',
+        routes: [],
+        metadata: { companyId: 'R', revenue: 0, routes: [] }
+    }
+    const paid = earnings({ number: 1, roundNumber: 1 }, {})
+    assertExists(paid.metadata, 'The earnings fixture records its settlement')
+    const nothingPaid: DistributeEarnings = {
+        ...paid,
+        choice: 'withhold',
+        metadata: {
+            ...paid.metadata,
+            choice: 'withhold',
+            revenue: 0,
+            dividendPerShare: 0,
+            marketMove: { companyId: 'R', fromMarketSpaceId: '0:1', toMarketSpaceId: '0:0' }
+        }
+    }
+    expect(historyDescription(run, historyStateFixture(), TestMarket)).toMatchObject({
+        text: 'Did not run trains',
+        value: undefined
+    })
+    expect(historyDescription(nothingPaid, historyStateFixture(), TestMarket)).toMatchObject({
+        text: 'Did not pay out',
+        value: undefined,
+        detail: 'Market 110 → 100'
+    })
+})
+
+it('names the companies a train purchase closed', () => {
+    const buy: BuyTrain = {
+        id: 'buy',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'BuyTrain',
+        companyId: 'R',
+        trainId: 't',
+        definitionId: '3',
+        expectedPrice: 180
+    }
+    expect(
+        historyDescription(buy, historyStateFixture(), TestMarket, {
+            companyChanges: { presidents: [], closedCompanyIds: ['P', 'Q'] }
+        })
+    ).toMatchObject({ text: 'Bought', value: '$180', detail: 'P closed · Q closed' })
+})
+
+it('names where a company chose its home station', () => {
+    const choice: ChooseHomeStation = {
+        id: 'home',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'ChooseHomeStation',
+        companyId: 'R',
+        locationId: 'H12',
+        nodeId: 'city'
+    }
+    expect(historyDescription(choice, historyStateFixture(), TestMarket).text).toBe(
+        'Home station at H12'
+    )
+})
+
+it('names who the bank paid as trains departed, and for which private', () => {
+    const names = {
+        companyName: (id: string) => id.toLowerCase(),
+        playerName: (id: string) => id.toUpperCase(),
+        bankName: 'Bank'
+    }
+    expect(
+        departurePaymentsDetail(
+            [
+                {
+                    from: { kind: 'bank' },
+                    to: { kind: 'company', companyId: 'R' },
+                    amount: 30,
+                    privateId: 'P'
+                },
+                { from: { kind: 'bank' }, to: { kind: 'player', playerId: 'alex' }, amount: 10 }
+            ],
+            names,
+            moneyFormat('$')
+        )
+    ).toBe('p paid r $30 · ALEX received $10')
+    expect(departurePaymentsDetail([], names, moneyFormat('$'))).toBeUndefined()
+})
+
+it('leaves companies whose price did not move out of a stock round’s end', () => {
+    const complete = (
+        marketMoves: { companyId: string; fromMarketSpaceId: string; toMarketSpaceId: string }[]
+    ): CompleteStockRound => ({
+        id: 'complete',
+        gameId: 'history',
+        source: ActionSource.System,
+        type: 'CompleteStockRound',
+        metadata: { nextPlayerOrder: [], marketMoves }
+    })
+    const unchanged = { companyId: 'R', fromMarketSpaceId: '0:1', toMarketSpaceId: '0:1' }
+    const moved = { companyId: 'S', fromMarketSpaceId: '0:1', toMarketSpaceId: '0:2' }
+    expect(
+        historyDescription(complete([unchanged, moved]), historyStateFixture(), TestMarket)
+    ).toMatchObject({ text: 'Sold out', detail: 'S market 110 → 120', important: true })
+    expect(
+        historyDescription(complete([unchanged]), historyStateFixture(), TestMarket)
+    ).toMatchObject({ detail: '', routine: true, important: false })
+})
+
+it('describes asking permission to lay track, and the answer', () => {
+    const lay = {
+        companyId: 'R',
+        locationId: 'H12',
+        definitionId: 'tile',
+        rotation: 0 as const,
+        nodeMapping: {}
+    }
+    const request: RequestTrackConsent = {
+        id: 'request',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'alex',
+        type: 'RequestTrackConsent',
+        ...lay,
+        expectedCost: 40
+    }
+    const response = (accepted: boolean): RespondToTrackConsent => ({
+        id: 'response',
+        gameId: 'history',
+        source: ActionSource.User,
+        playerId: 'blake',
+        type: 'RespondToTrackConsent',
+        requestId: 'request',
+        accept: accepted,
+        metadata: {
+            request: {
+                id: 'request',
+                playerId: 'alex',
+                details: {
+                    ...lay,
+                    placement: { pieceId: 'tile/1', definitionId: 'tile', rotation: 0 },
+                    cost: 40,
+                    consentPlayerId: 'blake',
+                    terrainCost: 40,
+                    allowanceCost: 0,
+                    movedStations: []
+                }
+            },
+            accepted
+        }
+    })
+    const describe = (action: GameAction) =>
+        historyDescription(action, historyStateFixture(), TestMarket)
+    expect(describe(request).text).toBe('Requested permission to lay track at H12')
+    expect(describe(response(true))).toEqual({
+        text: 'Allowed track at H12; track laid',
+        value: '$40'
+    })
+    expect(describe(response(false))).toEqual({
+        text: 'Declined permission to lay track at H12'
     })
 })

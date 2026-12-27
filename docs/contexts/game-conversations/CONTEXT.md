@@ -1,6 +1,6 @@
 # Game Conversations
 
-Game Conversations owns the public Message history and per-Account Read Positions associated with Hosted, networked Game Instances. Notification Delivery transports updates, while Game Client owns composition and presentation.
+Game Conversations owns the public Message history, per-Account Read Positions, and per-Account Unread Conversation sets associated with Hosted, networked Game Instances. Notification Delivery transports updates, while Game Client owns composition and presentation.
 
 ## Conversation
 
@@ -41,7 +41,10 @@ The furthest canonical Message read by one User Account in one Game Conversation
 _Avoid_: Bookmark, read timestamp
 
 **Unread Message**:
-A Conversation Message occurring after a User Account’s Read Position. Game Client may derive counts and indicators without storing a separate unread counter, and derives none for an Account without a Read Position.
+A Conversation Message occurring after a User Account’s Read Position. Inside an open Game, Game Client derives unread state from Conversation History and Read Position without storing a separate unread counter, and derives none for an Account without a Read Position.
+
+**Unread Conversation Index**:
+A per-Account set of Hosted Games in which the Account is a Joined Player and has at least one Unread Message, keyed by Game with the latest unread Message timestamp rather than a numeric message count. It allows the site navigation and dashboard to indicate unread Games and surface finished Games with unread Messages without loading every Conversation History. It is updated when a Player Message or Administrative Message is appended (skipping the sender's Account and Deleted Accounts), cleared for a Game once the Account's Read Position catches up to that Game's latest unread timestamp, and pruned on seat handover, permanent Game deletion, and Account deletion.
 
 ## Consistency
 

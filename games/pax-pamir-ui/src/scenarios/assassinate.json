@@ -1,0 +1,2241 @@
+{
+ "game": {
+  "id": "scenario-assassinate",
+  "isPublic": false,
+  "status": "started",
+  "typeId": "pax-pamir",
+  "deleted": false,
+  "name": "Good Game",
+  "ownerId": "p1",
+  "players": [
+   {
+    "id": "p1",
+    "name": "MargaretThistlewood",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p2",
+    "name": "the_railroad_baron_42",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p3",
+    "name": "Bartholomew K.",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "p4",
+    "name": "Aoife",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 3367980177,
+  "activePlayerIds": [],
+  "createdAt": "2026-12-24T04:22:01.785Z",
+  "storage": "remote",
+  "category": "standard",
+  "startedAt": "2026-12-24T04:22:01.786Z",
+  "protectedInformation": true,
+  "progress": {
+   "fraction": 0.158,
+   "label": "Political Fragmentation · 4 Topples left"
+  }
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "4OWMVRLqRMmBqbFpU5tJF",
+  "gameId": "scenario-assassinate",
+  "seed": 3367980177,
+  "prng": {
+   "seed": 3367980177,
+   "invocations": 252
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+   "invocations": 166
+  },
+  "masterSeed": "0123456789abcdef0123456789abcdef",
+  "activePlayerIds": [
+   "p3"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 29,
+  "actionChecksum": -1329212706,
+  "players": [
+   {
+    "playerId": "p1",
+    "color": "black",
+    "rupees": 1,
+    "hand": [
+     33
+    ],
+    "tableau": [
+     {
+      "cardId": 24,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "russian",
+    "loyaltyCard": 95
+   },
+   {
+    "playerId": "p2",
+    "color": "purple",
+    "rupees": 5,
+    "hand": [
+     18
+    ],
+    "tableau": [
+     {
+      "cardId": 41,
+      "spies": []
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "russian",
+    "loyaltyCard": 98
+   },
+   {
+    "playerId": "p3",
+    "color": "white",
+    "rupees": 2,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 1,
+      "spies": [
+       {
+        "playerId": "p3",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "british"
+   },
+   {
+    "playerId": "p4",
+    "color": "orange",
+    "rupees": 0,
+    "hand": [],
+    "tableau": [
+     {
+      "cardId": 21,
+      "spies": [
+       {
+        "playerId": "p4",
+        "post": "card"
+       }
+      ]
+     }
+    ],
+    "prizes": [],
+    "gifts": [],
+    "points": 0,
+    "loyalty": "british"
+   }
+  ],
+  "machineState": "Acting",
+  "turnManager": {
+   "series": [
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 4,
+     "end": 9
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 8,
+     "end": 13
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 12,
+     "end": 17
+    },
+    {
+     "type": "turn",
+     "playerId": "p4",
+     "start": 16,
+     "end": 21
+    },
+    {
+     "type": "turn",
+     "playerId": "p1",
+     "start": 20,
+     "end": 25
+    },
+    {
+     "type": "turn",
+     "playerId": "p2",
+     "start": 24,
+     "end": 29
+    },
+    {
+     "type": "turn",
+     "playerId": "p3",
+     "start": 28
+    }
+   ],
+   "turnOrder": [
+    "p1",
+    "p2",
+    "p3",
+    "p4"
+   ],
+   "turnCounts": {
+    "p1": 2,
+    "p2": 2,
+    "p3": 1,
+    "p4": 1
+   }
+  },
+  "deck": {
+   "items": [
+    7,
+    23,
+    50,
+    64,
+    87,
+    88,
+    102,
+    20,
+    53,
+    76,
+    15,
+    54,
+    16,
+    60,
+    86,
+    55,
+    47,
+    101,
+    43,
+    61,
+    19,
+    69,
+    72,
+    80,
+    75,
+    40,
+    84,
+    49,
+    25,
+    63,
+    62,
+    66,
+    4,
+    8,
+    100,
+    3,
+    29,
+    48,
+    28,
+    39,
+    99,
+    10,
+    9,
+    2,
+    82,
+    5,
+    27,
+    91,
+    71,
+    38,
+    42,
+    56,
+    36,
+    78,
+    26,
+    59,
+    6,
+    35
+   ],
+   "remaining": 58
+  },
+  "market": [
+   [
+    {
+     "cardId": 93,
+     "rupees": 1
+    },
+    {
+     "cardId": 73,
+     "rupees": 0
+    },
+    {
+     "cardId": 90,
+     "rupees": 0
+    },
+    {
+     "cardId": 89,
+     "rupees": 0
+    },
+    {
+     "cardId": 31,
+     "rupees": 0
+    },
+    {
+     "cardId": 30,
+     "rupees": 1
+    }
+   ],
+   [
+    {
+     "cardId": 17,
+     "rupees": 3
+    },
+    {
+     "cardId": 37,
+     "rupees": 2
+    },
+    {
+     "cardId": 34,
+     "rupees": 0
+    },
+    {
+     "cardId": 14,
+     "rupees": 1
+    },
+    {
+     "cardId": 52,
+     "rupees": 0
+    },
+    {
+     "cardId": 32,
+     "rupees": 0
+    }
+   ]
+  ],
+  "discards": [],
+  "regime": "economic",
+  "units": {
+   "armies": {
+    "punjab": {},
+    "transcaspian": {},
+    "kabul": {
+     "russian": 2
+    },
+    "persia": {
+     "russian": 2
+    }
+   },
+   "roads": {},
+   "tribes": {}
+  },
+  "turn": {
+   "actionsLeft": 2,
+   "taken": 0,
+   "used": [],
+   "paid": [],
+   "discards": 0,
+   "agreed": [],
+   "refused": [],
+   "offers": [],
+   "ended": false
+  },
+  "tasks": []
+ },
+ "actions": [
+  {
+   "id": "bot-0",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.793Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-1",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.794Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1222549003
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-2",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p3",
+   "type": "ChooseLoyalty",
+   "empire": "russian",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 192620780
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "bot-3",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p4",
+   "type": "ChooseLoyalty",
+   "empire": "afghan",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 7
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1480576150
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/chosenEmpire"
+    }
+   ]
+  },
+  {
+   "id": "xbg1z7cets1nPj2H8lIrz",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "DeclareLoyalties",
+   "createdAt": "2026-12-24T04:22:01.795Z",
+   "metadata": {
+    "declared": [
+     {
+      "playerId": "p1",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p2",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p3",
+      "empire": "russian"
+     },
+     {
+      "playerId": "p4",
+      "empire": "afghan"
+     }
+    ]
+   },
+   "revealsInfo": true,
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 371014351
+    },
+    {
+     "op": "replace",
+     "path": "/players",
+     "value": [
+      {
+       "playerId": "p1",
+       "color": "black",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 95,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p2",
+       "color": "purple",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 98,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p3",
+       "color": "white",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 96,
+       "chosenEmpire": "russian"
+      },
+      {
+       "playerId": "p4",
+       "color": "orange",
+       "rupees": 4,
+       "hand": [],
+       "tableau": [],
+       "prizes": [],
+       "gifts": [],
+       "points": 0,
+       "dealt": 97,
+       "chosenEmpire": "afghan"
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "ChoosingLoyalty"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnOrder",
+     "value": [
+      "p2",
+      "p1",
+      "p4",
+      "p3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-5",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 24,
+   "createdAt": "2026-12-24T04:22:01.798Z",
+   "metadata": {
+    "price": 0,
+    "collected": 0,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1764257775
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 24,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "bot-6",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "PlayCard",
+   "cardId": 24,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.799Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p1",
+      "unit": "army",
+      "count": 2,
+      "region": "punjab",
+      "cardId": 24,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1044361131
+    },
+    {
+     "op": "add",
+     "path": "/players/0/hand/0",
+     "value": 24
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/tableau/0"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/punjab"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-7",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.802Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1485415434
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "v9NQuyIv6GgFj8xNnwdo0",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.802Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     21
+    ]
+   },
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -972028540
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/0/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/63",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 64
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-9",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 41,
+   "createdAt": "2026-12-24T04:22:01.803Z",
+   "metadata": {
+    "price": 1,
+    "collected": 0,
+    "column": 1,
+    "row": 0,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 93,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 347359992
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/0/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/1",
+     "value": {
+      "cardId": 41,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/turn/paid/0"
+    }
+   ]
+  },
+  {
+   "id": "bot-10",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "PlayCard",
+   "cardId": 41,
+   "side": "left",
+   "createdAt": "2026-12-24T04:22:01.804Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "placed",
+      "playerId": "p2",
+      "unit": "army",
+      "count": 2,
+      "region": "transcaspian",
+      "cardId": 41,
+      "empire": "russian"
+     }
+    ]
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 138677418
+    },
+    {
+     "op": "add",
+     "path": "/players/1/hand/0",
+     "value": 41
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/tableau/0"
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/transcaspian"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-11",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1215766548
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "tXcGAM4hhN24pqazHkA9Y",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     30
+    ]
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1663727620
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/1/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/62",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 63
+    },
+    {
+     "op": "add",
+     "path": "/market/0/1",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/0/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       93
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-13",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p3",
+   "type": "BuyCard",
+   "cardId": 1,
+   "createdAt": "2026-12-24T04:22:01.805Z",
+   "metadata": {
+    "price": 2,
+    "collected": 0,
+    "column": 2,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1679128277
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/1/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/2",
+     "value": {
+      "cardId": 1,
+      "rupees": 0
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-14",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p3",
+   "type": "PlayCard",
+   "cardId": 1,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "loyalty",
+      "playerId": "p3",
+      "empire": "british"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p3",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 1,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1286490882
+    },
+    {
+     "op": "replace",
+     "path": "/players/2",
+     "value": {
+      "playerId": "p3",
+      "color": "white",
+      "rupees": 2,
+      "hand": [
+       1
+      ],
+      "tableau": [],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "loyalty": "russian",
+      "loyaltyCard": 96
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-15",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p3",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 112
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2043799956
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "2TiGAiIvQbwUvCkxANmcd",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.806Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     34
+    ]
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p3"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -742274004
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/2/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p3",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/61",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 62
+    },
+    {
+     "op": "add",
+     "path": "/market/1/2",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       18,
+       17
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-17",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p4",
+   "type": "BuyCard",
+   "cardId": 21,
+   "createdAt": "2026-12-24T04:22:01.807Z",
+   "metadata": {
+    "price": 4,
+    "collected": 0,
+    "column": 4,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 37,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 33,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1872212283
+    },
+    {
+     "op": "replace",
+     "path": "/players/3/rupees",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/players/3/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 18,
+       "rupees": 1
+      },
+      {
+       "cardId": 17,
+       "rupees": 1
+      },
+      {
+       "cardId": 37,
+       "rupees": 0
+      },
+      {
+       "cardId": 33,
+       "rupees": 0
+      },
+      {
+       "cardId": 21,
+       "rupees": 0
+      },
+      {
+       "cardId": 34,
+       "rupees": 0
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "bot-18",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p4",
+   "type": "PlayCard",
+   "cardId": 21,
+   "side": "right",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "metadata": {
+    "effects": [
+     {
+      "kind": "regime",
+      "regime": "economic"
+     },
+     {
+      "kind": "loyalty",
+      "playerId": "p4",
+      "empire": "british"
+     },
+     {
+      "kind": "placed",
+      "playerId": "p4",
+      "unit": "spy",
+      "count": 1,
+      "region": "punjab",
+      "cardId": 21,
+      "empire": "british"
+     }
+    ]
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1905267626
+    },
+    {
+     "op": "replace",
+     "path": "/players/3",
+     "value": {
+      "playerId": "p4",
+      "color": "orange",
+      "rupees": 0,
+      "hand": [
+       21
+      ],
+      "tableau": [],
+      "prizes": [],
+      "gifts": [],
+      "points": 0,
+      "loyalty": "afghan",
+      "loyaltyCard": 97
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/regime",
+     "value": "political"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-19",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p4",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 147
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -200339576
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "wFN0HgvMy43YGK6bacMbT",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.808Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     14
+    ]
+   },
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p4"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1860046295
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/3/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p4",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/60",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 61
+    },
+    {
+     "op": "add",
+     "path": "/market/1/4",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [],
+      "paid": [
+       18,
+       17,
+       37,
+       33
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-21",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "Campaign",
+   "cardId": 24,
+   "from": "punjab",
+   "to": "kabul",
+   "armies": 2,
+   "payeeId": 14,
+   "createdAt": "2026-12-24T04:22:01.810Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 14,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -223144758
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/units/armies",
+     "value": {
+      "punjab": {
+       "russian": 2
+      },
+      "transcaspian": {
+       "russian": 2
+      }
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-22",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "BuyCard",
+   "cardId": 33,
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "metadata": {
+    "price": 3,
+    "collected": 1,
+    "column": 3,
+    "row": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 18,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 17,
+      "amount": 1
+     },
+     {
+      "kind": "marketRupees",
+      "cardId": 37,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -745131428
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/rupees",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1",
+     "value": [
+      {
+       "cardId": 18,
+       "rupees": 2
+      },
+      {
+       "cardId": 17,
+       "rupees": 2
+      },
+      {
+       "cardId": 37,
+       "rupees": 1
+      },
+      {
+       "cardId": 33,
+       "rupees": 1
+      },
+      {
+       "cardId": 34,
+       "rupees": 0
+      },
+      {
+       "cardId": 14,
+       "rupees": 1
+      }
+     ]
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/paid",
+     "value": [
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bot-23",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p1",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 182
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -348610090
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "pfkzxSPnInCmLcy625Dfj",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.811Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     52
+    ]
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p1"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1800986825
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/4/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p1",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/59",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 60
+    },
+    {
+     "op": "add",
+     "path": "/market/1/3",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       24
+      ],
+      "paid": [
+       14,
+       18,
+       17,
+       37
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-25",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "Campaign",
+   "cardId": 41,
+   "from": "transcaspian",
+   "to": "persia",
+   "armies": 2,
+   "payeeId": 30,
+   "createdAt": "2026-12-24T04:22:01.812Z",
+   "metadata": {
+    "empire": "russian",
+    "baggage": 1,
+    "effects": [
+     {
+      "kind": "marketRupees",
+      "cardId": 30,
+      "amount": 1
+     }
+    ]
+   },
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1263792913
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/market/0/5/rupees",
+     "value": 0
+    },
+    {
+     "op": "add",
+     "path": "/units/armies/transcaspian/russian",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/units/armies/persia"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 2,
+      "taken": 0,
+      "used": [],
+      "paid": [],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "bot-26",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "BuyCard",
+   "cardId": 18,
+   "createdAt": "2026-12-24T04:22:01.812Z",
+   "metadata": {
+    "price": 0,
+    "collected": 3,
+    "column": 0,
+    "row": 1,
+    "effects": []
+   },
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1613247570
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/rupees",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/hand/0"
+    },
+    {
+     "op": "replace",
+     "path": "/market/1/0",
+     "value": {
+      "cardId": 18,
+      "rupees": 3
+     }
+    },
+    {
+     "op": "replace",
+     "path": "/turn/actionsLeft",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/turn/taken",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "bot-27",
+   "gameId": "scenario-assassinate",
+   "source": "user",
+   "playerId": "p2",
+   "type": "EndTurn",
+   "createdAt": "2026-12-24T04:22:01.813Z",
+   "metadata": {
+    "lapsed": [],
+    "effects": []
+   },
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 217
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -566725317
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Acting"
+    },
+    {
+     "op": "replace",
+     "path": "/turn/ended",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "WLrSPQil8tjeAeWL075yK",
+   "gameId": "scenario-assassinate",
+   "source": "system",
+   "type": "RefreshMarket",
+   "createdAt": "2026-12-24T04:22:01.813Z",
+   "revealsInfo": true,
+   "metadata": {
+    "drawn": [
+     32
+    ]
+   },
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "p2"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1900962617
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "CleaningUp"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/5/end"
+    },
+    {
+     "op": "remove",
+     "path": "/turnManager/series/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turnManager/turnCounts/p2",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/deck/items/58",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/deck/remaining",
+     "value": 59
+    },
+    {
+     "op": "add",
+     "path": "/market/1/0",
+     "value": null
+    },
+    {
+     "op": "remove",
+     "path": "/market/1/6"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": {
+      "actionsLeft": 0,
+      "taken": 2,
+      "used": [
+       41
+      ],
+      "paid": [
+       30
+      ],
+      "discards": 0,
+      "agreed": [],
+      "refused": [],
+      "offers": [],
+      "ended": true
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -12,6 +12,7 @@ import {
     isChooseChronicleSuit,
     isChooseHealStack,
     isChooseOath,
+    isChooseBoard,
     isChronicleAddCards,
     isChronicleDispossess,
     isChronicleFlipCitizens,
@@ -96,10 +97,15 @@ const RING_OF_DEVOTION = 'relic.ring-of-devotion'
 
 /**
  * A chronicle action's sentence after the actor's chip, read from its own input and metadata: the
- * eight choices', and a System Action's rows joined. Undefined for any other action.
+ * nine choices', and a System Action's rows joined. Undefined for any other action.
  */
 export function chronicleActionWords(action: GameAction): string | undefined {
     if (isChooseOath(action)) return sworeWords(action.oathType)
+    // R-1.9 — a continued game's board, on the side it was saved on.
+    if (isChooseBoard(action)) {
+        const side = action.metadata?.side
+        return `chose the ${action.color} board${side ? `, ${SIDE_WORDS[side]}` : ''}.`
+    }
     if (isOfferChronicleCitizenship(action)) {
         return action.exilePlayerIds.length === 0
             ? 'made no offer of Citizenship.'
@@ -398,9 +404,10 @@ const SIDE_WORDS: Record<BoardSide, string> = {
 }
 
 /**
- * R-1.7-H1, R-1.9-H1 — a continued game's seats as it opened, oldest first: the Chancellor, then
- * each other seat in turn order. Each row's text starts with its seat's id, for its chip. None in a
- * first game.
+ * R-1.7-H1 — a continued game's seats as it opened, oldest first: the Chancellor, then, in a game
+ * created before the chosen-boards revision, each other seat's kept or dealt board in turn order
+ * (R-1.9-H1, retired; from that revision each board is its chooser's `ChooseBoard`, a row of its
+ * own). Each row's text starts with its seat's id, for its chip. None in a first game.
  */
 export function openingRows(state: HydratedOathGameState, viewerId?: string): OpeningRow[] {
     const seats = state.openingSeats

@@ -9,7 +9,7 @@ The stable catalog identity of a supported game. Hosted Game Instances reference
 _Avoid_: Game package, Game type, Title release
 
 **Catalog Entry**:
-A lightweight, non-executable discovery description of a Game Title, including its presentation metadata and availability. It can be consumed without loading title-specific executable code.
+A lightweight, non-executable discovery description of a Game Title, including its presentation metadata, availability, and serializable configuration option definitions (`configOptions`) attached by the backend from the served Logic Artifact's definition. It can be consumed without loading title-specific executable code.
 _Avoid_: Game definition, UI definition
 
 **Series**:
@@ -57,46 +57,3 @@ _Avoid_: Capability isolation, Game sandbox
 **Publication**:
 The site’s current selection of one Logic Artifact and one compatible UI Artifact for a Game Title. A Hosted Game uses its Game Title’s current Publication.
 _Avoid_: Game Title Release, deployment
-
-**Site Manifest**:
-The single record of every Game Title’s current Publication and the current Site Frontend Artifact. It exists only where the site serves from; the repository holds no copy of it.
-_Avoid_: Repo manifest, version file
-
-**Game Catalogue**:
-The repository’s list of Game Titles and the package that implements each. It identifies titles without selecting versions.
-_Avoid_: Manifest, catalog (the discovery Catalog is a different thing)
-
-**Logic-changing Publication**:
-A Publication change that selects both a new Logic Artifact and a new UI Artifact embedding that logic. Logic cannot be published without a matching UI Artifact.
-_Avoid_: Logic-only Publication
-
-**UI-only Publication**:
-A Publication change that selects a new UI Artifact while retaining the current Logic Artifact. The new UI Artifact embeds the unchanged logic.
-
-**Unavailable Publication**:
-A Publication whose selected artifacts cannot currently be served. Its failure does not make unrelated Game Titles unavailable.
-
-**Publication Validation**:
-Proof that the artifacts required by a proposed Publication—including any Shared Library Artifacts declared in `runtimes.json`—exist, load, identify the expected Game Title and versions, and form a valid selection. A failed validation leaves the previous Publication current.
-
-## Configuration
-
-**Configuration Definition**:
-The Game Title-owned meanings, value domains, defaults, dependencies, and compatibility rules for Game Configuration. It is loaded with the selected title capability rather than being part of catalog discovery.
-_Avoid_: Catalog configuration, form schema
-
-## Compatibility
-
-**Operational Compatibility**:
-The requirement that the current Logic Artifact can load a surviving Hosted Game’s latest canonical State and continue play. It does not promise forward History Navigation, replay, or Fork compatibility with earlier logic.
-_Avoid_: Deterministic replay compatibility
-
-**Loaded Client Compatibility**:
-The guarantee that an already-loaded client containing an older minor or patch Logic version can continue against a newer server in the same major line. A major mismatch requires the client to reload.
-
-**Game UI Host Bridge Contract**:
-The version-tolerant bidirectional client interface between the Site Frontend Artifact and an independently versioned UI Artifact. It carries host capabilities into the UI Artifact and Game Session presentation state and commands back to host-owned UI.
-_Avoid_: Shared frontend API, internal bridge
-
-**Logic Rollback**:
-Selection of an earlier Logic Artifact after a newer one was published. Once newer logic has processed canonical State, rollback requires explicit reverse State compatibility; otherwise recovery proceeds through a forward-fix Publication.

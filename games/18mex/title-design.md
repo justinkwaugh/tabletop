@@ -5,9 +5,9 @@ gameplay changes, saved as OCR text in `/workspace/artassets/18mex/rules.txt` (T
 `table-iv-tiles.png`), and the BoardGameGeek rulings for thing 18485 (62 threads, 508 posts). The
 rulings are digested, with links, in `/workspace/artassets/18mex/rulings.md`; ids below (MG-4, TR-8,
 …) are that digest's. The designer, Mark Derrick, posts as mderrick; his erratum closing the KCM&O
-when its tile is laid overrides Table III (TR-8). The research engine (`g_18_mex`) supplied the hex
-coordinates, the tile manifest's track layouts and the market grid, all checked against the board
-photo (gallery 9272072) and Table IV; the digest's §4 lists where the rules and it differ.
+when its tile is laid overrides Table III (TR-8). The hex coordinates,
+the tile manifest's track layouts and the market grid are checked against the board photo
+(gallery 9272072) and Table IV.
 
 Scope: the base game for 3–5 players, with the rulebook's four optional rules (8(a)–(d)) as
 game options. Not built: the designer's Baja-Copper Connection variant pack (Compagnie du
@@ -90,8 +90,8 @@ These are my readings, to confirm with the owner.
 7. While the auction is unfinished, an operating round pays the privates and each minor its
    run along its printed track, $30 split between owner and treasury. The minors cannot afford
    a tile lay in the first two such rounds, so the rounds a real game reaches lose nothing.
-8. Obsolete 4-trains do not count toward the train limit (18xx.games's practice; the digest
-   notes it never matters in 18MEX).
+8. Obsolete 4-trains do not count toward the train limit (the digest notes it never
+   matters in 18MEX).
 9. When the NdM's presidency changes, the exchange uses the new president's certificates in
    the family's default order; the rules let the new president choose (3.5(b)), which the
    family's exchange choice, made by the outgoing president, cannot express.

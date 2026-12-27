@@ -277,21 +277,30 @@ function controlBoxes(page: Page) {
             .querySelector('button[aria-label="Zoom in"]')
             ?.parentElement?.getBoundingClientRect()
         const edges = (box: DOMRect | undefined) =>
-            box ? { left: box.left, right: box.right, top: box.top, height: box.height } : null
+            box
+                ? {
+                      left: box.left,
+                      right: box.right,
+                      top: box.top,
+                      bottom: box.bottom,
+                      height: box.height
+                  }
+                : null
         return { look: edges(look), bar: edges(bar) }
     })
 }
 
-// The button stands level with the zoom bar, just past its right end, and as tall.
-async function expectBesideZoomBar(page: Page) {
+// The button stands level with the zoom bar, just past its inner end, and as tall.
+async function expectBesideZoomBar(page: Page, side: 'left' | 'right') {
     const { look, bar } = await controlBoxes(page)
     expect(look).not.toBeNull()
     expect(bar).not.toBeNull()
     if (!look || !bar) return
     expect(Math.abs(look.top - bar.top)).toBeLessThanOrEqual(1)
     expect(Math.abs(look.height - bar.height)).toBeLessThanOrEqual(1)
-    expect(look.left - bar.right).toBeGreaterThanOrEqual(2)
-    expect(look.left - bar.right).toBeLessThanOrEqual(8)
+    const gap = side === 'left' ? look.left - bar.right : bar.left - look.right
+    expect(gap).toBeGreaterThanOrEqual(2)
+    expect(gap).toBeLessThanOrEqual(8)
 }
 
 test('The board-look button stands beside the zoom bar and switches the ground both ways at once', async ({
@@ -300,7 +309,7 @@ test('The board-look button stands beside the zoom bar and switches the ground b
     await openScenario(page, 'Build targets')
     const button = boardLookButton(page)
     await expect(button).toBeVisible()
-    await expectBesideZoomBar(page)
+    await expectBesideZoomBar(page, 'left')
     await expect(button.locator('svg')).toHaveCount(1)
     await expect(button).toHaveAccessibleName('Board look: classic')
     await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
@@ -360,7 +369,7 @@ test('The board-look button is reached and pressed by keyboard, in full screen t
     await settle(page)
     const inDialog = dialog.locator('[data-board-look-button]')
     await expect(inDialog).toBeVisible()
-    await expectBesideZoomBar(page)
+    await expectBesideZoomBar(page, 'right')
     await inDialog.focus()
     await page.keyboard.press('Enter')
     await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
@@ -373,10 +382,43 @@ test('In full screen the board-look button stands beside the zoom bar and switch
     await table(page).getByRole('button', { name: 'Enter full screen' }).click()
     await expect(page.getByRole('dialog', { name: 'Full screen view' })).toBeVisible()
     await settle(page)
-    await expectBesideZoomBar(page)
+    await expectBesideZoomBar(page, 'right')
     await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'classic')
     await pressBoardLook(page)
     await expect(groundLayer(page)).toHaveAttribute('data-board-look', 'atlas')
+})
+
+test('On a phone held sideways, full screen opens with no lit target under the map’s buttons', async ({
+    page
+}) => {
+    test.skip(!test.info().project.use.hasTouch, 'A phone’s layout')
+    await page.setViewportSize({ width: 844, height: 390 })
+    await openScenario(page, 'Build targets')
+    await table(page).getByRole('button', { name: 'Enter full screen' }).click()
+    await expect(page.getByRole('dialog', { name: 'Full screen view' })).toBeVisible()
+    await settle(page)
+    await expectBesideZoomBar(page, 'right')
+    const { look, bar } = await controlBoxes(page)
+    const targets = await map(page)
+        .getByRole('button')
+        .evaluateAll((elements) =>
+            elements.map((element) => {
+                const { left, right, top, bottom } = element.getBoundingClientRect()
+                return { left, right, top, bottom }
+            })
+        )
+    expect(targets.length).toBeGreaterThan(0)
+    for (const control of [look, bar]) {
+        const covered = targets.filter(
+            (target) =>
+                control &&
+                target.left < control.right &&
+                target.right > control.left &&
+                target.top < control.bottom &&
+                target.bottom > control.top
+        )
+        expect(covered).toEqual([])
+    }
 })
 
 test('The board-look button switches while a save is in flight, which holds every game control', async ({

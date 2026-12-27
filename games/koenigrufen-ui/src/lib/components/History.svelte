@@ -3,12 +3,13 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { historyEntries } from '$lib/utils/history.js'
     import type { ScoreSheetRow } from '$lib/utils/scoreSheet.js'
+    import DescriptionText from './DescriptionText.svelte'
     import HandSummary from './HandSummary.svelte'
 
     const gameSession = getGameSession()
     const names = { name: (playerId: string) => gameSession.getPlayerName(playerId) }
 
-    const entries = $derived(historyEntries(gameSession.actions, names, gameSession.cardStyle))
+    const entries = $derived(historyEntries(gameSession.actions, names))
 
     // A hand's end in the history opens that hand's summary.
     const handEnds = $derived(new Map(gameSession.scoreSheet.rows.map((row) => [row.actionId, row])))
@@ -51,10 +52,11 @@
                         type="button"
                         class="hand-end"
                         aria-haspopup="dialog"
-                        onclick={() => open(handEnd)}>{entry.text}.</button
+                        onclick={() => open(handEnd)}
+                        ><DescriptionText description={entry.description} />.</button
                     >
                 {:else}
-                    {entry.text}.
+                    <DescriptionText description={entry.description} />.
                 {/if}
             </li>
             {#if entry.leadsTrick}
@@ -85,7 +87,7 @@
     .history {
         display: flex;
         flex-direction: column;
-        gap: 3px;
+        gap: 5px;
         padding: 4px 8px;
         font-size: 0.85rem;
     }

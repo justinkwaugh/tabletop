@@ -1,0 +1,125 @@
+@import 'tailwindcss';
+@plugin 'flowbite/plugin';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --color-primary-50: #fff5f2;
+    --color-primary-100: #fff1ee;
+    --color-primary-200: #ffe4de;
+    --color-primary-300: #ffd5cc;
+    --color-primary-400: #ffbcad;
+    --color-primary-500: #fe795d;
+    --color-primary-600: #ef562f;
+    --color-primary-700: #eb4f27;
+    --color-primary-800: #cc4522;
+    --color-primary-900: #a5371b;
+
+    --color-secondary-50: #f0f9ff;
+    --color-secondary-100: #e0f2fe;
+    --color-secondary-200: #bae6fd;
+    --color-secondary-300: #7dd3fc;
+    --color-secondary-400: #38bdf8;
+    --color-secondary-500: #0ea5e9;
+    --color-secondary-600: #0284c7;
+    --color-secondary-700: #0369a1;
+    --color-secondary-800: #075985;
+    --color-secondary-900: #0c4a6e;
+}
+
+@source "../node_modules/flowbite-svelte/dist";
+@source "../node_modules/flowbite-svelte-icons/dist";
+@source "../../../libs/frontend-components/src/**/*.{html,js,svelte,ts}";
+@source "./**/*.{html,js,svelte,ts}";
+
+@layer base {
+    /* disable chrome cancel button */
+    input[type='search']::-webkit-search-cancel-button {
+        display: none;
+    }
+}
+
+/* Pax Pamir's table: the dark undyed wool, madder and camel of a Baluch rug, under the parchment
+   of the map and the cards. */
+.pp-table {
+    --pp-night: #1d1619;
+    --pp-wool: #2b2125;
+    --pp-wool-high: #3b2d32;
+    --pp-edge: #5b484c;
+    --pp-ivory: #f2e8d6;
+    --pp-dim: #bcaca0;
+    --pp-camel: #d6a868;
+    --pp-camel-ink: #21160c;
+    --pp-madder: #a8382f;
+    --pp-paper: #f1e5d0;
+    --pp-paper-edge: #c3ab84;
+    --pp-ink: #251c18;
+    --pp-display: 'PP Slab', 'Rockwell', serif;
+    --pp-text: 'PP Caladea', 'Cambria', 'Georgia', serif;
+    font-family: var(--pp-text);
+    background: var(--pp-night);
+    color: var(--pp-ivory);
+
+    --header-popover-border: 1px solid var(--pp-camel);
+    --header-popover-surface: var(--pp-wool);
+    --header-popover-text: var(--pp-ivory);
+    --header-popover-dim: var(--pp-dim);
+    --header-popover-accent: var(--pp-camel);
+    --header-popover-rule: var(--pp-edge);
+    --header-popover-hover: var(--pp-wool-high);
+    --header-popover-heading-font: var(--pp-text);
+    --header-popover-heading-size: 17px;
+    --header-popover-heading-weight: 700;
+    --header-popover-button-padding: 4px 12px;
+    --header-popover-button-border: 1px solid var(--pp-edge);
+    --header-popover-button-radius: 4px;
+    --header-popover-button-surface: var(--pp-wool-high);
+    --header-popover-button-weight: 700;
+    --header-popover-solid: var(--pp-camel);
+    --header-popover-solid-text: var(--pp-camel-ink);
+    --header-popover-solid-border: 1px solid var(--pp-camel);
+}
+
+.pp-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 5px 16px;
+    border: 1px solid var(--pp-camel);
+    border-radius: 4px;
+    background: var(--pp-camel);
+    color: var(--pp-camel-ink);
+    font-family: var(--pp-text);
+    font-size: 15.5px;
+    font-weight: 700;
+    line-height: 1.15;
+    cursor: pointer;
+}
+
+.pp-button.quiet {
+    border-color: var(--pp-edge);
+    background: var(--pp-wool-high);
+    color: var(--pp-ivory);
+}
+
+.pp-button.small {
+    min-height: 32px;
+    padding: 3px 11px;
+    font-size: 14px;
+}
+
+.pp-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.pp-button:not(:disabled):hover {
+    border-color: var(--pp-ivory);
+}
+
+.pp-table :focus-visible {
+    outline: 2px solid var(--pp-ivory);
+    outline-offset: 2px;
+}

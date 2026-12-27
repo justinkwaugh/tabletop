@@ -10,7 +10,7 @@ import {
 } from '@tabletop/ur-1830-bc'
 import { Table } from '@tabletop/ur-1830-bc/testing'
 import { describeAction } from './describe.js'
-import { tracedAreas } from './trace.js'
+import { tracedAreas, tracedCanals } from './trace.js'
 
 const nameOf = (playerId: string) => playerId.toUpperCase()
 
@@ -58,7 +58,10 @@ describe('history lines and traces', () => {
         const sold = actions.find(isSellLand)
         if (sold) expect(tracedAreas(sold)).toEqual(sold.hexIds)
         const dug = actions.find(isDigCanal)
-        if (dug) expect(tracedAreas(dug)).toEqual(dug.path)
+        if (dug) {
+            expect(tracedAreas(dug)).toEqual([])
+            expect(tracedCanals(dug)).toHaveLength(dug.path.length - 1)
+        }
         const watered = actions.find(isDistributeWater)
         if (watered) expect(tracedAreas(watered)[0]).toBe(watered.hexId)
         const pass = actions.find((action) => action.type === ActionType.PassSettlement)

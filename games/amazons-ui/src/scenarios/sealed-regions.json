@@ -1,0 +1,296 @@
+{
+    "game": {
+        "id": "scenario-sealed-regions",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "amazons",
+        "deleted": false,
+        "name": "Sealed regions",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "setup": "Default",
+            "opening": "PieRule",
+            "whitePlayer": "Random",
+            "endWhenSealed": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-2"],
+        "createdAt": "2026-12-11T19:00:36.576Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-11T19:00:36.576Z",
+        "progress": {
+            "fraction": 0,
+            "label": "0 arrows shot"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "G6GcJNM6Lqj-1mAlraJg7",
+        "gameId": "scenario-sealed-regions",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-2"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "black"
+            }
+        ],
+        "machineState": "MovingAmazon",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-2",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 0,
+                "player-2": 0
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "amazons": [
+                {
+                    "id": 0,
+                    "square": 11,
+                    "facing": 7
+                },
+                {
+                    "id": 1,
+                    "square": 17,
+                    "facing": 1
+                },
+                {
+                    "id": 2,
+                    "square": 72,
+                    "facing": 1
+                },
+                {
+                    "id": 3,
+                    "square": 49,
+                    "facing": 2
+                },
+                {
+                    "id": 4,
+                    "square": 84,
+                    "facing": 6
+                },
+                {
+                    "id": 5,
+                    "square": 87,
+                    "facing": 5
+                },
+                {
+                    "id": 6,
+                    "square": 40,
+                    "facing": 0
+                },
+                {
+                    "id": 7,
+                    "square": 35,
+                    "facing": 2
+                }
+            ],
+            "arrows": [
+                {
+                    "id": 0,
+                    "square": 30,
+                    "facing": 3
+                },
+                {
+                    "id": 1,
+                    "square": 31,
+                    "facing": 2
+                },
+                {
+                    "id": 2,
+                    "square": 32,
+                    "facing": 1
+                },
+                {
+                    "id": 3,
+                    "square": 33,
+                    "facing": 1
+                },
+                {
+                    "id": 4,
+                    "square": 23,
+                    "facing": 1
+                },
+                {
+                    "id": 5,
+                    "square": 13,
+                    "facing": 0
+                },
+                {
+                    "id": 6,
+                    "square": 3,
+                    "facing": 7
+                },
+                {
+                    "id": 7,
+                    "square": 5,
+                    "facing": 5
+                },
+                {
+                    "id": 8,
+                    "square": 15,
+                    "facing": 4
+                },
+                {
+                    "id": 9,
+                    "square": 25,
+                    "facing": 3
+                },
+                {
+                    "id": 10,
+                    "square": 26,
+                    "facing": 3
+                },
+                {
+                    "id": 11,
+                    "square": 27,
+                    "facing": 2
+                },
+                {
+                    "id": 12,
+                    "square": 28,
+                    "facing": 1
+                },
+                {
+                    "id": 13,
+                    "square": 29,
+                    "facing": 1
+                },
+                {
+                    "id": 14,
+                    "square": 60,
+                    "facing": 5
+                },
+                {
+                    "id": 15,
+                    "square": 61,
+                    "facing": 5
+                },
+                {
+                    "id": 16,
+                    "square": 62,
+                    "facing": 6
+                },
+                {
+                    "id": 17,
+                    "square": 63,
+                    "facing": 7
+                },
+                {
+                    "id": 18,
+                    "square": 73,
+                    "facing": 0
+                },
+                {
+                    "id": 19,
+                    "square": 83,
+                    "facing": 1
+                },
+                {
+                    "id": 20,
+                    "square": 93,
+                    "facing": 1
+                },
+                {
+                    "id": 21,
+                    "square": 56,
+                    "facing": 7
+                },
+                {
+                    "id": 22,
+                    "square": 66,
+                    "facing": 7
+                },
+                {
+                    "id": 23,
+                    "square": 76,
+                    "facing": 7
+                },
+                {
+                    "id": 24,
+                    "square": 75,
+                    "facing": 7
+                },
+                {
+                    "id": 25,
+                    "square": 74,
+                    "facing": 6
+                },
+                {
+                    "id": 26,
+                    "square": 64,
+                    "facing": 6
+                },
+                {
+                    "id": 27,
+                    "square": 54,
+                    "facing": 6
+                },
+                {
+                    "id": 28,
+                    "square": 47,
+                    "facing": 4
+                },
+                {
+                    "id": 29,
+                    "square": 48,
+                    "facing": 4
+                },
+                {
+                    "id": 30,
+                    "square": 58,
+                    "facing": 3
+                },
+                {
+                    "id": 31,
+                    "square": 59,
+                    "facing": 2
+                }
+            ]
+        }
+    },
+    "actions": []
+}

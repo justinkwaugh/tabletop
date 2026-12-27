@@ -130,9 +130,11 @@ function untrainedHires(action: GameAction): EmployeeType[] {
 
 export function untrainedHiresText(types: readonly EmployeeType[]): string {
     const hires = list(types.map((type) => employeeDefinition(type).name.toLowerCase()))
-    return types.length === 1
-        ? `the ${hires} hired from an empty supply leaves untrained`
-        : `the ${hires} hired from an empty supply leave untrained`
+    return `the ${hires} hired from an empty supply left untrained`
+}
+
+export function capitalised(text: string): string {
+    return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export function tell(action: GameAction): Told | undefined {
@@ -144,28 +146,28 @@ export function tell(action: GameAction): Told | undefined {
 
 function tellAction(action: GameAction): Told | undefined {
     if (isPlaceFirstRestaurant(action)) {
-        return { playerId: action.playerId, text: 'opens their first restaurant' }
+        return { playerId: action.playerId, text: 'opened their first restaurant' }
     }
     if (isPassFirstRestaurant(action)) {
-        return { playerId: action.playerId, text: 'waits before opening their first restaurant' }
+        return { playerId: action.playerId, text: 'waited before opening their first restaurant' }
     }
     if (isChooseReserve(action)) {
-        return { playerId: action.playerId, text: 'slips a card into the bank reserve' }
+        return { playerId: action.playerId, text: 'slipped a card into the bank reserve' }
     }
     if (isSubmitStructure(action)) {
-        return { playerId: action.playerId, text: 'chooses who goes to work' }
+        return { playerId: action.playerId, text: 'chose who would go to work' }
     }
-    if (isOpenStructures(action)) return { text: 'The org charts are revealed' }
+    if (isOpenStructures(action)) return { text: 'The org charts were revealed' }
     if (isChooseOrder(action)) {
         return {
             playerId: action.playerId,
-            text: `goes ${ORDINALS[action.position] ?? `in place ${action.position + 1}`}`
+            text: `went ${ORDINALS[action.position] ?? `in place ${action.position + 1}`}`
         }
     }
     if (isHire(action)) {
         return {
             playerId: action.playerId,
-            text: `hires ${withArticle(employeeDefinition(action.employee).name)}`
+            text: `hired ${withArticle(employeeDefinition(action.employee).name)}`
         }
     }
     if (isTrain(action)) {
@@ -174,8 +176,8 @@ function tellAction(action: GameAction): Told | undefined {
         return {
             playerId: action.playerId,
             text: from
-                ? `trains ${withArticle(employeeDefinition(from).name)} into ${employeeDefinition(to).name}`
-                : `trains someone into ${employeeDefinition(to).name}`
+                ? `trained ${withArticle(employeeDefinition(from).name)} into ${employeeDefinition(to).name}`
+                : `trained someone into ${employeeDefinition(to).name}`
         }
     }
     if (isPlaceCampaign(action)) {
@@ -190,13 +192,13 @@ function tellAction(action: GameAction): Told | undefined {
         const campaign = action.metadata?.second ? `a second ${kind}` : withArticle(kind)
         return {
             playerId: action.playerId,
-            text: `starts ${campaign} campaign for ${goods}, ${length}`
+            text: `started ${campaign} campaign for ${goods}, ${length}`
         }
     }
     if (isPlaceFreeMailbox(action)) {
         return {
             playerId: action.playerId,
-            text: `starts a free mailbox campaign for ${GOOD_NAMES[action.good]}, for good`
+            text: `started a free mailbox campaign for ${GOOD_NAMES[action.good]}, for good`
         }
     }
     if (isPlacePizzaRadio(action)) {
@@ -205,76 +207,76 @@ function tellAction(action: GameAction): Told | undefined {
             playerId: action.playerId,
             text:
                 house === undefined
-                    ? 'places a pizza radio'
-                    : `places a pizza radio by ${houseName(house)}`
+                    ? 'placed a pizza radio'
+                    : `placed a pizza radio by ${houseName(house)}`
         }
     }
     if (isSkipPizzaRadio(action)) {
-        return { playerId: action.playerId, text: 'has nowhere to place a pizza radio' }
+        return { playerId: action.playerId, text: 'had nowhere to place a pizza radio' }
     }
     if (isPlaceOfframp(action)) {
-        return { playerId: action.playerId, text: 'builds an offramp from the highway' }
+        return { playerId: action.playerId, text: 'built an offramp from the highway' }
     }
     if (isPlaceMapTile(action)) {
-        return { playerId: action.playerId, text: 'adds a map tile to the town' }
+        return { playerId: action.playerId, text: 'added a map tile to the town' }
     }
     if (isSkipBonus(action)) {
         const kind = action.metadata?.kind
         return {
             playerId: action.playerId,
-            text: `places no ${kind ? BONUS_NAMES[kind] : 'milestone bonus'}`
+            text: `placed no ${kind ? BONUS_NAMES[kind] : 'milestone bonus'}`
         }
     }
     if (isLayRoad(action)) {
-        return { playerId: action.playerId, text: 'lays a road: it opens after dinner' }
+        return { playerId: action.playerId, text: 'laid a road: it opens after dinner' }
     }
-    if (isLayPark(action)) return { playerId: action.playerId, text: 'lays a park' }
+    if (isLayPark(action)) return { playerId: action.playerId, text: 'laid a park' }
     if (isPlaceCoffeeShop(action)) {
         return {
             playerId: action.playerId,
-            text: action.metadata?.from ? 'moves a coffee shop' : 'opens a coffee shop'
+            text: action.metadata?.from ? 'moved a coffee shop' : 'opened a coffee shop'
         }
     }
     if (isPassCoffeeShop(action)) {
-        return { playerId: action.playerId, text: 'opens no coffee shop' }
+        return { playerId: action.playerId, text: 'opened no coffee shop' }
     }
     if (isProduce(action)) {
         const gained = action.metadata?.gained
         return {
             playerId: action.playerId,
-            text: gained ? `adds ${goodsText(gained)} to stock` : 'stocks the kitchen',
+            text: gained ? `added ${goodsText(gained)} to stock` : 'stocked the kitchen',
             ...(gained ? { goods: gained } : {})
         }
     }
     if (isCollectDrinks(action)) {
         const gained = action.metadata?.gained
-        const how = action.flight ? 'flies in' : 'drives back with'
+        const how = action.flight ? 'flew in' : 'drove back with'
         return {
             playerId: action.playerId,
             text:
                 gained && goodsTotal(gained) > 0
                     ? `${how} ${goodsText(gained)}`
-                    : 'sends a buyer out',
+                    : 'sent a buyer out',
             ...(gained ? { goods: gained } : {})
         }
     }
     if (isPlaceHouse(action)) {
-        return { playerId: action.playerId, text: `builds house ${action.house} with a garden` }
+        return { playerId: action.playerId, text: `built house ${action.house} with a garden` }
     }
     if (isPlaceGarden(action)) {
-        return { playerId: action.playerId, text: `plants a garden at house ${action.house}` }
+        return { playerId: action.playerId, text: `planted a garden at house ${action.house}` }
     }
-    if (isPlaceRestaurant(action)) return { playerId: action.playerId, text: 'places a restaurant' }
-    if (isMoveRestaurant(action)) return { playerId: action.playerId, text: 'moves a restaurant' }
-    if (isEndTurn(action)) return { playerId: action.playerId, text: 'ends the working day' }
+    if (isPlaceRestaurant(action)) return { playerId: action.playerId, text: 'placed a restaurant' }
+    if (isMoveRestaurant(action)) return { playerId: action.playerId, text: 'moved a restaurant' }
+    if (isEndTurn(action)) return { playerId: action.playerId, text: 'ended the working day' }
     if (isServeDinner(action)) {
         const sold =
             action.metadata?.sales.filter((sale) => sale.playerId !== undefined).length ?? 0
         return {
             text:
                 sold === 0
-                    ? 'Dinnertime: nobody is served'
-                    : `Dinnertime: ${sold} ${sold === 1 ? 'house eats' : 'houses eat'} out`
+                    ? 'Dinnertime: nobody was served'
+                    : `Dinnertime: ${sold} ${sold === 1 ? 'house ate' : 'houses ate'} out`
         }
     }
     if (isPaySalaries(action)) {
@@ -282,14 +284,14 @@ function tellAction(action: GameAction): Told | undefined {
         const fired = action.metadata?.fired ?? []
         const lets =
             fired.length > 0
-                ? ` and lets ${list(fired.map((type) => withArticle(employeeDefinition(type).name)))} go`
+                ? ` and let ${list(fired.map((type) => withArticle(employeeDefinition(type).name)))} go`
                 : ''
         const inKind = action.inKind && goodsTotal(action.inKind) > 0 ? action.inKind : undefined
         const due = action.metadata?.due ?? paid
         const pays =
             paid === undefined
-                ? 'pays the salaries'
-                : `pays ${money(paid)}${paid === due ? '' : ` of ${money(due ?? paid)}`} in salaries`
+                ? 'paid the salaries'
+                : `paid ${money(paid)}${paid === due ? '' : ` of ${money(due ?? paid)}`} in salaries`
         return {
             playerId: action.playerId,
             text: `${pays}${inKind ? ` and ${goodsText(inKind)} in kind` : ''}${lets}`,
@@ -301,18 +303,18 @@ function tellAction(action: GameAction): Told | undefined {
         return {
             text:
                 runs === 0
-                    ? 'No campaigns are running'
-                    : `${runs} ${runs === 1 ? 'campaign runs' : 'campaigns run'}`
+                    ? 'No campaigns were running'
+                    : `${runs} ${runs === 1 ? 'campaign ran' : 'campaigns ran'}`
         }
     }
     if (isStoreGoods(action)) {
         return {
             playerId: action.playerId,
-            text: `keeps ${goodsText(action.keep) || 'nothing'} in the freezer`,
+            text: `kept ${goodsText(action.keep) || 'nothing'} in the freezer`,
             goods: action.keep
         }
     }
-    if (isCleanUp(action)) return { text: 'The diners close for the night' }
+    if (isCleanUp(action)) return { text: 'The diners closed for the night' }
     return undefined
 }
 

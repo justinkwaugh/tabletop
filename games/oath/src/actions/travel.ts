@@ -42,11 +42,14 @@ import {
     travelCostFor,
     travelPlan
 } from '../util/travelPlan.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type { TravelTerms } from '../util/travelPlan.js'
 
 export type TravelMetadata = Type.Static<typeof TravelMetadata>
 export const TravelMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     fromSiteId: Type.Optional(Type.String()),
     /** R-11.7 */
     destinationChooser: Type.Optional(Type.String()),
@@ -124,6 +127,14 @@ export class HydratedTravel extends HydratableAction<typeof Travel> implements T
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         // Second Wind out of turn (revision 7) — the Travel is the holder's answer to "Travel now?".
         const outOfTurn = freeActionOutOfTurnOfferedTo(state, this.playerId, ActionType.Travel)

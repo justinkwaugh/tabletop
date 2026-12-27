@@ -14,6 +14,7 @@ import { FinishOperatingTurn } from '../operating/finishOperatingTurn.js'
 import { nextOperatingCompany } from '../operating/operatingSet.js'
 import { FinishStations } from '../stations/finishStations.js'
 import { FinishTrains } from '../trains/finishTrains.js'
+import { SettleLoans } from '../loans/loanSettlement.js'
 import {
     consumeInstructedRun,
     declaredRunInstructionFor,
@@ -23,6 +24,7 @@ import {
 } from './instructedRuns.js'
 import {
     evaluateRunInstruction,
+    type BuyingTrainsFinish,
     type RunInstructionEvaluationState,
     type RunInstructionOutcome,
     type RunInstructionRules,
@@ -34,6 +36,11 @@ import { StopRunInstruction, isStopRunInstruction } from './stopRunInstruction.j
 import { instructedTurnKey } from '../game/instructionKeys.js'
 
 type State = HydratedGameState & RunInstructionEvaluationState
+const BuyingTrainsFinishes = {
+    FinishOperatingTurn,
+    FinishTrains,
+    SettleLoans
+} as const satisfies Record<BuyingTrainsFinish, unknown>
 type Evaluation = { standing: StandingRunInstruction; outcome: RunInstructionOutcome }
 /** The System Action an evaluation calls for: what it records, and how to schedule it. */
 type ExpectedAction<S extends State> = {
@@ -137,10 +144,10 @@ export class RunInstructionHandler<S extends State> implements MachineStateHandl
             case 'BuyingTrains':
             case 'RepayingLoans': {
                 const data = { playerId, companyId }
-                const finish =
-                    outcome.finish === 'FinishTrains' ? FinishTrains : FinishOperatingTurn
+                const type = outcome.finish ?? 'FinishOperatingTurn'
+                const finish = BuyingTrainsFinishes[type]
                 return {
-                    type: outcome.finish ?? 'FinishOperatingTurn',
+                    type,
                     data,
                     schedule: (context) =>
                         context.addSystemAction(finish, { ...data, ...instructed(context) })

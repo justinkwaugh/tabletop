@@ -7,7 +7,7 @@ import {
 import { opening, staff } from '@tabletop/food-chain-magnate/testing'
 import { hasManualStagedSelection } from '@tabletop/frontend-components'
 import { WorkStageOrder, selected } from '../model/selection.js'
-import { restagedWork, stepWithWork } from './workDay.js'
+import { openWork, restagedWork, stepWithWork } from './workDay.js'
 
 function atWork(...types: EmployeeType[]) {
     const state = opening(3)
@@ -65,5 +65,31 @@ describe('where an undone action of the working day leaves the table', () => {
         const position = atWork(EmployeeType.CartOperator, EmployeeType.CartOperator)
         position.turn.step = WorkStep.Houses
         expect(restaged(position, WorkStep.Supplies, position.employees[0].id)).toEqual({})
+    })
+})
+
+describe('a coffee shop the last training of the day brings', () => {
+    function afterLastTraining() {
+        const position = atWork(EmployeeType.CartOperator)
+        position.turn.step = WorkStep.Train
+        position.turn.coffeeShopsDue = { ranged: 0, anywhere: 1 }
+        return position
+    }
+
+    it('keeps the Train step on screen until it is placed', () => {
+        const { state, player, turn } = afterLastTraining()
+        expect(openWork(state, player, turn, WorkStep.Train)).toBe(1)
+        expect(held(state)).toBe(WorkStep.Train)
+
+        turn.coffeeShopsDue = { ranged: 0, anywhere: 0 }
+        expect(held(state)).toBe(WorkStep.Supplies)
+    })
+
+    it('does not hold the day up when it fits nowhere', () => {
+        const position = afterLastTraining()
+        position.state.restaurants = []
+        position.state.coffeeShops = []
+        position.turn.coffeeShopsDue = { ranged: 1, anywhere: 0 }
+        expect(held(position.state)).toBe(WorkStep.Supplies)
     })
 })

@@ -103,10 +103,12 @@ describe('the St. Lawrence corporations', () => {
             {}
         )
         const hydrated = table(4).engine.runtime.hydrator.hydrateState(state)
-        TrackRules1833NE.afterLay?.(hydrated, layDetails('F5', '1833ne:N11', 'CV'), {
-            kind: 'company',
-            companyId: 'CV'
-        })
+        TrackRules1833NE.afterLay?.(
+            hydrated,
+            layDetails('F5', '1833ne:N11', 'CV'),
+            { kind: 'company', companyId: 'CV' },
+            true
+        )
         expect(usesStationAt(hydrated, 'StL&A', 'F5', 'city')).toBe(true)
         expect(usesStationAt(hydrated, 'A&StL', 'F5', 'city')).toBe(true)
         expect(
@@ -361,14 +363,15 @@ describe('the golden spike (corporate mats)', () => {
         const effects = TrackRules1833NE.afterLay?.(
             hydrated,
             layDetails('H13', '18xx:8', 'StL&A'),
-            owner
+            owner,
+            true
         )
         expect(effects?.payments).toEqual([
             { from: { kind: 'bank' }, to: { kind: 'player', playerId: 'p1' }, amount: 100 }
         ])
         expect(hydrated.goldenSpike).toBe(true)
         expect(
-            TrackRules1833NE.afterLay?.(hydrated, layDetails('H13', '18xx:8', 'StL&A'), owner)
+            TrackRules1833NE.afterLay?.(hydrated, layDetails('H13', '18xx:8', 'StL&A'), owner, true)
                 ?.payments
         ).toEqual([])
     })

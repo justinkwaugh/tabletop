@@ -9,7 +9,8 @@ import {
     homeStationId,
     type TileRotation,
     finalWealth,
-    placeStockMarker
+    placeStockMarker,
+    trainsOwnedBy
 } from '@tabletop/18xx'
 import { kit, type Table } from '../test/kit.js'
 import { company, giveCharter, layTiles, player, runMinor, setCash } from '../test/positions.js'
@@ -651,9 +652,7 @@ describe('routes (§5.4, §5.5)', () => {
             )
         })
         const { state, evaluation } = running(game, 'SECR')
-        const [train] = state.trainInventory.trains.filter(
-            (entry) => entry.status === 'owned' && entry.owner.companyId === 'SECR'
-        )
+        const [train] = trainsOwnedBy(state, { kind: 'company', companyId: 'SECR' })
         const toFrance = evaluation.network.mapState
             .tile(EnglishChannelLocationId)
             .face.paths.find((path) =>
@@ -678,9 +677,7 @@ describe('routes (§5.4, §5.5)', () => {
         expect(RouteRules1822.stopAllowed?.(state, 'SECR', channel)).toBe(true)
         expect(RouteRules1822.stopAllowed?.(state, 'LBSCR', channel)).toBe(false)
         const blocked = running(game, 'LBSCR')
-        const [lbscrTrain] = blocked.state.trainInventory.trains.filter(
-            (entry) => entry.status === 'owned' && entry.owner.companyId === 'LBSCR'
-        )
+        const [lbscrTrain] = trainsOwnedBy(blocked.state, { kind: 'company', companyId: 'LBSCR' })
         expect(
             blocked.evaluation.evaluate('LBSCR', [
                 {

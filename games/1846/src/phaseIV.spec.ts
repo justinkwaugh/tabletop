@@ -352,7 +352,12 @@ describe('1846 Phase IV trains and lifecycle', () => {
         }))
         stops[1].locationId = 'C5'
         stops[2].locationId = 'C17'
-        const policy = RouteRules1846.revenuePolicy?.(TrainDepot1846.trainDefinition('7/8')) ?? {}
+        const policy =
+            RouteRules1846.revenuePolicy?.(
+                TrainDepot1846.trainDefinition('7/8'),
+                start().state,
+                'IC'
+            ) ?? {}
         const paying = payingRouteStops(stops, policy)
         assertExists(paying)
         expect(paying).toHaveLength(7)

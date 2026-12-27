@@ -9,7 +9,8 @@ import {
     placeStockMarker,
     privateTrackConstruction,
     sharesOwned,
-    trainsOwnedBy
+    trainsOwnedBy,
+    type TrackLayDetails
 } from '@tabletop/18xx'
 import { kit, prepared, type Table } from '../test/kit.js'
 import {
@@ -335,11 +336,12 @@ describe('P2 with P11 in one lay (§3.1.13)', () => {
         stepTo(game, 'LayingTrack', 'CR')
         return game
     }
-    const plainGreen = {
+    const plainGreen: TrackLayDetails = {
         companyId: 'CR',
         locationId: 'test',
         definitionId: '18xx:80',
-        rotation: 0 as const,
+        rotation: 0,
+        placement: { pieceId: 'test-piece', definitionId: '18xx:80', rotation: 0 },
         nodeMapping: {},
         cost: 0,
         terrainCost: 0,

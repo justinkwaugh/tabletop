@@ -93,7 +93,10 @@ export class HarnessGameService implements GameService {
         if (!user) {
             return
         }
-        const definition = this.libraryService.getTitles(user)[0]
+        const definition = Object.values(this.libraryService.titlesById)[0]
+        if (!definition) {
+            return
+        }
 
         const games = await this.localGameStore.findGamesForUser(user)
 

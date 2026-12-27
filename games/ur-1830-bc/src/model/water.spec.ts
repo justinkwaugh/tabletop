@@ -13,7 +13,15 @@ import {
 } from '../components/map.js'
 import { Table } from '../testing/table.js'
 import { RainStage, type HydratedUrGameState, type Waterwork } from './gameState.js'
-import { allocationProblem, applyAllocation, flowWater, pendingFrame, wetCanals } from './water.js'
+import {
+    allocationProblem,
+    applyAllocation,
+    flowWater,
+    forcedAllocation,
+    pendingFrame,
+    usableWater,
+    wetCanals
+} from './water.js'
 
 // A river area and a run of land areas leading away from it, clear of other rivers and of the
 // board's own canals.
@@ -113,11 +121,48 @@ describe('dividing the water (docs/rulings.md)', () => {
         const state = rainAtReservoir()
         const { frame } = pendingFrame(state)
         expect(
-            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 2 }] })
+            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 1 }] })
         ).toBe('All the water that can be used must be used')
         expect(
-            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 3 }] })
+            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 2 }] })
         ).toBeUndefined()
+    })
+
+    it('sends a pump no more water than it can use', () => {
+        const state = rainAtReservoir()
+        const { frame } = pendingFrame(state)
+        expect(usableWater(state, frame)).toBe(2)
+        expect(
+            allocationProblem(state, frame, { irrigate: [], forward: [{ hexId: a, amount: 3 }] })
+        ).toBe('More water than that pump can use')
+    })
+
+    it('waters land and a dead-end pump without sending water there to come back', () => {
+        const state = rainAtReservoir()
+        const [owner] = state.seatOrder
+        const end = neighbours(river).find(
+            (hexId) =>
+                !isRiver(hexId) &&
+                !land.includes(hexId) &&
+                !PRINTED_CANALS.some((id) => id.split('-').includes(hexId))
+        )
+        if (!end) throw Error('No second land beside the reservoir')
+        state.canals = [canalId(river, a), canalId(river, end)]
+        state.waterworks = [
+            waterwork(river, WaterworkKind.Reservoir, Era.Three),
+            waterwork(end, WaterworkKind.Pump, Era.Three)
+        ]
+        state.land[end] = { playerId: owner, flipped: false }
+
+        expect(forcedAllocation(state, pendingFrame(state).frame)).toEqual({
+            irrigate: [a],
+            forward: [{ hexId: end, amount: 1 }]
+        })
+        const { steps } = flowWater(state)
+        expect(steps.filter((step) => step.kind === 'returned')).toEqual([
+            { kind: 'returned', hexId: river, amount: 1 }
+        ])
+        expect(state.rain?.irrigated.map((entry) => entry.hexId)).toEqual([a, end])
     })
 
     it('sends pumps their water in the order they are listed (open question 1)', () => {
@@ -133,8 +178,20 @@ describe('dividing the water (docs/rulings.md)', () => {
         expect(pendingFrame(state).frame).toMatchObject({ hexId: c, amount: 1, parentId: river })
     })
 
-    it('divides returned water again, and lets what it cannot place run downstream (2003 rules; 2e 6.1)', () => {
+    it('lets what a reservoir cannot place run downstream (2003 rules; 2e 6.1)', () => {
         const state = rainAtReservoir()
+        const { steps } = flowWater(state)
+
+        expect(steps.filter((step) => step.kind === 'returned')).toEqual([
+            { kind: 'returned', hexId: river, amount: 1 }
+        ])
+        expect(state.rain?.irrigated.map((entry) => entry.hexId)).toEqual([a, b])
+    })
+
+    it('divides water a pump gives back again (2003 rules; 2e 6.1)', () => {
+        // More than the pump can use: games recorded before pumps were capped could send it.
+        const state = rainAtReservoir()
+        applyAllocation(state, 0, { irrigate: [], forward: [{ hexId: a, amount: 3 }] })
         const { steps } = flowWater(state)
 
         expect(steps.filter((step) => step.kind === 'returned')).toEqual([
@@ -142,5 +199,28 @@ describe('dividing the water (docs/rulings.md)', () => {
             { kind: 'returned', hexId: river, amount: 1 }
         ])
         expect(state.rain?.irrigated.map((entry) => entry.hexId)).toEqual([a, b])
+    })
+
+    it('keeps land a pump still to divide was sent water for', () => {
+        // Pumps at a and c each hold one water from the reservoir; both reach only b. The pump at
+        // a divides first and must leave b to the water sent to c.
+        const state = rainAtReservoir()
+        const [owner] = state.seatOrder
+        state.waterworks.push(waterwork(c, WaterworkKind.Pump, Era.One))
+        state.land = { [b]: { playerId: owner, flipped: false } }
+        const sent = { visited: [], decided: false, parentId: river }
+        state.rain!.frames = [
+            { id: river, hexId: river, amount: 0, visited: [], decided: true },
+            { id: `${river}>${c}`, hexId: c, amount: 1, ...sent },
+            { id: `${river}>${a}`, hexId: a, amount: 1, ...sent }
+        ]
+        const { frame } = pendingFrame(state)
+
+        expect(usableWater(state, frame)).toBe(0)
+        expect(allocationProblem(state, frame, { irrigate: [b], forward: [] })).toBe(
+            'That land is out of reach'
+        )
+        flowWater(state)
+        expect(state.rain?.irrigated).toEqual([{ hexId: b, kingdomId: KingdomId.Akkad }])
     })
 })

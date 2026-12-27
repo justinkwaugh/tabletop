@@ -10,6 +10,7 @@ import { AuthorizationService } from '$lib/services/authorizationService.svelte'
 import { NotificationService } from '$lib/services/notificationService.svelte'
 import { GameService } from '$lib/services/gameService.svelte'
 import { FollowedGames } from '$lib/services/followedGames.svelte'
+import { UnreadChats } from '$lib/services/unreadChats.svelte'
 import TimeDifferenceNote from '$lib/components/TimeDifferenceNote.svelte'
 import { LibraryService } from '$lib/services/libraryService.svelte'
 import { ManifestService } from '$lib/services/manifestService'
@@ -34,15 +35,17 @@ const api = new TabletopApi(
 console.log('Initialized API with frontend version:', FRONTEND_VERSION)
 const manifestService = new ManifestService(api)
 api.setGameVersionProvider(manifestService)
+const catalogService = new CatalogService(api)
 const libraryService = new LibraryService(manifestService, PUBLIC_GAME_UI_BASE_URL)
 const authorizationService = new AuthorizationService(
     api,
     () => {
-        void libraryService.whenReady()
+        void catalogService.whenReady()
     },
     () => {
         gameService.clear()
         followedGames.clear()
+        unreadChats.clear()
     },
     (user) =>
         carryDeviceLocaleToAccount(
@@ -68,7 +71,14 @@ const notificationService = new NotificationService(
     api,
     !!PUBLIC_REALTIME_RELAY_HOST
 )
-const chatService = new ChatService(authorizationService, notificationService, api)
+const unreadChats = new UnreadChats(authorizationService, notificationService, api)
+const chatService = new ChatService(
+    authorizationService,
+    notificationService,
+    api,
+    (gameId, readAt) => unreadChats.markReadLocally(gameId, readAt),
+    (gameId) => unreadChats.hasUnread(gameId)
+)
 const gameService = new GameService(libraryService, authorizationService, notificationService, api)
 const followedGames = new FollowedGames(authorizationService, notificationService, api)
 const userPreferencesEditor = new UserPreferencesEditor(
@@ -80,19 +90,23 @@ const userPreferencesEditor = new UserPreferencesEditor(
 
 const appContext: AppContext & {
     catalogService: CatalogService
+    manifestService: ManifestService
+    libraryService: LibraryService
     authorizationService: AuthorizationService
     notificationService: NotificationService
     gameService: GameService
     followedGames: FollowedGames
+    unreadChats: UnreadChats
     userPreferencesEditor: UserPreferencesEditor
 } = {
-    catalogService: new CatalogService(api),
+    catalogService,
     manifestService,
     libraryService,
     authorizationService,
     notificationService,
     gameService,
     followedGames,
+    unreadChats,
     chatService: chatService,
     visibilityService,
     userPreferencesEditor,

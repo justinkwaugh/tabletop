@@ -15,6 +15,7 @@
     import { WayStepKind } from '$lib/model/ways.js'
     import { targetBarBox } from '$lib/utils/targetBar.js'
     import {
+        ROAD_SIGN_TAP_WIDTH,
         WAY_SIGN_EDGE,
         WAY_SIGN_HEAD,
         WAY_SIGN_REACH,
@@ -47,6 +48,8 @@
     const attacks = $derived(targets.filter((target) => target.kind === TargetKind.Attack))
     const stay = $derived(targets.find((target) => target.kind === TargetKind.Stay))
     const rideEndSprite = $derived(gameSession.rideEndSprite)
+
+    const ENTRY_MARK_RADIUS = 20
 
     const arrowScale = $derived(attackMarkerScale(gameSession.zoom))
 
@@ -109,7 +112,7 @@
             <circle
                 cx={entry.x}
                 cy={entry.y}
-                r="30"
+                r={ENTRY_MARK_RADIUS}
                 class="nt-target-locale nt-target-way"
                 class:nt-target-pointed={gameSession.wayUnderPointer === target.key}
                 role="button"
@@ -181,9 +184,8 @@
             {@render approachBar(target.position.approach, 'nt-target-approach')}
         </g>
     {/each}
-    {#each gameSession.waySigns as { target, at, arrow } (target.key)}
-        {@const shaft = `M${arrow.tail.x} ${arrow.tail.y} Q${arrow.knee.x} ${arrow.knee.y} ${arrow.shaftEnd.x} ${arrow.shaftEnd.y}`}
-        {@const head = `translate(${arrow.tip.x} ${arrow.tip.y}) rotate(${arrow.angle})`}
+    {#each gameSession.waySigns as { target, at, shaft, tip, angle } (target.key)}
+        {@const head = `translate(${tip.x} ${tip.y}) rotate(${angle})`}
         <g
             transform="translate({at.x} {at.y}) scale({gameSession.flagView.scale})"
             class="nt-way-sign"
@@ -195,7 +197,11 @@
             onclick={(event) => choose(event, target)}
             onkeydown={(event) => event.key === 'Enter' && choose(event, target)}
         >
-            <circle r={WAY_SIGN_REACH + WAY_SIGN_EDGE} fill="transparent"></circle>
+            {#if target.step.kind === WayStepKind.Entry}
+                <path d={shaft} stroke-width={ROAD_SIGN_TAP_WIDTH} class="nt-way-sign-tap"></path>
+            {:else}
+                <circle r={WAY_SIGN_REACH + WAY_SIGN_EDGE} fill="transparent"></circle>
+            {/if}
             <path
                 d={shaft}
                 stroke-width={WAY_SIGN_SHAFT_WIDTH + WAY_SIGN_EDGE * 2}
@@ -263,10 +269,18 @@
         cursor: pointer;
     }
 
+    .nt-way-sign-tap {
+        fill: none;
+        stroke: transparent;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+
     .nt-way-sign-shaft {
         fill: none;
         stroke: var(--nt-way-line);
         stroke-linecap: round;
+        stroke-linejoin: round;
     }
 
     .nt-way-sign-head {

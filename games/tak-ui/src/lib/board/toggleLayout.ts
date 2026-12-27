@@ -1,15 +1,16 @@
 import type { Point } from '@tabletop/common'
 import type { Frame } from './geometry.js'
 
-// The view toggles stand in the bottom-right corner of the board's surface: four by two, one row
-// of seven, two columns of four, or failing those one column of seven. Four by two and two
-// columns leave the top-left cell empty. Where none of them clears
+// The view toggles stand in the bottom-right corner of the board's surface: one row of five, the
+// view menu over a row of four, three by two, two columns of three, or failing those one column
+// of five. Where the toggles leave cells over, they are the top row's first, so the turns end the
+// last row side by side. Where none of them clears
 // the board as it fits, the surface keeps room below or to the right of the board for them, as
 // little as clears it, and the board shrinks to fit beside them. Room is kept below the board
 // in the same way for the zoom controls in the bottom-left corner. In full screen, which centres
 // the board up and down, room is kept below for the controls along the bottom wherever it costs
 // the board nothing, so the board centres in the space left above them.
-export type ToggleLayout = 'corner' | 'row' | 'columns' | 'column'
+export type ToggleLayout = 'row' | 'menu-over' | 'corner' | 'columns' | 'column'
 
 export type TogglePlace = {
     layout: ToggleLayout
@@ -22,7 +23,7 @@ export type TogglePlace = {
 // board up and down; otherwise it stands at the top.
 export type Surface = { width: number; height: number; centred: boolean }
 
-const TOGGLES = 7
+const TOGGLES = 5
 const CHIP = { width: 36, height: 30 }
 const GAP = 6
 const INSET = { right: 12, bottom: 8 }
@@ -41,15 +42,20 @@ const SHAPES: {
     pad: 'bottom' | 'right'
     fallback?: boolean
 }[] = [
-    { layout: 'corner', columns: 4, pad: 'bottom' },
-    { layout: 'row', columns: 7, pad: 'bottom' },
+    { layout: 'row', columns: 5, pad: 'bottom' },
+    { layout: 'menu-over', columns: 4, pad: 'bottom' },
+    { layout: 'corner', columns: 3, pad: 'bottom' },
     { layout: 'columns', columns: 2, pad: 'right' },
     { layout: 'column', columns: 1, pad: 'right', fallback: true }
 ]
 
 export type Rect = { x: number; y: number; width: number; height: number }
 
-// Where the toggles stand on the surface, in so many columns.
+export function emptyCells(columns: number): number {
+    return columns * Math.ceil(TOGGLES / columns) - TOGGLES
+}
+
+// The box the toggles stand in on the surface, in so many columns.
 export function toggleBlock(surface: Surface, columns: number): Rect {
     const rows = Math.ceil(TOGGLES / columns)
     const width = columns * CHIP.width + (columns - 1) * GAP
@@ -60,6 +66,18 @@ export function toggleBlock(surface: Surface, columns: number): Rect {
         width,
         height
     }
+}
+
+// The toggles drawn in that box: the full rows, and the top row's toggles at its right.
+export function toggleRects(surface: Surface, columns: number): Rect[] {
+    const block = toggleBlock(surface, columns)
+    const empty = emptyCells(columns) * (CHIP.width + GAP)
+    if (empty === 0) return [block]
+    const row = CHIP.height + GAP
+    return [
+        { ...block, x: block.x + empty, width: block.width - empty, height: CHIP.height },
+        { ...block, y: block.y + row, height: block.height - row }
+    ]
 }
 
 // The zoom controls on the surface.
@@ -92,7 +110,7 @@ export function placeToggles(
     for (const shape of SHAPES) {
         const block = toggleBlock(surface, shape.columns)
         if (block.x < ZOOM.width + GAP || block.y < 0) continue
-        const chips = widened(block)
+        const chips = toggleRects(surface, shape.columns).map(widened)
         const zoom = widened(zoomBlock(surface))
         const shown = (padBottom: number, padRight: number) =>
             fitted(surface, frame, outline, maxFit, padBottom, padRight)
@@ -101,11 +119,11 @@ export function placeToggles(
         // The room along the toggles' side that clears them, then below, the zoom controls too.
         const padRight =
             shape.pad === 'right'
-                ? least(surface.width - chips.x, (pad) => clear(0, pad, [chips]))
+                ? least(surface.width - block.x + CLEAR, (pad) => clear(0, pad, chips))
                 : 0
         const padBottom = least(
-            surface.height - (shape.pad === 'bottom' ? Math.min(zoom.y, chips.y) : zoom.y),
-            (pad) => clear(pad, padRight, shape.pad === 'bottom' ? [chips, zoom] : [zoom])
+            surface.height - (shape.pad === 'bottom' ? Math.min(zoom.y, block.y - CLEAR) : zoom.y),
+            (pad) => clear(pad, padRight, shape.pad === 'bottom' ? [...chips, zoom] : [zoom])
         )
         const scale = shown(padBottom, padRight).scale
         if (
@@ -132,7 +150,7 @@ export function placeToggles(
             }
         }
     }
-    return best?.place ?? { layout: 'corner', columns: 4, padBottom: 0, padRight: 0 }
+    return best?.place ?? { layout: 'corner', columns: 3, padBottom: 0, padRight: 0 }
 }
 
 // The board's outline on the surface as the scaling wrapper fits it into what the room for the

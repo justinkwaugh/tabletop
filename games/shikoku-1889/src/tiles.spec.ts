@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { StandardTileCatalog, parseTileDefinition } from '@tabletop/18xx'
+import { assert } from '@tabletop/common'
+import { StandardTileCatalog, parseTileDefinition, type TileInventoryCount } from '@tabletop/18xx'
 import {
     Shikoku1889Tiles,
     Shikoku1889TileSet,
@@ -19,6 +20,12 @@ it('selects shared definitions, including the unlabeled standard 611', () => {
     }
 })
 
+function finiteTotal(totals: ReadonlyMap<string, TileInventoryCount['total']>, number: string) {
+    const total = totals.get(`18xx:${number}`)
+    assert(typeof total === 'number', `Tile ${number} has a finite count`)
+    return total
+}
+
 it('provides 63 standard pieces and the eight additional beginner pieces', () => {
     expect(Shikoku1889Tiles).toHaveLength(40)
     expect(Shikoku1889TileSet.pieces).toHaveLength(63)
@@ -37,7 +44,7 @@ it('provides 63 standard pieces and the eight additional beginner pieces', () =>
     expect(['7', '8', '9'].map((number) => standard.get(`18xx:${number}`))).toEqual([2, 5, 5])
     expect(
         ['6', '7', '8', '9', '23', '24', '57'].map(
-            (number) => beginner.get(`18xx:${number}`)! - standard.get(`18xx:${number}`)!
+            (number) => finiteTotal(beginner, number) - finiteTotal(standard, number)
         )
     ).toEqual([2, 1, 1, 1, 1, 1, 1])
     expect(Shikoku1889PreprintedTiles.F9.labels).toEqual(['K'])

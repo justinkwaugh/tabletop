@@ -6,7 +6,7 @@ import {
     ContractSchema,
     PlayableContracts
 } from '../components/contracts.js'
-import { Bonus, Bonuses, BonusOrder, BonusSchema, isBird } from './announcements.js'
+import { announcedWorth, Bonus, BonusOrder, BonusSchema, isBird } from './announcements.js'
 
 // A contract as bid. Besserrufer names its bird with the bid, which fixes its value.
 export type BidChoice = Type.Static<typeof BidChoice>
@@ -53,7 +53,7 @@ function choicesFor(contract: Contract): BidChoice[] {
 
 // The game plus a named bird at its announced value.
 export function bidValue(choice: BidChoice): number {
-    const bird = choice.bird === undefined ? 0 : Bonuses[choice.bird].announced
+    const bird = choice.bird === undefined ? 0 : announcedWorth(choice.bird)
     return contractDefinition(choice.contract).win + bird
 }
 

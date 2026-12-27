@@ -15,14 +15,19 @@ export type ManifestGame = SiteManifestGame
 export class ManifestService implements GameVersionProvider {
     private manifest: ManifestResponse | null = null
     private readonly gamesById = new Map<string, ManifestGame>()
-    private readonly loadPromise: Promise<ManifestResponse>
+    private loadPromise?: Promise<ManifestResponse>
 
     constructor(private readonly api: TabletopApi) {
-        this.loadPromise = this.load()
-        this.loadPromise.catch(() => undefined)
+        this.whenReady().catch(() => undefined)
     }
 
     async whenReady(): Promise<ManifestResponse> {
+        if (!this.loadPromise) {
+            this.loadPromise = this.load().catch((error) => {
+                this.loadPromise = undefined
+                throw error
+            })
+        }
         return this.loadPromise
     }
 
@@ -32,6 +37,10 @@ export class ManifestService implements GameVersionProvider {
 
     getFrontendVersion(): string | undefined {
         return this.manifest?.frontend.version
+    }
+
+    getGame(gameId: string): ManifestGame | undefined {
+        return this.gamesById.get(gameId)
     }
 
     getLogicVersion(gameId: string): string | undefined {

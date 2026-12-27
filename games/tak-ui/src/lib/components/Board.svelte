@@ -70,7 +70,7 @@
     const view: BoardView = $derived(
         viewFor(
             size,
-            session.flatBoard,
+            session.topDownView,
             session.turns,
             session.diagonal,
             session.showCoordinates,
@@ -79,7 +79,7 @@
     )
 
     const options = $derived({
-        flat: session.flatBoard,
+        flat: session.topDownView,
         square: session.squarePieces,
         turns: session.turns,
         diagonal: view.diagonal,
@@ -218,7 +218,6 @@
         if (drawnWith.size === 0) return all
         const keyed = all.map((piece, index) => {
             const how = drawnWith.get(piece.id)
-            if (how === 'top') return { piece, index, row: Infinity, level: 0 }
             const at = how ?? piece
             return { piece, index, row: view.center(at.coords).y, level: at.level }
         })
@@ -583,7 +582,7 @@
         {@attach animator.attach}
         {@attach takCallout.attach}
         {@attach animator.frame}
-        {@attach layTable(() => ({ size, flat: session.flatBoard }))}
+        {@attach layTable(() => ({ size, flat: session.topDownView }))}
         class="tak-board"
         role="group"
         aria-label="Tak board"

@@ -4,12 +4,11 @@ Rules authority: the GMT Games rulebook (© 2021, `1848-RULES-FINAL.pdf`), whose
 `/workspace/artassets/1848/rules/rules.txt`, and the designers' rulings on the BoardGameGeek forums
 (thing 32424, 140 threads), digested with thread ids in `/workspace/artassets/1848/bgg-rulings.md`.
 Helmut Ohley alone answers for the GMT edition; GMT's Ken Kuhn relays his interim rulings. Where a
-designer or GMT ruling contradicts the rulebook the ruling wins. The research engine (`g_1848`)
-supplied hex coordinates, terrain and the colony borders, checked against photographs of the GMT
-board (BGG images 9274111, 7071471, 9274115 in `/workspace/tmp/1848-board`).
+designer or GMT ruling contradicts the rulebook the ruling wins. Hex coordinates, terrain
+and the colony borders are checked against photographs of the GMT board (BGG images 9274111, 7071471, 9274115 in `/workspace/tmp/1848-board`).
 
 Scope: the whole game for 3–6 players. Location ids are the board's printed coordinates, which number
-each row's hexes one after another (Brisbane B10, Sydney F9), not the research engine's doubled ones.
+each row's hexes one after another (Brisbane B10, Sydney F9).
 
 ## What makes 1848 different
 
@@ -44,15 +43,14 @@ each row's hexes one after another (Brisbane B10, Sydney F9), not the research e
   five in all, from the first 3-train. The first loan of a turn moves its price two left and each
   further loan three (§5.6.2). Loans are counted for ever: the BoE keeps those of companies in
   receivership. Loans for a compulsory purchase ignore the one a turn and the five, but count toward
-  the five afterwards, as on 18xx.games (user's ruling, 2026-12-01).
+  the five afterwards (user's ruling, 2026-12-01).
 - **Compulsory purchase.** A company that owns no train but the 2E and has a route must buy one. It
   borrows only when it cannot pay for a train from its treasury at the bank, in the open market, or
   from another company of its director's, which it may buy for £1 (§8.3.7, Helmut 2009), so a
   director cannot choose the compulsory loans while such a train is there. Another director's train
-  does not count, as its sale needs that director's agreement (user's ruling, 2026-12-01; 18xx.games
-  checks neither). Then its president
+  does not count, as its sale needs that director's agreement (user's ruling, 2026-12-01). Then its president
   chooses any train the bank sells and it borrows until it can pay or its price reaches receivership;
-  then the train is not bought (§8.4, open question 9, 18xx.games' reading). No loans left means
+  then the train is not bought (§8.4, open question 9). No loans left means
   receivership at once.
 - **Receivership.** On reaching the left column the company pays every other player its par for
   each share; its president pays what it cannot from their cash, then sells shares without losing a
@@ -70,8 +68,7 @@ each row's hexes one after another (Brisbane B10, Sydney F9), not the research e
   counts as a stop worth nothing; a plus train may cross one more; a D any number; the 2E none.
 - **The 2E's route** starts at one of the company's stations and ends at Alice Springs, paying those
   two and passing every city between, its company's other stations included (§8.2.5). It may not
-  start beyond its station, as 18xx.games allows; the user ruled for the rulebook's reading
-  (2026-12-01).
+  start beyond its station; the user ruled for the rulebook's reading (2026-12-01).
 - **Off-boards, Perth included, end routes** (digest §12). Alice Springs' two hexes are one stop.
 - **Zero revenue moves the price left** like a withhold (digest §10.1).
 - **Selling.** None in the first stock round; at most five shares of a company in the bank pool; all

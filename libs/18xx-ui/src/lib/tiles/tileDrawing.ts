@@ -53,7 +53,6 @@ export type TileLayout = {
     pathControls?: Readonly<Record<string, CurveControls | TileJoinedCurve>>
     revenuePositions?: Readonly<Record<string, Point>>
     revenuePositionsByRotation?: Partial<Record<TileRotation, Readonly<Record<string, Point>>>>
-    revenuePositionsByOrientation?: Partial<Record<HexOrientation, Readonly<Record<string, Point>>>>
     labelPosition?: Point
     /** The label's colour in place of ink, drawn without a halo, as on a dark city it stands on. */
     labelColor?: string
@@ -525,7 +524,6 @@ export function createTileDrawing(
             (layout.hideRevenue?.includes(node.id) ?? false) ||
             (halt && !haltSymbol)
         const hint =
-            layout.revenuePositionsByOrientation?.[orientation]?.[node.id] ??
             layout.revenuePositionsByRotation?.[rotation]?.[node.id] ??
             layout.revenuePositions?.[node.id]
         const revenueRadius =

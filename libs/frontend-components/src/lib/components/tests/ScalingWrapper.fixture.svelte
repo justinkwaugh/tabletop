@@ -13,6 +13,11 @@
         coverBelowScale,
         renderAtViewScale = false,
         insetTop,
+        controls = 'top-left',
+        settings = '',
+        panels = false,
+        besideEmpty = false,
+        toolbarHeight = 40,
         boardWidth = 1000,
         boardHeight = 800,
         boardWithPieces = false,
@@ -30,6 +35,15 @@
         | 'renderAtViewScale'
         | 'insetTop'
     > & {
+        controls?: ComponentProps<typeof ScalingWrapper>['controls']
+        /** The wrapper's custom properties, as a style. */
+        settings?: string
+        /** A toolbar above, 30px below and 60px beside. */
+        panels?: boolean
+        /** The place beside the board is given, with nothing in it for now. */
+        besideEmpty?: boolean
+        /** In pixels; 40 unless set. */
+        toolbarHeight?: number
         boardWidth?: number
         boardHeight?: number
         boardWithPieces?: boolean
@@ -42,6 +56,9 @@
     } = $props()
     let clicks = $state(0)
     let boardTaps = $state(0)
+    let expanded = $state(false)
+    let shown = $state(true)
+    let panelPresses = $state(0)
     let dialog: HTMLDialogElement
     let wrapper: ScalingWrapper | undefined = $state()
     onMount(() => {
@@ -56,57 +73,72 @@
 <dialog bind:this={dialog} open={!modal} style="margin:0;padding:0;border:0">
     <div data-testid="table-scroll" style="width:400px;overflow:auto">
         <div style={scrollable ? 'width:800px;padding-left:400px' : ''}>
-            {#snippet pane()}<div data-testid="pane" style="width:400px;height:300px">
-                    <ScalingWrapper
-                        bind:this={wrapper}
-                        controls="none"
-                        {maxScale}
-                        {maxFitScale}
-                        {expandable}
-                        {overpan}
-                        {gestureOverpanReach}
-                        {coverBelowScale}
-                        {renderAtViewScale}
-                        {insetTop}
-                    >
-                        {#if boardWithPieces}<div
-                                role="presentation"
-                                data-testid="board"
-                                style="display:flex;gap:100px;width:{boardWidth}px;height:{boardHeight}px"
-                                onclick={() => boardTaps++}
-                            >
-                                <button data-testid="button-piece" style="width:100px;height:100px"
-                                    >Piece</button
+            {#snippet toolbar()}<button
+                    data-testid="toolbar"
+                    style="display:block;width:100%;height:{toolbarHeight}px"
+                    onclick={() => panelPresses++}>Toolbar</button
+                >{/snippet}
+            {#snippet below()}<div data-testid="below" style="height:30px"></div>{/snippet}
+            {#snippet beside()}{#if !besideEmpty}<div
+                        data-testid="beside"
+                        style="width:60px"
+                    ></div>{/if}{/snippet}
+            {#snippet pane()}<div data-testid="pane" style="width:400px;height:300px;{settings}">
+                    {#if shown}<ScalingWrapper
+                            bind:this={wrapper}
+                            bind:expanded
+                            toolbar={panels ? toolbar : undefined}
+                            below={panels ? below : undefined}
+                            beside={panels ? beside : undefined}
+                            {controls}
+                            {maxScale}
+                            {maxFitScale}
+                            {expandable}
+                            {overpan}
+                            {gestureOverpanReach}
+                            {coverBelowScale}
+                            {renderAtViewScale}
+                            {insetTop}
+                        >
+                            {#if boardWithPieces}<div
+                                    role="presentation"
+                                    data-testid="board"
+                                    style="display:flex;gap:100px;width:{boardWidth}px;height:{boardHeight}px"
+                                    onclick={() => boardTaps++}
                                 >
-                                <div
-                                    role="button"
-                                    tabindex="0"
-                                    data-testid="role-piece"
-                                    style="width:100px;height:100px"
-                                >
-                                    Piece
-                                </div>
-                                <div
-                                    role="button"
-                                    aria-disabled="true"
-                                    tabindex="-1"
-                                    data-testid="disabled-piece"
-                                    style="width:100px;height:100px"
-                                >
-                                    Piece
-                                </div>
-                                <div
-                                    data-testid="pointer-piece"
-                                    style="width:100px;height:100px;cursor:pointer"
-                                >
-                                    Piece
-                                </div>
-                            </div>{:else}<button
-                                data-testid="board"
-                                style="display:block;width:{boardWidth}px;height:{boardHeight}px"
-                                onclick={() => clicks++}>Board</button
-                            >{/if}
-                    </ScalingWrapper>
+                                    <button
+                                        data-testid="button-piece"
+                                        style="width:100px;height:100px">Piece</button
+                                    >
+                                    <div
+                                        role="button"
+                                        tabindex="0"
+                                        data-testid="role-piece"
+                                        style="width:100px;height:100px"
+                                    >
+                                        Piece
+                                    </div>
+                                    <div
+                                        role="button"
+                                        aria-disabled="true"
+                                        tabindex="-1"
+                                        data-testid="disabled-piece"
+                                        style="width:100px;height:100px"
+                                    >
+                                        Piece
+                                    </div>
+                                    <div
+                                        data-testid="pointer-piece"
+                                        style="width:100px;height:100px;cursor:pointer"
+                                    >
+                                        Piece
+                                    </div>
+                                </div>{:else}<button
+                                    data-testid="board"
+                                    style="display:block;width:{boardWidth}px;height:{boardHeight}px"
+                                    onclick={() => clicks++}>Board</button
+                                >{/if}
+                        </ScalingWrapper>{/if}
                 </div>{/snippet}
             {#if verticalBody}<div
                     data-testid="body-scroll"
@@ -119,7 +151,11 @@
     </div>
     <output>{clicks}</output><span data-testid="board-taps">{boardTaps}</span><span
         data-testid="scale">{wrapper?.viewScale()}</span
+    ><span data-testid="expanded">{expanded}</span><span data-testid="panel-presses"
+        >{panelPresses}</span
     >
+    <button data-testid="expand" onclick={() => (expanded = true)}>Expand</button>
+    <button data-testid="remove" onclick={() => (shown = false)}>Remove</button>
     {#if reveal}<button data-testid="reveal" onclick={() => wrapper?.revealRect(reveal)}
             >Reveal</button
         >{/if}

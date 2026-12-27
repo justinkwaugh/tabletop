@@ -51,6 +51,10 @@ import {
 import { reserveTournamentTables } from '../../competitions/tournamentDispatch.js'
 
 import { tournamentGameId } from '../../games/tournamentGames.js'
+import {
+    normalizeStoredConfig,
+    type ConfigNormalizerLookup
+} from '../../games/normalizeStoredConfig.js'
 import { TournamentCacheKeys } from './tournamentCacheKeys.js'
 import { authorizeCompetitionAccount } from './competitionAuthorization.js'
 
@@ -77,63 +81,76 @@ const CachedTournamentPage = Type.Object({ generation: Type.String(), page: Tour
 
 export class FirestoreTournamentStore implements TournamentStore {
     private readonly cacheKeys: TournamentCacheKeys
+    private readonly configNormalizer: ConfigNormalizerLookup | undefined
 
     constructor(
         private readonly cache: RedisCacheService,
         private readonly firestore: Firestore,
-        cachePrefix = 'tournaments:v1'
+        options: string | { cachePrefix?: string; configNormalizer?: ConfigNormalizerLookup } = {}
     ) {
+        const cachePrefix =
+            typeof options === 'string' ? options : (options.cachePrefix ?? 'tournaments:v1')
+        this.configNormalizer = typeof options === 'string' ? undefined : options.configNormalizer
         this.cacheKeys = new TournamentCacheKeys(cachePrefix)
     }
 
     async create(tournament: Tournament, user: User | undefined): Promise<Tournament> {
-        return this.cache.lockWhileWriting([this.cacheKeys.key('event', tournament.id)], (locks) =>
-            this.firestore.runTransaction(async (transaction) => {
-                if (user) await this.authorize(transaction, user, true)
-                const ref = this.document(tournament.id)
-                const existing = this.parse((await transaction.get(ref)).data())
-                if (existing) {
-                    Value.Assert(Tournament, existing)
-                    if (existing.organizerId !== tournament.organizerId)
-                        throw new TournamentError('Tournament ID is already in use')
-                    if (
-                        existing.name !== tournament.name ||
-                        existing.description !== tournament.description ||
-                        !Value.Equal(existing.rules, tournament.rules) ||
-                        !Value.Equal(existing.format, tournament.format) ||
-                        !Value.Equal(existing.league, tournament.league) ||
-                        !Value.Equal(
-                            existing.entrants.map((entrant) => entrant.userId),
-                            tournament.entrants.map((entrant) => entrant.userId)
+        const created = await this.cache.lockWhileWriting(
+            [this.cacheKeys.key('event', tournament.id)],
+            (locks) =>
+                this.firestore.runTransaction(async (transaction) => {
+                    if (user) await this.authorize(transaction, user, true)
+                    const ref = this.document(tournament.id)
+                    const existing = this.parse((await transaction.get(ref)).data())
+                    if (existing) {
+                        Value.Assert(Tournament, existing)
+                        if (existing.organizerId !== tournament.organizerId)
+                            throw new TournamentError('Tournament ID is already in use')
+                        if (
+                            existing.name !== tournament.name ||
+                            existing.description !== tournament.description ||
+                            !Value.Equal(existing.rules, tournament.rules) ||
+                            !Value.Equal(existing.format, tournament.format) ||
+                            !Value.Equal(existing.league, tournament.league) ||
+                            !Value.Equal(
+                                existing.entrants.map((entrant) => entrant.userId),
+                                tournament.entrants.map((entrant) => entrant.userId)
+                            )
                         )
-                    )
-                        throw new TournamentError(
-                            'Tournament ID is already in use with different settings'
-                        )
-                    return existing
-                }
-                await this.protectLists(locks, undefined, tournament)
-                transaction.create(ref, this.serialize(tournament))
-                return tournament
-            })
+                            throw new TournamentError(
+                                'Tournament ID is already in use with different settings'
+                            )
+                        return existing
+                    }
+                    await this.protectLists(locks, undefined, tournament)
+                    transaction.create(ref, this.serialize(tournament))
+                    return tournament
+                })
         )
+        return this.normalizeTournament(created)
     }
 
     async read(id: string): Promise<Tournament | undefined> {
-        return this.cache.cachingGet<Tournament>(this.cacheKeys.key('event', id), async () =>
-            this.parse((await this.document(id).get()).data())
+        const tournament = await this.cache.cachingGet<Tournament>(
+            this.cacheKeys.key('event', id),
+            async () => this.parse((await this.document(id).get()).data())
         )
+        return tournament && this.normalizeTournament(tournament)
     }
 
     async readMany(ids: string[]): Promise<(Tournament | undefined)[]> {
         if (!ids.length) return []
         const idsByKey = new Map(ids.map((id) => [this.cacheKeys.key('event', id), id]))
-        return this.cache.cachingGetMulti<Tournament>([...idsByKey.keys()], async (keys) => {
-            const snapshots = await this.firestore.getAll(
-                ...keys.map((key) => this.document(requestForKey(idsByKey, key)))
-            )
-            return snapshots.map((snapshot) => this.parse(snapshot.data()))
-        })
+        const tournaments = await this.cache.cachingGetMulti<Tournament>(
+            [...idsByKey.keys()],
+            async (keys) => {
+                const snapshots = await this.firestore.getAll(
+                    ...keys.map((key) => this.document(requestForKey(idsByKey, key)))
+                )
+                return snapshots.map((snapshot) => this.parse(snapshot.data()))
+            }
+        )
+        return tournaments.map((tournament) => tournament && this.normalizeTournament(tournament))
     }
 
     async readGameLinks(id: string): Promise<TournamentGameLink[]> {
@@ -229,12 +246,12 @@ export class FirestoreTournamentStore implements TournamentStore {
             Value.Check(CachedTournamentPage, cached.value) &&
             cached.value.generation === generation
         )
-            return cached.value.page
+            return this.normalizeTournamentList(cached.value.page)
         const page = await this.queryList(user, query)
         await this.cache.set(pageKey, { generation, page }).catch((error) => {
             console.error('Tournament list cache fill failed', error)
         })
-        return page
+        return this.normalizeTournamentList(page)
     }
 
     private async queryList(user: User, query: TournamentListQuery): Promise<TournamentList> {
@@ -267,21 +284,24 @@ export class FirestoreTournamentStore implements TournamentStore {
         administrative: boolean,
         change: (tournament: Tournament) => void
     ): Promise<Tournament> {
-        return this.cache.lockWhileWriting([this.cacheKeys.key('event', id)], (locks) =>
-            this.firestore.runTransaction(async (transaction) => {
-                if (user) await this.authorize(transaction, user, administrative)
-                const ref = this.document(id)
-                const tournament = this.parse((await transaction.get(ref)).data())
-                if (!tournament) throw new TournamentError('Tournament not found', 404)
-                const before = structuredClone(tournament)
-                change(tournament)
-                if (!Value.Equal(before, tournament)) {
-                    await this.protectLists(locks, before, tournament)
-                    transaction.set(ref, this.serialize(tournament))
-                }
-                return tournament
-            })
+        const updated = await this.cache.lockWhileWriting(
+            [this.cacheKeys.key('event', id)],
+            (locks) =>
+                this.firestore.runTransaction(async (transaction) => {
+                    if (user) await this.authorize(transaction, user, administrative)
+                    const ref = this.document(id)
+                    const tournament = this.parse((await transaction.get(ref)).data())
+                    if (!tournament) throw new TournamentError('Tournament not found', 404)
+                    const before = structuredClone(tournament)
+                    change(tournament)
+                    if (!Value.Equal(before, tournament)) {
+                        await this.protectLists(locks, before, tournament)
+                        transaction.set(ref, this.serialize(tournament))
+                    }
+                    return tournament
+                })
         )
+        return this.normalizeTournament(updated)
     }
 
     async readSchedule(tournamentId: string, stageId: string): Promise<TournamentSchedule> {
@@ -328,7 +348,7 @@ export class FirestoreTournamentStore implements TournamentStore {
         now: number
     ): Promise<Tournament> {
         const stored = storeTournamentSchedule(schedule)
-        return this.cache.lockWhileWriting(
+        const updated = await this.cache.lockWhileWriting(
             [
                 this.cacheKeys.key('event', schedule.tournamentId),
                 this.cacheKeys.key('schedule', schedule.tournamentId, schedule.stageId)
@@ -379,6 +399,7 @@ export class FirestoreTournamentStore implements TournamentStore {
                     return tournament
                 })
         )
+        return this.normalizeTournament(updated)
     }
 
     async extendSchedule(
@@ -391,7 +412,7 @@ export class FirestoreTournamentStore implements TournamentStore {
         const read = await this.read(tournamentId)
         const stageId = read?.stages[0]?.id
         if (!stageId) throw new TournamentError('Tournament not found', 404)
-        return this.cache.lockWhileWriting(
+        const updated = await this.cache.lockWhileWriting(
             [
                 this.cacheKeys.key('event', tournamentId),
                 this.cacheKeys.key('schedule', tournamentId, stageId)
@@ -452,6 +473,7 @@ export class FirestoreTournamentStore implements TournamentStore {
                     return tournament
                 })
         )
+        return this.normalizeTournament(updated)
     }
 
     async correctResult(
@@ -460,99 +482,102 @@ export class FirestoreTournamentStore implements TournamentStore {
         user: User,
         now: number
     ): Promise<Tournament> {
-        return this.cache.lockWhileWriting([this.cacheKeys.key('event', id)], (locks) =>
-            this.firestore.runTransaction(async (transaction) => {
-                await this.authorize(transaction, user, true)
-                const ref = this.document(id)
-                const tournament = this.parse((await transaction.get(ref)).data())
-                if (!tournament) throw new TournamentError('Tournament not found', 404)
-                if (tournament.revision !== request.revision)
-                    throw new TournamentError(
-                        'The tournament changed. Reload before correcting its result.',
-                        409
+        const updated = await this.cache.lockWhileWriting(
+            [this.cacheKeys.key('event', id)],
+            (locks) =>
+                this.firestore.runTransaction(async (transaction) => {
+                    await this.authorize(transaction, user, true)
+                    const ref = this.document(id)
+                    const tournament = this.parse((await transaction.get(ref)).data())
+                    if (!tournament) throw new TournamentError('Tournament not found', 404)
+                    if (tournament.revision !== request.revision)
+                        throw new TournamentError(
+                            'The tournament changed. Reload before correcting its result.',
+                            409
+                        )
+                    if (
+                        tournament.format.kind !== 'mini' ||
+                        !['inProgress', 'finished'].includes(tournament.status)
                     )
-                if (
-                    tournament.format.kind !== 'mini' ||
-                    !['inProgress', 'finished'].includes(tournament.status)
-                )
-                    throw new TournamentError(
-                        'Only an in-progress or finished mini tournament can be corrected'
+                        throw new TournamentError(
+                            'Only an in-progress or finished mini tournament can be corrected'
+                        )
+                    const stage = tournament.stages[0]
+                    if (!stage?.dispatch?.finished.includes(request.tableId) || !stage.standings)
+                        throw new TournamentError('This table has no accepted result')
+                    const gameId = tournamentGameId(
+                        tournament,
+                        tournamentTableReference(id, stage, request.tableId)
                     )
-                const stage = tournament.stages[0]
-                if (!stage?.dispatch?.finished.includes(request.tableId) || !stage.standings)
-                    throw new TournamentError('This table has no accepted result')
-                const gameId = tournamentGameId(
-                    tournament,
-                    tournamentTableReference(id, stage, request.tableId)
-                )
-                const game = (
-                    await transaction.get(this.firestore.collection('games').doc(gameId))
-                ).data()
-                Value.Assert(ScoringGame, game)
-                if (
-                    game.status !== GameStatus.Finished ||
-                    !game.result ||
-                    game.result === GameResult.Abandoned
-                )
-                    throw new TournamentError('Only normally finished games can be corrected')
-                assertExists(game.tournament, 'Game has no tournament')
-                assert(game.tournament.scheduleId === stage.scheduleId, 'Game schedule changed')
-                const reason = request.reason.trim()
-                const seated = request.winningUserIds.map((userId) =>
-                    this.seatedAccount(tournament, game, userId)
-                )
-                const winningUserIds = seated.filter((userId) => userId !== undefined)
-                if (
-                    !reason ||
-                    !winningUserIds.length ||
-                    winningUserIds.length !== seated.length ||
-                    new Set(winningUserIds).size !== winningUserIds.length
-                )
-                    throw new TournamentError(
-                        'Specify distinct players from this table and a reason'
+                    const game = (
+                        await transaction.get(this.firestore.collection('games').doc(gameId))
+                    ).data()
+                    Value.Assert(ScoringGame, game)
+                    if (
+                        game.status !== GameStatus.Finished ||
+                        !game.result ||
+                        game.result === GameResult.Abandoned
                     )
-                const placement = ranksByAveragePlace(tournament.rules)
-                const finishingPlaces = placement
-                    ? this.correctedPlaces(tournament, game, request, winningUserIds)
-                    : undefined
-                if (!placement && request.finishingPlaces)
-                    throw new TournamentError('This tournament scores wins only')
-                const prior = stage.corrections?.findLast(
-                    (correction) => correction.tableId === request.tableId
-                )
-                applyTournamentGameScore(
-                    tournament,
-                    stage.standings,
-                    prior ? withTournamentCredit(game, prior.winningUserIds) : game,
-                    {
-                        direction: -1,
-                        correctedPlaces: placement
-                            ? (prior?.finishingPlaces ?? this.gamePlaces(game))
-                            : undefined
-                    }
-                )
-                applyTournamentGameScore(
-                    tournament,
-                    stage.standings,
-                    withTournamentCredit(game, winningUserIds),
-                    { correctedPlaces: finishingPlaces }
-                )
-                stage.corrections ??= []
-                stage.corrections.push({
-                    tableId: request.tableId,
-                    winningUserIds,
-                    ...(finishingPlaces ? { finishingPlaces } : {}),
-                    administratorId: user.id,
-                    reason,
-                    createdAt: now
+                        throw new TournamentError('Only normally finished games can be corrected')
+                    assertExists(game.tournament, 'Game has no tournament')
+                    assert(game.tournament.scheduleId === stage.scheduleId, 'Game schedule changed')
+                    const reason = request.reason.trim()
+                    const seated = request.winningUserIds.map((userId) =>
+                        this.seatedAccount(tournament, game, userId)
+                    )
+                    const winningUserIds = seated.filter((userId) => userId !== undefined)
+                    if (
+                        !reason ||
+                        !winningUserIds.length ||
+                        winningUserIds.length !== seated.length ||
+                        new Set(winningUserIds).size !== winningUserIds.length
+                    )
+                        throw new TournamentError(
+                            'Specify distinct players from this table and a reason'
+                        )
+                    const placement = ranksByAveragePlace(tournament.rules)
+                    const finishingPlaces = placement
+                        ? this.correctedPlaces(tournament, game, request, winningUserIds)
+                        : undefined
+                    if (!placement && request.finishingPlaces)
+                        throw new TournamentError('This tournament scores wins only')
+                    const prior = stage.corrections?.findLast(
+                        (correction) => correction.tableId === request.tableId
+                    )
+                    applyTournamentGameScore(
+                        tournament,
+                        stage.standings,
+                        prior ? withTournamentCredit(game, prior.winningUserIds) : game,
+                        {
+                            direction: -1,
+                            correctedPlaces: placement
+                                ? (prior?.finishingPlaces ?? this.gamePlaces(game))
+                                : undefined
+                        }
+                    )
+                    applyTournamentGameScore(
+                        tournament,
+                        stage.standings,
+                        withTournamentCredit(game, winningUserIds),
+                        { correctedPlaces: finishingPlaces }
+                    )
+                    stage.corrections ??= []
+                    stage.corrections.push({
+                        tableId: request.tableId,
+                        winningUserIds,
+                        ...(finishingPlaces ? { finishingPlaces } : {}),
+                        administratorId: user.id,
+                        reason,
+                        createdAt: now
+                    })
+                    tournament.revision++
+                    tournament.updatedAt = now
+                    await this.protectLists(locks, tournament, tournament)
+                    transaction.set(ref, this.serialize(tournament))
+                    return tournament
                 })
-                tournament.revision++
-                tournament.updatedAt = now
-                await this.protectLists(locks, tournament, tournament)
-                transaction.set(ref, this.serialize(tournament))
-                return tournament
-            })
         )
+        return this.normalizeTournament(updated)
     }
 
     async rebuildStandings(
@@ -562,87 +587,97 @@ export class FirestoreTournamentStore implements TournamentStore {
         now: number,
         tiebreakRule: TiebreakRule | undefined
     ): Promise<Tournament> {
-        return this.cache.lockWhileWriting([this.cacheKeys.key('event', id)], (locks) =>
-            this.firestore.runTransaction(async (transaction) => {
-                await this.authorize(transaction, user, true)
-                const ref = this.document(id)
-                const tournament = this.parse((await transaction.get(ref)).data())
-                if (!tournament) throw new TournamentError('Tournament not found', 404)
-                if (tournament.revision !== revision)
-                    throw new TournamentError(
-                        'The tournament changed. Reload before rebuilding standings.',
-                        409
-                    )
-                if (
-                    tournament.format.kind !== 'mini' ||
-                    !['inProgress', 'finished'].includes(tournament.status)
-                )
-                    throw new TournamentError(
-                        'Only an in-progress or finished mini tournament has standings'
-                    )
-                const stage = tournament.stages[0]
-                assertExists(stage?.dispatch, 'Tournament has no saved games')
-                const games = await transaction.get(
-                    this.firestore
-                        .collection('games')
-                        .where('tournament.tournamentId', '==', id)
-                        .where('tournament.stageId', '==', stage.id)
-                        .select(
-                            'typeId',
-                            'players',
-                            'result',
-                            'winningPlayerIds',
-                            'finalScores',
-                            'status',
-                            'tournament'
+        const updated = await this.cache.lockWhileWriting(
+            [this.cacheKeys.key('event', id)],
+            (locks) =>
+                this.firestore.runTransaction(async (transaction) => {
+                    await this.authorize(transaction, user, true)
+                    const ref = this.document(id)
+                    const tournament = this.parse((await transaction.get(ref)).data())
+                    if (!tournament) throw new TournamentError('Tournament not found', 404)
+                    if (tournament.revision !== revision)
+                        throw new TournamentError(
+                            'The tournament changed. Reload before rebuilding standings.',
+                            409
                         )
-                )
-                // A running event adopts its title's rule here; a finished one keeps its placements.
-                if (tiebreakRule && tournament.status !== 'finished')
-                    tournament.rules.tiebreakRule = tiebreakRule
-                const standings = createTournamentStandings(tournament)
-                const finished: string[] = []
-                for (const document of games.docs) {
-                    const game = document.data()
-                    Value.Assert(ScoringGame, game)
-                    assertExists(game.tournament, 'Game has no tournament')
-                    assert(game.tournament.scheduleId === stage.scheduleId, 'Game schedule changed')
                     if (
-                        game.status !== GameStatus.Finished ||
-                        !game.result ||
-                        game.result === GameResult.Abandoned ||
-                        stage.dispatch.voided?.includes(game.tournament.tableId)
+                        tournament.format.kind !== 'mini' ||
+                        !['inProgress', 'finished'].includes(tournament.status)
                     )
-                        continue
-                    const correction = stage.corrections?.findLast(
-                        (value) => value.tableId === game.tournament?.tableId
+                        throw new TournamentError(
+                            'Only an in-progress or finished mini tournament has standings'
+                        )
+                    const stage = tournament.stages[0]
+                    assertExists(stage?.dispatch, 'Tournament has no saved games')
+                    const games = await transaction.get(
+                        this.firestore
+                            .collection('games')
+                            .where('tournament.tournamentId', '==', id)
+                            .where('tournament.stageId', '==', stage.id)
+                            .select(
+                                'typeId',
+                                'players',
+                                'result',
+                                'winningPlayerIds',
+                                'finalScores',
+                                'status',
+                                'tournament'
+                            )
                     )
-                    applyTournamentGameScore(
-                        tournament,
-                        standings,
-                        correction ? withTournamentCredit(game, correction.winningUserIds) : game,
-                        {
-                            finalScores: game.finalScores,
-                            correctedPlaces: correction?.finishingPlaces
-                        }
+                    // A running event adopts its title's rule here; a finished one keeps its placements.
+                    if (tiebreakRule && tournament.status !== 'finished')
+                        tournament.rules.tiebreakRule = tiebreakRule
+                    const standings = createTournamentStandings(tournament)
+                    const finished: string[] = []
+                    for (const document of games.docs) {
+                        const game = document.data()
+                        Value.Assert(ScoringGame, game)
+                        assertExists(game.tournament, 'Game has no tournament')
+                        assert(
+                            game.tournament.scheduleId === stage.scheduleId,
+                            'Game schedule changed'
+                        )
+                        if (
+                            game.status !== GameStatus.Finished ||
+                            !game.result ||
+                            game.result === GameResult.Abandoned ||
+                            stage.dispatch.voided?.includes(game.tournament.tableId)
+                        )
+                            continue
+                        const correction = stage.corrections?.findLast(
+                            (value) => value.tableId === game.tournament?.tableId
+                        )
+                        applyTournamentGameScore(
+                            tournament,
+                            standings,
+                            correction
+                                ? withTournamentCredit(game, correction.winningUserIds)
+                                : game,
+                            {
+                                finalScores: game.finalScores,
+                                correctedPlaces: correction?.finishingPlaces
+                            }
+                        )
+                        finished.push(game.tournament.tableId)
+                    }
+                    const before = structuredClone(tournament)
+                    stage.standings = standings
+                    stage.dispatch.finished = finished.sort((a, b) => Number(a) - Number(b))
+                    stage.dispatch.active = stage.dispatch.active.filter(
+                        (id) => !finished.includes(id)
                     )
-                    finished.push(game.tournament.tableId)
-                }
-                const before = structuredClone(tournament)
-                stage.standings = standings
-                stage.dispatch.finished = finished.sort((a, b) => Number(a) - Number(b))
-                stage.dispatch.active = stage.dispatch.active.filter((id) => !finished.includes(id))
-                stage.dispatch.reserved = stage.dispatch.reserved.filter(
-                    (id) => !finished.includes(id)
-                )
-                finalizeTournament(tournament, now)
-                tournament.revision++
-                tournament.updatedAt = now
-                await this.protectLists(locks, before, tournament)
-                transaction.set(ref, this.serialize(tournament))
-                return tournament
-            })
+                    stage.dispatch.reserved = stage.dispatch.reserved.filter(
+                        (id) => !finished.includes(id)
+                    )
+                    finalizeTournament(tournament, now)
+                    tournament.revision++
+                    tournament.updatedAt = now
+                    await this.protectLists(locks, before, tournament)
+                    transaction.set(ref, this.serialize(tournament))
+                    return tournament
+                })
         )
+        return this.normalizeTournament(updated)
     }
 
     // A player may be named by any account of their place; the one seated at the Game counts.
@@ -734,6 +769,41 @@ export class FirestoreTournamentStore implements TournamentStore {
         delete data.entrantIds
         Value.Assert(Tournament, data)
         return data
+    }
+
+    private normalizeTournamentList(page: TournamentList): TournamentList {
+        return {
+            ...page,
+            tournaments: page.tournaments.map((tournament) => this.normalizeTournament(tournament))
+        }
+    }
+
+    private normalizeTournament(tournament: Tournament): Tournament {
+        const titleId = tournament.rules.titleId
+        const gameConfig = normalizeStoredConfig(
+            titleId,
+            tournament.rules.gameConfig,
+            this.configNormalizer,
+            `tournament ${tournament.id}`
+        )
+        const rules =
+            gameConfig === tournament.rules.gameConfig
+                ? tournament.rules
+                : { ...tournament.rules, gameConfig }
+        let format = tournament.format
+        if (format.kind === 'knockout') {
+            const deciderGameConfig = normalizeStoredConfig(
+                titleId,
+                format.deciderGameConfig,
+                this.configNormalizer,
+                `tournament ${tournament.id} decider`
+            )
+            if (deciderGameConfig !== format.deciderGameConfig) {
+                format = { ...format, deciderGameConfig }
+            }
+        }
+        if (rules === tournament.rules && format === tournament.format) return tournament
+        return { ...tournament, rules, format }
     }
 
     private async authorize(transaction: Transaction, user: User, administrative: boolean) {

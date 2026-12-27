@@ -5,6 +5,7 @@ import { cashOwnedBy, getCompany, loanRate, type EighteenXXState } from '@tablet
 import { playExample, type ExamplePlay } from '@tabletop/18xx/scenarios'
 import { EighteenSeventeenLoanRules, EighteenSeventeenTransferRules } from './index.js'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
+import type { EighteenSeventeenState } from './state.js'
 import { passUntil } from '../test/passTurns.js'
 import { EighteenSeventeenCompanyMarket } from './index.js'
 
@@ -33,12 +34,12 @@ function operating(prepare: (state: EighteenXXState) => void = () => {}) {
     })
 }
 
-function finishRound(play: ExamplePlay) {
+function finishRound(play: ExamplePlay<EighteenSeventeenState>) {
     const round = play.state.operatingSet?.roundNumber
     passUntil(play, (state) => state.operatingSet?.roundNumber !== round)
 }
 
-function toLoanStep(play: ExamplePlay) {
+function toLoanStep(play: ExamplePlay<EighteenSeventeenState>) {
     play.act('FinishTrack', { companyId: 'BA' })
     expect(play.state.machineState).toBe('BuyingTrains')
     play.act('FinishTrains', { companyId: 'BA' })

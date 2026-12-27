@@ -6,6 +6,7 @@ import {
     placeStockMarker,
     finiteCashOwnedBy,
     certificatesOwnedBy,
+    isDistributeEarnings,
     type EarningsChoice
 } from '@tabletop/18xx'
 import { EarningsRules1846 } from './earnings.js'
@@ -68,7 +69,7 @@ describe('1846 major earnings', () => {
         }
         const before = finiteCashOwnedBy(table.state, { kind: 'company', companyId: 'IC' })
         const result = table.act('DistributeEarnings', { companyId: 'IC', choice: 'half-pay' })
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isDistributeEarnings)?.metadata).toMatchObject({
             retained: 120,
             dividendPerShare: 13,
             revenue: 250

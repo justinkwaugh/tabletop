@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { cashOwnedBy, privateOwner } from '@tabletop/18xx'
+import { assert } from '@tabletop/common'
+import { cashOwnedBy, isResolveAuction, privateOwner, type Owner } from '@tabletop/18xx'
 import { table } from '../test/table.js'
 import { StockRules1833NE } from './stock.js'
 
@@ -11,16 +12,16 @@ describe('1833NE opening', () => {
     ])('gives %i players $%i each and a certificate limit of %i', (count, cash, limit) => {
         const game = table(count)
         expect(game.state.machineState).toBe('WaterfallAuction')
-        for (const player of game.state.players)
-            expect(cashOwnedBy(game.state, { kind: 'player', playerId: player.playerId })).toBe(
-                cash
-            )
+        for (const player of game.state.players) {
+            const owner: Owner = { kind: 'player', playerId: player.playerId }
+            expect(cashOwnedBy(game.state, owner)).toBe(cash)
+            expect(StockRules1833NE.certificateLimit(game.state, owner)).toBe(limit)
+        }
         const total = game.state.cash.reduce(
             (sum, account) => sum + (typeof account.amount === 'number' ? account.amount : 0),
             0
         )
         expect(total).toBe(10000)
-        expect(StockRules1833NE.certificateLimit(game.state)).toBe(limit)
     })
 
     it('takes a first bid at the printed price in $5 steps, and later bids beat it by $5', () => {
@@ -54,7 +55,9 @@ describe('1833NE opening', () => {
             to: { kind: 'player', playerId },
             amount
         })
-        expect(game.actions.at(-1)?.metadata).toEqual({
+        const resolution = game.actions.at(-1)
+        assert(resolution && isResolveAuction(resolution), 'The passes resolve the auction')
+        expect(resolution.metadata).toEqual({
             kind: 'income',
             payments: [
                 payment(buyer, 5),

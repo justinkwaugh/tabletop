@@ -176,6 +176,10 @@
         "packageId": "koenigrufen"
     },
     {
+        "gameId": "doppelkopf",
+        "packageId": "doppelkopf"
+    },
+    {
         "gameId": "gipf",
         "packageId": "gipf"
     },
@@ -282,6 +286,34 @@
     {
         "gameId": "food-chain-magnate",
         "packageId": "food-chain-magnate"
+    },
+    {
+        "gameId": "pax-pamir",
+        "packageId": "pax-pamir"
+    },
+    {
+        "gameId": "coiffeur-jass",
+        "packageId": "coiffeur-jass"
+    },
+    {
+        "gameId": "ponte-del-diavolo",
+        "packageId": "ponte-del-diavolo"
+    },
+    {
+        "gameId": "kings-valley",
+        "packageId": "kings-valley"
+    },
+    {
+        "gameId": "amazons",
+        "packageId": "amazons"
+    },
+    {
+        "gameId": "mexica",
+        "packageId": "mexica"
+    },
+    {
+        "gameId": "antiquity",
+        "packageId": "antiquity"
     },
     {
         "gameId": "vira",

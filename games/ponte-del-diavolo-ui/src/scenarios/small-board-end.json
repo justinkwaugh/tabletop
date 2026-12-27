@@ -1,0 +1,332 @@
+{
+    "game": {
+        "id": "scenario-small-board-end",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "ponte-del-diavolo",
+        "deleted": false,
+        "name": "Small board end",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "size": "Eight",
+            "pieRule": true,
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3627627833,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-04T01:00:47.247Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T01:00:47.247Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "UFwPNgc5-da-fQqEQjMWN",
+        "gameId": "scenario-small-board-end",
+        "seed": 3627627833,
+        "prng": {
+            "seed": 3627627833,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "67dcc4e5278b673d76710ee058fccdf88798da90b49d13c368903b15892f61ce",
+            "invocations": 0
+        },
+        "masterSeed": "c6c886de703f1d002a0e131aaf7759b1",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "red"
+            }
+        ],
+        "machineState": "Building",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 14,
+                "player-2": 14
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "size": "Eight",
+            "tiles": [
+                {
+                    "id": 0,
+                    "square": "A1",
+                    "color": "white"
+                },
+                {
+                    "id": 1,
+                    "square": "A2",
+                    "color": "white"
+                },
+                {
+                    "id": 2,
+                    "square": "E4",
+                    "color": "red"
+                },
+                {
+                    "id": 3,
+                    "square": "E5",
+                    "color": "red"
+                },
+                {
+                    "id": 4,
+                    "square": "C4",
+                    "color": "white"
+                },
+                {
+                    "id": 5,
+                    "square": "A3",
+                    "color": "white"
+                },
+                {
+                    "id": 6,
+                    "square": "E3",
+                    "color": "red"
+                },
+                {
+                    "id": 7,
+                    "square": "E2",
+                    "color": "red"
+                },
+                {
+                    "id": 8,
+                    "square": "B1",
+                    "color": "white"
+                },
+                {
+                    "id": 9,
+                    "square": "C3",
+                    "color": "white"
+                },
+                {
+                    "id": 10,
+                    "square": "A6",
+                    "color": "red"
+                },
+                {
+                    "id": 11,
+                    "square": "A5",
+                    "color": "red"
+                },
+                {
+                    "id": 12,
+                    "square": "D3",
+                    "color": "white"
+                },
+                {
+                    "id": 13,
+                    "square": "D4",
+                    "color": "white"
+                },
+                {
+                    "id": 14,
+                    "square": "A8",
+                    "color": "red"
+                },
+                {
+                    "id": 15,
+                    "square": "A7",
+                    "color": "red"
+                },
+                {
+                    "id": 16,
+                    "square": "C8",
+                    "color": "red"
+                },
+                {
+                    "id": 17,
+                    "square": "C7",
+                    "color": "red"
+                },
+                {
+                    "id": 18,
+                    "square": "H5",
+                    "color": "white"
+                },
+                {
+                    "id": 19,
+                    "square": "G5",
+                    "color": "white"
+                },
+                {
+                    "id": 20,
+                    "square": "D8",
+                    "color": "red"
+                },
+                {
+                    "id": 21,
+                    "square": "D7",
+                    "color": "red"
+                },
+                {
+                    "id": 22,
+                    "square": "F5",
+                    "color": "white"
+                },
+                {
+                    "id": 23,
+                    "square": "F4",
+                    "color": "white"
+                },
+                {
+                    "id": 24,
+                    "square": "G2",
+                    "color": "white"
+                },
+                {
+                    "id": 25,
+                    "square": "H2",
+                    "color": "white"
+                },
+                {
+                    "id": 26,
+                    "square": "G1",
+                    "color": "white"
+                },
+                {
+                    "id": 27,
+                    "square": "F1",
+                    "color": "white"
+                },
+                {
+                    "id": 28,
+                    "square": "C5",
+                    "color": "red"
+                },
+                {
+                    "id": 29,
+                    "square": "C1",
+                    "color": "red"
+                },
+                {
+                    "id": 30,
+                    "square": "E8",
+                    "color": "white"
+                },
+                {
+                    "id": 31,
+                    "square": "E7",
+                    "color": "white"
+                },
+                {
+                    "id": 32,
+                    "square": "H6",
+                    "color": "red"
+                },
+                {
+                    "id": 33,
+                    "square": "G6",
+                    "color": "red"
+                },
+                {
+                    "id": 34,
+                    "square": "C6",
+                    "color": "white"
+                },
+                {
+                    "id": 35,
+                    "square": "F7",
+                    "color": "white"
+                },
+                {
+                    "id": 36,
+                    "square": "G7",
+                    "color": "red"
+                },
+                {
+                    "id": 37,
+                    "square": "H7",
+                    "color": "red"
+                },
+                {
+                    "id": 38,
+                    "square": "F8",
+                    "color": "white"
+                },
+                {
+                    "id": 39,
+                    "square": "B7",
+                    "color": "white"
+                },
+                {
+                    "id": 40,
+                    "square": "G4",
+                    "color": "red"
+                },
+                {
+                    "id": 41,
+                    "square": "H1",
+                    "color": "red"
+                }
+            ],
+            "bridges": [
+                {
+                    "id": 0,
+                    "ends": ["A3", "C3"]
+                },
+                {
+                    "id": 1,
+                    "ends": ["A8", "C8"]
+                },
+                {
+                    "id": 2,
+                    "ends": ["E5", "C7"]
+                },
+                {
+                    "id": 3,
+                    "ends": ["G2", "F4"]
+                },
+                {
+                    "id": 4,
+                    "ends": ["C5", "A7"]
+                },
+                {
+                    "id": 5,
+                    "ends": ["B1", "D3"]
+                },
+                {
+                    "id": 6,
+                    "ends": ["C1", "E2"]
+                }
+            ]
+        },
+        "swapped": false,
+        "lightPassed": false
+    },
+    "actions": []
+}

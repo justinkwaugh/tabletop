@@ -54,6 +54,8 @@
        tray keeps the house orange. */
     --zertz-mark: #5ef0ff;
     --zertz-target: #f0b04a;
+    --zertz-last-turn: #ffffff;
+    --zertz-last-turn-edge: #0b2540;
 }
 
 .zertz-water {

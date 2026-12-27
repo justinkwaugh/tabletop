@@ -290,7 +290,10 @@ export enum BoardSide {
     Citizen = 'citizen'
 }
 
-/** R-1.9-H1 — a non-Chancellor's board as a continued game opens. */
+/**
+ * Before the chosen-boards revision (R-1.9-H1, since retired): a non-Chancellor's board as a
+ * continued game opened, kept or dealt. From that revision each board is chosen by an action.
+ */
 export type OpeningBoard = Type.Static<typeof OpeningBoard>
 export const OpeningBoard = Type.Object({
     playerId: Type.String(),
@@ -301,10 +304,10 @@ export const OpeningBoard = Type.Object({
 })
 
 /**
- * R-1.7-H1, R-1.9-H1 — how a continued game's seats were settled: the setup's outcome, written
- * once by the initializer (the only code that sees the finished game) and never changed. No rule
- * reads it; the History's opening rows do, before any action exists to carry it. Present only in
- * a continued game.
+ * R-1.7-H1 — how a continued game's seats were settled: the setup's outcome, written once by the
+ * initializer (the only code that sees the finished game) and never changed. No rule reads it;
+ * the History's opening rows do, before any action exists to carry it. Present only in a
+ * continued game.
  */
 export type OpeningSeats = Type.Static<typeof OpeningSeats>
 export const OpeningSeats = Type.Object({
@@ -313,6 +316,27 @@ export const OpeningSeats = Type.Object({
         playerId: Type.String(),
         chosen: Type.Enum(OpeningChancellor)
     }),
-    /** The other seats, in turn order. */
+    /**
+     * Before the chosen-boards revision, the other seats in turn order. Empty from it: each
+     * player's `ChooseBoard` records their board (R-1.9).
+     */
     boards: Type.Array(OpeningBoard, { maxItems: 5 })
+})
+
+/** R-1.9, R-8.7.2 — a board in the box, on the side it was saved on. */
+export type BoxedBoard = Type.Static<typeof BoxedBoard>
+export const BoxedBoard = Type.Object({
+    color: Type.Enum(Color),
+    side: Type.Enum(BoardSide)
+})
+
+/**
+ * R-1.9 — a continued game's boards while its non-Chancellors choose them: the boards still in
+ * the box, each on its saved side, and the players still to choose, in turn order. Present only
+ * until the last of them has chosen.
+ */
+export type BoardChoice = Type.Static<typeof BoardChoice>
+export const BoardChoice = Type.Object({
+    free: Type.Array(BoxedBoard, { maxItems: 5 }),
+    waiting: Type.Array(Type.String(), { maxItems: 5 })
 })

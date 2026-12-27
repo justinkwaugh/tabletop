@@ -1,6 +1,7 @@
 import type { HydratedAction, MachineContext, MachineStateHandler } from '@tabletop/common'
 import { MachineState, toMachineState } from './states.js'
 import { SetupStateHandler } from '../stateHandlers/setup.js'
+import { ChooseBoardStateHandler } from '../stateHandlers/chooseBoard.js'
 import { WakePhaseStateHandler } from '../stateHandlers/wakePhase.js'
 import { ActPhaseStateHandler } from '../stateHandlers/actPhase.js'
 import { RestPhaseStateHandler } from '../stateHandlers/restPhase.js'
@@ -164,6 +165,7 @@ function everyStateCarryingFreeActions(
 
 export const OathStateHandlers = everyStateCarryingFreeActions({
     // R-1.14 fixes the title on the Chancellor, so there is nothing to re-evaluate.
+    [MachineState.ChooseBoard]: new ChooseBoardStateHandler(),
     [MachineState.Setup]: new SetupStateHandler(),
     [MachineState.WakePhase]: withContinuousTitle(new WakePhaseStateHandler()),
     [MachineState.ActPhase]: withContinuousTitle(withPowerQuestions(new ActPhaseStateHandler())),

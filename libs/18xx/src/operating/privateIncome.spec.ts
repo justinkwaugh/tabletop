@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest'
-import type { OperatingState } from './operatingSet.js'
+import type { FinancialState } from '../finance/finance.js'
 import type { TrainState } from '../trains/train.js'
 import { privateIncomePayments } from './startOperatingRound.js'
 import { companyCharters } from '../company/companyCharters.js'
 
 const charters = companyCharters(() => ({ shareCounts: {}, privateRevenues: { P: 5 } }))
 
-function state(): OperatingState & TrainState {
+function state(): FinancialState & TrainState {
     return {
         bank: {},
         companies: [
@@ -20,7 +20,6 @@ function state(): OperatingState & TrainState {
                 id: 'P',
                 companyId: 'P',
                 kind: 'private',
-                shares: 0,
                 owner: { kind: 'company', companyId: 'A' }
             }
         ],

@@ -18,7 +18,8 @@ import {
     type ShareSaleTerms,
     type StockRoundRules,
     type StockRules,
-    type StockState
+    type StockState,
+    minorsOwnedWhole
 } from '@tabletop/18xx'
 import { ChartersMex, NdmId, isMinorMex } from './companies.js'
 import { IpoPoolIdMex, MarketPoolIdMex, TradeInPoolIdMex } from './names.js'
@@ -140,8 +141,7 @@ export const StockRulesMex: StockRules = {
             return 0
         return ZoneLimits.certificateWeight(state, certificate)
     },
-    ownershipLimit: (state, companyId, buyer) =>
-        isMinorMex(companyId) ? 100 : ZoneLimits.ownershipLimit(state, companyId, buyer),
+    ownershipLimit: minorsOwnedWhole(ZoneLimits.ownershipLimit),
     presidencyCandidates: (state, companyId) =>
         playersAfterPresident(state, companyId, state.turnManager.turnOrder),
     turnOrder: 'sell-buy-or-buy-sell',

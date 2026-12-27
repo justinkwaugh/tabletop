@@ -1,6 +1,5 @@
 <script lang="ts">
     import { untrack } from 'svelte'
-    import type { Attachment } from 'svelte/attachments'
     import {
         CustomFont,
         ScalingWrapper,
@@ -47,19 +46,10 @@
     // The zoom and full-screen controls sit in a strip above the map, clear of its drawing.
     const CONTROLS_INSET = 44
 
-    // The shared wrapper exposes full screen only as its dialog becoming modal.
     let expanded = $state(false)
-    const watchExpansion: Attachment<HTMLElement> = (node) => {
-        const dialog = node.closest('dialog')
-        if (!dialog) return
-        const read = () => {
-            expanded = dialog.matches(':modal')
-        }
-        const observer = new MutationObserver(read)
-        observer.observe(dialog, { attributes: true, attributeFilter: ['role'] })
-        read()
-        return () => observer.disconnect()
-    }
+    // Full screen on a phone held sideways has no strip: there the map's top-right corner hides the
+    // fewest segments and boxes.
+    const controlsSide = $derived(expanded ? 'right' : 'left')
 </script>
 
 {#snippet turnControls()}
@@ -147,8 +137,9 @@
                 </div>
                 <div class="board-frame">
                     <ScalingWrapper
+                        bind:expanded
                         justify="center"
-                        controls="top-left"
+                        controls="top-{controlsSide}"
                         insetTop={CONTROLS_INSET}
                         maxScale={2.5}
                         maxFitScale={1.5}
@@ -157,18 +148,15 @@
                         expandable
                     >
                         <Board />
+                        {#snippet overlay()}
+                            <BoardLookButton side={controlsSide} />
+                        {/snippet}
                         {#snippet toolbar()}
-                            <!-- The board-look button stands beside the zoom bar, which the wrapper
-                                 draws in its corner; here it is in full screen's dialog too. -->
-                            <BoardLookButton {expanded} />
-                            <!-- Full screen is a modal dialog, so the turn controls come inside it. -->
-                            <div {@attach watchExpansion}>
-                                {#if expanded}
-                                    <div class="fullscreen-controls">
-                                        {@render turnControls()}
-                                    </div>
-                                {/if}
-                            </div>
+                            {#if expanded}
+                                <div class="fullscreen-controls">
+                                    {@render turnControls()}
+                                </div>
+                            {/if}
                         {/snippet}
                     </ScalingWrapper>
                 </div>

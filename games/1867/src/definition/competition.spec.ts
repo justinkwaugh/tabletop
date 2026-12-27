@@ -7,7 +7,7 @@ import { Definition } from './gameDefinition.js'
 
 const runtime = Definition.runtime
 const counts = [2, 3, 4, 5, 6]
-const configs = [
+const configs: readonly (Record<string, boolean> | undefined)[] = [
     undefined,
     { unlimitedSpecialTrains: false },
     { noPriceFloor: true },

@@ -307,7 +307,9 @@ describe('kimchi in the freezer', () => {
 
         const report = cleanUp(state, rulesOf({ [Module.Kimchi]: true }))
 
-        expect(report.thrownAway).toEqual([{ playerId, thrownAway: 2 }])
+        expect(report.thrownAway).toEqual([
+            { playerId, thrownAway: 2, goods: goods({ kimchi: 1, burger: 1 }) }
+        ])
         expect(state.getPlayerState(playerId).goods).toEqual(goods({ kimchi: 1 }))
     })
 })

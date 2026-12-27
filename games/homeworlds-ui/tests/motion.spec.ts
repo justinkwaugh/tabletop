@@ -102,7 +102,7 @@ test('a move along a lane, in every board view, moves without an offset matrix()
     await openScenario(page, 'Middle game', { clock: true })
     await page.evaluate(() => {
         const session = window.hwSession
-        session.toggleFlatBoard()
+        session.toggleTopDownView()
         session.toggleWideMap()
         session.toggleTurned()
     })

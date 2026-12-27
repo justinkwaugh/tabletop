@@ -1,38 +1,22 @@
 import { describe, expect, it } from 'vitest'
-import {
-    assertExists,
-    calculateHexGeometry,
-    HexOrientation,
-    type BoundingBox,
-    type Point
-} from '@tabletop/common'
+import { assertExists, calculateHexGeometry, type BoundingBox, type Point } from '@tabletop/common'
 import { Market1860, ParPrices1860, RefloatPrices1860 } from '@tabletop/1860'
+import { MarketScenePadding, MarketTokenSize, marketTokenLayout } from '@tabletop/18xx-ui'
 import {
-    MarketScenePadding,
-    MarketTokenSize,
-    marketGeometry,
-    marketTokenLayout
-} from '@tabletop/18xx-ui'
+    drawnMarket,
+    expectBoardAreasClear,
+    HexClearance
+} from '../../../../libs/18xx-ui/test/boardAreas.js'
 import { MapView1860 } from './mapView.js'
 import { Presentation1860 } from './presentation.js'
 
 describe('1860 board', () => {
-    // A flat hex of radius 50 reaches 50 across and 43.3 up and down from its centre; every
-    // area keeps 12 map units clear of it.
     const hexes = MapView1860.map.definition.locations.map((location) =>
         calculateHexGeometry(
-            { orientation: HexOrientation.Flat, dimensions: { radius: 50 } },
+            { orientation: MapView1860.map.definition.orientation },
             location.coordinates
         )
     )
-    const clear = ({ x, y, width, height }: BoundingBox) =>
-        hexes.every(
-            ({ center: hex }) =>
-                x + width < hex.x - 62 ||
-                x > hex.x + 62 ||
-                y + height < hex.y - 55.3 ||
-                y > hex.y + 55.3
-        )
     const segmentDistance = (point: Point, from: Point, to: Point) => {
         const dx = to.x - from.x
         const dy = to.y - from.y
@@ -44,7 +28,6 @@ describe('1860 board', () => {
     }
     const edges = (points: readonly Point[]) =>
         points.map((point, index) => [point, points[(index + 1) % points.length]] as const)
-    // Whether a point is inside a convex outline, on the inner side of every edge.
     const within = (point: Point, outline: readonly Point[]) => {
         const sides = edges(outline).map(
             ([a, b]) => (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
@@ -69,51 +52,24 @@ describe('1860 board', () => {
                     edges(box).map(([a, b]) => segmentDistance(point, a, b))
                 )
             )
-            return !box.some((point) => within(point, vertices)) && gap >= 12
+            return !box.some((point) => within(point, vertices)) && gap >= HexClearance
         })
-    const apart = (first: BoundingBox, second: BoundingBox) =>
-        first.x + first.width < second.x ||
-        first.x > second.x + second.width ||
-        first.y + first.height < second.y ||
-        first.y > second.y + second.height
     const areas = MapView1860.boardAreas
 
-    const geometry = marketGeometry(
-        Market1860,
-        Presentation1860.marketCell,
-        Presentation1860.marketZones,
-        { waitingSides: Presentation1860.waitingCompanies?.sides }
-    )
-    const sceneWidth = 2 * MarketScenePadding + geometry.width
-
-    it('draws every market cell at TOP’s scale, clear of every hex and the depot', () => {
-        const market = areas?.market
-        const depot = areas?.depot
-        assertExists(market, 'The board has a market area')
-        assertExists(depot, 'The board has a depot area')
-        const height = 2 * MarketScenePadding + geometry.sceneHeight
-        expect(Math.min(market.width / sceneWidth, market.height / height)).toBe(1)
-        const left = market.x + (market.width - sceneWidth) / 2
-        for (const space of Market1860.spaces) {
-            const cell = {
-                x: left + MarketScenePadding + geometry.columnLefts[space.column],
-                y:
-                    market.y +
-                    MarketScenePadding +
-                    geometry.lineTops[0] +
-                    space.row * geometry.cell.height,
-                width: geometry.cell.width,
-                height: geometry.cell.height
-            }
-            expect(clear(cell), space.id).toBe(true)
-            expect(apart(cell, depot), space.id).toBe(true)
-        }
+    it('draws every market cell at TOP’s scale, clear of every hex, the depot and the company layers', () => {
+        const drawn = expectBoardAreasClear({
+            map: MapView1860.map,
+            areas,
+            chart: Market1860,
+            presentation: Presentation1860
+        })
+        expect(drawn.scale).toBe(1)
     })
 
     it('draws a company waiting to float, at any par or restart price, clear of every hex', () => {
         const market = areas?.market
         assertExists(market, 'The board has a market area')
-        const left = market.x + (market.width - sceneWidth) / 2
+        const { geometry, left } = drawnMarket(market, Market1860, Presentation1860)
         for (const price of new Set([...ParPrices1860, ...RefloatPrices1860])) {
             const space = Market1860.spaces.find((entry) => entry.price === price)
             assertExists(space, `The market has a ${price} space`)
@@ -131,20 +87,5 @@ describe('1860 board', () => {
                 expect(outlineClear(box), `${price} ${token.companyId}`).toBe(true)
             }
         }
-    })
-
-    it('keeps the depot clear of every hex', () => {
-        const depot = areas?.depot
-        assertExists(depot, 'The board has a depot area')
-        expect(clear(depot)).toBe(true)
-    })
-
-    it('keeps the company layers clear of every hex and the depot', () => {
-        const panel = areas?.panel
-        const depot = areas?.depot
-        assertExists(panel, 'The board has a panel area')
-        assertExists(depot, 'The board has a depot area')
-        expect(clear(panel)).toBe(true)
-        expect(apart(panel, depot)).toBe(true)
     })
 })

@@ -9,7 +9,7 @@ import {
 } from '@tabletop/homeworlds'
 import { BANK_YAW, shipHeadings, yawOf } from './layout.js'
 import { drawPyramid, type PyramidPose, type RestingPose } from './pyramid.js'
-import { FLAT_VIEW, TILTED_VIEW, type BoardView } from './view.js'
+import { TOP_DOWN_VIEW, TILTED_VIEW, type BoardView } from './view.js'
 
 // Every pose a pyramid rests in on the board, drawn once ahead of time and shown as a bitmap:
 // WebKit, which every iPhone browser runs, repaints each translucent face and stroked edge of the
@@ -48,7 +48,7 @@ function allLooks(): Map<string, Look> {
         const name = `${look.view.flat ? 'flat' : 'tilted'}-${look.color}-${look.size}-${turn}`
         if (!looks.has(key)) looks.set(key, { name, ...look })
     }
-    for (const view of [TILTED_VIEW, FLAT_VIEW]) {
+    for (const view of [TILTED_VIEW, TOP_DOWN_VIEW]) {
         for (const piece of ALL_PIECES) {
             const yaw = yawOf(piece)
             add(

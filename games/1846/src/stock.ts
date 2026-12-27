@@ -13,7 +13,8 @@ import {
     treasuryShareStockRules,
     type CompanyRules,
     type StockRules,
-    type TreasuryShareTrading
+    type TreasuryShareTrading,
+    minorsOwnedWhole
 } from '@tabletop/18xx'
 import { Corporations } from './catalog.js'
 import type { HydratedEighteenFortySixState } from './state.js'
@@ -51,8 +52,7 @@ const Trading1846: TreasuryShareTrading = {
         if (state.players.length === 4) return corporations >= 6 ? 12 : corporations === 5 ? 10 : 8
         return corporations >= 7 ? 11 : corporations === 6 ? 10 : corporations === 5 ? 8 : 6
     },
-    ownershipLimit: (state, id) =>
-        getCompany(state, id).kind === 'minor' ? 100 : state.players.length === 2 ? 70 : 60
+    ownershipLimit: minorsOwnedWhole((state) => (state.players.length === 2 ? 70 : 60))
 }
 
 export const StockRules1846: StockRules = treasuryShareStockRules(Trading1846)

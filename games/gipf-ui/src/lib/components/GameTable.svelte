@@ -14,6 +14,7 @@
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
     import Board from '$lib/components/Board.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import { GipfGameSession } from '$lib/model/session.svelte.js'
@@ -130,6 +131,7 @@
                                     >
                                 </svg>
                             </OverlayToggle>
+                            <LastTurnToggle />
                             <OverlayToggle
                                 label="Far side"
                                 pressed={gameSession.turned}

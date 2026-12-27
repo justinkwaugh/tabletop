@@ -18,7 +18,7 @@ import {
 } from '@tabletop/napoleons-triumph'
 import type { Point } from '@tabletop/common'
 import { firstOfEach } from '$lib/utils/ids.js'
-import type { WaySignArrow } from '$lib/utils/waySign.js'
+import type { ConvexOutline } from '$lib/utils/convexOutline.js'
 import type { Way, WayStep } from './ways.js'
 
 export enum TargetKind {
@@ -77,11 +77,14 @@ export interface WayTarget {
     step: WayStep
 }
 
-/** The sign over the pieces that offers a step of the march, where it stands and its arrow. */
+/** The sign over the pieces that offers a step of the march: where it stands, its arrow about that point, and what it covers on the board. */
 export interface WaySign {
     target: WayTarget
     at: Point
-    arrow: WaySignArrow
+    shaft: string
+    tip: Point
+    angle: number
+    outlines: ConvexOutline[]
 }
 
 export type MarchTarget = ReserveTarget | ApproachTarget
@@ -282,11 +285,19 @@ function roadMoves(
     return marches
 }
 
-/** Rule 10: ways to one place that leave the same behind are one way, and the shortest stands for them. */
+/** Rule 10: a closed reserve keeps out only the player's own units, so a way that goes on by the same roads and closes no less is never the better one. */
+function closesNoLessThan(march: March, other: March): boolean {
+    const closedByEither = [
+        ...new Set([...march.wake.closedReserves, ...other.wake.closedReserves])
+    ]
+    return sameRoadWake(march.wake, { ...other.wake, closedReserves: closedByEither })
+}
+
+/** The ways to one place worth choosing between, the shortest first. */
 function waysApart(marches: readonly March[]): Way[] {
     const apart: March[] = []
     for (const march of marches.toSorted((a, b) => a.way.road.length - b.way.road.length)) {
-        if (!apart.some((kept) => sameRoadWake(kept.wake, march.wake))) {
+        if (!apart.some((kept) => closesNoLessThan(march, kept))) {
             apart.push(march)
         }
     }

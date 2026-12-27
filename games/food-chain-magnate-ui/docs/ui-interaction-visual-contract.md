@@ -57,7 +57,7 @@
   step on screen is mustard, a step already passed is struck through and takes no press, a step
   with nothing to do today is soft ink and takes no press either (it comes alive the moment
   something earlier in the day gives it work, as a hire does for Train), and a step with work in it carries a count of the cards
-  that can still act. With nothing chosen, the step on screen is the first with work left.
+  that can still act; Train adds the coffee shops a training still owes that have somewhere to go. With nothing chosen, the step on screen is the first with work left.
   On a phone the rail alone shortens Advertise to "Ads" to give the other steps room; the
   buttons and the warning under it keep the full name.
   Pressing a later step shows it without sending anything; the first action sent from there
@@ -150,6 +150,9 @@
   and each good held with its count, or Nothing, so an order is weighed against what is
   already on the shelf without leaving the step. Under it each cook and errand boy has a line
   of the goods they can add, and the prompt says what the choices so far add to the stock.
+- **One per chain.** A card a chain may hold only one of is dimmed in the Hire step once the
+  chain holds it, takes no press, and says "One per chain" in place of what it does; its count
+  still shows what the supply has for the other chains.
 - **Hired today.** Once a card has been hired this turn the Hire step lists the turn's hires
   under the cards on offer, headed "Hired today": one small card each, in the order hired and
   never stacked, so a player with several hires sees what they have taken before choosing the
@@ -520,7 +523,8 @@ play its module.
 - **Coffee shops.** A coffee shop a training brings is placed in the Train step, before a trainee is
   chosen, since it must open before the day moves on: a barista’s within reach of the chain and
   first, a lead barista’s anywhere in town, and the prompt says which; the one a milestone brings is an errand
-  of the clean-up with Pass. Marks show where a shop may open, and a shop is drawn in its
+  of the clean-up with Pass. Train stays on screen, with work left, until the shop is placed or the player moves on,
+  even when the shop came with the last training of the day; with nobody left to train the step shows the shop alone. A shop that fits nowhere is not counted and holds nothing up. Marks show where a shop may open, and a shop is drawn in its
   chain's color. A company's check counts the coffee shops it has left.
 - **Coffee on the way.** The dinnertime summary adds each chain's coffee earnings under its
   name; the bills list every coffee a house bought on its way, to whom and for how much, and
@@ -575,9 +579,60 @@ play its module.
   pressing Undo leaves the Kitchen step open with that buyer chosen and both still to send.
   The next Undo lets go of the employee, the one after returns to the first step with work
   if the player had moved on from it, and only then does Undo reach the action before.
-  Restart turn undoes the whole day and leaves nothing chosen.
+  Restart turn undoes the whole day, the coffee shops and milestone placements in it included, and
+  leaves nothing chosen; it never reaches back past the end of a day.
 - In History View nothing on the map takes a press and no marks, frames or ghosts are drawn;
   the panel gives way to the history position.
+- In the History tab every line is in the past tense, and lines draw what they can: chain
+  logos, mini staff cards, goods icons, campaign tiles, milestone cards. A line about one chain
+  leads with its logo and name; when it wraps, the rest hangs under the name. Repeats collapse.
+  Staff cards in the history carry their marks as printed (a salaried card shows its $ even where
+  a milestone now waives it), as the history does not know what the chain held at that turn.
+    - **Grand opening.** Chains that did the same one after another share one line led by their
+      logos (all chains slipping a card into the reserve is one line).
+    - **Restructuring.** The revealed org charts are each chain's mini staff cards under its
+      colored name band (managers first, repeated cards counted, the CEO alone when nobody else
+      works; pressing a card opens it). Chains with the very same chart share one box whose band
+      is their logos on ink (turn 1's CEO-only charts are one box). A milestone reached at the
+      reveal sits inside that chain's own box, so a chain with one never shares. The "org charts
+      revealed" line is not shown, and each chain's "chose who would go to work" line shows only
+      while the charts are face down.
+    - **Order of business.** One row of chain logos in turn order, numbered by place, with no
+      names under them (a hover gives the name) so six long names still fit one row; the
+      stepped-to choice is in mustard.
+    - **Working 9–5.** Each chain's day is one box under its name band. All its hires are one
+      "Hired" entry of cards, all its training one "Trained" entry of from › to cards, and
+      everything its kitchen and buyers brought in one entry (the cards that did it, "produced",
+      each good as its icon with a count), each where the first of it happened. Other lines lead
+      with the cards that did the work (the logic records them in the action's `by` metadata;
+      actions recorded before that show text only); a placed campaign shows its tile, goods and
+      length. Ending the working day shows only the hires it sent away untrained.
+    - **Dinnertime.** A row per chain that earned (logo, name, amount, what made it up, its
+      milestones), then one "Earned nothing:" line of logos, then See the bills.
+    - **Payday.** A row per chain: what it paid, the goods it paid in kind, and the cards it let
+      go.
+    - **Marketing campaigns.** A row per campaign that reached houses (logo, tile, goods → houses,
+      income, "ended"), then the campaigns that reached nobody as chips under "Reached nobody".
+    - **Clean-up.** A freezer line reads "froze [goods]" with the goods that did not fit under it
+      as "threw away [goods]"; a chain without a freezer gets "threw away [goods]" (the logic
+      records the goods in the StoreGoods and CleanUp metadata; older actions give a count).
+      Goods on the dark counter use their sticker icons (ink and cream outline). Milestones that
+      were never reached or are no longer available are milestone-card chips. The "diners closed
+      for the night" line is not shown.
+- The History tab opens at once at the end with the latest two turns drawn; the earlier turns
+  are drawn in one at a time while the browser is idle, so the whole game is there moments
+  later. Stepping the history far back draws nothing extra at once: the stepped-to turn is
+  marked once the idle drawing reaches it. The history scrolls in its own box laid out
+  from its bottom edge, so turns drawn in above, even mid-fling, move nothing in view.
+  Scrolling moves the history by exactly the distance scrolled, also at the start of a turn:
+  turns are never left unsized out of sight (content-visibility made WebKit and Firefox jump a
+  turn at a time as each came into view). A whole game drawn at once is thousands of cards and
+  icons, too slow to lay out when the tab opens.
+- While another player acts, the waiting panel names them by logo and shows the latest history
+  entry as the History tab draws it (inside the chain's box during the working day), only the
+  latest, so the table below keeps its place. The latest entry is the one holding the latest
+  action: a hire made after production shows the "Hired" entry, though it stands first in the
+  box. Nothing shows during the order of business.
 - The full card, a milestone card, the bank reserve, the dinnertime report and the Menu sheet
   are dialogs, and the table behind an open one takes no press. From the table one opens at a
   time. A card chosen on the Menu sheet's Staff tab opens over the sheet, and closing it
@@ -684,7 +739,10 @@ run under `pnpm run test:integration`; the staged selections' rules are in
   **Ketchup free mailbox**: the errand stands in the panel with its commit button and Skip, and
   the rail takes no press.
 - **Ketchup coffee shop.** The Train step offers the shop first; a marked square, Open coffee
-  shop. **Ketchup pizza radio**: the good and the two turns are plain capitals.
+  shop. `workDay.spec.ts` checks that a shop from the day's last training keeps the step open. **Ketchup pizza radio**: the good and the two turns are plain capitals.
+- **Ketchup mid game.** Hire a kimchi master: with a hire left, the card dims and says "One per
+  chain", and the night shift manager beside it can still be hired. `hiring.spec.ts` checks which
+  cards may be hired.
 - **Ketchup coffee shop to move.** All three shops are on the map, so the Train step asks for
   one to move: choose a shop, then a marked square within 2 of the restaurants and the other
   shops.

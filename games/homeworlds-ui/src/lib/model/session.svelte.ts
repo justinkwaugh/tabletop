@@ -133,14 +133,14 @@ export class HomeworldsGameSession extends GameSession<
     )
 
     // The table seen from straight above rather than from the near side.
-    flatBoard: boolean = $derived(this.preferences.values.flatBoard)
+    topDownView: boolean = $derived(this.preferences.values.topDownView)
 
-    toggleFlatBoard() {
+    toggleTopDownView() {
         this.moveInterrupter?.interrupt()
-        this.preferences.set({ flatBoard: !this.flatBoard })
+        this.preferences.set({ topDownView: !this.topDownView })
     }
 
-    view: BoardView = $derived(boardView(this.flatBoard))
+    view: BoardView = $derived(boardView(this.topDownView))
 
     // The map's line laid 45° flatter, favouring a wide screen over a tall one.
     wideMap: boolean = $derived(this.preferences.values.wideMap)

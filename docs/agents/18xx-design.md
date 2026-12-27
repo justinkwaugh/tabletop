@@ -18,9 +18,14 @@ where appropriate. Research behavior supplies evidence for requirements; its
 classes, APIs, algorithms, and internal representations are not implementation
 templates.
 
-Do not reference the research source in checked-in implementation or test code.
-Keep research citations and provenance in design/research documentation; runtime
-data uses game-facing identities and values.
+Do not name or link the research source (18xx.games) anywhere outside `research/`:
+not in implementation or test code, comments, library docs, or game docs. Its
+attribution lives only in `THIRD_PARTY_NOTICES.md`. Runtime data uses game-facing
+identities and values.
+
+The family libraries (`libs/18xx`, `libs/18xx-ui`) hold no title dependencies or
+title logic, in tests too. Test shared behaviour there with synthetic fixtures
+from `@tabletop/18xx/testing`; test title behaviour in the title's own package.
 
 ## UI, tile-library, and map-rendering priorities
 

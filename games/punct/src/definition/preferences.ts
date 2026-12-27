@@ -6,7 +6,8 @@ export const PunctPreferences = Type.Object(
         showCoordinates: Type.Boolean(),
         showLevels: Type.Boolean(),
         rotatedBoard: Type.Boolean(),
-        turned: Type.Boolean()
+        turned: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -18,7 +19,8 @@ export const PunctPreferenceDefinition = {
             showCoordinates: true,
             showLevels: false,
             rotatedBoard: false,
-            turned: false
+            turned: false,
+            showLastTurn: true
         },
         version: 1
     }

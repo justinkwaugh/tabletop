@@ -43,7 +43,7 @@ describe('the 8E-trains going unbought (§X; R48)', () => {
         expect(TrainDepot1880.remaining(game.state.trainInventory, '8E')).toBe(0)
         expect(game.state.phaseId).toBe('D2')
         expect(game.state.stockRoundInterruption).toBeUndefined()
-        // As 18xx.games: no share round, and the company may still buy a 10 or a 2R.
+        // No share round, and the company may still buy a 10 or a 2R.
         expect(game.state.machineState).toBe('BuyingTrains')
         expect(game.state.trainPurchaseStep?.companyId).toBe(companyId)
         expect(trainOnSale(game.hydrated)).toBe('10')

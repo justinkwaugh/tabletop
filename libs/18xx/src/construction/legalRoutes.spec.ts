@@ -10,7 +10,8 @@ import {
     createTrackTileFace
 } from '../tiles/faces.js'
 import { TileSet } from '../tiles/inventory.js'
-import type { TileFace } from '../tiles/tile.js'
+import type { TileFace, TileRotation } from '../tiles/tile.js'
+import { rotateTileFace } from '../tiles/topology.js'
 import { ConstructionReachability } from './constructionReachability.js'
 import { TrackNetwork } from './trackNetwork.js'
 
@@ -189,3 +190,75 @@ it('does not connect a replacement through a full rival city on it', () => {
     expect(paths).toEqual(new Set([upgraded.paths[0].id]))
     expect(nodes).toEqual(new Set(['city']))
 })
+
+it.each([false, true])(
+    'connects every candidate tile as a full network traversal does (rival cities full: %s)',
+    (rivalsFillCities) => {
+        const homeExitingSouthAndEast = { '0,0': createCityTileFace('yellow', [0, 5], 20, 1) }
+        const southSwitchToDeadEndCityOrOpenGround = {
+            '0,1': createTrackTileFace('green', [
+                [3, 0],
+                [3, 1]
+            ]),
+            '0,2': createCityTileFace('gray', [3], 10, 1),
+            '-1,2': createTrackTileFace('yellow', [[4, 1]]),
+            '-2,3': empty
+        }
+        const eastThroughFillableCityToOpenGround = {
+            '1,0': createCityTileFace('yellow', [2, 5], 20, 1),
+            '2,0': empty
+        }
+        const surroundingGround = { '1,-1': empty, '-1,1': empty }
+        const mapState = board({
+            ...homeExitingSouthAndEast,
+            ...southSwitchToDeadEndCityOrOpenGround,
+            ...eastThroughFillableCityToOpenGround,
+            ...surroundingGround
+        })
+        const stations = home('0,0')
+        if (rivalsFillCities)
+            for (const locationId of ['0,2', '1,0'])
+                stations.stations.push({
+                    id: `rival-${locationId}`,
+                    companyId: 'B',
+                    status: 'placed',
+                    position: { locationId, nodeId: 'city', slot: 0 }
+                })
+        const reachability = new ConstructionReachability(mapState, stations, 'A')
+        const city = createCityTileFace('green', [0, 2, 4], 30, 1)
+        const track = [
+            createTrackTileFace('yellow', [[0, 3]]),
+            createTrackTileFace('yellow', [[0, 2]])
+        ]
+        const candidates = (face: TileFace) => [face, city, ...(face.nodes.length ? [] : track)]
+        const rotations: TileRotation[] = [0, 1, 2, 3, 4, 5]
+        const sorted = (ids: Iterable<string>) => [...ids].sort()
+        for (const location of mapState.map.definition.locations)
+            for (const candidate of candidates(mapState.tile(location.id).face))
+                for (const rotation of rotations) {
+                    const face = rotateTileFace(candidate, rotation)
+                    const network = new TrackNetwork(mapState, stations, 'A', {
+                        locationId: location.id,
+                        face
+                    })
+                    const actual = reachability.connections(location.id, face, stations)
+                    expect(sorted(actual.paths)).toEqual(
+                        sorted(
+                            face.paths
+                                .filter((path) => network.usesPath(location.id, path.id))
+                                .map((path) => path.id)
+                        )
+                    )
+                    expect(sorted(actual.nodes)).toEqual(
+                        sorted(
+                            face.nodes
+                                .filter((node) =>
+                                    network.reaches(location.id, { kind: 'node', nodeId: node.id })
+                                )
+                                .map((node) => node.id)
+                        )
+                    )
+                    if (!reachability.canReach(location.id)) expect(actual.paths.size).toBe(0)
+                }
+    }
+)

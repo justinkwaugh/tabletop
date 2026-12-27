@@ -6,8 +6,8 @@ publisher's errata, saved with text copies in `/workspace/artassets/18chesapeake
 map page. Section numbers below are the published rulebook's. Rulings from the BoardGameGeek forums
 (thing 253608, 282 threads) are collected, with their authors and links, in
 `/workspace/artassets/18chesapeake/rulings.md`; the designer and publisher, Scott Petersen, posts as
-scottredracecar. The research engine (`g_18_chesapeake`) supplied hex coordinates, terrain, tile
-track layouts and the stock market grid, checked against the rulebook, its tile chart (§18) and the
+scottredracecar. Hex coordinates, terrain, tile track layouts and the stock market grid
+are checked against the rulebook, its tile chart (§18) and the
 Dropbox map.
 
 Scope: the whole game for 2–6 players, with the two-player variant (§14) at two-player tables, and
@@ -70,9 +70,9 @@ train-export entries of the variation catalogue, and the share-purchase traits.
 - **Exports after an all-pass income round** (`WaterfallAuctionRules.incomeExports`, recorded as
   `exports` on the `ResolveAuction` income metadata). 1830, 1889 and 1882's all-pass rounds only
   pay; 18Chesapeake counts its round as an operating round and exports a train (§9; publisher's
-  18xx.games issue #1092). The auction runs the family's own export (`exportDepotTrains`, shared
+  ruling). The auction runs the family's own export (`exportDepotTrains`, shared
   with `ExportTrains` and its `TrainExport` metadata), so a 3-train exported there starts phase 3
-  through `AdvancingPhase` and the auction resumes, as 18xx.games does.
+  through `AdvancingPhase` and the auction resumes.
 - **A stock turn order that depends on the game** (`StockRules.turnOrder` may be a function of the
   state): Off the Rails allows sales after the purchase where the printed game does not.
 - **Tile 915** (gray, 50, three spaces) joins the standard catalogue; 1844, 1848 and 18Tokaido
@@ -81,8 +81,7 @@ train-export entries of the variation catalogue, and the share-purchase traits.
 ## Rulings and decisions
 
 1. **Paired lays only in the track step, both at once.** The card says "in addition to the
-   company's tile placement action"; the publisher confirmed the track-step reading (18xx.games
-   #524). Once one tile is down the second must follow; the pair needs a lay open in each hex
+   company's tile placement action"; the publisher confirmed the track-step reading. Once one tile is down the second must follow; the pair needs a lay open in each hex
    before it starts.
 2. **Forfeit is read from the board.** A tile in either hex not laid by the power ends it; the
    power's own first tile is recognised from the turn's recorded extra lays.
@@ -90,11 +89,10 @@ train-export entries of the variation catalogue, and the share-purchase traits.
 4. **Cornelius Vanderbilt closes at phase 5 too** (§7.1 "All private companies are removed").
 5. **No private sales between players** (no rule allows it; community 34382313).
 6. **Trains over the limit go to the bank pool** (§11.7); traded-in trains go to the pool.
-7. **Two-player removal applies only to bank-pool purchases** (§14.3). 18xx.games also removes
-   a pool share when a non-president buys from the IPO while a pre-float pool share exists; the
-   rules do not, and we follow the rules.
+7. **Two-player removal applies only to bank-pool purchases** (§14.3), as the rules say;
+   a non-president's IPO purchase while a pre-float pool share exists removes nothing.
 8. **No sales in the first stock round, even after an all-pass income round in the auction**
-   (§10.2). 18xx.games allows them then; the rules do not.
+   (§10.2).
 9. **Selling a company's presidency in two-player games** needs a holder of at least as many
    shares as the 30% certificate, as the family requires for any certificate size.
 

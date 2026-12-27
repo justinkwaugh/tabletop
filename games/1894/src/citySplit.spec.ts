@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { assertExists } from '@tabletop/common'
+import * as Type from 'typebox'
+import { assert, assertExists } from '@tabletop/common'
 import { TrackConstruction, stationToReturn } from '@tabletop/18xx'
 import { Definition, EighteenNinetyFourTitleRules } from './definition/gameDefinition.js'
 import { playExample } from '@tabletop/18xx/scenarios'
@@ -139,9 +140,9 @@ describe('actions a player takes between operating turns', () => {
     it.each(['ReturnStation', 'BuyAccessRight', 'PlacePrivateToken'])(
         '%s can carry the instructed runs its cascade may reach',
         (type) => {
-            expect(Object.keys(Definition.runtime.apiActions[type].properties)).toContain(
-                'instructedRuns'
-            )
+            const schema = Definition.runtime.apiActions[type]
+            assert(Type.IsObject(schema), `${type} is an object schema`)
+            expect(Object.keys(schema.properties)).toContain('instructedRuns')
         }
     )
 })

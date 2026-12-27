@@ -22,7 +22,7 @@
     // R-8 — the record this game carried in, under its start. Each chronicle step the rules settled
     // is its own System Action, whose rows come from its record.
     let carried = $derived(gameSession.carriedEntries)
-    // R-1.7-H1, R-1.9-H1 — a continued game's seats as it opened, just after its start, newest first.
+    // R-1.7-H1 — a continued game's seats as it opened, just after its start, newest first.
     let opening = $derived(gameSession.openingRows.toReversed())
     // The winner the game-end row names is their chip.
     let seats = $derived({ names: gameSession.historyNames, viewerId: gameSession.myPlayer?.id })

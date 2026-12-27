@@ -1,0 +1,201 @@
+{
+    "game": {
+        "id": "scenario-five-nines",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "doppelkopf",
+        "deleted": false,
+        "name": "Five nines",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "p0",
+                "name": "Anna",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "p1",
+                "name": "Dirk",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "p2",
+                "name": "Bert",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "p3",
+                "name": "Cora",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "timesAround": "5",
+            "compulsorySolo": true,
+            "secondDulleWins": true,
+            "withoutNines": false,
+            "armut": true,
+            "fiveNinesRedeal": true,
+            "forcedAnnouncement": false,
+            "schweine": false,
+            "hyperschweine": false
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["p0", "p2", "p3", "p1"],
+        "createdAt": "2026-12-18T21:35:29.470Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-18T21:35:29.471Z",
+        "protectedInformation": true,
+        "progress": {
+            "fraction": 0,
+            "label": "Deal 1 of 24"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "oCTqzfbviCbpMejx9ArOS",
+        "gameId": "scenario-five-nines",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 6
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 47
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["p0", "p2", "p3", "p1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "p0",
+                "color": "blue",
+                "hand": [
+                    "clubs-9-1",
+                    "clubs-9-2",
+                    "spades-9-1",
+                    "spades-9-2",
+                    "hearts-9-1",
+                    "hearts-10-1",
+                    "diamonds-A-1",
+                    "clubs-J-1",
+                    "clubs-A-1",
+                    "clubs-A-2",
+                    "clubs-10-1",
+                    "clubs-10-2"
+                ],
+                "handCount": 12,
+                "score": 0
+            },
+            {
+                "playerId": "p2",
+                "color": "yellow",
+                "hand": [
+                    "clubs-K-1",
+                    "clubs-K-2",
+                    "clubs-Q-1",
+                    "clubs-Q-2",
+                    "clubs-J-2",
+                    "spades-A-1",
+                    "spades-A-2",
+                    "spades-10-1",
+                    "spades-10-2",
+                    "spades-K-1",
+                    "spades-K-2",
+                    "spades-Q-1"
+                ],
+                "handCount": 12,
+                "score": 0
+            },
+            {
+                "playerId": "p3",
+                "color": "green",
+                "hand": [
+                    "spades-Q-2",
+                    "spades-J-1",
+                    "spades-J-2",
+                    "hearts-A-1",
+                    "hearts-A-2",
+                    "hearts-10-2",
+                    "hearts-K-1",
+                    "hearts-K-2",
+                    "hearts-Q-1",
+                    "hearts-Q-2",
+                    "hearts-J-1",
+                    "hearts-J-2"
+                ],
+                "handCount": 12,
+                "score": 0
+            },
+            {
+                "playerId": "p1",
+                "color": "red",
+                "hand": [
+                    "hearts-9-2",
+                    "diamonds-A-2",
+                    "diamonds-10-1",
+                    "diamonds-10-2",
+                    "diamonds-K-1",
+                    "diamonds-K-2",
+                    "diamonds-Q-1",
+                    "diamonds-Q-2",
+                    "diamonds-J-1",
+                    "diamonds-J-2",
+                    "diamonds-9-1",
+                    "diamonds-9-2"
+                ],
+                "handCount": 12,
+                "score": 0
+            }
+        ],
+        "machineState": "Reserving",
+        "turnManager": {
+            "series": [],
+            "turnOrder": ["p0", "p2", "p3", "p1"],
+            "turnCounts": {
+                "p0": 0,
+                "p1": 0,
+                "p2": 0,
+                "p3": 0
+            }
+        },
+        "roundManager": {
+            "series": [
+                {
+                    "type": "round",
+                    "start": 0,
+                    "number": 1
+                }
+            ]
+        },
+        "variants": {
+            "compulsorySolo": true,
+            "secondDulleWins": true,
+            "withoutNines": false,
+            "armut": true,
+            "fiveNinesRedeal": true,
+            "forcedAnnouncement": false,
+            "schweine": false,
+            "hyperschweine": false
+        },
+        "totalDeals": 24,
+        "dealerId": "p1",
+        "owedSolos": ["p0", "p2", "p3", "p1"],
+        "armutDeclined": [],
+        "dealCount": 1,
+        "announcements": [],
+        "tricks": []
+    },
+    "actions": []
+}

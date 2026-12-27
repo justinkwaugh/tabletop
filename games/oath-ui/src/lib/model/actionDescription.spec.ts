@@ -109,6 +109,7 @@ const MINIMAL: Record<string, Record<string, unknown>> = {
     [ActionType.ClaimDealKept]: { dealId: 'd1' },
     [ActionType.LeaveDealUnconfirmed]: { dealId: 'd1' },
     [ActionType.ChooseOath]: { oathType: 'protection' },
+    [ActionType.ChooseBoard]: { color: 'blue', metadata: { side: 'citizen' } },
     [ActionType.OfferChronicleCitizenship]: { exilePlayerIds: [] },
     [ActionType.AnswerChronicleCitizenship]: { accept: true },
     [ActionType.BuildOrRepairEdifice]: {},
@@ -212,10 +213,10 @@ describe('a skipped story has no History row (R-8)', () => {
 })
 
 describe('the history tab describes every action', () => {
-    it('has a sentence for all 54 action types, or rows of its own, and reaches no fallback', () => {
+    it('has a sentence for all 55 action types, or rows of its own, and reaches no fallback', () => {
         const types = Object.values(ActionType)
         // Pinned rather than read off the enum, so adding an action type fails here.
-        expect(types).toHaveLength(54)
+        expect(types).toHaveLength(55)
 
         for (const type of types) {
             const fields = MINIMAL[type]

@@ -99,6 +99,9 @@ As such I will not require permission for a game to be implemented, however I wi
 
 The project is licensed under [MIT](https://github.com/justinkwaugh/tabletop/blob/main/LICENSE)
 
+It includes fixtures, logos and icons, and map and tile data from [18xx.games](https://18xx.games)
+(Copyright (c) 2021 Tobias Mao, MIT License). See [Third-party notices](THIRD_PARTY_NOTICES.md).
+
 Exceptions:
 Any copyrightable assets (including but not limited to images, videos, text, etc.)
 in this repository that are owned and copyrighted by third parties (e.g. publishers

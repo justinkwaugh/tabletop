@@ -9,9 +9,12 @@ import { forceTotal, selectionExceedsForce } from '../util/force.js'
 import { commitHiddenOutputs } from '../util/hiddenInputs.js'
 import { tableWitnesses } from '../util/knowledge.js'
 import { HydratedCampaignSacrifice } from './campaignSacrifice.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type CampaignDefeatKillsMetadata = Type.Static<typeof CampaignDefeatKillsMetadata>
 export const CampaignDefeatKillsMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** R-5.5.6 */
     defeatKilled: Type.Number(),
     /** R-5.5.8 */
@@ -54,6 +57,14 @@ export class HydratedCampaignDefeatKills
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const witnesses = tableWitnesses(state)
         this.revealsInfo = false
         const reason = HydratedCampaignDefeatKills.reasonCannotChoose(

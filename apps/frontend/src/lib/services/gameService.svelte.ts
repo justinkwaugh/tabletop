@@ -164,7 +164,7 @@ export class GameService implements GameServiceInterface {
     readonly timeOffsets = new TimeOffsetStore(timeDifferenceStartsAt)
 
     constructor(
-        private readonly libraryService: Pick<LibraryService, 'getTitle' | 'whenReady'>,
+        private readonly libraryService: Pick<LibraryService, 'loadTitle'>,
         private readonly authorizationService: Pick<AuthorizationService, 'getSessionUser'>,
         notificationService: Pick<NotificationService, 'addListener'>,
         private readonly api: TabletopApi
@@ -369,14 +369,13 @@ export class GameService implements GameServiceInterface {
     }
 
     async createGame(game: Partial<Game>, options?: GameCreationOptions): Promise<Game> {
-        await this.libraryService.whenReady()
         let newGame: Game
         if (!game.typeId) {
             throw new Error('Game typeId is required to create a game')
         }
 
         if (game.storage === GameStorage.Local) {
-            const definition = this.libraryService.getTitle(game.typeId)
+            const definition = await this.libraryService.loadTitle(game.typeId)
             if (!definition) {
                 throw new Error(`Game definition not found for typeId ${game.typeId}`)
             }
@@ -428,7 +427,7 @@ export class GameService implements GameServiceInterface {
                 throw new Error(`Local game not found for id ${game.id}`)
             }
 
-            const definition = this.libraryService.getTitle(actualGame.typeId)
+            const definition = await this.libraryService.loadTitle(actualGame.typeId)
             if (!definition) {
                 throw new Error(`Game definition not found for typeId ${actualGame.typeId}`)
             }

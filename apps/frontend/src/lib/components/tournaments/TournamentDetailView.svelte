@@ -46,7 +46,7 @@
     import { getLocale } from '$lib/paraglide/runtime'
 
     let { id }: { id: string } = $props()
-    const { api, authorizationService, libraryService, notificationService } = getAppContext()
+    const { api, authorizationService, catalogService, notificationService } = getAppContext()
     let user = $derived(authorizationService.getSessionUser())
     let isAdmin = $derived(user?.roles.includes(Role.Admin))
     let now = $state(Date.now())
@@ -121,8 +121,8 @@
         })
     )
     let scheduleFirst = $derived(Boolean(tournament?.stages[0]?.scheduleId))
-    let title = $derived(
-        tournament ? libraryService.titlesById[tournament.rules.titleId] : undefined
+    let titleInfo = $derived(
+        tournament ? catalogService.getEntry(tournament.rules.titleId) : undefined
     )
     let joined = $derived(
         !!detail && !!user && tournamentAccountIds(detail.tournament).includes(user.id)
@@ -246,9 +246,9 @@
         <header class="mt-4 border-b border-gray-200 pb-4 dark:border-gray-700/60">
             <div class="flex flex-wrap items-center justify-between gap-4">
                 <div class="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
-                    {#if title?.info.thumbnailUrl}
+                    {#if titleInfo?.thumbnailUrl}
                         <img
-                            src={title.info.thumbnailUrl}
+                            src={titleInfo.thumbnailUrl}
                             alt=""
                             width="72"
                             height="72"
@@ -276,7 +276,7 @@
                         </h1>
                         <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                             <p class="text-xs text-gray-500 dark:text-gray-400">
-                                {title?.info.metadata.name ?? tournament.rules.titleId}
+                                {titleInfo?.metadata.name ?? tournament.rules.titleId}
                             </p>
                             <span
                                 title={tournamentTagTitle(tournament)}
@@ -765,14 +765,14 @@
                 </section>
                 <TournamentGameOptions
                     config={tournament.rules.gameConfig}
-                    configurator={title?.info.configurator}
+                    configOptions={titleInfo?.configOptions}
                 />
                 {#if tournament.format.kind === 'knockout'}
                     <TournamentGameOptions
                         heading={m.tournaments_detail_decider_options()}
                         seated={false}
                         config={tournament.format.deciderGameConfig}
-                        configurator={title?.info.configurator}
+                        configOptions={titleInfo?.configOptions}
                     />
                 {/if}
                 <section

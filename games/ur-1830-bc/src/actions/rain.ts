@@ -10,7 +10,7 @@ import {
 import { KingdomId } from '../components/kingdoms.js'
 import { Terrain, type HexId } from '../components/map.js'
 import { ActionType } from '../definition/actions.js'
-import { EndReason, type HydratedUrGameState } from '../model/gameState.js'
+import { EndReason, Waterwork, type HydratedUrGameState } from '../model/gameState.js'
 import {
     collectHarvests,
     distributeHarvest,
@@ -111,6 +111,10 @@ export class HydratedFlowWater extends HydratableAction<typeof FlowWater> implem
     }
 }
 
+// The waterwork that divided the water, as it stood: it may be given up later.
+export type DistributeWaterMetadata = Type.Static<typeof DistributeWaterMetadata>
+export const DistributeWaterMetadata = Type.Object({ waterwork: Waterwork })
+
 export type DistributeWater = Type.Static<typeof DistributeWater>
 export const DistributeWater = Type.Evaluate(
     Type.Intersect([
@@ -120,7 +124,8 @@ export const DistributeWater = Type.Evaluate(
             playerId: Type.String(),
             hexId: Type.String(),
             irrigate: Type.Array(Type.String()),
-            forward: Type.Array(Forward)
+            forward: Type.Array(Forward),
+            metadata: Type.Optional(DistributeWaterMetadata)
         })
     ])
 )
@@ -140,6 +145,7 @@ export class HydratedDistributeWater
     declare hexId: HexId
     declare irrigate: HexId[]
     declare forward: { hexId: HexId; amount: number }[]
+    declare metadata?: DistributeWaterMetadata
 
     constructor(data: DistributeWater) {
         super(data, DistributeWaterValidator)
@@ -153,6 +159,9 @@ export class HydratedDistributeWater
         const allocation = { irrigate: this.irrigate, forward: this.forward }
         const problem = allocationProblem(state, frame, allocation)
         assert(problem === undefined, problem ?? '')
+        const waterwork = state.waterworkAt(frame.hexId)
+        assertExists(waterwork, 'A waterwork holds the water')
+        this.metadata = { waterwork: { ...waterwork } }
         applyAllocation(state, index, allocation)
     }
 }

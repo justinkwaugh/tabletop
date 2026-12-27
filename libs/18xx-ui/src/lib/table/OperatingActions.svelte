@@ -13,6 +13,7 @@
     import CompanyAuctionBidding from '../stock/CompanyAuctionBidding.svelte'
     import CompanyFormation from '../stock/CompanyFormation.svelte'
     import LoanRepayment from '../loans/LoanRepayment.svelte'
+    import LoanSettlement from '../loans/LoanSettlement.svelte'
     import CashCrisis from '../funding/CashCrisis.svelte'
     import StationReturnChoice from '../maps/StationReturnChoice.svelte'
     import CorporateFinance from '../finance/CorporateFinance.svelte'
@@ -101,6 +102,7 @@
                 {session}
                 showUndo={false}
             />
+        {:else if session.loans.canSettle}<LoanSettlement {session} />
         {:else}<TrainBuying {session} {trainColors} showUndo={false} {purchasedTrain} />{/if}
     {/if}
 {/snippet}

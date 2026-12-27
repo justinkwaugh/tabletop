@@ -8,7 +8,7 @@
         RESERVE_PRICE_BANK_PER_PLAYER,
         STOCK_GOODS,
         coffeeShopsLeft,
-        hasDriveIn,
+        hasDriveInAmong,
         hasFreezer,
         isManager,
         structureFit,
@@ -34,7 +34,7 @@
         spanText
     } from '$lib/utils/staff.js'
     import { reserveCardText } from '$lib/utils/reserve.js'
-    import { priceNotes, workdayOf } from '$lib/utils/today.js'
+    import { workdayOf } from '$lib/utils/today.js'
     import GoodIcon from '../GoodIcon.svelte'
     import SaleBadges from './SaleBadges.svelte'
     import Snowflake from '../Snowflake.svelte'
@@ -46,10 +46,12 @@
     const gameState = $derived(session.gameState)
     const player = $derived(gameState.getPlayerState(playerId))
     const chain = $derived(session.chain(playerId))
-    const open = $derived(session.structuresOpen)
     const reservePrices = $derived(session.uses(Module.ReservePrices))
 
-    const workers = $derived(player.workers())
+    const visibleWorkers = $derived(session.workersOf(playerId))
+    const workersVisible = $derived(visibleWorkers !== undefined)
+    const workers = $derived(visibleWorkers ?? [])
+    const atWork = $derived(new Set(workers.map((employee) => employee.id)))
     const managers = $derived(groupStaff(workers.filter((employee) => isManager(employee.type))))
     const staff = $derived(groupStaff(workers.filter((employee) => !isManager(employee.type))))
     const busy = $derived(
@@ -60,11 +62,10 @@
     const beach = $derived(
         groupStaff(
             player.employees.filter(
-                (employee) => !player.isWorking(employee.id) && !gameState.isBusy(employee.id)
+                (employee) => !atWork.has(employee.id) && !gameState.isBusy(employee.id)
             )
         )
     )
-    const openSlots = $derived(session.openSlotsOf(playerId))
     const fit = $derived(
         structureFit(
             workers.map((employee) => employee.type),
@@ -72,12 +73,13 @@
         )
     )
     const emptySlots = $derived(Math.max(0, fit.slots - workers.length))
+    const openSlots = $derived(session.openSlotsOf(playerId, workers))
     const unfolded = $derived(session.checkUnfolded(playerId))
     const resting = $derived(beach.reduce((total, group) => total + group.employees.length, 0))
     // Those away on a campaign are neither at work nor on the beach.
     const staffed = $derived(
         [
-            open
+            workersVisible
                 ? `${workers.length} at work · ${resting} on the beach`
                 : `${resting} staff · today’s workers hidden`,
             ...(busy.length > 0 ? [`${busy.length} on a campaign`] : [])
@@ -85,10 +87,10 @@
     )
     const bankrupt = $derived(gameState.bankrupt.includes(playerId))
     const active = $derived(gameState.activePlayerIds.includes(playerId))
-    const driveIn = $derived(open && hasDriveIn(gameState, playerId))
+    const driveIn = $derived(hasDriveInAmong(workers))
 
     const price = $derived(session.priceOf(playerId))
-    const notes = $derived(open ? priceNotes(player) : [])
+    const notes = $derived(session.priceNotesOf(playerId))
     const waiting = $derived(session.waitressesOf(playerId))
     const nearer = $derived(stepsNearer(player))
     const workday = $derived(workdayOf(gameState, playerId))
@@ -185,7 +187,7 @@
 {/snippet}
 
 {#snippet staffSections()}
-    {#if open}
+    {#if workersVisible}
         <section>
             <h4 class="fc-label">
                 At work
@@ -216,7 +218,7 @@
     {/if}
     {#if beach.length > 0}
         <section>
-            <h4 class="fc-label">{open ? 'On the beach' : 'Staff'}</h4>
+            <h4 class="fc-label">{workersVisible ? 'On the beach' : 'Staff'}</h4>
             <div class="cards">
                 {#each beach as group (group.type)}
                     <StaffCard
@@ -228,7 +230,7 @@
                     />
                 {/each}
             </div>
-            {#if !open}
+            {#if !workersVisible}
                 <p class="fc-soft hidden-note">
                     Who works today stays hidden until every chain has chosen.
                 </p>

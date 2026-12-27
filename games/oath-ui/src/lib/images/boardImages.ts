@@ -35,6 +35,9 @@ const GROUNDS: Readonly<Record<string, string>> = {
     'exile.yellow': '#f3c96f'
 }
 
+/** R-1.9 — a continued game's seat before its player has chosen a board: the palette's grey. */
+export const NO_BOARD_GROUND = '#888888'
+
 export function boardGround(status: PlayerStatus, color: Color | undefined): string {
     const key = boardKey(status, color)
     const ground = GROUNDS[key]

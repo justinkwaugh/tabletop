@@ -4,7 +4,7 @@
     import { SPACES, spaceKey, spaceName } from '@tabletop/tzaar'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { includesCoords } from '$lib/model/session.svelte.js'
-    import { VIEW, viewOf } from '$lib/board/geometry.js'
+    import { SPACING, VIEW, viewOf } from '$lib/board/geometry.js'
     import { stackDiscs, TILT, topFaceY, type PieceModel } from '$lib/board/pieceGeometry.js'
     import { markRing, outlinePath } from '$lib/board/pieceShape.js'
     import { BoardAnimator, type DrawnStack } from '$lib/animators/boardAnimator.svelte.js'
@@ -25,6 +25,24 @@
         )
     )
     const radius = VIEW.radius
+    // A landing's halo reaches past its stack's edge, so it shows round it; a space left keeps
+    // a clear gap, wider than their edges, inside what the halo leaves of the space to the next,
+    // so a left spot never touches a neighbouring landing's halo.
+    const LANDED_HALF = radius + 4
+    const LEFT_HALF = SPACING - LANDED_HALF - 4
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
+    const landings = $derived(lastTurn?.spots.filter((spot) => spot.kind === 'landed') ?? [])
+
+    // Every landing's halo in one outline, so where two neighbours' halos meet they fill once.
+    const landedHalos = $derived(
+        landings
+            .map(({ coords }) => {
+                const { x, y } = layout.center(coords)
+                const ry = LANDED_HALF * TILT
+                return `M${x - LANDED_HALF},${y}a${LANDED_HALF},${ry} 0 1 0 ${LANDED_HALF * 2},0a${LANDED_HALF},${ry} 0 1 0 ${-LANDED_HALF * 2},0Z`
+            })
+            .join('')
+    )
 
     const animator = new BoardAnimator(session, () => layout)
 
@@ -213,6 +231,24 @@
             {/each}
         {/if}
 
+        {#if lastTurn}
+            <!-- The spaces the turn's stacks left, each once, dashed over a light fill, and a filled
+                 halo on the board round each stack it ended on. -->
+            <g class="last-turn">
+                <path d={landedHalos} class="landed"></path>
+                {#each lastTurn.spots.filter((spot) => spot.kind === 'left') as spot (spaceKey(spot.coords))}
+                    {@const center = layout.center(spot.coords)}
+                    <ellipse
+                        cx={center.x}
+                        cy={center.y}
+                        rx={LEFT_HALF}
+                        ry={LEFT_HALF * TILT}
+                        class="left"
+                    ></ellipse>
+                {/each}
+            </g>
+        {/if}
+
         {#each stacks as stack (stack.key)}
             {@render drawn(stack)}
         {/each}
@@ -283,6 +319,25 @@
         stroke-linecap: butt;
         stroke: var(--tzaar-line);
         stroke-width: 1.4;
+    }
+
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn .landed {
+        fill: var(--tzaar-last-turn);
+        fill-opacity: 0.75;
+        stroke: var(--tzaar-last-turn-edge);
+        stroke-width: 1.5;
+    }
+
+    .last-turn .left {
+        fill: var(--tzaar-last-turn);
+        fill-opacity: 0.3;
+        stroke: var(--tzaar-last-turn-edge);
+        stroke-width: 2;
+        stroke-dasharray: 5 3.5;
     }
 
     .coordinate-label {

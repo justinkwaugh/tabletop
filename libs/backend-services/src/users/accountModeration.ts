@@ -3,6 +3,7 @@ import { Type, type Static } from 'typebox'
 import { recipientLanguage } from '../email/emailService.js'
 import type { GameService } from '../games/gameService.js'
 import { userTopic } from '../notifications/topics.js'
+import type { ChatStore } from '../persistence/stores/chatStore.js'
 import type { NotificationStore } from '../persistence/stores/notificationStore.js'
 import type { MessagePublisher } from '../pubsub/pubSubService.js'
 import type { AuthenticatedSession } from '../sessions/authenticatedSession.js'
@@ -19,6 +20,7 @@ export type AccountDeletionDependencies = {
     tokens: Pick<TokenService, 'cancelAllChallenges'>
     preferences: Pick<UserStore, 'deletePreferences'>
     follows: Pick<GameFollowStore, 'deleteFollowsForUser'>
+    unreadChats: Pick<ChatStore, 'deleteUnreadChatsForUser'>
     subscriptions: Pick<
         NotificationStore,
         'findNotificationSubscriptions' | 'deleteNotificationSubscription'
@@ -34,6 +36,7 @@ export async function releaseAccountHoldings(
     await deletion.tokens.cancelAllChallenges(userId)
     await deletion.preferences.deletePreferences(userId)
     await deletion.follows.deleteFollowsForUser(userId)
+    await deletion.unreadChats.deleteUnreadChatsForUser(userId)
     const subscriptions = await deletion.subscriptions.findNotificationSubscriptions(
         userTopic(userId)
     )

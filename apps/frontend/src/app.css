@@ -6,6 +6,8 @@
 @source inline("sm:h-[calc(100dvh-16px-var(--app-shell-height))] max-sm:h-[calc(100dvh-16px-44px-var(--app-shell-height))]");
 /* Sol, Estates and Kaivai take this from the site for their phone game column (before c502f4801). */
 @source inline("min-w-[90vw]");
+/* Game UIs published before ScalingWrapper styled its own zoom controls take their look from the site. */
+@source inline("touch-manipulation bg-black/70 border-gray-700 border-2 px-2 py-1 rounded-lg text-gray-300 text-gray-700 w-[24px] h-[24px] ms-2 m-2 bottom-0 right-0");
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -89,6 +91,21 @@
     a,
     [role='button'] {
         touch-action: manipulation;
+    }
+
+    /* Holding a control on a phone selects its words. Older Safari knows only the prefixed name. */
+    button,
+    label,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='radio'],
+    [role='option'],
+    [role^='menuitem'] {
+        -webkit-user-select: none;
+        user-select: none;
     }
 
     /* iOS Safari zooms the page when a focused control's text is under 16px. */
@@ -181,4 +198,12 @@
     .collection-tabs {
         gap: 28px;
     }
+}
+
+.unread-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--color-red-500);
 }

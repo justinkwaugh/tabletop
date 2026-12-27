@@ -1,5 +1,12 @@
 <script lang="ts">
-    import { Bonus, BonusOrder, Bonuses, Contract, Contracts } from '@tabletop/koenigrufen'
+    import {
+        Bonus,
+        BonusOrder,
+        Bonuses,
+        Contract,
+        Contracts,
+        isPlayedAtTable
+    } from '@tabletop/koenigrufen'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bonusGoal } from '$lib/utils/announcementText.js'
     import { referenceRows } from '$lib/utils/bidRows.js'
@@ -7,6 +14,9 @@
     // The (?) in the header: every contract and every bonus in one dialog, at any time (playtest).
     const gameSession = getGameSession()
     const contracts = $derived(referenceRows(gameSession.tableRules))
+    const bonuses = $derived(
+        BonusOrder.filter((bonus) => isPlayedAtTable(bonus, gameSession.tableRules))
+    )
     const rufer = Contracts[Contract.Rufer]
     let dialog: HTMLDialogElement | undefined = $state()
 
@@ -94,7 +104,7 @@
                 </tr>
             </thead>
             <tbody>
-                {#each BonusOrder as bonus (bonus)}
+                {#each bonuses as bonus (bonus)}
                     <tr>
                         <td class="name">{Bonuses[bonus].name}</td>
                         <td class="num">{value(bonus, false)}</td>
@@ -111,6 +121,11 @@
             count, and a failed Valat does not lose them. Kontra, Re and Sub each double what they
             are said on.
         </p>
+        {#if gameSession.tableRules.emperorTrick}
+            <p class="note">
+                Emperor Trick: if Sküs, Mond and Pagat fall in one trick, the Pagat wins it.
+            </p>
+        {/if}
     </div>
 </dialog>
 

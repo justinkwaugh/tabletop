@@ -12,6 +12,7 @@ import {
     defendWith
 } from '@tabletop/napoleons-triumph/testing'
 import { advancePrompt } from '$lib/utils/advancePrompt.js'
+import { counterAttackLabel } from '$lib/utils/counterAttackLabel.js'
 import {
     AttackWidth,
     StageKind,
@@ -821,10 +822,11 @@ describe('the width of an attack and its leading units', () => {
     })
 })
 
-function struck(leaderId: string): TestGame {
-    const game = threatened()
+function struck(leaderId: string, placements: readonly PiecePlacement[] = PLACEMENTS): TestGame {
+    const game = threatened(placements)
+    const defenders = placements.filter(({ side }) => side === Side.Allied).map(({ id }) => id)
     const french = game.playerOf(Side.French)
-    defendWith(game, game.playerOf(Side.Allied), ['A-inf-a', 'A-inf-b', 'A-cav'])
+    defendWith(game, game.playerOf(Side.Allied), defenders)
     game.act(ActionType.PressAttack, french)
     game.act(ActionType.LeadDefense, game.playerOf(Side.Allied), { leaderIds: ['A-inf-a'] })
     game.act(ActionType.DeclareAttack, french, {
@@ -949,6 +951,23 @@ describe('who may counter-attack', () => {
             tap(game, emptyBattleSelections(), 'A-inf-b')
         )
         expect(tapped.counterAttackers).toEqual([])
+    })
+
+    it('reads as a choice to decline only when some unit could counter-attack', () => {
+        const foot = PLACEMENTS.map((placement) =>
+            placement.id === 'A-cav'
+                ? { ...placement, id: 'A-inf-c', face: infantry(2) }
+                : placement
+        )
+        const footOnly = stageOf(struck('F-inf-b', foot), StageKind.Counter)
+        expect(footOnly.pickableIds).toEqual([])
+        expect(footOnly.problem).toBeUndefined()
+        expect(counterAttackLabel(footOnly)).toBe('Continue')
+
+        const game = struck('F-inf-b')
+        expect(counterAttackLabel(stageOf(game, StageKind.Counter))).toBe('No counter-attack')
+        const named = tap(game, emptyBattleSelections(), 'A-cav')
+        expect(counterAttackLabel(stageOf(game, StageKind.Counter, named))).toBe('Counter-attack')
     })
 })
 

@@ -935,16 +935,17 @@ class BuiltInProjector<Schema extends Type.TSchema> implements Projector<Schema>
     }
 
     private getCanonicalValidator(): Validator<Type.TProperties, Schema> {
-        if (this.canonicalValidator === undefined) {
-            this.canonicalValidator = Compile(this.canonicalSchema)
-        }
+        this.canonicalValidator ??= Compile<Schema, Validator<Type.TProperties, Schema>>(
+            this.canonicalSchema
+        )
         return this.canonicalValidator
     }
 
     private getProjectionValidator(): Validator<Type.TProperties, ProjectedSchema<Schema>> {
-        if (this.projectionValidator === undefined) {
-            this.projectionValidator = Compile(this.schema)
-        }
+        this.projectionValidator ??= Compile<
+            ProjectedSchema<Schema>,
+            Validator<Type.TProperties, ProjectedSchema<Schema>>
+        >(this.schema)
         return this.projectionValidator
     }
 

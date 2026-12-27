@@ -1,113 +1,97 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import { isServeDinner } from '@tabletop/food-chain-magnate'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { tell } from '$lib/utils/describe.js'
-    import { milestoneDefinition } from '@tabletop/food-chain-magnate'
-    import { MILESTONE_ART } from '$lib/utils/art.js'
-    import { milestoneEffect, milestoneFill } from '$lib/utils/milestoneNews.js'
     import {
         HISTORY_PHASE_NAMES,
-        consequences,
+        HistoryPhase,
+        chapterRows,
         historyRounds,
-        milestonesReached
+        orderTrack
     } from '$lib/utils/history.js'
+    import HistoryRow from './history/HistoryRow.svelte'
 
     const session = getGameSession()
 
     const rounds = $derived(historyRounds(session.actions))
     const shownId = $derived(session.historyStep?.id)
-    const nameOf = (playerId: string) => session.nameOf(playerId)
 
-    const openAtEnd: Attachment<HTMLElement> = (node) => {
-        void session.actions.length
-        let scroller = node.parentElement
-        while (scroller && !['auto', 'scroll'].includes(getComputedStyle(scroller).overflowY)) {
-            scroller = scroller.parentElement
+    // A whole game is thousands of cards and icons, too many to lay out at once on a phone, so
+    // earlier turns are drawn one per idle moment. Not content-visibility: WebKit and Firefox
+    // jump a turn at a time as they size turns coming into view.
+    let drawn = $state(2)
+    const first = $derived(Math.max(0, rounds.length - drawn))
+
+    $effect(() => {
+        if (first === 0) return
+        const more = () => (drawn += 1)
+        if ('requestIdleCallback' in window) {
+            const handle = requestIdleCallback(more, { timeout: 200 })
+            return () => cancelIdleCallback(handle)
         }
-        if (scroller && !session.isViewingHistory) scroller.scrollTop = scroller.scrollHeight
+        const handle = setTimeout(more, 16)
+        return () => clearTimeout(handle)
+    })
+
+    // Laid out from the bottom (column-reverse), the box keeps the reader's place as turns are
+    // drawn in above.
+    const followEnd: Attachment<HTMLElement> = (node) => {
+        void session.actions.length
+        if (!session.isViewingHistory) node.scrollTo({ top: node.scrollHeight })
     }
 </script>
 
-<div class="history" {@attach openAtEnd}>
-    {#each rounds as round (round.id)}
-        <section>
-            <h3 class="fc-script">{round.round === 0 ? 'Grand opening' : `Turn ${round.round}`}</h3>
-            <div class="fc-checker"></div>
-            {#each round.chapters as chapter (chapter.id)}
-                {#if round.round > 0}
-                    <p class="phase fc-caps">{HISTORY_PHASE_NAMES[chapter.phase]}</p>
-                {/if}
-                {#each chapter.blocks as block (block.id)}
-                    {@const chain = block.playerId ? session.chain(block.playerId) : undefined}
-                    <div class="entry" class:turn={chain !== undefined}>
-                        {#if chain && block.playerId}
-                            <span class="who" style:background={chain.fill} style:color={chain.ink}>
-                                <img src={chain.art.logo} alt="" draggable="false" />
-                                {session.nameOf(block.playerId)}
-                            </span>
-                        {/if}
-                        {#each block.actions as action (action.id)}
-                            {@const told = tell(action)}
-                            {@const after = consequences(action, nameOf)}
-                            {#if told}
-                                <div class="line" class:shown={action.id === shownId}>
-                                    <span class="main">
-                                        {#if told.playerId && !chain}<b
-                                                >{session.nameOf(told.playerId)}</b
-                                            >{' '}{told.text}{:else if chain}{told.text
-                                                .charAt(0)
-                                                .toUpperCase()}{told.text.slice(
-                                                1
-                                            )}{:else}{told.text}{/if}
+<div class="scroller" {@attach followEnd}>
+    <div class="history">
+        {#each rounds.slice(first) as round (round.id)}
+            <section>
+                <h3 class="fc-script">
+                    {round.round === 0 ? 'Grand opening' : `Turn ${round.round}`}
+                </h3>
+                <div class="fc-checker"></div>
+                {#each round.chapters as chapter (chapter.id)}
+                    {#if round.round > 0}
+                        <p class="phase fc-caps">{HISTORY_PHASE_NAMES[chapter.phase]}</p>
+                    {/if}
+                    {#if chapter.phase === HistoryPhase.Order}
+                        <ol class="track" aria-label="Order of business">
+                            {#each orderTrack(chapter) as choice (choice.id)}
+                                {@const chain = session.chain(choice.playerId)}
+                                {@const name = session.nameOf(choice.playerId)}
+                                <li class:shown={choice.id === shownId} title={name}>
+                                    <span class="logo">
+                                        <img
+                                            src={chain.art.logo}
+                                            alt=""
+                                            draggable="false"
+                                            style:border-color={chain.fill}
+                                        />
+                                        <span class="place">{choice.position + 1}</span>
                                     </span>
-                                    {#each after as detail (detail)}
-                                        <span class="detail">{detail}</span>
-                                    {/each}
-                                    {#each milestonesReached(action) as reached (`${reached.playerId}/${reached.milestone}`)}
-                                        {@const milestone = milestoneDefinition(reached.milestone)}
-                                        <span class="milestone">
-                                            <img
-                                                src={MILESTONE_ART[reached.milestone]}
-                                                style:background={milestoneFill(reached.milestone)}
-                                                alt=""
-                                                draggable="false"
-                                            />
-                                            <span>
-                                                <b
-                                                    >{chain
-                                                        ? 'Milestone'
-                                                        : session.nameOf(reached.playerId)}: {milestone.name}</b
-                                                >
-                                                <span class="effect"
-                                                    >{milestoneEffect(
-                                                        reached.milestone,
-                                                        reached.playerId === session.myPlayerId
-                                                    )}</span
-                                                >
-                                            </span>
-                                        </span>
-                                    {/each}
-                                    {#if isServeDinner(action) && (action.metadata?.sales.length ?? 0) > 0}
-                                        <button
-                                            type="button"
-                                            class="bills fc-caps"
-                                            onclick={() => (session.shownDinner = action.id)}
-                                            >See the bills</button
-                                        >
-                                    {/if}
-                                </div>
-                            {/if}
+                                    <span class="sr-only">{name}</span>
+                                </li>
+                            {/each}
+                        </ol>
+                    {:else}
+                        {#each chapterRows(chapter) as row (row.id)}
+                            <HistoryRow {row} />
                         {/each}
-                    </div>
+                    {/if}
                 {/each}
-            {/each}
-        </section>
-    {/each}
+            </section>
+        {/each}
+    </div>
 </div>
 
 <style>
+    .scroller {
+        display: flex;
+        flex-direction: column-reverse;
+        height: 100%;
+        overflow-y: auto;
+    }
     .history {
+        /* Short histories sit at the top of the box, not its bottom. */
+        margin-bottom: auto;
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -130,89 +114,52 @@
         font-size: 12.5px;
         color: var(--fc-mint);
     }
-    .entry {
+    .track {
         display: flex;
-        flex-direction: column;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 2px 0 4px;
+        padding: 0;
+        list-style: none;
     }
-    .entry.turn {
-        margin: 4px 0 6px;
-        border: 1.5px solid var(--fc-ink);
+    .track li {
+        display: flex;
+        flex: none;
+        padding: 6px 4px 4px 9px;
         border-radius: 7px;
-        background: var(--fc-paper);
+    }
+    .track li.shown {
+        background: var(--fc-mustard);
         color: var(--fc-ink);
-        overflow: hidden;
     }
-    .who {
+    .track .logo {
+        position: relative;
         display: flex;
-        align-items: center;
-        gap: 7px;
-        padding: 3px 8px 3px 4px;
-        border-bottom: 1.5px solid var(--fc-ink);
-        font-weight: 700;
     }
-    .who img {
-        width: 22px;
-        height: 22px;
-        border: 1.2px solid var(--fc-ink);
+    .track img {
+        width: 40px;
+        height: 40px;
+        border: 3px solid;
         border-radius: 50%;
         background: var(--fc-paper);
         object-fit: cover;
     }
-    .line {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        padding: 3px 6px;
-        border-radius: 4px;
-        line-height: 1.35;
-    }
-    .turn .line {
-        padding: 3px 9px;
-        border-radius: 0;
-    }
-    .turn .line + .line {
-        border-top: 1px dashed var(--fc-paper-edge);
-    }
-    .line.shown {
-        background: var(--fc-mustard);
-        color: var(--fc-ink);
-    }
-    .detail {
-        padding-left: 10px;
-        font-size: 12.5px;
-        opacity: 0.82;
-    }
-    .milestone {
+    .track .place {
+        position: absolute;
+        top: -3px;
+        left: -7px;
         display: flex;
         align-items: center;
-        gap: 7px;
-        margin: 3px 0;
-        padding: 3px 7px 3px 3px;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
         border: 1.5px solid var(--fc-ink);
-        border-radius: 6px;
-        background: var(--fc-mustard);
+        border-radius: 50%;
+        background: var(--fc-paper);
         color: var(--fc-ink);
-        font-size: 12.5px;
-        line-height: 1.2;
-    }
-    .milestone img {
-        width: 38px;
-        flex-shrink: 0;
-        border: 1.2px solid var(--fc-ink);
-        border-radius: 3px;
-    }
-    .milestone .effect {
-        display: block;
-    }
-    .bills {
-        align-self: flex-start;
-        margin: 3px 0 2px 10px;
-        padding: 2px 10px;
-        border: 1.5px solid currentColor;
-        border-radius: 999px;
-        background: none;
-        color: inherit;
-        font-size: 12.5px;
-        cursor: pointer;
+        font-family: var(--fc-caps);
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1;
     }
 </style>

@@ -7,6 +7,7 @@ import {
     TrainPurchase,
     finiteCashOwnedBy,
     getCompany,
+    isCloseCorporation,
     placeStockMarker,
     privateTrackConstruction,
     type TrackLayDetails
@@ -483,7 +484,7 @@ describe('a forced sale closing the company it funds (§5.1.1, §10.7.2)', () =>
         expect(game.state.trainFunding).toBeUndefined()
         expect(game.state.machineState).not.toBe('FundingTrain')
         expect(finiteCashOwnedBy(game.state, { kind: 'player', playerId: 'p1' })).toBe(0)
-        const closure = game.actions.find((action) => action.type === 'CloseCorporation')
+        const closure = game.actions.find(isCloseCorporation)
         expect(closure?.metadata).toMatchObject({
             forfeit: { from: { kind: 'player', playerId: 'p1' }, amount: 15 }
         })

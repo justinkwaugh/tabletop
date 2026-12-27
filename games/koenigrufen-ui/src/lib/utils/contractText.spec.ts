@@ -6,7 +6,8 @@ import {
     contractTerms,
     contractValue,
     kingInTalonPrompt,
-    meinSpielSummary
+    meinSpielSummary,
+    StandardRules
 } from './contractText.js'
 
 // A contract's terms in one line, as the popup reads them top to bottom.
@@ -48,7 +49,12 @@ describe('contract text', () => {
         expect(contractSummary({ contract: Contract.Trischaken })).toBe(
             'Each alone - Goal: fewest card points - Forehand only. Forehand leads. Beat the highest card if you can; Pagat only as your last trump. The last trick’s winner takes the talon. The 2 highest pay 1 each to the 2 lowest; 36+ pays 2 to each player; anyone without a trick is paid 2 by each.'
         )
-        expect(contractSummary({ contract: Contract.Trischaken }, { talonByTrick: true })).toBe(
+        expect(
+            contractSummary(
+                { contract: Contract.Trischaken },
+                { ...StandardRules, talonByTrick: true }
+            )
+        ).toBe(
             'Each alone - Goal: fewest card points - Forehand only. Forehand leads. Beat the highest card if you can; Pagat only as your last trump. Winners of the first 6 tricks each reveal and take 1 talon card. The 2 highest pay 1 each to the 2 lowest; 36+ pays 2 to each player; anyone without a trick is paid 2 by each.'
         )
         expect(contractSummary({ contract: Contract.Farbensolo })).toBe(

@@ -33,6 +33,7 @@ import { PunctStageOrder, setPunctSelection, type PunctSelection } from './stage
 import { includesCoords, viewOf, type BoardView } from '$lib/board/geometry.js'
 import { wrapRotation } from '$lib/board/rotation.js'
 import { winMarksOf, type WinMarks } from '$lib/board/marks.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 // A piece standing where the player has put it but not yet committed: brought in from the reserve,
 // or moved from where it stood, its PÜNCT's space before the move being `from`.
@@ -130,6 +131,14 @@ export class PunctGameSession extends GameSession<PunctGameState, HydratedPunctG
     toggleTurned() {
         this.interruptMoves()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
+
+    toggleLastTurn() {
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     view: BoardView = $derived(viewOf(this.rotatedBoard, this.turned))

@@ -4,11 +4,13 @@ import {
     TestGame,
     arrangeBattlefield,
     cavalry,
+    frenchTurn,
     RIDDEN_IN,
     infantry,
     reinforcementCavalryRiddenIn,
     type PiecePlacement,
-    defendWith
+    defendWith,
+    waitOffMap
 } from '@tabletop/napoleons-triumph/testing'
 import {
     StageKind,
@@ -138,6 +140,51 @@ describe('riding in by road after a retreat, under the command chosen', () => {
         expect(stageOf(game, corps)).toHaveProperty('roadOrders', [
             { kind: CommandKind.Corps, commanderId: 'murat', unitIds: ['F-c1'], road: [] }
         ])
+    })
+})
+
+describe('following up a retreat with a reinforcement that came on by another road', () => {
+    const CORPS = { kind: CommandKind.Corps, commanderId: 'bernadotte', unitIds: ['F-1'] }
+    const COMES_ON_AT = 140
+    const RETREATED_FROM = 131
+
+    function followingUp(entryId: string, face = cavalry(2)): TestGame {
+        const game = frenchTurn([
+            { id: 'A-screen', side: Side.Allied, face: cavalry(1), locale: RETREATED_FROM }
+        ])
+        waitOffMap(game, CORPS.commanderId, [{ id: 'F-1', face }])
+        const french = game.playerOf(Side.French)
+        game.act(ActionType.Move, french, {
+            order: { ...CORPS, entryId, road: [COMES_ON_AT] },
+            to: { locale: COMES_ON_AT }
+        })
+        game.act(ActionType.ThreatenAttack, french, {
+            approach: game.hydrated.map.approachBetween(COMES_ON_AT, RETREATED_FROM).id,
+            plan: CORPS
+        })
+        game.act(ActionType.Retreat, game.playerOf(Side.Allied), {
+            losses: {},
+            destinations: { 'A-screen': 117 },
+            kept: {}
+        })
+        return game
+    }
+
+    it('says which road the cavalry came by when that road does not join the one it would ride in by', () => {
+        expect(stageOf(followingUp('F11'))).toMatchObject({
+            roadCommands: [],
+            otherRoad: { cameBy: [147], neededLocale: RETREATED_FROM }
+        })
+    })
+
+    it('says nothing when the cavalry can ride in', () => {
+        const stage = stageOf(followingUp('F10'))
+        expect(stage).toHaveProperty('roadOrders', [{ ...CORPS, road: [] }])
+        expect(stage).toHaveProperty('otherRoad', undefined)
+    })
+
+    it('says nothing to infantry, which could ride in by no road', () => {
+        expect(stageOf(followingUp('F11', infantry(2)))).toHaveProperty('otherRoad', undefined)
     })
 })
 

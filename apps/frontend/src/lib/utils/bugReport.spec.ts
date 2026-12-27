@@ -1,16 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
     ActionSource,
-    BUG_REPORT_LOCAL_GAME_MAX_LENGTH,
+    BUG_REPORT_SCENARIO_MAX_LENGTH,
+    GameCategory,
     GameStatus,
     GameStorage,
     PlayerStatus,
+    assertExists,
     type Game,
     type GameAction,
     type GameState
 } from '@tabletop/common'
 import { APIError, type GameStore } from '@tabletop/frontend-components'
-import { bugReportFailureMessage, localGameScenario, LocalGameTooLargeError } from './bugReport'
+import {
+    bugReportFailureMessage,
+    localGameScenario,
+    explorationScenario,
+    LocalGameTooLargeError
+} from './bugReport'
 
 const state: GameState = {
     id: 'state-1',
@@ -76,7 +83,7 @@ describe('localGameScenario', () => {
     })
 
     it('refuses a game too large to send', async () => {
-        const large = { ...action, notes: 'x'.repeat(BUG_REPORT_LOCAL_GAME_MAX_LENGTH) }
+        const large = { ...action, notes: 'x'.repeat(BUG_REPORT_SCENARIO_MAX_LENGTH) }
 
         await expect(
             localGameScenario(storeWith({ game, actions: [large] }), 'game-1')
@@ -89,6 +96,36 @@ describe('localGameScenario', () => {
         await expect(
             localGameScenario(storeWith({ game: withoutState, actions: [] }), 'game-1')
         ).rejects.toThrow('Local game game-1 has no stored state')
+    })
+})
+
+describe('explorationScenario', () => {
+    const exploration: Game = {
+        ...game,
+        id: 'exploration-1',
+        parentId: 'game-1',
+        category: GameCategory.Exploration,
+        storage: GameStorage.None,
+        state: undefined
+    }
+    const explored: GameState = { ...state, gameId: 'exploration-1', actionCount: 2 }
+    const actions = [action, { ...action, id: 'action-2' }]
+
+    it('sends an unsaved exploration with its own state and actions', () => {
+        const json = explorationScenario({ game: exploration, state: explored, actions })
+        assertExists(json, 'The exploration fits')
+
+        expect(JSON.parse(json)).toEqual(
+            JSON.parse(JSON.stringify({ game: exploration, state: explored, actions }))
+        )
+    })
+
+    it('leaves out an exploration too large to send', () => {
+        const large = { ...action, notes: 'x'.repeat(BUG_REPORT_SCENARIO_MAX_LENGTH) }
+
+        expect(
+            explorationScenario({ game: exploration, state: explored, actions: [large] })
+        ).toBeUndefined()
     })
 })
 

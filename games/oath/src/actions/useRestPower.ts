@@ -19,9 +19,12 @@ import {
 import { commitHiddenOutputs, revealForPower } from '../util/hiddenInputs.js'
 import { discardWitnesses, tableWitnesses } from '../util/knowledge.js'
 import { holdsTheTurn } from '../util/turn.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 export type UseRestPowerMetadata = Type.Static<typeof UseRestPowerMetadata>
 export const UseRestPowerMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     ...PowerOutcome.properties,
     summary: Type.String(),
     /** R-9.4 */
@@ -63,6 +66,14 @@ export class HydratedUseRestPower
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const reason = HydratedUseRestPower.reasonCannotUse(
             state,
             this.playerId,

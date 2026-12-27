@@ -14,7 +14,7 @@ import {
     type TrainDistance
 } from '@tabletop/18xx'
 import { Autorouter, routeProblemKey } from './autorouter.js'
-import { linePosition as position } from './testing/linePosition.js'
+import { linePosition as position, moveHome } from './testing/linePosition.js'
 import { exhaustiveRevenue } from './testing/exhaustiveRevenue.js'
 
 let router: Autorouter
@@ -289,7 +289,7 @@ it.each([false, true])(
             }
         )
         if (sameDefinition) state.trainInventory.trains[1].definitionId = '0'
-        state.stations[0].position = { locationId: '1', nodeId: 'city', slot: 0 }
+        moveHome(state, '1')
         const result = router.solve(state, rules, 'A')
         expect(result.exhaustive).toBe(true)
         expect(result.result.revenue).toBe(140)
@@ -444,7 +444,7 @@ it.each([10, 40])('streams mixed profiles with a longest-route bonus of %s', (bo
             {},
             { longestRouteBonusPerStop: () => bonus }
         )
-        state.stations[0].position = { locationId: '1', nodeId: 'city', slot: 0 }
+        moveHome(state, '1')
         const result = router.solve(state, rules, 'A')
         expect(result.exhaustive).toBe(true)
         expect(result.result.revenue).toBe(exhaustiveRevenue(state, rules, 'A'))
@@ -468,7 +468,7 @@ it.each([
         ],
         [{ measure: 'revenue-centers', ...limits }]
     )
-    state.stations[0].position = { locationId: '2', nodeId: 'city', slot: 0 }
+    moveHome(state, '2')
     const result = router.solve(state, rules, 'A')
     expect(result.exhaustive).toBe(true)
     expect(result.result.revenue).toBe(expected)
@@ -512,7 +512,7 @@ it('extends a route through a blocked city to earn an interconnection', () => {
         {},
         { revenuePolicy: () => ({ interconnections: [{ from: ['0'], to: ['3'], amount: 50 }] }) }
     )
-    state.companies.push({ id: 'B', name: 'B', kind: 'major', shareCount: 10 })
+    state.companies.push({ id: 'B', kind: 'major', shareCount: 10 })
     state.stations.push({
         id: 'rival',
         companyId: 'B',
@@ -558,7 +558,7 @@ it.each([
                 })
             }
         )
-        state.stations[0].position = { locationId: '2', nodeId: 'city', slot: 0 }
+        moveHome(state, '2')
         const result = router.solve(state, rules, 'A')
         expect(result.exhaustive).toBe(true)
         expect(result.result.revenue).toBe(expected)

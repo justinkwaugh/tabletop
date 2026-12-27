@@ -144,7 +144,7 @@ describe('the tiles (tile manifest, p. 36)', () => {
             if (!location.buildable) continue
             const own = [
                 ...location.preprintedTile.labels,
-                ...(location.upgradeLabels ?? []).map((entry) => entry.label)
+                ...(location.upgradeLabels ?? []).flatMap((entry) => entry.label ?? [])
             ]
             expect(
                 layableOn(location.id)

@@ -64,7 +64,7 @@ function fixture() {
     const api = new TabletopApi()
     const getMyGameList = vi.spyOn(api, 'getMyGameList')
     const service = new GameService(
-        { getTitle: () => undefined, whenReady: async () => {} },
+        { loadTitle: async () => undefined },
         { getSessionUser: () => user },
         { addListener: (value: NotificationListener) => (listener = value) },
         api
@@ -393,7 +393,7 @@ it('keeps an update that arrived while an older open list was loading', async ()
 
 it('keeps an update that arrived before the reply to creating the game', async () => {
     const { service, api, notify } = fixture()
-    Reflect.set(service, 'libraryService', { whenReady: async () => {} })
+    Reflect.set(service, 'libraryService', { loadTitle: async () => undefined })
     const created = { status: GameStatus.WaitingForPlayers, players: [me, openSeat] }
     const response = Promise.withResolvers<Game>()
     vi.spyOn(api, 'createGame').mockReturnValueOnce(response.promise)

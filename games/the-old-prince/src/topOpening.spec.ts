@@ -1,8 +1,22 @@
 import { expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import { OfferAuction, cashOwnedBy, getCompany, presidentOf } from '@tabletop/18xx'
-import { Definition, TheOldPrinceAuctionRules, theOldPrinceRole } from './index.js'
+import {
+    OfferAuction,
+    applyPrivateEffects,
+    cashOwnedBy,
+    getCompany,
+    isResolveAuction,
+    presidentOf
+} from '@tabletop/18xx'
+import {
+    Definition,
+    TheOldPrinceAuctionRules,
+    TheOldPrincePrivateRules,
+    TheOldPrinceStockRules,
+    theOldPrinceRole
+} from './index.js'
 import { exampleGame } from '@tabletop/18xx/scenarios'
+import { giveCertificate } from '@tabletop/18xx/testing'
 import { TheOldPrinceScenarios } from './scenarios/index.js'
 function opening(count = 3, seed = 5) {
     const {
@@ -156,16 +170,14 @@ it('uses the richest fallback, breaking ties clockwise from the current auctione
 it('pays player privates repeatedly until a forced purchase is affordable, excluding King’s Mail', () => {
     const run = opening(4)
     const earner = run.model.playerId
-    const certificate = run.state.certificates.find((c) => c.id === 'MC:charter')!
-    certificate.owner = { kind: 'player', playerId: earner }
-    delete certificate.poolId
+    giveCertificate(run.state, 'MC:charter', { kind: 'player', playerId: earner })
     for (const pile of run.model.auction.piles)
         pile.lotIds = pile.lotIds.filter((id) => id !== 'MC')
     run.offer()
     const price = run.model.price(run.model.auction.bidding!.lotId)
     for (const account of run.state.cash) if (account.owner.kind === 'player') account.amount = 0
     const result = run.act('PassAuction')
-    const resolutions = result.processedActions.filter((a) => a.type === 'ResolveAuction')
+    const resolutions = result.processedActions.filter(isResolveAuction)
     expect(resolutions).toHaveLength(Math.ceil(price / 5) + 1)
     expect(resolutions[0].metadata).toEqual({
         kind: 'income',
@@ -187,7 +199,10 @@ it('preserves an unaffordable zero-income position and can undo the entire conse
     const before = structuredClone(run.state)
     const result = run.act('PassAuction')
     expect(run.model.auction.stalled).toBe(true)
-    expect(result.processedActions.at(-1)?.metadata).toEqual({ kind: 'income', payments: [] })
+    expect(result.processedActions.findLast(isResolveAuction)?.metadata).toEqual({
+        kind: 'income',
+        payments: []
+    })
     expect(run.state.activePlayerIds).toEqual([])
     for (const player of run.state.players)
         expect(
@@ -307,4 +322,19 @@ it.each([3, 4])('auto offers the auctioneer’s sole remaining lot for %i player
     ])
     expect(run.model.auction.bidding?.lotId).toBe(soleLotId)
     expect(run.state.machineState).toBe('OfferBidding')
+})
+it('still names every auction lot once the privates have closed', () => {
+    const { state } = exampleGame(TheOldPrinceScenarios, 'powers')
+    const hydrated = Definition.runtime.hydrator.hydrateState(state)
+    const opening = TheOldPrinceAuctionRules.lots(hydrated)
+    hydrated.phaseId = '4+'
+    applyPrivateEffects(
+        hydrated,
+        TheOldPrincePrivateRules.phaseEffects(hydrated),
+        TheOldPrinceStockRules
+    )
+    expect(hydrated.companies.some((company) => company.kind === 'private' && company.closed)).toBe(
+        true
+    )
+    expect(TheOldPrinceAuctionRules.lots(hydrated)).toEqual(opening)
 })

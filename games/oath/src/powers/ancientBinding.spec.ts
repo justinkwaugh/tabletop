@@ -127,9 +127,9 @@ describe('R-4.3.2-H1 — Ancient Binding burns the secrets on cards its user wou
         expect(kept(s, 'binder')).toEqual({ secrets: 1, secretsFacedown: 0 })
     })
 
-    it('revision 36 is EngineFixes31, and current', () => {
+    it('revision 36 is EngineFixes31', () => {
         expect(cardsRevision).toBe(36)
-        expect(CURRENT_OATH_REVISION).toBe(cardsRevision)
+        expect(CURRENT_OATH_REVISION).toBeGreaterThanOrEqual(cardsRevision)
     })
 
     it('the reported turn: the secret paid for Levelers burns, and its user rests with one', () => {

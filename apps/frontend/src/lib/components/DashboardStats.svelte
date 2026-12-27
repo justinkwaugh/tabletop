@@ -16,7 +16,7 @@
     import GameStatsSheet from './stats/GameStatsSheet.svelte'
 
     const ALL_GAMES_VALUE = ''
-    const { api, notificationService, libraryService } = getAppContext()
+    const { api, notificationService, catalogService } = getAppContext()
     let stats = $state<UserGameStats>()
     let failed = $state(false)
     let selectedTitleId = $state<string>()
@@ -37,8 +37,8 @@
             ...titles.map(({ titleId, summary, bestScore }): GameStatsScope => ({
                 kind: 'title',
                 titleId,
-                name: libraryService.getNameForTitle(titleId),
-                thumbnailUrl: libraryService.getThumbnailForTitle(titleId),
+                name: catalogService.getNameForTitle(titleId),
+                thumbnailUrl: catalogService.getThumbnailForTitle(titleId),
                 gamesNote: m.content_stats_since_month({
                     month: monthName(localMonth(summary.firstFinishedAt), 'long')
                 }),

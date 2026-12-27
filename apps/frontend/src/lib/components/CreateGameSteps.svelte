@@ -1,14 +1,14 @@
 <script lang="ts">
     import { untrack } from 'svelte'
     import { MediaQuery } from 'svelte/reactivity'
-    import { GameEditForm, type GameUiDefinition } from '@tabletop/frontend-components'
-    import type { Game, GameState, HydratedGameState } from '@tabletop/common'
+    import { GameEditForm } from '@tabletop/frontend-components'
+    import type { Game, GameCatalogEntry } from '@tabletop/common'
     import { getAppContext } from '$lib/stores/appContext.svelte'
     import { playerCountText, titleMaturityLabel } from '$lib/utils/libraryTitles'
     import { titleMatchesSearch, type TitleGameCounts } from '$lib/utils/seriesLobby'
     import { m } from '$lib/paraglide/messages'
-
-    type Title = GameUiDefinition<GameState, HydratedGameState>
+    import { TitleDefinitionLoader } from '$lib/utils/titleDefinitionLoader.svelte'
+    import TitleLoadStatus from '$lib/components/TitleLoadStatus.svelte'
 
     let {
         titles,
@@ -17,24 +17,29 @@
         oncancel,
         onsave
     }: {
-        titles: Title[]
+        titles: GameCatalogEntry[]
         counts?: Map<string, TitleGameCounts>
         initialTitleId?: string
         oncancel: () => void
         onsave: (game: Game) => void
     } = $props()
-    const { libraryService } = getAppContext()
+    const { catalogService, libraryService } = getAppContext()
     const finePointer = new MediaQuery('(pointer: fine)')
 
     let pickedId = $state(untrack(() => initialTitleId))
     let search = $state('')
-    const picked = $derived(titles.find((title) => title.info.id === pickedId))
-    const matching = $derived(
-        titles.filter((title) => titleMatchesSearch(title.info.metadata, search))
-    )
+    const definitionLoader = new TitleDefinitionLoader(libraryService)
+    const picked = $derived(titles.find((title) => title.id === pickedId))
+    const pickedDefinition = $derived(picked ? libraryService.titlesById[picked.id] : undefined)
+    const matching = $derived(titles.filter((title) => titleMatchesSearch(title.metadata, search)))
+
+    $effect(() => {
+        definitionLoader.load(picked?.id ?? '')
+    })
 
     function changeTitle() {
         pickedId = undefined
+        definitionLoader.reset()
         search = ''
     }
 
@@ -57,13 +62,22 @@
                 >
             {/if}
             <div class="picked">
-                <img src={picked.info.thumbnailUrl} alt="" />
+                <img src={picked.thumbnailUrl} alt="" />
                 <h3 tabindex="-1">
-                    {picked.info.metadata.name}
+                    {picked.metadata.name}
                 </h3>
             </div>
         </div>
-        <GameEditForm title={picked} showHeading={false} {oncancel} {onsave} />
+        {#if pickedDefinition}
+            <GameEditForm title={pickedDefinition} showHeading={false} {oncancel} {onsave} />
+        {:else}
+            <TitleLoadStatus
+                class="status"
+                loading={definitionLoader.loading || !definitionLoader.failed}
+                failed={definitionLoader.failed}
+                onretry={() => definitionLoader.retry()}
+            />
+        {/if}
     </div>
 {:else}
     <div class="step list-step" {@attach focusStep}>
@@ -71,7 +85,7 @@
             <h3 tabindex="-1">{m.create_game_heading()}</h3>
             <p class="subheading">{m.create_game_pick_title()}</p>
         </div>
-        {#if libraryService.loading}
+        {#if catalogService.loading && titles.length === 0}
             <p class="status" role="status">{m.create_game_loading_titles()}</p>
         {:else}
             <input
@@ -83,13 +97,13 @@
             />
             <div class="titles" style:--title-count={titles.length}>
                 <ul aria-label={m.create_game_titles_label()}>
-                    {#each matching as title (title.info.id)}
-                        {@const metadata = title.info.metadata}
+                    {#each matching as title (title.id)}
+                        {@const metadata = title.metadata}
                         {@const maturity = titleMaturityLabel(metadata)}
-                        {@const openTables = counts?.get(title.info.id)?.open ?? 0}
+                        {@const openTables = counts?.get(title.id)?.open ?? 0}
                         <li>
-                            <button class="title" onclick={() => (pickedId = title.info.id)}>
-                                <img src={title.info.thumbnailUrl} alt="" />
+                            <button class="title" onclick={() => (pickedId = title.id)}>
+                                <img src={title.thumbnailUrl} alt="" />
                                 <span class="name">{metadata.name}</span>
                                 <span class="facts"
                                     >{playerCountText(metadata)}{#if maturity}<span class="maturity"

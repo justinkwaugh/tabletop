@@ -63,11 +63,28 @@ function play(slug, { botSeed = 7, ...options }) {
     throw Error(`${slug}: position not reached`)
 }
 
+// Names as long as real players', so every panel is checked for room.
+const PLAYER_NAMES = [
+    'MargaretThistlewood',
+    'the_railroad_baron_42',
+    'Jo',
+    'Bartholomew K. Featherstonehaugh',
+    'Konstantinos P.',
+    'xX_BurgerQueen_Xx'
+]
+
+function named(game) {
+    return {
+        ...game,
+        players: game.players.map((player, index) => ({ ...player, name: PLAYER_NAMES[index] }))
+    }
+}
+
 function playWith(
     slug,
     { count = 4, round = 0, stop, seed = 11, botSeed, config = {}, pastEnd = false }
 ) {
-    const game = { ...createGame(count, seed, config), id: `scenario-${slug}` }
+    const game = named({ ...createGame(count, seed, config), id: `scenario-${slug}` })
     let state = engine.startGame(game, { masterSeed }).initialState
     const rules = rulesOf(game.config)
     const random = new Prng({ seed: botSeed, invocations: 0 })
@@ -180,6 +197,12 @@ const EVERY_MODULE = Object.fromEntries(
 )
 play('ketchup-first-day', { stop: freshDay, round: 1, config: EVERY_MODULE })
 play('ketchup-mid-game', { stop: freshDay, round: 8, config: EVERY_MODULE })
+play('six-players', {
+    count: 6,
+    round: 6,
+    stop: freshDay,
+    config: { [Module.NewDistricts]: true }
+})
 play('ketchup-late-game', { count: 5, stop: freshDay, round: 13, config: EVERY_MODULE })
 
 // These are set up by hand, so they come with no history.
@@ -197,7 +220,7 @@ function card(step, type, { beach = [] } = {}) {
         state.bank -= 15
     })
     const name = `${step[0].toUpperCase()}${step.slice(1)} ${type}`.replaceAll('-', ' ')
-    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    const file = startingPositionFile({ slug, name, game: named(table.game), state: table.state })
     writeFileSync(join(OUT, file.fileName), file.contents)
     console.log(slug)
 }
@@ -242,7 +265,7 @@ function twoRestaurants(type) {
         addRestaurant(state, player.playerId, best.site.cell, best.site.entrance, true)
     })
     const name = `Kitchen ${type}, two restaurants`.replaceAll('-', ' ')
-    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    const file = startingPositionFile({ slug, name, game: named(table.game), state: table.state })
     writeFileSync(join(OUT, file.fileName), file.contents)
     console.log(slug)
 }
@@ -287,7 +310,7 @@ function freezer(slug, name, stock) {
     const file = startingPositionFile({
         slug,
         name,
-        game: table.game,
+        game: named(table.game),
         state: table.state
     })
     writeFileSync(join(OUT, file.fileName), file.contents)
@@ -315,7 +338,7 @@ function ketchup(slug, name, setUp, until) {
         setUp(state, player)
     })
     if (until) table.playBotUntil(until, random)
-    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    const file = startingPositionFile({ slug, name, game: named(table.game), state: table.state })
     writeFileSync(join(OUT, file.fileName), file.contents)
     console.log(slug)
 }
@@ -509,7 +532,7 @@ function coffeeDrive(slug, name, rows, house, setUp, stops) {
             throw Error(`${slug}: the house stops at ${stopped.join(', ') || 'no place'}`)
         }
     })
-    const file = startingPositionFile({ slug, name, game: table.game, state: table.state })
+    const file = startingPositionFile({ slug, name, game: named(table.game), state: table.state })
     writeFileSync(join(OUT, file.fileName), file.contents)
     console.log(slug)
 }

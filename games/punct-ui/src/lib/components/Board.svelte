@@ -4,7 +4,13 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import type { Hover } from '$lib/animators/stagedMotion.svelte.js'
     import { BoardAnimator } from '$lib/animators/boardAnimator.svelte.js'
-    import { BOARD_DEPTH, HOLE_RADIUS, pointsAttribute, SPACING } from '$lib/board/geometry.js'
+    import {
+        BOARD_DEPTH,
+        HOLE_RADIUS,
+        PIECE_HALF_WIDTH,
+        pointsAttribute,
+        SPACING
+    } from '$lib/board/geometry.js'
     import { boardLabels, LABEL_FONT_SIZE, spaceLabel } from '$lib/board/coordinates.js'
     import { sceneOrder } from '$lib/board/drawOrder.js'
     import {
@@ -21,7 +27,14 @@
     import { destinationMarks, topDotsAmong } from '$lib/board/marks.js'
     import { winningLine } from '$lib/board/winningLine.js'
     import { holeBox, holeUrl } from '$lib/board/looks.js'
-    import { drawPiece, pathOf, silhouetteOf, type Tone } from '$lib/board/pieceShape.js'
+    import {
+        drawPiece,
+        outlinePlan,
+        pathOf,
+        silhouetteOf,
+        type Tone
+    } from '$lib/board/pieceShape.js'
+    import type { Lying } from '$lib/board/lastTurn.js'
     import PieceDefs from './PieceDefs.svelte'
     import PieceSlab from './PieceSlab.svelte'
     import MovingPiece from './MovingPiece.svelte'
@@ -108,6 +121,19 @@
         return session.gameState.getPlayerState(playerId).color === Color.White ? 'light' : 'dark'
     }
 
+    // The last turn's footprint reaches past a piece's edge, so it shows round the piece.
+    const LAST_TURN_HALF = PIECE_HALF_WIDTH + 7
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
+
+    // Where a piece lies, outlined on the board.
+    function footprint({ kind, punct, rotation }: Lying): string {
+        const anchor = view.plan(punct)
+        const outline = outlinePlan(kind, rotation + view.turnSteps, LAST_TURN_HALF)
+        return pathOf(
+            outline.map((point) => view.project({ x: anchor.x + point.x, y: anchor.y + point.y }))
+        )
+    }
+
     function roleOf(piece: PlacedPiece): 'chosen' | 'movable' | undefined {
         if (session.chosenPiece?.id === piece.id) return 'chosen'
         return session.movablePieces.some((movable) => movable.id === piece.id)
@@ -183,6 +209,16 @@
                 class="hole"
             ></image>
         {/each}
+
+        <!-- The last turn on the board: where the piece now lies, and dashed, where it lay. -->
+        {#if lastTurn}
+            <g class="last-turn">
+                {#if lastTurn.from}
+                    <path d={footprint(lastTurn.from)} class="left"></path>
+                {/if}
+                <path d={footprint(lastTurn.to)} class="landed"></path>
+            </g>
+        {/if}
 
         <!-- Spaces you can choose; a tap anywhere else on the board lets go. -->
         {#each emptyChoices as coords (spaceKey(coords))}
@@ -426,6 +462,29 @@
         fill: none;
         stroke: var(--punct-grid);
         stroke-width: 0.8;
+    }
+
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn .landed {
+        fill: var(--punct-last-turn);
+        fill-opacity: 0.7;
+        stroke: var(--punct-last-turn-edge);
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+    }
+
+    /* Where the piece lay, as Volo marks where a bird stood: its outline dashed in the tint's edge,
+       over a lighter fill of it. */
+    .last-turn .left {
+        fill: var(--punct-last-turn);
+        fill-opacity: 0.3;
+        stroke: var(--punct-last-turn-edge);
+        stroke-width: 2.6;
+        stroke-dasharray: 5 3.5;
+        stroke-linejoin: round;
     }
 
     .coordinate-label {

@@ -10,25 +10,25 @@
   "players": [
    {
     "id": "flo",
-    "name": "Flo",
+    "name": "MargaretThistlewood",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "mel",
-    "name": "Mel",
+    "name": "the_railroad_baron_42",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "vera",
-    "name": "Vera",
+    "name": "Jo",
     "isHuman": true,
     "status": "joined"
    },
    {
     "id": "alice",
-    "name": "Alice",
+    "name": "Bartholomew K. Featherstonehaugh",
     "isHuman": true,
     "status": "joined"
    }
@@ -54,13 +54,13 @@
   "winningPlayerIds": [],
   "seed": 11,
   "activePlayerIds": [],
-  "createdAt": "2026-12-17T20:11:05.445Z",
+  "createdAt": "2026-12-20T20:01:03.480Z",
   "storage": "remote",
   "category": "standard"
  },
  "state": {
   "systemVersion": 3,
-  "id": "tbrALKlIPImkPqcutJX-Z",
+  "id": "aIo90Kwsv5RmYTWKuAswP",
   "gameId": "scenario-ketchup-bank-reserve",
   "seed": 3367980177,
   "prng": {
@@ -479,7 +479,7 @@
     "x": 17,
     "y": 18
    },
-   "createdAt": "2026-12-17T20:11:05.446Z",
+   "createdAt": "2026-12-20T20:01:03.481Z",
    "index": 0,
    "undoPatch": [
     {
@@ -522,7 +522,7 @@
    "source": "user",
    "playerId": "alice",
    "type": "PassFirstRestaurant",
-   "createdAt": "2026-12-17T20:11:05.447Z",
+   "createdAt": "2026-12-20T20:01:03.481Z",
    "index": 1,
    "undoPatch": [
     {
@@ -573,7 +573,7 @@
     "x": 9,
     "y": 6
    },
-   "createdAt": "2026-12-17T20:11:05.448Z",
+   "createdAt": "2026-12-20T20:01:03.482Z",
    "index": 2,
    "undoPatch": [
     {
@@ -624,7 +624,7 @@
     "x": 3,
     "y": 3
    },
-   "createdAt": "2026-12-17T20:11:05.449Z",
+   "createdAt": "2026-12-20T20:01:03.483Z",
    "index": 3,
    "undoPatch": [
     {
@@ -680,7 +680,7 @@
     "x": 3,
     "y": 8
    },
-   "createdAt": "2026-12-17T20:11:05.450Z",
+   "createdAt": "2026-12-20T20:01:03.485Z",
    "index": 4,
    "undoPatch": [
     {

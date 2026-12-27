@@ -16,7 +16,7 @@
 
     // Seen from the near side of the table in perspective, or flat from straight above.
     const shape = $derived(session.gameState.board.shape)
-    const layout = $derived(boardView(shape, session.flatBoard))
+    const layout = $derived(boardView(shape, session.topDownView))
     // A hex board drawn as hexagons, or as lines joining the cells' centres like Kadon's board.
     const cells = $derived(session.hexCells && session.isHexBoard)
     // The lines as printed, 1.3 units wide in plan, and the lacquer's shadow and highlight a

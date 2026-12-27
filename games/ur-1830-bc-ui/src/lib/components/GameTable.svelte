@@ -23,6 +23,7 @@
     import Header from './Header.svelte'
     import InvasionWarning from './InvasionWarning.svelte'
     import History from './History.svelte'
+    import HistoryMapDialog from './HistoryMapDialog.svelte'
     import LandPrices from './board/LandPrices.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
     import RealmPanel from './RealmPanel.svelte'
@@ -69,8 +70,10 @@
                     borderClass="rounded-[6px] border border-[var(--ur-shell)]/30"
                 />
             </div>
+            <!-- The panels keep the wheel: past a panel's end the page does not scroll. -->
             <DefaultTabs
                 playersTitle="Players"
+                contentClass="p-0 mt-0 dark:bg-transparent h-full overflow-auto overscroll-contain rounded-lg"
                 activeTabClass="py-1 px-3 rounded-[6px] bg-[var(--ur-shell)] text-[var(--ur-bitumen)] font-bold"
                 inactiveTabClass="py-1 px-3 rounded-[6px] text-[var(--ur-shell)] font-bold hover:bg-[var(--ur-shell)]/15"
             >
@@ -134,6 +137,7 @@
             </div>
         {/snippet}
     </DefaultTableLayout>
+    <HistoryMapDialog />
 </div>
 
 <style>

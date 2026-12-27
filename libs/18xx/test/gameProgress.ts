@@ -1,11 +1,11 @@
 import { GameEngine, GameProgress, PlayerStatus, reportGameProgress } from '@tabletop/common'
-import type { GameDefinition } from '@tabletop/common'
+import type { GameDefinition, HydratedGameState } from '@tabletop/common'
 import type { EighteenXXState, HydratedEighteenXXState } from '@tabletop/18xx'
 import * as Value from 'typebox/value'
 
 export function startedGameProgress<
     Raw extends EighteenXXState,
-    State extends HydratedEighteenXXState & Raw
+    State extends HydratedEighteenXXState & HydratedGameState<Raw>
 >(definition: GameDefinition<Raw, State>, playerCount: number) {
     const game = definition.runtime.initializer.initializeGame(
         {

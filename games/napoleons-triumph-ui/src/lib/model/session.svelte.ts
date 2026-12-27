@@ -56,7 +56,6 @@ import {
     SIDE_COLORS,
     Side
 } from '@tabletop/napoleons-triumph'
-import { inwardsFromTheEdge } from '$lib/map/battlefield.js'
 import {
     CAPACITY_BOXES,
     ENTRY_GEOMETRY,
@@ -74,10 +73,12 @@ import { seenFacesFirst } from '$lib/utils/unitTypeOrder.js'
 import { numberOfTrail, trailNumberOutline } from '$lib/utils/trailNumber.js'
 import { drawnArrowOutlines, lineSamples } from '$lib/utils/wayArrow.js'
 import {
-    WAY_SIGN_REACH,
+    curvedShaft,
+    roadSignArrow,
+    roadSignOutlines,
+    roadShaft,
     waySignArrow,
-    waySignOutline,
-    type WaySignArrow
+    waySignOutline
 } from '$lib/utils/waySign.js'
 import { retreatArrowOutlines, retreatArrows, type RetreatArrow } from '$lib/utils/retreatArrows.js'
 import {
@@ -734,23 +735,38 @@ export class NapoleonsTriumphGameSession extends GameSession<
     waySigns: WaySign[] = $derived.by(() => {
         const scale = this.flagSize
         return this.targets.flatMap((target) =>
-            target.kind === TargetKind.Way ? [{ target, ...this.waySignOf(target, scale) }] : []
+            target.kind === TargetKind.Way ? [this.waySignOf(target, scale)] : []
         )
     })
 
-    private waySignOf({ step }: WayTarget, scale: number): { at: Point; arrow: WaySignArrow } {
+    private waySignOf(target: WayTarget, scale: number): WaySign {
+        const { step } = target
+        if (step.kind === WayStepKind.Entry) {
+            const { road } = ENTRY_GEOMETRY[step.entryId]
+            const [at] = road
+            const arrow = roadSignArrow(road, scale)
+            return {
+                target,
+                at,
+                shaft: roadShaft(arrow),
+                tip: arrow.tip,
+                angle: arrow.angle,
+                outlines: roadSignOutlines(at, arrow, scale)
+            }
+        }
         const anchorOf = (locale: number | undefined): Point | undefined =>
             locale === undefined ? undefined : LOCALE_GEOMETRY[locale].anchor
-        if (step.kind === WayStepKind.Entry) {
-            const entry = ENTRY_GEOMETRY[step.entryId].at
-            const inwards = inwardsFromTheEdge(entry)
-            const clear = WAY_SIGN_REACH * scale
-            const at = { x: entry.x + inwards.x * clear, y: entry.y + inwards.y * clear }
-            return { at, arrow: waySignArrow(at, entry, undefined) }
-        }
         const at = LOCALE_GEOMETRY[step.locale].anchor
         const comesFrom = anchorOf(step.before) ?? this.selectedSprite?.centre
-        return { at, arrow: waySignArrow(at, comesFrom, anchorOf(step.after)) }
+        const arrow = waySignArrow(at, comesFrom, anchorOf(step.after))
+        return {
+            target,
+            at,
+            shaft: curvedShaft(arrow),
+            tip: arrow.tip,
+            angle: arrow.angle,
+            outlines: [waySignOutline(at, scale)]
+        }
     }
 
     retreatArrows: RetreatArrow[] = $derived.by(() => {
@@ -782,7 +798,7 @@ export class NapoleonsTriumphGameSession extends GameSession<
             trailNumberOutline(numberOfTrail(trail, this.flagSize))
         ]),
         ...this.retreatArrows.flatMap(retreatArrowOutlines),
-        ...this.waySigns.map(({ at }) => waySignOutline(at, this.flagSize))
+        ...this.waySigns.flatMap(({ outlines }) => outlines)
     ])
 
     // Placed after the flags and kept off them, so no flag hides a capacity; the flags keep off the printed boxes instead.

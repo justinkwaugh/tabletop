@@ -10,6 +10,7 @@ import {
     MilestoneId,
     SALARY,
     employeeDefinition,
+    isManager,
     isMarketeer,
     isSalaried,
     liesOffTheMap,
@@ -348,6 +349,21 @@ export function groupStaff(employees: readonly Employee[]): StaffGroup[] {
         .sort((a, b) => (TYPE_ORDER.get(a.type) ?? 0) - (TYPE_ORDER.get(b.type) ?? 0))
 }
 
+export type CardCount = { type: EmployeeType; count: number }
+
+export function staffShelf(types: readonly EmployeeType[]): CardCount[] {
+    const counts = new Map<EmployeeType, number>()
+    for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1)
+    const rank = (type: EmployeeType) => (isManager(type) ? 0 : 1)
+    return [...counts.entries()]
+        .map(([type, count]) => ({ type, count }))
+        .sort(
+            (a, b) =>
+                rank(a.type) - rank(b.type) ||
+                (TYPE_ORDER.get(a.type) ?? 0) - (TYPE_ORDER.get(b.type) ?? 0)
+        )
+}
+
 export function newHiresNote(group: StaffGroup, hired: readonly string[]): string | undefined {
     const fresh = group.employees.filter((employee) => hired.includes(employee.id)).length
     if (fresh === 0) return undefined
@@ -364,6 +380,10 @@ export function money(amount: number): string {
 }
 
 export type Span = { low: number; high: number }
+
+export function exactly(value: number): Span {
+    return { low: value, high: value }
+}
 
 export function spanText(span: Span): string {
     return span.low === span.high ? String(span.low) : `${span.low}–${span.high}`

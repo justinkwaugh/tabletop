@@ -3,8 +3,8 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { cardWidthShare } from '$lib/utils/cardStyle.js'
 
-    // Both packs share the Industrie und Glück's printed back, standing in the chosen pack's
-    // proportion so a card keeps its size as it turns over.
+    // Every pack shares one drawn back, navy filigree, standing in the chosen pack's proportion so
+    // a card keeps its size as it turns over.
     const gameSession = getGameSession()
     const widthShare = $derived(cardWidthShare(gameSession.cardStyle))
 </script>

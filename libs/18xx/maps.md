@@ -91,17 +91,11 @@ each one. A reference names a hex, not a city within it.
 The supplied TOP prototype rulebook §§9.1 and 12 and Shikoku 1889 rulebook §§8.3,
 9, and 15 establish map features, construction markings, and private powers.
 Available track/city figures on page 20 of each rulebook were checked against the
-boardless artwork. The complete map facts were independently compared with the
-pinned title definitions: [TOP map](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1871/map.rb)
-and [1889 map](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1889/map.rb).
-The comparison covers location sets, colors, names, stop kinds, values, capacity,
-track endpoints, labels, future labels, and terrain costs. Rule definitions provide
-facts only; this repository's implementation uses its own schemas and Common APIs.
+boardless artwork.
 
 One intentional discrepancy: TOP G11 Malpeque Shipyard has zero station slots.
 The supplied prototype rulebook explicitly prohibits tokens while counting it as
-a city for routes; the pinned map's default city capacity does not express that
-restriction. TOP's older prototype remains the declared edition. No claim is made
+a city for routes. TOP's older prototype remains the declared edition. No claim is made
 that it represents a reconciled current production edition.
 
 Shikoku I4 and F9 record the rulebook's city construction cost with no terrain

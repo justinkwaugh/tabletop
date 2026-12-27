@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
     RailwayMapState,
     RouteNetwork,
+    TileEdges,
     routeRevenue,
     rotateTileEdge,
     sameTileEndpoint,
@@ -231,9 +232,9 @@ describe('London (§1.2.3, §5.10)', () => {
     })
 
     it('is surrounded by the six hexes kept for those companies (§5.10.7)', () => {
-        for (const [edge, nodeId] of LondonNodeIds.entries())
-            expect(Map1822.neighbor(LondonLocationId, rotateTileEdge(0, edge))?.id).toBe(
-                LondonApproachLocationIds[nodeId]
+        for (const edge of TileEdges)
+            expect(Map1822.neighbor(LondonLocationId, edge)?.id).toBe(
+                LondonApproachLocationIds[LondonNodeIds[edge]]
             )
     })
 })
@@ -447,8 +448,8 @@ describe('the English Channel and France (§5.4.6, §5.9)', () => {
 
     it('lies between Dover, Folkestone and France', () => {
         expect(
-            [2, 3, 5].map(
-                (edge) => Map1822.neighbor(EnglishChannelLocationId, rotateTileEdge(0, edge))?.name
+            ([2, 3, 5] as const).map(
+                (edge) => Map1822.neighbor(EnglishChannelLocationId, edge)?.name
             )
         ).toEqual(['Folkestone', 'Dover', 'France'])
     })

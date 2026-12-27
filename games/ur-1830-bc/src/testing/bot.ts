@@ -33,11 +33,22 @@ import {
     treatyPrice
 } from '../model/nations.js'
 import { assimilationRange } from '../model/nations.js'
-import { pendingFrame, waterTargets } from '../model/water.js'
+import {
+    pendingFrame,
+    pumpRoom,
+    usableWater,
+    waterTargets,
+    type WaterAllocation
+} from '../model/water.js'
+import type { WaterFrame } from '../model/gameState.js'
 
 type ActionFields = Record<string, unknown> & { type: ActionType }
 
-function act(state: HydratedUrGameState, playerId: string, fields: ActionFields): GameAction {
+export function act(
+    state: HydratedUrGameState,
+    playerId: string,
+    fields: ActionFields
+): GameAction {
     const { type, ...rest } = fields
     const given = Object.entries(rest).filter(([, value]) => value !== undefined)
     return {
@@ -167,19 +178,36 @@ function stateTurn(state: HydratedUrGameState, playerId: string, random: Prng): 
     return act(state, playerId, { type: ActionType.EndStateTurn })
 }
 
+// The water divided as the lands and pumps are listed: land first, then each pump as much as it
+// can still use. Watering land in reach never leaves less water usable, as a pump would only
+// have spent that water on land too.
+export function fillWater(
+    state: HydratedUrGameState,
+    frame: WaterFrame,
+    lands: readonly HexId[],
+    pumps: readonly HexId[]
+): WaterAllocation {
+    const usable = usableWater(state, frame)
+    const irrigate = lands.slice(0, usable)
+    const forward: { hexId: HexId; amount: number }[] = []
+    let rest = usable - irrigate.length
+    for (const hexId of pumps) {
+        if (rest === 0) break
+        const amount = Math.min(rest, pumpRoom(state, frame, { irrigate, forward }, hexId))
+        if (amount > 0) forward.push({ hexId, amount })
+        rest -= amount
+    }
+    return { irrigate, forward }
+}
+
 function distribute(state: HydratedUrGameState, playerId: string): GameAction {
     const { frame } = pendingFrame(state)
     const targets = waterTargets(state, frame)
     const lands = targets.own ? [targets.own, ...targets.lands] : targets.lands
-    const irrigate = lands.slice(0, frame.amount)
-    const rest = frame.amount - irrigate.length
-    const forward =
-        rest > 0 && targets.pumps.length > 0 ? [{ hexId: targets.pumps[0], amount: rest }] : []
     return act(state, playerId, {
         type: ActionType.DistributeWater,
         hexId: frame.hexId,
-        irrigate,
-        forward
+        ...fillWater(state, frame, lands, targets.pumps)
     })
 }
 

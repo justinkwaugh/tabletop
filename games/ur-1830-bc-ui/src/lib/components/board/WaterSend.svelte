@@ -10,7 +10,7 @@
     const session = getGameSession()
     const plan = $derived(session.waterPlan)
     const shown = $derived(plan !== undefined && session.canAct && !session.updatingVisibleState)
-    const left = $derived(plan ? plan.frame.amount - plan.placed : 0)
+    const left = $derived(plan ? plan.usable - plan.placed : 0)
     const ready = $derived(plan !== undefined && plan.problem === undefined)
 </script>
 
@@ -23,7 +23,7 @@
                 class:ready
                 disabled={!ready}
                 title={ready
-                    ? `Send the water (${plan.placed} of ${plan.frame.amount} placed)`
+                    ? `Send the water (${plan.placed} of ${plan.usable} placed)`
                     : plan.problem}
                 aria-label={ready ? 'Send the water' : `${left} water left to place`}
                 onclick={() => session.distributeWater()}

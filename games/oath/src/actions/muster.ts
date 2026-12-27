@@ -32,6 +32,8 @@ import {
     reasonCannotPayInAll,
     secretPayment
 } from '../util/actionPayment.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /** R-5.2.1 */
 export const MUSTER_SUPPLY_COST = 1
@@ -40,6 +42,7 @@ export const MUSTER_WARBANDS = 2
 
 export type MusterMetadata = Type.Static<typeof MusterMetadata>
 export const MusterMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     supplySpent: Type.Number(),
     warbandsGained: Type.Number(),
     warbandOwner: WarbandOwner,
@@ -82,6 +85,14 @@ export class HydratedMuster extends HydratableAction<typeof Muster> implements M
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const player = state.getPlayerState(this.playerId)
         const plan = HydratedMuster.plan(state, this.playerId, this.cardId, this.modifiers)

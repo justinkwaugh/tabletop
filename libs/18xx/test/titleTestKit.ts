@@ -6,7 +6,8 @@ import {
     assertExists,
     type Game,
     type GameAction,
-    type GameDefinition
+    type GameDefinition,
+    type HydratedGameState
 } from '@tabletop/common'
 import {
     RailwayMapState,
@@ -43,7 +44,7 @@ export type Placement = { locationId: string; definitionId: string; rotation: Ti
  */
 export function titleTestKit<
     State extends EighteenXXState,
-    Hydrated extends HydratedEighteenXXState
+    Hydrated extends HydratedEighteenXXState & HydratedGameState<State>
 >(title: {
     definition: GameDefinition<State, Hydrated>
     map: RailwayMap
@@ -71,7 +72,7 @@ export function titleTestKit<
     ): Table<State, Hydrated> {
         const runtime = definition.runtime
         const engine = new GameEngine<State, Hydrated>(runtime)
-        const game: Game = runtime.initializer.initializeGame(
+        const game = runtime.initializer.initializeGame(
             {
                 id: `${definition.info.id}-test`,
                 typeId: definition.info.id,
@@ -482,7 +483,10 @@ export function titleTestKit<
     }
 }
 
-export type Table<State extends EighteenXXState, Hydrated extends HydratedEighteenXXState> = {
+export type Table<
+    State extends EighteenXXState,
+    Hydrated extends HydratedEighteenXXState & HydratedGameState<State>
+> = {
     game: Game
     engine: GameEngine<State, Hydrated>
     initialState: State

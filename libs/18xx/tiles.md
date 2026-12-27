@@ -38,13 +38,9 @@ them. The face schema can express the topology of a printed map hex; it does not
 claim to describe the whole location. M1 must add map-owned facts and extend the
 supported face vocabulary as needed.
 
-Source data is pinned to the research implementation at
-`715567bdc7e5cc68a68a286b21dc8edd1a125e50`. Provenance belongs in this document and
-the linked evidence note, not in checked-in implementation or test code. The
-standard specimens come from the shared tile catalog, PEI1 from TOP's tile list,
-the 1832 #611 variant from its map definition, and G11 from TOP's map definition.
-TOP's source remains a prototype, not a claim
-that the older rulebook and current editions have been reconciled. New edition
+The standard specimens come from the shared tile catalog, PEI1 from TOP's tile list,
+the 1832 #611 variant from its map, and G11 from TOP's map. TOP remains a prototype, not a
+claim that the older rulebook and current editions have been reconciled. New edition
 differences require explicit catalog variants rather than replacing a definition
 under an ID already used by a title.
 
@@ -79,9 +75,7 @@ city fact, distinct from current occupancy and future reservations.
 
 ## Common hex integration
 
-The explicit `tileEdgeDirection` mapping matches the pinned source's
-[`Hex::DIRECTIONS`](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/hex.rb).
-It returns Common direction enums for direct use with `HexGrid`,
+The explicit `tileEdgeDirection` mapping returns Common direction enums for direct use with `HexGrid`,
 `hexNeighborCoords`, and Common geometry:
 
 | Tile edge | Flat      | Pointy    |

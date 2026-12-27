@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists, ActionSource } from '@tabletop/common'
-import { finiteCashOwnedBy, trainsOwnedBy, TrainPurchase } from '@tabletop/18xx'
+import {
+    finiteCashOwnedBy,
+    isFinishOperatingTurn,
+    trainsOwnedBy,
+    TrainPurchase
+} from '@tabletop/18xx'
 import { stockGame, start } from '../test/testSupport.js'
 import { TrainRules1846, trainBuyingChoices1846 } from './trains.js'
 
@@ -36,7 +41,10 @@ describe('1846 first major train buying', () => {
         expect(table.state.phaseId).toBe('I')
         expect(trainBuyingChoices1846(table.hydrated)?.mayFinish).toBe(true)
         const finish = table.act('FinishOperatingTurn', { companyId: 'IC' })
-        expect(finish.processedActions[0].metadata).toMatchObject({ number: 1, roundNumber: 1 })
+        expect(finish.processedActions.find(isFinishOperatingTurn)?.metadata).toMatchObject({
+            number: 1,
+            roundNumber: 1
+        })
         expect(table.state.machineState).toBe('AssigningSteamboat')
         expect(table.state.operatingSet?.roundNumber).toBe(2)
         expect(table.state.operatingSet?.completedCompanyIds).toEqual([])

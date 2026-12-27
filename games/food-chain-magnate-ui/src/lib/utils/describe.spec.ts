@@ -90,14 +90,14 @@ describe('a card hired from an empty stock and never trained', () => {
 
     it('is told with the action that moved past training', () => {
         expect(tell(endOfDay([EmployeeType.KitchenTrainee]))?.text).toBe(
-            'ends the working day; the kitchen trainee hired from an empty supply leaves untrained'
+            'ended the working day; the kitchen trainee hired from an empty supply left untrained'
         )
         expect(tell(endOfDay([EmployeeType.KitchenTrainee, EmployeeType.ErrandBoy]))?.text).toBe(
-            'ends the working day; the kitchen trainee and errand boy hired from an empty supply leave untrained'
+            'ended the working day; the kitchen trainee and errand boy hired from an empty supply left untrained'
         )
     })
 
     it('adds nothing when every hire was trained', () => {
-        expect(tell(endOfDay([]))?.text).toBe('ends the working day')
+        expect(tell(endOfDay([]))?.text).toBe('ended the working day')
     })
 })

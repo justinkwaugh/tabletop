@@ -19,20 +19,27 @@ const fixture = vi.hoisted(() => {
     }
     const selection = { modern: true }
     const loadGame = vi.fn<(id: string, options?: GetGameOptions) => Promise<GameLoadResult>>()
+    const loadTitle = vi.fn<() => Promise<unknown>>()
+    const getManifestSnapshot = vi.fn<() => { games: unknown[] } | null>(() => ({ games: [] }))
+    const getGame = vi.fn<() => unknown>(() => undefined)
     return {
         constructed,
         selection,
         loadGame,
+        loadTitle,
+        getManifestSnapshot,
+        getGame,
+        ModernSession,
+        LegacySession,
         context: {
             authorizationService: { authorizeRoute: vi.fn(async () => {}) },
             gameService: { loadGame, loadGames: vi.fn(async () => {}) },
             libraryService: {
-                whenReady: vi.fn(async () => {}),
-                getTitle: vi.fn(() => ({
-                    runtime: async () => ({
-                        sessionClass: selection.modern ? ModernSession : LegacySession
-                    })
-                }))
+                loadTitle
+            },
+            manifestService: {
+                getManifestSnapshot,
+                getGame
             },
             chatService: {},
             notificationService: {},
@@ -72,6 +79,13 @@ beforeEach(() => {
     vi.clearAllMocks()
     fixture.loadGame.mockReset()
     fixture.selection.modern = true
+    fixture.getManifestSnapshot.mockReturnValue({ games: [] })
+    fixture.getGame.mockReturnValue(undefined)
+    fixture.loadTitle.mockImplementation(async () => ({
+        runtime: async () => ({
+            sessionClass: fixture.selection.modern ? fixture.ModernSession : fixture.LegacySession
+        })
+    }))
 })
 
 describe('State-first page loading', () => {
@@ -85,6 +99,7 @@ describe('State-first page loading', () => {
         expect(fixture.loadGame).toHaveBeenCalledExactlyOnceWith('game-1', {
             includeActions: false
         })
+        expect(fixture.loadTitle).toHaveBeenCalledExactlyOnceWith(game().typeId, { priority: true })
         expect(fixture.constructed).toHaveBeenCalledWith(
             expect.objectContaining({ historyComplete: false, actions: [] })
         )
@@ -129,5 +144,32 @@ describe('State-first page loading', () => {
         expect(fixture.constructed).toHaveBeenCalledWith(
             expect.objectContaining({ historyComplete: undefined })
         )
+    })
+
+    it('reports 500 load failure when a known manifest title fails to load', async () => {
+        fixture.loadGame.mockResolvedValueOnce({ game: game(), actions: [] })
+        fixture.loadTitle.mockResolvedValueOnce(undefined)
+        fixture.getManifestSnapshot.mockReturnValueOnce({ games: [{ gameId: game().typeId }] })
+        fixture.getGame.mockReturnValueOnce({ gameId: game().typeId })
+
+        await expect(openPage()).rejects.toMatchObject({ status: 500 })
+    })
+
+    it('reports 500 load failure when the manifest itself failed to load', async () => {
+        fixture.loadGame.mockResolvedValueOnce({ game: game(), actions: [] })
+        fixture.loadTitle.mockResolvedValueOnce(undefined)
+        fixture.getManifestSnapshot.mockReturnValueOnce(null)
+        fixture.getGame.mockReturnValueOnce(undefined)
+
+        await expect(openPage()).rejects.toMatchObject({ status: 500 })
+    })
+
+    it('reports 404 unsupported when the manifest loaded and the game title is absent', async () => {
+        fixture.loadGame.mockResolvedValueOnce({ game: game(), actions: [] })
+        fixture.loadTitle.mockResolvedValueOnce(undefined)
+        fixture.getManifestSnapshot.mockReturnValueOnce({ games: [] })
+        fixture.getGame.mockReturnValueOnce(undefined)
+
+        await expect(openPage()).rejects.toMatchObject({ status: 404 })
     })
 })

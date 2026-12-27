@@ -6,7 +6,11 @@ import { kit } from '../test/kit.js'
 import { Definition } from './definition/gameDefinition.js'
 
 // No Privates skips the auction for the first stock round; Alternate Prices draws more at setup.
-const SetupConfigs = [{}, { noPrivates: true }, { alternatePrices: true }]
+const SetupConfigs: Record<string, boolean>[] = [
+    {},
+    { noPrivates: true },
+    { alternatePrices: true }
+]
 
 seatingTests(Definition, [2, 3, 4], { setupConfigs: SetupConfigs })
 

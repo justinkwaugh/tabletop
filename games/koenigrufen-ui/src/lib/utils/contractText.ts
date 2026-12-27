@@ -5,12 +5,14 @@ import {
     contractDefinition,
     LayAwayRule,
     Goal,
+    NoTrullRules,
     PackPoints,
     Partnership,
     PlayableContracts,
     PointsToWin,
     type BidChoice,
-    type ContractDefinition
+    type ContractDefinition,
+    type TrullRules
 } from '@tabletop/koenigrufen'
 import { bonusGoal, bonusName } from './announcementText.js'
 
@@ -31,13 +33,13 @@ export const LayAwayRuleText: Record<LayAwayRule, string> = {
 }
 
 // House rules the game was created with that change what the table says about a contract.
-export type TableRules = {
+export type TableRules = TrullRules & {
     // Trischaken: the first six tricks' winners each take a talon card instead of the last trick's
     // winner taking the whole talon.
     readonly talonByTrick: boolean
 }
 
-export const StandardRules: TableRules = { talonByTrick: false }
+export const StandardRules: TableRules = { talonByTrick: false, ...NoTrullRules }
 
 // Where the Trischaken talon goes, in the words of the contract note and of the bid table.
 export function trischakenTalonNote(rules: TableRules): string {

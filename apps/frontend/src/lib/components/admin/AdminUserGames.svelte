@@ -8,7 +8,7 @@
     let { user, games, busy, error }: { user: User; games: Game[]; busy: boolean; error: string } =
         $props()
 
-    const { libraryService } = getAppContext()
+    const { catalogService } = getAppContext()
 
     const statusLabels: Record<GameStatus, string> = {
         [GameStatus.WaitingForPlayers]: 'waiting for players',
@@ -60,7 +60,7 @@
                         >{game.name}</a
                     >
                     <span class="block truncate text-xs text-gray-500 dark:text-gray-400">
-                        {libraryService.getNameForTitle(game.typeId)} · {statusLabels[
+                        {catalogService.getNameForTitle(game.typeId)} · {statusLabels[
                             game.status
                         ]}{note ? ` · ${note}` : ''}
                         · {adminGameSeatsLabel(game)}{game.hotseat ? ' · hotseat' : ''} ·

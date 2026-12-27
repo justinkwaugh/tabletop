@@ -8,7 +8,13 @@
     import { boardLines } from '$lib/board/boardLines.js'
     import { badgeTop, markOn, targetOutline } from '$lib/board/marks.js'
     import { LABEL_SHIFT } from '$lib/board/coordinates.js'
-    import { PIECE_MODEL, stackDiscs, TILT, topFaceY } from '$lib/board/pieceGeometry.js'
+    import {
+        PIECE_MODEL,
+        PIECE_RADIUS,
+        stackDiscs,
+        TILT,
+        topFaceY
+    } from '$lib/board/pieceGeometry.js'
     import { CONTACT_SHADE, holeFloor, throughLens } from '$lib/board/pieceShape.js'
     import { SAND_SIZE } from '$lib/board/sandTexture.js'
     import { seedKeyOf } from '$lib/board/pieceStyle.js'
@@ -132,6 +138,11 @@
         x: layout.sandBox.x + (layout.sandBox.width - SAND_SIZE.width) / 2,
         y: layout.sandBox.y + (layout.sandBox.height - SAND_SIZE.height) / 2
     })
+
+    // The last turn's spots reach just past a piece's edge, so they show round the stacks they
+    // mark.
+    const LAST_TURN_HALF = PIECE_RADIUS + 4
+    const lastTurn = $derived(session.showLastTurn ? session.lastTurn : undefined)
 
     function spotOf(key: string): BadgeSpot {
         const spot = badgeSpots.get(key)
@@ -275,6 +286,42 @@
             </g>
         {/if}
 
+        {#if lastTurn}
+            {@const points = lastTurn.path.map((coords) => layout.center(coords))}
+            {@const start = points[0]}
+            {@const end = points[points.length - 1]}
+            <!-- The space a stack left, dashed over a deep red fill; the one it landed on, or a
+                 piece was placed on, filled in orange: a flame's colours. -->
+            <g class="last-turn">
+                {#if points.length > 1}
+                    <ellipse
+                        cx={start.x}
+                        cy={start.y}
+                        rx={LAST_TURN_HALF}
+                        ry={LAST_TURN_HALF * TILT}
+                        class="left"
+                    ></ellipse>
+                {/if}
+                <ellipse
+                    cx={end.x}
+                    cy={end.y}
+                    rx={LAST_TURN_HALF}
+                    ry={LAST_TURN_HALF * TILT}
+                    class="landed"
+                ></ellipse>
+                {#each lastTurn.taken as coords (spaceKey(coords))}
+                    {@const center = layout.center(coords)}
+                    <ellipse
+                        cx={center.x}
+                        cy={center.y}
+                        rx={radius}
+                        ry={radius * TILT}
+                        class="taken"
+                    ></ellipse>
+                {/each}
+            </g>
+        {/if}
+
         {#if session.showCoordinates}
             {#each layout.labels as label (label.key)}
                 <text x={label.at.x} y={label.at.y} dy={LABEL_SHIFT} class="coordinate-label"
@@ -383,6 +430,33 @@
 
     /* Centred by `dy` on the alphabetic baseline, and spaced in user units: WebKit misplaces a
        central baseline and Safari em lengths under the board's zoom. */
+    .last-turn {
+        pointer-events: none;
+    }
+
+    .last-turn .landed {
+        fill: var(--dvonn-last-turn-end);
+        fill-opacity: 0.75;
+        stroke: var(--dvonn-last-turn-edge);
+        stroke-width: 1.5;
+    }
+
+    .last-turn .left {
+        fill: var(--dvonn-last-turn-start);
+        fill-opacity: 0.3;
+        stroke: var(--dvonn-last-turn-edge);
+        stroke-width: 2;
+        stroke-dasharray: 5 3.5;
+    }
+
+    /* Where a stack cut off by the move stood: its footprint, dashed. */
+    .last-turn .taken {
+        fill: none;
+        stroke: var(--dvonn-last-turn-edge);
+        stroke-width: 1.5;
+        stroke-dasharray: 4 3.5;
+    }
+
     .coordinate-label {
         fill: var(--dvonn-label);
         font-size: 15px;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from '@tabletop/common'
-import { WAY_SIGN_REACH, waySignArrow, type WaySignArrow } from './waySign.js'
+import { ENTRY_GEOMETRY, LOCALE_GEOMETRY } from '$lib/map/boardGeometry.js'
+import { WAY_SIGN_REACH, roadSignArrow, waySignArrow, type WaySignArrow } from './waySign.js'
 
 const AT = { x: 100, y: 100 }
 const WEST = { x: 0, y: 100 }
@@ -71,5 +72,53 @@ describe('the arrow on a road-choice sign', () => {
         const ending = waySignArrow(AT, WEST, undefined)
         expect(ending.tail.x).toBeCloseTo(-WAY_SIGN_REACH)
         expect(ending.tip.x).toBeCloseTo(WAY_SIGN_REACH)
+    })
+})
+
+describe('the arrow of a road that comes on at the map edge', () => {
+    const NORTH_THEN_EAST = [
+        { x: 10, y: 300 },
+        { x: 10, y: 240 },
+        { x: 210, y: 240 }
+    ]
+    const onTheBoard = (from: Point, { x, y }: Point, scale: number): Point => ({
+        x: from.x + x * scale,
+        y: from.y + y * scale
+    })
+
+    it('bends with its road and points the way the road goes on', () => {
+        const { shaft, tip, angle } = roadSignArrow(NORTH_THEN_EAST, 1)
+        expect(shaft.slice(0, 2)).toEqual([
+            { x: 0, y: 0 },
+            { x: 0, y: -60 }
+        ])
+        expect(tip).toEqual({ x: 50, y: -60 })
+        expect(angle).toBeCloseTo(0)
+    })
+
+    it('reaches farther along its road as the signs grow on a board seen from afar', () => {
+        const from = NORTH_THEN_EAST[0]
+        const near = onTheBoard(from, roadSignArrow(NORTH_THEN_EAST, 1).tip, 1)
+        const afar = onTheBoard(from, roadSignArrow(NORTH_THEN_EAST, 3).tip, 3)
+        expect(near).toEqual({ x: 60, y: 240 })
+        expect(afar.x).toBeCloseTo(148)
+        expect(afar.y).toBeCloseTo(240)
+    })
+
+    it('tells the two roads at 140 apart: one heads for 131, the other for 147', () => {
+        const FIT_TO_THE_WINDOW = 1.75
+        const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
+        const gained = (entryId: string, locale: number) => {
+            const { road } = ENTRY_GEOMETRY[entryId]
+            const tip = onTheBoard(
+                road[0],
+                roadSignArrow(road, FIT_TO_THE_WINDOW).tip,
+                FIT_TO_THE_WINDOW
+            )
+            const { anchor } = LOCALE_GEOMETRY[locale]
+            return distance(road[0], anchor) - distance(tip, anchor)
+        }
+        expect(gained('F10', 131)).toBeGreaterThan(gained('F10', 147) + 50)
+        expect(gained('F11', 147)).toBeGreaterThan(gained('F11', 131) + 50)
     })
 })

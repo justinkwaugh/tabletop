@@ -3,14 +3,16 @@ import { employeeDefinition } from '../components/employees.js'
 import type { CellKey } from '../components/map.js'
 import type { Board } from './board.js'
 import type { HydratedFoodChainGameState, Restaurant } from './gameState.js'
+import type { Employee } from './playerState.js'
 
 // A chain whose local or regional manager is at work runs drive-ins: every corner of each of
 // its restaurants is an entrance for the turn.
 export function hasDriveIn(state: HydratedFoodChainGameState, playerId: string): boolean {
-    return state
-        .getPlayerState(playerId)
-        .workers()
-        .some((employee) => employeeDefinition(employee.type).restaurants !== undefined)
+    return hasDriveInAmong(state.getPlayerState(playerId).workers())
+}
+
+export function hasDriveInAmong(workers: readonly Employee[]): boolean {
+    return workers.some((employee) => employeeDefinition(employee.type).restaurants !== undefined)
 }
 
 export function restaurantEntrances(

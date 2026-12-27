@@ -24,6 +24,7 @@ const SetupConfigs: readonly GameConfig[] = [
     { longGame: true },
     { proposerOrder: true }
 ]
+const AuctionOrderConfigs: readonly Record<string, boolean>[] = [{}, { proposerOrder: true }]
 
 const engine = new GameEngine(Definition.runtime)
 
@@ -79,7 +80,11 @@ function rotations(playerIds: readonly string[]): string[][] {
 }
 
 /** Who opens each private's auction as every other player passes it to its opener (§9.4). */
-function openersOfPrivateAuction(count: number, config: GameConfig, seats: readonly string[]) {
+function openersOfPrivateAuction(
+    count: number,
+    config: Record<string, boolean>,
+    seats: readonly string[]
+) {
     const game = kit.table(count, 7, config, () => [...seats])
     const openers: string[] = []
     for (;;) {
@@ -124,9 +129,7 @@ describe.each(SetupConfigs.flatMap((config) => PlayerCounts.map((count) => ({ co
 
 describe('1861 private auction order', () => {
     it.each(
-        PlayerCounts.flatMap((count) =>
-            [{}, { proposerOrder: true }].map((config) => ({ count, config }))
-        )
+        PlayerCounts.flatMap((count) => AuctionOrderConfigs.map((config) => ({ count, config })))
     )(
         'passes the opening around the table in seat order with $count players and $config',
         ({ count, config }) => {

@@ -43,6 +43,8 @@ import {
     type ActionPlan
 } from '../util/modifiers.js'
 import type { EffectContext } from '../powers/registry.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /** R-5.3.1 */
 export const TRADE_SUPPLY_COST = 1
@@ -55,6 +57,7 @@ export enum TradeOption {
 
 export type TradeMetadata = Type.Static<typeof TradeMetadata>
 export const TradeMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     supplySpent: Type.Number(),
     matchingAdvisers: Type.Number(),
     favorGained: Type.Number(),
@@ -104,6 +107,14 @@ export class HydratedTrade extends HydratableAction<typeof Trade> implements Tra
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         this.revealsInfo = false
         const player = state.getPlayerState(this.playerId)
         const plan = HydratedTrade.plan(

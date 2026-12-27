@@ -13,6 +13,15 @@
             ? `Riding in by road takes a ${stage.roadCommands.map((kind) => COMMAND_NAMES[kind]).join(' or a ')}.`
             : undefined
     )
+
+    const cameByAnotherRoad = $derived.by(() => {
+        if (!stage.otherRoad) {
+            return undefined
+        }
+        const { map } = gameSession.gameState
+        const cameBy = stage.otherRoad.cameBy.map((locale) => map.label(locale)).join(' and ')
+        return `This cavalry came in this turn by the road to ${cameBy}, which does not join the road to ${map.label(stage.otherRoad.neededLocale)}, so it cannot ride in by road.`
+    })
 </script>
 
 <div class="nt-battle-prompt">
@@ -30,6 +39,9 @@
 <AttackerPicker {stage} {folded} />
 {#if rideNeeds}
     <div class="nt-battle-prompt">{rideNeeds}</div>
+{/if}
+{#if cameByAnotherRoad}
+    <div class="nt-battle-prompt">{cameByAnotherRoad}</div>
 {/if}
 <div class="flex flex-wrap gap-2 pt-1">
     <button

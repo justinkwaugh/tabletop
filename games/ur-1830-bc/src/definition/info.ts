@@ -18,6 +18,6 @@ export const UrInfo: GameInfo = {
         version: GAME_VERSION,
         tags: [TitleTag.General],
         beta: true,
-        visibility: GameVisibility.Beta
+        visibility: GameVisibility.Public
     }
 }

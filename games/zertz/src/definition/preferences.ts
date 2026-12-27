@@ -4,7 +4,8 @@ import type { TitlePreferenceDefinition } from '@tabletop/common'
 export const ZertzPreferences = Type.Object(
     {
         showCoordinates: Type.Boolean(),
-        turned: Type.Boolean()
+        turned: Type.Boolean(),
+        showLastTurn: Type.Boolean()
     },
     { additionalProperties: false }
 )
@@ -14,7 +15,8 @@ export const ZertzPreferenceDefinition = {
         schema: ZertzPreferences,
         defaults: {
             showCoordinates: true,
-            turned: false
+            turned: false,
+            showLastTurn: true
         },
         version: 2,
         // Version 1 could show the board straight down, which is gone.

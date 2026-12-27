@@ -2,8 +2,7 @@
 
 `@tabletop/1817` is the deterministic logic package for 1817. It depends on
 `@tabletop/18xx` and `@tabletop/common`; its companion Game Client package is
-`@tabletop/1817-ui`. The title is hosted only by the
-[18xx Playground](../../apps/18xx-playground/README.md).
+`@tabletop/1817-ui`.
 
 The public entry point exports `EighteenSeventeenMap` (the pointy-hex map),
 `EighteenSeventeenTileSet` (24 shared tiles and the X00 and X30 title tiles, all unlimited

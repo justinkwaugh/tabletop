@@ -1,0 +1,432 @@
+{
+    "game": {
+        "id": "scenario-founding",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "mexica",
+        "deleted": false,
+        "name": "Founding",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-3",
+                "name": "Carol",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-4",
+                "name": "Dan",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "neutralTemples": true
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 3367980177,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-11-21T21:16:35.035Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-11-21T21:16:35.035Z",
+        "progress": {
+            "fraction": 0,
+            "label": "Period 1 · 8 districts to found"
+        }
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "N82l4tlzKC4fMneVmL7yq",
+        "gameId": "scenario-founding",
+        "seed": 3367980177,
+        "prng": {
+            "seed": 3367980177,
+            "invocations": 20
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "033aacbe6212a2c9bee0cb5c71682e564dd13d1188be676e6f5a533a83f821c3",
+            "invocations": 0
+        },
+        "masterSeed": "0123456789abcdef0123456789abcdef",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "blue",
+                "score": 0,
+                "actionTokens": 0,
+                "pilli": 63
+            },
+            {
+                "playerId": "player-2",
+                "color": "red",
+                "score": 0,
+                "actionTokens": 0,
+                "pilli": 122
+            },
+            {
+                "playerId": "player-3",
+                "color": "yellow",
+                "score": 4,
+                "actionTokens": 0,
+                "pilli": 127
+            },
+            {
+                "playerId": "player-4",
+                "color": "green",
+                "score": 2,
+                "actionTokens": 0,
+                "pilli": 128
+            }
+        ],
+        "machineState": "Acting",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2", "player-3", "player-4"],
+            "turnCounts": {
+                "player-1": 7,
+                "player-2": 7,
+                "player-3": 7,
+                "player-4": 7
+            },
+            "seriesKeeps": "latest"
+        },
+        "canals": [
+            {
+                "cells": [119, 140]
+            },
+            {
+                "cells": [161, 182]
+            },
+            {
+                "cells": [42, 43]
+            },
+            {
+                "cells": [1]
+            },
+            {
+                "cells": [278, 257]
+            },
+            {
+                "cells": [170, 171]
+            },
+            {
+                "cells": [120, 121]
+            },
+            {
+                "cells": [243, 222]
+            },
+            {
+                "cells": [203]
+            },
+            {
+                "cells": [31, 30]
+            },
+            {
+                "cells": [181, 180]
+            },
+            {
+                "cells": [162, 163]
+            },
+            {
+                "cells": [262, 241]
+            },
+            {
+                "cells": [7, 8]
+            },
+            {
+                "cells": [201]
+            },
+            {
+                "cells": [252]
+            },
+            {
+                "cells": [76, 97]
+            },
+            {
+                "cells": [187, 186]
+            },
+            {
+                "cells": [29, 28]
+            },
+            {
+                "cells": [124]
+            },
+            {
+                "cells": [240, 219]
+            },
+            {
+                "cells": [50, 49]
+            },
+            {
+                "cells": [23, 44]
+            },
+            {
+                "cells": [275, 254]
+            },
+            {
+                "cells": [24]
+            },
+            {
+                "cells": [5, 26]
+            },
+            {
+                "cells": [198, 197]
+            },
+            {
+                "cells": [239, 238]
+            },
+            {
+                "cells": [164, 165]
+            },
+            {
+                "cells": [261, 282]
+            },
+            {
+                "cells": [236, 235]
+            },
+            {
+                "cells": [47, 46]
+            },
+            {
+                "cells": [150, 129]
+            },
+            {
+                "cells": [214, 193]
+            },
+            {
+                "cells": [106, 107]
+            },
+            {
+                "cells": [68, 67]
+            },
+            {
+                "cells": [125, 146]
+            },
+            {
+                "cells": [108, 87]
+            }
+        ],
+        "bridges": [
+            {
+                "cell": 43,
+                "axis": "ns"
+            },
+            {
+                "cell": 257,
+                "axis": "ew"
+            },
+            {
+                "cell": 170,
+                "axis": "ns"
+            },
+            {
+                "cell": 120,
+                "axis": "ns"
+            },
+            {
+                "cell": 97,
+                "axis": "ew"
+            },
+            {
+                "cell": 162,
+                "axis": "ns"
+            },
+            {
+                "cell": 219,
+                "axis": "ew"
+            },
+            {
+                "cell": 239,
+                "axis": "ns"
+            },
+            {
+                "cell": 197,
+                "axis": "ns"
+            },
+            {
+                "cell": 30,
+                "axis": "ns"
+            },
+            {
+                "cell": 254,
+                "axis": "ew"
+            }
+        ],
+        "temples": [
+            {
+                "cell": 177,
+                "level": 2,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 178,
+                "level": 1,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 160,
+                "level": 1,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 98,
+                "level": 3,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 71,
+                "level": 2,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 143,
+                "level": 3,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 131,
+                "level": 1,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 73,
+                "level": 2,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 6,
+                "level": 1,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 276,
+                "level": 4,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 75,
+                "level": 1,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 64,
+                "level": 2,
+                "playerId": "player-4"
+            },
+            {
+                "cell": 66,
+                "level": 3,
+                "playerId": "player-4"
+            },
+            {
+                "cell": 253,
+                "level": 2,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 69,
+                "level": 4,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 70,
+                "level": 2,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 117,
+                "level": 3,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 216,
+                "level": 3,
+                "playerId": "player-1"
+            },
+            {
+                "cell": 155,
+                "level": 2,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 212,
+                "level": 2,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 223,
+                "level": 2,
+                "playerId": "player-4"
+            },
+            {
+                "cell": 137,
+                "level": 3,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 51,
+                "level": 1,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 277,
+                "level": 1,
+                "playerId": "player-2"
+            },
+            {
+                "cell": 184,
+                "level": 3,
+                "playerId": "player-3"
+            },
+            {
+                "cell": 185,
+                "level": 2,
+                "playerId": "player-3"
+            }
+        ],
+        "districts": [
+            {
+                "tokenId": 1,
+                "cell": 224
+            },
+            {
+                "tokenId": 5,
+                "cell": 205
+            }
+        ],
+        "display": [8, 9, 0, 3, 4, 2, 6, 7],
+        "reserve": [10, 11, 12, 13, 14],
+        "period": 1,
+        "apLeft": 6,
+        "tokensTaken": 0,
+        "acted": false,
+        "idleTurns": 0
+    },
+    "actions": []
+}

@@ -25,6 +25,7 @@ import { includesCoords, rowChoice, rowsThrough, type Row, type RowChoice } from
 import { toneOf, type Tone } from '$lib/board/pieceStyle.js'
 import { STAGED_DROP } from '$lib/board/dropIn.js'
 import { viewOf, type BoardView } from '$lib/board/geometry.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 // Lets the session stop the move the board animator is playing.
 export type MoveInterrupter = {
@@ -83,6 +84,14 @@ export class YinshGameSession extends GameSession<YinshGameState, HydratedYinshG
     toggleTurned() {
         this.moveInterrupter?.interrupt()
         this.preferences.set({ turned: !this.turned })
+    }
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions))
+
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
+
+    toggleLastTurn() {
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
     }
 
     view: BoardView = $derived(viewOf(this.turned))

@@ -77,6 +77,10 @@ export class GameCacheKeys {
         return `bookmark-${gameId}-${playerId}`
     }
 
+    static unreadChats(userId: string): string {
+        return `unread-chats-${userId}`
+    }
+
     static followedGames(userId: string): string {
         return `followed-games-${userId}`
     }

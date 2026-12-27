@@ -133,15 +133,15 @@ describe('financial operations (§7.3.2)', () => {
     })
 
     it('stays open until routes are run, then closes', () => {
-        const during = (machineState: string) =>
+        const during = (machineState: EighteenNinetyFourState['machineState']) =>
             playExample(EighteenNinetyFourScenarios, 'construction', 3, (state) => {
                 cforFinances(pool)(state)
                 state.machineState = machineState
             })
-        for (const open of ['LayingTrack', 'RunningTrains']) {
+        for (const open of ['LayingTrack', 'RunningTrains'] as const) {
             expect(offered(during(open))).not.toEqual([])
         }
-        for (const closed of ['DistributingEarnings', 'BuyingTrains']) {
+        for (const closed of ['DistributingEarnings', 'BuyingTrains'] as const) {
             expect(offered(during(closed))).toEqual([])
         }
         const stations = playExample(EighteenNinetyFourScenarios, 'construction', 3, (state) => {

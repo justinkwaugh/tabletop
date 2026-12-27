@@ -30,7 +30,7 @@
 </script>
 
 <script lang="ts">
-    import { HEX_RADIUS, hexCentre, hexPoints } from '$lib/utils/hexGeometry.js'
+    import { HEX_RADIUS, areasOutline, hexCentre, hexPoints } from '$lib/utils/hexGeometry.js'
     import { Ink } from '$lib/utils/palette.js'
     import { areaName } from '$lib/utils/areas.js'
 
@@ -48,6 +48,8 @@
         pumpWater: Map<HexId, number>
         onHex?: (hexId: HexId) => void
     } = $props()
+    const uid = $props.id()
+    const traceOutline = $derived(trace.length > 0 ? areasOutline(trace) : undefined)
     // Marked to show, not to press.
     const FIXED = new Set([HexMark.OwnLand])
     const WATERED = { stroke: Ink.river, fill: 'rgba(61, 110, 196, 0.32)' }
@@ -94,22 +96,20 @@
         ></polyline>
     {/if}
 
-    {#each trace as hexId (hexId)}
+    {#if traceOutline}
+        <!-- One band round each group of touching areas, drawn inside its rim. -->
         <g class="trace" pointer-events="none">
-            <polygon
-                points={hexPoints(hexId, INSET)}
-                fill="rgba(251, 246, 236, 0.22)"
-                stroke={Ink.bitumen}
-                stroke-width="9"
-            ></polygon>
-            <polygon
-                points={hexPoints(hexId, INSET)}
-                fill="none"
-                stroke={Ink.shell}
-                stroke-width="5"
-            ></polygon>
+            <clipPath id="{uid}-trace">
+                <path d={traceOutline}></path>
+            </clipPath>
+            <path d={traceOutline} fill="rgba(251, 246, 236, 0.22)"></path>
+            <g clip-path="url(#{uid}-trace)" fill="none" stroke-linejoin="round">
+                <path d={traceOutline} stroke={Ink.bitumen} stroke-width="21"></path>
+                <path d={traceOutline} stroke={Ink.shell} stroke-width="17"></path>
+                <path d={traceOutline} stroke={Ink.bitumen} stroke-width="7"></path>
+            </g>
         </g>
-    {/each}
+    {/if}
 
     {#each [...marks] as [hexId, mark] (hexId)}
         {@const outline = OUTLINE[mark]}

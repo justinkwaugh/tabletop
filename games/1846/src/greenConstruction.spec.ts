@@ -6,7 +6,7 @@ import {
     routeConnectionBonuses,
     type RouteRevenueStop
 } from '@tabletop/18xx'
-import { stockGame, layTrack } from '../test/testSupport.js'
+import { stockGame, layTrack, start } from '../test/testSupport.js'
 import { TrackRules1846 } from './track.js'
 import { EighteenFortySixTileSet } from './tiles.js'
 import { RouteRules1846 } from './routes.js'
@@ -126,7 +126,12 @@ describe('1846 green construction and routes', () => {
             { locationId: 'D14', nodeId: 'city', amount: 30, bonus: 0, companyStation: false },
             { locationId: 'C17', nodeId: 'offboard', amount: 40, bonus: 0, companyStation: false }
         ]
-        const policy = RouteRules1846.revenuePolicy?.(TrainDepot1846.trainDefinition('3/5')) ?? {}
+        const policy =
+            RouteRules1846.revenuePolicy?.(
+                TrainDepot1846.trainDefinition('3/5'),
+                start().state,
+                'IC'
+            ) ?? {}
         const paying = payingRouteStops(stops, policy)
         assertExists(paying)
         expect(paying.map((s) => s.locationId)).toEqual(['C5', 'D6', 'C17'])

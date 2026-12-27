@@ -16,11 +16,11 @@ const HEAD_SHARE = 0.55
 const SHAFT_INSET = 4
 const SAMPLE_STEP = 10
 
-function span(from: Point, to: Point): number {
+export function span(from: Point, to: Point): number {
     return Math.hypot(to.x - from.x, to.y - from.y)
 }
 
-function towards(from: Point, to: Point, reach: number): Point {
+export function towards(from: Point, to: Point, reach: number): Point {
     const length = span(from, to) || 1
     return {
         x: from.x + ((to.x - from.x) * reach) / length,

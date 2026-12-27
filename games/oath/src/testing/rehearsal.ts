@@ -151,9 +151,14 @@ export function continueGameOne(
     })
 }
 
-/** R-1.23 — every seat's setup choice, the first offered. */
+/** R-1.9, R-1.23 — every seat's board (the first free) and setup choice (the first offered). */
 export function setUp(play: LocalPlay): LocalPlay {
-    return playUntil(play, (state) => state.machineState !== MachineState.Setup)
+    return playUntil(
+        play,
+        (state) =>
+            state.machineState !== MachineState.ChooseBoard &&
+            state.machineState !== MachineState.Setup
+    )
 }
 
 /** R-4.1, R-5.1 — the Chancellor's Wake, then a Search of the world deck. */

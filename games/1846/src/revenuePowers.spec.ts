@@ -12,7 +12,9 @@ import {
     TrackConstruction,
     type TrainRoute,
     type RouteRules,
-    currentPrivateRevenue
+    currentPrivateRevenue,
+    isCloseCorporation,
+    isRunTrains
 } from '@tabletop/18xx'
 import { Charters1846 } from './charters.js'
 import { stockGame, finish } from '../test/testSupport.js'
@@ -21,7 +23,11 @@ import { TrainDepot1846, TrainRules1846 } from './trains.js'
 import { RouteRules1846 } from './routes.js'
 import { EighteenFortySixStateDefinition } from './state.js'
 import { TrackRules1846 } from './track.js'
-import { revenueMarkerChoices, type RevenuePrivateId } from './revenueMarkers.js'
+import {
+    isAssignRevenueMarker,
+    revenueMarkerChoices,
+    type RevenuePrivateId
+} from './revenueMarkers.js'
 
 function major() {
     const table = stockGame()
@@ -117,7 +123,7 @@ describe('1846 revenue marker powers', () => {
         actions.push(...assign(table, 'SC', 'B8').processedActions)
         expect(table.state.pendingRevenueMarker).toBeUndefined()
         expect(table.state.machineState).toBe('LayingTrack')
-        expect(actions.at(-1)?.metadata).toMatchObject({
+        expect(actions.findLast(isAssignRevenueMarker)?.metadata).toMatchObject({
             companyId: 'NYC',
             skipped: false,
             marker: { privateCompanyId: 'SC', companyId: 'NYC', locationId: 'B8' }
@@ -154,7 +160,7 @@ describe('1846 revenue marker powers', () => {
         assertExists(table.state.operatingSet)
         table.state.operatingSet.roundNumber++
         const result = assign(table, 'SC', 'D14')
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isAssignRevenueMarker)?.metadata).toMatchObject({
             previous: { locationId: 'B8' },
             marker: { locationId: 'D14' }
         })
@@ -215,9 +221,9 @@ describe('1846 revenue marker powers', () => {
         const before = structuredClone(table.state)
         const result = table.act('FinishTrack', { companyId: 'NYC' })
         expect(table.state.revenueMarkers).toEqual([])
-        expect(
-            result.processedActions.find((action) => action.type === 'CloseCorporation')?.metadata
-        ).toMatchObject({ removedRevenueMarkers: markers })
+        expect(result.processedActions.find(isCloseCorporation)?.metadata).toMatchObject({
+            removedRevenueMarkers: markers
+        })
         let undone = table.state
         for (const action of result.processedActions.toReversed())
             undone = table.engine.undoProcessedAction({ state: undone, action })
@@ -357,7 +363,7 @@ describe('1846 Mail Contract run scoring', () => {
             companyId: 'NYC',
             routes: [{ trainId: train.id, start, paths: [first, next] }]
         })
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(result.processedActions.find(isRunTrains)?.metadata).toMatchObject({
             revenue: 80,
             routes: [
                 {

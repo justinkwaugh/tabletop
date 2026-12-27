@@ -95,9 +95,9 @@ export class BoardAnimator implements MoveInterrupter {
         return []
     })
     // Pieces in motion drawn other than in their place: among the stacks of the space they are
-    // over, above that stack, or over everything else (riding clear above every stack). A carried
-    // piece keeps to the space it leaves till clear of it, or, toward the viewer, till it is above
-    // the stack it goes over, so it never jumps in front of a nearer stack or behind one it is over.
+    // over, or above that stack. A carried piece keeps to the space it leaves till clear of it, or,
+    // toward the viewer, till it is above the stack it goes over, so it never jumps in front of a
+    // nearer stack or behind one it is over.
     drawnWith: ReadonlyMap<number, DrawnWith> = $derived.by(() => {
         void this.session.gameState
         return new Map<number, DrawnWith>()
@@ -525,14 +525,14 @@ export class BoardAnimator implements MoveInterrupter {
         this.leadsTo = to
         this.leaving = going
         // Each piece set to move keeps to its own space till it is clear; pieces going rise
-        // over everything.
+        // straight up from their own space, behind any stack in front of it.
         const drawnWith = new Map<number, DrawnWith>()
         for (const piece of arriving) {
             const was = before.get(piece.id)
             if (was === undefined) continue
             drawnWith.set(piece.id, handOrder(was))
         }
-        for (const piece of going) drawnWith.set(piece.id, 'top')
+        for (const piece of going) drawnWith.set(piece.id, handOrder(piece))
         this.drawnWith = drawnWith
         const drawing = performance.now()
         await tick()
@@ -1215,8 +1215,8 @@ function shadeAt(node: SVGGElement): { x: number; y: number } {
     return { x: Number(node.dataset.x) + pose.x, y: Number(node.dataset.y) + pose.y }
 }
 
-// How a piece in motion is drawn: over everything, or among the stacks of a space at a level.
-export type DrawnWith = 'top' | { coords: OffsetCoordinates; level: number }
+// How a piece in motion is drawn: among the stacks of a space at a level.
+export type DrawnWith = { coords: OffsetCoordinates; level: number }
 
 // A level above any stack's own, for pieces in the hand over a space.
 const HAND_LEVEL = 1000

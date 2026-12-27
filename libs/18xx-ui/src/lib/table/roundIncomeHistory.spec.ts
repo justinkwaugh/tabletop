@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { DistributeEarnings } from '@tabletop/18xx'
+import { ActionSource } from '@tabletop/common'
+import type { DistributeEarnings, RunTrains } from '@tabletop/18xx'
 import {
     isOperatingRoundHistory,
     netWorthChange,
@@ -194,6 +195,36 @@ describe('round income history', () => {
                 .companyEarningsMarks
         expect(marks([withheld, paid])).toEqual({})
         expect(marks([paid, halfPaid])).toEqual({ R: 'half-paid' })
+    })
+
+    it('gives a company’s earnings the run they paid out, for its own turn only', () => {
+        const first = { number: 1, roundNumber: 1 }
+        const second = { number: 1, roundNumber: 2 }
+        const run: RunTrains = {
+            id: 'run',
+            gameId: 'income',
+            source: ActionSource.User,
+            playerId: 'alex',
+            type: 'RunTrains',
+            companyId: 'R',
+            routes: [],
+            metadata: { companyId: 'R', revenue: 30, routes: [] }
+        }
+        const history = roundIncomeHistory(
+            [
+                operatingRoundStart('or1', first, { alex: 400, blake: 400 }),
+                run,
+                earnings(first, { alex: 30 }),
+                operatingTurnEnd('finish1', first, { alex: 430, blake: 400 }),
+                operatingRoundStart('or2', second, { alex: 430, blake: 400 }),
+                earnings(second, { alex: 30 })
+            ],
+            title
+        ).filter(isOperatingRoundHistory)
+        expect(history.map(({ label, companyRuns }) => ({ label, companyRuns }))).toEqual([
+            { label: 'OR 1.1', companyRuns: { R: run } },
+            { label: 'OR 1.2', companyRuns: {} }
+        ])
     })
 
     it('gives no row to a round of the title’s own that was never held', () => {

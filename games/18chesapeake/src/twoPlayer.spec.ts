@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateSharePurchase, presidentOf } from '@tabletop/18xx'
+import { evaluateSharePurchase, isBuyShares, presidentOf } from '@tabletop/18xx'
 import { edit, floatCompany, kit, type Table } from '../test/kit.js'
 import { MarketPoolIdChesapeake } from './names.js'
 import { StockRoundRulesChesapeake, StockRulesChesapeake } from './stock.js'
@@ -59,7 +59,7 @@ describe('18Chesapeake two-player variant', () => {
             kind: 'player',
             playerId: other
         })
-        const bought = game.actions.findLast((action) => action.type === 'BuyShares')
+        const bought = game.actions.findLast(isBuyShares)
         expect(bought?.metadata).toMatchObject({ removedCertificateIds: [expect.any(String)] })
     })
 

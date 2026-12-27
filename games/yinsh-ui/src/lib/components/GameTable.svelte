@@ -16,6 +16,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import PoolCount from '$lib/components/PoolCount.svelte'
     import { YinshGameSession } from '$lib/model/session.svelte.js'
     import { setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -119,6 +120,7 @@
                                 pressed={gameSession.showCoordinates}
                                 onToggle={() => gameSession.toggleCoordinates()}
                             />
+                            <LastTurnToggle />
                             <!-- Half a turn round, so pieces hidden behind rings come in front. -->
                             <OverlayToggle
                                 label="Far side"

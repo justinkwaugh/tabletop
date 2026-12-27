@@ -18,6 +18,7 @@ import {
     SyntheticRuntime,
     type Draw,
     type Note,
+    type PlaceBid,
     type Step,
     type Tally
 } from './syntheticGame.js'
@@ -335,6 +336,21 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         revealsInfo: true,
         index: state.actionCount
     })
+    const bid = (
+        id: string,
+        playerId: string,
+        amount: number,
+        simultaneousGroupId?: string
+    ): PlaceBid => ({
+        id,
+        gameId: game.id,
+        type: 'bid',
+        source: ActionSource.User,
+        playerId,
+        amount,
+        index: state.actionCount,
+        ...(simultaneousGroupId ? { simultaneousGroupId } : {})
+    })
     const note = (
         id: string,
         playerId: string,
@@ -393,6 +409,7 @@ export function createSyntheticHost({ activeSeats = 1, playerIds = ['p1', 'p2', 
         service,
         step,
         draw,
+        bid,
         note,
         tally,
         apply,

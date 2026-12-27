@@ -5,6 +5,7 @@ import {
     floatedCompaniesInMarketOrder,
     getCompany,
     inReceivership,
+    isSellShares,
     presidentCertificate
 } from '@tabletop/18xx'
 import {
@@ -176,7 +177,7 @@ describe('selling shares', () => {
             'p1'
         )
         expect(Market1860.companySpace(game.state.stockMarket, 'NGStL').price).toBe(150)
-        const sale = game.actions.findLast((action) => action.type === 'SellShares')
+        const sale = game.actions.findLast(isSellShares)
         expect(sale?.metadata).toMatchObject({ sales: [{ marketSteps: 2 }] })
     })
 
@@ -218,45 +219,45 @@ describe('selling shares', () => {
 describe('privates and the bank', () => {
     it('buys privates back from the bank only after the first stock round (PV-2, SR-13)', () => {
         const game = firstStockRound()
-        expect(sellablePrivates(game.state, 'p1')).toEqual([])
+        expect(sellablePrivates(game.hydrated, 'p1')).toEqual([])
         edit(game, (state) => {
             state.stockRound.number = 2
         })
-        expect(sellablePrivates(game.state, 'p1')).toEqual(['BHC', 'RPSC'])
+        expect(sellablePrivates(game.hydrated, 'p1')).toEqual(['BHC', 'RPSC'])
         game.act('SellPrivateToBank', { privateCompanyId: 'RPSC' }, 'p1')
         expect(playerCash(game.state, 'p1')).toBe(670 - 160 + 100)
-        expect(buyablePrivates(game.state, 'p1')).toEqual([])
-        expect(privatesOnSale(game.state)).toEqual(['RPSC'])
+        expect(buyablePrivates(game.hydrated, 'p1')).toEqual([])
+        expect(privatesOnSale(game.hydrated)).toEqual(['RPSC'])
         edit(game, (state) => kit.turnFor(state, 'p2'))
-        expect(buyablePrivates(game.state, 'p2')).toEqual(['RPSC'])
+        expect(buyablePrivates(game.hydrated, 'p2')).toEqual(['RPSC'])
     })
 
     it('counts privates at their sale price toward liquidity once SR1 is over', () => {
         const game = firstStockRound()
         // p1 holds the BHC (£30) and the RPSC (£130).
-        expect(privateSaleProceeds(game.state, 'p1')).toBe(0)
+        expect(privateSaleProceeds(game.hydrated, 'p1')).toBe(0)
         edit(game, (state) => {
             state.stockRound.completed = true
         })
-        expect(privateSaleProceeds(game.state, 'p1')).toBe(100)
+        expect(privateSaleProceeds(game.hydrated, 'p1')).toBe(100)
         edit(game, (state) => {
             state.stockRound = { ...state.stockRound, number: 2, completed: false }
             kit.turnFor(state, 'p2')
             state.stockRound.turn.bought = true
         })
-        expect(privateSaleProceeds(game.state, 'p1')).toBe(100)
+        expect(privateSaleProceeds(game.hydrated, 'p1')).toBe(100)
         freshStockTurn(game, 'p1')
         game.act('SellPrivateToBank', { privateCompanyId: 'RPSC' }, 'p1')
-        expect(privateSaleProceeds(game.state, 'p1')).toBe(0)
+        expect(privateSaleProceeds(game.hydrated, 'p1')).toBe(0)
     })
 
     it('offers the Fishbourne Ferry from phase 6, closing the other privates (PV-3, PV-4)', () => {
         const game = firstStockRound()
-        expect(buyablePrivates(game.state, 'p1')).not.toContain('FFC')
+        expect(buyablePrivates(game.hydrated, 'p1')).not.toContain('FFC')
         edit(game, (state) => {
             state.phaseId = '6'
         })
-        expect(buyablePrivates(game.state, 'p1')).toContain('FFC')
+        expect(buyablePrivates(game.hydrated, 'p1')).toContain('FFC')
         game.act('BuyPrivateFromBank', { privateCompanyId: 'FFC' }, 'p1')
         for (const id of ['BHC', 'YHC', 'CMH', 'RPSC'])
             expect(getCompany(game.state, id).closed).toBe(true)

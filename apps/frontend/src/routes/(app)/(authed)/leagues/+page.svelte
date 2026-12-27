@@ -20,7 +20,7 @@
     } from '$lib/utils/leaguePresentation'
     import { m } from '$lib/paraglide/messages'
 
-    const { api, authorizationService, libraryService, notificationService } = getAppContext()
+    const { api, authorizationService, catalogService, notificationService } = getAppContext()
     let isAdmin = $derived(authorizationService.getSessionUser()?.roles.includes(Role.Admin))
     let leagues = $state<LeagueListEntry[]>([])
     let now = $state(Date.now())
@@ -100,7 +100,7 @@
         <div class="columns-1 gap-3 sm:columns-2">
             {#each leagues as entry (entry.league.id)}
                 {@const { league, season } = entry}
-                {@const thumbnail = libraryService.getThumbnailForTitle(league.rules.titleId)}
+                {@const thumbnail = catalogService.getThumbnailForTitle(league.rules.titleId)}
                 <a
                     href={`/leagues/${league.id}`}
                     class="mb-3 flex break-inside-avoid flex-col overflow-hidden rounded-md border-4 border-gray-200 bg-white p-3 transition-colors hover:border-blue-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 dark:border-gray-800 dark:bg-gray-800 dark:hover:border-blue-500/70"
@@ -138,7 +138,7 @@
                             <p
                                 class="mt-1 font-tournament text-[calc(0.7rem+2px)] leading-[0.8rem] text-gray-600"
                             >
-                                {libraryService.getNameForTitle(league.rules.titleId)}
+                                {catalogService.getNameForTitle(league.rules.titleId)}
                             </p>
                         </div>
                     </div>

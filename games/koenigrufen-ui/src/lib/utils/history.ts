@@ -1,14 +1,13 @@
 import { isCallGameAction, type CallGameAction, type GameAction } from '@tabletop/common'
 import { isDealHand, isPlayCard } from '@tabletop/koenigrufen'
-import { describeAction, type Names } from './actionDescription.js'
-import type { CardStyle } from './cardStyle.js'
+import { describeActionParts, type Description, type Names } from './actionDescription.js'
 
 export type HistoryActionEntry = {
     kind: 'action'
     key: string
     deal?: number
     playerId?: string
-    text: string
+    description: Description
     // The first card of a trick, which the history sets apart from what came before.
     leadsTrick?: true
 }
@@ -22,11 +21,7 @@ export type HistoryCallEntry = {
 export type HistoryEntry = HistoryActionEntry | HistoryCallEntry
 
 // Newest first; a deal opens its hand.
-export function historyEntries(
-    actions: readonly GameAction[],
-    names: Names,
-    style: CardStyle
-): HistoryEntry[] {
+export function historyEntries(actions: readonly GameAction[], names: Names): HistoryEntry[] {
     // Whether the next card played leads a trick: any card but one following a card of an unfinished
     // trick. Unknown, so false, before the first action read.
     let leadNext = false
@@ -44,8 +39,8 @@ export function historyEntries(
             if (isCallGameAction(action)) {
                 return [{ kind: 'call', key: action.id, action }]
             }
-            const text = describeAction(action, names, style)
-            if (text === undefined) {
+            const description = describeActionParts(action, names)
+            if (description === undefined) {
                 return []
             }
             const deal = isDealHand(action) ? action.metadata?.deal : undefined
@@ -55,7 +50,7 @@ export function historyEntries(
                     key: action.id,
                     ...(deal === undefined ? {} : { deal }),
                     ...(action.playerId === undefined ? {} : { playerId: action.playerId }),
-                    text,
+                    description,
                     ...(leads ? { leadsTrick: true as const } : {})
                 }
             ]

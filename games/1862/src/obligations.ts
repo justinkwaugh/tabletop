@@ -193,7 +193,7 @@ const ForgiveAction = systemAction('ForgiveFine', {
 export const ForgiveFine = ForgiveAction.schema
 export const isForgiveFine = ForgiveAction.is
 
-/** A fined player with nothing left to sell owes no more (research ruling; §4.3 is silent). */
+/** A fined player with nothing left to sell owes no more (§4.3 is silent). */
 export class HydratedForgiveFine extends ForgiveAction.Base {
     declare metadata?: Type.Static<typeof ForgiveFine>['metadata']
     apply(state: HydratedState1862): void {

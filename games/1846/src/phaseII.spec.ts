@@ -12,6 +12,7 @@ import { corporateFinanceChoices } from '@tabletop/18xx'
 import { CorporateFinanceRules1846 } from './corporateFinance.js'
 import { TrainDepot1846, trainBuyingChoices1846 } from './trains.js'
 import { RouteRules1846 } from './routes.js'
+import { isAdvancePhase1846 } from './phases.js'
 
 function lastPhaseITrain() {
     const table = stockGame()
@@ -67,7 +68,7 @@ describe('1846 phase-II train introduction', () => {
                 'AdvancePhase'
             ])
             expect(result.processedActions[1].source).toBe(ActionSource.System)
-            expect(result.processedActions[1].metadata).toMatchObject({
+            expect(result.processedActions.find(isAdvancePhase1846)?.metadata).toMatchObject({
                 event: {
                     fromPhaseId: 'I',
                     toPhaseId: 'II',
@@ -149,7 +150,10 @@ describe('1846 phase-II train introduction', () => {
             companyStation: index === 0
         }))
         const select = (train: TrainDefinition, visits: readonly RouteRevenueStop[]) =>
-            payingRouteStops(visits, RouteRules1846.revenuePolicy?.(train) ?? {})
+            payingRouteStops(
+                visits,
+                RouteRules1846.revenuePolicy?.(train, start().state, 'IC') ?? {}
+            )
         expect(select(train, stops).map((stop) => stop.locationId)).toEqual(['0', '1', '4'])
         expect(select(train, stops.slice(0, 2))).toEqual(stops.slice(0, 2))
         expect(select(TrainDepot1846.trainDefinition('4'), stops)).toEqual(stops)

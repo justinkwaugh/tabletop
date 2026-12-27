@@ -114,7 +114,11 @@ export class HydratedLayRoad extends HydratableAction<typeof LayRoad> implements
         spendAction(state, player, turn, this.employeeId)
         layRoad(state, board, road)
         reachLobbyingMilestone(state, player, turn, rulesIn(context))
-        this.metadata = { untrained, milestones: milestonesSince(player, held) }
+        this.metadata = {
+            untrained,
+            milestones: milestonesSince(player, held),
+            by: [player.employee(this.employeeId).type]
+        }
     }
 }
 
@@ -170,7 +174,11 @@ export class HydratedLayPark extends HydratableAction<typeof LayPark> implements
         spendAction(state, player, turn, this.employeeId)
         state.parks.push(park)
         reachLobbyingMilestone(state, player, turn, rulesIn(context))
-        this.metadata = { untrained, milestones: milestonesSince(player, held) }
+        this.metadata = {
+            untrained,
+            milestones: milestonesSince(player, held),
+            by: [player.employee(this.employeeId).type]
+        }
     }
 }
 

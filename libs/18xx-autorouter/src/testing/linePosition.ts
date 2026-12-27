@@ -1,4 +1,4 @@
-import { HexOrientation } from '@tabletop/common'
+import { HexOrientation, assert } from '@tabletop/common'
 import {
     RailwayMap,
     TileSet,
@@ -85,4 +85,11 @@ export function linePosition(
         routeStep: { companyId: 'A' }
     }
     return { state, rules }
+}
+
+/** Moves company A's station to the city of another hex of the line. */
+export function moveHome(state: TrainRunningState, locationId: string): void {
+    const [home] = state.stations
+    assert(home?.status === 'placed', 'Company A has a placed station')
+    home.position.locationId = locationId
 }

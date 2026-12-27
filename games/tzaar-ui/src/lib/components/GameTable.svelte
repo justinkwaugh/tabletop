@@ -16,6 +16,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import LastTurnToggle from '$lib/components/LastTurnToggle.svelte'
     import { TzaarGameSession } from '$lib/model/session.svelte.js'
     import { PIECE_MODEL, ROTATED_PIECE_MODEL } from '$lib/board/pieceGeometry.js'
     import { setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -168,6 +169,7 @@
                                     <path d="M -2 -7.5 L 0 -5.5 L 2 -7.5" class="line"></path>
                                 </svg>
                             </OverlayToggle>
+                            <LastTurnToggle />
                             <OverlayToggle
                                 glyph="90°"
                                 label="Rotated board"

@@ -1,4 +1,4 @@
-import { assertExists } from '@tabletop/common'
+import { Deck as CardDeck, type Card as DeckCard } from '@tabletop/card-games'
 import * as Type from 'typebox'
 
 export enum Suit {
@@ -27,17 +27,18 @@ const BlackPips = ['10', '9', '8', '7'] as const
 
 export type Pip = (typeof RedPips)[number] | (typeof BlackPips)[number]
 
-export type TrumpCard = {
-    readonly id: string
+type TrumpDefinition = {
     readonly kind: 'trump'
+    readonly suit: 'trump'
+    readonly rank: string
     readonly number: number
     readonly points: number
 }
 
-export type SuitCard = {
-    readonly id: string
+type SuitDefinition = {
     readonly kind: 'suit'
     readonly suit: Suit
+    readonly rank: Face | Pip
     readonly face?: Face
     readonly pip?: Pip
     // Higher beats lower within the suit.
@@ -45,6 +46,8 @@ export type SuitCard = {
     readonly points: number
 }
 
+export type TrumpCard = DeckCard<TrumpDefinition>
+export type SuitCard = DeckCard<SuitDefinition>
 export type Card = TrumpCard | SuitCard
 
 export const Pagat = 1
@@ -53,12 +56,6 @@ export const Kakadu = 3
 export const Marabu = 4
 export const Mond = 21
 export const Skus = 22
-
-export const CardIdSchema = Type.String({
-    pattern:
-        '^(trump-([1-9]|1[0-9]|2[0-2])|(hearts|diamonds)-(K|Q|C|J|1|2|3|4)|(spades|clubs)-(K|Q|C|J|10|9|8|7))$',
-    default: 'trump-1'
-})
 
 export function trumpId(number: number): string {
     return `trump-${number}`
@@ -85,25 +82,26 @@ const FacePoints: Readonly<Record<Face, number>> = {
 
 const TrullNumbers: readonly number[] = [Pagat, Mond, Skus]
 
-function trumpCard(number: number): TrumpCard {
+function trumpDefinition(number: number): TrumpDefinition {
     return {
-        id: trumpId(number),
         kind: 'trump',
+        suit: 'trump',
+        rank: String(number),
         number,
         points: TrullNumbers.includes(number) ? 5 : 1
     }
 }
 
-function suitCards(suit: Suit): SuitCard[] {
+function suitDefinitions(suit: Suit): SuitDefinition[] {
     const pips = isRed(suit) ? RedPips : BlackPips
     const ranks: (Face | Pip)[] = [...Faces, ...pips]
     return ranks.map((rank, index) => {
         const face = Faces.find((candidate) => candidate === rank)
         const pip = pips.find((candidate) => candidate === rank)
         return {
-            id: suitCardId(suit, rank),
             kind: 'suit',
             suit,
+            rank,
             face,
             pip,
             strength: ranks.length - index,
@@ -112,17 +110,17 @@ function suitCards(suit: Suit): SuitCard[] {
     })
 }
 
-export const Deck: readonly Card[] = [
-    ...Array.from({ length: Skus }, (_, index) => trumpCard(index + 1)),
-    ...Suits.flatMap(suitCards)
-]
+const TarockPack = new CardDeck<TrumpDefinition | SuitDefinition>([
+    ...Array.from({ length: Skus }, (_, index) => trumpDefinition(index + 1)),
+    ...Suits.flatMap(suitDefinitions)
+])
 
-const CardsById: ReadonlyMap<string, Card> = new Map(Deck.map((card) => [card.id, card]))
+export const Deck: readonly Card[] = TarockPack.cards
+
+export const CardIdSchema = TarockPack.cardIdSchema
 
 export function card(cardId: string): Card {
-    const found = CardsById.get(cardId)
-    assertExists(found, `No card ${cardId}`)
-    return found
+    return TarockPack.card(cardId)
 }
 
 export function isTrump(cardId: string): boolean {

@@ -15,8 +15,10 @@ import { mapTrackJoins } from '../lib/maps/trackJoins.js'
 import { tilePathPoint } from '../lib/tiles/tileTrackGeometry.js'
 import type { StationAppearance } from '../lib/maps/stationPresentation.js'
 import {
+    assertMapOverlays,
     borderDash,
     createMapDrawing,
+    isMapSelectionValid,
     overfullCityKeys,
     mapBorderCosts,
     mapSelectionPoint,
@@ -112,6 +114,68 @@ it.each([HexOrientation.Flat, HexOrientation.Pointy])(
         expect(generic.x + generic.width / 2).toBeCloseTo((point.x - scene.bounds.x) * 1.4)
     }
 )
+
+function twoSlotCity() {
+    return createMapDrawing(
+        new RailwayMap({
+            id: 'city',
+            name: 'City',
+            orientation: HexOrientation.Flat,
+            locations: [
+                {
+                    id: 'A1',
+                    coordinates: { q: 0, r: 0 },
+                    buildable: true,
+                    preprintedTile: createCityTileFace('white', [0], 20, 2)
+                }
+            ]
+        })
+    )
+}
+
+it('accepts a selection only where the drawn map has it', () => {
+    const scene = twoSlotCity()
+    const [track] = scene.locations[0].face.paths
+    expect(isMapSelectionValid(scene, { kind: 'hex', locationId: 'A1' })).toBe(true)
+    expect(isMapSelectionValid(scene, { kind: 'path', locationId: 'A1', pathId: track.id })).toBe(
+        true
+    )
+    expect(
+        isMapSelectionValid(scene, { kind: 'slot', locationId: 'A1', nodeId: 'city', slot: 1 })
+    ).toBe(true)
+    expect(
+        isMapSelectionValid(scene, { kind: 'slot', locationId: 'A1', nodeId: 'city', slot: 2 })
+    ).toBe(false)
+    expect(isMapSelectionValid(scene, { kind: 'node', locationId: 'A1', nodeId: 'town' })).toBe(
+        false
+    )
+    expect(isMapSelectionValid(scene, { kind: 'path', locationId: 'A1', pathId: 'missing' })).toBe(
+        false
+    )
+    expect(isMapSelectionValid(scene, { kind: 'hex', locationId: 'missing' })).toBe(false)
+})
+
+it('refuses tokens beyond the city’s station spaces, or two in one space', () => {
+    const scene = twoSlotCity()
+    const token = {
+        id: 'R',
+        label: 'R',
+        color: '#234567',
+        locationId: 'A1',
+        nodeId: 'city',
+        slot: 0
+    }
+    expect(() =>
+        assertMapOverlays(scene, [token, { ...token, id: 'S', slot: 1 }], [])
+    ).not.toThrow()
+    expect(() => assertMapOverlays(scene, [{ ...token, slot: 3 }], [])).toThrow('station slot')
+    expect(() => assertMapOverlays(scene, [{ ...token, slot: -1 }], [])).toThrow(
+        'Invalid station slot'
+    )
+    expect(() => assertMapOverlays(scene, [token, { ...token, id: 'S' }], [])).toThrow(
+        'Multiple tokens'
+    )
+})
 
 it('leaves joined edges out of the outline and hides a duplicate revenue', () => {
     const map = new RailwayMap({

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import Crown from '../Crown.svelte'
     import type { Color } from '@tabletop/common'
     import {
         ERAS,
@@ -174,9 +175,8 @@
                                     />
                                 </svg>
                                 <span class="who"
-                                    >{#if holder.monarch}<span class="crown">♛</span>{/if}{nameOf(
-                                        holder.playerId
-                                    )}</span
+                                    >{#if holder.monarch}<span class="crown"><Crown /></span
+                                        >{/if}{nameOf(holder.playerId)}</span
                                 >
                                 <b class="count">{holder.count}</b>
                             </li>

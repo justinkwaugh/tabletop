@@ -260,3 +260,69 @@ describe('scoring bonuses', () => {
         }
     })
 })
+
+describe('Mondfang and Sküsfang', () => {
+    const on = { emperorTrick: true, mondfang: true, skusfang: true }
+    const silent = (bonus: Bonus, side: Side, points: number) => ({
+        bonus,
+        side,
+        announced: false,
+        doubles: 0,
+        made: true,
+        points
+    })
+
+    // Trick 3: the Sküs (by `skus`) with the Mond (by `mond`), won by `winner`.
+    function capture(skus: string, mond: string, winner: string, pagat?: string) {
+        const special = [
+            { trick: 3, playerId: skus, cardId: trumpId(22) },
+            { trick: 3, playerId: mond, cardId: trumpId(21) }
+        ]
+        if (pagat !== undefined) {
+            special.push({ trick: 3, playerId: pagat, cardId: trumpId(1) })
+        }
+        return tricks({ 0: 'c', 3: winner }, special)
+    }
+
+    it('scores Mondfang for the side whose Sküs takes the other side’s Mond', () => {
+        const scoring = scoreBonuses(hand({ tricks: capture('c', 'a', 'c'), trull: on }))
+        expect(scoring.results).toEqual([silent(Bonus.Mondfang, Side.Defenders, 1)])
+    })
+
+    it('scores no Mondfang for a partner’s Mond', () => {
+        const scoring = scoreBonuses(hand({ tricks: capture('a', 'b', 'a'), trull: on }))
+        expect(scoring.results).toEqual([])
+    })
+
+    it('scores Sküsfang, not Mondfang, when the Pagat takes Sküs and Mond', () => {
+        const scoring = scoreBonuses(hand({ tricks: capture('c', 'd', 'a', 'a'), trull: on }))
+        expect(scoring.results).toEqual([silent(Bonus.Skusfang, Side.Declarer, 2)])
+    })
+
+    it('scores only what the table switched on', () => {
+        expect(scoreBonuses(hand({ tricks: capture('c', 'a', 'c') })).results).toEqual([])
+        expect(
+            scoreBonuses(
+                hand({
+                    tricks: capture('c', 'd', 'a', 'a'),
+                    trull: { ...on, skusfang: false }
+                })
+            ).results
+        ).toEqual([])
+    })
+
+    it('doubles them in Solo contracts and drops them in colour games', () => {
+        const solo = hand({
+            definition: contractDefinition(Contract.Solodreier),
+            tricks: capture('c', 'a', 'c'),
+            trull: on
+        })
+        expect(scoreBonuses(solo).results).toEqual([silent(Bonus.Mondfang, Side.Defenders, 2)])
+        const colour = hand({
+            definition: contractDefinition(Contract.Farbendreier),
+            tricks: capture('c', 'a', 'c'),
+            trull: on
+        })
+        expect(scoreBonuses(colour).results).toEqual([])
+    })
+})

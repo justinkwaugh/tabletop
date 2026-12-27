@@ -28,6 +28,7 @@ import {
     MilestonesReached,
     PlayerAction,
     UntrainedHires,
+    WorkedBy,
     assertNoProblem,
     enterStepAfterTraining,
     takeBonus,
@@ -42,7 +43,8 @@ export const PlaceCampaignMetadata = Type.Object({
     // The second campaign a milestone lets a campaign manager place.
     second: Type.Boolean(),
     milestones: MilestonesReached,
-    untrained: UntrainedHires
+    untrained: UntrainedHires,
+    by: WorkedBy
 })
 
 export type PlaceCampaign = Type.Static<typeof PlaceCampaign>
@@ -207,7 +209,13 @@ export class HydratedPlaceCampaign
             }
             if (secondCampaignPossible(state, this.playerId, bonus)) turn.bonus = bonus
         }
-        this.metadata = { eternal, second, milestones: milestonesSince(player, held), untrained }
+        this.metadata = {
+            eternal,
+            second,
+            milestones: milestonesSince(player, held),
+            untrained,
+            by: [type]
+        }
     }
 }
 

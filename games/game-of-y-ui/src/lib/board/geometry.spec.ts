@@ -5,7 +5,7 @@ import { boardView, PERSPECTIVE_DISTANCE, planOf, riseOf, TILT } from './geometr
 const SHAPES = Object.values(BoardShape)
 
 describe('the board in perspective', () => {
-    it('shows the flat view straight down, every mark at its own size', () => {
+    it('shows the top-down view straight down, every mark at its own size', () => {
         for (const shape of SHAPES) {
             const view = boardView(shape, true)
             expect(view.distance).toBe(Infinity)

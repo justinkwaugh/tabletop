@@ -100,6 +100,37 @@ export function hexEdges(): Edge[] {
     return edges
 }
 
+// The rim of a set of areas as closed loops, one per group of touching areas: sides shared by two
+// of the areas are left out. Three hexes meet at every corner, so each corner starts one side.
+export function areasOutline(hexIds: readonly HexId[]): string {
+    const inside = new Set(hexIds)
+    const key = (point: Point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`
+    const next = new Map<string, Point>()
+    for (const hexId of inside) {
+        const centre = hexCentre(hexId)
+        for (let side = 0; side < 6; side++) {
+            const neighbourId = neighbourAcross(hexId, side)
+            if (neighbourId !== undefined && inside.has(neighbourId)) continue
+            next.set(key(corner(centre, side)), corner(centre, (side + 1) % 6))
+        }
+    }
+    const loops: string[] = []
+    while (next.size > 0) {
+        const [startKey] = next.keys()
+        const points: string[] = [startKey]
+        let at = startKey
+        for (;;) {
+            const to = next.get(at)
+            next.delete(at)
+            if (!to || key(to) === startKey) break
+            at = key(to)
+            points.push(at)
+        }
+        loops.push(`M${points.join(' L')} Z`)
+    }
+    return loops.join(' ')
+}
+
 // Where each river enters the board, and where the water leaves it.
 const SOURCES: Record<RiverId, Point> = {
     one: { x: -1, y: 0 },

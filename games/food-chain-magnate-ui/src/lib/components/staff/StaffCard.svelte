@@ -23,7 +23,8 @@
         disabled = false,
         label,
         onpress,
-        corner
+        corner,
+        asPrinted = false
     }: {
         card: CardId
         owner?: Payer
@@ -38,12 +39,13 @@
         label?: string
         onpress?: () => void
         corner?: Snippet
+        asPrinted?: boolean
     } = $props()
 
     const department = $derived(departmentOf(card))
     const name = $derived(shortName(card))
     const session = getGameSession()
-    const marks = $derived(cardMarks(card, owner ?? session.me))
+    const marks = $derived(cardMarks(card, asPrinted ? undefined : (owner ?? session.me)))
 </script>
 
 {#snippet face()}
@@ -159,12 +161,12 @@
         flex: 1 0 auto;
         align-items: center;
         justify-content: center;
-        min-height: 27px;
+        min-height: var(--staff-name-height, 27px);
         padding: 2px 2px;
         border-top: 1.5px solid var(--fc-ink);
         border-radius: 0 0 4.5px 4.5px;
         font-family: var(--fc-caps);
-        font-size: 10.5px;
+        font-size: var(--staff-name-size, 10.5px);
         font-weight: 700;
         letter-spacing: 0.03em;
         line-height: 1;

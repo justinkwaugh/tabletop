@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { assertExists } from '@tabletop/common'
-import { RailwayMapState, getCompany, homeStationId, type StationPosition } from '@tabletop/18xx'
+import {
+    RailwayMapState,
+    evaluateSharePurchase,
+    getCompany,
+    homeStationId,
+    isSettleLoans,
+    placeStockMarker,
+    sharesOwned,
+    type StationPosition,
+    type Train
+} from '@tabletop/18xx'
 import {
     auctionMinor,
     edit,
@@ -18,6 +28,7 @@ import { CompanyRules1867, StockRules1867 } from './stock.js'
 import { TileSet1867 } from './tiles.js'
 import { TrackRules1867 } from './track.js'
 import { TrainDepot1867 } from './trains.js'
+import { MajorStartSpaceIds1867 } from './stockMarket.js'
 
 const at = (positions: readonly StationPosition[], locationId: string, nodeId: string) =>
     positions.some((position) => position.locationId === locationId && position.nodeId === nodeId)
@@ -103,6 +114,51 @@ describe('1867 minor homes', () => {
     })
 })
 
+describe('1867 stock round', () => {
+    // A minor's director owns all of it; the 60% limit is on major companies alone (§7.4.1).
+    it('lets a minor’s director with a sellable share buy shares', () => {
+        const game = opened(3)
+        const holder = game.player
+        auctionMinor(game, 'AE', { locationId: 'E17', nodeId: 'city' })
+        while (game.player !== holder) game.act('FinishStockTurn')
+        edit(game, (state) => {
+            Object.assign(getCompany(state, 'CPR'), {
+                started: true,
+                floated: true,
+                funded: true,
+                operated: true,
+                parPrice: 100
+            })
+            const spaceId = MajorStartSpaceIds1867[0]
+            assertExists(spaceId)
+            placeStockMarker(state.stockMarket, 'CPR', spaceId)
+            const cash = state.cash.find(
+                (entry) => entry.owner.kind === 'player' && entry.owner.playerId === holder
+            )
+            assertExists(cash)
+            cash.amount = 500
+            for (const certificate of state.certificates)
+                if (certificate.id === 'CPR:president' || certificate.id === 'CPR:share:1') {
+                    certificate.owner = { kind: 'player', playerId: holder }
+                    delete certificate.poolId
+                }
+        })
+        const buyer = { kind: 'player', playerId: holder } as const
+        const purchase = evaluateSharePurchase(
+            game.hydrated,
+            { playerId: holder, buyer, certificateId: 'CPR:share:2' },
+            StockRules1867
+        )
+        expect(purchase.reason).toBeUndefined()
+        game.act('BuyShares', {
+            buyer,
+            certificateId: 'CPR:share:2',
+            expectedPrice: purchase.details?.price
+        })
+        expect(sharesOwned(game.state, 'CPR', buyer)).toBe(4)
+    })
+})
+
 describe('1867 track', () => {
     it('keeps the locked hex closed until phase 3 (GTG §8.6)', () => {
         const game = operating('AE', { locationId: 'F16', nodeId: 'city-1' })
@@ -170,7 +226,7 @@ describe('1867 nationalisation', () => {
             getCompany(state, 'AE').loans = 2
         })
         finishTurn(game, 'AE')
-        const settle = game.actions.findLast((action) => action.type === 'SettleLoans')
+        const settle = game.actions.findLast(isSettleLoans)
         const details = JSON.stringify(settle?.metadata)
         expect(details).toContain('nationalisation')
         // $50 falls past $45 and $40 to the floor at $35; the minor's certificate is two shares.
@@ -201,19 +257,21 @@ describe('1867 Canadian National', () => {
     it('lets a major trade a train in for half its price in phase 8 (designer’s ruling)', () => {
         const game = kit.table(4)
         const state = game.hydrated
-        const five = { definitionId: '5' }
+        const owned = (definitionId: string): Train => ({
+            id: `${definitionId}:1`,
+            definitionId,
+            status: 'owned',
+            owner: { kind: 'company', companyId: 'CPR' }
+        })
+        const five = owned('5')
         expect(TrainRules1867.exchangePrice(state, 'CPR', '8', five)).toBeUndefined()
         edit(game, (next) => {
             next.phaseId = '8'
         })
         expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', five)).toBe(725)
         expect(TrainRules1867.exchangePrice(game.hydrated, 'AE', '8', five)).toBeUndefined()
-        expect(
-            TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', { definitionId: '8' })
-        ).toBeUndefined()
-        expect(
-            TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', { definitionId: '2+2' })
-        ).toBe(700)
+        expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', owned('8'))).toBeUndefined()
+        expect(TrainRules1867.exchangePrice(game.hydrated, 'CPR', '8', owned('2+2'))).toBe(700)
     })
     it('keeps its Montreal station for the grey tile, placing none as phase 8 begins (RoP §7.4)', () => {
         const game = operating('AE', { locationId: 'E17', nodeId: 'city' })
@@ -305,5 +363,24 @@ describe('1867 merger round', () => {
         game.act('BuyMergerShares', { shares: 2 })
         expect(game.state.mergerRound?.proposal?.directorId).toBe(later)
         expect(getCompany(game.state, 'CPR').started).toBe(true)
+    })
+})
+
+describe('1867 loans', () => {
+    it('lets a company with loans buy a private before it repays them (RoP §10)', () => {
+        const game = operating('AE', { locationId: 'E17', nodeId: 'city' })
+        edit(game, (state) => {
+            setCash(state, 'AE', 60)
+            getCompany(state, 'AE').loans = 1
+            state.phaseId = '3'
+        })
+        finishTurn(game, 'AE')
+        expect(getCompany(game.state, 'AE').loans).toBe(1)
+        expect(game.valid()).toEqual(expect.arrayContaining(['OfferPurchase', 'SettleLoans']))
+        expect(game.valid()).not.toContain('BuyTrain')
+        game.act('SettleLoans', { companyId: 'AE' })
+        // $60 less $5 interest repays the loan.
+        expect(getCompany(game.state, 'AE').loans).toBeUndefined()
+        expect(game.valid()).not.toContain('SettleLoans')
     })
 })

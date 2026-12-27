@@ -182,8 +182,11 @@ describe('1856 CGR formation (Canadian Government Railway)', () => {
 })
 
 /** Plays every company's turn as a pass until the stock round. */
+function inStockRound(game: Table): boolean {
+    return game.state.machineState === 'StockRound'
+}
 function toStockRound(game: Table) {
-    for (let guard = 0; guard < 60 && game.state.machineState !== 'StockRound'; guard++) {
+    for (let guard = 0; guard < 60 && !inStockRound(game); guard++) {
         if (game.state.machineState === 'FormingNational') {
             const valid = game.valid()
             if (valid.includes('ChooseNationalTrains'))
@@ -195,7 +198,7 @@ function toStockRound(game: Table) {
             continue
         }
         toBuyingTrains(game)
-        if (game.state.machineState === 'StockRound') break
+        if (inStockRound(game)) break
         const companyId = game.state.trainPurchaseStep?.companyId
         if (game.valid().includes('FinishTrains')) game.act('FinishTrains', { companyId })
         else game.act('FinishOperatingTurn', { companyId })

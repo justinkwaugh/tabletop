@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RailwayMapState, rotateTileFace, type TileEdge, type TileRevenue } from '@tabletop/18xx'
+import { RailwayMapState, rotateTileFace, type TileEdge, type TileNode } from '@tabletop/18xx'
 import { BoardTileIdsRomania, IstanbulStopGroupRomania } from './boards.js'
 import { VariantIdsRomania, type VariantRomania } from './variants.js'
 import { DanubeHarborIds, MapRomania } from './map.js'
@@ -11,8 +11,10 @@ const hexes = (variantId: VariantRomania) =>
     MapRomania.definition.locations
         .map((location) => location.id)
         .filter((id) => board(variantId).inPlay(id))
-const stages = (revenue: TileRevenue | undefined) =>
-    revenue?.kind === 'staged' ? revenue.values.map((value) => value.amount) : undefined
+const stages = (node: TileNode | undefined) =>
+    node && node.kind !== 'junction' && node.revenue.kind === 'staged'
+        ? node.revenue.values.map((value) => value.amount)
+        : undefined
 const exits = (state: RailwayMapState, id: string): TileEdge[] => {
     const tile = state.tile(id)
     return rotateTileFace(tile.face, tile.rotation)
@@ -61,7 +63,7 @@ describe('1880 Romania variant boards (§XI)', () => {
         const state = board('transylvania')
         const at = (id: string) => state.tile(id)
         expect(at('A17').placement?.definitionId).toBe(BoardTileIdsRomania.cernauti)
-        expect(at('A17').face.nodes.map((node) => [node.kind, stages(node.revenue)])).toEqual([
+        expect(at('A17').face.nodes.map((node) => [node.kind, stages(node)])).toEqual([
             ['offboard', [30, 40, 50, 60]]
         ])
         expect(exits(state, 'A17')).toEqual([0])
@@ -69,7 +71,7 @@ describe('1880 Romania variant boards (§XI)', () => {
         // Istanbul, one red area over G11 and G13, entered from Sibiu's two southern sides.
         for (const id of ['G11', 'G13']) {
             expect(state.location(id).stopGroup).toBe(IstanbulStopGroupRomania)
-            expect(stages(at(id).face.nodes[0]?.revenue)).toEqual([10, 20, 40, 50])
+            expect(stages(at(id).face.nodes[0])).toEqual([10, 20, 40, 50])
             expect(MapRomania.neighbor(id, exits(state, id)[0]!)?.id).toBe('F12')
         }
         // Rădăuți: a gray town to Cernăuți, B14 and C15.
@@ -85,7 +87,7 @@ describe('1880 Romania variant boards (§XI)', () => {
         // Brașov: a gray city of one space to Făgăraș and E15.
         expect(at('F16').face.color).toBe('gray')
         expect(at('F16').face.nodes).toMatchObject([{ kind: 'city', stationSlots: 1 }])
-        expect(stages(at('F16').face.nodes[0]?.revenue)).toEqual([20, 30, 40, 50])
+        expect(stages(at('F16').face.nodes[0])).toEqual([20, 30, 40, 50])
         expect(exits(state, 'F16').map((edge) => MapRomania.neighbor('F16', edge)?.id)).toEqual([
             'F14',
             'E15'
@@ -100,7 +102,7 @@ describe('1880 Romania variant boards (§XI)', () => {
             const vienna = state.tile('G9')
             expect(vienna.placement?.definitionId).toBe(BoardTileIdsRomania.vienaBudapesta)
             expect(vienna.face.nodes).toMatchObject([{ id: 'city', kind: 'city', stationSlots: 1 }])
-            expect(stages(vienna.face.nodes[0]?.revenue)).toEqual([20, 30, 50, 70])
+            expect(stages(vienna.face.nodes[0])).toEqual([20, 30, 50, 70])
             expect(exits(state, 'G9').map((edge) => MapRomania.neighbor('G9', edge)?.id)).toEqual([
                 'H8',
                 'G11',
@@ -109,7 +111,7 @@ describe('1880 Romania variant boards (§XI)', () => {
             const cluj = state.tile('B16')
             expect(cluj.placement?.definitionId).toBe(BoardTileIdsRomania.clujNapoca)
             expect(cluj.face.nodes).toMatchObject([{ kind: 'offboard' }])
-            expect(stages(cluj.face.nodes[0]?.revenue)).toEqual([20, 30, 40, 50])
+            expect(stages(cluj.face.nodes[0])).toEqual([20, 30, 40, 50])
             expect(exits(state, 'B16').map((edge) => MapRomania.neighbor('B16', edge)?.id)).toEqual(
                 ['A17', 'B18']
             )
@@ -122,7 +124,7 @@ describe('1880 Romania variant boards (§XI)', () => {
         expect(sibiu.placement?.definitionId).toBe(BoardTileIdsRomania.sibiu)
         expect(sibiu.face.color).toBe('red')
         expect(sibiu.face.nodes).toMatchObject([{ id: 'city', kind: 'city', stationSlots: 1 }])
-        expect(stages(sibiu.face.nodes[0]?.revenue)).toEqual([20, 30, 40, 50])
+        expect(stages(sibiu.face.nodes[0])).toEqual([20, 30, 40, 50])
         expect(exits(state, 'F12').map((edge) => MapRomania.neighbor('F12', edge)?.id)).toEqual([
             'G11',
             'G13'

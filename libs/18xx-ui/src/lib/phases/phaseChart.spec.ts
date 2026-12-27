@@ -217,6 +217,32 @@ const phases = new PhaseTable(
     depot
 )
 
+it('names the trains that start the phase a train rusts in as the trains that rust it', () => {
+    const paired = new TrainDepot({
+        id: 'paired',
+        trains: [
+            { id: '2', name: '2', price: 80, distance: distance(2), rustsOn: '4' },
+            { id: '4', name: '4', price: 180, distance: distance(4) },
+            { id: '3/5', name: '3/5', price: 160, distance: distance(5) }
+        ],
+        supply: [
+            { definitionId: '2', count: 2 },
+            { definitionId: '4', variantDefinitionIds: ['3/5'], count: 2 }
+        ]
+    })
+    const chart = createPhaseChart({
+        phases: new PhaseTable([phase('I', []), phase('II', ['4', '3/5'])], paired),
+        depot: paired
+    })
+    expect(
+        chart.trains.map(({ id, rustPhaseId, rustTrainIds }) => [id, rustPhaseId, rustTrainIds])
+    ).toEqual([
+        ['2', 'II', ['4', '3/5']],
+        ['3/5', undefined, []],
+        ['4', undefined, []]
+    ])
+})
+
 it('leaves out a variant’s phases and trains and keeps its permanent trains', () => {
     const chart = createPhaseChart({
         phases,

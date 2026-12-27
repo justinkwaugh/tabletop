@@ -26,6 +26,8 @@ type CachedReplayRun = { routes: TrainRoute[] } | { failed: true }
 
 export type ReplayRunRequest = AutoroutingRequest & { key: string }
 
+export type ReplayRuns = Pick<ReplayModule, 'runRequest' | 'setSolved' | 'setFailed'>
+
 export class ReplayModule<
     Schema extends TitleStateSchema = EighteenXXRuntimeSchema,
     State extends HydratedEighteenXXState<Schema> & HydratedEighteenXXState =

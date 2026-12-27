@@ -28,7 +28,12 @@ it.each([2, 3, 4, 5, 6] as const)('creates the %i-player opening', (count) => {
         expect(cashOwnedBy(state, { kind: 'player', playerId: player.playerId })).toBe(
             StartingCash[count]
         )
-    expect(EighteenThirtyStockRules.certificateLimit(state)).toBe(CertificateLimits[count])
+    expect(
+        EighteenThirtyStockRules.certificateLimit(state, {
+            kind: 'player',
+            playerId: state.players[0].playerId
+        })
+    ).toBe(CertificateLimits[count])
     expect(state.machineState).toBe('WaterfallAuction')
 })
 
@@ -60,7 +65,11 @@ function trainOffersAfterTwoSixes(config: Record<string, boolean>) {
         playerId,
         color: Color.Blue
     }))
-    const { position } = createEighteenThirtyOpening({ players, prng: new Prng(1), config })
+    const { position } = createEighteenThirtyOpening({
+        players,
+        prng: new Prng({ seed: 1, invocations: 0 }),
+        config
+    })
     const { state } = exampleGame(EighteenThirtyScenarios, 'opening', 3)
     const trainInventory = position.trainInventory
     let sixes = 0

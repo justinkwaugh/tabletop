@@ -77,26 +77,19 @@ and the documented 1832 #611 variant; those are not added to either game's suppl
 
 All selected shared and TOP special definitions were independently checked for
 color, revenue, station capacity, labels, symbols, and unordered semantic
-connections against the pinned definition evidence. Every standard inventory
+connections. Every standard inventory
 entry and count was reconciled. The 1889 rulebook's page 29 manifest agrees with
 the 40 standard definitions and 63 pieces.
 
 The 1889 rulebook §14.1 and page 29 explicitly add eight beginner pieces:
-2 × #6 and 1 × each of #7, #8, #9, #23, #24, and #57. The pinned implementation
-omits the beginner #57. T3 follows the supplied rulebook and reuses the standard
+2 × #6 and 1 × each of #7, #8, #9, #23, #24, and #57. T3 follows the supplied rulebook and reuses the standard
 definitions with additional physical copies instead of inventing different faces.
 
 TOP's older prototype rulebook provides the T/X/CX restrictions but no comparable
 complete count manifest. The current prototype follows the requested September 16 supply revision: yellow tiles are unlimited except #9 (one) and double-dit #1/#56/#630–633 (two each). Yellow X/T tight and gentle cities pay 20 and match X/T locations starting in yellow. This title-owned revision does not change 1889 supplies or other researched titles. It is not a claim that a later physical edition has been reconciled.
 
 Evidence: [1889 rulebook](</workspace/Shikoku 1889 Rulebook.pdf>),
-[TOP comparison](/workspace/research/18xx-2026-09-08/top-rulebook-comparison.md),
-[shared definitions](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/config/tile.rb),
-[TOP manifest](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1871/tiles.rb),
-[1889 manifest](https://github.com/tobymao/18xx/blob/715567bdc7e5cc68a68a286b21dc8edd1a125e50/lib/engine/game/g_1889/map.rb).
-Research code supplied factual evidence, not implementation templates. These
-classes, schemas, algorithms, and SVG assets were designed for this repository.
-No source references appear in implementation or tests.
+[TOP comparison](/workspace/research/18xx-2026-09-08/top-rulebook-comparison.md).
 
 ## Verification
 

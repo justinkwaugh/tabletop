@@ -4,6 +4,7 @@ import { EndActPhase } from '../actions/endActPhase.js'
 import { ResolveWake, type WakeFavorStep } from '../actions/resolveWake.js'
 import { RollEndDie } from '../actions/rollEndDie.js'
 import { SetupChoice } from '../actions/setupChoice.js'
+import { firstFreeBoard } from './boardChoice.js'
 import { TOP_CRADLE_SLOT } from '../data/mapSlots.js'
 import { MachineState } from '../definition/states.js'
 import { HydratedOathGameState, type OathProjectedState } from '../model/gameState.js'
@@ -61,6 +62,8 @@ function peoplesFavorSteps(state: OathProjectedState, playerId: string): WakeFav
 function passiveAction(state: OathProjectedState): GameAction {
     const [playerId] = state.activePlayerIds
     switch (state.machineState) {
+        case MachineState.ChooseBoard:
+            return firstFreeBoard(state, playerId)
         case MachineState.Setup:
             return setupChoice(state, playerId)
         case MachineState.WakePhase:
@@ -83,10 +86,14 @@ export function playPassiveMove(game: Game, state: OathProjectedState): OathProj
     return engine.runNext(passiveAction(state), state, game).updatedState
 }
 
-/** R-1.23 — each seat keeps an adviser and places its pawn, in turn order. */
+/**
+ * R-1.9, R-1.23 — a continued game's boards are chosen first (the first free board each); then
+ * each seat keeps an adviser and places its pawn, in turn order. `actors` are R-1.23's.
+ */
 export function playSetup(game: Game, initial: OathProjectedState) {
     let state = initial
     const actors: string[] = []
+    while (state.machineState === MachineState.ChooseBoard) state = playPassiveMove(game, state)
     while (state.machineState === MachineState.Setup) {
         actors.push(state.activePlayerIds[0])
         state = playPassiveMove(game, state)

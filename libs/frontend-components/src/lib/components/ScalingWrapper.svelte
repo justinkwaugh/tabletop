@@ -89,6 +89,9 @@
         children,
         overlay,
         toolbar,
+        below,
+        beside,
+        expanded = $bindable(false),
         justify = 'center',
         controls = 'top-left',
         controlsYieldToTouch = false,
@@ -105,8 +108,18 @@
     }: {
         children: Snippet
         overlay?: Snippet<[HTMLDivElement]>
+        /**
+         * The game's own panels round the board, inside full screen as well as out of it: `toolbar`
+         * above and `below` under it, across the whole width, and `beside` at its right. The board
+         * takes the room they leave, so a panel meant for full screen alone waits for `expanded`.
+         */
         toolbar?: Snippet
+        below?: Snippet
+        beside?: Snippet
+        /** Whether the board fills the screen; bind it to know, or to change it. */
+        expanded?: boolean
         justify?: 'center' | 'left' | 'right'
+        /** The corner of the board the zoom and full-screen controls lie in; `none` leaves them out. */
         controls: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'none'
         /**
          * Hides the zoom and full-screen controls while a finger or a pressed mouse button is on
@@ -150,7 +163,6 @@
 
     let wrapperWidth = $state(0)
     let wrapperHeight = $state(0)
-    let toolbarHeight = $state(0)
 
     let contentWidth = $state(0)
     let contentHeight = $state(0)
@@ -167,14 +179,30 @@
     let viewAnimationRequestId = 0
     let currentTranslateX = $state(0)
     let currentTranslateY = $state(0)
-    let isExpanded = $state(false)
     let placedView: PlacedView = { size: { width: 0, height: 0 }, centerY: 0, expanded: false }
     let fullscreenLayer: HTMLDialogElement | undefined = $state()
+    // Inline, out of reach of the rules games write for the dialogs of their own table.
+    const layerBox = $derived(
+        `max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 0; overflow: hidden; color: inherit; ${
+            expanded
+                ? 'position: fixed; inset: 0; width: auto; height: auto; background: var(--full-screen-background, rgb(0 0 0 / 0.8));'
+                : 'position: relative; width: 100%; height: 100%; background: transparent;'
+        }`
+    )
     $effect(() => {
         if (!fullscreenLayer) return
+        const focused = document.activeElement
         fullscreenLayer.close()
-        if (isExpanded) fullscreenLayer.showModal()
-        else fullscreenLayer.open = true
+        if (!expanded) {
+            fullscreenLayer.open = true
+            return
+        }
+        // showModal() focuses the first control it finds unless told otherwise: a stray Space or
+        // Enter would press it, and a board that shows what has focus would jump there.
+        const holder = focused && fullscreenLayer.contains(focused) ? focused : scroller
+        holder.toggleAttribute('autofocus', true)
+        fullscreenLayer.showModal()
+        holder.removeAttribute('autofocus')
     })
     let pinchDistance: number | null = null
     let pinchStartDistance: number | null = null
@@ -267,7 +295,7 @@
     }
 
     $effect(() => {
-        isExpanded
+        expanded
         wrapperWidth
         wrapperHeight
         insetTop
@@ -344,7 +372,7 @@
             return 0
         }
 
-        switch (isExpanded ? 'center' : justify) {
+        switch (expanded ? 'center' : justify) {
             case 'left':
                 return 0
             case 'right':
@@ -361,7 +389,7 @@
         const scaledHeight = contentHeight * clampedScale
         const defaultTranslateX = getOffsetX(scaledWidth)
         const defaultTranslateY =
-            insetTop + (isExpanded ? Math.max(0, (availableHeight() - scaledHeight) / 2) : 0)
+            insetTop + (expanded ? Math.max(0, (availableHeight() - scaledHeight) / 2) : 0)
         const rangeX =
             scaledWidth > wrapperWidth
                 ? { min: wrapperWidth - scaledWidth, max: 0 }
@@ -444,7 +472,7 @@
             source === 'programmatic' ||
             overpan === 'both' ||
             overpan === axis ||
-            (isExpanded && overpan !== 'none')
+            (expanded && overpan !== 'none')
         )
     }
 
@@ -589,7 +617,7 @@
         deltaY: number,
         scrollAlong = scrollAncestorsWithFinger
     ) {
-        if (isExpanded) return { movedX: 0, movedY: 0 }
+        if (expanded) return { movedX: 0, movedY: 0 }
         return {
             movedX: scrollAlong(scroller, 'x', deltaX),
             movedY: scrollAlong(scroller, 'y', deltaY)
@@ -829,7 +857,7 @@
         const size = viewSize()
         const resized = initialized && !sameSize(size, previousView.size)
         if (resized || !initialized) {
-            placedView = { size, centerY: viewportCenterY(), expanded: isExpanded }
+            placedView = { size, centerY: viewportCenterY(), expanded }
         }
 
         minScale = nextMinScale
@@ -878,7 +906,7 @@
 
     // Only entering or leaving full screen refits, so a phone's toolbar showing and hiding never drifts the zoom.
     function scaleKeepingShownArea(previousView: PlacedView, size: RectangleDimensions) {
-        if (previousView.expanded === isExpanded) return currentScale
+        if (previousView.expanded === expanded) return currentScale
         return (
             currentScale *
             Math.min(
@@ -947,7 +975,7 @@
 
     function handleFullscreenKey(event: KeyboardEvent) {
         if (event.defaultPrevented || event.repeat) return
-        if (event.key === 'Escape' && isExpanded) {
+        if (event.key === 'Escape' && expanded) {
             event.preventDefault()
             collapse()
             return
@@ -973,20 +1001,16 @@
         toggleExpanded()
     }
 
-    function setExpanded(nextExpanded: boolean) {
-        isExpanded = nextExpanded
-    }
-
     export function expand() {
-        setExpanded(true)
+        expanded = true
     }
 
     export function collapse() {
-        setExpanded(false)
+        expanded = false
     }
 
     export function toggleExpanded() {
-        setExpanded(!isExpanded)
+        expanded = !expanded
     }
 
     /** The scale the content is drawn at, as reactive state: a derivation or template that reads it follows every fit, focus, zoom and resize. */
@@ -1456,20 +1480,8 @@
         gestureStartScale = null
     }
 
-    let controlsPosition = $derived.by(() => {
-        switch (controls) {
-            case 'top-left':
-                return 'top-0 left-0'
-            case 'top-right':
-                return 'top-0 right-0'
-            case 'bottom-left':
-                return 'bottom-0 left-0'
-            case 'bottom-right':
-                return 'bottom-0 right-0'
-        }
-    })
-
     onDestroy(() => {
+        expanded = false
         if (viewRenderFrame !== undefined) cancelAnimationFrame(viewRenderFrame)
         clearTimeout(renderScaleTimer)
         cancelViewAnimation()
@@ -1527,33 +1539,28 @@
 
 <dialog
     bind:this={fullscreenLayer}
-    role={isExpanded ? 'dialog' : 'presentation'}
-    aria-label={isExpanded ? 'Full screen view' : undefined}
+    role={expanded ? 'dialog' : 'presentation'}
+    aria-label={expanded ? 'Full screen view' : undefined}
     oncancel={(event) => {
         event.preventDefault()
         collapse()
     }}
     onkeydown={(event) => {
-        if (!isExpanded) return
+        if (!expanded) return
         handleFullscreenKey(event)
         event.stopPropagation()
     }}
-    class="relative overflow-hidden"
-    class:w-full={!isExpanded}
-    class:h-full={!isExpanded}
-    style={isExpanded
-        ? 'position: fixed; inset: 0; margin: 0; border: 0; padding: 0; width: auto; height: auto; max-width: none; max-height: none; overscroll-behavior: contain; color: inherit; background: rgba(0, 0, 0, 0.8); backdrop-filter: blur(1px);'
-        : 'margin: 0; border: 0; padding: 0; max-width: none; max-height: none; color: inherit; background: transparent;'}
+    class:full-screen={expanded}
+    style={layerBox}
 >
-    {#if toolbar}<div bind:clientHeight={toolbarHeight}>{@render toolbar()}</div>{/if}
+    {#if toolbar}<div class="toolbar">{@render toolbar()}</div>{/if}
     <!-- Clipped, never scrollable: focusing content, as showModal() does, would scroll a hidden-overflow
          surface and shift the view without its transform knowing. -->
     <div
         bind:this={scroller}
-        class="scaling-surface box-border"
-        class:w-full={!isExpanded}
-        class:h-full={!isExpanded}
-        style={`overflow: clip; ${isExpanded ? 'width: 100%; padding: 8px;' : ''} height: calc(100% - ${toolbar ? toolbarHeight : 0}px); touch-action: none; user-select: none; cursor: ${mouseDragging ? 'grabbing' : 'grab'};`}
+        class="scaling-surface"
+        tabindex="-1"
+        style:cursor={mouseDragging ? 'grabbing' : 'grab'}
         onwheel={handleWheel}
     >
         <div
@@ -1583,94 +1590,159 @@
             </div>
         </div>
     </div>
-    <div
-        class="{zoomLevels > 0 || controls !== 'none'
-            ? isExpanded
-                ? 'm-2'
-                : ''
-            : 'hidden'} absolute flex flex-row justify-center items-center {controlsPosition} touch-manipulation bg-black/70 border-gray-700 border-2 px-2 py-1 rounded-lg text-gray-300"
-        style:visibility={controlsYieldToTouch && contentHeld ? 'hidden' : undefined}
-    >
-        <button aria-label="Zoom in" onclick={() => zoomIn()}
-            ><svg
-                class="w-[24px] h-[24px] {canZoomIn ? 'text-gray-300' : 'text-gray-700'}"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="none"
-                viewBox="0 0 24 24"
+    {#if beside}<div class="beside">{@render beside()}</div>{/if}
+    {#if below}<div class="below">{@render below()}</div>{/if}
+    {#if controls !== 'none'}
+        <div class="controls-corner {controls}">
+            <div
+                class="zoom-controls"
+                style:visibility={controlsYieldToTouch && contentHeld ? 'hidden' : undefined}
             >
-                <path
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="2"
-                    d="m21 21-3.5-3.5M10 7v6m-3-3h6m4 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
-                ></path>
-            </svg>
-        </button><button aria-label="Zoom out" onclick={() => zoomOut()} class="ms-2"
-            ><svg
-                class="w-[24px] h-[24px] {canZoomOut ? 'text-gray-300' : 'text-gray-700'}"
-                aria-hidden="true"
-                xmlns="http://www.w3.org/2000/svg"
-                width="24"
-                height="24"
-                fill="none"
-                viewBox="0 0 24 24"
-            >
-                <path
-                    stroke="currentColor"
-                    stroke-linecap="round"
-                    stroke-width="2"
-                    d="m21 21-3.5-3.5M7 10h6m4 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z"
-                ></path>
-            </svg>
-        </button>
-        {#if expandable}
-            <button
-                aria-label={isExpanded ? 'Exit full screen' : 'Enter full screen'}
-                onclick={() => toggleExpanded()}
-                class="ms-2"
-            >
-                <svg
-                    class="w-[24px] h-[24px] text-gray-300"
-                    aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                >
-                    {#if isExpanded}
-                        <path
-                            stroke="currentColor"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M9 9 4.5 4.5M9 9V5.25M9 9H5.25M15 9l4.5-4.5M15 9h3.75M15 9V5.25M9 15l-4.5 4.5M9 15H5.25M9 15v3.75M15 15l4.5 4.5M15 15h3.75M15 15v3.75"
-                        ></path>
-                    {:else}
-                        <path
-                            stroke="currentColor"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            stroke-width="2"
-                            d="M4.5 9V4.5M4.5 4.5H9M4.5 4.5 9.75 9.75M19.5 9V4.5M19.5 4.5H15M19.5 4.5 14.25 9.75M4.5 15v4.5M4.5 19.5H9M4.5 19.5l5.25-5.25M19.5 15v4.5M19.5 19.5H15M19.5 19.5l-5.25-5.25"
-                        ></path>
-                    {/if}
-                </svg>
-            </button>
-        {/if}
-    </div>
+                <button aria-label="Zoom in" class:off={!canZoomIn} onclick={() => zoomIn()}>
+                    {@render icon(
+                        'm21 21-3.5-3.5M10 7v6m-3-3h6m4 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z'
+                    )}
+                </button>
+                <button aria-label="Zoom out" class:off={!canZoomOut} onclick={() => zoomOut()}>
+                    {@render icon('m21 21-3.5-3.5M7 10h6m4 0a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z')}
+                </button>
+                {#if expandable}
+                    <button
+                        aria-label={expanded ? 'Exit full screen' : 'Enter full screen'}
+                        onclick={() => toggleExpanded()}
+                    >
+                        {@render icon(
+                            expanded
+                                ? 'M9 9 4.5 4.5M9 9V5.25M9 9H5.25M15 9l4.5-4.5M15 9h3.75M15 9V5.25M9 15l-4.5 4.5M9 15H5.25M9 15v3.75M15 15l4.5 4.5M15 15h3.75M15 15v3.75'
+                                : 'M4.5 9V4.5M4.5 4.5H9M4.5 4.5 9.75 9.75M19.5 9V4.5M19.5 4.5H15M19.5 4.5 14.25 9.75M4.5 15v4.5M4.5 19.5H9M4.5 19.5l5.25-5.25M19.5 15v4.5M19.5 19.5H15M19.5 19.5l-5.25-5.25'
+                        )}
+                    </button>
+                {/if}
+            </div>
+        </div>
+    {/if}
 </dialog>
+
+{#snippet icon(path: string)}
+    <svg width="24" height="24" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="2"
+            d={path}
+        ></path>
+    </svg>
+{/snippet}
 
 <style>
     dialog {
         visibility: inherit;
     }
+
+    dialog[open] {
+        display: grid;
+        grid-template:
+            'toolbar toolbar' minmax(0, max-content)
+            'board beside' minmax(0, 1fr)
+            'below below' auto
+            / minmax(0, 1fr) auto;
+    }
+
+    dialog.full-screen {
+        overscroll-behavior: contain;
+        backdrop-filter: blur(1px);
+    }
+
+    .toolbar {
+        grid-area: toolbar;
+    }
+
+    .beside {
+        grid-area: beside;
+        min-height: 0;
+    }
+
+    .below {
+        grid-area: below;
+    }
+
+    .scaling-surface {
+        grid-area: board;
+        box-sizing: border-box;
+        min-width: 0;
+        min-height: 0;
+        overflow: clip;
+        outline: none;
+        touch-action: none;
+    }
+
+    .full-screen > .scaling-surface,
+    .full-screen > .beside:has(> :global(*)) {
+        padding: var(--full-screen-padding, 8px);
+    }
+
+    /* The board's own margin already parts the two. */
+    .full-screen > .beside:has(> :global(*)) {
+        padding-left: 0;
+    }
+
     .scaling-surface,
     .scaling-surface :global(*) {
         -webkit-user-select: none;
         user-select: none;
+    }
+
+    /* Stands on the foot of the board's room and never lower than the controls are tall, so under a
+       toolbar as tall as the screen they rise over it and the way out of full screen stays in sight. */
+    .controls-corner {
+        position: absolute;
+        grid-area: board;
+        bottom: 0;
+        display: flex;
+        min-height: 100%;
+        pointer-events: none;
+    }
+
+    .zoom-controls {
+        display: flex;
+        gap: 8px;
+        margin: var(--zoom-controls-margin, 0);
+        padding: var(--zoom-controls-padding, 4px 8px);
+        border: var(--zoom-controls-border, 2px solid oklch(0.373 0.034 259.733));
+        border-radius: var(--zoom-controls-radius, 8px);
+        color: var(--zoom-controls-color, oklch(0.872 0.01 258.338));
+        background: var(--zoom-controls-background, rgb(0 0 0 / 0.7));
+        box-shadow: var(--zoom-controls-shadow, none);
+        pointer-events: auto;
+        touch-action: manipulation;
+    }
+
+    .full-screen .zoom-controls {
+        margin: var(--zoom-controls-margin, 8px);
+    }
+
+    .zoom-controls .off {
+        color: var(--zoom-controls-off-color, oklch(0.373 0.034 259.733));
+    }
+
+    .top-left,
+    .top-right {
+        align-items: flex-start;
+    }
+
+    .bottom-left,
+    .bottom-right {
+        align-items: flex-end;
+    }
+
+    .top-left,
+    .bottom-left {
+        left: 0;
+    }
+
+    .top-right,
+    .bottom-right {
+        right: 0;
     }
 </style>

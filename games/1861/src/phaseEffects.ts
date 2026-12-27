@@ -3,7 +3,13 @@ import { RsrId } from './companies.js'
 import { LoanRules1861 } from './loans.js'
 import { MoscowLocationId, StPetersburgLocationId } from './map.js'
 import { RsrStations, nationalise1861, placeRsrHome, rsrOperates } from './national.js'
-import { EndingRules1861, OperatingRules1861, PhaseRules1861 } from './operating.js'
+import {
+    EndingRules1861,
+    OperatingRules1861,
+    PhaseRules1861,
+    TrainRules1861,
+    TransferRules1861
+} from './operating.js'
 import { PrivateCatalog1861, PrivateIds1861 } from './privates.js'
 import { requireState1861, type HydratedState1861, type StateHandler1861 } from './state.js'
 import { MoscowGreyTileId } from './tiles.js'
@@ -57,9 +63,14 @@ export const PhaseNationalisation1861 = new PhaseNationalisation({
         placeRsrHome(requireState1861(state)) ? [StPetersburgLocationId] : []
 })
 
-/** Interest and repayments as a company comes to buy trains; unpaid interest nationalises (§10.8). */
-export const LoanSettlements1861 = new LoanSettlements(LoanRules1861, (state, companyId) =>
-    nationalise1861(requireState1861(state), companyId)
+/**
+ * Interest and repayments as a company comes to buy trains, once its director is done buying
+ * privates; unpaid interest nationalises (§10, §10.8).
+ */
+export const LoanSettlements1861 = new LoanSettlements(
+    LoanRules1861,
+    (state, companyId) => nationalise1861(requireState1861(state), companyId),
+    { transfers: TransferRules1861, trains: TrainRules1861 }
 )
 
 /** The RSR's first operation puts its St. Petersburg station down (§7.4). */

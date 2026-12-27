@@ -33,6 +33,7 @@
     import { nanoid } from 'nanoid'
     import { m } from '$lib/paraglide/messages'
     import RichMessage from '../RichMessage.svelte'
+    import TitleLoadStatus from '../TitleLoadStatus.svelte'
 
     let {
         tournament,
@@ -45,7 +46,7 @@
         oncancel: () => void
         disabled?: boolean
     } = $props()
-    const { api, libraryService } = getAppContext()
+    const { api, catalogService, libraryService } = getAppContext()
     const initial = untrack(() => tournament)
     const id = initial?.id ?? nanoid()
     let name = $state(initial?.name ?? '')
@@ -90,37 +91,44 @@
     let error = $state('')
 
     const game = new CompetitionGameChoice(
+        catalogService,
         libraryService,
         initial?.rules.titleId,
         initial?.rules.gameConfig,
         initial?.rules.scoring
     )
-    let title = $derived(game.title)
+    let entry = $derived(game.entry)
+    let title = $derived(game.definition)
     let config = $derived(game.config)
     let deciderConfig = $derived(normalizeGameConfig(deciderRawConfig, title?.info.configurator))
     const headToHead = (metadata: { minPlayers: number; maxPlayers: number }) =>
         metadata.minPlayers <= 2 && metadata.maxPlayers >= 2
     let titles = $derived(
-        knockout ? game.titles.filter((item) => headToHead(item.info.metadata)) : game.titles
+        knockout ? game.titles.filter((item) => headToHead(item.metadata)) : game.titles
     )
 
     onMount(() => game.loadEligibleTitles(api, m.tournaments_form_titles_load_failed()))
 
     function selectTitle(selectedTitleId: string) {
-        const selected = game.select(selectedTitleId)
+        const selected = game.select(selectedTitleId, (loaded) => {
+            deciderRawConfig = defaultGameConfig(loaded.info.configurator?.options ?? [])
+        })
         if (!selected) return
-        deciderRawConfig = defaultGameConfig(selected.info.configurator?.options ?? [])
-        if (!knockout) setTableSize(selected.info.metadata.defaultPlayerCount)
+        if (!game.definition) deciderRawConfig = {}
+        if (!knockout) setTableSize(selected.metadata.defaultPlayerCount)
     }
 
     function selectFormat(kind: 'mini' | 'knockout') {
         formatKind = kind
         if (kind === 'knockout') {
-            if (title && !headToHead(title.info.metadata)) game.titleId = ''
+            if (entry && !headToHead(entry.metadata)) {
+                game.select('')
+                deciderRawConfig = {}
+            }
             tableSize = 2
             capacity = 8
             minimumEntrants = 4
-        } else if (title) setTableSize(title.info.metadata.defaultPlayerCount)
+        } else if (entry) setTableSize(entry.metadata.defaultPlayerCount)
     }
 
     function updateDeciderOption(option: ConfigOption, value: string | number | boolean | null) {
@@ -146,6 +154,7 @@
     }
 
     async function save() {
+        if (!game.ready) return
         busy = true
         error = ''
         try {
@@ -266,23 +275,23 @@
                 value={game.titleId}
                 placeholder={m.tournaments_form_game_placeholder()}
                 options={titles.map((item) => ({
-                    value: item.info.id,
-                    name: item.info.metadata.name
+                    value: item.id,
+                    name: item.metadata.name
                 }))}
                 onchange={selectTitle}
             />
             {#if game.titlesError}<Helper color="red" class="mt-1">{game.titlesError}</Helper
-                >{:else if libraryService.loading || !game.eligibleTitleIds}<Helper class="mt-1"
+                >{:else if catalogService.loading || !game.eligibleTitleIds}<Helper class="mt-1"
                     >{m.tournaments_form_loading_titles()}</Helper
                 >{:else if !titles.length}<Helper color="red" class="mt-1"
                     >{m.tournaments_form_titles_unavailable()}</Helper
                 >{/if}
         </div>
-        {#if title && !knockout}
+        {#if entry && !knockout}
             <div>
                 <Label class="mb-2">{m.tournaments_players_per_game()}</Label>
                 <ButtonGroup aria-label={m.tournaments_players_per_game()}>
-                    {#each range(title.info.metadata.minPlayers, title.info.metadata.maxPlayers - title.info.metadata.minPlayers + 1) as count (count)}
+                    {#each range(entry.metadata.minPlayers, entry.metadata.maxPlayers - entry.metadata.minPlayers + 1) as count (count)}
                         <RadioButton
                             value={count}
                             bind:group={tableSize}
@@ -297,29 +306,37 @@
         {#if game.supportsPlacement && !knockout}
             <CompetitionScoringField {game} />
         {/if}
-        {#if title?.info.configurator?.options.length}
-            <Hr class="my-4" />
-            <GameConfigFields
-                options={title.info.configurator.options}
-                {config}
-                onupdate={(option, value) => game.updateOption(option, value)}
+        {#if game.loadingDefinition || game.definitionLoadFailed}
+            <TitleLoadStatus
+                loading={game.loadingDefinition}
+                failed={game.definitionLoadFailed}
+                onretry={() => game.retryDefinition()}
             />
-        {/if}
-        {#if knockout && title?.info.configurator?.options.length}
-            <Hr class="my-4" />
-            <div>
-                <h3 class="text-sm font-medium text-gray-900 dark:text-white">
-                    {m.tournaments_form_decider()}
-                </h3>
-                <Helper class="mt-1 mb-3 text-xs">{m.tournaments_form_decider_help()}</Helper>
+        {:else}
+            {#if title?.info.configurator?.options.length}
+                <Hr class="my-4" />
                 <GameConfigFields
-                    idPrefix="tournament-decider-option"
-                    seated={false}
                     options={title.info.configurator.options}
-                    config={deciderConfig}
-                    onupdate={updateDeciderOption}
+                    {config}
+                    onupdate={(option, value) => game.updateOption(option, value)}
                 />
-            </div>
+            {/if}
+            {#if knockout && title?.info.configurator?.options.length}
+                <Hr class="my-4" />
+                <div>
+                    <h3 class="text-sm font-medium text-gray-900 dark:text-white">
+                        {m.tournaments_form_decider()}
+                    </h3>
+                    <Helper class="mt-1 mb-3 text-xs">{m.tournaments_form_decider_help()}</Helper>
+                    <GameConfigFields
+                        idPrefix="tournament-decider-option"
+                        seated={false}
+                        options={title.info.configurator.options}
+                        config={deciderConfig}
+                        onupdate={updateDeciderOption}
+                    />
+                </div>
+            {/if}
         {/if}
         <Hr class="my-4" />
         <div>
@@ -460,7 +477,7 @@
         {#if error}<Helper color="red" role="alert">{error}</Helper>{/if}
         <div class="flex items-center justify-between pt-2">
             <Button color="light" type="button" onclick={oncancel}>{m.cancel()}</Button>
-            <Button type="submit" disabled={!game.titleId}
+            <Button type="submit" disabled={!game.ready}
                 >{busy
                     ? m.saving()
                     : tournament

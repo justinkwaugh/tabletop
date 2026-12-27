@@ -31,7 +31,8 @@ import {
     type TurnDraftValues,
     type TurnPresser,
     type TurnStage,
-    pickIn
+    pickIn,
+    flowTargets
 } from './cardFlows.js'
 import {
     cardModes,
@@ -286,7 +287,7 @@ export class TurnDraft extends StagedDraft<TurnDraftValues> implements TurnPress
         const flow = flowOf(action, { ...context, input, read: (stage) => seeing[stage] }, label)
         return flow.handedOff
             ? (this.lightsOfHandOff?.(flow.handedOff, context, input) ?? [])
-            : flow.picks.map(({ target }) => target)
+            : flowTargets(flow).map(({ target }) => target)
     }
 
     private lightsOfCard(kind: ActionCardKind): readonly BoardTarget[] {
@@ -317,15 +318,8 @@ export class TurnDraft extends StagedDraft<TurnDraftValues> implements TurnPress
         | { readonly targets: readonly PickTarget[]; readonly picked: readonly BoardTarget[] }
         | undefined = $derived.by(() => {
         const { flow } = this
-        return flow && flow.picks.length > 0
-            ? {
-                  targets: flow.picks.map(({ target, notes }) => ({
-                      target,
-                      ...(notes ? { notes } : {})
-                  })),
-                  picked: flow.picked
-              }
-            : undefined
+        const targets = flow ? flowTargets(flow) : []
+        return flow && targets.length > 0 ? { targets, picked: flow.picked } : undefined
     })
 
     pickOf(target: BoardTarget): FlowPick | undefined {

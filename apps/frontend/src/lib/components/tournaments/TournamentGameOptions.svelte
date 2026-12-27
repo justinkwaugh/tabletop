@@ -1,20 +1,20 @@
 <script lang="ts">
-    import type { GameConfig, GameConfigurator } from '@tabletop/common'
+    import type { GameConfig, GameConfigOptions } from '@tabletop/common'
     import { configuredGameOptions } from '$lib/utils/gameOptions'
     import { m } from '$lib/paraglide/messages'
     let {
         config,
-        configurator,
+        configOptions,
         heading = m.tournaments_game_options(),
         seated = true
     }: {
         config: GameConfig
-        configurator?: GameConfigurator
+        configOptions?: GameConfigOptions
         heading?: string
         // Whether these Games assign seats; a Knockout's Decider does not.
         seated?: boolean
     } = $props()
-    let options = $derived(configuredGameOptions(config, configurator ?? [], seated))
+    let options = $derived(configuredGameOptions(config, configOptions ?? [], seated))
 </script>
 
 <section aria-label={heading} class="border-t border-gray-200 pt-3 dark:border-gray-700/60">

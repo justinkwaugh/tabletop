@@ -63,6 +63,8 @@ export async function createGame(page: Page, { clock = false } = {}) {
     const names = page.getByPlaceholder('player name')
     for (let i = 1; i < (await names.count()); i++) await names.nth(i).fill(`Player ${i + 1}`)
     await page.getByRole('button', { name: 'Create Game', exact: true }).click()
+    // The form's modal makes the page behind it inert until it has closed.
+    await expect(page.locator('dialog[open][class*="backdrop:"]')).toHaveCount(0)
     await ready(page)
 }
 

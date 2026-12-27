@@ -37,6 +37,7 @@ import { SelfExile } from '../actions/selfExile.js'
 import { ClaimDealKept } from '../actions/claimDealKept.js'
 import { LeaveDealUnconfirmed } from '../actions/leaveDealUnconfirmed.js'
 import { ChooseOath } from '../actions/chooseOath.js'
+import { ChooseBoard } from '../actions/chooseBoard.js'
 import { OfferChronicleCitizenship } from '../actions/offerChronicleCitizenship.js'
 import { AnswerChronicleCitizenship } from '../actions/answerChronicleCitizenship.js'
 import { BuildOrRepairEdifice } from '../actions/buildOrRepairEdifice.js'
@@ -95,6 +96,7 @@ export const OathApiActions = {
     [ActionType.ResolveOathkeeper]: ResolveOathkeeper,
     [ActionType.TransferOathkeeper]: TransferOathkeeper,
 
+    [ActionType.ChooseBoard]: ChooseBoard,
     [ActionType.ChooseOath]: ChooseOath,
     [ActionType.OfferChronicleCitizenship]: OfferChronicleCitizenship,
     [ActionType.AnswerChronicleCitizenship]: AnswerChronicleCitizenship,

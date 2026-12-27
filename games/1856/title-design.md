@@ -6,9 +6,9 @@ Rules authority: the Mayfair rulebook. Its two texts are the v2.2d web PDF (June
 1995 text is followed unless the designer, Bill Dixon, has ruled otherwise. His rulings come from
 the 18xx mailing list and Steve Thomas's 1999 clarifications, which he helped write. They are
 collected with their sources in `/workspace/artassets/1856/rulings.md`, alongside all 219 BGG
-threads (thing 423). Dixon never posted on BGG. Section names below are the rulebook's. The
-research engine (`g_1856`) supplied hex coordinates, terrain and track layouts, checked against
-the rulebook's tile manifest and upgrade list.
+threads (thing 423). Dixon never posted on BGG. Section names below are the rulebook's. Hex
+coordinates, terrain and track layouts are checked against the rulebook's tile manifest and
+upgrade list.
 
 Scope: the whole game for 3–6 players, with the Alternate Destinations and 8-train variants as
 game options.
@@ -80,7 +80,7 @@ private-marker digests.
    ST-FAQ p12, against the printed p12).
 5. **No half certificate over the limit** (Dixon 2021).
 6. **The certificate limit is set once** as the CGR forms or fails to form, counting surviving and
-   unstarted companies and the CGR (Dixon 2021). 18xx.games misses the non-formation case.
+   unstarted companies and the CGR (Dixon 2021).
 7. **CGR loan repayment**: treasuries repay in $100s first; a president may add the rest from
    cash, the treasury's remainder counted (1995), never by selling shares. A company whose
    president cannot is absorbed without a decision.
@@ -111,7 +111,7 @@ private-marker digests.
 18. **Home station placed as the company first operates** (Dixon 2020). In a bare Hamilton the
     THB's station goes in a city at once and the company laying the first tile there chooses
     which city it ends in, through the lay's node mapping (by Dixon's Waterloo & Saugeen ruling
-    for a bare Kitchener; as 18xx.games). Once Hamilton has track, the THB chooses between its
+    for a bare Kitchener). Once Hamilton has track, the THB chooses between its
     open cities.
 19. **Forced redemption ending in bankruptcy**: loans are redeemed one $100 at a time as money
     arrives (Dixon 2021). The bankruptcy leaves the unredeemed loans on the company, with what
@@ -130,7 +130,7 @@ private-marker digests.
 
 ## Owner decisions
 
-- **#43 from #28/#29** is allowed (the family's geometric upgrades, as 18xx.games). The upgrade
+- **#43 from #28/#29** is allowed (the family's geometric upgrades). The upgrade
   list omits it and Dixon did not know if the omission was deliberate.
 - **The CGR's $750 trade-up** is compulsory (ST-FAQ, BGG consensus); Steve Thomas 2002 and
   Puddifoot say only at $1,100.

@@ -12,6 +12,7 @@ import {
     ChooseChronicleSuit,
     ChooseHealStack,
     ChooseOath,
+    ChooseBoard,
     OfferChronicleCitizenship,
     SkipChronicleStory,
     WriteChronicleStory,
@@ -141,6 +142,7 @@ import {
     HealStackDraft,
     OathPickDraft
 } from './chronicleDrafts.js'
+import { BoardPickDraft } from './boardPick.js'
 import { carriedEntries, openingRows, type OpeningRow } from './chronicleHistory.js'
 import { phraseWarbandOwner, type HistoryNames } from './actionDescription.js'
 import { sideWarbandOwner } from './campaignLedger.js'
@@ -245,6 +247,7 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
     readonly consent = new ConsentDraft(this)
     // R-8 — the chronicle's choices.
     readonly oathPick = new OathPickDraft(this)
+    readonly boardPick = new BoardPickDraft(this)
     readonly chronicleOffer = new ChronicleOfferDraft(this)
     readonly chronicleBuild = new BuildPickDraft(this)
     readonly chronicleSuit = new ChronicleSuitDraft(this)
@@ -292,6 +295,7 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
             this.campaign,
             this.setup,
             this.oathPick,
+            this.boardPick,
             this.chronicleOffer,
             this.chronicleBuild,
             this.chronicleSuit,
@@ -348,6 +352,13 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
         this.actionPowers.reset()
         this.citizenship.reset()
         this.campaign.reset()
+    }
+
+    /** R-1.9 — a continued game's board, chosen in turn order. */
+    async chooseBoard(color: Color): Promise<void> {
+        await this.commit(
+            this.createPlayerAction(ChooseBoard, { type: ActionType.ChooseBoard, color })
+        )
     }
 
     async resolveSetup(
@@ -1854,7 +1865,7 @@ export class OathGameSession extends GameSession<OathProjectedState, HydratedOat
         return carriedEntries(this.gameState)
     }
 
-    /** R-1.7-H1, R-1.9-H1 — how a continued game's seats were settled, oldest first. */
+    /** R-1.7-H1 — how a continued game's seats were settled, oldest first. */
     get openingRows(): OpeningRow[] {
         return openingRows(this.gameState, this.myPlayer?.id)
     }

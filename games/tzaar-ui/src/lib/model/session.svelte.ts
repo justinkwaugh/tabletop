@@ -35,6 +35,7 @@ import {
 } from '@tabletop/tzaar'
 import { setTzaarSelection, TzaarStageOrder, type TzaarSelection } from './stagedSelection.js'
 import { toneOf, type ShapePiece, type Tone } from '$lib/board/pieceStyle.js'
+import { lastTurnOf, type LastTurn } from '$lib/board/lastTurn.js'
 
 export function includesCoords(list: readonly AxialCoordinates[], coords: AxialCoordinates) {
     return list.some((candidate) => sameCoordinates(candidate, coords))
@@ -103,6 +104,12 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
         this.preferences.set({ turned: !this.turned })
     }
 
+    showLastTurn: boolean = $derived(this.preferences.values.showLastTurn)
+
+    toggleLastTurn() {
+        this.preferences.set({ showLastTurn: !this.showLastTurn })
+    }
+
     shrinkStacks: boolean = $derived(this.preferences.values.shrinkStacks)
 
     toggleShrinkStacks() {
@@ -137,6 +144,8 @@ export class TzaarGameSession extends GameSession<TzaarGameState, HydratedTzaarG
     private setsBoth: boolean = $derived(
         versionFromConfig(this.game.config) === TzaarVersion.ISetYouChoose
     )
+
+    lastTurn: LastTurn | undefined = $derived(lastTurnOf(this.actions, !this.setsBoth))
 
     // I set, you choose, until the other player takes a colour: neither player has one yet.
     colorsOpen: boolean = $derived(

@@ -23,7 +23,6 @@ function assetState(): FinancialState & TrainState {
                 id: 'P',
                 companyId: 'P',
                 kind: 'private',
-                shares: 0,
                 owner: company('B')
             }
         ],
@@ -33,7 +32,8 @@ function assetState(): FinancialState & TrainState {
                 { id: 't1', definitionId: '2', status: 'owned', owner: company('B') },
                 { id: 't2', definitionId: '2', status: 'owned', owner: company('A') },
                 { id: 't3', definitionId: '2', status: 'depot' }
-            ]
+            ],
+            nextTrainNumber: 4
         }
     }
 }
@@ -81,7 +81,8 @@ it('moves stations onto new pieces, returning a shared city’s second one to th
                 position: { locationId: '2', nodeId: 'city', slot: 0 }
             },
             { id: 'B:station:2', companyId: 'B', status: 'available' }
-        ]
+        ],
+        stationReservations: []
     }
     expect(moveCompanyStations(state, 'B', 'A')).toEqual({
         placedIds: ['A:station:2'],

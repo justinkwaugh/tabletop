@@ -339,7 +339,12 @@ test.describe('touch', () => {
 })
 
 test('full screen keeps the table and page behind it from scrolling', async ({ page }) => {
-    await mountWrapper(page, { maxScale: 2, expandable: true, scrollable: true })
+    await mountWrapper(page, {
+        maxScale: 2,
+        expandable: true,
+        scrollable: true,
+        controls: 'bottom-right'
+    })
     const board = page.getByTestId('board')
     const table = page.getByTestId('table-scroll')
     await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
@@ -921,3 +926,219 @@ test('a small board rests at full size unless it may fit larger, and still zooms
     await board.dispatchEvent('wheel', { deltaY: -400, clientX: 200, clientY: 150 })
     await expect.poll(async () => (await board.boundingBox())?.width).toBe(200)
 })
+
+test('the bound full-screen state follows the view and sets it', async ({ page }) => {
+    await mountWrapper(page, { expandable: true })
+    const expanded = page.getByTestId('expanded')
+    await expect(expanded).toHaveText('false')
+    await page.keyboard.press('f')
+    await expect(expanded).toHaveText('true')
+    await expect(fullScreenView(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(expanded).toHaveText('false')
+    await expect(fullScreenView(page)).toBeHidden()
+    await page.getByTestId('expand').click()
+    await expect(fullScreenView(page)).toBeVisible()
+})
+
+test('a board taken away in full screen leaves the bound state out of it', async ({ page }) => {
+    await mountWrapper(page, { expandable: true })
+    await page.keyboard.press('f')
+    await expect(page.getByTestId('expanded')).toHaveText('true')
+    await page.getByTestId('remove').dispatchEvent('click')
+    await expect(page.getByTestId('board')).toHaveCount(0)
+    await expect(page.getByTestId('expanded')).toHaveText('false')
+})
+
+test('entering full screen puts no control under the keyboard, and keeps one that is', async ({
+    page
+}) => {
+    await mountWrapper(page, { expandable: true, panels: true })
+    const board = page.getByTestId('board')
+    await page.evaluate(() => {
+        document.addEventListener('focusin', (event) => {
+            if (event.target instanceof HTMLButtonElement) document.title += ' focused'
+        })
+    })
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(page.getByTestId('panel-presses')).toHaveText('0')
+    expect(await page.title()).not.toContain('focused')
+    await page.keyboard.press('Escape')
+    await board.focus()
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toBeVisible()
+    await expect(board).toBeFocused()
+})
+
+for (const place of ['the page', 'full screen'] as const) {
+    test(`panels lie round the board in ${place}, which fits the room they leave`, async ({
+        page
+    }) => {
+        await mountWrapper(page, {
+            expandable: true,
+            panels: true,
+            controls: 'bottom-right',
+            settings: '--full-screen-padding: 0'
+        })
+        if (place === 'full screen') await page.keyboard.press('f')
+        const frame = place === 'full screen' ? { width: 1280, height: 720 } : PaneSize
+        const room = { x: 0, y: 40, width: frame.width - 60, height: frame.height - 70 }
+        const box = (id: string) => page.getByTestId(id).boundingBox()
+        await expect
+            .poll(() => box('toolbar'))
+            .toEqual({ x: 0, y: 0, width: frame.width, height: 40 })
+        expect(await box('below')).toEqual({
+            x: 0,
+            y: frame.height - 30,
+            width: frame.width,
+            height: 30
+        })
+        expect((await box('beside'))?.x).toBe(room.width)
+        await expect.poll(async () => (await box('board'))?.height).toBeCloseTo(room.height, 0)
+        expect((await box('board'))?.y).toBeCloseTo(room.y, 0)
+        const controls = await page
+            .getByLabel('Enter full screen')
+            .or(page.getByLabel('Exit full screen'))
+            .locator('..')
+            .boundingBox()
+        const margin = place === 'full screen' ? 8 : 0
+        expect(controls && controls.x + controls.width).toBe(room.width - margin)
+        expect(controls && controls.y + controls.height).toBe(room.y + room.height - margin)
+    })
+}
+
+test('in full screen a panel beside the board keeps the same margin from the edges as the board', async ({
+    page
+}) => {
+    await mountWrapper(page, {
+        expandable: true,
+        panels: true,
+        settings: '--full-screen-padding: 12px'
+    })
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toBeVisible()
+    await expect
+        .poll(() => page.getByTestId('beside').boundingBox())
+        .toMatchObject({ x: 1280 - 12 - 60, y: 40 + 12 })
+    await expect
+        .poll(async () => (await page.getByTestId('board').boundingBox())?.height)
+        .toBeCloseTo(720 - 40 - 30 - 24, 0)
+})
+
+test('in full screen a place beside the board with nothing in it takes no room', async ({
+    page
+}) => {
+    await mountWrapper(page, { expandable: true, panels: true, besideEmpty: true })
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toBeVisible()
+    await expect
+        .poll(async () => {
+            const board = await page.getByTestId('board').boundingBox()
+            return board && board.x + board.width / 2
+        })
+        .toBeCloseTo(1280 / 2, 0)
+})
+
+test('the controls and full screen take the look the game sets', async ({ page }) => {
+    await mountWrapper(page, {
+        expandable: true,
+        controls: 'top-right',
+        settings: [
+            '--zoom-controls-background: rgb(1, 2, 3)',
+            '--zoom-controls-border: 1px solid rgb(4, 5, 6)',
+            '--zoom-controls-radius: 3px',
+            '--zoom-controls-shadow: rgb(7, 8, 9) 0px 2px 0px 0px',
+            '--zoom-controls-padding: 5px 6px',
+            '--zoom-controls-margin: 10px 20px',
+            '--zoom-controls-color: rgb(10, 11, 12)',
+            '--zoom-controls-off-color: rgb(13, 14, 15)',
+            '--full-screen-background: rgb(16, 17, 18)',
+            '--full-screen-padding: 0'
+        ].join(';')
+    })
+    const zoomOut = page.getByLabel('Zoom out')
+    const controls = zoomOut.locator('..')
+    await expect(controls).toHaveCSS('background-color', 'rgb(1, 2, 3)')
+    await expect(controls).toHaveCSS('border', '1px solid rgb(4, 5, 6)')
+    await expect(controls).toHaveCSS('border-radius', '3px')
+    await expect(controls).toHaveCSS('box-shadow', 'rgb(7, 8, 9) 0px 2px 0px 0px')
+    await expect(controls).toHaveCSS('padding', '5px 6px')
+    await expect(page.getByLabel('Zoom in')).toHaveCSS('color', 'rgb(10, 11, 12)')
+    await expect(zoomOut).toHaveCSS('color', 'rgb(13, 14, 15)')
+    const inset = async (width: number) => {
+        const box = await controls.boundingBox()
+        return box && { top: box.y, right: width - box.x - box.width }
+    }
+    expect(await inset(PaneSize.width)).toEqual({ top: 10, right: 20 })
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toHaveCSS('background-color', 'rgb(16, 17, 18)')
+    await expect.poll(async () => await inset(1280)).toEqual({ top: 10, right: 20 })
+    await expect
+        .poll(async () => (await page.getByTestId('board').boundingBox())?.height)
+        .toBeCloseTo(720, 0)
+})
+
+test('a rule the game writes for its own dialogs reaches the view neither on the page nor in full screen', async ({
+    page
+}) => {
+    await mountWrapper(page, { expandable: true })
+    await page.addStyleTag({
+        content:
+            'html body dialog dialog { position: absolute; inset: 9px; width: 90px; max-width: 80vw; height: 90px; max-height: 80vh; margin: auto; padding: 7px; border: 2px solid red; border-radius: 10px; background: red; color: red }'
+    })
+    const view = page.locator('dialog dialog')
+    const box = () => view.boundingBox()
+    await expect.poll(box).toMatchObject(PaneSize)
+    await expect(view).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    await expect(view).toHaveCSS('border-radius', '0px')
+    await page.keyboard.press('f')
+    await expect.poll(box).toEqual({ x: 0, y: 0, width: 1280, height: 720 })
+    await expect(view).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.8)')
+    await expect(view).toHaveCSS('padding', '0px')
+    await expect(view).toHaveCSS('border-radius', '0px')
+    await expect(view).toHaveCSS('color', 'rgb(0, 0, 0)')
+})
+
+for (const controls of ['top-left', 'bottom-left'] as const) {
+    test(`the board takes presses along the side its ${controls} controls stand at`, async ({
+        page
+    }) => {
+        await mountWrapper(page, { expandable: true, controls })
+        await expect
+            .poll(async () => (await page.getByTestId('board').boundingBox())?.width)
+            .toBe(375)
+        await page.mouse.click(60, controls === 'top-left' ? 60 : 240)
+        await expect(page.locator('output')).toHaveText('1')
+    })
+}
+
+test('a wrapper without controls draws none, and still enters full screen', async ({ page }) => {
+    await mountWrapper(page, { maxScale: 2, expandable: true, controls: 'none' })
+    await expect.poll(async () => (await page.getByTestId('board').boundingBox())?.width).toBe(375)
+    await expect(page.getByLabel('Zoom in')).toHaveCount(0)
+    await page.keyboard.press('f')
+    await expect(fullScreenView(page)).toBeVisible()
+    await expect(page.getByLabel('Exit full screen')).toHaveCount(0)
+})
+
+for (const controls of ['top-left', 'bottom-right'] as const) {
+    test(`a toolbar as tall as the screen leaves the ${controls} controls in sight`, async ({
+        page
+    }) => {
+        await mountWrapper(page, {
+            expandable: true,
+            panels: true,
+            toolbarHeight: 900,
+            controls,
+            settings: '--zoom-controls-padding: 30px; --zoom-controls-margin: 20px'
+        })
+        await page.keyboard.press('f')
+        const exit = page.getByLabel('Exit full screen')
+        await expect(exit).toBeInViewport({ ratio: 1 })
+        expect((await page.getByTestId('toolbar').boundingBox())?.y).toBe(0)
+        await exit.click()
+        await expect(fullScreenView(page)).toBeHidden()
+    })
+}

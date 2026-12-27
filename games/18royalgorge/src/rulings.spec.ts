@@ -10,6 +10,7 @@ import {
     presidentCertificate,
     presidentOf,
     sharesOwned,
+    type TrackRequest,
     type TrainRoute
 } from '@tabletop/18xx'
 import { GorgeEastId, GorgeWestId, MapRoyalGorge, SulphurSpringsLocationId } from './map.js'
@@ -144,7 +145,11 @@ describe('18RoyalGorge setup and auction', () => {
         const lotId = game.state.selectionAuction?.remainingLotIds[0] ?? ''
         const card = PrivateCardsRoyalGorge.find((entry) => entry.id === lotId)
         game.act('NominateLot', { lotId, amount: card?.faceValue ?? 0 })
-        expect(game.state.selectionAuction?.bidding?.auction.bidderIds ?? []).not.toContain(passer)
+        const bidding = game.state.selectionAuction?.bidding
+        assertExists(bidding, 'The nominated card is up for bidding')
+        expect(
+            bidding.auction.participants.map((participant) => participant.playerId)
+        ).not.toContain(passer)
     })
 
     it('gives the most cash priority after the auction (AU-5)', () => {
@@ -574,7 +579,7 @@ describe('18RoyalGorge private powers', () => {
         })
         return game
     }
-    const sulphurCity = {
+    const sulphurCity: TrackRequest = {
         companyId: RgId,
         locationId: SulphurSpringsLocationId,
         definitionId: SulphurSpringsTileIds.yellow,

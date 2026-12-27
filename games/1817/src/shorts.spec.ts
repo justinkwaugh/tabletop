@@ -5,6 +5,7 @@ import {
     cashOwnedBy,
     createStandingStockInstruction,
     getCompany,
+    isGoBankrupt,
     issueShareCertificates,
     openShort,
     openShorts,
@@ -23,6 +24,7 @@ import {
 } from './index.js'
 import { EighteenSeventeenScenarios } from './scenarios/index.js'
 import { passUntil } from '../test/passTurns.js'
+import type { EighteenSeventeenState } from './state.js'
 import { EighteenSeventeenCompanyMarket, EighteenSeventeenShortSelling } from './index.js'
 
 const casey = { kind: 'player' as const, playerId: 'casey' }
@@ -129,13 +131,10 @@ describe('opening a short', () => {
                 EighteenSeventeenCompanyMarket.marketPool(tenShares)
             )
         expect(EighteenSeventeenShortSelling.shortReason(tenShares, 'casey', 'BA')).toBeUndefined()
-        expect(
-            EighteenSeventeenShortSelling.shortReason(
-                { ...tenShares, fiveShorts: true },
-                'casey',
-                'BA'
-            )
-        ).toBe('This company has as many shorts as it may.')
+        const fiveShorts: EighteenSeventeenState = { ...tenShares, fiveShorts: true }
+        expect(EighteenSeventeenShortSelling.shortReason(fiveShorts, 'casey', 'BA')).toBe(
+            'This company has as many shorts as it may.'
+        )
         play.act('BuyShares', {
             buyer: casey,
             certificateId: 'BA:share:2',
@@ -226,9 +225,7 @@ describe('dividends on shorts', () => {
             continuation: 'BuyingTrains'
         })
         play.act('GoBankrupt', {}, 'casey')
-        expect(
-            play.processed.find((action) => action.type === 'GoBankrupt')?.metadata
-        ).not.toHaveProperty('presidedCompanyId')
+        expect(play.processed.find(isGoBankrupt)?.metadata).not.toHaveProperty('presidedCompanyId')
         expect(play.state.activePlayerIds).toEqual(['alex'])
         play.act('GoBankrupt', {}, 'alex')
         expect(play.state.machineState).toBe('GameOver')

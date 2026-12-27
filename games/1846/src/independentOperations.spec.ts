@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import * as Value from 'typebox/value'
 import { ActionSource, assertExists } from '@tabletop/common'
 import {
     TrackConstruction,
@@ -13,6 +14,7 @@ import { stockGame } from '../test/testSupport.js'
 import { TrackRules1846 } from './track.js'
 import { RouteRules1846 } from './routes.js'
 import { steamboatOwner } from './steamboat.js'
+import { SettleIndependent } from './settleIndependent.js'
 
 function operatingGame(assign = false) {
     const table = stockGame()
@@ -123,7 +125,10 @@ describe('1846 independent operations', () => {
             'SettleIndependent',
             'StartOperatingTurn'
         ])
-        expect(result.processedActions[1].metadata).toMatchObject({
+        expect(
+            result.processedActions.find((action) => Value.Check(SettleIndependent, action))
+                ?.metadata
+        ).toMatchObject({
             companyId: 'MS',
             revenue: 60,
             retained: 30,
@@ -206,7 +211,10 @@ describe('1846 independent operations', () => {
             source: ActionSource.System,
             companyId: 'MS'
         })
-        expect(result.processedActions[0].metadata).toMatchObject({
+        expect(
+            result.processedActions.find((action) => Value.Check(SettleIndependent, action))
+                ?.metadata
+        ).toMatchObject({
             retained: 35,
             dividendPerShare: 35
         })

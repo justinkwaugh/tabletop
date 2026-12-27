@@ -12,7 +12,7 @@ import { localGameRecord } from './localGameRecord.js'
 
 export async function storeLocalGame(
     store: GameStore,
-    library: Pick<LibraryService, 'whenReady' | 'getTitle'>,
+    library: Pick<LibraryService, 'loadTitle'>,
     { game, state, actions }: { game: Game; state: GameState; actions: GameAction[] }
 ): Promise<Game> {
     if (game.storage !== GameStorage.Local) {

@@ -43,8 +43,8 @@ to work, keep one and give each of the rest its own thread, so they run in paral
 3. Tell the user which threads you launched, linked as `[title](t3-thread://v1/<threadId>)`.
 
 Read the post with `show`, and save
-its files with `download`: the scenario `bug-report-<gameId>.json` and any screenshots. Look at
-every screenshot. The game's name and link, the IDs and the scenario come from the staff-only
+its files with `download`: the scenario `bug-report-<gameId>.json`, any screenshots, and, when
+the reporter was exploring, `bug-report-<gameId>-exploration.json`. Look at every screenshot. The game's name and link, the IDs and the scenario come from the staff-only
 `#bug-report-data` channel, which `show` and `download` join to the post; never paste them into
 the public forum.
 
@@ -64,8 +64,9 @@ being investigated.
 ## 2. Reproduce
 
 Follow the `diagnosing-bugs` skill; the report supplies its first loop. Open the scenario in the
-title's dev harness with **Load from file…** (`docs/harness-scenarios.md`); it is a real game
-with real names, so it stays out of the repository. For what the server did, use the
+title's dev harness with **Load from file…** (`docs/harness-scenarios.md`), starting with the
+exploration when there is one: it holds the position reported. Each is a real game with real
+names, so it stays out of the repository. For what the server did, use the
 `prod-investigation` skill with the game id. Compare the reported versions with what is serving
 now: the bug may already be fixed.
 

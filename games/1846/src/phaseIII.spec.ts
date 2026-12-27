@@ -12,6 +12,7 @@ import {
     TrainPurchase,
     StationPlacement,
     payingRouteStops,
+    isRustTrains,
     type TrainDefinition,
     type RouteRevenueStop
 } from '@tabletop/18xx'
@@ -262,9 +263,9 @@ describe('1846 Phase III trains and lifecycle', () => {
         const before = structuredClone(table.state)
         const result = table.act('RunTrains', { companyId: 'IC', routes: [] })
         expect(result.processedActions.map((action) => action.type)).toContain('RustTrains')
-        expect(
-            result.processedActions.find((action) => action.type === 'RustTrains')?.metadata
-        ).toMatchObject({ trainIds: [train.id] })
+        expect(result.processedActions.find(isRustTrains)?.metadata).toMatchObject({
+            trainIds: [train.id]
+        })
         expect(trainsOwnedBy(table.state, { kind: 'company', companyId: 'IC' })).toEqual([])
         expect(['DistributingEarnings', 'BuyingTrains']).toContain(table.state.machineState)
         let replay = before
@@ -284,7 +285,10 @@ describe('1846 Phase III trains and lifecycle', () => {
             companyStation: i === 0
         }))
         const choose = (train: TrainDefinition, visits: readonly RouteRevenueStop[]) =>
-            payingRouteStops(visits, RouteRules1846.revenuePolicy?.(train) ?? {})
+            payingRouteStops(
+                visits,
+                RouteRules1846.revenuePolicy?.(train, start().state, 'IC') ?? {}
+            )
         expect(
             choose(TrainDepot1846.trainDefinition('4/6'), stops).map((stop) => stop.locationId)
         ).toEqual(['0', '3', '4', '5'])

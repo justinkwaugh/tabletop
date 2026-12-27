@@ -9,15 +9,17 @@ export type TurnRestart = {
 
 const TURN_ACTIONS: ReadonlySet<string> = new Set([
     ...Object.keys(ACTION_STEPS),
+    ActionType.PlaceCoffeeShop,
+    ActionType.PlaceOfframp,
+    ActionType.PlaceFreeMailbox,
+    ActionType.PlaceMapTile,
+    ActionType.SkipBonus,
     ActionType.EndTurn
 ])
 
 function isBefore(action: GameAction | undefined, later: GameAction): boolean {
     return (
-        action !== undefined &&
-        TURN_ACTIONS.has(action.type) &&
-        !isEndTurn(action) &&
-        action.playerId === later.playerId
+        action !== undefined && TURN_ACTIONS.has(action.type) && action.playerId === later.playerId
     )
 }
 
@@ -33,6 +35,7 @@ export function turnRestart(
     let undoneCount = 1
     for (let position = first - 1; position >= 0; position--) {
         const action = actions[position]
+        if (isEndTurn(action)) break
         if (action.source !== ActionSource.User) continue
         if (!isBefore(action, undoable)) break
         if (position < firstUndoableIndex) return undefined

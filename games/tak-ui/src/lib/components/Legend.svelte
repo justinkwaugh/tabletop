@@ -46,6 +46,8 @@
     trigger="click"
     placement="bottom-end"
     offset={OFFSET}
+    triggerDelay={0}
+    transitionParams={{ duration: 60 }}
     arrow={false}
     class="z-50 border-0 bg-transparent shadow-none dark:border-0 dark:bg-transparent"
     classes={{ content: 'p-0' }}

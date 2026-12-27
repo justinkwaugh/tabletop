@@ -1,4 +1,4 @@
-// Generated from the Tarot Nouveau scans by import-cards.mjs, which is kept with the scans outside the repository; do not edit.
+// Generated from the Grimaud 1898 Tarot Nouveau (BnF scans on Wikimedia Commons, public domain) by an import script kept with the scans outside the repository; do not edit.
 
 import card0 from './cards/trump-1.webp'
 import card1 from './cards/trump-2.webp'

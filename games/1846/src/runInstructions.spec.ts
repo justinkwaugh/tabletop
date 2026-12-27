@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest'
-import { ActionSource, type GameAction } from '@tabletop/common'
-import { declaredRunInstructionFor, instructableCompanyIds } from '@tabletop/18xx'
+import { ActionSource } from '@tabletop/common'
+import {
+    declaredRunInstructionFor,
+    instructableCompanyIds,
+    type SetRunInstruction
+} from '@tabletop/18xx'
 import { exampleGame } from '@tabletop/18xx/scenarios'
 import { OperatingRules1846 } from './operating.js'
 import { Scenarios1846 } from './scenarios/index.js'
@@ -15,7 +19,7 @@ it('keeps a run instruction declared out of turn through saving and loading', ()
                   (id) => [player.id, id] as const
               )
     )[0]
-    const declaration: GameAction = {
+    const declaration: SetRunInstruction = {
         id: 'declare',
         gameId: game.id,
         source: ActionSource.User,

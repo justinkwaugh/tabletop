@@ -11,8 +11,8 @@ import {
 import { POINT_PLAN, SHORTEST_LINE } from './pointPlan.js'
 
 // The board seen from the near side of the table: at its middle, the plan's depth shortened by
-// TILT and heights shown at RISE, and in perspective from PERSPECTIVE_DISTANCE away. Seen flat, from
-// straight above, the tilt is 1, heights do not show and nothing is nearer than anything else.
+// TILT and heights shown at RISE, and in perspective from PERSPECTIVE_DISTANCE away. Seen top-down,
+// from straight above, the tilt is 1, heights do not show and nothing is nearer than anything else.
 export const TILT = 0.75
 export const FLAT = 1
 // How far off the eye is, in board units: Kadon's far rim shows about 93.5% as wide as its near one,

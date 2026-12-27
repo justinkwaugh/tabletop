@@ -7,9 +7,8 @@ Hutton, on BoardGameGeek). The third edition's text is known through forum quota
 18xx.guide player aid (`18xx-guide-player-aid.txt`). The BoardGameGeek rulings for thing 12750 (257
 threads, 2,233 posts) are digested, with links, in `/workspace/artassets/1860/rulings.md`; ids below
 (AU-3, TR-6, …) are that digest's. Section names in the code (Running Trains, Insolvency, …) are the
-rulebook's. The research engine (`g_1860`) supplied the hex coordinates and the tile manifest's
-track layouts, checked against the rulebook and the player aid's manifest; its procedures are
-evidence only.
+rulebook's. The hex coordinates and the tile manifest's track layouts are
+checked against the rulebook and the player aid's manifest.
 
 Scope: the second/third edition game for 2–4 players on the extended (3–4 player) map, with
 these optional rules as game options: simplified insolvency revenue, no passing small stations
@@ -98,7 +97,7 @@ Where the rules and rulings leave a choice, this is what the code does.
 
 1. **Insolvency after a refloat** (BK-7, OQ-2): a bankrupt company that floats again starts
    solvent, becoming insolvent only at the end of its first turn, as the rulebook's bankruptcy
-   section says and the designer's 2015 answer confirmed. 18xx.games keeps the marker.
+   section says and the designer's 2015 answer confirmed.
 2. **Run choice**: a director names the small stations and halts a route passes
    (`TrainRoute.passedStops`; RT-2, RT-4); the route calls at the others worth most to it,
    revenue plus subsidy, ties to revenue, while the train's numbers allow. The best routes found
@@ -107,7 +106,7 @@ Where the rules and rulings leave a choice, this is what the code does.
    leaves out.
 3. **The bank breaks** when the players' money reaches £10,000, its last note gone (MI-2, OQ-12).
 4. **Nationalisation blocks** on every started, unbankrupt company with a director and no train,
-   floated or not (OQ-5), as 18xx.games does.
+   floated or not (OQ-5).
 5. **A company floated after the Southern's stock round** places its home base but lays no home
    tile (OQ-4).
 6. **The receiver** of a company in receivership is its largest holder, ties from the priority

@@ -70,6 +70,7 @@ import { sameIds } from '$lib/utils/ids.js'
 import { APPROACH_GEOMETRY } from '$lib/map/boardGeometry.js'
 import type { SingledOut } from '$lib/utils/pieceLayout.js'
 import { RideChoice } from './moveCommands.js'
+import { otherRoadTaken, type OtherRoad } from './otherRoad.js'
 import { movableCommander, retreatPlan, strengthOf, type RetreatPlan } from './retreatPlan.js'
 import type { StagedSelection } from './stagedSelection.js'
 import { copyOf } from './stateCopy.js'
@@ -187,6 +188,8 @@ export interface OccupationStage extends AttackerPicking {
     roadOrders?: MoveOrder[]
     /** The commands the units named could ride in by, whichever is chosen. */
     roadCommands: CommandKind[]
+    /** Why cavalry that could otherwise ride in by road cannot. */
+    otherRoad?: OtherRoad
     gunsMayStay: boolean
 }
 
@@ -579,15 +582,11 @@ function occupationStage(
     const legalWith = (candidate: MoveOrder[] | undefined, gunsStay: boolean) =>
         candidate !== undefined &&
         isLegal(() => occupyAfterRetreat(copyOf(state), candidate, gunsStay))
-    const rideable = byRoad
-        ? []
-        : roadAttackOrders(
-              state,
-              attack,
-              picking.attackers.map((id) => state.unit(id))
-          ).filter(
-              (order) => picking.commandOptions.includes(order.kind) && legalWith([order], false)
-          )
+    const named = picking.attackers.map((id) => state.unit(id))
+    const rides = byRoad ? [] : roadAttackOrders(state, attack, named)
+    const rideable = rides.filter(
+        (order) => picking.commandOptions.includes(order.kind) && legalWith([order], false)
+    )
     // Only the command on the switch rides in; a Detach Move cannot go by road, so it has no ride.
     const roadOrder = rideable.find((order) => order.kind === picking.command)
     return {
@@ -598,6 +597,7 @@ function occupationStage(
         byRoad,
         roadOrders: roadOrder ? [roadOrder] : undefined,
         roadCommands: rideable.map((order) => order.kind),
+        otherRoad: byRoad || rides.length > 0 ? undefined : otherRoadTaken(state, attack, named),
         gunsMayStay: legalWith(orders, true)
     }
 }

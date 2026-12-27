@@ -4,6 +4,7 @@ import {
     finiteCashOwnedBy,
     getCompany,
     marketSaleTerms,
+    minorsOwnedWhole,
     stockCertificateCount,
     settleCashPayments,
     treasuryShareStockRules,
@@ -44,7 +45,8 @@ const Trading = treasuryShareStockRules({
     marketPoolId: MarketPoolId1867,
     launchColor: 'pink',
     certificateLimit,
-    ownershipLimit: (state) => ownershipLimitPercent1867(state.players.length)
+    // The limit is on major companies (§7.4.1).
+    ownershipLimit: minorsOwnedWhole((state) => ownershipLimitPercent1867(state.players.length))
 })
 
 function atCertificateLimit(state: StockState, playerId: string): boolean {

@@ -1,4 +1,5 @@
-import { assert, assertExists, Color, Hydratable, PlayerState, Visibility } from '@tabletop/common'
+import { Zone } from '@tabletop/card-games'
+import { Color, Hydratable, PlayerState, Visibility } from '@tabletop/common'
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
 import { CardIdSchema } from '../components/cards.js'
@@ -21,6 +22,10 @@ export const KoenigrufenPlayerState = Type.Object({
     shownDiscards: Type.Array(CardIdSchema),
     score: Type.Integer()
 })
+
+const Hand = new Zone({ cards: 'hand', count: 'handCount' })
+const Discards = new Zone({ cards: 'discards', count: 'discardCount' })
+const ShownDiscards = new Zone({ cards: 'shownDiscards' })
 
 export const KoenigrufenProjectedPlayerState =
     Visibility.createProjectionSchema(KoenigrufenPlayerState)
@@ -58,13 +63,11 @@ export class HydratedKoenigrufenPlayerState
     }
 
     knownHand(): string[] {
-        assertExists(this.hand, `Player ${this.playerId}'s hand is hidden`)
-        return this.hand
+        return Hand.knownCards(this)
     }
 
     knownDiscards(): string[] {
-        assertExists(this.discards, `Player ${this.playerId}'s discards are hidden`)
-        return this.discards
+        return Discards.knownCards(this)
     }
 
     hasInHand(cardId: string): boolean {
@@ -72,32 +75,22 @@ export class HydratedKoenigrufenPlayerState
     }
 
     takeIntoHand(cardIds: readonly string[]) {
-        this.knownHand().push(...cardIds)
-        this.handCount += cardIds.length
+        Hand.add(this, cardIds)
     }
 
     removeFromHand(cardId: string) {
-        const hand = this.knownHand()
-        const index = hand.indexOf(cardId)
-        assert(index >= 0, `Player ${this.playerId} has no ${cardId} in hand`)
-        hand.splice(index, 1)
-        this.handCount -= 1
+        Hand.remove(this, [cardId])
     }
 
     layAway(cardIds: readonly string[], shown: readonly string[]) {
-        for (const cardId of cardIds) {
-            this.removeFromHand(cardId)
-        }
-        this.knownDiscards().push(...cardIds)
-        this.discardCount += cardIds.length
-        this.shownDiscards.push(...shown)
+        Hand.remove(this, cardIds)
+        Discards.add(this, cardIds)
+        ShownDiscards.add(this, shown)
     }
 
     clearCards() {
-        this.hand = []
-        this.handCount = 0
-        this.discards = []
-        this.discardCount = 0
-        this.shownDiscards = []
+        Hand.clear(this)
+        Discards.clear(this)
+        ShownDiscards.clear(this)
     }
 }

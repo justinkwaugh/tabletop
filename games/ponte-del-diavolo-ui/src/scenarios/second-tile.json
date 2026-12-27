@@ -1,0 +1,133 @@
+{
+    "game": {
+        "id": "scenario-second-tile",
+        "isPublic": false,
+        "status": "started",
+        "typeId": "ponte-del-diavolo",
+        "deleted": false,
+        "name": "Second tile",
+        "ownerId": "owner",
+        "players": [
+            {
+                "id": "player-1",
+                "name": "Alice",
+                "isHuman": true,
+                "status": "joined"
+            },
+            {
+                "id": "player-2",
+                "name": "Bob",
+                "isHuman": true,
+                "status": "joined"
+            }
+        ],
+        "config": {
+            "size": "Ten",
+            "pieRule": true,
+            "firstPlayer": "Random"
+        },
+        "hotseat": false,
+        "winningPlayerIds": [],
+        "seed": 2747344294,
+        "activePlayerIds": ["player-1"],
+        "createdAt": "2026-12-04T00:42:22.036Z",
+        "storage": "remote",
+        "category": "standard",
+        "startedAt": "2026-12-04T00:42:22.036Z"
+    },
+    "state": {
+        "systemVersion": 3,
+        "id": "EIjarp7L-Y7ILVS_42X88",
+        "gameId": "scenario-second-tile",
+        "seed": 2747344294,
+        "prng": {
+            "seed": 2747344294,
+            "invocations": 1
+        },
+        "protectedPrng": {
+            "algorithm": "chacha20-v1",
+            "seed": "b7b36c9de3e8bae1bd3b57fab5c76d1253e0fab6a851ab6aee9baf5e98abb362",
+            "invocations": 0
+        },
+        "masterSeed": "00caacaaffad45096d642c6d1e79b658",
+        "activePlayerIds": ["player-1"],
+        "winningPlayerIds": [],
+        "actionCount": 0,
+        "actionChecksum": 0,
+        "players": [
+            {
+                "playerId": "player-1",
+                "color": "white"
+            },
+            {
+                "playerId": "player-2",
+                "color": "red"
+            }
+        ],
+        "machineState": "Building",
+        "turnManager": {
+            "series": [
+                {
+                    "type": "turn",
+                    "playerId": "player-1",
+                    "start": 0
+                }
+            ],
+            "turnOrder": ["player-1", "player-2"],
+            "turnCounts": {
+                "player-1": 2,
+                "player-2": 2
+            },
+            "seriesKeeps": "latest"
+        },
+        "board": {
+            "size": "Ten",
+            "tiles": [
+                {
+                    "id": 0,
+                    "square": "C3",
+                    "color": "white"
+                },
+                {
+                    "id": 1,
+                    "square": "D3",
+                    "color": "white"
+                },
+                {
+                    "id": 2,
+                    "square": "H7",
+                    "color": "red"
+                },
+                {
+                    "id": 3,
+                    "square": "H8",
+                    "color": "red"
+                },
+                {
+                    "id": 4,
+                    "square": "C4",
+                    "color": "white"
+                },
+                {
+                    "id": 5,
+                    "square": "F2",
+                    "color": "white"
+                },
+                {
+                    "id": 6,
+                    "square": "G8",
+                    "color": "red"
+                },
+                {
+                    "id": 7,
+                    "square": "J9",
+                    "color": "red"
+                }
+            ],
+            "bridges": []
+        },
+        "swapped": false,
+        "lightPassed": false
+    },
+    "actions": []
+}

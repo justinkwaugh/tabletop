@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { Value } from 'typebox/value'
 import {
     card,
+    CardIdSchema,
     cardPoints,
     Deck,
     Face,
@@ -19,6 +21,24 @@ describe('the Tarock pack', () => {
             expect(
                 Deck.filter((candidate) => candidate.kind === 'suit' && candidate.suit === suit)
             ).toHaveLength(8)
+        }
+    })
+
+    it('keeps the card IDs that saved games store, in the order they are shuffled from', () => {
+        const trumps = Array.from({ length: 22 }, (_, index) => `trump-${index + 1}`)
+        expect(Deck.map((candidate) => candidate.id)).toEqual([
+            ...trumps,
+            ...['K', 'Q', 'C', 'J', '1', '2', '3', '4'].map((rank) => `hearts-${rank}`),
+            ...['K', 'Q', 'C', 'J', '1', '2', '3', '4'].map((rank) => `diamonds-${rank}`),
+            ...['K', 'Q', 'C', 'J', '10', '9', '8', '7'].map((rank) => `spades-${rank}`),
+            ...['K', 'Q', 'C', 'J', '10', '9', '8', '7'].map((rank) => `clubs-${rank}`)
+        ])
+    })
+
+    it('accepts only IDs of cards in the pack', () => {
+        expect(Deck.every((candidate) => Value.Check(CardIdSchema, candidate.id))).toBe(true)
+        for (const id of ['trump-0', 'trump-23', 'hearts-10', 'clubs-1', 'spades']) {
+            expect(Value.Check(CardIdSchema, id)).toBe(false)
         }
     })
 

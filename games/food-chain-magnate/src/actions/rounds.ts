@@ -8,7 +8,7 @@ import { SALARIES_FOR_MILESTONE } from '../components/setup.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { DinnerReport, serveDinner } from '../model/dinner.js'
-import { CleanUpReport, cleanUp, freezerProblem } from '../model/flow.js'
+import { CleanUpReport, cleanUp, freezerProblem, keepable } from '../model/flow.js'
 import type { HydratedFoodChainGameState } from '../model/gameState.js'
 import { MarketingReport, runCampaigns } from '../model/marketing.js'
 import { MilestoneGain, reachMilestone } from '../model/milestones.js'
@@ -176,6 +176,12 @@ export class HydratedRunCampaigns
     }
 }
 
+export type StoreGoodsMetadata = Type.Static<typeof StoreGoodsMetadata>
+export const StoreGoodsMetadata = Type.Object({
+    // What did not go into the freezer and was thrown away (coffee is poured away, not counted).
+    thrownAway: Goods
+})
+
 export type StoreGoods = Type.Static<typeof StoreGoods>
 export const StoreGoods = Type.Evaluate(
     Type.Intersect([
@@ -183,7 +189,8 @@ export const StoreGoods = Type.Evaluate(
         Type.Object({
             type: Type.Literal(ActionType.StoreGoods),
             playerId: Type.String(),
-            keep: Goods
+            keep: Goods,
+            metadata: Type.Optional(StoreGoodsMetadata)
         })
     ])
 )
@@ -198,6 +205,7 @@ export class HydratedStoreGoods extends HydratableAction<typeof StoreGoods> impl
     declare type: ActionType.StoreGoods
     declare playerId: string
     declare keep: Goods
+    declare metadata?: StoreGoodsMetadata
 
     constructor(data: StoreGoods) {
         super(data, StoreGoodsValidator)
@@ -211,6 +219,9 @@ export class HydratedStoreGoods extends HydratableAction<typeof StoreGoods> impl
         )
         const player = state.getPlayerState(this.playerId)
         assertNoProblem(freezerProblem(player.goods, this.keep))
+        const thrownAway = keepable(player.goods)
+        removeGoods(thrownAway, this.keep)
+        this.metadata = { thrownAway }
         player.goods = { ...this.keep }
         remove(state.activePlayerIds, this.playerId)
     }

@@ -22,7 +22,7 @@ it.each(StartingCash.map((cash, index) => [index + 3, cash, CertificateLimits[in
         }))
         const { position, titleState } = createEighteenSeventeenOpening({
             players,
-            prng: new Prng(1),
+            prng: new Prng({ seed: 1, invocations: 0 }),
             config: {}
         })
         for (const player of players)

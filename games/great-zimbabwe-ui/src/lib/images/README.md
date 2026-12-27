@@ -1,12 +1,10 @@
 # Images
 
 Everything here is Splotter Spellen's published component art for The Great Zimbabwe, used with
-the publisher's permission for free online play. The files were taken from the game's
-implementation at onlineboardgamers.com and saved as lossy WebP; nothing that site drew for its
-own interface is included, and none of the art is redrawn in code.
+the publisher's permission for free online play. The files are lossy WebP, and none of the art is
+redrawn in code.
 
-- `cover.webp` is the catalog title image: the published box cover, 423 × 680, taken from the
-  game's primary image at boardgamegeek.com rather than from that site.
+- `cover.webp` is the catalog title image: the published box cover, 423 × 680.
 - `tiles/` holds the starting tile and the ten map tiles, each resized to 528 × 528, 88 pixels a
   square, which is the board's unit. The squares a tile prints are transcribed in the logic
   package (`components/map.ts`); the two must agree.
@@ -21,7 +19,7 @@ own interface is included, and none of the art is redrawn in code.
 
 The twelve Schism gods (`gods/agwuNsi` to `gods/yemoja`), `craftsmen/blacksmith` and
 `technologies/blacksmith-1` are not Splotter's: they are the art of Schism, a fan expansion, as its
-designers published it and as onlineboardgamers.com serves it.
+designers published it.
 
 The cards print their rules in English. The table states every power again in its own words
 beside the card, so no rule is read from the art alone.

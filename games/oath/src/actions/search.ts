@@ -44,6 +44,8 @@ import {
 import { pawnSiteId, regionOfPawn } from '../powers/vocabulary.js'
 import { bannerHolder } from '../util/oathkeeper.js'
 import { isAtLeastOathRevision, OathRevision } from '../util/revision.js'
+import { BurnedFavorRecord } from '../model/burnedFavor.js'
+import { applyRecordingBurnedFavor } from '../util/burn.js'
 
 /** R-5.1.2 — before any modifier. */
 export const SEARCH_DRAW_COUNT = 3
@@ -70,6 +72,7 @@ export const SearchDraw = Type.Object({
 
 export type SearchMetadata = Type.Static<typeof SearchMetadata>
 export const SearchMetadata = Type.Object({
+    ...BurnedFavorRecord.properties,
     /** R-9.4 */
     draw: Visibility.protect(SearchDraw, { policy: Visibility.Policy.Actor }),
     supplySpent: Type.Number(),
@@ -123,6 +126,14 @@ export class HydratedSearch extends HydratableAction<typeof Search> implements S
     }
 
     apply(state: HydratedOathGameState, _context?: MachineContext) {
+        applyRecordingBurnedFavor(
+            state,
+            () => this.applyRules(state),
+            () => this.metadata
+        )
+    }
+
+    private applyRules(state: HydratedOathGameState) {
         const player = state.getPlayerState(this.playerId)
         const plan = HydratedSearch.plan(
             state,

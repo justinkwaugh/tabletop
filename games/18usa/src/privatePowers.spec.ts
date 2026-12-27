@@ -11,7 +11,8 @@ import {
     rotateTileFace,
     TileEdges,
     tileExits,
-    type StationPosition
+    type StationPosition,
+    type TileRotation
 } from '@tabletop/18xx'
 import { edit, type Table } from '../test/kit.js'
 import {
@@ -59,7 +60,7 @@ function placeTile(
     state: EighteenUSAState,
     locationId: string,
     definitionId: string,
-    rotation = 0
+    rotation: TileRotation = 0
 ): void {
     const [piece] = EighteenUSATileSet.availablePieces(state.tileInventory, definitionId)
     state.tileInventory = EighteenUSATileSet.replace(state.tileInventory, {
@@ -200,9 +201,9 @@ describe('private tile lays keep 18USA’s track rules (§12.2, P11)', () => {
         const missing = ['18xx:7', '18xx:8', '18xx:9'].flatMap((definitionId) => {
             const face = EighteenUSATileSet.definitions.find((tile) => tile.id === definitionId)
             assertExists(face, 'A yellow track tile')
-            return [0, 1, 2, 3, 4, 5]
-                .filter((rotation) => !tileExits(rotateTileFace(face.face, rotation)).has(stub))
-                .map((rotation) => ({ definitionId, rotation }))
+            return TileEdges.filter(
+                (rotation) => !tileExits(rotateTileFace(face.face, rotation)).has(stub)
+            ).map((rotation) => ({ definitionId, rotation }))
         })
         expect(missing.length).toBeGreaterThan(0)
         for (const { definitionId, rotation } of missing)
@@ -263,7 +264,7 @@ describe('Great Northern (P17)', () => {
         )
         assertExists(terms, 'Great Northern lays track now')
         expect(terms.locationIds).toEqual(expect.arrayContaining(['B8', 'B14']))
-        expect(terms.definitionIds).toEqual(expect.arrayContaining(PlainCityTileIds.yellow))
+        expect(terms.definitionIds).toEqual(expect.arrayContaining([...PlainCityTileIds.yellow]))
     })
 })
 

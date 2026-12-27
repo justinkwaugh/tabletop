@@ -43,8 +43,8 @@ export function p0Payment(state: TrainPurchaseState, definitionId: string): numb
  * is bought or both removed; the last 8-train starts the three final rounds. When the 4-trains
  * leave with the Rocket of China still open, one stays for its forced exchange (R53). Finishing
  * when the trains on sale are due to leave removes them, and the company buys on after them:
- * after the share round they bring, or at once after the 8E-trains, as 18xx.games has it (the
- * designers have not ruled; owner's choice). The last 3+3-train pays P0 its ¥100 if no earlier
+ * after the share round they bring, or at once after the 8E-trains (the designers have not
+ * ruled; owner's choice). The last 3+3-train pays P0 its ¥100 if no earlier
  * payment was taken (§VI).
  */
 export const TrainMarker1880: TrainMarker<HydratedState1880> = trainMarker<HydratedState1880>(

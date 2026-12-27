@@ -116,7 +116,7 @@ export function payCostOnCard(
     // R-10.4, R-9.3 — burned favor returns to the shared bank; a burned secret leaves play.
     spendFavor(state, playerId, favorNeeded(cost), advisersOf)
     player.secrets -= secretsNeeded(cost)
-    burnFavor(state, cost.burnFavor)
+    burnFavor(state, playerId, cost.burnFavor)
 
     if (cost.placeFavor > 0) {
         if (outOfTurn) {

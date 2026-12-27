@@ -22,10 +22,10 @@ function makeBoardView(tilt: number, flat: boolean): BoardView {
 }
 
 export const TILTED_VIEW = makeBoardView(TILT, false)
-export const FLAT_VIEW = makeBoardView(1, true)
+export const TOP_DOWN_VIEW = makeBoardView(1, true)
 
 export function boardView(flat: boolean): BoardView {
-    return flat ? FLAT_VIEW : TILTED_VIEW
+    return flat ? TOP_DOWN_VIEW : TILTED_VIEW
 }
 
 export function project(view: BoardView, [x, y, z]: Vec3): Point {

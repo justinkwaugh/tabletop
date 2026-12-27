@@ -1,5 +1,6 @@
 <script lang="ts">
     import { Card, Hr, Button, Modal, Spinner, type ButtonProps } from 'flowbite-svelte'
+    import { AnnotationSolid } from 'flowbite-svelte-icons'
     import {
         Game,
         GameStatus,
@@ -22,6 +23,7 @@
     } from '@tabletop/common'
     import { awaitedFromUserNonHotseat, type UserAwaited } from '$lib/utils/dashboardGames'
     import { bgStatsPlayUrl } from '$lib/utils/bgStats'
+    import { browserTimeZone } from '$lib/utils/timeZones'
     import { recordedFinalScores } from '$lib/utils/gameScores'
     import { gameCardOptions } from '$lib/utils/gameOptions'
     import { gameCardAppearance } from '$lib/utils/gameCardAppearance'
@@ -46,6 +48,7 @@
     import { m } from '$lib/paraglide/messages'
     import { getLocale } from '$lib/paraglide/runtime'
     import RichMessage from './RichMessage.svelte'
+    import { toast } from 'svelte-sonner'
 
     const HIGHLIGHT_CLASS = { active: 'text-orange-400', winner: 'text-blue-400', none: '' }
     const ending = { border: '!border-red-600', label: 'text-red-500', value: 'text-red-400' }
@@ -80,10 +83,14 @@
         class?: string
     } = $props()
 
-    let { libraryService, authorizationService, gameService } = getAppContext()
-    let titlesById = $derived(libraryService.titlesById)
-    let title = $derived.by(() => titlesById[game.typeId])
-    let loading = $derived(libraryService.loading)
+    let { catalogService, libraryService, authorizationService, gameService, unreadChats } =
+        getAppContext()
+    let hasUnreadChat = $derived(unreadChats.hasUnread(game.id))
+    let catalogEntry = $derived(catalogService.getEntry(game.typeId))
+    let metadata = $derived(catalogEntry?.metadata)
+    let thumbnailUrl = $derived(catalogEntry?.thumbnailUrl)
+    let loading = $derived(catalogService.loading)
+    let title = $derived(libraryService.getTitle(game.typeId))
 
     let editing = $state(false)
     let continuing = $state(false)
@@ -129,7 +136,7 @@
     let canEdit = $derived(!game.tournament && !loading && isOwnedByMe && !game.parentId && isOpen)
 
     let startsEarly = $derived(
-        title !== undefined && ownerMayStartEarly(game, title.info.metadata.minPlayers)
+        metadata !== undefined && ownerMayStartEarly(game, metadata.minPlayers)
     )
     let canStart = $derived(
         !game.tournament &&
@@ -262,17 +269,26 @@
         onstart?.(game)
     }
 
-    function editGame(event: Event) {
+    async function openTitleModal(event: Event, open: () => void) {
         event.stopPropagation()
-        if (loading) {
+        const loaded = await libraryService.loadTitle(game.typeId, { priority: true })
+        if (!loaded) {
+            toast.error(m.games_page_load_failed())
             return
         }
-        editing = true
+        open()
+    }
+
+    function editGame(event: Event) {
+        return openTitleModal(event, () => {
+            editing = true
+        })
     }
 
     function continueGame(event: Event) {
-        event.stopPropagation()
-        continuing = true
+        return openTitleModal(event, () => {
+            continuing = true
+        })
     }
 
     async function onContinued(next: Game) {
@@ -359,10 +375,10 @@
         }
     }
 
-    let finalScores = $derived(recordedFinalScores(game, title?.info.metadata))
-    let bgStatsUrl = $derived(bgStatsPlayUrl(game, title?.info.metadata, sessionUser))
+    let finalScores = $derived(recordedFinalScores(game, metadata))
+    let bgStatsUrl = $derived(bgStatsPlayUrl(game, metadata, sessionUser, browserTimeZone()))
     let displayableConfigs = $derived(
-        gameCardOptions(game.config ?? {}, title?.info.configurator ?? [])
+        gameCardOptions(game.config ?? {}, catalogEntry?.configOptions ?? [])
     )
 </script>
 
@@ -403,12 +419,12 @@
 >
     <div class="flex flex-col">
         <div class="flex flex-row">
-            <div class="shrink-0">
-                {#if title}
+            <div class="relative shrink-0">
+                {#if thumbnailUrl}
                     <img
                         class="h-[80px] w-[80px] object-contain"
                         alt={m.games_card_cover_alt()}
-                        src={title.info.thumbnailUrl}
+                        src={thumbnailUrl}
                     />
                 {:else if loading}
                     <div
@@ -417,6 +433,15 @@
                     ></div>
                 {:else}
                     <div class="h-[80px] w-[80px]"></div>
+                {/if}
+                {#if hasUnreadChat}
+                    <span
+                        class="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-600 text-white shadow-sm ring-2 ring-gray-800"
+                        title={m.games_card_unread_chat()}
+                    >
+                        <AnnotationSolid class="h-3 w-3" aria-hidden="true" />
+                        <span class="sr-only">{m.games_card_unread_chat()}</span>
+                    </span>
                 {/if}
             </div>
             <div class="min-w-0 pl-4 pr-2 py-0 w-full">
@@ -554,8 +579,7 @@
                                     class="text-gray-600"
                                     style="font-size:.7rem; line-height:.8rem"
                                 >
-                                    {title?.info.metadata.name ??
-                                        (loading ? '' : m.games_card_unknown_game())}
+                                    {metadata?.name ?? (loading ? '' : m.games_card_unknown_game())}
                                 </div>
                                 <div class="text-xs text-gray-400">
                                     {game.playerCounts
@@ -924,7 +948,7 @@
     </Modal>
 {/if}
 
-{#if editing}
+{#if editing && title}
     <Modal
         bind:open={editing}
         size="xs"
@@ -936,13 +960,14 @@
     >
         <GameEditForm
             {game}
+            {title}
             oncancel={() => (editing = false)}
             onsave={(game) => (editing = false)}
         />
     </Modal>
 {/if}
 
-{#if continuing}
+{#if continuing && title}
     <Modal
         bind:open={continuing}
         size="xs"
@@ -954,6 +979,7 @@
     >
         <GameEditForm
             continueFrom={game}
+            {title}
             oncancel={() => (continuing = false)}
             onsave={onContinued}
         />

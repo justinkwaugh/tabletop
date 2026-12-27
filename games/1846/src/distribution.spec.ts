@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ActionSource, Visibility, assert, assertExists, type GameAction } from '@tabletop/common'
 import * as Value from 'typebox/value'
 import { Runtime } from './definition/gameDefinition.js'
-import { RevealDraft } from './actions.js'
+import { RevealDraft, isChooseDraftCard, isPassFinalCompany, isRevealDraft } from './actions.js'
 import { EndingRules1846 } from './ending.js'
 import { roundEnd } from '@tabletop/18xx'
 import {
@@ -102,12 +102,10 @@ describe('1846 setup and distribution', () => {
             (p) => p.playerId === state.activePlayerIds[0]
         )!
         assertExists(buyer.packet)
-        assertExists(hiddenDistribution(state).deck)
+        const deck = hiddenDistribution(state).deck
+        assertExists(deck)
         const cardId = buyer.packet[0]
-        const remaining = [
-            ...hiddenDistribution(state).deck,
-            ...buyer.packet.filter((id) => id !== cardId)
-        ]
+        const remaining = [...deck, ...buyer.packet.filter((id) => id !== cardId)]
         const result = engine.executeCanonicalAction({
             game,
             state,
@@ -117,9 +115,7 @@ describe('1846 setup and distribution', () => {
             (p) => p.playerId === result.activePlayerIds[0]
         )!
         expect(result.activePlayerIds).toEqual([state.players.at(-2)?.playerId])
-        expect(next.packet?.slice(0, Math.min(hiddenDistribution(state).deck.length, 7))).toEqual(
-            hiddenDistribution(state).deck.slice(0, 7)
-        )
+        expect(next.packet?.slice(0, Math.min(deck.length, 7))).toEqual(deck.slice(0, 7))
         expect([...(hiddenDistribution(result).deck ?? []), ...(next.packet ?? [])].sort()).toEqual(
             remaining.sort()
         )
@@ -200,11 +196,11 @@ describe('1846 setup and distribution', () => {
                 'PassFinalCompany',
                 'RevealDraft'
             ])
-            expect(result.processedActions[0].metadata).toEqual({
+            expect(result.processedActions.find(isPassFinalCompany)?.metadata).toEqual({
                 reducedOffer: { cardId: id, price: debt },
                 purchase: { playerId: expectedOwner, cardId: id, price: debt }
             })
-            expect(result.processedActions.at(-1)?.metadata).toMatchObject({
+            expect(result.processedActions.find(isRevealDraft)?.metadata).toMatchObject({
                 roundEnd: roundEnd(
                     hydrateEighteenFortySixState(result.updatedState),
                     EndingRules1846,
@@ -261,9 +257,10 @@ describe('1846 setup and distribution', () => {
             state,
             action: action(state)
         })
-        expect(processedActions.map((action) => action.metadata)).toEqual([
-            { reducedOffer: { cardId: 'MS', price: 100 } }
-        ])
+        expect(processedActions.map((action) => action.type)).toEqual(['PassFinalCompany'])
+        expect(processedActions.find(isPassFinalCompany)?.metadata).toEqual({
+            reducedOffer: { cardId: 'MS', price: 100 }
+        })
     })
     it('lets the current player buy the last company before it reaches the debt floor', () => {
         const { game, state, engine } = start()
@@ -281,7 +278,7 @@ describe('1846 setup and distribution', () => {
         expect(revealedPurchases(processedActions)).toEqual([
             { playerId, cardId: 'MS', price: 110 }
         ])
-        expect(processedActions[0].metadata).toEqual({
+        expect(processedActions.find(isChooseDraftCard)?.metadata).toEqual({
             finalCompany: { cardId: 'MS', price: 110 }
         })
         expect(

@@ -9,6 +9,7 @@ import {
     press,
     settle,
     stackAt,
+    viewControl,
     watchErrors
 } from './harness.js'
 
@@ -105,15 +106,16 @@ for (const toggle of [
     'Coordinates',
     'Shaped pieces',
     'On the points',
-    'Flat view',
+    'Top-down view',
     'Corner on',
     'Turn clockwise'
 ]) {
     test(`${toggle} mid-move lands the move as the view changes`, async ({ page }) => {
         await openScenario(page, 'Capstone and walls')
+        const control = await viewControl(page, toggle)
         await startPlacing(page)
         const before = await preferences(page)
-        await page.getByRole('button', { name: toggle }).click()
+        await control.click()
         // A change of view first decodes the images it draws, the move playing on meanwhile.
         await expect.poll(() => preferences(page), { intervals: [5] }).not.toBe(before)
         await expect(page.locator(moving)).toHaveCount(0, { timeout: 100 })

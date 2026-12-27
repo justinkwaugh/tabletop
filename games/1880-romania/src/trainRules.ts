@@ -17,7 +17,7 @@ export const LastSixEReason = 'The last 6E-train has left the bank'
  * or exported, brings a stock round, the company then buying on; the last 6E-train brings the
  * final stock round and starts the three last rounds, the marker company's turn the game's last.
  * Restored 2-trains bring no stock round and are never exported, nor are the 8E-trains. After the
- * final stock round the 8-trains bring none (as 18xx.games has it; the rules are silent). When
+ * final stock round the 8-trains bring none (the rules are silent). When
  * the 3+3-trains are exported with Electroputere still open, one stays for its exchange.
  */
 export const TrainMarkerRomania: TrainMarker<HydratedStateRomania> =

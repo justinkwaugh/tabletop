@@ -14,6 +14,7 @@ import {
     priceRange,
     serveDinner,
     unitPrice,
+    waitressesAmong,
     waitressesPossible
 } from './dinner.js'
 import { beginRound } from './flow.js'
@@ -499,6 +500,14 @@ describe('the prices a chain could charge', () => {
         player.working = []
         expect(priceRange(state, player, FULL)).toEqual({ low: 8, high: 10 })
         expect(waitressesPossible(state, player)).toBe(2)
+    })
+
+    it('counts a waitress on a face-down chart twice when it has a night shift manager', () => {
+        const { state, first, player } = chain()
+        staff(state, first, EmployeeType.NightShiftManager, EmployeeType.Waitress)
+        const chart = player.workers()
+        player.working = []
+        expect(waitressesAmong(chart)).toBe(2)
     })
 
     it('could play every waitress it holds, as far as its slots go', () => {

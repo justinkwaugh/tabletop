@@ -4,7 +4,8 @@
         OathProjectedPlayerState,
         PlayerStatus,
         WarbandMoveKind,
-        oathTypeName
+        oathTypeName,
+        isChoosingBoard
     } from '@tabletop/oath'
     import CardImage from '$lib/components/CardImage.svelte'
     import CardWarbands from '$lib/components/CardWarbands.svelte'
@@ -12,7 +13,12 @@
     import ReliquaryPlacard from '$lib/components/ReliquaryPlacard.svelte'
     import TokenBadge from '$lib/components/TokenBadge.svelte'
     import UseBadge from '$lib/components/UseBadge.svelte'
-    import { avatarImage, boardGround, titleImage } from '$lib/images/boardImages.js'
+    import {
+        avatarImage,
+        boardGround,
+        NO_BOARD_GROUND,
+        titleImage
+    } from '$lib/images/boardImages.js'
     import {
         bannerImage,
         favorTokenImage,
@@ -47,10 +53,15 @@
     let seatColor = $derived(gameSession.colors.getPlayerUiColor(player.id))
     // R-7.6.3-H1 — the seat's open Tribunal deals, public once agreed: the mark beside the name pill.
     let deals = $derived(gameSession.dealsOf(player.id).length)
-    let ground = $derived(boardGround(status, color))
+    // R-1.9 — a continued game's seat before its player has chosen a board: no board, so no
+    // ground, title word, portrait or warband colour of its own.
+    let choosingBoard = $derived(isChoosingBoard(gameState, player.id))
+    let ground = $derived(choosingBoard ? NO_BOARD_GROUND : boardGround(status, color))
 
     let facts = $derived(seatFacts(gameState, player.id))
-    let warbandFigure = $derived(warbandImage(gameSession.warbandColor(facts.warbands.owner)))
+    let warbandFigure = $derived(
+        choosingBoard ? undefined : warbandImage(gameSession.warbandColor(facts.warbands.owner))
+    )
 
     let oathName = $derived(oathTypeName(gameState.oathType))
     let goals = $derived(seatGoals(gameState, player.id))
@@ -89,7 +100,11 @@
     style="--ground:{ground}; --seat:{seatColor};"
 >
     <header class="strip">
-        <img class="word" src={titleImage(status)} alt={status} />
+        {#if choosingBoard}
+            <span class="word word--none" data-no-board>Choosing a board</span>
+        {:else}
+            <img class="word" src={titleImage(status)} alt={status} />
+        {/if}
         <button
             type="button"
             class="pill"
@@ -119,7 +134,9 @@
                 >{dealCount(deals)}</span
             >
         {/if}
-        <img class="avatar" src={avatarImage(status, color)} alt="" />
+        {#if !choosingBoard}
+            <img class="avatar" src={avatarImage(status, color)} alt="" />
+        {/if}
     </header>
 
     <dl class="stats">
@@ -138,12 +155,12 @@
             <dt>Secrets</dt>
         </div>
         <div class="stat stat--board" class:stat--pickable={toBoard}>
-            <img src={warbandFigure} alt="" />
+            {#if warbandFigure}<img src={warbandFigure} alt="" />{/if}
             <dd>{facts.warbands.onBoard}</dd>
             <dt>Board</dt>
         </div>
         <div class="stat">
-            <img src={warbandFigure} alt="" />
+            {#if warbandFigure}<img src={warbandFigure} alt="" />{/if}
             <dd>{facts.warbands.inBank}</dd>
             <dt>Bank</dt>
         </div>
@@ -389,6 +406,14 @@
         flex: 1 1 0;
         object-fit: contain;
         object-position: left;
+    }
+    .word--none {
+        font-size: 13px;
+        font-style: italic;
+        line-height: 32px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .pill {
         cursor: pointer;

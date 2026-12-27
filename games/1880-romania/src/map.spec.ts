@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isBoomtown, rotateTileEdge, type TileFace, type TileRevenue } from '@tabletop/18xx'
+import { TileEdges, isBoomtown, rotateTileEdge, type TileFace, type TileNode } from '@tabletop/18xx'
 import { BessId, CfrId, GwrId, VrlId } from './ids.js'
 import {
     BlackSeaPortIds,
@@ -19,8 +19,10 @@ import {
 const locations = MapRomania.definition.locations
 const face = (id: string): TileFace => MapRomania.location(id).preprintedTile
 const kinds = (id: string, kind: string) => face(id).nodes.filter((node) => node.kind === kind)
-const stages = (revenue: TileRevenue | undefined) =>
-    revenue?.kind === 'staged' ? revenue.values.map((value) => value.amount) : undefined
+const stages = (node: TileNode | undefined) =>
+    node && node.kind !== 'junction' && node.revenue.kind === 'staged'
+        ? node.revenue.values.map((value) => value.amount)
+        : undefined
 const exits = (id: string) =>
     face(id)
         .paths.flatMap((path) =>
@@ -99,10 +101,7 @@ describe('1880 Romania map', () => {
         const values = Object.fromEntries(
             ['B4', 'B22', 'D24', 'H2', 'K7', 'K19', 'K23', 'H26', 'J26'].map((id) => {
                 const [stop] = face(id).nodes
-                return [
-                    id,
-                    { color: face(id).color, exits: exits(id), values: stages(stop?.revenue) }
-                ]
+                return [id, { color: face(id).color, exits: exits(id), values: stages(stop) }]
             })
         )
         expect(values).toEqual({
@@ -162,10 +161,8 @@ describe('1880 Romania map', () => {
             expect(MapRomania.across(locationId, edge)?.location.id).toBe(neighbor!.id)
         }
         // Brașov lies inside the line on four sides; Bucharest is far from it.
-        expect([0, 1, 2, 3, 4, 5].filter((edge) => isPoliticalBorder('F16', edge as 0))).toEqual([
-            0, 3, 4, 5
-        ])
-        expect([0, 1, 2, 3, 4, 5].some((edge) => isPoliticalBorder('I17', edge as 0))).toBe(false)
+        expect(TileEdges.filter((edge) => isPoliticalBorder('F16', edge))).toEqual([0, 3, 4, 5])
+        expect(TileEdges.some((edge) => isPoliticalBorder('I17', edge))).toBe(false)
     })
 
     it('counts the printed revenue locations', () => {

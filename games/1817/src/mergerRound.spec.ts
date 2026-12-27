@@ -11,6 +11,7 @@ import {
     trainsOwnedBy,
     treasuryPoolId,
     type EighteenXXState,
+    type SellConvertedShares,
     type Train,
     presidentOf
 } from '@tabletop/18xx'
@@ -155,19 +156,20 @@ describe('conversion', () => {
         expect(() =>
             play.act('SellConvertedShares', { companyId: 'BA', shares: 1, expectedProceeds: 100 })
         ).toThrow()
+        const sale: SellConvertedShares = {
+            id: 'converted-sale',
+            gameId: play.game.id,
+            source: ActionSource.User,
+            playerId: 'alex',
+            type: 'SellConvertedShares',
+            companyId: 'BA',
+            shares: 1,
+            expectedProceeds: 110
+        }
         const result = play.engine.executeCanonicalAction({
             game: play.game,
             state: before,
-            action: {
-                id: 'converted-sale',
-                gameId: play.game.id,
-                source: ActionSource.User,
-                playerId: 'alex',
-                type: 'SellConvertedShares',
-                companyId: 'BA',
-                shares: 1,
-                expectedProceeds: 110
-            }
+            action: sale
         })
         const sold = result.updatedState
         expect(sharesOwned(sold, 'BA', player('alex'))).toBe(0)

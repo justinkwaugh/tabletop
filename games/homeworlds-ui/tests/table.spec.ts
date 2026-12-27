@@ -268,3 +268,49 @@ test('on a phone held sideways the side column folds to a rail, and opens at a t
     await page.setViewportSize({ width: 390, height: 844 })
     await expect(page.getByRole('button', { name: /side panel/ })).toHaveCount(0)
 })
+
+test('the view toggles leave the empty cell above the 45° chip to the board', async ({ page }) => {
+    await openScenario(page, 'Middle game')
+    const angle = await page.getByRole('button', { name: 'Map turned 45°' }).boundingBox()
+    const topDown = await page.getByRole('button', { name: 'Top-down view' }).boundingBox()
+    if (angle === null || topDown === null) throw Error('The toggles are drawn')
+    const caught = await page.evaluate(
+        ({ x, y }) => document.elementFromPoint(x, y)?.closest('.board-toggles') !== null,
+        { x: angle.x + angle.width / 2, y: topDown.y + topDown.height / 2 }
+    )
+    expect(caught).toBe(false)
+})
+
+for (const [width, height] of [
+    [568, 320],
+    [600, 540]
+] as const) {
+    test.describe(`a narrow screen held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+        test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+            await openScenario(page, 'Middle game')
+            await expect(page.locator('.strip')).toHaveCount(0)
+        })
+    })
+}
+
+test.describe('a phone held upright', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test("opens on the game, a player's small card turning to the players", async ({ page }) => {
+        await openScenario(page, 'Middle game')
+        await page.getByRole('tab', { name: 'History' }).dispatchEvent('click')
+        const panel = page.locator('.side-column')
+        const left = async () => (await panel.boundingBox())?.x ?? NaN
+        expect(await left()).toBeLessThan(0)
+        await page.getByRole('button', { name: /^Alice: .*Show the players$/ }).click()
+        await expect.poll(left).toBeGreaterThanOrEqual(0)
+        const box = await panel.boundingBox()
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390)
+        await expect(page.getByRole('tab', { name: 'Players' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        )
+    })
+})
