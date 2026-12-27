@@ -11,7 +11,7 @@
         HistoryControls,
         ScalingWrapper
     } from '@tabletop/frontend-components'
-    import { assert } from '@tabletop/common'
+    import { assert, assertExists } from '@tabletop/common'
     import type { HomeworldsGameState, HydratedHomeworldsGameState } from '@tabletop/homeworlds'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
@@ -19,6 +19,7 @@
     import Header from '$lib/components/Header.svelte'
     import ActionPanel from '$lib/components/ActionPanel.svelte'
     import OverlayToggle from '$lib/components/OverlayToggle.svelte'
+    import PlayerStrip from '$lib/components/PlayerStrip.svelte'
     import SideRail from '$lib/components/SideRail.svelte'
     import { HomeworldsGameSession } from '$lib/model/session.svelte.js'
     import { getGameSession, setGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -33,6 +34,11 @@
     const mounted = untrack(() => gameSession)
     assert(mounted instanceof HomeworldsGameSession, 'Homeworlds needs its own game session')
     setGameSession(mounted)
+
+    // Below 40rem DefaultTableLayout lies its columns side by side past the screen's edge. Only
+    // upright does the game column show the small player cards: held sideways, however narrow,
+    // the board keeps the height.
+    const uprightPhone = new MediaQuery('(width < 40rem) and (orientation: portrait)')
 
     // On a phone held sideways the side column folds to a rail, so the board has the width; a
     // fold or unfold the player makes holds until the phone turns.
@@ -51,6 +57,15 @@
     function openSideAt(tab: DefaultTab) {
         sideTab = tab
         foldSide(false)
+    }
+
+    // The columns a phone swipes between, the players' the first.
+    let table: HTMLElement | undefined = $state()
+    function showPlayers() {
+        sideTab = 'players'
+        const columns = table?.querySelector('.table-scroller')
+        assertExists(columns, 'The table lays its columns out in a scroller')
+        columns.scrollTo({ left: 0, behavior: 'smooth' })
     }
 
     // The shared wrapper exposes full screen only as its dialog becoming modal.
@@ -93,8 +108,11 @@
     <ActionPanel />
 {/snippet}
 
-<div class="hw-table" style:--starfield={starfield} {@attach preload}>
-    <DefaultTableLayout bind:sideFolded={() => sideFolded, foldSide}>
+<div class="hw-table" style:--starfield={starfield} {@attach preload} bind:this={table}>
+    <DefaultTableLayout
+        bind:sideFolded={() => sideFolded, foldSide}
+        phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
+    >
         {#snippet mobileControlsContent()}
             <!-- Faded controls in a colour that still shows on the panels. -->
             <HistoryControls
@@ -142,6 +160,9 @@
             </DefaultTabs>
         {/snippet}
         {#snippet gameContent()}
+            {#if uprightPhone.current}
+                <div class="shrink-0"><PlayerStrip onopen={showPlayers} /></div>
+            {/if}
             <div class="shrink-0">
                 {@render turnControls()}
             </div>
@@ -159,7 +180,7 @@
                         <!-- Right-aligned rows no wider than the zoom controls below, so they take
                              no more of the board's width; the far side last, by the zoom. -->
                         <div
-                            class="board-toggles pointer-events-auto absolute right-0 bottom-11 z-10"
+                            class="board-toggles pointer-events-none absolute right-0 bottom-11 z-10"
                             {@attach watchBox(viewport)}
                         >
                             <OverlayToggle
@@ -256,20 +277,6 @@
         color: var(--hw-table-ink);
     }
 
-    /* DefaultTableLayout leaves a tenth of a phone screen showing the sidebar's edge.
-       The history controls sit above the table there, so the board takes all but a
-       sliver of the narrower player cards; the tabs drop their icons to fit. */
-    @media (width < 40rem) {
-        .hw-table :global(.game-column.game-column) {
-            min-width: calc(100vw - 20px);
-        }
-
-        .hw-table :global(div:has(+ .game-column)) {
-            width: 260px;
-            min-width: 260px;
-        }
-    }
-
     /* Two to a row, filled from the bottom right: the top row holds only the top-down chip, so the
        tilted map's far corner keeps the room above the other two. */
     .board-toggles {
@@ -281,6 +288,11 @@
 
     .board-toggles > :global(:first-child) {
         grid-column: 2;
+    }
+
+    /* The grid's top-left cell is empty: only the chips take taps, the rest reaching the board. */
+    .board-toggles > :global(*) {
+        pointer-events: auto;
     }
 
     .fullscreen-backdrop {
