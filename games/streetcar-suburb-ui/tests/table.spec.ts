@@ -91,6 +91,30 @@ test.describe('on a phone', () => {
     })
 })
 
+test.describe('on a phone held sideways', () => {
+    test.use({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })
+
+    test('the board takes the full height, the controls beside it', async ({ page }) => {
+        await openScenario(page, 'Town underway')
+        for (const full of [false, true]) {
+            if (full) await page.getByRole('button', { name: 'Enter full screen' }).tap()
+            await settle(page)
+            const boxOf = async (selector: string) => {
+                const box = await page.locator(selector).boundingBox()
+                expect(box).not.toBeNull()
+                return box!
+            }
+            const surface = await boxOf('.scaling-surface')
+            const plate = await boxOf('.plate-under')
+            const zoom = await boxOf('div:has(> button[aria-label="Zoom in"])')
+            const card = await boxOf('.beside .turn-card')
+            expect(plate.height).toBeGreaterThan(surface.height * 0.78)
+            expect(zoom.x).toBeGreaterThan(plate.x + plate.width)
+            expect(zoom.y).toBeGreaterThan(card.y + card.height)
+        }
+    })
+})
+
 test('taking a house raises the buildings round it', async ({ page }) => {
     await openScenario(page, 'Building boom')
     const before = await buildings(page)

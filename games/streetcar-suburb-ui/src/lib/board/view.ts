@@ -66,7 +66,8 @@ export class BoardView {
     readonly rise: number
     readonly topDown: boolean
     readonly frame: BoundingBox
-    readonly viewBox: string
+    // The same, less the room below, where the controls stand beside the board.
+    readonly closeFrame: BoundingBox
     readonly labels: readonly Label[]
     readonly plate: string
     readonly plateBox: BoundingBox
@@ -83,8 +84,8 @@ export class BoardView {
         this.faces = this.topDown ? [] : this.makeFaces(corners)
         this.planTransform = `scale(1 ${tilt})`
         this.labels = this.makeLabels()
-        this.frame = this.makeFrame()
-        this.viewBox = `${round(this.frame.x)} ${round(this.frame.y)} ${round(this.frame.width)} ${round(this.frame.height)}`
+        this.frame = this.makeFrame(CONTROLS_ROOM)
+        this.closeFrame = this.makeFrame(0)
     }
 
     // Plan units are space widths from the board's middle, y away from the first player.
@@ -185,8 +186,8 @@ export class BoardView {
     }
 
     // Room above the far row for its tallest buildings, and round everything for the board's
-    // shadow and the labels.
-    private makeFrame(): BoundingBox {
+    // shadow, the labels and, below, the controls.
+    private makeFrame(controls: number): BoundingBox {
         const plate = this.plateBox
         // The labels sit on the verge, so only the plate's shadow needs room at the sides.
         const side = MARGIN + SHADOW_SHIFT.x * CELL
@@ -199,7 +200,7 @@ export class BoardView {
             plate.y +
             plate.height +
             this.lift(PLATE_DEPTH) +
-            Math.max(MARGIN + CONTROLS_ROOM, (SHADOW_REACH + SHADOW_SHIFT.y) * CELL * this.tilt)
+            Math.max(MARGIN + controls, (SHADOW_REACH + SHADOW_SHIFT.y) * CELL * this.tilt)
         return {
             x: plate.x - side,
             y: upper,

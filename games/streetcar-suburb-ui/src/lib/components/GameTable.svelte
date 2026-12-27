@@ -176,16 +176,16 @@
             <div class="board-side grow-0 overflow-hidden pt-2">
                 <ScalingWrapper
                     justify={sideways.current ? 'right' : 'center'}
-                    controls="bottom-left"
+                    controls={sideways.current ? 'bottom-right' : 'bottom-left'}
                     maxScale={zoom.maxScale}
                     maxFitScale={zoom.maxFitScale}
                     renderAtViewScale
                     expandable
                 >
-                    <Board />
+                    <Board controlsBelow={!sideways.current} />
                     {#snippet overlay()}
                         {#if sideways.current}
-                            <div class="beside pointer-events-auto absolute top-0 bottom-0 z-10">
+                            <div class="beside pointer-events-auto absolute top-0 z-10">
                                 {@render beside()}
                             </div>
                         {:else}
@@ -237,10 +237,11 @@
         min-height: 40dvh;
     }
 
-    /* Compact, and scrolling if a very short screen can't hold them. */
+    /* Compact, over the zoom controls, and scrolling if a very short screen can't hold them. */
     .beside {
         --beside-width: min(250px, 36vw);
         right: calc(-1 * (var(--beside-width) + 8px));
+        bottom: 42px;
         width: var(--beside-width);
         display: flex;
         flex-direction: column;
@@ -269,6 +270,11 @@
 
         .sc-table :global(.scaling-surface) {
             padding-right: calc(min(250px, 36vw) + 16px) !important;
+        }
+
+        /* In line with the panel over them. */
+        .sc-table :global(div:has(> button[aria-label='Zoom in'])) {
+            margin: 0 8px 4px 0;
         }
     }
 

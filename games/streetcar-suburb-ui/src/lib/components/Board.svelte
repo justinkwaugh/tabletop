@@ -58,10 +58,14 @@
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
 
+    // Whether the zoom controls and view menu stand under the board, which leaves them room.
+    let { controlsBelow = true }: { controlsBelow?: boolean } = $props()
+
     const session = getGameSession()
     const animator = new BoardAnimator(session)
 
     const view = $derived(session.view)
+    const frame = $derived(controlsBelow ? view.frame : view.closeFrame)
     const town = $derived(session.boardStyle === 'town')
     const lookView = $derived(lookViewOf(view.topDown))
     const groundUrl = $derived(LOOK_URLS[boardLook(session.boardStyle, lookView)])
@@ -755,9 +759,9 @@
     <svg
         class="board"
         class:abstract={!town}
-        viewBox={view.viewBox}
-        width={view.frame.width}
-        height={view.frame.height}
+        viewBox="{round(frame.x)} {round(frame.y)} {round(frame.width)} {round(frame.height)}"
+        width={frame.width}
+        height={frame.height}
         role="group"
         aria-label="Streetcar Suburb board"
         onpointermove={track}

@@ -85,4 +85,16 @@
             font-size: 17px;
         }
     }
+
+    /* Beside the board on the smallest phones held sideways, which are wider than that. */
+    @container turn (width < 250px) {
+        .header {
+            gap: 6px;
+            padding: 0 7px 0 11px;
+        }
+
+        .title {
+            font-size: 17px;
+        }
+    }
 </style>
