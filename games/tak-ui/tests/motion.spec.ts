@@ -110,6 +110,35 @@ test('a flattened wall stands till the capstone meets it, and stands again on Un
     expect(await wallsDrawn(page)).toBe(2)
 })
 
+test('an undone placement lifts off behind the stacks in front of it', async ({ page }) => {
+    await openScenario(page, 'Tall stacks', { clock: true })
+    const before = await drawnPieces(page)
+    // C5 stands behind C4's stone and the stack of 12 on C3.
+    await press(page, 'place a flat on C5')
+    await settle(page)
+    const placed = await drawnPieces(page)
+    const added = placed.filter((piece) => !before.includes(piece))
+    expect(added).toHaveLength(1)
+    // Pieces in front of it are drawn after it.
+    expect(placed.at(-1)).not.toBe(added[0])
+
+    // It keeps its place in the drawing order all the way up.
+    const orders: string[][] = []
+    await frameByFrame(page, undo(page), async () => {
+        const drawn = await drawnPieces(page)
+        if (drawn.includes(added[0])) orders.push(drawn)
+    })
+    expect(orders.length).toBeGreaterThan(2)
+    for (const order of orders) expect(order).toEqual(placed)
+})
+
+// Each piece drawn, in drawing order, by where it is placed.
+function drawnPieces(page: Page): Promise<string[]> {
+    return page
+        .locator('svg.tak-board g.piece:not(.ghost)')
+        .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('transform') ?? ''))
+}
+
 async function undoOnClock(page: Page) {
     await page.evaluate(() => void window.takSession.undo())
     await page.clock.runFor(400)
