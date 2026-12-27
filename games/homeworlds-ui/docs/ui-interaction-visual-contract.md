@@ -99,7 +99,7 @@ Choice marks are cyan (`--hw-mark`) and lie on the table round a piece's footpri
 
 ## Render ownership
 
-- **Motion.** `BoardAnimator` owns every piece, ring, lane, Bank and effect motion, in the action's `AnimationContext` timeline: it stages and schedules the step, and each effect in `animators/effects/` adds its tweens to that timeline from its flights (`play`). All durations scale by `TEMPO` (`animators/tempo.ts`), and so do the CSS fades (`--fade`). Moving nodes and the pips pressed into each face are placed by `translate()`, `rotate()` and `scale()`, never a `matrix()` with an offset: Firefox leaves that offset out of the CSS zoom the board is drawn under.
+- **Motion.** `BoardAnimator` owns every piece, ring, lane, Bank and effect motion, in the action's `AnimationContext` timeline: it stages and schedules the step, and each effect in `animators/effects/` adds its tweens to that timeline from its flights (`play`). All durations scale by `TEMPO` (`animators/tempo.ts`), and so do the CSS fades (`--fade`). Moving nodes are placed by `translate()`, `rotate()` and `scale()`, and the teardrop pips pressed into each face by `translate()` and an offset-free `matrix()`, never a `matrix()` with an offset: Firefox leaves that offset out of the CSS zoom the board is drawn under.
 - **Layer order** is maintained, since each effect wraps the pieces in flight. From the back:
     1. the Bank's board
     2. the last turn's catastrophe ripples
