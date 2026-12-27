@@ -5,11 +5,18 @@ export type Body = { readonly width: number; readonly height: number }
 const STEP = 8
 const OFF_LAND = 3
 const OVER_WATER = 0.7
-// The corners of what stands there are mostly empty.
 const SOLID = 0.86
 const ELBOW_ROOM = 56
 
-// A piece of land, and how much stands in the way on every spot of it.
+export function coveredShare(at: Point, body: Body, by: Point, other: Body): number {
+    const along = (from: number, to: number, own: number, its: number) =>
+        Math.max(0, Math.min(own, (own + its) / 2 - Math.abs(from - to), its)) / own
+    return (
+        along(at.x, by.x, body.width * SOLID, other.width * SOLID) *
+        along(at.y, by.y, body.height * SOLID, other.height * SOLID)
+    )
+}
+
 export class Plot {
     private readonly left: number
     private readonly top: number
@@ -62,18 +69,16 @@ export class Plot {
     blockLine(points: readonly Point[], width: number, weight: number) {
         this.add(weight, (at) =>
             points.some(
-                (to, index) => index > 0 && distanceTo(at, points[index - 1], to) < width / 2
+                (to, index) => index > 0 && this.distanceTo(at, points[index - 1], to) < width / 2
             )
         )
     }
 
-    // The mean weight of all that is in the way of a body there.
     strain({ x, y }: Point, { width, height }: Body): number {
         const [across, down] = [(width * SOLID) / 2, (height * SOLID) / 2]
         return this.mean(x - across, y - down, x + across, y + down)
     }
 
-    // As strain, with some room around it.
     crowding(at: Point, { width, height }: Body): number {
         const around = { width: width + ELBOW_ROOM, height: height + ELBOW_ROOM }
         return this.strain(at, { width, height }) + this.strain(at, around) * 0.5
@@ -123,12 +128,12 @@ export class Plot {
         }
         return sums
     }
-}
 
-function distanceTo(point: Point, a: Point, b: Point): number {
-    const [dx, dy] = [b.x - a.x, b.y - a.y]
-    const length = dx * dx + dy * dy
-    const along = length === 0 ? 0 : ((point.x - a.x) * dx + (point.y - a.y) * dy) / length
-    const share = Math.min(1, Math.max(0, along))
-    return distance(point, { x: a.x + dx * share, y: a.y + dy * share })
+    private distanceTo(point: Point, a: Point, b: Point): number {
+        const [dx, dy] = [b.x - a.x, b.y - a.y]
+        const length = dx * dx + dy * dy
+        const along = length === 0 ? 0 : ((point.x - a.x) * dx + (point.y - a.y) * dy) / length
+        const share = Math.min(1, Math.max(0, along))
+        return distance(point, { x: a.x + dx * share, y: a.y + dy * share })
+    }
 }

@@ -67,15 +67,6 @@ const AT_THE_WONDER = [
     MachineState.Fleeing
 ]
 
-function decisionOf(
-    state: HydratedRoadsAndBoatsGameState,
-    playerId: string | undefined,
-    acting: boolean = playerId !== undefined && state.activePlayerIds.includes(playerId)
-): string {
-    const phase = state.players.find((player) => player.playerId === playerId)?.phase
-    return [state.turn, state.machineState, playerId, phase, acting].join()
-}
-
 export class RoadsAndBoatsGameSession extends GameSession<
     RoadsAndBoatsProjectedState,
     HydratedRoadsAndBoatsGameState
@@ -120,7 +111,16 @@ export class RoadsAndBoatsGameSession extends GameSession<
             .toSorted((a, b) => phaseRank(a) - phaseRank(b))[0]
     })
 
-    decision: string = $derived(decisionOf(this.gameState, this.me?.playerId, this.acting))
+    private decisionOf(
+        state: HydratedRoadsAndBoatsGameState,
+        playerId: string | undefined,
+        acting: boolean = playerId !== undefined && state.activePlayerIds.includes(playerId)
+    ): string {
+        const phase = state.players.find((player) => player.playerId === playerId)?.phase
+        return [state.turn, state.machineState, playerId, phase, acting].join()
+    }
+
+    decision: string = $derived(this.decisionOf(this.gameState, this.me?.playerId, this.acting))
     private stored: { decision: string; selection: Selection } = $state.raw({
         decision: '',
         selection: {}
@@ -245,7 +245,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
         const { returning } = this
         if (!incoming || !returning || incoming.actionCount < returning.index) return
         if (!incoming.activePlayerIds.includes(returning.playerId)) return
-        const decision = decisionOf(incoming, returning.playerId)
+        const decision = this.decisionOf(incoming, returning.playerId)
         this.stored = { decision, selection: returning.selection }
         this.cargo.forget()
     }
@@ -253,7 +253,10 @@ export class RoadsAndBoatsGameSession extends GameSession<
     // The same decision can come again in a turn; what was chosen before must not come with it.
     private leaveDecision(incoming: HydratedRoadsAndBoatsGameState | undefined) {
         const playerId = this.me?.playerId
-        if (!incoming || decisionOf(incoming, playerId) === decisionOf(this.gameState, playerId)) {
+        if (
+            !incoming ||
+            this.decisionOf(incoming, playerId) === this.decisionOf(this.gameState, playerId)
+        ) {
             return
         }
         this.stored = { decision: '', selection: {} }
@@ -295,7 +298,6 @@ export class RoadsAndBoatsGameSession extends GameSession<
         this.isNarrow = width !== undefined && width < 780
     }
 
-    // The ground lies over the lower edge of the map, for want of room beside it.
     onStrip: boolean = $derived(this.compact && !this.sideways)
     mapFills: boolean = $state(false)
     // Elsewhere the history buttons stand above the table or in the side column.

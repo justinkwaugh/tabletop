@@ -22,7 +22,7 @@
     <div class="say">
         {#if !session.compact || !session.isViewingHistory}
             <span class="whose"
-                >{#if whose}{whose}{:else}<Name playerId={others[0]} />{/if}</span
+                >{#if whose}{whose}{:else}<Name playerId={others[0]} />’s turn{/if}</span
             >
         {/if}
         <Say />

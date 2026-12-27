@@ -24,8 +24,8 @@
     import type { Standing } from '$lib/map/arrangement.js'
     import { visualClientRect } from '@tabletop/frontend-components'
     import { tileOf } from '@tabletop/roads-and-boats'
-    import { BUILDING_SIZE, anatomyOf } from '$lib/map/anatomy.js'
-    import { TILE_RADIUS, TILE_WIDTH, hexPath, tileCenter, type Point } from '$lib/map/geometry.js'
+    import { siteOf } from '$lib/map/anatomy.js'
+    import { TILE_WIDTH, hexPath, homeSpot, type Point } from '$lib/map/geometry.js'
     import { dockPlank } from '$lib/map/ways.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import BuildingPiece from './BuildingPiece.svelte'
@@ -48,21 +48,15 @@
     const box = $derived(mapBox(land))
 
     const buildings = $derived(
-        gameState.buildings.map((building) => {
-            const tile = tileOf(building.place)
-            const ground = anatomyOf(land, tile).grounds.find(
-                ({ place }) => place === building.place
-            )
-            const index = gameState.buildingsOn(tile).indexOf(building)
-            const at = ground?.sites[index] ?? ground?.node ?? tileCenter(tile)
-            return { building, at, size: ground?.siteSize ?? BUILDING_SIZE }
-        })
+        gameState.buildings.map((building) => ({
+            building,
+            ...siteOf(land, building, gameState.buildings)
+        }))
     )
     const homes = $derived(
         gameState.players.flatMap(({ playerId, home }) => {
             if (home === undefined) return []
-            const { x, y } = tileCenter(tileOf(home))
-            return [{ playerId, x, y: y - TILE_RADIUS + 46 }]
+            return [{ playerId, ...homeSpot(tileOf(home)) }]
         })
     )
     const { piles } = $derived(map.arrangement)

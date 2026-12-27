@@ -45,7 +45,6 @@ function loadOf({ cargo }: Transporter): Lot[][] {
     return [lots.slice(0, below), lots.slice(below)]
 }
 
-// A transporter as it stands on the board, about its middle, with its load on its back.
 export function standLayout(transporter: Transporter, alike = 1) {
     const { onBoard } = SILHOUETTES[transporter.kind]
     const pieceHeight = heightOnBoard(transporter.kind)

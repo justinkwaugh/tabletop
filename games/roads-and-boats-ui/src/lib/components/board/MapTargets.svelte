@@ -14,18 +14,18 @@
         readonly words: string
         readonly tile: TileId
         readonly at?: Point
-        readonly label?: string
+        readonly cost?: number
         readonly good?: Good
         readonly count?: number
         readonly waits?: boolean
         readonly press: () => void
     }
 
-    const LABEL_Y = TILE_RADIUS - 40
+    const COST_Y = TILE_RADIUS - 40
     const targets: Target[] = $derived([
         ...map.marks.flatMap((mark): Target[] => {
             if (map.spots.some(({ tile }) => tile === mark.tile)) return []
-            const { tile, words, label, waits, spots } = mark
+            const { tile, words, cost, waits, spots } = mark
             const { x, y } = tileCenter(tile)
             return [
                 {
@@ -33,8 +33,8 @@
                     words,
                     tile,
                     waits,
-                    ...(label !== undefined || waits ? { at: { x, y: y + LABEL_Y } } : {}),
-                    ...(label === undefined ? {} : { label }),
+                    cost,
+                    ...(cost !== undefined || waits ? { at: { x, y: y + COST_Y } } : {}),
                     press: () => (spots.length > 0 ? spots[0].press() : map.pressTile(tile))
                 }
             ]
@@ -56,7 +56,7 @@
 </script>
 
 {#each targets as target (target.key)}
-    {@const { at, tile, words, label, good, count = 1, waits } = target}
+    {@const { at, tile, words, cost, good, count = 1, waits } = target}
     <g
         class="target"
         role="button"
@@ -74,8 +74,8 @@
                     <image href={goodArt(good)} x="-29" y="-29" width="58" height="58"></image>
                     <rect class="rim" x="-29" y="-29" width="58" height="58" rx="3"></rect>
                     {#if count > 1}<text class="count" x="36" y="42">{count}</text>{/if}
-                {:else if label !== undefined}
-                    <text y="20">{label}</text>
+                {:else if cost !== undefined}
+                    <text y="20">{cost}</text>
                 {:else}
                     <circle class="dot" r="14"></circle>
                 {/if}

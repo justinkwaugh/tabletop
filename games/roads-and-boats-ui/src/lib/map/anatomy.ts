@@ -1,14 +1,14 @@
-import { Terrain, type Land, type PlaceId, type TileId } from '@tabletop/roads-and-boats'
+import { assertExists } from '@tabletop/common'
 import {
-    add,
-    atAngle,
-    hexCorners,
-    isInside,
-    loopPath,
-    rotate,
-    tileCenter,
-    type Point
-} from './geometry.js'
+    Terrain,
+    tileOf,
+    type Building,
+    type Land,
+    type PlaceId,
+    type Side,
+    type TileId
+} from '@tabletop/roads-and-boats'
+import { add, atAngle, hexCorners, isInside, rotate, tileCenter, type Point } from './geometry.js'
 import { artOf, layHalf, shapeOf, type RiverShape, type TileArt } from './tileArt.js'
 
 export type Ground = {
@@ -170,18 +170,33 @@ export function anatomyOf(land: Land, id: TileId): Anatomy {
 }
 
 export function groundAt(land: Land, place: PlaceId): Ground | undefined {
-    const { grounds } = anatomyOf(land, place.slice(0, place.indexOf('/')))
+    const { grounds } = anatomyOf(land, tileOf(place))
     return grounds.find((ground) => ground.place === place)
 }
 
 export function middleOf(land: Land, place: PlaceId): Point {
-    const { streams, center } = anatomyOf(land, place.slice(0, place.indexOf('/')))
+    const { streams, center } = anatomyOf(land, tileOf(place))
     const stream = streams.find((candidate) => candidate.place === place)
     return stream?.moorings[0] ?? groundAt(land, place)?.node ?? center
 }
 
-export function outlinePath(outline: readonly Point[]): string {
-    return loopPath(outline)
+// Two buildings share the land of a river city.
+export function siteOf(
+    land: Land,
+    building: Building,
+    buildings: readonly Building[]
+): { at: Point; size: number } {
+    const ground = groundAt(land, building.place)
+    assertExists(ground, `No land for a building at ${building.place}`)
+    const index = buildings.filter(({ place }) => place === building.place).indexOf(building)
+    return { at: ground.sites[index], size: ground.siteSize }
+}
+
+// Which way along a side the bank lies, where a river splits it in two.
+export function bankShift(land: Land, place: PlaceId, side: Side): -1 | 0 | 1 {
+    const banks = land.banksAlong(tileOf(place), side)
+    if (banks.length < 2) return 0
+    return banks.indexOf(place) === 0 ? -1 : 1
 }
 
 export function placeAt({ grounds, streams }: Anatomy, point: Point): PlaceId | undefined {

@@ -50,11 +50,13 @@ What **goes on** after an Action of the player's own, within the same decision: 
 
 The **pieces** on the map run ahead of the session's state while they move, so that they arrive before anything else changes. Only the animator writes them, and they are the session's state again when it is done or cut short.
 
-The **close-up**, **full screen**, the **folded side column** and the **history buttons** behind the turn on a phone are about the view, belong to no decision, and are not undone. On a phone the map moves by itself only when the player's own choice changes, never because of what others do. It then shows the tile in question and as many of its choices as fit above the ground, the nearest first, and does not change its scale.
+The **arrangement** says where everything on a tile stands, and how large. The drawing, a press on a piece and the animator all read the same one. It is worked out from the pieces and from the arrangement before it, so what stands somewhere keeps its spot: whoever arrives goes round it, a new building moves only what it would cover, and when one of two alike is loaded the other stays. A tile that fills up is drawn smaller, and never laid out anew. Undo and steps through the history bring back the spots a tile had. The map desk keeps it for as long as the table is open. It is not saved, so after a reload everything is laid out afresh.
+
+The **close-up**, **full screen** and the **folded side column** are about the view, belong to no decision, and are not undone. On a phone the map moves by itself only when the player's own choice changes, never because of what others do. It then shows the tile in question and as many of its choices as fit above the ground, the nearest first, and does not change its scale.
 
 ## Render ownership
 
-- The map desk decides what is marked, and gives each press its meaning; the board only draws. The order that matters: ground, ways, shade, edges and the frame, buildings, homes, goods, transporters, moving pieces, discs. Edges lie under the pieces so that a full tile stays readable, and discs over them because they are what is pressed.
+- The map desk decides what is marked, and gives each press its meaning; the board only draws. The order that matters: ground, ways, shade, edges and the frame, buildings, homes, transporters, goods, moving pieces, discs. Edges lie under the pieces so that a full tile stays readable, and discs over them because they are what is pressed.
 - Transporters under way are drawn by themselves, never within the group that stays behind.
 - The ground is drawn from the state and the desks, by one component for each thing it can be about. What stands tall at its right reaches into the sky, and nothing else is laid there.
 - The ground and the foot never repeat a choice that the map takes, except the transporters that are left to move and, for the flood, those to save or to save goods with.
@@ -65,7 +67,7 @@ The **close-up**, **full screen**, the **folded side column** and the **history 
 
 - A game column under 780 px is a phone's: the turn, the prompt with Undo and Redo, the map, and the foot. The ground lies over the lower edge of the map, so the map keeps its size whatever there is to do, about two thirds of the screen.
 - What is pressed or scrolled in the ground is not meant for the map under it. The sky between the houses is the map's.
-- The history buttons take the place of the turn when it is pressed, and stay as long as History View does.
+- The history buttons are always in sight, in a row of their own above the turn.
 - A phone on its side has the ground and the foot in a column beside the map, and the side column folded away.
 - The wonder is a button on the map that shows the bricks laid, and opens it.
 
@@ -95,5 +97,6 @@ Each has a position of the same name in the harness, under Scenarios. "Automated
 | Any position, on a phone: press a small tile twice quickly | The tile is looked at or comes closer; full screen does not open                                              | Manual    |
 | Movement, on a phone: unload one, load one, unload all     | The buttons in the ground act, and the truck stays in hand                                                    | Automated |
 | Movement, on a phone held sideways: fill the screen        | The ground keeps its width beside the map, and its buttons act                                                | Automated |
-| Turn five, on a phone: press the turn, then the cross      | The history buttons come and go                                                                               | Automated |
+| Turn five, on a phone: step back                           | The history buttons are always there, and the map stays in place                                              | Automated |
+| Movement: drive onto a full tile, build where goods lie    | Nobody makes way for who arrives; a building moves only what it would cover                                   | Automated |
 | Take the train, on a phone: By train                       | The map moves until the stations that fit are in sight                                                        | Manual    |

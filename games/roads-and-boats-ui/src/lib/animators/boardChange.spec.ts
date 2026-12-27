@@ -71,6 +71,26 @@ describe('what changes on the board', () => {
         ])
     })
 
+    it('has what stays grow or shrink from the size it had', () => {
+        const before = scenario('movement')
+        const after = scenario('movement')
+        for (const one of after.transporters.filter(({ aboard }) => aboard === undefined)) {
+            one.place = '-1,5/0'
+            delete one.dock
+        }
+        const drawn = arrange(before, before.land())
+        const next = arrange(after, after.land(), drawn)
+        const sizes = new Map(drawn.piles.map(({ key, scale }) => [pileKey({ key }), scale]))
+        const settling = boardChange(before, after, drawn, next).settling
+        const shrunk = next.piles.filter(({ place }) => place === '-1,5/0')
+        expect(shrunk.length).toBeGreaterThan(0)
+        for (const pile of shrunk) {
+            const change = settling.find(({ key }) => key === pileKey(pile))
+            expect(change?.fromScale).toBe((sizes.get(pileKey(pile)) ?? 0) / pile.scale)
+            expect(change?.fromScale).toBeGreaterThan(1)
+        }
+    })
+
     it('lays the bricks of a new turn after those that were there', () => {
         const before = scenario('lay-bricks')
         const after = scenario('lay-bricks')

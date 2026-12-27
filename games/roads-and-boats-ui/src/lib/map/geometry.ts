@@ -1,5 +1,5 @@
+import type { Point } from '@tabletop/common'
 import {
-    acrossSide,
     edgeSides,
     tileCoords,
     type EdgeId,
@@ -7,7 +7,7 @@ import {
     type TileId
 } from '@tabletop/roads-and-boats'
 
-export type Point = { readonly x: number; readonly y: number }
+export type { Point }
 
 // A tile as drawn, a corner at the top. Every measure on the board is in these units.
 export const TILE_WIDTH = 356
@@ -53,7 +53,6 @@ export function sideMiddle(side: Side, beyond = 0): Point {
     return atAngle(sideAngle(side), HALF_WIDTH + beyond)
 }
 
-// A step along a side, clockwise.
 export function alongSide(side: Side, distance: number): Point {
     return atAngle(sideAngle(side) + 90, distance)
 }
@@ -63,7 +62,6 @@ export function edgeMiddle(edge: EdgeId): Point {
     return add(tileCenter(tile), sideMiddle(side))
 }
 
-// The line between two tiles, corner to corner.
 export function edgePath(edge: EdgeId): string {
     const [{ side }] = edgeSides(edge)
     const middle = edgeMiddle(edge)
@@ -71,6 +69,11 @@ export function edgePath(edge: EdgeId): string {
         add(middle, alongSide(side, shift))
     )
     return `M${rounded(from.x)} ${rounded(from.y)}L${rounded(to.x)} ${rounded(to.y)}`
+}
+
+export function homeSpot(id: TileId): Point {
+    const { x, y } = tileCenter(id)
+    return { x, y: y - TILE_RADIUS + 46 }
 }
 
 const CORNER_ANGLES = [30, 90, 150, 210, 270, 330] as const
@@ -82,10 +85,6 @@ export function hexCorners(inset = 0): Point[] {
 
 function rounded(value: number): number {
     return Math.round(value * 10) / 10
-}
-
-export function pointsText(points: readonly Point[]): string {
-    return points.map(({ x, y }) => `${rounded(x)},${rounded(y)}`).join(' ')
 }
 
 export function loopPath(points: readonly Point[]): string {
@@ -121,8 +120,4 @@ export function boxOf(tiles: Iterable<TileId>, margin = 0): Box {
     const top = Math.min(...centers.map(({ y }) => y)) - TILE_RADIUS - margin
     const bottom = Math.max(...centers.map(({ y }) => y)) + TILE_RADIUS + margin
     return { x: left, y: top, width: right - left, height: bottom - top }
-}
-
-export function tilesAround(id: TileId): TileId[] {
-    return [id, ...[0, 1, 2, 3, 4, 5].map((side) => acrossSide(id, side))]
 }

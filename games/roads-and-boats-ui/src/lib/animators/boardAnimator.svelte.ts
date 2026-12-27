@@ -137,11 +137,19 @@ export class BoardAnimator {
             traveler,
             route: new Route(traveler.from, legs, traveler.to)
         }))
-        const going = Math.max(0, ...trips.map(({ route }) => timeFor(route)))
+        const going = Math.max(0, ...trips.map(({ route }) => this.timeFor(route)))
         for (const { traveler, route } of trips) {
             this.travel(traveler, { route, duration: going, flies: isFly(action) }, timeline)
         }
-        for (const settling of change.settling) this.slide(settling, SETTLE, timeline)
+        const growing = new Set(change.grown.map(({ key }) => key))
+        for (const settling of change.settling) {
+            const { key, fromScale } = settling
+            this.slide(
+                { ...settling, fromScale: growing.has(key) ? 1 : fromScale },
+                SETTLE,
+                timeline
+            )
+        }
         for (const grown of change.grown) this.pop(grown, going * 0.75, timeline)
         for (const [index, key] of change.built.entries()) {
             this.setDown(key, index * 0.08, timeline)
@@ -150,10 +158,20 @@ export class BoardAnimator {
 
     // Undo and steps through the history: everything straight to its place.
     private shift(change: BoardChange, timeline: Timeline) {
-        for (const { id, from, to } of change.travelers) {
-            this.slide({ key: travelerKey(id), from, to }, QUICK, timeline)
+        for (const { id, ...traveler } of change.travelers) {
+            this.slide({ ...traveler, key: travelerKey(id) }, QUICK, timeline)
         }
         for (const settling of change.settling) this.slide(settling, QUICK, timeline)
+    }
+
+    private timeFor({ length }: Route): number {
+        if (length < 1) return 0
+        return Math.min(TRIP.most, TRIP.least + (length / TILE_WIDTH) * TRIP.tile)
+    }
+
+    private middleOf(node: SVGGElement): Point {
+        const { x, y, width, height } = node.getBBox()
+        return { x: x + width / 2, y: y + height / 2 }
     }
 
     private find(key: string, center?: Point): Drawn | undefined {
@@ -161,7 +179,7 @@ export class BoardAnimator {
         if (!node) return undefined
         const known = this.drawn.get(node)
         if (known) return known
-        const about = center ?? middleOf(node)
+        const about = center ?? this.middleOf(node)
         const drawn = { node, center: about, pose: new NodePose(node, about) }
         this.drawn.set(node, drawn)
         return drawn
@@ -194,13 +212,21 @@ export class BoardAnimator {
         }
     }
 
-    private slide({ key, from, to }: Settling, duration: number, timeline: Timeline) {
+    private slide({ key, from, to, fromScale }: Settling, duration: number, timeline: Timeline) {
         const drawn = this.find(key, to)
         if (!drawn) return
+        const isResized = fromScale !== 1
         timeline.fromTo(
             drawn.pose,
-            { x: from.x - to.x, y: from.y - to.y },
-            { x: 0, y: 0, duration, ease: 'power1.inOut', immediateRender: true },
+            { x: from.x - to.x, y: from.y - to.y, ...(isResized ? { scale: fromScale } : {}) },
+            {
+                x: 0,
+                y: 0,
+                ...(isResized ? { scale: 1 } : {}),
+                duration,
+                ease: 'power1.inOut',
+                immediateRender: true
+            },
             0
         )
     }
@@ -251,11 +277,6 @@ export class BoardAnimator {
     }
 }
 
-function timeFor({ length }: Route): number {
-    if (length < 1) return 0
-    return Math.min(TRIP.most, TRIP.least + (length / TILE_WIDTH) * TRIP.tile)
-}
-
 class Drive {
     private at = 0
 
@@ -268,9 +289,4 @@ class Drive {
         this.at = share
         this.turn(share)
     }
-}
-
-function middleOf(node: SVGGElement): Point {
-    const { x, y, width, height } = node.getBBox()
-    return { x: x + width / 2, y: y + height / 2 }
 }

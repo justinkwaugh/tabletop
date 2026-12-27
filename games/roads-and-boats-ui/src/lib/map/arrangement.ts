@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import {
     edgeSides,
     plain,
@@ -12,19 +13,20 @@ import {
 } from '@tabletop/roads-and-boats'
 import { buildingBody } from '$lib/pieces/buildingBody.js'
 import { standLayout } from '$lib/pieces/standLayout.js'
-import { anatomyOf, type Ground } from './anatomy.js'
+import { anatomyOf, bankShift, siteOf, type Ground } from './anatomy.js'
 import {
     TILE_RADIUS,
     add,
     alongSide,
     atAngle,
     edgeMiddle,
-    sideMiddle,
+    homeSpot,
     sideAngle,
+    sideMiddle,
     tileCenter,
     type Point
 } from './geometry.js'
-import { Plot, type Body } from './plot.js'
+import { Plot, coveredShare, type Body } from './plot.js'
 import { lanePoints } from './ways.js'
 
 type State = HydratedRoadsAndBoatsGameState
@@ -49,31 +51,33 @@ export type Standing = {
 
 type Company = Pick<Standing, 'key' | 'transporters' | 'rider'>
 
-// What stands on one place, and where. Nothing on it moves as long as this stays the same.
+type Piece = { readonly at: Point; readonly body: Body }
+
+type Stood = { readonly at: Point; readonly look: string }
+
 type Setting = {
     readonly signature: string
+    readonly built: string
     readonly scale: number
-    readonly spots: ReadonlyMap<string, Point>
+    readonly spots: ReadonlyMap<string, Stood>
 }
 
 export type Arrangement = {
     readonly piles: readonly Pile[]
     readonly standing: readonly Standing[]
     readonly settings: ReadonlyMap<PlaceId, Setting>
-    // How each place looked before, the latest first: what is undone looks as it did.
+    // The latest first: what is undone looks as it did.
     readonly past: ReadonlyMap<PlaceId, readonly Setting[]>
 }
 
 export const THING = 100
 const PILE: Body = { width: 82, height: 80 }
 const HEAP: Body = { width: 100, height: 96 }
+const HOME: Body = { width: 66, height: 66 }
 
 const SCALES = [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52]
-const CROWDED = 0.7
-const WORTH_MOVING = 0.3
 const REMEMBERED = 12
 const BUILDING_MARGIN = 34
-// How far from the middle things like to stand, with and without something there.
 const ASIDE = 124
 const OFF_CENTER = 46
 const TURNS = [0, 60, 120, 180, 240, 300]
@@ -83,7 +87,16 @@ const UNDER_WALL = 1
 const TOLERANCE = 0.17
 const TOO_CLOSE = 1.1
 
-type Item = { readonly key: string; readonly ids: readonly string[]; readonly body: Body }
+type Item = {
+    readonly key: string
+    readonly ids: readonly string[]
+    readonly look: string
+    readonly body: Body
+}
+
+function plainLook({ playerId, kind }: Transporter): string {
+    return `${playerId}:${kind}`
+}
 
 function companyOf(state: State, transporters: readonly Transporter[]): Company[] {
     const companies: Company[] = []
@@ -98,7 +111,7 @@ function companyOf(state: State, transporters: readonly Transporter[]): Company[
             })
             continue
         }
-        const look = `${transporter.playerId}:${transporter.kind}`
+        const look = plainLook(transporter)
         const group = alike.get(look)
         if (group) {
             group.push(transporter)
@@ -121,31 +134,46 @@ function standingAt(state: State, place: PlaceId, dock?: Side): Company[] {
     )
 }
 
-function itemOf({ key, transporters }: Company): Item {
-    const { width, height } = standLayout(transporters[0], transporters.length)
-    return { key, ids: transporters.map(({ id }) => id), body: { width, height } }
+function itemOf({ key, transporters, rider }: Company): Item {
+    const [first] = transporters
+    const { width, height } = standLayout(first, transporters.length)
+    return {
+        key,
+        ids: transporters.map(({ id }) => id),
+        look: first.cargo.length > 0 || rider ? `${first.id} laden` : plainLook(first),
+        body: { width, height }
+    }
 }
 
 function sized({ width, height }: Body, scale: number): Body {
     return { width: width * scale, height: height * scale }
 }
 
-// Something of its own for every name, the same each time: no two tiles look laid out alike.
-function chance(name: string): number {
+// The same for a name each time, so that no two tiles look laid out alike.
+function fixedShareOf(name: string): number {
     let hash = 2166136261
     for (const letter of name) hash = Math.imul(hash ^ letter.charCodeAt(0), 16777619)
     return ((hash >>> 0) % 1000) / 1000
 }
 
-// Who stood there keeps the spot; of a company that splits up, the first to ask.
-function keptSpots(items: readonly Item[], before: Setting | undefined): Map<string, Point> {
+// Of a company that splits up or comes together, those who look as they did keep the spot.
+function keptSpots(
+    items: readonly Item[],
+    before: Setting | undefined,
+    isLost: (at: Point, item: Item) => boolean
+): Map<string, Point> {
+    const claims = items.flatMap((item) =>
+        item.ids.flatMap((id) => {
+            const stood = before?.spots.get(id)
+            return stood ? [{ item, at: stood.at, isSame: stood.look === item.look }] : []
+        })
+    )
     const kept = new Map<string, Point>()
     const taken = new Set<Point>()
-    for (const { key, ids } of items) {
-        const spot = ids.map((id) => before?.spots.get(id)).find((at) => at && !taken.has(at))
-        if (!spot) continue
-        kept.set(key, spot)
-        taken.add(spot)
+    for (const { item, at } of claims.toSorted((a, b) => Number(b.isSame) - Number(a.isSame))) {
+        if (kept.has(item.key) || taken.has(at) || isLost(at, item)) continue
+        kept.set(item.key, at)
+        taken.add(at)
     }
     return kept
 }
@@ -153,7 +181,6 @@ function keptSpots(items: readonly Item[], before: Setting | undefined): Map<str
 type Fit = {
     readonly scale: number
     readonly spots: Map<string, Point>
-    // Of whatever stands worst, and of everything together.
     readonly strain: number
     readonly crowding: number
 }
@@ -212,82 +239,85 @@ function least(fits: readonly Fit[], by: (fit: Fit) => number): Fit {
     return fits.reduce((best, fit) => (by(fit) < by(best) ? fit : best))
 }
 
-function fit(
-    land: Plot,
-    items: readonly Item[],
-    kept: ReadonlyMap<string, Point>,
-    wish: Wish,
-    scaleBefore: number
-): Fit {
-    const stayed = fitAround(land, items, kept, wish)
-    if (kept.size === 0 || stayed.scale > CROWDED || stayed.scale >= scaleBefore) return stayed
-    // Only when a place gets much too full by it does what stood there move over.
-    const anew = fitAround(land, items, new Map(), wish)
-    return anew.scale - stayed.scale > WORTH_MOVING ? anew : stayed
-}
-
-// What is on a place already, for the rest to go round.
 type Obstacles = {
-    readonly pieces: readonly { readonly at: Point; readonly body: Body }[]
+    readonly built: readonly Piece[]
+    readonly boats: readonly Piece[]
     readonly roads: readonly (readonly Point[])[]
     readonly walls: readonly (readonly Point[])[]
     readonly water: readonly (readonly Point[])[]
 }
 
 function agrees(setting: Setting, before: Setting | undefined): boolean {
-    return [...setting.spots].every(([id, at]) => {
-        const stood = before?.spots.get(id)
+    return [...setting.spots].every(([id, { at }]) => {
+        const stood = before?.spots.get(id)?.at
         return stood === undefined || (stood.x === at.x && stood.y === at.y)
     })
+}
+
+function spotsOf(items: readonly Item[], spots: ReadonlyMap<string, Point>): Setting['spots'] {
+    return new Map(
+        items.flatMap(({ key, ids, look }) => {
+            const at = spots.get(key)
+            assertExists(at, `${key} stands nowhere`)
+            return ids.map((id): [string, Stood] => [id, { at, look }])
+        })
+    )
+}
+
+function textOf(pieces: readonly Piece[]): string {
+    return JSON.stringify(
+        pieces.map(({ at, body }) => [at.x.toFixed(), at.y.toFixed(), body.width, body.height])
+    )
 }
 
 function settle(
     ground: Ground,
     items: readonly Item[],
-    { pieces, roads, walls, water }: Obstacles,
+    obstacles: Obstacles,
     before: Setting | undefined,
     past: readonly Setting[]
 ): Setting {
-    const rounded = ({ x, y }: Point) => `${x.toFixed()},${y.toFixed()}`
+    const { roads, walls, water } = obstacles
+    const pieces = [...obstacles.built, ...obstacles.boats]
+    const built = textOf(obstacles.built)
     const signature = JSON.stringify([
         ground.outline.length,
         items.map(({ ids, body }) => [ids, Math.round(body.width), Math.round(body.height)]),
-        pieces.map(({ at, body }) => [rounded(at), body]),
+        textOf(pieces),
         roads.length,
         walls.length
     ])
     if (before?.signature === signature) return before
-    const known = past.find((one) => one.signature === signature && agrees(one, before))
+    const hasNewBuilding = before !== undefined && before.built !== built
+    const known = past.find(
+        (one) => one.signature === signature && (hasNewBuilding || agrees(one, before))
+    )
     if (known) return known
     const plot = new Plot(ground.outline, water)
     for (const { at, body } of pieces) plot.block(at, body, TAKEN)
     for (const road of roads) plot.blockLine(road, 46, ON_ROAD)
     for (const wall of walls) plot.blockLine(wall, 40, UNDER_WALL)
-    const aside = pieces.length + roads.length > 0 ? ASIDE : OFF_CENTER
-    const wish: Wish = ({ key }, turn) => {
-        const fancy = chance(key + ground.place)
-        // Loosely toward a corner of the tile, where no road comes in.
-        const corner = Math.floor(fancy * 6) * 60 + 30
-        return add(ground.node, atAngle(corner + (((fancy * 60) % 10) - 5) * 2 + turn, aside))
-    }
-    const { scale, spots } = fit(plot, items, keptSpots(items, before), wish, before?.scale ?? 1)
-    return {
-        signature,
-        scale,
-        spots: new Map(
-            items.flatMap(({ key, ids }) => {
-                const at = spots.get(key)
-                return at ? ids.map((id): [string, Point] => [id, at]) : []
-            })
+    const isBuiltOver = (at: Point, { body }: Item) =>
+        hasNewBuilding &&
+        obstacles.built.some(
+            (piece) => coveredShare(at, sized(body, before.scale), piece.at, piece.body) > TOLERANCE
         )
+    const aside = pieces.length + roads.length > 0 ? ASIDE : OFF_CENTER
+    const wish: Wish = ({ key, ids }, turn) => {
+        const stood = ids.map((id) => before?.spots.get(id)?.at).find((at) => at !== undefined)
+        if (stood) return stood
+        const share = fixedShareOf(key + ground.place)
+        const cornerBetweenRoads = Math.floor(share * 6) * 60 + 30
+        const angle = cornerBetweenRoads + (((share * 60) % 10) - 5) * 2 + turn
+        return add(ground.node, atAngle(angle, aside))
     }
+    const { scale, spots } = fitAround(plot, items, keptSpots(items, before, isBuiltOver), wish)
+    return { signature, built, scale, spots: spotsOf(items, spots) }
 }
 
 export function dockSpot(land: Land, place: PlaceId, dock: Side): Point {
-    const id = tileOf(place)
-    const banks = land.banksAlong(id, dock)
-    const offset = banks.length < 2 ? 0 : banks.indexOf(place) === 0 ? -52 : 52
-    return add(add(tileCenter(id), sideMiddle(dock, BESIDE_DOCK)), alongSide(dock, offset))
+    const middle = add(tileCenter(tileOf(place)), sideMiddle(dock, BESIDE_DOCK))
+    return add(middle, alongSide(dock, bankShift(land, place, dock) * 52))
 }
 
 const BESIDE_DOCK = 62
@@ -308,23 +338,22 @@ const BESIDE_MOORING = [
     { x: -44, y: 34 }
 ]
 
-// Boats lie at fixed berths, and each keeps its own.
 function berthed(
     companies: readonly Company[],
     berths: readonly Point[],
     before: Setting | undefined
 ): Setting {
     const items = companies.map(itemOf)
-    const kept = keptSpots(items, before)
+    const kept = keptSpots(items, before, () => false)
     const taken = new Set([...kept.values()].map(({ x, y }) => `${x} ${y}`))
     const free = berths.filter(({ x, y }) => !taken.has(`${x} ${y}`))
     const spots = new Map(
-        items.flatMap(({ key, ids }, index) => {
-            const at = kept.get(key) ?? free.shift() ?? berths[index % berths.length]
-            return ids.map((id): [string, Point] => [id, at])
-        })
+        items.map(({ key }, index) => [
+            key,
+            kept.get(key) ?? free.shift() ?? berths[index % berths.length]
+        ])
     )
-    return { signature: '', scale: 1, spots }
+    return { signature: '', built: '', scale: 1, spots: spotsOf(items, spots) }
 }
 
 function remembered(
@@ -339,6 +368,39 @@ function remembered(
     return all
 }
 
+function builtOn(state: State, land: Land, ground: Ground): Piece[] {
+    const id = tileOf(ground.place)
+    const buildings = state.buildings
+        .filter(({ place }) => place === ground.place)
+        .map((building) => {
+            const { at, size } = siteOf(land, building, state.buildings)
+            const { width, height } = buildingBody(building, size)
+            return {
+                at,
+                body: { width: width + BUILDING_MARGIN, height: height + BUILDING_MARGIN }
+            }
+        })
+    const isHome = state.players.some(({ home }) => home !== undefined && tileOf(home) === id)
+    return isHome ? [...buildings, { at: homeSpot(id), body: HOME }] : buildings
+}
+
+function roadsTo(state: State, land: Land, place: PlaceId): Point[][] {
+    return [...state.roads, ...state.rails.filter((rail) => rail.includes(':'))]
+        .map((lane) => land.lane(lane))
+        .filter(({ from, to }) => from === place || to === place)
+        .map((lane) => lanePoints(land, lane))
+}
+
+function wallsAround(state: State, id: TileId): Point[][] {
+    return state.walls.flatMap(({ edge }) =>
+        edgeSides(edge)
+            .filter(({ tile }) => tile === id)
+            .map(({ side }) =>
+                [-84, 84].map((along) => add(edgeMiddle(edge), alongSide(side, along)))
+            )
+    )
+}
+
 export function arrange(state: State, land: Land, before?: Arrangement): Arrangement {
     const piles: Pile[] = []
     const standing: Standing[] = []
@@ -347,11 +409,11 @@ export function arrange(state: State, land: Land, before?: Arrangement): Arrange
     const place = (key: string, companies: readonly Company[], setting: Setting, dock?: Side) => {
         settings.set(key, setting)
         for (const company of companies) {
-            const at = setting.spots.get(company.transporters[0].id)
-            if (!at) continue
+            const stood = setting.spots.get(company.transporters[0].id)
+            assertExists(stood, `${company.key} stands nowhere`)
             standing.push({
                 ...company,
-                at,
+                at: stood.at,
                 scale: setting.scale,
                 ...(dock === undefined ? {} : { dock })
             })
@@ -394,67 +456,43 @@ export function arrange(state: State, land: Land, before?: Arrangement): Arrange
         const near = boats.filter(
             ({ at }) => Math.hypot(at.x - center.x, at.y - center.y) < TILE_RADIUS + 60
         )
-        const homes = state.players.some(({ home }) => home !== undefined && tileOf(home) === id)
-            ? [
-                  {
-                      at: { x: center.x, y: center.y - TILE_RADIUS + 46 },
-                      body: { width: 66, height: 66 }
-                  }
-              ]
-            : []
-        const walls = state.walls.flatMap(({ edge }) =>
-            edgeSides(edge)
-                .filter(({ tile }) => tile === id)
-                .map(({ side }) => [
-                    add(edgeMiddle(edge), alongSide(side, -84)),
-                    add(edgeMiddle(edge), alongSide(side, 84))
-                ])
-        )
+        const walls = wallsAround(state, id)
         for (const ground of grounds) {
             const goods = plain(state.goodsAt(ground.place))
             const companies = standingAt(state, ground.place)
             if (goods.length + companies.length === 0) continue
-            const built = state.buildings
-                .filter((building) => building.place === ground.place)
-                .map((building, index) => {
-                    const { width, height } = buildingBody(building, ground.siteSize)
-                    return {
-                        at: ground.sites[index] ?? ground.node,
-                        body: {
-                            width: width + BUILDING_MARGIN,
-                            height: height + BUILDING_MARGIN
-                        }
-                    }
-                })
-            const roads = [...state.roads, ...state.rails.filter((rail) => rail.includes(':'))]
-                .map((lane) => land.lane(lane))
-                .filter(({ from, to }) => from === ground.place || to === ground.place)
-                .map((lane) => lanePoints(land, lane))
             const items: Item[] = [
                 ...companies.map(itemOf),
                 ...goods.map(({ good, count }) => ({
                     key: good,
                     ids: [good],
+                    look: good,
                     body: count > 1 ? HEAP : PILE
                 }))
             ]
             const setting = settle(
                 ground,
                 items,
-                { pieces: [...built, ...homes, ...near], roads, walls, water },
+                {
+                    built: builtOn(state, land, ground),
+                    boats: near,
+                    roads: roadsTo(state, land, ground.place),
+                    walls,
+                    water
+                },
                 before?.settings.get(ground.place),
                 before?.past.get(ground.place) ?? []
             )
             place(ground.place, companies, setting)
             for (const { good, count } of goods) {
-                const at = setting.spots.get(good)
-                if (!at) continue
+                const stood = setting.spots.get(good)
+                assertExists(stood, `${good} lies nowhere`)
                 piles.push({
                     key: `${ground.place}:${good}`,
                     place: ground.place,
                     good,
                     count,
-                    at,
+                    at: stood.at,
                     scale: setting.scale
                 })
             }

@@ -5,13 +5,12 @@ import {
     tileOf,
     type Good,
     type HydratedRoadsAndBoatsGameState,
-    type Land,
     type PlaceId,
     type Position,
     type TileId,
     type Transporter
 } from '@tabletop/roads-and-boats'
-import { anatomyOf, middleOf, placeAt } from '$lib/map/anatomy.js'
+import { anatomyOf, bankShift, middleOf, placeAt } from '$lib/map/anatomy.js'
 import { arrange, type Arrangement, type Standing } from '$lib/map/arrangement.js'
 import {
     add,
@@ -38,7 +37,7 @@ export type Spot = {
     readonly place: PlaceId
     readonly at: Point
     readonly words: string
-    readonly label?: string
+    readonly cost?: number
     readonly good?: Good
     readonly count?: number
     readonly waits?: boolean
@@ -48,7 +47,7 @@ export type Spot = {
 export type Mark = {
     readonly tile: TileId
     readonly words: string
-    readonly label?: string
+    readonly cost?: number
     readonly waits: boolean
     readonly spots: readonly Spot[]
 }
@@ -113,11 +112,9 @@ export class MapDesk {
         const { land } = this.session
         const id = tileOf(position.place)
         if (position.dock !== undefined) {
-            const banks = land.banksAlong(id, position.dock)
-            const shift = banks.length < 2 ? 0 : banks.indexOf(position.place) === 0 ? -58 : 58
             return add(
                 add(tileCenter(id), sideMiddle(position.dock, -14)),
-                alongSide(position.dock, shift)
+                alongSide(position.dock, bankShift(land, position.place, position.dock) * 58)
             )
         }
         return middleOf(land, position.place)
@@ -132,7 +129,7 @@ export class MapDesk {
             place,
             at: this.spotOf(target.at),
             words: this.wordsFor(TRAVEL_WORDS[target.travel], place, target.cost),
-            ...(target.cost === undefined ? {} : { label: String(target.cost) }),
+            cost: target.cost,
             waits: movement.isHeldUp(target),
             press: () => void movement.goTo(target)
         }
@@ -190,16 +187,20 @@ export class MapDesk {
 
     marks: Mark[] = $derived.by(() => {
         const spots = this.choiceSpots
-        if (spots.length > 0) return marksOf(spots)
+        if (spots.length > 0) return this.marksOf(spots)
         const { session } = this
         const { gameState, land } = session
         return [...new Set(this.busyTiles())].map((tile) => ({
             tile,
-            words: capitalized(tileWords(gameState, land, tile)),
+            words: this.capitalized(tileWords(gameState, land, tile)),
             waits: session.working !== Phase.Movement && session.aheadOn([tile]).length > 0,
             spots: []
         }))
     })
+
+    private capitalized(words: string): string {
+        return words[0].toUpperCase() + words.slice(1)
+    }
 
     private busyTiles(): TileId[] {
         const { working, production, movement, construction, drought, flood } = this.session
@@ -220,10 +221,10 @@ export class MapDesk {
     lines: { spot: Spot; work: LineWork }[] = $derived.by(() => {
         const { construction } = this.session
         return construction.lines.flatMap((work) => {
-            if (!isLine(work)) return []
+            if (!this.isLine(work)) return []
             const [{ good, count }] = work.cost
             const spot: Spot = {
-                key: `${work.kind} ${lineId(work)}`,
+                key: `${work.kind} ${this.lineId(work)}`,
                 tile: tileOf(work.place),
                 place: work.place,
                 at: this.lineSpot(work),
@@ -240,7 +241,7 @@ export class MapDesk {
     private lineWords(work: LineWork): string {
         const { gameState, land } = this.session
         const from = tileOf(work.place)
-        const [other] = tilesOf(work, land).filter((tile) => tile !== from)
+        const [other] = this.tilesOf(work).filter((tile) => tile !== from)
         const verb = LINE_WORDS[work.kind]
         if (other === undefined) return `${verb} on ${tileWords(gameState, land, from)}`
         return `${verb} to ${tileWords(gameState, land, other, from)}`
@@ -256,12 +257,12 @@ export class MapDesk {
 
     pressed(point: Point, tileOnScreen: number, by: keyof typeof PRECISE) {
         const precise = tileOnScreen >= PRECISE[by]
-        const line = nearest(
+        const line = this.spotNear(
             this.lines.map(({ spot }) => spot),
             point
         )
         if (line) return line.press()
-        const spot = precise ? nearest(this.spots, point) : undefined
+        const spot = precise ? this.spotNear(this.spots, point) : undefined
         if (spot) return spot.press()
         const piece = precise ? this.pieceAt(point) : undefined
         if (piece) return this.pressPiece(piece)
@@ -274,7 +275,7 @@ export class MapDesk {
             this.closeUp = { tile }
             return
         }
-        this.closestIn(mark, tile, point).press()
+        this.closestIn(mark, tile, point)?.press()
     }
 
     private pressPiece(piece: Transporter) {
@@ -296,22 +297,22 @@ export class MapDesk {
         session.lookAt(closes ? undefined : tile)
     }
 
-    private closestIn({ spots }: Mark, tile: TileId, point: Point): Spot {
+    private closestIn({ spots }: Mark, tile: TileId, point: Point): Spot | undefined {
         const place = placeAt(anatomyOf(this.session.land, tile), point)
         const onThePlace = spots.filter((spot) => spot.place === place)
-        return (onThePlace.length > 0 ? onThePlace : spots).toSorted(
-            (a, b) => distance(a.at, point) - distance(b.at, point)
-        )[0]
+        return this.closest(onThePlace.length > 0 ? onThePlace : spots, point)
     }
 
     private pieceAt(point: Point): Transporter | undefined {
         const { me, acting, cargo } = this.session
         if (!acting || !me) return undefined
-        const [closest] = this.arrangement.standing
-            .filter(
-                (stand) => stand.transporters[0].playerId === me.playerId && isPressed(stand, point)
-            )
-            .toSorted((a, b) => distance(a.at, point) - distance(b.at, point))
+        const closest = this.closest(
+            this.arrangement.standing.filter(
+                (stand) =>
+                    stand.transporters[0].playerId === me.playerId && this.isPressed(stand, point)
+            ),
+            point
+        )
         if (!closest) return undefined
         const { transporters } = closest
         return transporters.find(({ id }) => id === cargo.hand?.id) ?? transporters[0]
@@ -327,61 +328,64 @@ export class MapDesk {
             )
         })?.id
     }
+
+    private closest<T extends { readonly at: Point }>(
+        things: readonly T[],
+        point: Point
+    ): T | undefined {
+        return things.toSorted((a, b) => distance(a.at, point) - distance(b.at, point))[0]
+    }
+
+    private spotNear(spots: readonly Spot[], point: Point): Spot | undefined {
+        const closest = this.closest(spots, point)
+        return closest && distance(closest.at, point) < SPOT_REACH ? closest : undefined
+    }
+
+    private isPressed({ transporters, at, scale }: Standing, point: Point): boolean {
+        const { width, height } = standLayout(transporters[0], transporters.length)
+        return (
+            Math.abs(point.x - at.x) < Math.max(PIECE_REACH, width / 2) * scale &&
+            Math.abs(point.y - at.y) < Math.max(PIECE_REACH, height / 2) * scale
+        )
+    }
+
+    private isLine(work: { kind: WorkKind }): work is LineWork {
+        return [
+            WorkKind.Road,
+            WorkKind.PowerLine,
+            WorkKind.Bridge,
+            WorkKind.Wall,
+            WorkKind.Demolition
+        ].includes(work.kind)
+    }
+
+    private tilesOf(work: LineWork): TileId[] {
+        if ('edge' in work) return edgeSides(work.edge).map(({ tile }) => tile)
+        if (work.kind === WorkKind.Bridge) return []
+        return this.session.land.stretch(work.lane.id).map(tileOf)
+    }
+
+    private lineId(work: LineWork): string {
+        if (work.kind === WorkKind.Bridge) return work.site.id
+        return 'edge' in work ? work.edge : work.lane.id
+    }
+
+    private marksOf(spots: readonly Spot[]): Mark[] {
+        const byTile = new Map<TileId, Spot[]>()
+        for (const spot of spots) byTile.set(spot.tile, [...(byTile.get(spot.tile) ?? []), spot])
+        return [...byTile].map(([tile, own]) => {
+            const costs = own.flatMap(({ cost }) => cost ?? [])
+            return {
+                tile,
+                words: own[0].words,
+                spots: own,
+                waits: own.every(({ waits }) => waits === true),
+                ...(costs.length > 0 ? { cost: Math.min(...costs) } : {})
+            }
+        })
+    }
 }
 
 export type LineWork = WorkOf<
     WorkKind.Road | WorkKind.PowerLine | WorkKind.Bridge | WorkKind.Wall | WorkKind.Demolition
 >
-
-// Anywhere on the piece or its hold.
-function isPressed({ transporters, at, scale }: Standing, point: Point): boolean {
-    const { width, height } = standLayout(transporters[0], transporters.length)
-    return (
-        Math.abs(point.x - at.x) < Math.max(PIECE_REACH, width / 2) * scale &&
-        Math.abs(point.y - at.y) < Math.max(PIECE_REACH, height / 2) * scale
-    )
-}
-
-function isLine(work: { kind: WorkKind }): work is LineWork {
-    return [
-        WorkKind.Road,
-        WorkKind.PowerLine,
-        WorkKind.Bridge,
-        WorkKind.Wall,
-        WorkKind.Demolition
-    ].includes(work.kind)
-}
-
-function tilesOf(work: LineWork, land: Land): TileId[] {
-    if ('edge' in work) return edgeSides(work.edge).map(({ tile }) => tile)
-    return work.kind === WorkKind.Bridge ? [] : land.stretch(work.lane.id).map(tileOf)
-}
-
-function capitalized(words: string): string {
-    return words[0].toUpperCase() + words.slice(1)
-}
-
-function lineId(work: LineWork): string {
-    if (work.kind === WorkKind.Bridge) return work.site.id
-    return 'edge' in work ? work.edge : work.lane.id
-}
-
-function nearest(spots: readonly Spot[], point: Point): Spot | undefined {
-    const [closest] = spots.toSorted((a, b) => distance(a.at, point) - distance(b.at, point))
-    return closest && distance(closest.at, point) < SPOT_REACH ? closest : undefined
-}
-
-function marksOf(spots: readonly Spot[]): Mark[] {
-    const byTile = new Map<TileId, Spot[]>()
-    for (const spot of spots) byTile.set(spot.tile, [...(byTile.get(spot.tile) ?? []), spot])
-    return [...byTile].map(([tile, own]) => {
-        const labels = own.flatMap(({ label }) => (label === undefined ? [] : [Number(label)]))
-        return {
-            tile,
-            words: own[0].words,
-            spots: own,
-            waits: own.every(({ waits }) => waits === true),
-            ...(labels.length > 0 ? { label: String(Math.min(...labels)) } : {})
-        }
-    })
-}

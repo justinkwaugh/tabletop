@@ -13,7 +13,12 @@ export type Traveler = {
     readonly leaves: boolean
 }
 
-export type Settling = { readonly key: string; readonly from: Point; readonly to: Point }
+export type Settling = {
+    readonly key: string
+    readonly from: Point
+    readonly to: Point
+    readonly fromScale: number
+}
 
 export type Growth = { readonly key: string; readonly center: Point; readonly isNew: boolean }
 
@@ -99,6 +104,15 @@ function builtBetween(before: State, after: State): string[] {
     ]
 }
 
+type Laid = Pick<Standing, 'at' | 'scale'>
+
+function settlingOf(key: string, from: Laid, to: Laid): Settling[] {
+    const fromScale = from.scale / to.scale
+    return distance(from.at, to.at) > 1 || fromScale !== 1
+        ? [{ key, from: from.at, to: to.at, fromScale }]
+        : []
+}
+
 export function boardChange(
     before: State,
     after: State,
@@ -107,20 +121,15 @@ export function boardChange(
 ): BoardChange {
     const travelers = travelersBetween(before, after, drawn, next)
     const underWay = new Set(travelers.map(({ id }) => id))
-    const isMoved = (from: Point, to: Point) => distance(from, to) > 1
     const oldPile = new Map(drawn.piles.map((pile) => [pile.key, pile]))
     const shifted = next.standing.flatMap((stand) => {
         const [first] = stand.transporters.filter(({ id }) => !underWay.has(id))
         const from = first && standOf(drawn, first)
-        return from && isMoved(from.at, stand.at)
-            ? [{ key: standKey(stand), from: from.at, to: stand.at }]
-            : []
+        return from ? settlingOf(standKey(stand), from, stand) : []
     })
     const slid = next.piles.flatMap((pile) => {
         const from = oldPile.get(pile.key)
-        return from && isMoved(from.at, pile.at)
-            ? [{ key: pileKey(pile), from: from.at, to: pile.at }]
-            : []
+        return from ? settlingOf(pileKey(pile), from, pile) : []
     })
     const made = after.transporters.filter(({ id }) =>
         before.transporters.every((old) => old.id !== id)

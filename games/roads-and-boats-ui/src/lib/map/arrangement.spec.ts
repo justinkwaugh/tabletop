@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import {
+    Good,
     tileOf,
     type HydratedRoadsAndBoatsGameState,
     type PlaceId
 } from '@tabletop/roads-and-boats'
 import { scenario } from '../../testing/scenarios.js'
 import { arrange, type Arrangement } from './arrangement.js'
+import { siteOf } from './anatomy.js'
 import { distance, type Point } from './geometry.js'
 
 type State = HydratedRoadsAndBoatsGameState
@@ -38,16 +40,22 @@ function occupied(state: State): PlaceId[] {
     ]
 }
 
-// Someone from another tile comes to stand there.
-function joined(name: string, place: PlaceId): { after: State; newcomer: string } | undefined {
+// Others come from their tiles to stand there.
+function crowded(name: string, place: PlaceId, count: number) {
     const after = scenario(name)
-    const newcomer = after.transporters.find((one) => {
-        return one.aboard === undefined && tileOf(one.place) !== tileOf(place)
-    })
-    if (!newcomer) return undefined
-    newcomer.place = place
-    delete newcomer.dock
-    return { after, newcomer: newcomer.id }
+    const newcomers = after.transporters
+        .filter((one) => one.aboard === undefined && tileOf(one.place) !== tileOf(place))
+        .slice(0, count)
+    for (const newcomer of newcomers) {
+        newcomer.place = place
+        delete newcomer.dock
+    }
+    return { after, newcomers: newcomers.map(({ id }) => id) }
+}
+
+function joined(name: string, place: PlaceId): { after: State; newcomer: string } | undefined {
+    const { after, newcomers } = crowded(name, place, 1)
+    return newcomers.length > 0 ? { after, newcomer: newcomers[0] } : undefined
 }
 
 describe('where things stand on the map', () => {
@@ -64,6 +72,58 @@ describe('where things stand on the map', () => {
             }
             expect(spots.has(arrival.newcomer)).toBe(true)
         }
+    })
+
+    it.each([
+        ['movement', '-1,5/0'],
+        ['every-module', '3,-4/1']
+    ])('%s: six in turn come to %s, and nobody makes way', (name, place) => {
+        const before = scenario(name)
+        let drawn = arrange(before, before.land())
+        for (const count of [1, 2, 3, 4, 5, 6]) {
+            const { after, newcomers } = crowded(name, place, count)
+            const next = arrange(after, after.land(), drawn)
+            const spots = spotsAt(next, place)
+            for (const [key, at] of spotsAt(drawn, place)) expect(spots.get(key), key).toEqual(at)
+            expect(newcomers.every((id) => spots.has(id))).toBe(true)
+            drawn = next
+        }
+    })
+
+    it('moves only what a new building would cover, and back when that is undone', () => {
+        const after = scenario('movement')
+        for (const building of after.buildings) {
+            const before = scenario('movement')
+            before.buildings = before.buildings.filter(({ id }) => id !== building.id)
+            const drawn = arrange(before, before.land())
+            const next = arrange(after, after.land(), drawn)
+            const { at: site, size } = siteOf(after.land(), building, after.buildings)
+            const stood = spotsAt(drawn, building.place)
+            for (const [key, at] of spotsAt(next, building.place)) {
+                const was = stood.get(key)
+                expect(distance(at, site), `${key} on ${building.id}`).toBeGreaterThan(size / 2)
+                if (was && distance(was, site) > size * 1.5) expect(at).toEqual(was)
+            }
+            const undone = arrange(before, before.land(), next)
+            expect(spotsAt(undone, building.place)).toEqual(stood)
+        }
+    })
+
+    it('leaves the other of two alike where it stands when one is loaded, and unloaded', () => {
+        const before = scenario('every-module')
+        const [loads, waits] = before.transporters.filter(({ place, playerId }) => {
+            return place === '3,1/0' && playerId === 'ann'
+        })
+        const drawn = arrange(before, before.land())
+        const spot = spotsAt(drawn, '3,1/0').get(waits.id)
+        const after = scenario('every-module')
+        after.transporter(loads.id).cargo = [{ good: Good.Boards, count: 1 }]
+        const next = arrange(after, after.land(), drawn)
+        const spots = spotsAt(next, '3,1/0')
+        expect(spots.get(waits.id)).toEqual(spot)
+        expect(spots.get(loads.id)).not.toEqual(spot)
+        const again = spotsAt(arrange(before, before.land(), next), '3,1/0')
+        expect([again.get(loads.id), again.get(waits.id)]).toEqual([spot, spot])
     })
 
     it.each(names)('%s: who stays when another leaves does not move', (name) => {
