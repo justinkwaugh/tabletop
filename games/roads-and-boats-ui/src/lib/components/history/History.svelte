@@ -1,11 +1,12 @@
 <script lang="ts">
     import { fade } from 'svelte/transition'
+    import { moduleWords } from '@tabletop/roads-and-boats'
     import { historyEntries, type HistoryEntry } from '$lib/history/historyEntries.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { mapWords } from '$lib/words/landWords.js'
     import EntryLine from './EntryLine.svelte'
 
     const session = getGameSession()
+    const { scenario, modules } = $derived(session.gameState)
 
     // The newest first, down to where a turn began.
     const turns = $derived.by(() => {
@@ -26,7 +27,10 @@
                 <div class="one" in:fade={{ duration: 200 }}><EntryLine {entry} /></div>
             {/each}
             {#if turn === undefined}
-                <div class="one">The game began on {mapWords(session.gameState)}</div>
+                <div class="one">
+                    <div>{scenario ? `Map: ${scenario.name}` : 'A random map'}</div>
+                    {#if modules.length > 0}<div>With {moduleWords(modules)}</div>{/if}
+                </div>
             {/if}
         </section>
     {/each}

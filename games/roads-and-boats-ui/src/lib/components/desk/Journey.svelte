@@ -16,13 +16,13 @@
     const drops = $derived(movement.toDrop.map(({ good }) => good))
 
     const fareName = (fare: Fare) =>
-        `${goodName(fare.good)}, from ${holderName(session.gameState, fare.from).toLowerCase()}`
+        `${goodName(fare.good)}, from ${holderName(session.gameState, fare.from)}`
 </script>
 
 {#if movement.canGoOn && cargo.hand}
     {@const steps = movement.stepsLeft(cargo.hand)}
     <button type="button" class="rb-button" onclick={() => cargo.goOn()}
-        >Go on, {steps} {steps === 1 ? 'step' : 'steps'}</button
+        >Go on, {steps} {steps === 1 ? 'step' : 'steps'} left</button
     >
 {/if}
 {#each movement.carriers as carrier (carrier.id)}

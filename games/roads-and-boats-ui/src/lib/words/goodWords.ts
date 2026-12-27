@@ -35,9 +35,10 @@ export function goodsWords(goods: Goods): string {
     return joined(goods.map(({ good, count }) => countedGood(good, count)))
 }
 
+const LIST = new Intl.ListFormat('en')
+
 export function joined(words: readonly string[]): string {
-    if (words.length < 2) return words.join('')
-    return `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+    return LIST.format(words)
 }
 
 export function oreWords(goods: Goods): string {

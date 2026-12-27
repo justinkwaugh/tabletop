@@ -58,7 +58,7 @@ function describeScenario(scenario: Scenario): string {
         'By Splotter Spellen.',
         features.length > 0 ? `With ${LIST.format(features)}.` : [],
         requires ? `Requires ${moduleWords(requires)}.` : [],
-        suggests ? `Suggests ${moduleWords(suggests)}.` : []
+        suggests ? `Suggested with ${moduleWords(suggests)}.` : []
     ]
         .flat()
         .join(' ')
@@ -80,7 +80,7 @@ const mapOption: ListConfigOption = {
             value: RANDOM_SCENARIO,
             name: 'Random scenario',
             description:
-                'One of the designers’ maps for the number of players, drawn when the game starts. The modules it requires or suggests are added.',
+                'One of the designers’ maps for the number of players, chosen at random when the game starts. The modules it requires or suggests are added.',
             excludes: [...MAP_FEATURES]
         },
         ...SCENARIOS.map((scenario) => ({
@@ -97,15 +97,16 @@ const mapOption: ListConfigOption = {
 
 const MODULE_DESCRIPTIONS: Record<Module, string> = {
     [Module.Electricity]:
-        'Power plants burn wood and double every primary producer their power lines reach.',
+        'Power plants burn wood, and every primary producer on their power lines makes twice as much.',
     [Module.Management]:
-        'Business schools turn gold into managers, who double the factories on their tile.',
+        'Business schools train managers for gold, and a manager doubles what the factories on a tile can make.',
     [Module.Art]: 'Make works of art and show them at the other players’ homes.',
-    [Module.Trade]: 'Trade goods that lie at your homes before the wonder is built.',
-    [Module.FundamentalResearch]: 'One more subject, which makes later research cheaper.',
+    [Module.Trade]: 'Players trade goods at their homes before they lay bricks in the wonder.',
+    [Module.FundamentalResearch]: 'One more research subject, which makes later research cheaper.',
     [Module.Planes]: 'Airports build planes, which fly goods anywhere.',
     [Module.Bombs]: 'Bombs destroy buildings that were not strengthened.',
-    [Module.Jumpstart]: 'First fill lots with goods and bid points for them.'
+    [Module.Jumpstart]:
+        'Players start with extra goods: they fill lots with them and then bid points for the lots.'
 }
 
 const moduleOptions: BooleanConfigOption[] = MODULES.map((module) => ({
@@ -124,8 +125,8 @@ const FEATURE_NAMES: Record<MapFeature, string> = {
 }
 
 const FEATURE_DESCRIPTIONS: Record<MapFeature, string> = {
-    [MapFeature.Polders]: 'Tiles that are land and sea by turns as the wonder grows.',
-    [MapFeature.Cities]: 'Tiles for two buildings, with a moat around them.',
+    [MapFeature.Polders]: 'Tiles that switch between land and sea as the wonder grows.',
+    [MapFeature.Cities]: 'Tiles with room for two buildings and a moat around them.',
     [MapFeature.Trains]: 'A railway that carries transporters any distance.'
 }
 

@@ -2,7 +2,7 @@
     import { MachineState, type Phase } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ORDINALS } from '$lib/words/actionWords.js'
-    import { PHASE_NAMES } from '$lib/words/landWords.js'
+    import { PHASE_WORDS } from '$lib/words/landWords.js'
     import Name from '../ui/Name.svelte'
     import Ground from './Ground.svelte'
 
@@ -16,11 +16,11 @@
 
 <Ground label="Order of play">
     <div class="setting">
-        <h2>Order of play for {PHASE_NAMES[phase].toLowerCase()}</h2>
+        <h2>Order of play for {PHASE_WORDS[phase]}</h2>
         {#if !isSet}
             <p>
-                Everybody plays at the same time. A new order stops them while each player takes a
-                place, for when it matters who lays bricks first.
+                Players lay bricks in this order. If you ask for a new one, each player chooses a
+                place again.
             </p>
             <ol class="now">
                 {#each session.gameState.inOrder() as { playerId }, place (playerId)}
@@ -30,8 +30,8 @@
         {/if}
         {#if order.praying}
             <p>
-                Leave the temple to choose your place in the order sooner. Keep praying to stay
-                closer to it, which wins a tie at the end of the game.
+                If you leave the temple, you choose your place sooner. If you keep praying, you stay
+                closer to the temple, which breaks ties at the end of the game.
             </p>
             <div class="answers">
                 <button type="button" class="rb-button" onclick={() => order.pray(true)}

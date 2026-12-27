@@ -32,11 +32,11 @@ import {
     type FloodReport,
     type Good,
     type Goods,
+    type HolderId,
     type Laid,
     type Made,
     type SkipPhase,
     type StartTurn,
-    type TradeOffer,
     type TurnReport
 } from '@tabletop/roads-and-boats'
 import { deedOf, saysSomething, withDeed, type Deed } from './deeds.js'
@@ -44,7 +44,8 @@ import { deedOf, saysSomething, withDeed, type Deed } from './deeds.js'
 export type LotBid = { lotId: string; goods: Goods; price: number; playerId: string }
 export type Brick = { playerId: string | null; row: number; paid: Goods }
 export type Fire = { playerId: string; good: Good }
-export type Passed = { playerId: string; verb: 'gave' | 'ferried' | 'took'; goods: Goods }
+export type Bargain = { fromId: string; toId: string; give: Goods; take: Goods }
+export type Passed = { playerId: string; verb: 'ferried' | 'took'; goods: Goods }
 
 export type HistoryEntry = { id: string } & (
     | { kind: 'lots'; filledBy: string[]; goods: Goods }
@@ -55,8 +56,7 @@ export type HistoryEntry = { id: string } & (
     | { kind: 'fires'; fires: Fire[] }
     | { kind: 'work'; playerId: string; phase: Phase; deeds: Deed[] }
     | { kind: 'order'; callerId: string; gaveUp: string[]; phase: Phase; order?: string[] }
-    | { kind: 'trade'; offer: TradeOffer }
-    | { kind: 'exchange'; passed: Passed[] }
+    | { kind: 'deal'; bargain: Bargain; passed: Passed[] }
     | { kind: 'wonder'; bricks: Brick[]; irrigates: boolean; floods?: boolean }
     | { kind: 'flood'; report: FloodReport }
     | { kind: 'end'; details?: FinishDetails }
@@ -114,12 +114,12 @@ class Story {
             if (action.metadata?.laid) this.lay(id, playerId, action.metadata.laid, paid)
         } else if (isAcceptTrade(action)) {
             if (action.metadata) {
-                this.entries.push({ id, kind: 'trade', offer: action.metadata.offer })
+                const { offer: bargain } = action.metadata
+                this.entries.push({ id, kind: 'deal', bargain, passed: [] })
             }
         } else if (isAcceptExchange(action)) {
             if (action.metadata) {
-                const passed = passedIn(action.metadata.exchange)
-                this.entries.push({ id, kind: 'exchange', passed })
+                this.entries.push({ id, kind: 'deal', ...dealOf(action.metadata.exchange) })
             }
         } else if (isSinkLand(action)) {
             if (action.metadata) this.entries.push({ id, kind: 'flood', report: action.metadata })
@@ -263,16 +263,19 @@ class Story {
     }
 }
 
-function passedIn({ fromId, toId, transporterId, otherId, handovers }: Exchange): Passed[] {
-    const owners = new Map([
-        [transporterId, fromId],
-        [otherId, toId]
-    ])
-    return handovers.map(({ from, to, goods }): Passed => {
-        const giver = owners.get(from)
-        if (giver !== undefined) return { playerId: giver, verb: 'gave', goods }
-        return isPlaceHolder(to)
-            ? { playerId: toId, verb: 'ferried', goods }
-            : { playerId: owners.get(to) ?? toId, verb: 'took', goods }
-    })
+function dealOf({ fromId, toId, transporterId, otherId, handovers }: Exchange): {
+    bargain: Bargain
+    passed: Passed[]
+} {
+    const goodsFrom = (holder: HolderId) =>
+        mergeGoods(...handovers.filter(({ from }) => from === holder).map(({ goods }) => goods))
+    return {
+        bargain: { fromId, toId, give: goodsFrom(transporterId), take: goodsFrom(otherId) },
+        passed: handovers
+            .filter(({ from }) => isPlaceHolder(from))
+            .map(({ to, goods }): Passed => {
+                if (isPlaceHolder(to)) return { playerId: toId, verb: 'ferried', goods }
+                return { playerId: to === transporterId ? fromId : toId, verb: 'took', goods }
+            })
+    }
 }

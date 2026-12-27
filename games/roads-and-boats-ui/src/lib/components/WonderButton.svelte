@@ -50,9 +50,11 @@
         {/each}
     </div>
     <p>
-        Your first brick of a turn costs {firstBrickCost}
-        {firstBrickCost === 1 ? 'good' : 'goods'}, and each after it one more. The players share the {ROW_POINTS}
-        points of a row by their bricks in it. White bricks are nobody’s.
+        Your first brick each turn costs {firstBrickCost}
+        {firstBrickCost === 1 ? 'good' : 'goods'}, and each one after that costs 1 more. Each row is
+        worth
+        {ROW_POINTS} points, divided among the players by how many of its bricks they laid. White bricks
+        are neutral.
     </p>
     <button type="button" class="rb-button" popovertarget={id} aria-label="Close the wonder"
         ><Icon name="close" size={18} /></button

@@ -4,7 +4,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { goodArt } from '$lib/images/art.js'
     import { byWorth } from '$lib/model/worth.js'
-    import { TERRAIN_NAMES, transporterWords } from '$lib/words/landWords.js'
+    import { atTile, transporterWords } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import Icon from '../ui/Icon.svelte'
 
@@ -39,9 +39,11 @@
     type="button"
     class:done
     aria-pressed={chosen}
-    aria-label="{verb} the {transporterWords(transporter)} on the {TERRAIN_NAMES[
-        terrain
-    ].toLowerCase()}{done ? ', moved' : ''}"
+    aria-label="{verb} the {transporterWords(transporter)} {atTile(
+        session.gameState,
+        session.land,
+        tile
+    )}{done ? ', done moving' : ''}"
     style:background-image="url({groundArt(terrain, session.land.isSea(tile))})"
     onclick={onpress}
 >

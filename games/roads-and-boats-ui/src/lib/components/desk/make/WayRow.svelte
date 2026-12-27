@@ -37,7 +37,7 @@
         way.payment
             .map(
                 ({ from, goods }) =>
-                    `${goodsWords(goods)} from ${holderName(session.gameState, from).toLowerCase()}`
+                    `${goodsWords(goods)} from ${holderName(session.gameState, from)}`
             )
             .join(', ')
     )

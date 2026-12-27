@@ -4,16 +4,15 @@
         mergeGoods,
         tileOf,
         type Exchange,
-        type Goods,
         type Handover,
         type TradeOffer
     } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { PHASE_VERBS } from '$lib/words/landWords.js'
-    import GoodsRow from '../ui/GoodsRow.svelte'
     import Icon from '../ui/Icon.svelte'
-    import Name from '../ui/Name.svelte'
+    import Names from '../ui/Names.svelte'
     import Slip from '../ui/Slip.svelte'
+    import Bargain from './Bargain.svelte'
 
     const session = getGameSession()
     const { trade, exchange, order } = session
@@ -22,10 +21,11 @@
     const { ahead } = $derived(order)
     const others = $derived(ahead.filter((playerId) => playerId !== me))
     const news = $derived.by(() => {
-        if (order.isHeldByProducers) {
-            return `${others.length > 1 ? 'are' : 'is'} still producing there.`
-        }
-        return `may still come ${order.isHeldElsewhere ? 'there' : 'here'} first.`
+        const isOne = others.length === 1
+        if (exchange.asking) return `${isOne ? 'has' : 'have'} to finish first.`
+        const ahead = `${isOne ? 'is' : 'are'} ahead of you and`
+        if (order.isHeldByProducers) return `${ahead} still producing there.`
+        return `${ahead} could still come ${order.isHeldElsewhere ? 'there' : 'here'}.`
     })
 
     const forMe = ({ toId }: TradeOffer) => toId === me
@@ -49,22 +49,14 @@
     >
 {/snippet}
 
-{#snippet swap(give: Goods, take: Goods)}
-    <span class="swap">
-        {#if give.length > 0}<GoodsRow goods={give} size={28} />{/if}
-        {#if take.length > 0}for <GoodsRow goods={take} size={28} />{/if}
-    </span>
-{/snippet}
-
-{#snippet bargain(asked: Exchange)}
-    {@const { handovers, otherId } = asked}
-    {@const given = goodsIn(handovers.filter(({ to }) => to === otherId))}
-    {@const taken = goodsIn(handovers.filter(({ from }) => from === otherId))}
-    {@const ferried = goodsIn(
-        handovers.filter(({ from, to }) => from !== otherId && to !== otherId)
-    )}
-    {@render swap(given, taken)}
-    {#if ferried.length > 0}ferries <GoodsRow goods={ferried} size={28} />{/if}
+{#snippet bargain({ fromId, toId, otherId, handovers }: Exchange)}
+    <Bargain
+        {fromId}
+        {toId}
+        give={goodsIn(handovers.filter(({ to }) => to === otherId))}
+        take={goodsIn(handovers.filter(({ from }) => from === otherId))}
+        ferry={goodsIn(handovers.filter(({ from, to }) => from !== otherId && to !== otherId))}
+    />
 {/snippet}
 
 {#snippet show(asked: Exchange)}
@@ -79,7 +71,7 @@
         {#each trade.offers as offer (offer.id)}
             {#if forMe(offer)}
                 <Slip>
-                    <Name playerId={offer.fromId} /> gives {@render swap(offer.give, offer.take)}
+                    <Bargain {...offer} />
                     {#snippet actions()}{@render yesOrNo(
                             () => void trade.answer(offer, true),
                             () => void trade.answer(offer, false),
@@ -88,8 +80,7 @@
                 </Slip>
             {:else if offer.fromId === me}
                 <Slip>
-                    You offered <Name playerId={offer.toId} />
-                    {@render swap(offer.give, offer.take)}
+                    <Bargain {...offer} />
                     {#snippet actions()}
                         {#if trade.open}<button
                                 type="button"
@@ -99,21 +90,18 @@
                     {/snippet}
                 </Slip>
             {:else}
-                <Slip>
-                    <Name playerId={offer.fromId} /> offered <Name playerId={offer.toId} />
-                    {@render swap(offer.give, offer.take)}
-                </Slip>
+                <Slip><Bargain {...offer} /></Slip>
             {/if}
         {/each}
         {#each exchange.toAnswer as asked (asked.id)}
             {@const first = exchange.heldUpBy(asked)}
             <Slip>
-                <Name playerId={asked.fromId} /> gives {@render bargain(asked)}
+                {@render bargain(asked)}
                 {#if session.me && first.includes(session.me.playerId)}<small
-                        >Finish {PHASE_VERBS[session.me.phase]} first.</small
+                        >You have to finish {PHASE_VERBS[session.me.phase]} first.</small
                     >{:else if first.length > 0}<small
-                        >{#each first as playerId (playerId)}<Name {playerId} />{' '}{/each}comes
-                        first.</small
+                        ><Names playerIds={first} />
+                        {first.length === 1 ? 'has' : 'have'} to finish first.</small
                     >{/if}
                 {#snippet actions()}
                     {@render show(asked)}
@@ -127,7 +115,7 @@
         {/each}
         {#each exchange.asked as asked (asked.id)}
             <Slip>
-                You asked <Name playerId={asked.toId} />: {@render bargain(asked)}
+                {@render bargain(asked)}
                 {#snippet actions()}
                     {@render show(asked)}
                     {#if session.canAct(ActionType.WithdrawExchange)}<button
@@ -139,11 +127,11 @@
             </Slip>
         {/each}
         {#if exchange.asking && session.me && ahead.includes(session.me.playerId)}
-            <Slip>Finish {PHASE_VERBS[session.me.phase]} first.</Slip>
+            <Slip>You have to finish {PHASE_VERBS[session.me.phase]} first.</Slip>
         {/if}
         {#if others.length > 0}
             <Slip>
-                {#each others as playerId (playerId)}<Name {playerId} />{/each}
+                <Names playerIds={others} />
                 {news}
                 {#snippet actions()}
                     {#if order.isHeldElsewhere}
@@ -162,7 +150,7 @@
                             type="button"
                             class="rb-button ink"
                             onclick={() => session.lookAt(order.toAnnounce[0])}
-                            >Your manager first</button
+                            >Go to your manager</button
                         >
                     {/if}
                 {/snippet}
@@ -170,14 +158,14 @@
         {/if}
         {#if order.waiting.length > 0}
             <Slip>
-                {#each order.waiting as playerId (playerId)}<Name {playerId} />{/each}
-                {order.waiting.length > 1 ? 'wait' : 'waits'} to hear whether the order of play stands.
+                <Names playerIds={order.waiting} />
+                {order.waiting.length > 1 ? 'are' : 'is'} waiting for you to decide on the order of play.
                 {#snippet actions()}
                     <button type="button" class="rb-button" onclick={() => order.call()}
                         >New order</button
                     >
                     <button type="button" class="rb-button ink" onclick={() => order.letStand()}
-                        >It stands</button
+                        >Keep order</button
                     >
                 {/snippet}
             </Slip>
@@ -192,12 +180,6 @@
         gap: 5px;
         padding: 0 6px;
         pointer-events: none;
-    }
-
-    .swap {
-        display: flex;
-        align-items: center;
-        gap: 6px;
     }
 
     small {

@@ -6,7 +6,6 @@ import {
     TRANSPORTER_NAMES,
     Terrain,
     isPlaceHolder,
-    moduleWords,
     plain,
     tileOf,
     type Building,
@@ -26,12 +25,23 @@ import { goodsWords, oreWords } from './goodWords.js'
 export const TERRAIN_NAMES: Record<Terrain, string> = {
     [Terrain.Woods]: 'Woods',
     [Terrain.Pasture]: 'Pasture',
-    [Terrain.Rock]: 'Rock',
+    [Terrain.Rock]: 'Rocks',
     [Terrain.Mountain]: 'Mountains',
     [Terrain.Desert]: 'Desert',
     [Terrain.Sea]: 'Sea',
     [Terrain.Polder]: 'Polder',
     [Terrain.City]: 'City'
+}
+
+const ON_TERRAIN: Record<Terrain, string> = {
+    [Terrain.Woods]: 'in the woods',
+    [Terrain.Pasture]: 'on the pasture',
+    [Terrain.Rock]: 'on the rocks',
+    [Terrain.Mountain]: 'in the mountains',
+    [Terrain.Desert]: 'in the desert',
+    [Terrain.Sea]: 'at sea',
+    [Terrain.Polder]: 'on the polder',
+    [Terrain.City]: 'in the city'
 }
 
 export const PHASE_NAMES: Record<Phase, string> = {
@@ -45,12 +55,19 @@ export const PHASE_VERBS: Record<Phase, string> = {
     [Phase.Production]: 'producing',
     [Phase.Movement]: 'moving',
     [Phase.Building]: 'building',
-    [Phase.Wonder]: 'at the wonder'
+    [Phase.Wonder]: 'building the wonder'
 }
 
-export function mapWords({ scenario, modules }: HydratedRoadsAndBoatsGameState): string {
-    const ground = scenario?.name ?? 'a new map'
-    return modules.length > 0 ? `${ground}, with ${moduleWords(modules)}` : ground
+// A phase within a sentence.
+export const PHASE_WORDS: Record<Phase, string> = {
+    [Phase.Production]: 'production',
+    [Phase.Movement]: 'movement',
+    [Phase.Building]: 'building',
+    [Phase.Wonder]: 'the wonder'
+}
+
+export function terrainWords(terrain: Terrain): string {
+    return `the ${TERRAIN_NAMES[terrain].toLowerCase()}`
 }
 
 export function buildingName(type: BuildingType): string {
@@ -65,14 +82,18 @@ export function aTransporter(kind: TransporterKind): string {
     return withArticle(TRANSPORTER_NAMES[kind])
 }
 
+export function theBuilding(type: BuildingType): string {
+    return `the ${BUILDINGS[type].name.toLowerCase()}`
+}
+
 export function transporterWords({ kind, cargo }: Transporter): string {
     const load = cargo.length > 0 ? ` with ${goodsWords(plain(cargo))}` : ''
     return `${TRANSPORTER_NAMES[kind]}${load}`
 }
 
 export function holderName(state: HydratedRoadsAndBoatsGameState, holder: HolderId): string {
-    if (isPlaceHolder(holder)) return 'Ground'
-    return `The ${transporterWords(state.transporter(holder))}`
+    if (isPlaceHolder(holder)) return 'the ground'
+    return `the ${transporterWords(state.transporter(holder))}`
 }
 
 function withArticle(name: string): string {
@@ -123,12 +144,27 @@ export function tileWords(
     from?: TileId
 ): string {
     const [building] = state.buildingsOn(tile)
-    const terrain = TERRAIN_NAMES[land.terrain(tile)].toLowerCase()
+    const terrain = land.terrain(tile)
     const what = building
-        ? `the ${buildingName(building.type).toLowerCase()} on the ${terrain}`
-        : `the ${terrain}`
-    if (from === undefined || from === tile) return what
-    return `${what} to the ${compass(tileCenter(from), tileCenter(tile)).toLowerCase()}`
+        ? `${theBuilding(building.type)} ${ON_TERRAIN[terrain]}`
+        : terrainWords(terrain)
+    return `${what}${direction(tile, from)}`
+}
+
+function direction(tile: TileId, from: TileId | undefined): string {
+    if (from === undefined || from === tile) return ''
+    return ` to the ${compass(tileCenter(from), tileCenter(tile)).toLowerCase()}`
+}
+
+export function atTile(
+    state: HydratedRoadsAndBoatsGameState,
+    land: Land,
+    tile: TileId,
+    from?: TileId
+): string {
+    return state.buildingsOn(tile).length > 0
+        ? `at ${tileWords(state, land, tile, from)}`
+        : `${ON_TERRAIN[land.terrain(tile)]}${direction(tile, from)}`
 }
 
 export function placeWords(
@@ -143,15 +179,27 @@ export function placeWords(
     return bank ? `the ${bank} of ${where}` : where
 }
 
+export function atPlace(
+    state: HydratedRoadsAndBoatsGameState,
+    land: Land,
+    place: PlaceId,
+    from?: TileId
+): string {
+    const tile = tileOf(place)
+    return bankName(land, tile, place)
+        ? `on ${placeWords(state, land, place, from)}`
+        : atTile(state, land, tile, from)
+}
+
 export function irrigationWords(land: Land, irrigation: Irrigation | undefined): string[] {
     const hadDesert = land.tiles.some(({ terrain }) => terrain === Terrain.Desert)
     return [
-        ...(hadDesert ? ['The deserts were irrigated, and are pastures now'] : []),
+        ...(hadDesert ? ['The deserts were irrigated and became pastures'] : []),
         ...(irrigation?.into[Terrain.Pasture] === Terrain.Sea
-            ? ['The old pastures sink into the sea']
+            ? ['The old pastures began to sink into the sea']
             : []),
         ...(irrigation?.into[Terrain.Sea] === Terrain.Desert
-            ? ['The seas dried up into deserts']
+            ? ['The sea dried up and became desert']
             : [])
     ]
 }

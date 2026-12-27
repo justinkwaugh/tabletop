@@ -16,7 +16,7 @@
     <div class="fellow" role="group" aria-label={name}>
         <button
             type="button"
-            aria-label="Choose {name.toLowerCase()}"
+            aria-label="Choose {name}"
             onclick={() => cargo.take(session.gameState.transporter(holder))}
             ><Holder {holder} width={46} /></button
         >

@@ -28,7 +28,7 @@
     type="button"
     class:pale
     aria-pressed={chosen}
-    aria-label="{label}, for {goodsWords(cost)}{pale ? ', you lack the goods' : ''}"
+    aria-label="{label}, for {goodsWords(cost)}{pale ? ', not enough goods' : ''}"
     onclick={onpress}
 >
     <span class="art"><img src={buildingArt({ type: building })} alt="" /></span>

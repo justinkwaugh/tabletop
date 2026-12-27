@@ -6,8 +6,8 @@
 
 <div class="manager">
     <p>
-        The factories here make twice as much this turn.
-        {#if production.othersWait}The others wait to hear whether it does.{/if}
+        With your manager, the factories here can make twice as much this turn.
+        {#if production.othersWait}The other players here are waiting for you to decide.{/if}
     </p>
     <div class="answers">
         {#if production.othersWait}

@@ -32,9 +32,9 @@
     )
 
     function titleOf({ from, to, ferried }: Passage): string {
-        if (ferried && from === hand.place) return `To the ${bankAt(to)}`
-        if (ferried) return `From the ${bankAt(from)}`
-        return from === hand.id ? 'You give' : 'Gives'
+        if (ferried && from === hand.place) return `Ferry to the ${bankAt(to)}`
+        if (ferried) return `Ferry from the ${bankAt(from)}`
+        return from === hand.id ? 'You offer' : 'You ask for'
     }
 
     function bankAt(place: PlaceId): string {
@@ -45,7 +45,7 @@
 
     function verbOf({ from, ferried }: Passage): string {
         if (ferried) return 'Ferry'
-        return from === hand.id ? 'Give' : 'Ask for'
+        return from === hand.id ? 'Offer' : 'Ask for'
     }
 </script>
 
@@ -55,11 +55,11 @@
         <button
             type="button"
             class="rb-button"
-            aria-label="No exchange"
+            aria-label="Close the exchange"
             onclick={() => exchange.turnTo(partner)}><Icon name="close" size={18} /></button
         >
     {/snippet}
-    <Barter {sides} verb="Ask" can={exchange.canAsk} onpress={() => exchange.ask()} />
+    <Barter {sides} verb="Offer" can={exchange.canAsk} onpress={() => exchange.ask()} />
 </Ground>
 
 <style>

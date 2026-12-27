@@ -19,20 +19,20 @@ const PROMPTS = {
     'Fill the lots': /lot/i,
     'Choose a home': /home/i,
     'Keep place at temple': /temple/i,
-    Production: /whether the sawmill makes boards/i,
+    Production: /whether to make boards/i,
     Movement: /a transporter to move/i,
-    Building: /what to build/i,
-    Trade: /what to trade/i,
-    'Lay bricks': /goods to give/i,
+    Building: /a road or bridge on the map/i,
+    Trade: /whom to trade with/i,
+    'Lay bricks': /goods to pay/i,
     'End of game': /won the game/i,
     'Send out a caravan': /unload the donkey/i,
     'Answer an exchange': /choose/i,
     'Share a manager': /whether your manager works/i,
-    'Order of the wonder': /whether the order stands/i,
-    'Leave the pastures': /choose who flees/i,
-    'Save goods': /who saves the goods/i,
+    'Order of the wonder': /whether to keep the order of play/i,
+    'Leave the pastures': /a transporter to save\./i,
+    'Save goods': /a transporter to save goods with/i,
     'Give up boats': /boats to give up/i,
-    'Every module': /nothing is left to produce/i
+    'Every module': /nothing left to produce/i
 }
 
 for (const { screen, use } of [
@@ -97,7 +97,7 @@ for (const { screen, use } of [
                 page.evaluate(() => window.roadsSession.gameState.transporter('ann:11').place)
             const from = await placeOf()
             await page.getByRole('button', { name: /^Choose the truck/ }).click()
-            await expect(page.getByText('Choose where the truck drives.')).toBeVisible()
+            await expect(page.getByText('Choose where the truck goes.')).toBeVisible()
             await pressTile(page, '1,3')
             await settle(page)
             expect(await placeOf()).not.toBe(from)
@@ -106,7 +106,7 @@ for (const { screen, use } of [
             await page.getByRole('button', { name: 'Undo', exact: true }).click()
             await settle(page)
             expect(await placeOf()).toBe(from)
-            await expect(page.getByText('Choose where the truck drives.')).toBeVisible()
+            await expect(page.getByText('Choose where the truck goes.')).toBeVisible()
         })
 
         test('goes on to the next factory once one is done', async ({ page }) => {
@@ -118,7 +118,7 @@ for (const { screen, use } of [
                     .click()
                 await settle(page)
             }
-            await expect(page.getByText('Nothing is left to produce.')).toBeVisible()
+            await expect(page.getByText('You have nothing left to produce.')).toBeVisible()
         })
     })
 }
@@ -308,7 +308,7 @@ test('a loaded donkey is unloaded before it becomes a caravan', async ({ page })
     await page.getByRole('button', { name: 'Back to the atelier' }).click()
     await make.click()
     await settle(page)
-    await expect(page.getByText('Nothing is left to produce.')).toBeVisible()
+    await expect(page.getByText('You have nothing left to produce.')).toBeVisible()
 })
 
 test('breaks down the wall of another player', async ({ page }) => {

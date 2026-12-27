@@ -1,8 +1,15 @@
 <script lang="ts">
-    import { BuildingType, Good, SUBJECT_NAMES, type ShowReport } from '@tabletop/roads-and-boats'
-    import type { Deed, Line, Trip, Way } from '$lib/history/deeds.js'
+    import {
+        BuildingType,
+        Good,
+        Subject,
+        SUBJECT_NAMES,
+        type ShowReport
+    } from '@tabletop/roads-and-boats'
+    import type { Deed, Line, Way } from '$lib/history/deeds.js'
     import { buildingArt, goodArt, researchArt } from '$lib/images/art.js'
-    import { TERRAIN_NAMES, aBuilding, buildingName } from '$lib/words/landWords.js'
+    import { aBuilding, buildingName, terrainWords, theBuilding } from '$lib/words/landWords.js'
+    import { joined } from '$lib/words/goodWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import GoodsRow from '../ui/GoodsRow.svelte'
 
@@ -16,20 +23,16 @@
         gap: ['a wall', 'walls']
     }
 
-    const HOW: Record<Way, string> = {
-        way: 'to',
-        air: 'flew to',
-        rail: 'by train to',
-        refuge: 'fled to'
-    }
-
-    function tripWords({ by, ground }: Trip): string {
-        return `${HOW[by]} the ${TERRAIN_NAMES[ground].toLowerCase()}`
+    const GOING: Record<Way, readonly [verb: string, to: string]> = {
+        way: ['moved', 'to'],
+        air: ['flew', 'to'],
+        rail: ['moved', 'by train to'],
+        refuge: ['fled with', 'to']
     }
 
     function linesWords(line: Line, count: number): string {
         const [one, many] = LINES[line]
-        return `${line === 'gap' ? 'broke down' : 'built'} ${count === 1 ? one : `${count} ${many}`}`
+        return `${line === 'gap' ? 'broke' : 'built'} ${count === 1 ? one : `${count} ${many}`}`
     }
 </script>
 
@@ -38,27 +41,29 @@
 {/snippet}
 
 {#snippet opened({ counts, works }: ShowReport)}
-    <span>
-        {counts ? 'and showed' : 'but nobody came to see'}
-        {works === 1 ? 'a work' : `${works} works`} of art
-    </span>
+    <span
+        >and held an exhibition of {works}
+        {works === 1 ? 'work' : 'works'} of art{counts ? '' : ', which did not count'}</span
+    >
 {/snippet}
 
 <span class="deed">
     {#if deed.kind === 'made'}
         made <GoodsRow goods={deed.goods} />
     {:else if deed.kind === 'unattended'}
-        left goods that made <GoodsRow goods={deed.goods} />
+        left goods that became <GoodsRow goods={deed.goods} />
     {:else if deed.kind === 'wasted'}
-        left goods that were used up <GoodsRow goods={deed.goods} />
+        left goods that went to waste <GoodsRow goods={deed.goods} />
     {:else if deed.kind === 'transporter'}
         made <Fleet kind={deed.made} {fill} width={30} />
-        {#if deed.retired}in place of <Fleet kind={deed.retired} {fill} width={30} />{/if}
+        {#if deed.retired}and gave up <Fleet kind={deed.retired} {fill} width={30} />{/if}
     {:else if deed.kind === 'research'}
-        researched <img class="tablet" src={researchArt(deed.subject)} alt="" />
+        {deed.subject === Subject.Fundamental ? 'did' : 'researched'}
         {SUBJECT_NAMES[deed.subject].toLowerCase()}
+        <img class="tablet" src={researchArt(deed.subject)} alt="" />
     {:else if deed.kind === 'upgrade'}
-        {#if deed.from}turned {@render building(deed.from)} into{:else}made{/if}
+        {#if deed.from}turned {@render building(deed.from)} into{:else}built{/if}
+        {aBuilding(deed.to)}
         {@render building(deed.to)}
     {:else if deed.kind === 'manager'}
         {deed.works ? 'put' : 'kept'} a
@@ -69,16 +74,22 @@
         {#if deed.unloaded.length > 0}{deed.loaded.length > 0 ? 'and ' : ''}unloaded
             <GoodsRow goods={deed.unloaded} />{/if}
     {:else if deed.kind === 'handed'}
-        reloaded <GoodsRow goods={deed.goods} />
+        moved <GoodsRow goods={deed.goods} /> to another transporter
     {:else if deed.kind === 'trip'}
+        {@const [verb, to] = GOING[deed.by]}
+        {verb}
         <span class="trip">
-            <Fleet kind={deed.mover} {fill} width={27} />
             {#if deed.count > 1}<b class="count">{deed.count}</b>{/if}
-            {#if deed.load.length > 0}<GoodsRow goods={deed.load} size={21} />{/if}
-            {#if deed.passenger}<Fleet kind={deed.passenger} {fill} width={24} />{/if}
+            <Fleet kind={deed.mover} {fill} width={27} />
+            {#if deed.load.length > 0}
+                {#if deed.count > 1}each with{/if}
+                <GoodsRow goods={deed.load} size={21} />
+            {/if}
+            {#if deed.passenger}carrying <Fleet kind={deed.passenger} {fill} width={24} />{/if}
         </span>
-        {tripWords(deed)}
-        {#if deed.dropped.length > 0}and dropped <GoodsRow goods={deed.dropped} />{/if}
+        {to}
+        {terrainWords(deed.ground)}
+        {#if deed.dropped.length > 0}and dropped <GoodsRow goods={deed.dropped} /> on the way{/if}
         {#if deed.show}{@render opened(deed.show)}{/if}
     {:else if deed.kind === 'aboard'}
         put <Fleet kind={deed.rider} {fill} width={26} /> on
@@ -87,27 +98,28 @@
         unloaded <Fleet kind={deed.rider} {fill} width={26} />
         {#if deed.show}{@render opened(deed.show)}{/if}
     {:else if deed.kind === 'home'}
-        moved home, away from the sea
+        moved their home to safety
     {:else if deed.kind === 'gaveUp'}
         gave up {#each deed.boats as kind, index (index)}<Fleet {kind} {fill} width={30} />{/each}
-        on dry land
+        stuck on land
     {:else if deed.kind === 'built'}
-        built <img
+        built {aBuilding(deed.building)}
+        <img
             class="building"
             src={buildingArt({ type: deed.building, school: deed.school })}
             alt=""
         />
-        {aBuilding(deed.building)}
     {:else if deed.kind === 'shaft'}
-        dug a new shaft in {@render building(BuildingType.Mine)}
+        dug a new mine shaft {@render building(BuildingType.Mine)}
     {:else if deed.kind === 'line'}
         {linesWords(deed.line, deed.count)}
     {:else if deed.kind === 'strengthened'}
-        strengthened {@render building(deed.building)}
+        strengthened {theBuilding(deed.building)} {@render building(deed.building)}
     {:else if deed.kind === 'bombed'}
-        bombed {#each deed.destroyed as type, index (index)}{@render building(type)}{/each}
+        bombed {joined(deed.destroyed.map(theBuilding))}
+        {#each deed.destroyed as type, index (index)}{@render building(type)}{/each}
     {:else if deed.kind === 'brick'}
-        gave <GoodsRow goods={deed.goods} /> for a brick
+        paid <GoodsRow goods={deed.goods} /> for a brick
     {/if}
 </span>
 

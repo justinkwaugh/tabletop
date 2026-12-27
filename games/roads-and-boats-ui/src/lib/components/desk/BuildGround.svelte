@@ -31,14 +31,14 @@
 
     const LINES: Record<LineKind, string> = {
         [LineKind.Ways]: 'Roads',
-        [LineKind.PowerLines]: 'Power',
+        [LineKind.PowerLines]: 'Power lines',
         [LineKind.Walls]: 'Walls',
-        [LineKind.Demolition]: 'Break'
+        [LineKind.Demolition]: 'Break wall'
     }
     const REPAIRS = {
         [WorkKind.Shaft]: { name: 'New shaft', label: 'New shaft for' },
         [WorkKind.Strengthening]: { name: 'Strengthen', label: 'Strengthen' },
-        [WorkKind.Bombing]: { name: 'Bomb it', label: 'Bomb' }
+        [WorkKind.Bombing]: { name: 'Bomb', label: 'Bomb' }
     }
     const cards = $derived(
         [
@@ -60,7 +60,7 @@
         <Houses {tile} />
         {#if construction.payers.length > 1}
             <Segments
-                label="Paid by"
+                label="Pay from"
                 options={construction.payers}
                 chosen={construction.payer}
                 name={(holder) => holderName(session.gameState, holder)}
@@ -142,7 +142,7 @@
                     ><Sign
                         >{session.gameState.buildingsOn(tile).length > 0
                             ? 'There is no room for another building'
-                            : 'No building can go here'}</Sign
+                            : 'Nothing can be built on this tile'}</Sign
                     ></span
                 >
             {/if}

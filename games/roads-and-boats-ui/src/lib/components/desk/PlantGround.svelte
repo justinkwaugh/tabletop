@@ -5,7 +5,7 @@
     import { goodName } from '$lib/words/goodWords.js'
     import { holderName } from '$lib/words/landWords.js'
     import GoodTile from '../ui/GoodTile.svelte'
-    import Holder from '../ui/Holder.svelte'
+    import Source from '../ui/Source.svelte'
     import Ground from './Ground.svelte'
     import Houses from './Houses.svelte'
     import Sign from './Sign.svelte'
@@ -16,13 +16,13 @@
     const { plant: desk } = session
 
     const tile = $derived(tileOf(plant.place))
-    const fromWhom = ({ from }: Fuel) => holderName(session.gameState, from).toLowerCase()
+    const fromWhom = ({ from }: Fuel) => holderName(session.gameState, from)
 </script>
 
 <Ground {tile} label="Power plant">
     {#snippet sky()}
         <Houses {tile} />
-        <Sign>Doubles what its power lines reach</Sign>
+        <Sign>Doubles producers on its power lines</Sign>
     {/snippet}
     <div class="fuels">
         {#each fuels as fuel (`${fuel.from} ${fuel.good}`)}
@@ -31,14 +31,12 @@
                 class="rb-button"
                 aria-label="Burn {goodName(fuel.good)} from {fromWhom(fuel)}"
                 onclick={() => desk.fire(plant.id, fuel)}
-                >Burn <GoodTile good={fuel.good} size={34} flat /><Holder
-                    holder={fuel.from}
-                    width={32}
-                /></button
+                >Burn <GoodTile good={fuel.good} size={34} flat />
+                <Source from={fuel.from} width={32} /></button
             >
         {/each}
         <button type="button" class="rb-button" onclick={() => desk.leaveCold(plant.id)}
-            >Leave it cold</button
+            >Burn nothing</button
         >
     </div>
 </Ground>

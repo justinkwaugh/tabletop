@@ -6,6 +6,7 @@
     import Price from '../../ui/Price.svelte'
     import Segments from '../../ui/Segments.svelte'
     import Holder from '../../ui/Holder.svelte'
+    import Source from '../../ui/Source.svelte'
     import Sign from '../Sign.svelte'
 
     const { production } = getGameSession()
@@ -29,4 +30,11 @@
         onchoose={(way) => production.payBy(way)}
         >{#snippet children(way)}{@render paid(way)}{/snippet}</Segments
     >
-{:else if production.way}<Sign>For {@render paid(production.way)}</Sign>{/if}
+{:else if production.way}
+    <Sign
+        >Costs
+        {#each production.way.payment as { from, goods } (from)}
+            <Price cost={goods} size={20} /><Source {from} width={28} />
+        {/each}</Sign
+    >
+{/if}

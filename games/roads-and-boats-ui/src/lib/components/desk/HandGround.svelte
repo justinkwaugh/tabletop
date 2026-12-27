@@ -87,7 +87,7 @@
         <button
             type="button"
             class="piece"
-            aria-label="Let go of the {transporterWords(hand)}"
+            aria-label="Deselect the {transporterWords(hand)}"
             onclick={() => cargo.putAway()}><Fleet kind={hand.kind} {fill} {width} halo /></button
         >
         <Bed

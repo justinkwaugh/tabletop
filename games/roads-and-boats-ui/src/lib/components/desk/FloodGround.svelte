@@ -14,18 +14,18 @@
     <div class="news">
         {#if drought.open}
             <p>
-                A boat on land goes nowhere, but it still holds goods and you can build from it. The
-                load of a boat you give up stays on the ground.
+                A boat on land can no longer move, but it still holds goods and you can build with
+                it. If you give up a boat, its load stays on the ground.
             </p>
         {:else}
             {#each flood.lost as { id, kind } (id)}
                 <p class="lost">
-                    <Fleet {kind} {fill} width={36} /> The {TRANSPORTER_NAMES[kind]} has no way out.
+                    <Fleet {kind} {fill} width={36} /> The {TRANSPORTER_NAMES[kind]} cannot be saved.
                 </p>
             {/each}
             <p>
                 Goods left on the old pastures are lost.{#if flood.canSwapGoods && flood.canSaveGoods.length === 0}{' '}Your
-                    transporters there are full: unload something to save something else.{/if}
+                    transporters there are full. Unload something to save something else.{/if}
             </p>
         {/if}
     </div>

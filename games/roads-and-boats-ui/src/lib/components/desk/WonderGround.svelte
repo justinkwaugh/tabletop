@@ -23,7 +23,7 @@
                     {good}
                     count={Math.max(1, left)}
                     size={42}
-                    verb="Give"
+                    verb="Pay"
                     can={left > 0}
                     onpress={() => wonder.give(good)}
                 />
@@ -34,7 +34,7 @@
                 goods={wonder.offering}
                 slots={wonder.cost}
                 size={38}
-                verb="Keep"
+                verb="Take back"
                 onpress={(good) => wonder.takeBack(good)}
             />
             <button

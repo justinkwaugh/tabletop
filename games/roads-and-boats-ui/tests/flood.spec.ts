@@ -58,7 +58,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             await expect(done).toContainText('3 left')
 
             await page.getByRole('button', { name: LOADED }).click()
-            await expect(page.getByText('Choose where the donkey flees.')).toBeVisible()
+            await expect(page.getByText('Choose where the donkey flees to.')).toBeVisible()
             await pressSpot(page)
             expect((await saved(page)).places).not.toEqual(before.places)
             await expect(done).toContainText('2 left')
@@ -66,7 +66,7 @@ for (const [screen, use] of Object.entries({ desktop: DESK, phone: PHONE })) {
             await page.getByRole('button', { name: 'Undo', exact: true }).click()
             await settle(page)
             expect(await saved(page)).toEqual(before)
-            await expect(page.getByText('Choose where the donkey flees.')).toBeVisible()
+            await expect(page.getByText('Choose where the donkey flees to.')).toBeVisible()
 
             await page.getByRole('button', { name: 'Move home' }).click()
             await expect(page.getByText('Choose a new place for your home.')).toBeVisible()

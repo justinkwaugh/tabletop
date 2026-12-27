@@ -83,7 +83,7 @@
             </SwapRow>
         {/if}
         {#if production.usedUnattended && hasGoods}
-            <p>Goods left here are used up at the end of production.</p>
+            <p>If you leave these goods here, they are used up when production ends.</p>
         {/if}
     </div>
 </Ground>

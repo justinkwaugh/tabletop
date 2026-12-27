@@ -5,10 +5,16 @@
     import type { Brick, HistoryEntry } from '$lib/history/historyEntries.js'
     import { buildingArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { PHASE_NAMES, buildingName, irrigationWords } from '$lib/words/landWords.js'
+    import {
+        PHASE_NAMES,
+        PHASE_WORDS,
+        buildingName,
+        irrigationWords
+    } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
     import GoodsRow from '../ui/GoodsRow.svelte'
     import Name from '../ui/Name.svelte'
+    import Names from '../ui/Names.svelte'
     import DeedView from './DeedView.svelte'
 
     // A brief entry stands in the line over the map, where the reader steps through the game.
@@ -23,10 +29,6 @@
         })
     }
 </script>
-
-{#snippet names(playerIds: readonly string[])}
-    {#each playerIds as playerId (playerId)}<Name {playerId} />{/each}
-{/snippet}
 
 {#snippet building(type: BuildingType)}
     <img class="building" src={buildingArt({ type })} alt={buildingName(type)} />
@@ -51,7 +53,7 @@
             <div class="line">Burned in power plants <GoodsRow goods={entry.burned} /></div>
         {/if}
         {#if entry.wasted.length > 0}
-            <div class="line">Used up on the ground <GoodsRow goods={entry.wasted} /></div>
+            <div class="line">Went to waste <GoodsRow goods={entry.wasted} /></div>
         {/if}
     {:else if entry.kind === 'fires'}
         {#each entry.fires as { playerId, good }, index (index)}
@@ -71,11 +73,11 @@
         </ul>
     {:else if entry.kind === 'order'}
         <div class="line">
-            <Name playerId={entry.callerId} /> asked for a new order for
-            {PHASE_NAMES[entry.phase].toLowerCase()}
+            <Name playerId={entry.callerId} /> asked for a new order of play for
+            {PHASE_WORDS[entry.phase]}
         </div>
         {#if entry.gaveUp.length > 0}
-            <div class="line">{@render names(entry.gaveUp)} left the temple</div>
+            <div class="line"><Names playerIds={entry.gaveUp} /> left the temple</div>
         {/if}
         {#if entry.order}
             <ol>
@@ -84,20 +86,40 @@
                 {/each}
             </ol>
         {/if}
-    {:else if entry.kind === 'trade'}
-        {@const { fromId, toId, give, take } = entry.offer}
-        <div class="line"><Name playerId={fromId} /> gave <GoodsRow goods={give} /></div>
-        <div class="line"><Name playerId={toId} /> gave <GoodsRow goods={take} /></div>
-    {:else if entry.kind === 'exchange'}
+    {:else if entry.kind === 'deal'}
+        {@const { fromId, toId, give, take } = entry.bargain}
+        {#if give.length > 0 && take.length > 0}
+            <div class="line">
+                <Name playerId={fromId} /> traded <GoodsRow goods={give} /> for
+                <GoodsRow goods={take} /> with <Name playerId={toId} />
+            </div>
+        {:else if give.length > 0}
+            <div class="line">
+                <Name playerId={fromId} /> gave <GoodsRow goods={give} /> to <Name
+                    playerId={toId}
+                />
+            </div>
+        {:else if take.length > 0}
+            <div class="line">
+                <Name playerId={toId} /> gave <GoodsRow goods={take} /> to <Name
+                    playerId={fromId}
+                />
+            </div>
+        {/if}
         {#each entry.passed as { playerId, verb, goods }, index (index)}
-            <div class="line"><Name {playerId} /> {verb} <GoodsRow {goods} /></div>
+            <div class="line">
+                <Name {playerId} />
+                {verb}
+                <GoodsRow {goods} />
+                {#if verb === 'ferried'}for <Name playerId={fromId} />{/if}
+            </div>
         {/each}
     {:else if entry.kind === 'wonder'}
         {#each byLayer(entry.bricks) as { playerId, own, paid } (playerId ?? 'nobody')}
             <div class="line">
                 {#if playerId}<Name {playerId} />{/if}
                 <span class="unit"
-                    >{playerId ? 'laid' : 'Nobody’s'}
+                    >{playerId ? 'laid' : own.length === 1 ? 'A neutral' : 'Neutral'}
                     {#each own as brick, at (at)}
                         <span
                             class="brick"
@@ -105,7 +127,8 @@
                                 ? session.colorOf(brick.playerId)
                                 : '#efe9dc'}
                         ></span>
-                    {/each}</span
+                    {/each}
+                    {#if !playerId}{own.length === 1 ? 'was' : 'were'} laid{/if}</span
                 >
                 {#if paid.length > 0}<span class="unit">for <GoodsRow goods={paid} /></span>{/if}
             </div>
@@ -132,12 +155,12 @@
         </div>
     {:else if entry.kind === 'homes'}
         <div class="line">
-            {@render names(entry.playerIds)}
+            <Names playerIds={entry.playerIds} />
             chose {entry.playerIds.length === 1 ? 'a home' : 'their homes'}
         </div>
     {:else if entry.kind === 'lots'}
         <div class="line">
-            {@render names(entry.filledBy)}
+            <Names playerIds={entry.filledBy} />
             {#if brief}added <GoodsRow goods={entry.goods} /> to
                 {totalIn(entry.goods) === 1 ? 'a lot' : 'the lots'}{:else}filled the lots{/if}
         </div>

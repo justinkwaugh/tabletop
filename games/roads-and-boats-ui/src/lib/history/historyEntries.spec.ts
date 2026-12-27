@@ -349,9 +349,9 @@ describe('a turn told', () => {
         ])
         expect(told).toMatchObject([
             {
-                kind: 'exchange',
+                kind: 'deal',
+                bargain: { fromId: 'ann', toId: 'ben', give: goods, take: [] },
                 passed: [
-                    { playerId: 'ann', verb: 'gave' },
                     { playerId: 'ann', verb: 'took' },
                     { playerId: 'ben', verb: 'ferried' }
                 ]

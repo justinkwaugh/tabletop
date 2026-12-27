@@ -27,10 +27,10 @@
     <div bind:this={popover} {id} popover="auto" class="asks">
         <h2>Order of play</h2>
         <p>
-            Everybody plays at the same time. When it matters who comes first, any player can have
-            the order set again, until they do something in the {phase} phase.
+            Everyone plays at the same time. If it matters to you who goes first, you can ask for a
+            new order of play, as long as you have not done anything in the {phase} phase.
         </p>
-        <button type="button" class="rb-button" onclick={call}>Set a new order for {phase}</button>
+        <button type="button" class="rb-button" onclick={call}>Ask for a new order</button>
     </div>
 {/if}
 

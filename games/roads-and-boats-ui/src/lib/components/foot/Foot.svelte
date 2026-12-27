@@ -106,7 +106,7 @@
                     >New order</button
                 >
                 <button type="button" class="rb-button ink" onclick={() => order.letStand()}
-                    >It stands</button
+                    >Keep order</button
                 >
             {:else if working !== undefined}
                 <OrderCall />
@@ -114,7 +114,7 @@
                     <button
                         type="button"
                         class="rb-button"
-                        aria-label="Done, and no bricks for the wonder"
+                        aria-label="Done, without laying bricks"
                         onclick={() => order.endPhase({ skipWonder: true })}
                         ><span>Done,<br />no bricks</span></button
                     >

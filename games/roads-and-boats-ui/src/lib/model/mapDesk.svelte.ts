@@ -26,7 +26,7 @@ import {
 } from '$lib/map/geometry.js'
 import { bridgeSpan, crossing } from '$lib/map/ways.js'
 import { standLayout } from '$lib/pieces/standLayout.js'
-import { placeWords, tileWords } from '$lib/words/landWords.js'
+import { atPlace, atTile, placeWords, tileWords } from '$lib/words/landWords.js'
 import { Travel, type Destination } from './movementDesk.svelte.js'
 import type { LineWork } from './constructionDesk.svelte.js'
 import { Kept } from './kept.svelte.js'
@@ -60,13 +60,17 @@ const SPOT_REACH = 60
 // How wide a tile must be on screen before its parts can be pressed, by finger and by mouse.
 const PRECISE = { touch: 96, mouse: 60 }
 
-const TRAVEL_WORDS: Record<Travel, string> = {
-    [Travel.Drive]: 'Go to',
-    [Travel.Fly]: 'Fly to',
-    [Travel.Train]: 'Take the train to',
-    [Travel.Unload]: 'Unload on',
-    [Travel.Drop]: 'Drop it on',
-    [Travel.Settle]: 'Geese go ashore on'
+// A place as the end of a way, "the woods", and as where something is done, "in the woods".
+type Where = { readonly to: string; readonly at: string }
+type Told = (where: Where) => string
+
+const TRAVEL_WORDS: Record<Travel, Told> = {
+    [Travel.Drive]: ({ to }) => `Go to ${to}`,
+    [Travel.Fly]: ({ to }) => `Fly to ${to}`,
+    [Travel.Train]: ({ to }) => `Take the train to ${to}`,
+    [Travel.Unload]: ({ at }) => `Unload ${at}`,
+    [Travel.Drop]: ({ at }) => `Drop it ${at}`,
+    [Travel.Settle]: ({ at }) => `Geese go ashore ${at}`
 }
 
 const LINE_WORDS: Record<LineWork['kind'], string> = {
@@ -138,20 +142,23 @@ export class MapDesk {
         }
     }
 
-    private spotAt(at: Position, verb: string, press: () => void): Spot {
+    private spotAt(at: Position, told: Told, press: () => void): Spot {
         return {
             key: `position ${at.place} ${at.dock ?? ''}`,
             tile: tileOf(at.place),
             place: at.place,
             at: this.spotOf(at),
-            words: this.wordsFor(verb, at.place),
+            words: this.wordsFor(told, at.place),
             press
         }
     }
 
-    private wordsFor(verb: string, place: PlaceId, steps?: number): string {
+    private wordsFor(told: Told, place: PlaceId, steps?: number): string {
         const { gameState, land } = this.session
-        const words = `${verb} ${placeWords(gameState, land, place, this.source)}`
+        const words = told({
+            to: placeWords(gameState, land, place, this.source),
+            at: atPlace(gameState, land, place, this.source)
+        })
         return steps === undefined ? words : `${words}, ${steps} ${steps === 1 ? 'step' : 'steps'}`
     }
 
@@ -162,29 +169,55 @@ export class MapDesk {
         }
         if (home.places.length > 0) {
             return home.places.map((place) =>
-                this.spotAt({ place }, 'Settle on', () => void home.settle(place))
+                this.spotAt(
+                    { place },
+                    ({ at }) => `Make your home ${at}`,
+                    () => void home.settle(place)
+                )
             )
         }
         if (flood.refuges.length > 0) {
-            return flood.refuges.map((at) => this.spotAt(at, 'Flee to', () => void flood.flee(at)))
+            return flood.refuges.map((refuge) =>
+                this.spotAt(
+                    refuge,
+                    ({ to }) => `Flee to ${to}`,
+                    () => void flood.flee(refuge)
+                )
+            )
         }
         if (flood.homes.length > 0) {
             return flood.homes.map((place) =>
-                this.spotAt({ place }, 'Move home to', () => void flood.moveHome(place))
+                this.spotAt(
+                    { place },
+                    ({ to }) => `Move your home to ${to}`,
+                    () => void flood.moveHome(place)
+                )
             )
         }
         if (production.leaving.length > 0) {
             return production.leaving.map((site) =>
-                this.spotAt(site, 'Leave the load on', () => production.leaveLoadAt(site))
+                this.spotAt(
+                    site,
+                    ({ at }) => `Leave the load ${at}`,
+                    () => production.leaveLoadAt(site)
+                )
             )
         }
         if (production.launching.length > 0) {
             return production.launching.map((site) =>
-                this.spotAt(site, 'Launch the boat on', () => production.launchAt(site))
+                this.spotAt(
+                    site,
+                    ({ at }) => `Launch the boat ${at}`,
+                    () => production.launchAt(site)
+                )
             )
         }
         return construction.banks.map((place) =>
-            this.spotAt({ place }, 'Build on', () => void construction.buildOn(place))
+            this.spotAt(
+                { place },
+                ({ at }) => `Build ${at}`,
+                () => void construction.buildOn(place)
+            )
         )
     })
 
@@ -255,7 +288,7 @@ export class MapDesk {
         const from = tileOf(work.place)
         const [other] = this.tilesOf(work).filter((tile) => tile !== from)
         const verb = LINE_WORDS[work.kind]
-        if (other === undefined) return `${verb} on ${tileWords(gameState, land, from)}`
+        if (other === undefined) return `${verb} ${atTile(gameState, land, from)}`
         return `${verb} to ${tileWords(gameState, land, other, from)}`
     }
 

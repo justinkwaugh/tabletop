@@ -13,7 +13,7 @@
     const sidesOf = ({ toId, give, take }: Dealing): Side[] => [
         {
             key: 'take',
-            title: 'Theirs',
+            title: 'You ask for',
             home: toId,
             stock: trade.stockOf(toId),
             given: take,
@@ -23,11 +23,11 @@
         },
         {
             key: 'give',
-            title: 'Yours',
+            title: 'You offer',
             home: me,
             stock: trade.stockOf(me),
             given: give,
-            verb: 'Give',
+            verb: 'Offer',
             add: (good) => trade.add('give', good),
             back: (good) => trade.takeBack('give', good)
         }
@@ -40,7 +40,9 @@
     {#if sides.length > 0}
         <Barter {sides} verb="Offer" can={trade.canOffer} onpress={() => trade.offer()} />
     {:else}
-        <span class="none"><Sign>Goods at your home can be traded before the wonder</Sign></span>
+        <span class="none"
+            ><Sign>Goods at your home can be traded before bricks are laid</Sign></span
+        >
     {/if}
 </Ground>
 

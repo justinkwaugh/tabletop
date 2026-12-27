@@ -1,6 +1,7 @@
 <script lang="ts">
     import {
         MachineState,
+        Phase,
         SUBJECT_NAMES,
         TransporterKind,
         WEALTH,
@@ -54,8 +55,9 @@
 
     const status = $derived.by(() => {
         if (session.over) return ''
-        if (gameState.machineState !== MachineState.Working) return active ? 'at play' : ''
-        if (active) return isAtWork(gameState, player) ? PHASE_VERBS[player.phase] : 'asked'
+        if (gameState.machineState !== MachineState.Working) return active ? 'choosing' : ''
+        if (active && !isAtWork(gameState, player)) return 'answering'
+        if (active) return player.phase === Phase.Wonder ? 'choosing' : PHASE_VERBS[player.phase]
         return isPaused(gameState, playerId) || player.waitingFor.length > 0 ? 'waiting' : 'done'
     })
     const isBare = $derived(

@@ -9,7 +9,7 @@ export const RoadsAndBoatsInfo: GameInfo = {
         bggId: 875,
         designer: 'Jeroen Doumen, Joris Wiersinga',
         description:
-            'Start with three donkeys, two geese and a few boards, and build an economy on a map of land and water. Everything lies on the board, and whoever stands beside it can use it: roads, factories and goods belong to nobody. Turn wood and stone into boats, trucks, gold and stock, and lay bricks in the wonder that ends the game.',
+            'Start with three donkeys, two geese and a few boards, and build an economy on a map of land and water. Roads, factories and goods belong to nobody: anyone with a transporter on the tile can use them. Turn wood and stone into boats, trucks, gold and stock, and lay bricks in the wonder that ends the game.',
         year: '1999',
         minPlayers: 1,
         maxPlayers: 6,

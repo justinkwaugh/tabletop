@@ -3,7 +3,7 @@
     import { anatomyOf } from '$lib/map/anatomy.js'
     import { buildingArt, hexArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { TERRAIN_NAMES, buildingName } from '$lib/words/landWords.js'
+    import { atTile } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
 
     let { tile, chosen }: { tile: TileId; chosen: boolean } = $props()
@@ -12,9 +12,7 @@
 
     const building = $derived(session.gameState.buildingsOn(tile).at(0))
     const [builder] = $derived(session.construction.buildersOn(tile))
-    const label = $derived(
-        `${building ? buildingName(building.type) : TERRAIN_NAMES[session.land.terrain(tile)]}, build here`
-    )
+    const label = $derived(`Build ${atTile(session.gameState, session.land, tile)}`)
 </script>
 
 <button

@@ -18,7 +18,7 @@
 
 {#if production.donkeys.length > 1}
     <Segments
-        label="Uses"
+        label="Use"
         options={production.donkeys}
         chosen={production.donkey}
         name={transporterWords}
@@ -32,6 +32,6 @@
 {/if}
 {#if givenUp}
     <Sign label="Give up another transporter" onpress={() => production.retire(undefined)}
-        >Gives up <Fleet kind={givenUp} {fill} width={34} /><Icon name="close" size={14} /></Sign
+        >Giving up <Fleet kind={givenUp} {fill} width={34} /><Icon name="close" size={14} /></Sign
     >
 {/if}

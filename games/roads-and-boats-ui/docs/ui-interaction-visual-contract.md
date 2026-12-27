@@ -91,7 +91,7 @@ Each has a position of the same name in the harness, under Scenarios. "Automated
 | Leave the pastures: choose a donkey, then Move home        | White edges where it can flee, Undo puts it back in hand; then the tiles where the home can go                | Automated |
 | Save goods: load the raft                                  | The raft counts as work left until it is full, and only then the button to end is black                       | Automated |
 | Give up boats: choose both, Undo, give one up              | The button says how many go; Undo takes back the last one chosen; the other goes                              | Automated |
-| Exchange in order: ask for a good                          | A slip says that the player has to finish moving first, and Ask is off                                        | Automated |
+| Exchange in order: ask for a good                          | A slip says that the player has to finish moving first, and Offer is off                                      | Automated |
 | Fly a plane: drop three goods, Undo twice, fly, Undo       | One drop is left after two Undos; the plane is back in hand after the third                                   | Automated |
 | Movement: Undo and Redo a drive                            | The truck is in hand again, and the tile it went to is looked at                                              | Automated |
 | Turn five: step back and forth, then to the present        | No choices in between, and every piece where it was                                                           | Automated |

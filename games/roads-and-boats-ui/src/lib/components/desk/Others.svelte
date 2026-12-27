@@ -59,7 +59,7 @@
         >
     {:else}
         <span class="one" title={words(one)}
-            >{@render figure(one)}{#if exchange.isAsked(one)}<small>Asked</small>{/if}</span
+            >{@render figure(one)}{#if exchange.isAsked(one)}<small>Offered</small>{/if}</span
         >
     {/if}
 {/each}

@@ -144,6 +144,11 @@
         max-height: var(--rb-ground-most, min(46cqh, 260px));
     }
 
+    /* With nothing in the sky, the slips above stay clear of the horizon. */
+    .strip:not(.cardboard) > .earth:first-child {
+        margin-top: 12px;
+    }
+
     .strip.cardboard .earth {
         min-height: 0;
         max-height: var(--rb-ground-most, min(60cqh, 340px));
