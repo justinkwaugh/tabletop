@@ -16,11 +16,12 @@ const MAP = readFileSync(new URL('../src/lib/images/zoning-map.webp', import.met
     'base64'
 )
 const HARNESS = `http://localhost:${process.env.PORT ?? 5250}/`
-const WIDTH = 921
+const WIDTH = 880
 const HEIGHT = 680
 const QUALITY = 0.9
-// The board svg's width on the cover, and where its middle and top fall.
-const BOARD = { width: 932, middle: 459, top: 62 }
+// The board svg's width on the cover, and where its middle and top fall: the board and its tallest
+// stack stand clear of the sign.
+const BOARD = { width: 885, middle: 439, top: 84 }
 
 const browser = await chromium.launch()
 
