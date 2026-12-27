@@ -205,7 +205,7 @@ write(
     }
 )
 
-// A finished game photographed on the published board, for the cover. The photo fixes every house,
+// A finished game photographed on the published board. The photo fixes every house,
 // building and line but two lines hidden by stacks of cubes, A3NE and D2W: each player laid two
 // lines on each of their fourteen turns. The colours of the houses taken are those of the piles
 // beside the board; where each stood, and the order of play, are one legal game that ends so.
@@ -251,11 +251,44 @@ const PHOTOGRAPHED_TURNS = [
     'B3NE B3E D5'
 ]
 
-// The first `turns` turns of it, or all.
-function photographedGame(slug, name, turns = PHOTOGRAPHED_TURNS.length) {
+// The first 18 turns of a game between two highly rated players on Abstract Play, from its public
+// records (records.abstractplay.com, streetcar game 84e27940-4b53-4fb6-a6b6-bf25acde1222).
+const RECORDED_HOUSES = {
+    A: 'ybwywwyk',
+    B: 'ykwwkwy',
+    C: 'kbbywb',
+    D: 'wybyk',
+    E: 'kwybw',
+    F: 'wkkyky',
+    G: 'kwybywb',
+    H: 'bbbbbkkk'
+}
+const RECORDED_TURNS = [
+    'G4E F4NE',
+    'D4NE D4E C6',
+    'E4NW F3E H4',
+    'C5NE C5E A7',
+    'A6NE A6NW A6',
+    'D5NW E5E E7',
+    'B5E B6NW C7',
+    'B4E B5NW A4',
+    'A5SE A5SW G4',
+    'A4NW B3E A3',
+    'F4NW F3NE G3',
+    'E3NW F2E F2',
+    'G2E G3NW H2',
+    'E6NE E6NW E6',
+    'G3NE G3E F4',
+    'B4NW B4NE C2',
+    'E3E D3NW D2',
+    'C3NW C3NE H8'
+]
+
+// A game replayed from its houses and turns, with its history.
+function replayedGame(slug, name, town, turns) {
     const id = `scenario-${slug}`
     const { startedGame, initialState } = newGame()
-    const letters = Object.values(PHOTOGRAPHED_HOUSES).join('')
+    const letters = Object.values(town).join('')
     const placed = new Map(HOUSE_COLORS.map((color) => [color, 0]))
     const houses = [...letters].map((letter, cell) => {
         const index = ['b', 'y', 'k', 'w'].indexOf(letter)
@@ -279,7 +312,7 @@ function photographedGame(slug, name, turns = PHOTOGRAPHED_TURNS.length) {
         actions.push(...result.processedActions)
         state = result.updatedState
     }
-    PHOTOGRAPHED_TURNS.slice(0, turns).forEach((turn, index) => {
+    turns.forEach((turn, index) => {
         const playerId = index % 2 === 0 ? ALICE : BOB
         const [first, second, house] = turn.split(' ')
         for (const line of [first, second]) {
@@ -289,7 +322,7 @@ function photographedGame(slug, name, turns = PHOTOGRAPHED_TURNS.length) {
             act(playerId, { type: ActionType.RemoveHouse, cell: TOWN.cellNamed(house) })
         }
     })
-    if (turns < PHOTOGRAPHED_TURNS.length) {
+    if (state.machineState !== MachineState.EndOfGame) {
         const { activePlayerIds } = state
         return { game: { ...omitGameState(game), activePlayerIds }, state, actions }
     }
@@ -307,8 +340,18 @@ function photographedGame(slug, name, turns = PHOTOGRAPHED_TURNS.length) {
     }
 }
 
-writeFileSync(join(OUT, 'midgame.json'), scenarioJson(photographedGame('midgame', 'Midgame', 18)))
-const finished = photographedGame('finished-game', 'Finished game')
+for (const [slug, name, town, turns] of [
+    ['midgame', 'Midgame', PHOTOGRAPHED_HOUSES, PHOTOGRAPHED_TURNS.slice(0, 18)],
+    ['town-underway', 'Town underway', RECORDED_HOUSES, RECORDED_TURNS]
+]) {
+    writeFileSync(join(OUT, `${slug}.json`), scenarioJson(replayedGame(slug, name, town, turns)))
+}
+const finished = replayedGame(
+    'finished-game',
+    'Finished game',
+    PHOTOGRAPHED_HOUSES,
+    PHOTOGRAPHED_TURNS
+)
 writeFileSync(join(OUT, 'finished-game.json'), scenarioJson(finished))
 {
     const state = new HydratedStreetcarGameState(finished.state)

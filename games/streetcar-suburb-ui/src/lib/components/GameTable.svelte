@@ -17,9 +17,9 @@
     import type { StreetcarGameState, HydratedStreetcarGameState } from '@tabletop/streetcar-suburb'
     import Cabin from '$lib/fonts/Cabin.woff2'
     import Righteous from '$lib/fonts/Righteous.woff2'
+    import zoningMap from '$lib/images/zoning-map.webp'
     import History from '$lib/components/History.svelte'
     import PlayersPanel from '$lib/components/PlayersPanel.svelte'
-    import BackgroundTrial, { trial } from '$lib/components/BackgroundTrial.svelte'
     import Board from '$lib/components/Board.svelte'
     import ScoreStrip from '$lib/components/ScoreStrip.svelte'
     import TurnCard from '$lib/components/TurnCard.svelte'
@@ -37,6 +37,10 @@
     assert(mounted instanceof StreetcarGameSession, 'Streetcar Suburb needs its own game session')
     setGameSession(mounted)
     const session = getGameSession()
+
+    // A city's zoning map in dark slate, darker towards the edges, so the board is the brightest
+    // thing on the table.
+    const TABLE = `radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / 0.4) 100%), url(${zoningMap}) 50% 50% / cover, #1f2326`
 
     // Zoomed in, the board is drawn whole at its size on screen, so the screen's pixel ratio sets
     // how far it may go.
@@ -111,14 +115,7 @@
     <TurnCard />
 {/snippet}
 
-<div
-    class="sc-table"
-    bind:this={table}
-    class:abstract={session.boardStyle === 'abstract'}
-    style:--sc-table={trial.choice.table}
-    style:--sc-table-ink={trial.choice.ink}
->
-    <BackgroundTrial />
+<div class="sc-table" bind:this={table} style:--sc-table={TABLE}>
     <DefaultTableLayout
         bind:sideFolded={() => sideFolded, foldSide}
         horizontalPadding={phone.current ? 0 : 8}
@@ -226,10 +223,6 @@
         color: var(--sc-table-ink);
         font-family: var(--sc-body);
         font-weight: 500;
-    }
-
-    .sc-table.abstract {
-        --sc-table: var(--sc-table-abstract);
     }
 
     /* Each page of the columns keeps its own edge. */

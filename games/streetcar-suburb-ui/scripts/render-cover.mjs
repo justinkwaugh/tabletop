@@ -1,16 +1,19 @@
-// Renders the catalog cover, src/lib/images/streetcar-suburb-cover.webp: the town as the Finished
-// game scenario leaves it, under the title on a streetcar's destination blind, with a streetcar
-// and a bicycle in the two companies' colours at its ends.
+// Renders the catalog cover, src/lib/images/streetcar-suburb-cover.webp: the discs and cubes of the
+// Town underway scenario on the table's zoning map, under the title on a streetcar's destination
+// blind, with a streetcar and a bicycle in the two companies' colours at its ends.
 //
 // The board is the table's own, photographed in the running dev harness, and the lettering is
 // Google Fonts' Righteous, so it needs the network:
 //   node scripts/render-cover.mjs   (PORT defaults to 5250)
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { chromium } from '@playwright/test'
 
 const COVER = fileURLToPath(
     new URL('../src/lib/images/streetcar-suburb-cover.webp', import.meta.url)
+)
+const MAP = readFileSync(new URL('../src/lib/images/zoning-map.webp', import.meta.url)).toString(
+    'base64'
 )
 const HARNESS = `http://localhost:${process.env.PORT ?? 5250}/`
 const WIDTH = 921
@@ -21,18 +24,15 @@ const BOARD = { width: 932, middle: 459, top: 62 }
 
 const browser = await chromium.launch()
 
-async function photographTown() {
+async function photographBoard() {
     const page = await browser.newPage({
         viewport: { width: 1600, height: 1200 },
         deviceScaleFactor: 2
     })
     await page.goto(HARNESS, { waitUntil: 'networkidle' })
     await page.getByRole('button', { name: 'Scenarios' }).click()
-    await page.getByText('Finished game', { exact: true }).click()
-    await page.getByRole('button', { name: 'View options' }).click()
-    await page.getByRole('menuitemcheckbox', { name: 'Discs and cubes' }).click()
-    await page.keyboard.press('Escape')
-    await page.locator('svg.board [data-look^="house-"]').first().waitFor()
+    await page.getByText('Town underway', { exact: true }).click()
+    await page.locator('svg.board [data-look^="disc-"]').first().waitFor()
     // Only the board, on nothing, without the marks of the last turn.
     await page.addStyleTag({
         content: `
@@ -51,7 +51,7 @@ async function photographTown() {
 const streetcar = `<svg viewBox="0 0 26 16.5" width="66"><path d="M9 4 L15 .8" stroke="#d9d2bf" stroke-width="1.2" stroke-linecap="round"/><rect x="1" y="4" width="24" height="10" rx="2.5" fill="#dd3a32"/><path d="M1 11.6 H25" stroke="#f3ecda" stroke-width=".9"/><g fill="#f8e7b0"><rect x="3.5" y="6" width="4" height="3.6" rx=".6"/><rect x="9.2" y="6" width="4" height="3.6" rx=".6"/><rect x="14.9" y="6" width="4" height="3.6" rx=".6"/><rect x="20.6" y="6" width="2.6" height="3.6" rx=".6"/></g><circle cx="6.5" cy="14.3" r="1.7" fill="#d9d2bf"/><circle cx="19.5" cy="14.3" r="1.7" fill="#d9d2bf"/></svg>`
 const bicycle = `<svg viewBox="0 0 26 16.5" width="66"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#d9d2bf" stroke-width="1.4"><circle cx="6.5" cy="11" r="4.6"/><circle cx="19.5" cy="11" r="4.6"/></g><path d="M6.5 11 L10 4.4 L17.6 4.4 L12.6 11 Z M12.6 11 L9.2 2.6 M19.5 11 L17 1.8" stroke="#a661cf" stroke-width="1.6"/><path d="M7.4 2.3 H11 M17 1.8 H20" stroke="#d9d2bf" stroke-width="1.6"/></g></svg>`
 
-const town = await photographTown()
+const board = await photographBoard()
 const card = await browser.newPage({
     viewport: { width: WIDTH, height: HEIGHT },
     deviceScaleFactor: 1
@@ -60,8 +60,9 @@ await card.setContent(
     `<style>
         @import url('https://fonts.googleapis.com/css2?family=Righteous&display=block');
         body { margin: 0; width: ${WIDTH}px; height: ${HEIGHT}px; overflow: hidden; position: relative;
-            background: radial-gradient(ellipse at 50% 55%, #3f6650, #223b2f 70%, #172a21) }
-        .town { position: absolute; width: ${BOARD.width}px; left: ${BOARD.middle - BOARD.width / 2}px; top: ${BOARD.top}px }
+            background: radial-gradient(ellipse at 50% 45%, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / .4) 100%),
+                url(data:image/webp;base64,${MAP}) 50% 50% / cover }
+        .board { position: absolute; width: ${BOARD.width}px; left: ${BOARD.middle - BOARD.width / 2}px; top: ${BOARD.top}px }
         .blind { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); display: flex;
             align-items: center; gap: 26px; padding: 9px 26px 10px; border-radius: 10px; white-space: nowrap;
             background: linear-gradient(#2b2d31, #17181b 30%, #202226 75%, #101113);
@@ -70,7 +71,7 @@ await card.setContent(
         h1 { margin: 0; font: 400 62px/1 'Righteous'; letter-spacing: .015em; color: #f8e7b0;
             text-shadow: 0 0 14px rgb(248 214 120 / .35), 0 2px 0 rgb(0 0 0 / .6) }
     </style>
-    <img class="town" src="data:image/png;base64,${town}">
+    <img class="board" src="data:image/png;base64,${board}">
     <div class="blind">${streetcar}<h1>Streetcar Suburb</h1>${bicycle}</div>`,
     { waitUntil: 'networkidle' }
 )

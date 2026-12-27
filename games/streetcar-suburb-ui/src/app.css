@@ -40,11 +40,6 @@
 }
 
 :root {
-    /* Pullman green, darker towards the edges, so the board is the brightest thing on the table. */
-    --sc-table:
-        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.5) 100%), #2b4637;
-    --sc-table-abstract:
-        radial-gradient(ellipse at 50% 40%, rgb(0 0 0 / 0) 30%, rgb(0 0 0 / 0.45) 100%), #3b4a52;
     --sc-table-ink: #efe8d6;
     /* Behind what is written straight on the table. */
     --sc-chip: rgb(20 26 30 / 0.62);
