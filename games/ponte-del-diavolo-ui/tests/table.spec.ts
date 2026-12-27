@@ -172,3 +172,59 @@ test('the board shows top-down and back, turns both ways, and labels hide, mid-g
     expect(await tileCount(page)).toBe(tiles)
     expect(await page.evaluate(() => window.ponteSession.turns)).toBe(0)
 })
+
+for (const [width, height] of [
+    [568, 320],
+    [600, 540]
+] as const) {
+    test.describe(`a narrow screen held sideways, ${width} × ${height}`, () => {
+        test.use({ viewport: { width, height }, hasTouch: true, isMobile: true })
+
+        test('leaves the small player cards out, the board taking the height', async ({ page }) => {
+            await openScenario(page, 'Bridge directions')
+            await expect(page.locator('.strip')).toHaveCount(0)
+        })
+    })
+}
+
+test('a tap between the board toggles reaches the board, not the row', async ({ page }) => {
+    await openScenario(page, 'Bridge directions')
+    const gap = await page.evaluate(() => {
+        const toggles = [...document.querySelectorAll('.board-toggles > *')].map((toggle) =>
+            toggle.getBoundingClientRect()
+        )
+        const [first, second] = toggles
+        if (!first || !second) throw Error('The board has its toggles')
+        const x = (first.right + second.left) / 2
+        const y = (first.top + first.bottom) / 2
+        return !!document.elementFromPoint(x, y)?.closest('.board-toggles')
+    })
+    expect(gap).toBe(false)
+})
+
+test.describe('a phone held upright', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+    test("opens on the game, a player's small card turning to the players", async ({ page }) => {
+        await openScenario(page, 'Bridge directions')
+        const tray = page.locator('.tray').first()
+        const left = async () => (await tray.boundingBox())?.x ?? NaN
+        expect(await left()).toBeLessThan(0)
+        await page.getByRole('button', { name: /^Alice: .*Show the players$/ }).click()
+        await expect.poll(left).toBeGreaterThanOrEqual(0)
+        const box = await tray.boundingBox()
+        expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390)
+        await expect(page.getByRole('tab', { name: 'Players' })).toHaveAttribute(
+            'aria-selected',
+            'true'
+        )
+    })
+
+    test('the small cards show the same counts as the full ones', async ({ page }) => {
+        await openScenario(page, 'Bridge directions')
+        const full = page.locator('.tray .points')
+        const small = page.locator('.strip .points')
+        await expect(small).toHaveCount(2)
+        expect(await small.allTextContents()).toEqual(await full.allTextContents())
+    })
+})
