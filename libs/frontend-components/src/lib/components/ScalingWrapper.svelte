@@ -8,6 +8,7 @@
         type ScrollAxis
     } from '../utils/scrollChain.js'
     import { fling, fingerVelocity, type Fling } from '../utils/touchFling.js'
+    import { findHistoryPanel } from './historyPanel.svelte.js'
     import { DoubleTapDetector, isInteractiveTarget } from '../utils/doubleTap.js'
     import { pointDistance } from '../utils/pointDistance.js'
 
@@ -1479,6 +1480,9 @@
     function handleGestureEnd() {
         gestureStartScale = null
     }
+
+    const historyPanel = findHistoryPanel()
+    onMount(() => historyPanel?.coverWith(() => (expanded = false)))
 
     onDestroy(() => {
         expanded = false

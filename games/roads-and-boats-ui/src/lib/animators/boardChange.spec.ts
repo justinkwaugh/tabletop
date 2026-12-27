@@ -19,8 +19,10 @@ import { Route, legsOf } from './route.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
-const between = (before: State, after: State): BoardChange =>
-    boardChange(before, after, arrange(before, before.land()), arrange(after, after.land()))
+function between(before: State, after: State): BoardChange {
+    const drawn = arrange(before, before.land())
+    return boardChange(before, after, drawn, arrange(after, after.land(), drawn))
+}
 
 function driven(name: string, id: string, to: string) {
     const state = scenario(name)
@@ -65,7 +67,7 @@ describe('what changes on the board', () => {
         const { travelers, grown } = between(before, after)
         expect(travelers).toEqual([])
         expect(grown.map(({ key, isNew }) => [key, isNew])).toEqual([
-            [pileKey({ key: `${place}:0` }), false]
+            [pileKey({ key: `${place}:${good}` }), false]
         ])
     })
 

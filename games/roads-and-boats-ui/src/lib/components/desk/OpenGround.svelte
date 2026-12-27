@@ -44,7 +44,7 @@
         {/if}
     {/snippet}
     <div class="open">
-        {#if isEmpty}<span class="empty"><Sign>Nobody and nothing here</Sign></span>{:else}
+        {#if isEmpty}<span class="empty"><Sign>Nothing here</Sign></span>{:else}
             <Banks {tile} />
         {/if}
         <div class="crowd"><Others {tile} large /></div>

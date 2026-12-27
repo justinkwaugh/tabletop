@@ -12,9 +12,10 @@
         type SavedWorkspace,
         type InitialWorkspace
     } from './workspacePersistence.js'
-    import { tick, untrack, type Snippet } from 'svelte'
+    import { onMount, tick, untrack, type Snippet } from 'svelte'
     import type { Point } from '@tabletop/common'
     import { chainSidewaysScroll } from '../utils/scrollChain.js'
+    import { findHistoryPanel } from './historyPanel.svelte.js'
     import { pointDistance } from '../utils/pointDistance.js'
     import { moveToIndex } from '../utils/moveToIndex.js'
     import {
@@ -81,7 +82,8 @@
         onLayoutChange,
         fixedPaneDeleted = $bindable(false),
         endPaneShown = $bindable(false),
-        foldEndPane = false
+        foldEndPane = false,
+        historyTabs = []
     }: {
         tabs: readonly WorkspaceTab[]
         children: Snippet<[string, boolean, boolean]>
@@ -102,6 +104,8 @@
         endPaneShown?: boolean
         /** Shows the end pane's tabs in the main pane while keeping the end pane saved. */
         foldEndPane?: boolean
+        /** The tabs the game's history can be read in, the best first. */
+        historyTabs?: readonly string[]
     } = $props()
     const instanceId = $props.id()
     const closableTabs = $derived(tabs.filter((tab) => tab.closable !== false).map((tab) => tab.id))
@@ -412,6 +416,24 @@
         activate(tab)
         selected = tab
     }
+    function tabIdOf(tab: string) {
+        return `${instanceId}-tab-${encodeURIComponent(tab)}`
+    }
+    const historyTab = $derived(
+        historyTabs.find((tab) => layout.panes.some(({ pane }) => pane.tabs.includes(tab)))
+    )
+    const historyPanel = findHistoryPanel()
+    onMount(() =>
+        historyPanel?.placeAt({
+            get available() {
+                return historyTab !== undefined
+            },
+            open: () => {
+                if (historyTab) select(historyTab)
+            },
+            element: () => (historyTab && document.getElementById(tabIdOf(historyTab))) || undefined
+        })
+    )
     function transfer(tab: string, pane: string, beforeTab?: string) {
         if (!accepts(tab, pane)) return
         const moved = moveTabAcross(
@@ -424,9 +446,7 @@
         root = moved.root
         sideIds.forEach((id, index) => (sides[id] = moved.sides[index]))
         selected = tab
-        void tick().then(() =>
-            document.getElementById(`${instanceId}-tab-${encodeURIComponent(tab)}`)?.focus()
-        )
+        void tick().then(() => document.getElementById(tabIdOf(tab))?.focus())
     }
     function deleteSidePane(id: SideId) {
         root = mergeTabs(root, sides[id])
@@ -562,7 +582,7 @@
         if (next === undefined) return
         event.preventDefault()
         select(pane.tabs[next])
-        document.getElementById(`${instanceId}-tab-${encodeURIComponent(pane.tabs[next])}`)?.focus()
+        document.getElementById(tabIdOf(pane.tabs[next]))?.focus()
     }
     const minPaneSize = 100
     function startResize(event: MouseEvent, divider: DividerLayout) {
@@ -736,7 +756,7 @@
                                     ? attentionLabelId
                                     : undefined}
                                 role="tab"
-                                id={`${instanceId}-tab-${encodeURIComponent(id)}`}
+                                id={tabIdOf(id)}
                                 aria-selected={item.pane.active === id}
                                 aria-controls={`${instanceId}-panel-${encodeURIComponent(id)}`}
                                 tabindex={item.pane.active === id ? 0 : -1}
@@ -1038,9 +1058,7 @@
                 role={item.strip ? 'region' : 'tabpanel'}
                 id={`${instanceId}-panel-${encodeURIComponent(tab.id)}`}
                 aria-label={item.strip ? tab.label : undefined}
-                aria-labelledby={item.strip
-                    ? undefined
-                    : `${instanceId}-tab-${encodeURIComponent(tab.id)}`}
+                aria-labelledby={item.strip ? undefined : tabIdOf(tab.id)}
                 aria-hidden={item.pane.active !== tab.id}
                 inert={item.pane.active !== tab.id}
                 tabindex="0"

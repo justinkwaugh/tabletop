@@ -22,6 +22,11 @@ export { default as HotseatPanel } from './components/HotseatPanel.svelte'
 export { default as ViewingHistoryLine } from './components/ViewingHistoryLine.svelte'
 export { default as DefaultSideContent } from './components/DefaultSideContent.svelte'
 export { default as DefaultTableLayout } from './components/DefaultTableLayout.svelte'
+export {
+    findHistoryPanel,
+    HistoryPanel,
+    type HistoryPlace
+} from './components/historyPanel.svelte.js'
 export { default as DefaultTabs, type DefaultTab } from './components/DefaultTabs.svelte'
 export { default as GameToaster } from './components/GameToaster.svelte'
 export { toastNewChatMessages } from './components/chatToasts.js'

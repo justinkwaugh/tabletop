@@ -93,6 +93,10 @@ export class RoadsAndBoatsGameSession extends GameSession<
             this.gameState.activePlayerIds.includes(this.me.playerId)
     )
 
+    inSetup: boolean = $derived(
+        [MachineState.Auctioning, MachineState.ChoosingHomes].includes(this.machineState)
+    )
+
     working: Phase | undefined = $derived(
         this.acting &&
             this.machineState === MachineState.Working &&
@@ -103,7 +107,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     )
 
     phase: Phase = $derived.by(() => {
-        if (this.machineState !== MachineState.Working) {
+        if (![MachineState.Working, MachineState.Resolving].includes(this.machineState)) {
             return this.machineState === MachineState.SettingOrder
                 ? (this.gameState.setting?.phase ?? Phase.Production)
                 : AT_THE_WONDER.includes(this.machineState)
@@ -294,13 +298,8 @@ export class RoadsAndBoatsGameSession extends GameSession<
     // The ground lies over the lower edge of the map, for want of room beside it.
     onStrip: boolean = $derived(this.compact && !this.sideways)
     mapFills: boolean = $state(false)
-    // On a phone the head shows the history buttons only when asked for.
-    private stepping: boolean = $state(false)
-    showsSteps: boolean = $derived(this.stepping || this.isViewingHistory)
-
-    toggleSteps() {
-        this.stepping = !this.stepping
-    }
+    // Elsewhere the history buttons stand above the table or in the side column.
+    stepsInHead: boolean = $derived(this.sideways || (this.compact && this.mapFills))
 
     private looking: { decision: string; tile: TileId | undefined } | undefined = $state.raw()
     focus: TileId | undefined = $derived.by(() => {

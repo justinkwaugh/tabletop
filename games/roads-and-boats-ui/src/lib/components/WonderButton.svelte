@@ -1,6 +1,6 @@
 <script lang="ts">
-    import { LAST_BRICK, Phase, ROW_POINTS, wonderScores } from '@tabletop/roads-and-boats'
-    import { phaseArt } from '$lib/images/art.js'
+    import { LAST_BRICK, ROW_POINTS, wonderScores } from '@tabletop/roads-and-boats'
+    import { wonderMark } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import Icon from './ui/Icon.svelte'
     import Name from './ui/Name.svelte'
@@ -27,7 +27,7 @@
     class="opener"
     popovertarget={id}
     aria-label="The wonder, {wonder.length} of {all} bricks"
-    ><img src={phaseArt(Phase.Wonder)} alt="" /><b>{wonder.length}<small>/{all}</small></b></button
+    ><img src={wonderMark} alt="" /><b>{wonder.length}<small>/{all}</small></b></button
 >
 <div
     {id}

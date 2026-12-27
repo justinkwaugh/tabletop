@@ -25,6 +25,7 @@
     import Slips from './desk/Slips.svelte'
     import Foot from './foot/Foot.svelte'
     import Head from './head/Head.svelte'
+    import Steps from './head/Steps.svelte'
     import History from './history/History.svelte'
     import MapStage from './MapStage.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
@@ -106,7 +107,7 @@
         bind:sideFolded={() => isFolded, fold}
         phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}
     >
-        {#snippet mobileControlsContent()}{/snippet}
+        {#snippet mobileControlsContent()}<Steps />{/snippet}
         {#snippet foldedSideContent()}<SideRail onopen={openSideAt} />{/snippet}
         {#snippet sideContent()}
             <div class="side">

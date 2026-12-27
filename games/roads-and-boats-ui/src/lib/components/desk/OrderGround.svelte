@@ -1,6 +1,5 @@
 <script lang="ts">
     import { MachineState, type Phase } from '@tabletop/roads-and-boats'
-    import { phaseArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ORDINALS } from '$lib/words/actionWords.js'
     import { PHASE_NAMES } from '$lib/words/landWords.js'
@@ -17,9 +16,7 @@
 
 <Ground label="Order of play">
     <div class="setting">
-        <h2>
-            <img src={phaseArt(phase)} alt="" />Order of play for {PHASE_NAMES[phase].toLowerCase()}
-        </h2>
+        <h2>Order of play for {PHASE_NAMES[phase].toLowerCase()}</h2>
         {#if !isSet}
             <p>
                 Everybody plays at the same time. A new order stops them while each player takes a
@@ -74,18 +71,10 @@
     }
 
     h2 {
-        display: flex;
-        align-items: center;
-        gap: 7px;
         margin: 0;
         font-size: 17px;
         font-weight: 800;
         line-height: 1;
-    }
-
-    h2 img {
-        height: 20px;
-        filter: brightness(0);
     }
 
     p {

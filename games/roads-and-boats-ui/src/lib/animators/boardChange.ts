@@ -1,8 +1,4 @@
-import {
-    totalIn,
-    type HydratedRoadsAndBoatsGameState,
-    type Transporter
-} from '@tabletop/roads-and-boats'
+import type { HydratedRoadsAndBoatsGameState, Transporter } from '@tabletop/roads-and-boats'
 import type { Arrangement, Pile, Standing } from '$lib/map/arrangement.js'
 import { distance, type Point } from '$lib/map/geometry.js'
 
@@ -134,7 +130,7 @@ export function boardChange(
         settling: [...shifted, ...slid],
         grown: [
             ...next.piles
-                .filter((pile) => totalIn(pile.goods) > totalIn(oldPile.get(pile.key)?.goods ?? []))
+                .filter((pile) => pile.count > (oldPile.get(pile.key)?.count ?? 0))
                 .map((pile) => ({
                     key: pileKey(pile),
                     center: pile.at,

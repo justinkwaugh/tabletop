@@ -1,6 +1,6 @@
 // Reads where the rivers run in the hex art, and writes what the board needs to know of each tile
 // with a river: the outline of every bank and of the water, the spot on each bank for a building
-// and the pockets round it for goods and transporters. Run it after changing the art:
+// and the places where boats lie. Run it after changing the art:
 //   node scripts/trace-rivers.mjs
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -40,7 +40,8 @@ const RIVERS = {
 }
 
 const BUILDING = 62
-const POCKET = { largest: 58, smallest: 34, most: 6 }
+// The least room left on a bank beside its building, for what stands there.
+const BESIDE = 38
 const MARGIN = 7
 
 const radians = (degrees) => (degrees * Math.PI) / 180
@@ -224,7 +225,7 @@ function clearance(mask) {
 
 const rounded = ([x, y]) => [Math.round(x), Math.round(y)]
 
-// The middle of the bank, or on a small one wherever a building and a pocket both fit.
+// The middle of the bank, or on a small one wherever a building leaves room beside it.
 function siteOn(free, points, best) {
     const middle = best((x, y) => Math.min(free(x, y) - 4, BUILDING) - Math.hypot(x, y) * 0.06)
     const roomy = (site, size) =>
@@ -239,16 +240,16 @@ function siteOn(free, points, best) {
                 ),
             0
         )
-    if (roomy(middle, BUILDING) >= POCKET.smallest + 4) return { site: middle, size: BUILDING }
+    if (roomy(middle, BUILDING) >= BESIDE) return { site: middle, size: BUILDING }
     const fits = [54, 46, 40].flatMap((size) => {
         const sites = points.filter(([x, y]) => x % 8 === 0 && y % 8 === 0 && free(x, y) >= size)
         return sites.map((site) => ({ site, size, room: roomy(site, size) }))
     })
-    const wanted = fits.find(({ room }) => room >= POCKET.smallest + 2)
+    const wanted = fits.find(({ room }) => room >= BESIDE - 2)
     return wanted ?? fits.reduce((a, b) => (b.room > a.room ? b : a), { ...fits[0], room: 0 })
 }
 
-function spots(mask) {
+function siteOf(mask) {
     const free = clearance(mask)
     const points = []
     for (let y = -196; y <= 196; y += 4) {
@@ -259,39 +260,7 @@ function spots(mask) {
         return points[scores.indexOf(scores.reduce((a, b) => Math.max(a, b)))]
     }
     const { site, size } = siteOn(free, points, best)
-    const roads = halvesOf(mask).map((half) => {
-        const angle = radians(SIDE_ANGLES[Math.floor(half / 2)])
-        return [Math.cos(angle) * (W / 2), Math.sin(angle) * (W / 2)]
-    })
-    const toRoad = (x, y) =>
-        Math.min(
-            ...roads.map(([ex, ey]) => {
-                const [dx, dy] = [ex - site[0], ey - site[1]]
-                const along = Math.max(
-                    0,
-                    Math.min(1, ((x - site[0]) * dx + (y - site[1]) * dy) / (dx * dx + dy * dy))
-                )
-                return Math.hypot(x - site[0] - along * dx, y - site[1] - along * dy)
-            })
-        )
-    const pockets = []
-    const room = (x, y, weight) =>
-        Math.min(
-            free(x, y) - MARGIN,
-            Math.hypot(x - site[0], y - site[1]) - size * 0.98,
-            toRoad(x, y) + weight,
-            POCKET.largest,
-            ...pockets.map(([px, py, r]) => Math.hypot(x - px, y - py) - r)
-        )
-    for (const weight of [4, 200]) {
-        while (pockets.length < POCKET.most) {
-            const [x, y] = best((px, py) => room(px, py, weight) - Math.hypot(px, py) * 0.01)
-            const radius = room(x, y, weight)
-            if (radius < POCKET.smallest) break
-            pockets.push([x, y, Math.round(radius)])
-        }
-    }
-    return { site: [...rounded(site), Math.round(size)], pockets }
+    return [...rounded(site), Math.round(size)]
 }
 
 // Where boats lie on a river, the best place first: halfway, and then nearer to its ends.
@@ -382,7 +351,7 @@ for (const [name, rivers] of Object.entries(RIVERS)) {
     const banks = regions(water).map((mask) => ({
         halves: halvesOf(mask),
         outline: pathOf(simplified(outline(mask), 1.6)),
-        ...spots(mask)
+        site: siteOf(mask)
     }))
     shapes[name] = {
         banks: banks.toSorted((a, b) => a.halves[0] - b.halves[0]),

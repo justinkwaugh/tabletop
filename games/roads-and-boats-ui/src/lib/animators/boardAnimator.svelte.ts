@@ -9,7 +9,6 @@ import type {
 } from '@tabletop/frontend-components'
 import type { GameAction } from '@tabletop/common'
 import { isFly, type HydratedRoadsAndBoatsGameState } from '@tabletop/roads-and-boats'
-import { arrange } from '$lib/map/arrangement.js'
 import { TILE_WIDTH, type Point } from '$lib/map/geometry.js'
 import type { MapDesk } from '$lib/model/mapDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
@@ -95,7 +94,7 @@ export class BoardAnimator {
         const { map, session } = this
         const from = map.pieces
         if (!ANIMATED.has(kind) || prefersReducedMotion.current || from.map !== to.map) return
-        const change = boardChange(from, to, map.arrangement, arrange(to, to.land()))
+        const change = boardChange(from, to, map.arrangement, map.arrangementOf(to))
         if (isNothing(change)) return
         const shown = session.gameState
         map.pieces = to

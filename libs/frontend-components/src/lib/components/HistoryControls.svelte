@@ -1,7 +1,7 @@
 <script lang="ts">
     import { UserSolid } from 'flowbite-svelte-icons'
-    import ForkModal from './ForkModal.svelte'
     import HistoryLoading from './HistoryLoading.svelte'
+    import { findHistoryPanel } from './historyPanel.svelte.js'
     import { getGameSession } from '$lib/model/gameSessionContext.js'
 
     let {
@@ -50,13 +50,11 @@
     )
     const vertical = $derived(orientation === 'vertical')
 
-    let forkRequested = $state(false)
+    // A folded side's rail has a button of its own for each tab.
+    const historyPanel = findHistoryPanel()
+    const offersHistory = $derived(!vertical && historyPanel?.available)
+
     const explorationDisabled = $derived(!gameSession.isExploring && !gameSession.canExplore)
-    const forkTitle = $derived(
-        gameSession.isExploring
-            ? 'Fork is unavailable while exploring'
-            : 'Fork: start a new game with the same players from this point in the history'
-    )
     const explorationTitle = $derived(
         gameSession.isExploring
             ? 'Stop exploring and return to the game'
@@ -77,22 +75,6 @@
     const canStepForward = $derived(
         gameSession.history.hasNextAction && !gameSession.history.isDisabled()
     )
-
-    function requestFork() {
-        if (gameSession.isExploring) {
-            return
-        }
-        forkRequested = true
-    }
-
-    function onForkCancel() {
-        forkRequested = false
-    }
-
-    async function onForkConfirm(newGameName: string) {
-        forkRequested = false
-        await gameSession.forkGame(newGameName)
-    }
 
     let hasPriorPlayerAction = $derived.by(() => {
         if (!gameSession.myPlayer) {
@@ -150,30 +132,32 @@
         {/if}
     {:else}
         <div class="w-full flex {layout.controls}">
-            <button
-                aria-label="fork game"
-                title={forkTitle}
-                class="{layout.iconCell} {controlClass(!gameSession.isExploring)}"
-                onclick={requestFork}
-            >
-                <svg
-                    class="w-[22px] h-[22px]"
-                    aria-hidden="true"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="24"
-                    height="24"
-                    fill="none"
-                    viewBox="0 0 24 24"
+            {#if offersHistory}
+                <button
+                    aria-label="show history"
+                    title="Show the history"
+                    class="{layout.iconCell} {controlClass(true)}"
+                    onclick={() => historyPanel?.show()}
                 >
-                    <path
-                        stroke="currentColor"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M12 12v4m0 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM8 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm0 0v2a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8m0 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"
-                    ></path>
-                </svg>
-            </button>
+                    <svg
+                        class="w-[22px] h-[22px]"
+                        aria-hidden="true"
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="24"
+                        height="24"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke="currentColor"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M4 4v5h5M4.5 9A8.5 8.5 0 1 1 3.5 13M12 8v5l3.5 2"
+                        ></path>
+                    </svg>
+                </button>
+            {/if}
             <button
                 aria-label="go to my previous turn"
                 title="Go back to your previous turn"
@@ -416,7 +400,3 @@
         </div>
     {/if}
 </div>
-
-{#if forkRequested}
-    <ForkModal bind:open={forkRequested} oncancel={onForkCancel} onconfirm={onForkConfirm} />
-{/if}

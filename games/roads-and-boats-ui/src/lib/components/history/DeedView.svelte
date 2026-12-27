@@ -43,12 +43,7 @@
 </script>
 
 {#snippet building(type: BuildingType)}
-    <img
-        class="building"
-        class:mine={type === BuildingType.Mine}
-        src={buildingArt({ type })}
-        alt={buildingName(type)}
-    />
+    <img class="building" src={buildingArt({ type })} alt={buildingName(type)} />
 {/snippet}
 
 {#snippet opened({ counts, works }: ShowReport)}
@@ -107,7 +102,6 @@
     {:else if deed.kind === 'built'}
         built <img
             class="building"
-            class:mine={deed.building === BuildingType.Mine}
             src={buildingArt({ type: deed.building, school: deed.school })}
             alt=""
         />
@@ -145,12 +139,6 @@
         height: 26px;
         border: 1.5px solid var(--rb-ink);
         border-radius: 2px;
-        object-fit: contain;
-    }
-
-    .mine {
-        width: 17px;
-        border: 0;
     }
 
     .tablet {

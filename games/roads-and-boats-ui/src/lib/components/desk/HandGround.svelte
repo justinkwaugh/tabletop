@@ -1,11 +1,11 @@
 <script lang="ts">
-    import { capacityOf, tileOf, type Transporter } from '@tabletop/roads-and-boats'
+    import { capacityOf, tileOf, type PlaceId, type Transporter } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { shoresOf, sidesOf } from '$lib/model/shores.js'
     import { transporterWords } from '$lib/words/landWords.js'
     import Bed from '../ui/Bed.svelte'
     import Fleet from '../ui/Fleet.svelte'
-    import Icon from '../ui/Icon.svelte'
+    import Icon, { type IconName } from '../ui/Icon.svelte'
     import BankSide from './BankSide.svelte'
     import Banks from './Banks.svelte'
     import Ground from './Ground.svelte'
@@ -34,9 +34,17 @@
         return shores.length > 1 ? sidesOf(shores) : undefined
     })
     const width = $derived(sides ? 60 : session.compact ? 74 : 92)
-    const isWest = $derived(
-        sides?.west.some(({ places }) => places.some((place) => place === cargo.ground)) ?? true
-    )
+
+    // The way the goods go. In the column the banks lie above the piece, on a strip beside it.
+    const arrows: { load: IconName; unload: IconName } = $derived.by(() => {
+        if (!session.compact) return { load: 'down', unload: 'up' }
+        const isEast = (bank: PlaceId | undefined) =>
+            sides?.east.some(({ places }) => places.some((place) => place === bank)) ?? false
+        return {
+            load: isEast(cargo.wholeLoad?.from ?? cargo.ground) ? 'left' : 'right',
+            unload: isEast(cargo.ground) ? 'right' : 'left'
+        }
+    })
 </script>
 
 {#snippet rider()}
@@ -61,20 +69,14 @@
             class="rb-button"
             disabled={!cargo.wholeLoad}
             onclick={() => cargo.loadAll()}
-            ><span>Load all</span><Icon
-                name={session.compact && !sides ? 'right' : 'down'}
-                size={18}
-            /></button
+            ><span>Load all</span><Icon name={arrows.load} size={18} /></button
         >
         <button
             type="button"
             class="rb-button"
             disabled={!cargo.canUnload}
             onclick={() => cargo.putAllDown()}
-            ><span>Unload all</span><Icon
-                name={!session.compact ? 'up' : isWest ? 'left' : 'right'}
-                size={18}
-            /></button
+            ><span>Unload all</span><Icon name={arrows.unload} size={18} /></button
         >
     </div>
 {/snippet}

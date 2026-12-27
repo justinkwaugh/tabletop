@@ -7,7 +7,6 @@ export type RiverShape = {
         readonly halves: readonly number[]
         readonly outline: string
         readonly site: readonly number[]
-        readonly pockets: readonly (readonly number[])[]
     }[]
     readonly waters: readonly {
         readonly sides: readonly number[]

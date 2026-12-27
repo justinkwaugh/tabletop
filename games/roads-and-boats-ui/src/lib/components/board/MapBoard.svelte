@@ -126,8 +126,8 @@
     {#if !animator.presenting}
         <MapMarks marks={map.marks} />
         {#if framed}
-            <path class="frame" d={hexPath(framed, 8)}></path>
-            <path class="frame-core" d={hexPath(framed, 8)}></path>
+            <path class="frame" d={hexPath(framed)}></path>
+            <path class="frame-core" d={hexPath(framed)}></path>
         {/if}
     {/if}
     {#each gameState.walls as wall (wall.edge)}
@@ -146,11 +146,6 @@
     {#each homes as { playerId, x, y } (playerId)}
         <HomeMark fill={session.colorOf(playerId)} {x} {y} />
     {/each}
-    {#each piles as pile (pile.key)}
-        <g {@attach animator.piece(pileKey(pile))}>
-            <GoodsPile {...pile} x={pile.at.x} y={pile.at.y} />
-        </g>
-    {/each}
     {#each standing as stand (stand.key)}
         <g {@attach animator.piece(standKey(stand))}>
             {#if stand.dock !== undefined}
@@ -158,6 +153,11 @@
                 <path class="plank" d={dockPlank(stand.dock, stand.at)}></path>
             {/if}
             <TransporterStand {stand} held={isHeld(stand)} />
+        </g>
+    {/each}
+    {#each piles as pile (pile.key)}
+        <g {@attach animator.piece(pileKey(pile))}>
+            <GoodsPile {pile} />
         </g>
     {/each}
     {#each animator.travelers as { id, stand } (id)}

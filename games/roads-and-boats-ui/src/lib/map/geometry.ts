@@ -63,6 +63,16 @@ export function edgeMiddle(edge: EdgeId): Point {
     return add(tileCenter(tile), sideMiddle(side))
 }
 
+// The line between two tiles, corner to corner.
+export function edgePath(edge: EdgeId): string {
+    const [{ side }] = edgeSides(edge)
+    const middle = edgeMiddle(edge)
+    const [from, to] = [-TILE_RADIUS / 2, TILE_RADIUS / 2].map((shift) =>
+        add(middle, alongSide(side, shift))
+    )
+    return `M${rounded(from.x)} ${rounded(from.y)}L${rounded(to.x)} ${rounded(to.y)}`
+}
+
 const CORNER_ANGLES = [30, 90, 150, 210, 270, 330] as const
 
 export function hexCorners(inset = 0): Point[] {

@@ -80,7 +80,15 @@ export class MapDesk {
 
     // Runs ahead of the session's state while pieces move, so they are seen to arrive.
     pieces: HydratedRoadsAndBoatsGameState = $derived.by(() => this.session.gameState)
-    arrangement: Arrangement = $derived.by(() => arrange(this.pieces, this.pieces.land()))
+    // What stands somewhere stays there, so each arrangement starts from the one before.
+    private arranged: Arrangement | undefined
+    arrangement: Arrangement = $derived.by(
+        () => (this.arranged = arrange(this.pieces, this.pieces.land(), this.arranged))
+    )
+
+    arrangementOf(state: HydratedRoadsAndBoatsGameState): Arrangement {
+        return arrange(state, state.land(), this.arrangement)
+    }
 
     source: TileId | undefined = $derived.by(() => {
         const { movement, flood, cargo } = this.session
@@ -327,7 +335,7 @@ export type LineWork = WorkOf<
 
 // Anywhere on the piece or its hold.
 function isPressed({ transporters, at, scale }: Standing, point: Point): boolean {
-    const { width, height } = standLayout(transporters[0])
+    const { width, height } = standLayout(transporters[0], transporters.length)
     return (
         Math.abs(point.x - at.x) < Math.max(PIECE_REACH, width / 2) * scale &&
         Math.abs(point.y - at.y) < Math.max(PIECE_REACH, height / 2) * scale

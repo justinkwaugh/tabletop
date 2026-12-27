@@ -10,10 +10,11 @@
 </script>
 
 <script lang="ts">
-    import { untrack, type Snippet } from 'svelte'
+    import { onMount, untrack, type Snippet } from 'svelte'
     import { assertExists } from '@tabletop/common'
     import { MediaQuery } from 'svelte/reactivity'
     import GameToaster from './GameToaster.svelte'
+    import { provideHistoryPanel } from './historyPanel.svelte.js'
     import { provideSideFold } from './sideFold.js'
     import { pageSideways, snapPosition, type SnapAlign } from '$lib/utils/sidewaysPages.js'
     import DebugPanel from './DebugPanel.svelte'
@@ -65,6 +66,13 @@
             }
         })
     }
+
+    const historyPanel = provideHistoryPanel()
+    onMount(() =>
+        historyPanel.coverWith(() => {
+            if (folded) sideFolded = false
+        })
+    )
 
     const sideColumns = $derived(Number(showSidebar) + Number(showEndSidebar))
     const phoneGameWidth = $derived(

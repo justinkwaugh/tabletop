@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { BuildingType, Good, type Building, type TileId } from '@tabletop/roads-and-boats'
+    import { Good, type Building, type TileId } from '@tabletop/roads-and-boats'
     import { buildingArt, goodArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { buildingName, buildingNote } from '$lib/words/landWords.js'
@@ -19,7 +19,6 @@
 
 {#snippet picture(building: Building)}
     <img
-        class:rig={building.type === BuildingType.Mine}
         src={buildingArt(building)}
         alt={[buildingName(building.type), buildingNote(building)].filter(Boolean).join(', ')}
     />
@@ -60,14 +59,6 @@
         border: 2px solid var(--rb-ink);
         border-radius: 3px;
         box-shadow: 3px 2px 0 rgb(29 23 19 / 55%);
-    }
-
-    .house .rig {
-        width: auto;
-        height: 60px;
-        margin-bottom: -3px;
-        border: 0;
-        box-shadow: none;
     }
 
     button {

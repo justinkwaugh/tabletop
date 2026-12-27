@@ -1,11 +1,10 @@
 <script lang="ts">
-    import { HistoryControls } from '@tabletop/frontend-components'
-    import { MachineState } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import Icon from '../ui/Icon.svelte'
     import Name from '../ui/Name.svelte'
+    import PhaseStamp from './PhaseStamp.svelte'
     import PhaseTrack from './PhaseTrack.svelte'
     import Say from './Say.svelte'
+    import Steps from './Steps.svelte'
     import UndoRedo from './UndoRedo.svelte'
 
     const session = getGameSession()
@@ -17,61 +16,31 @@
         if (session.acting) return 'Your turn'
         return others.length === 1 ? undefined : 'Waiting'
     })
-    const inSetup = $derived(
-        [MachineState.Auctioning, MachineState.ChoosingHomes].includes(session.machineState)
-    )
-    const when = $derived(inSetup ? 'Setup' : `Turn ${session.gameState.turn}`)
 </script>
 
-{#snippet turnOf()}
-    {#if whose}{whose}{:else}<Name playerId={others[0]} />{/if}
+{#snippet say()}
+    <div class="say">
+        {#if !session.compact || !session.isViewingHistory}
+            <span class="whose"
+                >{#if whose}{whose}{:else}<Name playerId={others[0]} />{/if}</span
+            >
+        {/if}
+        <Say />
+    </div>
 {/snippet}
 
-<header class="head" class:slim={session.compact}>
+<header class="head" class:slim={session.compact} class:looking={session.isViewingHistory}>
     {#if session.compact}
-        {#if session.showsSteps}
-            <div class="strip steps">
-                <HistoryControls
-                    enabledColor="text-[#fbf5e7]"
-                    disabledColor="text-[#75695a]"
-                    borderClass=""
-                    height="h-[36px]"
-                />
-                {#if !session.isViewingHistory}
-                    <button
-                        type="button"
-                        class="shut"
-                        aria-label="Close the history buttons"
-                        onclick={() => session.toggleSteps()}
-                        ><Icon name="close" size={18} /></button
-                    >
-                {/if}
-            </div>
-        {:else}
-            <button
-                type="button"
-                class="strip"
-                aria-expanded="false"
-                title="Look back"
-                onclick={() => session.toggleSteps()}
-            >
-                <span class="whose">{@render turnOf()}</span>
-                <PhaseTrack />
-                <span class="when">{when}</span>
-                <Icon name="open" size={16} weight={3.2} />
-            </button>
-        {/if}
+        {#if session.stepsInHead}<Steps />{/if}
         <div class="row">
-            <Say />
-            <UndoRedo />
+            <PhaseStamp />
+            {@render say()}
+            {#if !session.isViewingHistory}<UndoRedo />{/if}
         </div>
     {:else}
-        <div class="track"><PhaseTrack /></div>
-        <div class="say">
-            <span class="whose">{@render turnOf()}</span>
-            <Say />
-        </div>
-        <span class="when">{when}</span>
+        <PhaseTrack />
+        {@render say()}
+        <span class="when">{session.inSetup ? 'Setup' : `Turn ${session.gameState.turn}`}</span>
         <UndoRedo />
     {/if}
 </header>
@@ -83,20 +52,14 @@
         display: flex;
         flex: none;
         align-items: center;
-        min-height: 58px;
+        min-height: 60px;
         padding-right: 10px;
         border-bottom: 2.5px solid var(--rb-ink);
         color: var(--rb-ink);
     }
 
-    .track {
-        display: flex;
+    .head > :global(.track) {
         align-self: stretch;
-        background: var(--rb-ink);
-    }
-
-    .track > :global(.track) {
-        align-items: stretch;
     }
 
     .say {
@@ -109,9 +72,13 @@
         padding: 3px 14px 4px 18px;
     }
 
-    .say .whose {
+    .whose {
+        overflow: hidden;
         font-size: 15px;
+        font-weight: 700;
         line-height: 16px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         color: var(--rb-quiet);
     }
 
@@ -119,18 +86,10 @@
         flex: none;
     }
 
-    .whose,
     .when {
-        font-weight: 700;
-        white-space: nowrap;
-    }
-
-    .when {
-        font: 900 19px/1 var(--rb-cut);
-    }
-
-    .head:not(.slim) > .when {
         padding-right: 14px;
+        font: 900 19px/1 var(--rb-cut);
+        white-space: nowrap;
     }
 
     .slim {
@@ -139,64 +98,28 @@
         padding: 0;
     }
 
-    .strip {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        width: 100%;
-        height: 32px;
-        padding: 3px 9px 3px 10px;
-        color: var(--rb-paper);
-        background: var(--rb-ink);
-        touch-action: manipulation;
-    }
-
-    .strip .whose {
-        flex: 1;
-        min-width: 0;
-        overflow: hidden;
-        font-size: 16px;
-        text-align: left;
-        text-overflow: ellipsis;
-    }
-
-    .strip .when {
-        font-size: 16px;
-    }
-
-    .strip > :global(.track) {
-        align-self: stretch;
-    }
-
-    .strip:focus-visible {
-        outline: 3px solid #fff;
-        outline-offset: -4px;
-    }
-
-    .steps {
-        gap: 0;
-        height: 38px;
-        padding: 0;
-    }
-
-    .steps > :global(:first-child) {
-        flex: 1;
-        min-width: 0;
-    }
-
-    .shut {
-        display: grid;
-        place-items: center;
-        width: 42px;
-        height: 100%;
-        border-left: 2px solid #5d5044;
-    }
-
     .row {
         display: flex;
         align-items: center;
-        gap: 7px;
-        min-height: 47px;
-        padding: 3px 6px 3px 10px;
+        min-height: 60px;
+        padding-right: 6px;
+    }
+
+    .row > :global(.stamp) {
+        align-self: stretch;
+    }
+
+    .row .say {
+        gap: 1px;
+        padding: 3px 7px 4px 10px;
+    }
+
+    .row .whose {
+        font-size: 14px;
+        line-height: 15px;
+    }
+
+    .looking .row .say {
+        padding-block: 2px;
     }
 </style>

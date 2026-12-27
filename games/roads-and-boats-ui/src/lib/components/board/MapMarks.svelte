@@ -1,27 +1,33 @@
 <script lang="ts">
-    import { add, hexCorners, loopPath, tileCenter } from '$lib/map/geometry.js'
+    import { SIDES, edgeId, type EdgeId } from '@tabletop/roads-and-boats'
+    import { edgePath } from '$lib/map/geometry.js'
     import type { Mark } from '$lib/model/mapDesk.svelte.js'
 
-    // The tiles something can be done on or with.
+    // The tiles something can be done on or with. Tiles that touch share one line between them.
     let { marks }: { marks: readonly Mark[] } = $props()
 
-    const outline = $derived((of: readonly Mark[]) =>
-        of
-            .map(({ tile }) =>
-                loopPath(hexCorners(6).map((corner) => add(tileCenter(tile), corner)))
-            )
-            .join('')
+    const open = $derived(edgesOf(marks.filter(({ waits }) => !waits)))
+    const waiting = $derived(
+        edgesOf(marks.filter(({ waits }) => waits)).filter((edge) => !open.includes(edge))
     )
+
+    function edgesOf(of: readonly Mark[]): EdgeId[] {
+        return [...new Set(of.flatMap(({ tile }) => SIDES.map((side) => edgeId(tile, side))))]
+    }
+
+    function lines(edges: readonly EdgeId[]): string {
+        return edges.map(edgePath).join('')
+    }
 </script>
 
-<path class="edge" d={outline(marks)}></path>
-<path class="open" d={outline(marks.filter(({ waits }) => !waits))}></path>
-<path class="waiting" d={outline(marks.filter(({ waits }) => waits))}></path>
+<path class="edge" d={lines([...open, ...waiting])}></path>
+<path class="waiting" d={lines(waiting)}></path>
+<path class="open" d={lines(open)}></path>
 
 <style>
     path {
         fill: none;
-        stroke-linejoin: round;
+        stroke-linecap: round;
     }
 
     .edge {

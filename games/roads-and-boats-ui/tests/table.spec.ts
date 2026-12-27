@@ -226,14 +226,27 @@ test.describe('on a phone', () => {
         expect(isFlying).toBe(false)
     })
 
-    test('the history buttons come when asked for, and go again', async ({ page }) => {
+    test('the history buttons are always there, and looking back leaves the map in place', async ({
+        page
+    }) => {
         await openScenario(page, 'Turn five')
-        const back = page.getByRole('button', { name: 'step backwards' })
-        await expect(back).toHaveCount(0)
-        await page.getByRole('button', { name: /Your turn/ }).tap()
-        await expect(back).toBeVisible()
-        await page.getByRole('button', { name: 'Close the history buttons' }).tap()
-        await expect(back).toHaveCount(0)
+        const back = page.getByRole('button', { name: 'step backwards' }).filter({ visible: true })
+        const head = page.locator('header.head')
+        const height = async () => (await head.boundingBox())?.height
+        await expect(back).toHaveCount(1)
+        await expect(head).toContainText('Turn 5')
+        await expect(head).toContainText('Movement')
+        const before = await height()
+        for (const phase of ['Production', 'Wonder', 'Wonder']) {
+            await back.tap()
+            await expect(head).toContainText('History')
+            await expect(head).toContainText(phase)
+            expect(await height()).toBe(before)
+        }
+        await page.getByRole('button', { name: 'Fill the screen' }).tap()
+        await expect(page.getByRole('dialog').getByLabel('step backwards')).toBeInViewport({
+            ratio: 1
+        })
     })
 })
 

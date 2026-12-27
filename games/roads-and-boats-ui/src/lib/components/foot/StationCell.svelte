@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { BuildingType, Good, TransporterKind } from '@tabletop/roads-and-boats'
+    import { Good, TransporterKind } from '@tabletop/roads-and-boats'
     import { buildingArt, goodArt } from '$lib/images/art.js'
     import { isJob, type Station } from '$lib/model/productionDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -29,7 +29,7 @@
     onclick={() => production.goTo(station)}
 >
     {#if building}
-        <img class:rig={building.type === BuildingType.Mine} src={buildingArt(building)} alt="" />
+        <img src={buildingArt(building)} alt="" />
     {:else if isJob(job, 'research')}<img src={goodArt(Good.Paper)} alt="" />
     {:else if isJob(job, 'manager')}<img src={goodArt(Good.Manager)} alt="" />
     {:else}
@@ -63,17 +63,11 @@
         border-radius: 3px;
     }
 
-    .rig {
-        width: auto;
-        height: 45px;
-        border: 0;
-    }
-
     button[aria-pressed='true'] {
         background: var(--rb-ink);
     }
 
-    [aria-pressed='true'] img:not(.rig) {
+    [aria-pressed='true'] img {
         border-color: #fff;
     }
 

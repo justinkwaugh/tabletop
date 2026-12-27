@@ -28,10 +28,9 @@
 <style>
     .note {
         display: flex;
-        flex: 1;
+        flex: none;
         width: 100%;
-        min-width: 0;
-        height: 40px;
+        height: 32px;
         overflow: hidden auto;
         font-size: 17px;
         font-weight: 500;
@@ -41,7 +40,7 @@
     }
 
     .small {
-        height: 58px;
+        height: 56px;
         font-size: 16px;
     }
 
@@ -49,7 +48,7 @@
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 5px 9px;
+        gap: 4px 9px;
         margin-block: auto;
     }
 

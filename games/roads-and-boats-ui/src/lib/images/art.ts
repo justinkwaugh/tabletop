@@ -3,14 +3,14 @@ import {
     Terrain,
     type Building,
     type Good,
-    type Phase,
     type Subject
 } from '@tabletop/roads-and-boats'
 import { assertExists } from '@tabletop/common'
-import { BUILDINGS, GOODS, GROUNDS, HEXES, PHASES, RESEARCH } from './artFiles.js'
+import { BUILDINGS, GOODS, GROUNDS, HEXES, LOOSE, RESEARCH } from './artFiles.js'
 import wonderArt from './wonder.webp'
+import wonderMark from './wonder-mark.webp'
 
-export { wonderArt }
+export { wonderArt, wonderMark }
 
 function find(files: ReadonlyMap<string, string>, name: string): string {
     const url = files.get(name)
@@ -37,10 +37,11 @@ export function goodArt(good: Good): string {
     return find(GOODS, good)
 }
 
-export function researchArt(subject: Subject): string {
-    return find(RESEARCH, subject)
+// The thing itself, cut out of its chit.
+export function looseArt(good: Good): string {
+    return find(LOOSE, good)
 }
 
-export function phaseArt(phase: Phase): string {
-    return find(PHASES, phase)
+export function researchArt(subject: Subject): string {
+    return find(RESEARCH, subject)
 }

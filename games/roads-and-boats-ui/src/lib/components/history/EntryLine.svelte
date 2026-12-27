@@ -2,7 +2,6 @@
     import { CalledGameDescription } from '@tabletop/frontend-components'
     import {
         Good,
-        Phase,
         mergeGoods,
         tileOf,
         type BuildingType,
@@ -10,7 +9,7 @@
     } from '@tabletop/roads-and-boats'
     import { gatherTrips } from '$lib/history/deeds.js'
     import type { Brick, HistoryEntry } from '$lib/history/historyEntries.js'
-    import { buildingArt, phaseArt } from '$lib/images/art.js'
+    import { buildingArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { PHASE_NAMES, buildingName, irrigationWords } from '$lib/words/landWords.js'
     import Fleet from '../ui/Fleet.svelte'
@@ -41,15 +40,11 @@
     <img class="building" src={buildingArt({ type })} alt={buildingName(type)} />
 {/snippet}
 
-{#snippet phase(of: Phase)}
-    {#if !brief}<img class="phase" src={phaseArt(of)} alt={PHASE_NAMES[of]} />{/if}
-{/snippet}
-
 <div class="entry" class:brief>
     {#if entry.kind === 'turn'}
         <span>Turn {entry.turn} began</span>
     {:else if entry.kind === 'land'}
-        <div class="line">Produced{@render phase(Phase.Production)}</div>
+        <div class="line">Produced</div>
         <div class="yields">
             {#each entry.yields as { type, goods } (type)}
                 <span class="yield">{@render building(type)}<GoodsRow {goods} /></span>
@@ -70,7 +65,10 @@
             </div>
         {/each}
     {:else if entry.kind === 'work'}
-        <div class="line"><Name playerId={entry.playerId} />{@render phase(entry.phase)}</div>
+        <div class="line">
+            <Name playerId={entry.playerId} />
+            {#if !brief}<span class="phase">{PHASE_NAMES[entry.phase]}</span>{/if}
+        </div>
         <ul>
             {#each gatherTrips(entry.deeds, groundOf) as deed, index (index)}
                 <li><DeedView {deed} fill={session.colorOf(entry.playerId)} /></li>
@@ -100,7 +98,7 @@
             <div class="line"><Name {playerId} /> {verb} <GoodsRow {goods} /></div>
         {/each}
     {:else if entry.kind === 'wonder'}
-        {#each byLayer(entry.bricks) as { playerId, own, paid }, index (playerId ?? 'nobody')}
+        {#each byLayer(entry.bricks) as { playerId, own, paid } (playerId ?? 'nobody')}
             <div class="line">
                 {#if playerId}<Name {playerId} />{/if}
                 <span class="unit"
@@ -115,7 +113,6 @@
                     {/each}</span
                 >
                 {#if paid.length > 0}<span class="unit">for <GoodsRow goods={paid} /></span>{/if}
-                {#if index === 0}{@render phase(Phase.Wonder)}{/if}
             </div>
         {/each}
         {#if entry.irrigates}<div>
@@ -160,7 +157,6 @@
 
 <style>
     .entry {
-        position: relative;
         display: flex;
         flex-direction: column;
         gap: 7px;
@@ -187,10 +183,6 @@
         min-width: 0;
     }
 
-    .line:has(> .phase) {
-        padding-right: 28px;
-    }
-
     .unit {
         display: inline-flex;
         align-items: center;
@@ -210,16 +202,11 @@
         height: 26px;
         border: 1.5px solid var(--rb-ink);
         border-radius: 3px;
-        object-fit: contain;
     }
 
     .phase {
-        position: absolute;
-        top: 2px;
-        right: 0;
-        height: 19px;
-        filter: brightness(0);
-        opacity: 0.55;
+        margin-left: auto;
+        color: var(--rb-quiet);
     }
 
     ul,

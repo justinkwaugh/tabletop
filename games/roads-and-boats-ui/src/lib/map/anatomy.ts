@@ -11,15 +11,12 @@ import {
 } from './geometry.js'
 import { artOf, layHalf, shapeOf, type RiverShape, type TileArt } from './tileArt.js'
 
-export type Pocket = Point & { readonly radius: number }
-
 export type Ground = {
     readonly place: PlaceId
     readonly outline: readonly Point[]
     readonly node: Point
     readonly sites: readonly Point[]
     readonly siteSize: number
-    readonly pockets: readonly Pocket[]
 }
 
 export type Stream = {
@@ -39,14 +36,6 @@ export type Anatomy = {
 export const BUILDING_SIZE = 126
 const CITY_BUILDING_SIZE = 100
 
-const OPEN_POCKETS: readonly Pocket[] = [30, 150, -30, -150, 90, -90].map((angle) => ({
-    ...atAngle(angle, Math.abs(angle) === 90 ? 128 : 124),
-    radius: 54
-}))
-const CITY_POCKETS: readonly Pocket[] = [90, -90, 38, 142, -38, -142].map((angle) => ({
-    ...atAngle(angle, Math.abs(angle) === 90 ? 92 : 104),
-    radius: 40
-}))
 const CITY_MOORINGS: readonly Point[] = [30, 150, -30, -150, 90, -90].map((angle) =>
     atAngle(angle, 170)
 )
@@ -69,13 +58,8 @@ function openGround(id: TileId, center: Point): Ground {
         outline: WHOLE.map((point) => add(center, point)),
         node: center,
         sites: [center],
-        siteSize: BUILDING_SIZE,
-        pockets: OPEN_POCKETS.map((pocket) => moved(pocket, center))
+        siteSize: BUILDING_SIZE
     }
-}
-
-function moved(pocket: Pocket, by: Point): Pocket {
-    return { ...add(pocket, by), radius: pocket.radius }
 }
 
 function cityOf(id: TileId, center: Point): Pick<Anatomy, 'grounds' | 'streams'> {
@@ -85,8 +69,7 @@ function cityOf(id: TileId, center: Point): Pick<Anatomy, 'grounds' | 'streams'>
                 ...openGround(id, center),
                 outline: hexCorners(46).map((point) => add(center, point)),
                 sites: CITY_SITES.map((site) => add(center, site)),
-                siteSize: CITY_BUILDING_SIZE,
-                pockets: CITY_POCKETS.map((pocket) => moved(pocket, center))
+                siteSize: CITY_BUILDING_SIZE
             }
         ],
         streams: [
@@ -112,7 +95,7 @@ function riverBanks(
     art: TileArt,
     lay: Laying
 ): Ground[] {
-    const grounds = banks.map(({ halves, outline, site, pockets }): Ground => {
+    const grounds = banks.map(({ halves, outline, site }): Ground => {
         const half = layHalf(halves[0], art)
         const along = land.banksAlong(id, Math.floor(half / 2))
         const [x, y, size] = site
@@ -121,8 +104,7 @@ function riverBanks(
             outline: readLoop(outline).map((point) => lay(point.x, point.y)),
             node: lay(x, y),
             sites: [lay(x, y)],
-            siteSize: Math.min(BUILDING_SIZE, size * 1.8),
-            pockets: pockets.map(([px, py, radius]) => ({ ...lay(px, py), radius }))
+            siteSize: Math.min(BUILDING_SIZE, size * 1.8)
         }
     })
     return joinSamePlaces(grounds)
@@ -137,8 +119,7 @@ function joinSamePlaces(grounds: readonly Ground[]): Ground[] {
             .toSorted((a, b) => b.outline.length - a.outline.length)
         return {
             ...patches[0],
-            outline: patches.flatMap(({ outline }) => outline),
-            pockets: patches.flatMap(({ pockets }) => pockets)
+            outline: patches.flatMap(({ outline }) => outline)
         }
     })
 }

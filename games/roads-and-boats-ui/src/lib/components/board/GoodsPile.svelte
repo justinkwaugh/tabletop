@@ -1,121 +1,51 @@
 <script lang="ts">
-    import type { Goods, PlaceId } from '@tabletop/roads-and-boats'
-    import { goodArt } from '$lib/images/art.js'
+    import { THING, type Pile } from '$lib/map/arrangement.js'
+    import { looseArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    let {
-        place,
-        goods,
-        x,
-        y,
-        scale = 1
-    }: { place: PlaceId; goods: Goods; x: number; y: number; scale?: number } = $props()
+    let { pile }: { pile: Pile } = $props()
 
     const session = getGameSession()
 
-    const size = $derived((goods.length === 1 ? 80 : goods.length === 2 ? 64 : 57) * scale)
-    const step = $derived(size / 2 + 2.5 * scale)
-    const spots = $derived.by((): readonly (readonly [number, number])[] => {
-        if (goods.length === 1) return [[0, 0]]
-        if (goods.length === 2) {
-            return [
-                [-step, 0],
-                [step, 0]
-            ]
-        }
-        return [
-            [-step, -step],
-            [step, -step],
-            [goods.length === 3 ? 0 : -step, step],
-            [step, step]
+    // A few things on a heap, the last one in front, each as upright as on the building it is from.
+    const HEAPS: readonly (readonly (readonly [x: number, y: number])[])[] = [
+        [[0, 0]],
+        [
+            [13, -9],
+            [-9, 6]
+        ],
+        [
+            [3, -15],
+            [17, 3],
+            [-12, 8]
         ]
-    })
-    const corner = $derived(5 * scale)
+    ]
+    const heap = $derived(HEAPS[Math.min(pile.count, HEAPS.length) - 1])
+    const more = $derived(session.yielded?.(pile.place, pile.good) ?? 0)
 </script>
 
-{#snippet tile(index: number, lift: number)}
-    {@const [dx, dy] = spots[index]}
-    <rect
-        class="under"
-        x={x + dx - size / 2}
-        y={y + dy - size / 2 + lift * 5 * scale}
-        width={size}
-        height={size}
-        rx={corner}
-        stroke-width={2.5 * scale}
-    ></rect>
-{/snippet}
-
-{#each goods as { good, count }, index (good)}
-    {@const [dx, dy] = spots[index]}
-    <rect
-        class="shadow"
-        x={x + dx - size / 2 + 5 * scale}
-        y={y + dy - size / 2 + 6 * scale}
-        width={size}
-        height={size}
-        rx={corner}
-    ></rect>
-    {#each { length: Math.min(count, 4) - 1 } as _, below (below)}
-        {@render tile(index, Math.min(count, 4) - 1 - below)}
+<g transform="translate({pile.at.x.toFixed(1)} {pile.at.y.toFixed(1)}) scale({pile.scale})">
+    {#each heap as [x, y] (`${x} ${y}`)}
+        <image
+            href={looseArt(pile.good)}
+            x={x - THING / 2}
+            y={y - THING / 2}
+            width={THING}
+            height={THING}
+        ></image>
     {/each}
-    <image
-        href={goodArt(good)}
-        x={x + dx - size / 2}
-        y={y + dy - size / 2}
-        width={size}
-        height={size}
-    ></image>
-    <rect
-        class="rim"
-        x={x + dx - size / 2}
-        y={y + dy - size / 2}
-        width={size}
-        height={size}
-        rx={corner}
-        stroke-width={3 * scale}
-    ></rect>
-{/each}
-{#each goods as { good, count }, index (good)}
-    {#if count > 1}
-        {@const [dx, dy] = spots[index]}
-        <text
-            class="number"
-            x={x + dx + size / 2 + 3 * scale}
-            y={y + dy + size / 2 + 5 * scale}
-            font-size={size * 0.7}
-            stroke-width={12 * scale}>{count}</text
-        >
+    {#if pile.count > 1}
+        <text class="number" x="48" y="48">{pile.count}</text>
     {/if}
-    {@const more = session.yielded?.(place, good) ?? 0}
     {#if more > 0}
-        {@const [dx, dy] = spots[index]}
-        <g
-            class="more"
-            transform="translate({x + dx - size / 2} {y + dy - size / 2}) scale({size / 80})"
-        >
-            <rect x="-15" y="-21" width="52" height="42" rx="6"></rect>
-            <text x="11" y="12">+{more}</text>
+        <g class="more" transform="translate(-34 -34)">
+            <rect x="-26" y="-21" width="52" height="42" rx="6"></rect>
+            <text y="12">+{more}</text>
         </g>
     {/if}
-{/each}
+</g>
 
 <style>
-    .shadow {
-        fill: #1d1713;
-        fill-opacity: 0.5;
-    }
-
-    .under {
-        fill: #e9dcc3;
-        stroke: #1d1713;
-    }
-
-    .rim {
-        fill: none;
-        stroke: #1d1713;
-    }
-
     .more rect {
         fill: #fbf5e7;
         stroke: #1d1713;
@@ -129,11 +59,11 @@
     }
 
     .number {
-        font-family: var(--rb-cut);
-        font-weight: 900;
+        font: 900 54px var(--rb-cut);
         text-anchor: end;
         fill: #fff;
         stroke: #1d1713;
+        stroke-width: 13;
         stroke-linejoin: round;
         paint-order: stroke;
     }

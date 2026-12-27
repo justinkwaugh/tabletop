@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { BuildingType, type TileId } from '@tabletop/roads-and-boats'
+    import type { TileId } from '@tabletop/roads-and-boats'
     import { anatomyOf } from '$lib/map/anatomy.js'
     import { buildingArt, hexArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -25,11 +25,7 @@
     style:background-image="url({hexArt(anatomyOf(session.land, tile).art.name)})"
     onclick={() => session.lookAt(chosen ? undefined : tile)}
 >
-    {#if building}<img
-            class:rig={building.type === BuildingType.Mine}
-            src={buildingArt(building)}
-            alt=""
-        />{/if}
+    {#if building}<img src={buildingArt(building)} alt="" />{/if}
     {#if builder}<span class:beside={building}
             ><Fleet
                 kind={builder.kind}
@@ -70,12 +66,6 @@
         margin: 0 12px 12px 0;
         border: 1.5px solid var(--rb-ink);
         border-radius: 2px;
-    }
-
-    .rig {
-        width: auto;
-        height: 33px;
-        border: 0;
     }
 
     .beside {

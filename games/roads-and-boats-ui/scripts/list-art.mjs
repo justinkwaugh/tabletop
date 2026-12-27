@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 
 const IMAGES = fileURLToPath(new URL('../src/lib/images/', import.meta.url))
-const FOLDERS = ['hexes', 'grounds', 'buildings', 'goods', 'research', 'phases']
+const FOLDERS = ['hexes', 'grounds', 'buildings', 'goods', 'loose', 'research']
 
 function identifierOf(folder, name) {
     return `${folder}-${name}`.replace(/-(\w)/g, (_, letter) => letter.toUpperCase())

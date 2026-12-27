@@ -125,6 +125,26 @@ import goodsStatue from './goods/statue.webp'
 import goodsStock from './goods/stock.webp'
 import goodsStone from './goods/stone.webp'
 import goodsTrunks from './goods/trunks.webp'
+import looseBoards from './loose/boards.webp'
+import looseBomb from './loose/bomb.webp'
+import looseCarving from './loose/carving.webp'
+import looseClay from './loose/clay.webp'
+import looseCoins from './loose/coins.webp'
+import looseFuel from './loose/fuel.webp'
+import looseGold from './loose/gold.webp'
+import looseGoose from './loose/goose.webp'
+import looseIron from './loose/iron.webp'
+import looseManager from './loose/manager.webp'
+import looseMarble from './loose/marble.webp'
+import loosePaper from './loose/paper.webp'
+import loosePearl from './loose/pearl.webp'
+import loosePottery from './loose/pottery.webp'
+import looseRing from './loose/ring.webp'
+import looseSketch from './loose/sketch.webp'
+import looseStatue from './loose/statue.webp'
+import looseStock from './loose/stock.webp'
+import looseStone from './loose/stone.webp'
+import looseTrunks from './loose/trunks.webp'
 import researchBigMines from './research/bigMines.webp'
 import researchFundamental from './research/fundamental.webp'
 import researchNewShafts from './research/newShafts.webp'
@@ -133,10 +153,6 @@ import researchRowboats from './research/rowboats.webp'
 import researchSpecializedMines from './research/specializedMines.webp'
 import researchSteamers from './research/steamers.webp'
 import researchTrucks from './research/trucks.webp'
-import phasesBuilding from './phases/building.webp'
-import phasesMovement from './phases/movement.webp'
-import phasesProduction from './phases/production.webp'
-import phasesWonder from './phases/wonder.webp'
 
 export const HEXES: ReadonlyMap<string, string> = new Map([
     ['city', hexesCity],
@@ -275,6 +291,29 @@ export const GOODS: ReadonlyMap<string, string> = new Map([
     ['trunks', goodsTrunks]
 ])
 
+export const LOOSE: ReadonlyMap<string, string> = new Map([
+    ['boards', looseBoards],
+    ['bomb', looseBomb],
+    ['carving', looseCarving],
+    ['clay', looseClay],
+    ['coins', looseCoins],
+    ['fuel', looseFuel],
+    ['gold', looseGold],
+    ['goose', looseGoose],
+    ['iron', looseIron],
+    ['manager', looseManager],
+    ['marble', looseMarble],
+    ['paper', loosePaper],
+    ['pearl', loosePearl],
+    ['pottery', loosePottery],
+    ['ring', looseRing],
+    ['sketch', looseSketch],
+    ['statue', looseStatue],
+    ['stock', looseStock],
+    ['stone', looseStone],
+    ['trunks', looseTrunks]
+])
+
 export const RESEARCH: ReadonlyMap<string, string> = new Map([
     ['bigMines', researchBigMines],
     ['fundamental', researchFundamental],
@@ -284,11 +323,4 @@ export const RESEARCH: ReadonlyMap<string, string> = new Map([
     ['specializedMines', researchSpecializedMines],
     ['steamers', researchSteamers],
     ['trucks', researchTrucks]
-])
-
-export const PHASES: ReadonlyMap<string, string> = new Map([
-    ['building', phasesBuilding],
-    ['movement', phasesMovement],
-    ['production', phasesProduction],
-    ['wonder', phasesWonder]
 ])

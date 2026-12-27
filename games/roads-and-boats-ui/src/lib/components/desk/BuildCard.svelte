@@ -29,9 +29,7 @@
     aria-label="{name}, for {goodsWords(cost)}{pale ? ', you lack the goods' : ''}"
     onclick={onpress}
 >
-    <span class="art" class:rig={building === BuildingType.Mine}
-        ><img src={buildingArt({ type: building })} alt="" /></span
-    >
+    <span class="art"><img src={buildingArt({ type: building })} alt="" /></span>
     <Price {cost} size={17} />
     <span class="name">{name}</span>
 </button>
@@ -81,12 +79,6 @@
         height: 100%;
         border: 1.5px solid var(--rb-ink);
         border-radius: 3px;
-    }
-
-    .rig img {
-        width: auto;
-        height: 40px;
-        border: 0;
     }
 
     .pale img {
