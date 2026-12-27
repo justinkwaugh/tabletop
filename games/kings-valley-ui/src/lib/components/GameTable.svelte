@@ -73,8 +73,8 @@
     <ViewMenu />
 {/snippet}
 
-<!-- The menu heads the panel and opens down over it: the panel scrolls, so it clips anything
-     drawn outside it, and below the action card there is too little room. -->
+<!-- The menu heads the panel and opens down over it: below the action card there is too little
+     room. -->
 {#snippet beside()}
     <div class="beside" class:on-page={!expanded}>
         <div class="side-toggles flex justify-end">
