@@ -2,6 +2,17 @@
 // index can be seen.
 export const ExposedShare = 0.8
 
+// The width a row of `count` cards takes, at most `width`. Each card shows at most `restingShare` of
+// itself, so a hand gathers in the middle and spreads to the row's ends only once it must.
+export function handRoom(
+    count: number,
+    cardWidth: number,
+    width: number,
+    restingShare: number
+): number {
+    return Math.min(width, cardWidth * (1 + (count - 1) * restingShare))
+}
+
 // The left margin of each card in a one-row hand of `count` cards `cardWidth` wide across `room`.
 // Once they no longer fit side by side they overlap evenly. The `exposed` card then shows at least
 // `ExposedShare` of its width, and the cards around it close up evenly to make room, so the row

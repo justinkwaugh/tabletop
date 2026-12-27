@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { exposureShifts, ExposedShare, handMargins } from './handSpacing.js'
+import { exposureShifts, ExposedShare, handMargins, handRoom } from './handSpacing.js'
 
 // Where each card's left edge falls.
 function lefts(margins: number[], cardWidth: number): number[] {
@@ -64,5 +64,26 @@ describe('opening a card in the hand', () => {
 
     it('shifts nothing while no card is open', () => {
         expect(exposureShifts(8, 100, 400)).toEqual(Array(8).fill(0))
+    })
+})
+
+describe('hands of 1 to 27 cards', () => {
+    const cardWidth = 134
+    const width = 724
+    const counts = Array.from({ length: 27 }, (_, index) => index + 1)
+
+    it.each(counts)('keeps every index of %i cards in view, whichever card is open', (count) => {
+        const room = handRoom(count, cardWidth, width, 0.62)
+        for (let exposed = 0; exposed < count; exposed++) {
+            const at = lefts(handMargins(count, cardWidth, room, exposed), cardWidth)
+            expect(at.at(-1)! + cardWidth).toBeLessThanOrEqual(width + 1e-9)
+            at.slice(1).forEach((left, index) => expect(left - at[index]!).toBeGreaterThan(18))
+        }
+    })
+
+    it('gathers a short hand and spreads a long one to the full width', () => {
+        expect(handRoom(1, 100, 1000, 0.62)).toBe(100)
+        expect(handRoom(3, 100, 1000, 0.62)).toBeCloseTo(224)
+        expect(handRoom(27, 100, 1000, 0.62)).toBe(1000)
     })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { retriedArt } from './cardImages.js'
+import { retriedArt } from './cardArt.js'
 
 describe('card art retries', () => {
     it('asks for the same face first, then with a fresh query each time', () => {
