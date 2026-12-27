@@ -3,6 +3,7 @@ import {
     Visibility,
     assert,
     getPrng,
+    isSameSimultaneousGroup,
     latestPlayerUndoTarget,
     type GameAction,
     type GameConfig
@@ -15,7 +16,11 @@ import { Good } from '../components/goods.js'
 import { Saint } from '../components/saints.js'
 import { ProducerKind } from '../model/countryside.js'
 import { loose } from '../model/harvest.js'
-import { AntiquityGameStateValidator, type AntiquityProjectedState } from '../model/gameState.js'
+import {
+    AntiquityGameStateValidator,
+    HydratedAntiquityGameState,
+    type AntiquityProjectedState
+} from '../model/gameState.js'
 import { explorableHexes } from '../model/exploring.js'
 import { pollutableHexes } from '../model/pollution.js'
 import { producerSites } from '../model/producers.js'
@@ -199,7 +204,7 @@ describe('trades between players', () => {
         table.act('ann', offer('ben', { wine: 1 }, { wood: 2 }))
         expect(table.state.activePlayerIds).toContain('ben')
         expect(table.player('ann').cities.goods[Good.Wine]).toBe(0)
-        table.act('ben', { type: ActionType.AcceptOffer, offerId: 'offer-1' })
+        table.act('ben', { type: ActionType.AcceptOffer, offerId: 'ann#1' })
         expect(table.player('ann').cities.goods).toMatchObject({ wood: 4, wine: 0 })
         expect(table.player('ben').cities.goods).toMatchObject({ wood: 4, wine: 1 })
         expect(table.player('ben').estate.goods[Good.Wine]).toBe(0)
@@ -212,7 +217,7 @@ describe('trades between players', () => {
         table.act('ann', offer('ben', { wine: 1 }, {}))
         table.act('ann', offer('cleo', { wood: 1 }, { wood: 1 }))
         table.act('ann', { type: ActionType.FinishCities })
-        table.act('ben', { type: ActionType.DeclineOffer, offerId: 'offer-1' })
+        table.act('ben', { type: ActionType.DeclineOffer, offerId: 'ann#1' })
         expect(table.player('ann').cities.goods).toMatchObject({ wood: 1, wine: 1 })
         expect(table.state.activePlayerIds).toContain('ann')
         table.act('cleo', { type: ActionType.FinishCities })
@@ -242,11 +247,11 @@ describe('trades between players', () => {
         const free = () => table.hydrated.men(table.player('ann')).free
         const before = free()
         table.act('ben', offer('ann', { wood: 1 }, {}))
-        table.act('ann', accept('offer-1'))
+        table.act('ann', accept('ben#1'))
         expect(table.player('ann').cities.works(BuildingType.Market)).toBe(true)
         expect(free()).toBe(before - 1)
         table.act('cleo', offer('ann', { wood: 1 }, {}))
-        table.act('ann', accept('offer-2'))
+        table.act('ann', accept('cleo#1'))
         expect(free()).toBe(before - 1)
     })
 
@@ -255,12 +260,31 @@ describe('trades between players', () => {
         const recall = { type: ActionType.RecallMan, buildingId: 'market-1' }
         table.act('ann', offer('ben', { wine: 1 }, {}))
         expect(() => table.act('ann', recall)).toThrow(/offer/)
-        table.act('ann', { type: ActionType.WithdrawOffer, offerId: 'offer-1' })
+        table.act('ann', { type: ActionType.WithdrawOffer, offerId: 'ann#1' })
         table.act('ann', recall)
         table.act('ann', { type: ActionType.ManBuilding, buildingId: 'market-1' })
         table.act('ann', offer('ben', { wine: 1 }, {}))
-        table.act('ben', accept('offer-2'))
+        table.act('ben', accept('ann#2'))
         expect(() => table.act('ann', recall)).toThrow(/his work/)
+    })
+
+    it('go on in a game stored while the table counted its offers together', () => {
+        const table = trading()
+        table.act('ann', offer('ben', { wine: 1 }, {}))
+        const { players, offers, ...rest } = structuredClone(table.state)
+        const stored: unknown = {
+            ...rest,
+            offersMade: 1,
+            offers: offers.map((open) => ({ ...open, id: 'offer-1' })),
+            players: players.map(({ offersMade: _offersMade, ...player }) => player)
+        }
+        assert(AntiquityGameStateValidator.Check(stored), 'A stored game loads')
+        table.state = new HydratedAntiquityGameState(stored).dehydrate()
+        table.act('ann', offer('cleo', { wood: 1 }, {}))
+        table.act('ben', accept('offer-1'))
+        table.act('cleo', accept('ann#1'))
+        expect(table.state.offers).toEqual([])
+        expect(AntiquityGameStateValidator.Check(table.state)).toBe(true)
     })
 
     it('cannot be accepted without a man for the market', () => {
@@ -272,9 +296,27 @@ describe('trades between players', () => {
                 house.manned = true
             }
         })
-        expect(() => table.act('ann', accept('offer-1'))).toThrow(/Market/)
+        expect(() => table.act('ann', accept('ben#1'))).toThrow(/Market/)
     })
 })
+
+// What the host does: the others' moves of the same group are played again without the player's own.
+function withoutMovesOf(table: Table, target: GameAction): AntiquityProjectedState {
+    const undone = table.processed.slice(table.processed.findIndex(({ id }) => id === target.id))
+    let state = table.state
+    for (const action of undone.toReversed()) state = engine.undoProcessedAction({ action, state })
+    for (const action of undone) {
+        if (action.playerId === target.playerId || !isSameSimultaneousGroup(action, target))
+            continue
+        const again = { ...structuredClone(action), index: undefined, undoPatch: undefined }
+        state = engine.executeCanonicalAction({
+            game: table.game,
+            state,
+            action: again
+        }).updatedState
+    }
+    return state
+}
 
 describe('undo', () => {
     it('stops at an offer that asks a finished player back, once they have acted', () => {
@@ -292,6 +334,28 @@ describe('undo', () => {
         table.act('ann', offer('ben', { wine: 1 }, {}))
         table.act('ben', cart(table, 'ben', 0))
         expect(latestPlayerUndoTarget(table.processed, 'ann')?.type).toBe(ActionType.OfferTrade)
+    })
+
+    it('leaves the offers of the others as they made them when one player takes theirs back', () => {
+        const table = trading()
+        table.edit((state) => {
+            put(state.getPlayerState('ben').estate, BuildingType.Market, 0, 1, { manned: true })
+            state.getPlayerState('ben').estate.goods = goods({ wood: 2 })
+        })
+        const [banked] = table.act('ann', {
+            type: ActionType.TradeWithBank,
+            give: [Good.Wood, Good.Wood],
+            take: Good.Stone
+        })
+        const [offered] = table.act('ann', offer('ben', { wine: 1 }, {}))
+        table.act('ben', offer('cleo', { wood: 1 }, {}))
+        table.act('ben', offer('ann', { wood: 1 }, {}))
+        table.act('ben', { type: ActionType.WithdrawOffer, offerId: 'ben#1' })
+        for (const target of [banked, offered]) {
+            expect(withoutMovesOf(table, target).offers).toMatchObject([
+                { id: 'ben#2', fromId: 'ben', toId: 'ann' }
+            ])
+        }
     })
 
     it('stops at the end of a player’s building once the refused player has acted on it', () => {

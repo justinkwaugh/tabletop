@@ -23,7 +23,8 @@ export const AntiquityPlayerState = Type.Evaluate(
             }),
             gravesDue: Type.Integer(),
             pollution: Type.Optional(PollutionDuty),
-            eliminatedRound: Type.Optional(Type.Integer())
+            eliminatedRound: Type.Optional(Type.Integer()),
+            offersMade: Type.Optional(Type.Integer())
         })
     ])
 )
@@ -43,6 +44,7 @@ export class HydratedAntiquityPlayerState
     declare gravesDue: number
     declare pollution?: PollutionDuty
     declare eliminatedRound?: number
+    declare offersMade?: number
 
     constructor(data: AntiquityProjectedPlayerState) {
         super(data, AntiquityProjectedPlayerStateValidator)
@@ -60,6 +62,12 @@ export class HydratedAntiquityPlayerState
 
     get cities(): HydratedEstate {
         return this.plan?.estate ?? this.estate
+    }
+
+    // Counted for each player, so that Undo of one player's offer leaves the ids of the others' alone.
+    nextOfferId(): string {
+        this.offersMade = (this.offersMade ?? 0) + 1
+        return `${this.playerId}#${this.offersMade}`
     }
 
     startPlan(): HydratedCityPlan {

@@ -81,7 +81,6 @@ export class AntiquityGameInitializer
             buried: this.buryGoods(state, players.length, counters),
             discovered: [],
             offers: [],
-            offersMade: 0,
             cathedralsBuilt: 0,
             pollutionWaves: 0
         })

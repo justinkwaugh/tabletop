@@ -66,7 +66,8 @@ export const AntiquityGameState = Type.Evaluate(
             }),
             discovered: Type.Array(Type.Enum(Good)),
             offers: Type.Array(TradeOffer),
-            offersMade: Type.Integer(),
+            // Games stored before each player counted their own offers still hold it.
+            offersMade: Type.Optional(Type.Unsafe<never>(Type.Integer())),
             cathedralsBuilt: Type.Integer(),
             fieldTurn: Type.Optional(FieldTurn),
             pollutionWaves: Type.Integer()
@@ -102,7 +103,7 @@ export class HydratedAntiquityGameState
     declare buried: BuriedGood[]
     declare discovered: Good[]
     declare offers: TradeOffer[]
-    declare offersMade: number
+    declare offersMade?: never
     declare cathedralsBuilt: number
     declare fieldTurn?: FieldTurn
     declare pollutionWaves: number

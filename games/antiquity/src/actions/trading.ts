@@ -54,9 +54,8 @@ export class HydratedOfferTrade extends HydratableAction<typeof OfferTrade> impl
         assertNoProblem(offerProblem(state, player, this))
         const market = hasMarket(player)
         removeGoods(player.startPlan().estate.goods, this.give)
-        state.offersMade += 1
         state.offers.push({
-            id: `offer-${state.offersMade}`,
+            id: player.nextOfferId(),
             fromId: this.playerId,
             toId: this.toId,
             give: { ...this.give },
