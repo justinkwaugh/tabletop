@@ -95,9 +95,11 @@
     // piece flying above it, as one going to or from a tall Bank tower does, passes over the
     // prompt rather than being cut off at the board's edge. At that size nothing else of the board
     // reaches past its top, and zoomed in, or in full screen, the board is clipped as ever.
-    let boardPlaying = $state(false)
+    let board: Board | undefined = $state()
     let wrapper: ScalingWrapper | undefined = $state()
-    const flightsUp = $derived(boardPlaying && !expanded && (wrapper?.isZoomedOut() ?? false))
+    const flightsUp = $derived(
+        (board?.isPlaying() ?? false) && !expanded && (wrapper?.isZoomedOut() ?? false)
+    )
     function watchBox(viewport: HTMLElement): Attachment<HTMLElement> {
         return () => {
             const observer = new ResizeObserver(() =>
@@ -187,7 +189,7 @@
                     renderAtViewScale
                     expandable
                 >
-                    <Board {expanded} bind:playing={boardPlaying} />
+                    <Board bind:this={board} {expanded} />
                     {#snippet overlay(viewport)}
                         <div class="contents" {@attach watchBox(viewport)}><ViewMenu /></div>
                     {/snippet}

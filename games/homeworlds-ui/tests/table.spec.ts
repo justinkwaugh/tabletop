@@ -294,6 +294,22 @@ test("the views sit in one menu in the board's top right corner", async ({ page 
     await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
 })
 
+test('in full screen, Escape shuts the views menu first, then leaves full screen', async ({
+    page
+}) => {
+    await openScenario(page, 'Middle game')
+    await page.getByRole('button', { name: 'Enter full screen' }).click()
+    const fullScreen = page.locator('dialog.full-screen')
+    await expect(fullScreen).toHaveCount(1)
+    await page.getByRole('button', { name: 'View options', exact: true }).click()
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menuitemcheckbox')).toHaveCount(0)
+    await expect(fullScreen).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(fullScreen).toHaveCount(0)
+})
+
 for (const [width, height] of [
     [568, 320],
     [600, 540]

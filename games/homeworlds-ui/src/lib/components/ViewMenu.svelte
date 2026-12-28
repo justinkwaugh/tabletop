@@ -33,20 +33,24 @@
         }
     ] as const)
 
-    // While open, a press outside the menu or Escape closes it.
+    // While open, a press outside the menu or Escape closes it. Escape is heard on its way down,
+    // before full screen's own handler, which stops it at the dialog; claimed here, it leaves full
+    // screen open, and a second Escape closes that.
     const closeOutside: Attachment<HTMLElement> = (node) => {
         if (!open) return
         const press = (event: PointerEvent) => {
             if (!(event.target instanceof Node) || !node.contains(event.target)) open = false
         }
         const key = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') open = false
+            if (event.key !== 'Escape' || event.defaultPrevented) return
+            event.preventDefault()
+            open = false
         }
         document.addEventListener('pointerdown', press, true)
-        document.addEventListener('keydown', key)
+        window.addEventListener('keydown', key, true)
         return () => {
             document.removeEventListener('pointerdown', press, true)
-            document.removeEventListener('keydown', key)
+            window.removeEventListener('keydown', key, true)
         }
     }
 </script>

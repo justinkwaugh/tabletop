@@ -26,18 +26,16 @@
     const SIZE_NAME = ['', 'Small', 'Medium', 'Large']
     const TRAVEL_INK = PLASTIC_INK[PyramidColor.Yellow]
 
-    // Whether the board fills the screen, in the wrapper's full-screen dialog; and, for the table,
-    // whether a step is playing on it, so pieces flying above the board aren't cut off.
-    let {
-        expanded = false,
-        playing = $bindable(false)
-    }: { expanded?: boolean; playing?: boolean } = $props()
+    // Whether the board fills the screen, in the wrapper's full-screen dialog.
+    let { expanded = false }: { expanded?: boolean } = $props()
 
     const session = getGameSession()
     const animator = new BoardAnimator(session)
-    $effect(() => {
-        playing = animator.playing
-    })
+    // Whether a step is playing on the board, read by the table so pieces flying above the board
+    // aren't cut off. Reactive, as the animator's own state.
+    export function isPlaying(): boolean {
+        return animator.playing
+    }
     const view = $derived(session.view)
     const layout = $derived(animator.layout)
 
