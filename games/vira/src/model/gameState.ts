@@ -137,8 +137,7 @@ export const ViraGameState = Type.Object({
     shownHandId: Type.Optional(Type.String()),
     surrendered: Type.Boolean(),
     trick: Type.Optional(Trick),
-    tricks: Type.Array(CompletedTrick),
-    ledger: Type.Array(HandRecord)
+    tricks: Type.Array(CompletedTrick)
 })
 
 export const ViraGameStateValidator = Compile(ViraGameState)
@@ -182,7 +181,6 @@ export class HydratedViraGameState
     declare surrendered: boolean
     declare trick?: Trick
     declare tricks: CompletedTrick[]
-    declare ledger: HandRecord[]
 
     constructor(data: ViraProjectedState) {
         super(data, ViraProjectedStateValidator)
@@ -306,7 +304,7 @@ export class HydratedViraGameState
     closeAuction() {
         const { playerId, bid } = this.auctionRules().winner()
         this.declarerId = playerId
-        this.bid = bid
+        this.bid = { ...bid }
     }
 
     currentDeclarerId(): string {
@@ -673,7 +671,6 @@ export class HydratedViraGameState
             })),
             pool: this.pool
         }
-        this.ledger.push(record)
         const unusedStock = this.knownStock().splice(0)
         this.stockCount = 0
         this.roundManager.endRound(this.actionCount)

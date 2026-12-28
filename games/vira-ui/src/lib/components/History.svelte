@@ -13,7 +13,7 @@
         historyEntries(gameSession.actions, names, gameSession.consultableActionIds)
     )
 
-    const firstDeal = $derived(firstDealLine(gameSession.gameState, names))
+    const firstDeal = $derived(firstDealLine(gameSession.actions, gameSession.gameState, names))
 
     let opened: HandResult | undefined = $state()
     let dialog: HTMLDialogElement | undefined = $state()

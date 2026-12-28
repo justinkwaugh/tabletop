@@ -34,11 +34,11 @@
     const session = untrack(() => ensureViraGameSession(gameSession))
     setGameSession(session)
 
-    $effect(() => {
+    function prefetchFaces() {
         if (session.classicCards) {
             prefetchClassicCards()
         }
-    })
+    }
 
     // The room the table is fitted into; a phone table takes its shape.
     let roomWidth = $state(0)
@@ -49,7 +49,7 @@
     const MaxFitScale = 1.5
 </script>
 
-<div class="vira-table" aria-busy={gameSession.busy}>
+<div class="vira-table" aria-busy={gameSession.busy} {@attach prefetchFaces}>
     <DefaultTableLayout phoneColumns={{ sidePeekVw: 0, paged: true, sideWidth: '90vw' }}>
         {#snippet mobileControlsContent()}
             <HistoryControls />

@@ -1,11 +1,20 @@
-import { assertExists } from '@tabletop/common'
+import { assert, assertExists, GameEngine, validateGameResult } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
 import { isEndHand } from '../actions/endHand.js'
 import { BidColour, Contract } from '../components/contracts.js'
+import { ViraGameStateValidator } from '../model/gameState.js'
 import { PinnarPerBet } from '../model/payments.js'
-import { playOut, startTestGame, type TestSession } from '../util/testHelper.js'
+import {
+    createGame,
+    createTestSession,
+    playOut,
+    startTestGame,
+    TestMasterSeed,
+    type TestSession
+} from '../util/testHelper.js'
 import { ActionType } from './actions.js'
 import { Deals } from './config.js'
+import { ViraRuntime } from './runtime.js'
 import { MachineState } from './states.js'
 
 // Forehand bids begär, names their first card's suit and keeps their cards; everyone else passes
@@ -51,7 +60,7 @@ describe('a game', () => {
         expect(dealers).toHaveLength(12)
         expect(dealers.slice(0, 3)).toEqual(dealers.slice(3, 6))
         expect(new Set(dealers.slice(0, 3)).size).toBe(3)
-        expect(session.state.ledger).toHaveLength(12)
+        expect(session.actions.filter(isEndHand)).toHaveLength(12)
     })
 
     it('shares out the pool at the end, and the highest balance wins', () => {
@@ -68,5 +77,114 @@ describe('a game', () => {
             .filter((player) => player.balance === best)
             .map((player) => player.playerId)
         expect(session.state.winningPlayerIds).toEqual(leaders)
+    })
+})
+
+describe('a tournament game', () => {
+    const engine = new GameEngine(ViraRuntime)
+    const seatings = [
+        ['p0', 'p1', 'p2'],
+        ['p0', 'p2', 'p1'],
+        ['p1', 'p0', 'p2'],
+        ['p1', 'p2', 'p0'],
+        ['p2', 'p0', 'p1'],
+        ['p2', 'p1', 'p0']
+    ]
+
+    function startAssigned(playerIds: string[], config = {}): TestSession {
+        const { initialState, startedGame } = engine.startGame(createGame(config), {
+            masterSeed: TestMasterSeed,
+            startingPositions: { playerIds }
+        })
+        expect(startedGame.protectedInformation).toBe(true)
+        return createTestSession(startedGame, initialState)
+    }
+
+    it.each(seatings)('seats %s, %s, %s as assigned, the last dealing', (...order) => {
+        const session = startAssigned(order)
+        const [forehand, middle, dealer] = order
+        expect(session.state.turnManager.turnOrder).toEqual(order)
+        expect(session.state.dealerId).toBe(dealer)
+        expect(session.activePlayerId()).toBe(forehand)
+        session.act(session.activePlayerId(), ActionType.Bid, {
+            bid: { contract: Contract.Begar, colour: BidColour.Plain }
+        })
+        expect(session.activePlayerId()).toBe(middle)
+        session.act(session.activePlayerId(), ActionType.Pass)
+        expect(session.activePlayerId()).toBe(dealer)
+    })
+
+    it('deals the same cards to the seats whoever is assigned to them', () => {
+        const game = createGame()
+        const uninitialized = engine.generateUninitializedState(game, TestMasterSeed)
+        const initialize = (playerIds?: string[]) =>
+            ViraRuntime.initializer
+                .initializeGameState(
+                    game,
+                    structuredClone(uninitialized),
+                    playerIds ? { playerIds } : undefined
+                )
+                .dehydrate()
+        const table = (state: ReturnType<typeof initialize>) => ({
+            hands: state.turnManager.turnOrder.map(
+                (playerId) => state.players.find((player) => player.playerId === playerId)?.hand
+            ),
+            colors: Object.fromEntries(
+                state.players.map((player) => [player.playerId, player.color])
+            ),
+            stock: state.stock,
+            preferenceCard: state.preferenceCard,
+            prng: state.prng,
+            protectedPrng: state.protectedPrng
+        })
+        const drawn = initialize()
+        expect(initialize(drawn.turnManager.turnOrder)).toEqual(drawn)
+        for (const order of seatings) {
+            const assigned = initialize(order)
+            assert(ViraGameStateValidator.Check(assigned), 'Setup must be canonical')
+            expect(table(assigned)).toEqual(table(drawn))
+        }
+    })
+
+    it('offers tringel 9 unless the tournament leaves it out', () => {
+        const offersTringel = (session: TestSession) =>
+            session
+                .hydrated()
+                .auctionRules()
+                .biddable(session.activePlayerId())
+                .some((bid) => bid.contract === Contract.Tringel9)
+        const order = ['p2', 'p0', 'p1']
+        expect(offersTringel(startAssigned(order))).toBe(true)
+        const session = startAssigned(order, { tringel: false })
+        expect(offersTringel(session)).toBe(false)
+        expect(() =>
+            session.act(session.activePlayerId(), ActionType.Bid, {
+                bid: { contract: Contract.Tringel9 }
+            })
+        ).toThrow()
+    })
+
+    it('ends with a valid result and a score for every player', () => {
+        const session = startAssigned(['p2', 'p0', 'p1'], { deals: Deals.Long, tringel: false })
+        while (session.state.machineState !== MachineState.EndOfGame) {
+            playHand(session)
+        }
+        const finished = session.state
+        assert(ViraGameStateValidator.Check(finished), 'Finished state must be canonical')
+        expect(() => validateGameResult(finished)).not.toThrow()
+        const scores = ViraRuntime.scoring.finalScores(finished)
+        expect(scores).toEqual(
+            Object.fromEntries(['p0', 'p1', 'p2'].map((id) => [id, session.balance(id)]))
+        )
+        const best = Math.max(...Object.values(scores))
+        expect(finished.winningPlayerIds.toSorted()).toEqual(
+            Object.keys(scores).filter((playerId) => scores[playerId] === best)
+        )
+        const spectatorView = ViraRuntime.visibility.state.project(
+            finished,
+            { kind: 'spectator' },
+            { config: session.game.config }
+        )
+        expect(ViraRuntime.scoring.finalScores(spectatorView)).toEqual(scores)
     })
 })

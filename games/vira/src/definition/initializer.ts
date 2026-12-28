@@ -69,8 +69,7 @@ export class ViraGameInitializer
             omkopPinnar: 0,
             exchangedIds: [],
             surrendered: false,
-            tricks: [],
-            ledger: []
+            tricks: []
         })
 
         // Sydgöken: the pool starts empty; everyone antes when a winner needs it.

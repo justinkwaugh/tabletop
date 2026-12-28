@@ -1971,198 +1971,6 @@
                 "winnerId": "p0"
             }
         ],
-        "ledger": [
-            {
-                "deal": 1,
-                "dealerId": "p0",
-                "preferenceCard": "diamonds-9",
-                "declarerId": "p2",
-                "bid": {
-                    "contract": "begar",
-                    "colour": "plain"
-                },
-                "trump": "clubs",
-                "gaskMisar": false,
-                "declarerTricks": 3,
-                "tricksPlayed": 12,
-                "surrendered": false,
-                "secondExchange": false,
-                "settlement": {
-                    "outcome": "codille",
-                    "poolBetar": -2,
-                    "pinnarPerOpponent": 0
-                },
-                "antes": 0,
-                "thiefPasses": [],
-                "changes": [
-                    {
-                        "playerId": "p2",
-                        "pinnar": -16
-                    },
-                    {
-                        "playerId": "p1",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p0",
-                        "pinnar": 0
-                    }
-                ],
-                "pool": 2
-            },
-            {
-                "deal": 2,
-                "dealerId": "p2",
-                "preferenceCard": "spades-A",
-                "declarerId": "p1",
-                "bid": {
-                    "contract": "begar",
-                    "colour": "plain"
-                },
-                "trump": "diamonds",
-                "gaskMisar": false,
-                "declarerTricks": 6,
-                "tricksPlayed": 10,
-                "surrendered": false,
-                "secondExchange": false,
-                "settlement": {
-                    "outcome": "won",
-                    "poolBetar": 1,
-                    "pinnarPerOpponent": 0
-                },
-                "antes": 0,
-                "thiefPasses": [],
-                "changes": [
-                    {
-                        "playerId": "p2",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p1",
-                        "pinnar": 8
-                    },
-                    {
-                        "playerId": "p0",
-                        "pinnar": 0
-                    }
-                ],
-                "pool": 1
-            },
-            {
-                "deal": 3,
-                "dealerId": "p1",
-                "preferenceCard": "spades-8",
-                "declarerId": "p0",
-                "bid": {
-                    "contract": "begar",
-                    "colour": "plain"
-                },
-                "trump": "diamonds",
-                "gaskMisar": false,
-                "declarerTricks": 4,
-                "tricksPlayed": 13,
-                "surrendered": false,
-                "secondExchange": false,
-                "settlement": {
-                    "outcome": "codille",
-                    "poolBetar": -2,
-                    "pinnarPerOpponent": 0
-                },
-                "antes": 0,
-                "thiefPasses": [],
-                "changes": [
-                    {
-                        "playerId": "p2",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p1",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p0",
-                        "pinnar": -16
-                    }
-                ],
-                "pool": 3
-            },
-            {
-                "deal": 4,
-                "dealerId": "p0",
-                "preferenceCard": "hearts-3",
-                "declarerId": "p2",
-                "bid": {
-                    "contract": "begar",
-                    "colour": "plain"
-                },
-                "trump": "clubs",
-                "gaskMisar": false,
-                "declarerTricks": 2,
-                "tricksPlayed": 11,
-                "surrendered": false,
-                "secondExchange": false,
-                "settlement": {
-                    "outcome": "codille",
-                    "poolBetar": -2,
-                    "pinnarPerOpponent": 0
-                },
-                "antes": 0,
-                "thiefPasses": [],
-                "changes": [
-                    {
-                        "playerId": "p2",
-                        "pinnar": -16
-                    },
-                    {
-                        "playerId": "p1",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p0",
-                        "pinnar": 0
-                    }
-                ],
-                "pool": 5
-            },
-            {
-                "deal": 5,
-                "dealerId": "p2",
-                "preferenceCard": "spades-8",
-                "declarerId": "p1",
-                "bid": {
-                    "contract": "begar",
-                    "colour": "plain"
-                },
-                "trump": "diamonds",
-                "gaskMisar": false,
-                "declarerTricks": 5,
-                "tricksPlayed": 13,
-                "surrendered": false,
-                "secondExchange": false,
-                "settlement": {
-                    "outcome": "simple",
-                    "poolBetar": -1,
-                    "pinnarPerOpponent": 0
-                },
-                "antes": 0,
-                "thiefPasses": [],
-                "changes": [
-                    {
-                        "playerId": "p2",
-                        "pinnar": 0
-                    },
-                    {
-                        "playerId": "p1",
-                        "pinnar": -8
-                    },
-                    {
-                        "playerId": "p0",
-                        "pinnar": 0
-                    }
-                ],
-                "pool": 6
-            }
-        ],
         "declarerId": "p0",
         "bid": {
             "contract": "begar",
@@ -4888,10 +4696,6 @@
                     "op": "replace",
                     "path": "/pool",
                     "value": 0
-                },
-                {
-                    "op": "remove",
-                    "path": "/ledger/0"
                 }
             ]
         },
@@ -7576,10 +7380,6 @@
                     "op": "replace",
                     "path": "/pool",
                     "value": 2
-                },
-                {
-                    "op": "remove",
-                    "path": "/ledger/1"
                 }
             ]
         },
@@ -10777,10 +10577,6 @@
                     "op": "replace",
                     "path": "/pool",
                     "value": 1
-                },
-                {
-                    "op": "remove",
-                    "path": "/ledger/2"
                 }
             ]
         },
@@ -13688,10 +13484,6 @@
                     "op": "replace",
                     "path": "/pool",
                     "value": 3
-                },
-                {
-                    "op": "remove",
-                    "path": "/ledger/3"
                 }
             ]
         },
@@ -16923,10 +16715,6 @@
                     "op": "replace",
                     "path": "/pool",
                     "value": 5
-                },
-                {
-                    "op": "remove",
-                    "path": "/ledger/4"
                 }
             ]
         },

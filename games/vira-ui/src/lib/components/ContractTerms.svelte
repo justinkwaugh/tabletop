@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-    import { tick, type Snippet } from 'svelte'
+    import { onDestroy, tick, type Snippet } from 'svelte'
     import type { Contract } from '@tabletop/vira'
     import { contractTerms, type ContractTerms } from '$lib/utils/contractSummary.js'
     import TermLines from './TermLines.svelte'
@@ -110,10 +110,7 @@
     }
 
     // While they show, the terms stay under the contract as the page or a panel scrolls.
-    $effect(() => {
-        if (shown === undefined) {
-            return
-        }
+    function followContract() {
         const listeners = new AbortController()
         const options = { capture: true, signal: listeners.signal }
         addEventListener('pointerdown', onPointerDownOutside, options)
@@ -121,9 +118,9 @@
         addEventListener('scroll', place, { ...options, passive: true })
         addEventListener('resize', place, options)
         return () => listeners.abort()
-    })
+    }
 
-    $effect(() => () => {
+    onDestroy(() => {
         if (hideShown === hide) {
             hideShown = undefined
         }
@@ -141,7 +138,7 @@
     aria-label="Contract terms"
 >
     {#if shown}
-        <div class="title">{terms.title}</div>
+        <div class="title" {@attach followContract}>{terms.title}</div>
         <TermLines lines={terms.lines} />
     {/if}
 </div>

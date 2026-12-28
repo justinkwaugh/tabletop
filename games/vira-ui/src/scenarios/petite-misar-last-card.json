@@ -597,7 +597,6 @@
                 "winnerId": "p2"
             }
         ],
-        "ledger": [],
         "declarerId": "p1",
         "bid": {
             "contract": "soloPetiteMisar"

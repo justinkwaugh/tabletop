@@ -227,7 +227,6 @@
         "exchangedIds": [],
         "surrendered": false,
         "tricks": [],
-        "ledger": [],
         "declarerId": "p1",
         "bid": {
             "contract": "sevenSpel",

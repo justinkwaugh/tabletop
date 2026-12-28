@@ -255,6 +255,17 @@ describe('the upgrade', () => {
         expect(session.hydrated().trumpChoices()).toHaveLength(4)
     })
 
+    // Patches edit the contract in place, so an object it shared with the auction would change the
+    // winning bid too.
+    it('leaves the winning bid of the auction as it was', () => {
+        const { session } = suitedGame()
+        const bid = { contract: Contract.Solo7, colour: BidColour.Preference }
+        bidAndWin(session, bid)
+        expect(session.state.bid).toEqual(bid)
+        expect(session.state.auction.high?.bid).toEqual(bid)
+        expect(session.state.bid).not.toBe(session.state.auction.high?.bid)
+    })
+
     it('raises a köpmisär to a higher köpmisär, never to a solo misär', () => {
         const { session, forehand } = suitedGame()
         bidAndWin(session, { contract: Contract.KopMisar2 })

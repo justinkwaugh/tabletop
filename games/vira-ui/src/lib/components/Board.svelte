@@ -29,17 +29,16 @@
     const trickScale = $derived(Math.min(Math.max((portraitHeight - 656) / 280, 1), 1.5))
 
     // Closing the summary hides it until the next hand ends.
-    let closedAfterHand: number | undefined = $state()
-    const handsPlayed = $derived(gameSession.gameState.ledger.length)
+    let closedDeal: number | undefined = $state()
 
     // A wheel over the summary scrolls it while it has further to scroll that way; otherwise, and
     // for a pinch (ctrl-wheel), the wheel zooms the table as it does anywhere else (playtest: a
     // summary that fits caught the wheel and nothing happened).
-    function keepWheel(event: WheelEvent) {
+    function keepWheel(event: WheelEvent & { currentTarget: HTMLElement }) {
         if (event.ctrlKey || !(event.target instanceof Element)) {
             return
         }
-        const zone = event.currentTarget as HTMLElement
+        const zone = event.currentTarget
         for (
             let node: Element | null = event.target;
             node && node !== zone;
@@ -85,10 +84,10 @@
     {/if}
     <!-- Always mounted, so its wheel listener is added once (docs/phone-rendering.md). -->
     <div class="hand-summary" onwheel={keepWheel}>
-        {#if gameSession.showsHandSummary && gameSession.lastHandResult && closedAfterHand !== handsPlayed}
+        {#if gameSession.showsHandSummary && gameSession.lastHandResult && gameSession.lastHandResult.record.deal !== closedDeal}
             <HandSummary
                 result={gameSession.lastHandResult}
-                onclose={() => (closedAfterHand = handsPlayed)}
+                onclose={() => (closedDeal = gameSession.lastHandResult?.record.deal)}
             />
         {/if}
     </div>

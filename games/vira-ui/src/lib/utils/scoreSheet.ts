@@ -1,24 +1,15 @@
-import { PinnarPerBet, suitCategory, SuitCategory, suitOf, type HandRecord } from '@tabletop/vira'
+import type { GameAction } from '@tabletop/common'
+import { isEndHand, suitCategory, SuitCategory, suitOf, type HandRecord } from '@tabletop/vira'
 
-export type PoolLine = Pick<HandRecord, 'changes' | 'pool'>
-
-// What each hand did to the pool, in pinnar as the players' changes are, so that a line of the
-// score sheet adds up to zero: what the pool takes in, the players paid. Betar only ever come from
-// the players, so the pool starts empty.
-export function poolChanges(ledger: readonly PoolLine[]): number[] {
-    return ledger.map(
-        (record, index) => (record.pool - (ledger[index - 1]?.pool ?? 0)) * PinnarPerBet
-    )
+// The score sheet's lines: each hand as its end recorded it.
+export function handRecords(actions: readonly GameAction[]): HandRecord[] {
+    return actions.filter(isEndHand).flatMap(({ metadata }) => metadata?.record ?? [])
 }
 
-// What a player took from the pool when it was shared out after the last hand: the part of their
-// balance that no hand explains.
-export function poolShare(ledger: readonly PoolLine[], playerId: string, balance: number): number {
-    return ledger.reduce(
-        (rest, { changes }) =>
-            rest - (changes.find((change) => change.playerId === playerId)?.pinnar ?? 0),
-        balance
-    )
+// What a hand did to the pool, in pinnar as the players' changes are, so that a line of the score
+// sheet adds up to zero: what the pool takes in, the players paid.
+export function poolChange({ changes }: Pick<HandRecord, 'changes'>): number {
+    return changes.reduce((pool, { pinnar }) => pool - pinnar, 0)
 }
 
 const ShortCategories: Readonly<Record<SuitCategory, string>> = {

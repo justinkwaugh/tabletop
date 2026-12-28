@@ -153,9 +153,13 @@ export function dealLine(
 }
 
 // The first hand is dealt as the game starts, with no action of its own: its dealer and
-// Preference card are in its score-sheet record, or, while it is played, in the state.
-export function firstDealLine(state: HydratedViraGameState, names: Names): ActionLine | undefined {
-    const [first] = state.ledger
+// Preference card are in the record of how it ended, or, while it is played, in the state.
+export function firstDealLine(
+    actions: readonly GameAction[],
+    state: HydratedViraGameState,
+    names: Names
+): ActionLine | undefined {
+    const first = actions.find(isEndHand)?.metadata?.record
     if (first !== undefined) {
         return dealLine({ ...first, deal: 1 }, names)
     }

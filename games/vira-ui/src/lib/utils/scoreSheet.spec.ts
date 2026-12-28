@@ -1,17 +1,61 @@
-import { Suit } from '@tabletop/vira'
+import {
+    ActionType,
+    BidColour,
+    Contract,
+    Deals,
+    MachineState,
+    PinnarPerBet,
+    Suit
+} from '@tabletop/vira'
+import {
+    forehandDeclares,
+    opponentsKeepTheirCards,
+    playOut,
+    startTestGame,
+    type TestSession
+} from '@tabletop/vira/testing'
 import { describe, expect, it } from 'vitest'
-import lastDeal from '../../scenarios/last-deal.json'
-import { poolChanges, poolShare, trumpStanding, type PoolLine } from './scoreSheet.js'
+import { firstDealLine } from './actionDescription.js'
+import { handRecords, poolChange, trumpStanding } from './scoreSheet.js'
 
-const lines: PoolLine[] = lastDeal.state.ledger
+// Forehand plays begär on the cards dealt.
+function playHand(session: TestSession) {
+    const declarer = forehandDeclares(session, {
+        contract: Contract.Begar,
+        colour: BidColour.Plain
+    })
+    const [suit] = session.hydrated().trumpChoices()
+    session.act(declarer, ActionType.NameTrump, { suit })
+    session.act(declarer, ActionType.Exchange, { cardIds: [] })
+    session.act(declarer, ActionType.Stand)
+    opponentsKeepTheirCards(session)
+    playOut(session)
+}
+
+const names = { name: (playerId: string) => playerId }
 
 describe('the score sheet', () => {
-    it('adds up to zero on every line, the pool in pinnar as the players are', () => {
-        const pool = poolChanges(lines)
-        expect(lines.length).toBeGreaterThan(3)
-        lines.forEach(({ changes }, index) => {
-            const players = changes.reduce((sum, { pinnar }) => sum + pinnar, 0)
-            expect(players + (pool[index] ?? NaN)).toBe(0)
+    it('has a line for each hand ended, and none for the one being played', () => {
+        const session = startTestGame({ deals: Deals.Short })
+        const dealt = firstDealLine(session.actions, session.hydrated(), names)
+        expect(handRecords(session.actions)).toEqual([])
+        playHand(session)
+        playHand(session)
+        expect(handRecords(session.actions).map(({ deal }) => deal)).toEqual([1, 2])
+        expect(dealt?.text).toContain('dealt hand 1')
+        expect(firstDealLine(session.actions, session.hydrated(), names)).toEqual(dealt)
+    })
+
+    it('gives what each hand did to the pool, in pinnar as the players are', () => {
+        const session = startTestGame({ deals: Deals.Short })
+        while (session.state.machineState !== MachineState.EndOfGame) {
+            playHand(session)
+        }
+        const records = handRecords(session.actions)
+        expect(records).toHaveLength(6)
+        records.forEach((record, index) => {
+            const before = records[index - 1]?.pool ?? 0
+            expect(poolChange(record)).toBe((record.pool - before) * PinnarPerBet)
         })
     })
 
@@ -21,16 +65,5 @@ describe('the score sheet', () => {
         expect(trumpStanding({ ...hand, trump: Suit.Clubs })).toBe('Second')
         expect(trumpStanding({ ...hand, trump: Suit.Hearts })).toBe('Common')
         expect(trumpStanding(hand)).toBeUndefined()
-    })
-
-    it('finds what a player took from the pool shared out at the end', () => {
-        const [change] = lines[0]?.changes ?? []
-        const playerId = change?.playerId ?? ''
-        const played = lines.reduce(
-            (sum, { changes }) =>
-                sum + (changes.find((line) => line.playerId === playerId)?.pinnar ?? 0),
-            0
-        )
-        expect(poolShare(lines, playerId, played + 5)).toBe(5)
     })
 })

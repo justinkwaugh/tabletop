@@ -625,7 +625,6 @@
                 "winnerId": "p1"
             }
         ],
-        "ledger": [],
         "declarerId": "p2",
         "bid": {
             "contract": "gok"

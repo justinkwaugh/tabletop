@@ -210,8 +210,7 @@
         "omkopPinnar": 0,
         "exchangedIds": [],
         "surrendered": false,
-        "tricks": [],
-        "ledger": []
+        "tricks": []
     },
     "actions": [
         {
