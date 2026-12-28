@@ -17,6 +17,7 @@
     import History from '$lib/components/History.svelte'
     import { ViraGameSession } from '$lib/model/session.svelte'
     import { setGameSession } from '$lib/model/sessionContext.svelte'
+    import { prefetchClassicCards } from '$lib/utils/classicCards.js'
 
     let { gameSession }: { gameSession: GameSession<ViraProjectedState, HydratedViraGameState> } =
         $props()
@@ -32,6 +33,12 @@
 
     const session = untrack(() => ensureViraGameSession(gameSession))
     setGameSession(session)
+
+    $effect(() => {
+        if (session.classicCards) {
+            prefetchClassicCards()
+        }
+    })
 
     // The room the table is fitted into; a phone table takes its shape.
     let roomWidth = $state(0)

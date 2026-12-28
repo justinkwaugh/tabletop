@@ -85,6 +85,7 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
     readonly liftsOnHover: boolean = $derived(this.preferences.values.liftOnHover)
     readonly playsOnClick: boolean = $derived(this.preferences.values.playOnClick)
     readonly bidsOnClick: boolean = $derived(this.preferences.values.bidOnClick)
+    readonly classicCards: boolean = $derived(this.preferences.values.classicCards)
 
     readonly names: Names = $derived({
         name: (playerId: string) => this.getPlayerName(playerId)
@@ -336,6 +337,10 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
 
     setBidOnClick(oneClick: boolean) {
         this.preferences.set({ bidOnClick: oneClick })
+    }
+
+    setClassicCards(classic: boolean) {
+        this.preferences.set({ classicCards: classic })
     }
 
     setLiftOnHover(lift: boolean) {

@@ -12,7 +12,8 @@
 
 ### Cards
 
-- **Faces** are drawn, not scanned: a French pack (spades, hearts, clubs, diamonds; A K Q J 10 … 2), hearts and diamonds red. A card's tooltip and accessible name are its full name ("Queen of hearts"); a card named in text is a small cream card with its index and suit sign.
+- **Modern faces** (the default) are drawn, not scanned: a French pack (spades, hearts, clubs, diamonds; A K Q J 10 … 2), hearts and diamonds red. A card's tooltip and accessible name are its full name ("Queen of hearts"); a card named in text is a small cream card with its index and suit sign.
+- **Classic faces and back** (Settings → Cards, user, 2026-12-28): B. Dondorf's Imperial Pack of Unique Playing Cards, Frankfurt 1894 (BnF scans on Wikimedia Commons, public domain, btv1b105257181), French suits with the pack's own signs, its clubs a cross of three discs. An import script kept with the scans outside the repository rebuilds them at 300 × 480: the paper evened, the library's stamps mended from the card's other half, the maker's imprint painted out, the small printed indices replaced by a large rank over the pack's sign in two corners, where an overlapped hand shows it, and the pip cards laid out anew from the pack's pips. The back is the pack's, yellow roses on pale blue, and the small piles of tricks won take that blue. The signs in menus, names and history stay the modern ones. A face or back that fails to load gives way to the modern one; the pack is fetched once, when chosen. **Source:** `classicCards.ts`, tested in `classicCards.spec.ts` and the harness test.
 - **Backs** are a flat red stripe pattern inside a cream border.
 - **Depth** is a flat offset shape; there are no blurred shadows or filters (docs/phone-rendering.md).
 
@@ -82,7 +83,7 @@
 
 ### Settings
 
-- The gold gear in the header opens: **Hand** (Low → High, High → Low, Lift card under pointer), **To play cards** (One click, Click and confirm), **To bid** (One click, Click and confirm) and **Tricks** (Don't clear tricks). Every choice is the viewer's own, saved per account.
+- The gold gear in the header opens: **Cards** (Modern; Classic, 1894: `classicCards`), **Hand** (Low → High, High → Low, Lift card under pointer), **To play cards** (One click, Click and confirm), **To bid** (One click, Click and confirm) and **Tricks** (Don't clear tricks). Every choice is the viewer's own, saved per account.
 
 ### Header
 

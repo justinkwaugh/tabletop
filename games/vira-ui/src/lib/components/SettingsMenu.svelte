@@ -72,6 +72,26 @@
     onbeforetoggle={onBeforeToggle}
     {@attach followScrolling}
 >
+    <div class="title">Cards</div>
+    <label title="Plain faces, one large suit sign on each">
+        <input
+            type="radio"
+            name="{id}-cards"
+            checked={!gameSession.classicCards}
+            onchange={() => gameSession.setClassicCards(false)}
+        />
+        Modern
+    </label>
+    <label title="A pack of 1894 by B. Dondorf of Frankfurt, with painted court cards">
+        <input
+            type="radio"
+            name="{id}-cards"
+            checked={gameSession.classicCards}
+            onchange={() => gameSession.setClassicCards(true)}
+        />
+        Classic, 1894
+    </label>
+
     <div class="title">Hand</div>
     <label title="Each suit from low to high, left to right">
         <input

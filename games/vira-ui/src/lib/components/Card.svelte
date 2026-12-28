@@ -1,6 +1,8 @@
 <script lang="ts">
     import { card, isRed } from '@tabletop/vira'
+    import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { cardName } from '$lib/utils/cardFaces.js'
+    import { classicFace } from '$lib/utils/classicCards.js'
     import SuitIcon from './SuitIcon.svelte'
 
     // `chosen`: picked to play. `marked`: chosen to discard. `kept`: chosen to keep, in gask.
@@ -27,6 +29,11 @@
     const suit = $derived(card(cardId).suit)
     const red = $derived(isRed(suit))
 
+    // The viewer's choice of pack. A classic face that fails to load gives way to the modern one.
+    const gameSession = getGameSession()
+    const art = $derived(gameSession.classicCards ? classicFace(cardId) : undefined)
+    let failed: string | undefined = $state()
+
     // A card that cannot be chosen stays focusable, so the keyboard can still open it to look.
     function activate() {
         if (selectable) onclick?.()
@@ -49,15 +56,19 @@
     onclick={onclick ? activate : undefined}
 >
     <span class="face" class:red aria-hidden="true">
-        <span class="index">
-            <span class="rank">{rank}</span>
-            <span class="small"><SuitIcon {suit} /></span>
-        </span>
-        <span class="pip"><SuitIcon {suit} /></span>
-        <span class="index bottom">
-            <span class="rank">{rank}</span>
-            <span class="small"><SuitIcon {suit} /></span>
-        </span>
+        {#if art !== undefined && art !== failed}
+            <img src={art} alt="" draggable="false" onerror={() => (failed = art)} />
+        {:else}
+            <span class="index">
+                <span class="rank">{rank}</span>
+                <span class="small"><SuitIcon {suit} /></span>
+            </span>
+            <span class="pip"><SuitIcon {suit} /></span>
+            <span class="index bottom">
+                <span class="rank">{rank}</span>
+                <span class="small"><SuitIcon {suit} /></span>
+            </span>
+        {/if}
     </span>
 </svelte:element>
 
@@ -98,6 +109,14 @@
         border: 1px solid #b9ae95;
         background: #f7f3ec;
         color: #2b2620;
+    }
+
+    img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        pointer-events: none;
     }
 
     .face.red {

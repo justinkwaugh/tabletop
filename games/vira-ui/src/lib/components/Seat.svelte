@@ -41,6 +41,7 @@
                     class="pile"
                     class:empty={won === 0}
                     class:deep={won > 1}
+                    class:classic={gameSession.classicCards}
                     {@attach gameSession.cardPlaces.trickPile(playerId)}
                 ></span>
                 <span class="count">{won}</span>
@@ -137,11 +138,17 @@
 
     /* The cards won, face down: one trick's worth, or a stack. */
     .pile {
+        --back: #9b2c2c;
         width: 18px;
         height: 27px;
         border: 2px solid #f1e7cf;
         border-radius: 3px;
-        background: #9b2c2c;
+        background: var(--back);
+    }
+
+    /* The pale blue of the classic pack's back. */
+    .pile.classic {
+        --back: #8fb3ad;
     }
 
     .pile.empty {
@@ -171,7 +178,7 @@
         inset: -2px;
         border: 2px solid #f1e7cf;
         border-radius: 3px;
-        background: #9b2c2c;
+        background: var(--back);
     }
 
     .pile.deep::before {

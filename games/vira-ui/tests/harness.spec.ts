@@ -725,3 +725,33 @@ test('adds up to zero on every line of the score sheet, to the pool shared out a
     expect(sums).toHaveLength(8)
     await sheet.screenshot({ path: test.info().outputPath('sheet.png') })
 })
+
+test('deals the classic pack when a player chooses it, faces and backs, and the modern one again', async ({
+    page
+}) => {
+    await openScenario(page, 'Declarers exchange')
+    const faces = page.locator('.hand .card .face')
+    await expect(faces).toHaveCount(13)
+    await expect(faces.locator('img')).toHaveCount(0)
+    await page.locator('.header').getByRole('button', { name: 'Settings' }).click()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    await settings.getByLabel('Classic, 1894').check()
+    await expect(faces.locator('img')).toHaveCount(13)
+    await expect
+        .poll(() =>
+            page
+                .locator('.card .face img, .back .face.classic img')
+                .evaluateAll((images) =>
+                    images.every(
+                        (image) => image instanceof HTMLImageElement && image.naturalWidth === 300
+                    )
+                )
+        )
+        .toBe(true)
+    await expect(page.locator('.back .face:not(.classic)')).toHaveCount(0)
+    // Cards keep their names and can be chosen as before.
+    const card = page.locator('.hand .card').first()
+    await expect(card).toHaveAccessibleName(/ of (clubs|diamonds|hearts|spades)$/)
+    await settings.getByLabel('Modern').check()
+    await expect(faces.locator('img')).toHaveCount(0)
+})
