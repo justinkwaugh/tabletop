@@ -51,7 +51,7 @@
                         type="number"
                         min={session.decisions.purchasePriceRange?.minimum ?? 1}
                         max={session.decisions.purchasePriceRange?.maximum}
-                        step="1"
+                        step={session.decisions.purchasePriceRange?.multipleOf ?? 1}
                         value={selected.price}
                         oninput={(event) =>
                             session.decisions.setPurchasePrice(event.currentTarget.valueAsNumber)}

@@ -13,7 +13,6 @@ import {
     type StationPosition,
     RespondToPurchaseOffer,
     RespondToTrackConsent,
-    cashOwnedBy,
     evaluatePrivateTrack,
     evaluatePurchaseOffer,
     fundedPriceRange,
@@ -292,18 +291,14 @@ export class CompanyDecisionsModule {
         )
         let price = request.price
         if (isCompanyAsset(request.asset)) {
-            const range = this.session.rules.transferRules.priceRange(
+            const highest = fundedPriceRange(
                 this.session.state,
                 request.companyId,
-                request.asset
-            )
-            assertExists(range, 'A private or company purchase requires a price range')
-            const cash = cashOwnedBy(this.session.state, {
-                kind: 'company',
-                companyId: request.companyId
-            })
-            assert(typeof cash === 'number', 'Purchasing company requires a cash balance')
-            price = Math.min(cash, range.maximum ?? cash)
+                request.asset,
+                this.session.rules.transferRules
+            )?.maximum
+            assertExists(highest, 'A private or company purchase requires a highest price')
+            price = highest
         }
         this.choice.choose('choice', { kind: 'purchase', request: { ...request, price } })
     }

@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { TrackConstruction, getCompany, type TileRotation } from '@tabletop/18xx'
+import {
+    TrackConstruction,
+    fundedPriceRange,
+    getCompany,
+    trainsOwnedBy,
+    type TileRotation
+} from '@tabletop/18xx'
 import { assertExists } from '@tabletop/common'
 import { companiesToClose } from './endgame.js'
 import { homeTileChoices } from './homeTile.js'
-import { dividendSteps, EarningsRules1860, TrainRules1860 } from './operating.js'
+import { dividendSteps, EarningsRules1860, TrainRules1860, TransferRules1860 } from './operating.js'
 import type { State1860 } from './state.js'
 import { Market1860, marketSpaceIdAt } from './stockMarket.js'
 import { TileSet1860 } from './tiles.js'
@@ -207,6 +213,26 @@ describe('buying trains', () => {
         }
         expect(mustBuy(800)).toBe(true)
         expect(mustBuy(790)).toBe(false)
+    })
+})
+
+describe('buying another company’s train', () => {
+    it('prices it from £10 up to the last multiple of £10 the treasury holds (TN-2)', () => {
+        const game = openedWith(seated(3))
+        edit(game, (draft) => {
+            running(draft, 'IOW', 'p3', { cash: 625 })
+            running(draft, 'CN', 'p1')
+            kit.giveTrain(draft, 'CN', '2+1')
+        })
+        const [train] = trainsOwnedBy(game.state, { kind: 'company', companyId: 'CN' })
+        expect(
+            fundedPriceRange(
+                game.state,
+                'IOW',
+                { kind: 'train', trainId: train.id },
+                TransferRules1860
+            )
+        ).toEqual({ minimum: 10, maximum: 620, multipleOf: 10 })
     })
 })
 

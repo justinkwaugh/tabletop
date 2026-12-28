@@ -75,9 +75,9 @@
                         >Price {currencyAffixes(session.presentation.money).before}<input
                             aria-label="Company purchase price"
                             type="number"
-                            min={terms?.minimum}
+                            min={session.decisions.purchasePriceRange?.minimum}
                             max={session.decisions.purchasePriceRange?.maximum}
-                            step="1"
+                            step={session.decisions.purchasePriceRange?.multipleOf ?? 1}
                             value={selection.request.price}
                             oninput={(event) =>
                                 session.decisions.setPurchasePrice(

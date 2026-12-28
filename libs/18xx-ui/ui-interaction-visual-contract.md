@@ -191,9 +191,10 @@ the player may make it; its staging is the shared track selection, so Undo backs
 lay's. A halt (a town node marked `halt`) prints as a grey stop outlined in ink; where its
 layout gives a `haltSymbol`, the sign stands in a value badge in place of a value, and a halt
 prints no value otherwise. A train a company runs without owning it, as 1860's insolvent
-companies lease the bank's smallest, carries a "leased" tag in the run panel. A company train's
-price field takes the steps and bounds of the transfer rules' price range, as 1860's multiples
-of £10.
+companies lease the bank's smallest, carries a "leased" tag in the run panel. The price
+field for a company's purchase, whether a train, a private, a company or a station token, takes
+the steps and bounds of the transfer rules' price range, as 1860's multiples of £10, and its
+maximum is never more than the company can fund, so the field's arrows stop there.
 
 A town on through track without a set position stands at its line's middle, unless
 other track on the tile runs within 12 units of that point, as where an 1862 small

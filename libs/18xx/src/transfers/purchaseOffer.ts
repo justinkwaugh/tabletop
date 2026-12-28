@@ -352,7 +352,7 @@ export function fundedPriceRange(
 ): PriceRange | undefined {
     const range = rules.priceRange(state, companyId, asset)
     const funded = highestFundedPrice(state, companyId, asset, rules)
-    if (!range || funded === undefined) return range
+    if (!range || funded === undefined) return undefined
     const highest = Math.min(range.maximum ?? Infinity, funded)
     if (highest === Infinity) return range
     const multipleOf = range.multipleOf ?? 1
