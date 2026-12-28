@@ -76,7 +76,7 @@
                             aria-label="Company purchase price"
                             type="number"
                             min={terms?.minimum}
-                            max={terms?.maximum}
+                            max={session.decisions.purchasePriceRange?.maximum}
                             step="1"
                             value={selection.request.price}
                             oninput={(event) =>

@@ -128,6 +128,7 @@ describe('TrainBuyingModule', () => {
         expect(module.companyContributions).toEqual([
             { from: alex, to: { kind: 'company', companyId: 'R' }, amount: 40 }
         ])
+        expect(module.companyPriceRange).toEqual({ minimum: 1, maximum: 80 })
         module.setCompanyTrainPrice(81)
         expect(module.companyEvaluation?.reason).toBe('The buyer cannot afford the offer.')
         expect(module.companyContributions).toEqual([])

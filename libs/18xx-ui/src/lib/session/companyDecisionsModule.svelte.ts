@@ -16,6 +16,7 @@ import {
     cashOwnedBy,
     evaluatePrivateTrack,
     evaluatePurchaseOffer,
+    fundedPriceRange,
     pendingCompanyDecision,
     privateTrackConstruction,
     privateTrackTermsFor,
@@ -262,13 +263,14 @@ export class CompanyDecisionsModule {
                 : []
         })
     })
-    /** The prices the chosen purchase may be offered at. */
+    /** The prices the company can offer for the chosen purchase. */
     purchasePriceRange = $derived.by(() =>
         this.selection?.kind === 'purchase'
-            ? this.session.rules.transferRules.priceRange(
+            ? fundedPriceRange(
                   this.session.state,
                   this.selection.request.companyId,
-                  this.selection.request.asset
+                  this.selection.request.asset,
+                  this.session.rules.transferRules
               )
             : undefined
     )
