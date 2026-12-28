@@ -29,7 +29,7 @@
     const suit = $derived(card(cardId).suit)
     const red = $derived(isRed(suit))
 
-    // The viewer's choice of pack. A classic face that fails to load gives way to the modern one.
+    // The viewer's choice of pack. A classic face that fails to load gives way to the minimalist one.
     const gameSession = getGameSession()
     const art = $derived(gameSession.classicCards ? classicFace(cardId) : undefined)
     let failed: string | undefined = $state()
@@ -159,7 +159,7 @@
     .pip {
         position: absolute;
         top: 50%;
-        left: 56%;
+        left: 50%;
         width: 52%;
         aspect-ratio: 1;
         transform: translate(-50%, -50%);

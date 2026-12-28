@@ -133,7 +133,7 @@
     }
 
     .name {
-        color: #e8c35a;
+        color: #9fd3f2;
         font-weight: 600;
     }
 

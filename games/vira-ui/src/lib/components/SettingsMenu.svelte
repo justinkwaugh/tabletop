@@ -80,7 +80,7 @@
             checked={!gameSession.classicCards}
             onchange={() => gameSession.setClassicCards(false)}
         />
-        Modern
+        Minimalist
     </label>
     <label title="A pack of 1894 by B. Dondorf of Frankfurt, with painted court cards">
         <input

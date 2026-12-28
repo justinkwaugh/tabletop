@@ -15,7 +15,7 @@ export const ViraPreferences = Type.Object(
         playOnClick: Type.Boolean(),
         // One click on the bid table bids, in place of a click to pick the bid and another to bid.
         bidOnClick: Type.Boolean(),
-        // Cards show the faces and back of an 1894 pack, in place of plain modern ones.
+        // Cards show the faces and back of an 1894 pack, in place of minimalist ones.
         classicCards: Type.Boolean()
     },
     { additionalProperties: false }

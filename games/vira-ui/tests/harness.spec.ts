@@ -726,7 +726,7 @@ test('adds up to zero on every line of the score sheet, to the pool shared out a
     await sheet.screenshot({ path: test.info().outputPath('sheet.png') })
 })
 
-test('deals the classic pack when a player chooses it, faces and backs, and the modern one again', async ({
+test('deals the classic pack when a player chooses it, faces and backs, and the minimalist one again', async ({
     page
 }) => {
     await openScenario(page, 'Declarers exchange')
@@ -752,6 +752,18 @@ test('deals the classic pack when a player chooses it, faces and backs, and the 
     // Cards keep their names and can be chosen as before.
     const card = page.locator('.hand .card').first()
     await expect(card).toHaveAccessibleName(/ of (clubs|diamonds|hearts|spades)$/)
-    await settings.getByLabel('Modern').check()
+    await settings.getByLabel('Minimalist').check()
     await expect(faces.locator('img')).toHaveCount(0)
+    // The minimalist card's large suit sign stands in its middle.
+    const offCentre = await faces.first().evaluate((face) => {
+        const pip = face.querySelector('.pip')?.getBoundingClientRect()
+        const box = face.getBoundingClientRect()
+        return pip
+            ? Math.hypot(
+                  pip.x + pip.width / 2 - box.x - box.width / 2,
+                  pip.y + pip.height / 2 - box.y - box.height / 2
+              )
+            : Infinity
+    })
+    expect(offCentre).toBeLessThan(0.5)
 })

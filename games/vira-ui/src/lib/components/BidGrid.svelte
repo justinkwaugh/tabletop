@@ -350,7 +350,7 @@
     }
 
     .name {
-        color: #e8c35a;
+        color: #9fd3f2;
         font-size: 0.85rem;
         font-weight: 600;
     }

@@ -2,7 +2,7 @@
     import { ClassicBack } from '$lib/images/classicCards.generated.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // The back of the viewer's pack: stripes for the modern one, the roses of 1894 for the classic.
+    // The back of the viewer's pack: stripes for the minimalist one, the roses of 1894 for the classic.
     // Until those load, or if they fail, the stripes show.
     const gameSession = getGameSession()
     let loaded = $state(false)
