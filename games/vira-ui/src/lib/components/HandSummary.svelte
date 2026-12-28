@@ -12,9 +12,11 @@
         tricksText
     } from '$lib/utils/contractText.js'
     import Card from './Card.svelte'
+    import TermLines from './TermLines.svelte'
 
     // One hand's result, from its end action alone: the contract and how it went, what it paid,
-    // the stock left unseen, and after the last deal the pool shared out.
+    // the stock left unseen, and after the last deal the pool shared out. Told in the labelled
+    // lines a contract's terms use: one heading, gold labels and plain text, all one size.
     let { result, onclose }: { result: HandResult; onclose: () => void } = $props()
 
     const gameSession = getGameSession()
@@ -23,10 +25,12 @@
     const thieves = $derived(thiefPassText(record, gameSession.names))
     const declarer = $derived(gameSession.getPlayerName(record.declarerId))
     const handCards = $derived(definition.kind === 'misar' ? definition.cards : HandSize)
-    const outcome = $derived(
+    const ending = $derived(
         record.surrendered
-            ? 'Surrendered'
-            : `${outcomeText(record.bid.contract, record.settlement.outcome, record.gaskMisar)}`
+            ? 'surrendered'
+            : record.settlement.outcome === Outcome.Won
+              ? 'won'
+              : 'lost'
     )
     const tricks = $derived(
         definition.kind === 'suit'
@@ -37,6 +41,46 @@
     )
     const stoppedEarly = $derived(!record.surrendered && record.tricksPlayed < handCards)
     const columns = $derived(gameSession.seatsFromMe)
+    const sentences = (...parts: (string | undefined)[]) =>
+        parts
+            .flatMap((part) => (part ? [`${part.charAt(0).toUpperCase()}${part.slice(1)}.`] : []))
+            .join(' ')
+
+    const lines = $derived([
+        {
+            label: 'Contract',
+            text: sentences(
+                `${playedText(record.bid, record.trump, record.gaskMisar)}${record.secondExchange ? ', after omköp' : ''}`
+            )
+        },
+        {
+            label: 'Result',
+            text: record.surrendered
+                ? sentences('surrendered before play')
+                : sentences(
+                      `${outcomeText(record.bid.contract, record.settlement.outcome, record.gaskMisar)}, with ${tricks}`,
+                      stoppedEarly
+                          ? `play stopped after trick ${record.tricksPlayed}, as no later trick could change the payment`
+                          : undefined
+                  )
+        },
+        {
+            label: 'Payment',
+            text: sentences(
+                `${declarer} ${settlementText(record.settlement)}`,
+                record.antes > 0 ? antesText(record.antes) : undefined
+            )
+        },
+        ...(thieves ? [{ label: 'Passing', text: sentences(thieves) }] : []),
+        {
+            label: 'Pool',
+            text: result.poolShares
+                ? sentences(
+                      `shared out after the last deal: ${pinnarText(result.poolShares.reduce((sum, share) => sum + share.pinnar, 0))}, a third each, any odd pinnar by the Sydgöken rule`
+                  )
+                : sentences(`holds ${betarText(record.pool)}`)
+        }
+    ])
 
     function changeOf(playerId: string): number {
         return record.changes.find((change) => change.playerId === playerId)?.pinnar ?? 0
@@ -49,33 +93,12 @@
 
 <section class="summary" aria-label="Hand {record.deal}">
     <header>
-        <h2>Hand {record.deal}</h2>
+        <h2>Hand {record.deal}: {declarer} {ending}</h2>
         <button type="button" class="close" aria-label="Close" title="Close" onclick={onclose}
             >×</button
         >
     </header>
-    <p class="contract">
-        {declarer} played {playedText(
-            record.bid,
-            record.trump,
-            record.gaskMisar
-        )}{record.secondExchange ? ', after omköp' : ''}.
-    </p>
-    <p class="outcome" class:won={record.settlement.outcome === Outcome.Won && !record.surrendered}>
-        {outcome}{record.surrendered ? '' : `, with ${tricks}`}.
-    </p>
-    {#if stoppedEarly}
-        <p class="note">
-            Play stopped after trick {record.tricksPlayed}: no later trick could change the payment.
-        </p>
-    {/if}
-    <p>{declarer} {settlementText(record.settlement)}.</p>
-    {#if record.antes > 0}
-        <p class="note">{antesText(record.antes)}.</p>
-    {/if}
-    {#if thieves}
-        <p>{thieves}.</p>
-    {/if}
+    <TermLines {lines} />
 
     <table>
         <thead>
@@ -92,16 +115,14 @@
         </thead>
         <tbody>
             <tr>
-                <th scope="row">This hand</th>
+                <th scope="row">Pinnar</th>
                 {#each columns as playerId (playerId)}
-                    <td class:gain={changeOf(playerId) > 0} class:loss={changeOf(playerId) < 0}
-                        >{signed(changeOf(playerId))}</td
-                    >
+                    <td>{signed(changeOf(playerId))}</td>
                 {/each}
             </tr>
             {#if result.poolShares}
                 <tr>
-                    <th scope="row">Pool shared</th>
+                    <th scope="row">Pool share</th>
                     {#each columns as playerId (playerId)}
                         <td>{signed(shareOf(playerId) ?? 0)}</td>
                     {/each}
@@ -109,15 +130,10 @@
             {/if}
         </tbody>
     </table>
-    <p class="note">
-        In pinnar (8 to a bet). The pool {result.poolShares
-            ? 'was shared out after the last deal'
-            : `holds ${betarText(record.pool)}`}.
-    </p>
 
     {#if result.unusedStock.length > 0}
         <div class="stock">
-            <p class="label">Left in the stock, unseen during play</p>
+            <span class="label" title="Left in the stock, unseen during play">Stock left</span>
             <div class="cards">
                 {#each result.unusedStock as cardId (cardId)}
                     <Card {cardId} />
@@ -125,19 +141,14 @@
             </div>
         </div>
     {/if}
-    {#if result.poolShares}
-        <p class="note">
-            Each player took a third of the pool, {pinnarText(
-                result.poolShares.reduce((sum, share) => sum + share.pinnar, 0)
-            )} in all; any odd pinnar went by the Sydgöken rule.
-        </p>
-    {/if}
 </section>
 
 <style>
     /* As the bid menu looks: navy, cream type, gold headings. Sized in its own type, which the
        board sets. */
     .summary {
+        --label-width: 5.6em;
+        --line-gap: 0.35em;
         width: var(--summary-width, 800px);
         flex: 0 1 auto;
         min-height: 0;
@@ -150,6 +161,7 @@
         color: #f1e7cf;
         box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
         font-size: var(--summary-type, 1.2rem);
+        line-height: 1.35;
         pointer-events: auto;
     }
 
@@ -186,86 +198,47 @@
         background: rgb(232 195 90 / 0.2);
     }
 
-    p {
-        margin: 0.25em 0;
-    }
-
-    .contract {
-        font-weight: 600;
-    }
-
-    .outcome {
-        font-size: 1.25em;
-        font-weight: 700;
-        color: #f0a193;
-    }
-
-    .outcome::first-letter {
-        text-transform: uppercase;
-    }
-
-    .outcome.won {
-        color: #8fd6a8;
-    }
-
-    .note {
-        font-size: 0.85em;
-        color: rgb(241 231 207 / 0.7);
-    }
-
     table {
         width: 100%;
-        margin: 0.7em 0 0.4em;
+        margin: 0.8em 0;
         border-collapse: collapse;
+        table-layout: fixed;
         font-variant-numeric: tabular-nums;
     }
 
     th,
     td {
-        padding: 0.25em 0.5em;
-        border-bottom: 1px solid rgb(241 231 207 / 0.12);
-        text-align: right;
+        padding: 0.25em 0;
+        font-weight: 400;
+        text-align: center;
     }
 
     thead th {
         border-bottom: 3px solid var(--seat);
     }
 
-    thead th:first-child {
-        border-bottom-color: rgb(241 231 207 / 0.12);
-    }
-
-    tbody th {
+    th:first-child {
+        width: calc(var(--label-width) + 10px);
+        border-bottom: 0;
         text-align: left;
-        font-weight: 600;
     }
 
-    .gain {
-        color: #8fd6a8;
-        font-weight: 700;
-    }
-
-    .loss {
-        color: #f0a193;
-        font-weight: 700;
+    tbody th,
+    .label {
+        color: #e8c35a;
     }
 
     .stock {
-        margin-top: 0.7em;
+        display: grid;
+        grid-template-columns: var(--label-width) minmax(0, 1fr);
+        gap: 10px;
     }
 
-    .label {
-        font-size: 0.7em;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: rgb(241 231 207 / 0.55);
-    }
-
+    /* A whole stock of 13 fits one row, but on phones, where the cards would be too small. */
     .cards {
-        --card-w: 50px;
+        --card-w: var(--summary-card, 44px);
         display: flex;
         flex-wrap: wrap;
-        gap: 5px;
+        gap: 4px;
     }
 </style>

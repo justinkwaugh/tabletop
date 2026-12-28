@@ -492,7 +492,7 @@ test('makes the thief pay once the gök is won', async ({ page }) => {
         await card.click()
     }
     const summary = page.locator('.summary')
-    await expect(summary).toContainText('Björn played Gök')
+    await expect(summary).toContainText('Björn won')
     await expect(summary).toContainText(
         'Cecilia passed the gök as a thief, holding low guards in 1 of the 2 suits needed, and pays Anna 3 pinnar'
     )

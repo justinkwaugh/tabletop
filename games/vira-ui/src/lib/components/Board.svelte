@@ -228,6 +228,7 @@
         inset: 76px 0 290px;
         --summary-width: 716px;
         --summary-type: 1.45rem;
+        --summary-card: 50px;
     }
 
     /* Over the seats and hand, under the hand summary. */

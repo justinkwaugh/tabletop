@@ -15,14 +15,14 @@
 <style>
     dl {
         display: grid;
-        grid-template-columns: max-content minmax(0, 1fr);
-        gap: 2px 10px;
+        grid-template-columns: var(--label-width, max-content) minmax(0, 1fr);
+        gap: var(--line-gap, 2px) 10px;
         margin: 0;
     }
 
     dt {
-        color: rgb(232 195 90 / 0.85);
-        font-weight: 600;
+        color: #e8c35a;
+        font-weight: 400;
     }
 
     dd {
