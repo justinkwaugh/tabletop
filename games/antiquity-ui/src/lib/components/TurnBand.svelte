@@ -27,7 +27,17 @@
         </h1>
         <PhaseTrack brief={session.compact} />
     </div>
-    <UndoRedo />
+    <div class="keys">
+        <UndoRedo />
+        <button
+            type="button"
+            class="aid"
+            aria-label="Player aid"
+            aria-haspopup="dialog"
+            title="Player aid"
+            onclick={() => (session.aidOpen = true)}>?</button
+        >
+    </div>
 </section>
 
 <style>
@@ -99,6 +109,32 @@
         text-overflow: ellipsis;
     }
 
+    .keys {
+        display: flex;
+        flex: none;
+        gap: 6px;
+        margin-left: auto;
+    }
+
+    .aid {
+        min-width: 34px;
+        min-height: 32px;
+        border: 1.5px solid var(--aq-ink);
+        border-radius: 3px;
+        font-family: var(--aq-display);
+        font-size: 20px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--aq-ink);
+        background: var(--aq-paper-bright);
+    }
+
+    @media (hover: hover) {
+        .aid:hover {
+            background: var(--aq-paper-hover);
+        }
+    }
+
     @container game (width < 1080px) {
         .where {
             gap: 18px;
@@ -120,6 +156,20 @@
             max-width: 100%;
             font-size: 20px;
             line-height: 1.15;
+        }
+    }
+
+    @container game (width < 400px) {
+        .band {
+            gap: 8px;
+        }
+
+        .keys {
+            gap: 5px;
+        }
+
+        .aid {
+            min-width: 32px;
         }
     }
 

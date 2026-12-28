@@ -96,10 +96,16 @@
         }
     }
 
+    /* One line high: the phase, the last on it, wraps out of sight whole where there is no room. */
     .brief {
         flex: none;
+        flex-wrap: wrap;
         gap: 7px;
+        max-width: 100%;
+        height: 20px;
+        overflow: hidden;
         font-size: 14px;
+        line-height: 20px;
     }
 
     .brief .famine img {

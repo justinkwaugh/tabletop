@@ -20,11 +20,11 @@
         held?: boolean
         off?: boolean
         disabled?: boolean
-        onclick: () => void
+        onclick?: () => void
     } = $props()
 </script>
 
-<button type="button" class:person class:held class:off aria-pressed={held} {disabled} {onclick}>
+{#snippet content()}
     <span class="shape">{@render shape()}</span>
     <span class="told">
         <b>{name}</b>
@@ -33,10 +33,25 @@
         >
     </span>
     {#if end}<span class="end">{@render end()}</span>{/if}
-</button>
+{/snippet}
+
+{#if onclick}
+    <button
+        type="button"
+        class="row"
+        class:person
+        class:held
+        class:off
+        aria-pressed={held}
+        {disabled}
+        {onclick}>{@render content()}</button
+    >
+{:else}
+    <div class="row" class:person class:off>{@render content()}</div>
+{/if}
 
 <style>
-    button {
+    .row {
         display: grid;
         grid-template-columns: 92px minmax(0, 1fr) auto;
         align-items: center;
@@ -50,7 +65,7 @@
         line-height: 1.2;
     }
 
-    button:last-child {
+    .row:last-child {
         border-bottom: 0;
     }
 
@@ -121,7 +136,7 @@
 
     /* Beside its panel, on a phone on its side. */
     @container stage (width < 340px) {
-        button {
+        .row {
             grid-template-columns: 58px minmax(0, 1fr) auto;
             gap: 10px;
         }
@@ -137,7 +152,7 @@
     }
 
     @container offers (height < 205px) {
-        button {
+        .row {
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
@@ -167,7 +182,7 @@
             max-width: 100%;
         }
 
-        button:not(.person) .gist {
+        .row:not(.person) .gist {
             display: none;
         }
 

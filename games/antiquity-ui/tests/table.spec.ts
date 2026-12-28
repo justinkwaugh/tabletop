@@ -324,6 +324,17 @@ test.describe('the map on a phone', () => {
         await expect(page.getByRole('button', { name: 'Map' })).toBeVisible()
         expect(await page.evaluate(() => window.antiquitySession.mapFills)).toBe(false)
     })
+
+    test('stays enlarged when Escape puts the player aid away', async ({ page }) => {
+        await openScenario(page, 'Countryside')
+        await page.getByRole('button', { name: 'Enlarge' }).tap()
+        await page.getByRole('button', { name: 'Player aid' }).tap()
+        const aid = page.getByRole('dialog', { name: 'Player aid' })
+        await expect(aid).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(aid).toHaveCount(0)
+        expect(await page.evaluate(() => window.antiquitySession.mapFills)).toBe(true)
+    })
 })
 
 test('steps back through the harvest and the cities shown, and says what happened', async ({
@@ -341,4 +352,90 @@ test('steps back through the harvest and the cities shown, and says what happene
     expect(told[0]).toContain('Harvest')
     expect(told[1]).toContain('Cities')
     expect(told[2]).toContain('finished building')
+})
+
+for (const { screen, use } of SCREENS) {
+    test.describe(`the player aid on ${screen}`, () => {
+        test.use(use)
+
+        test('shows in the countryside what is not yet built, and dims what is', async ({
+            page
+        }) => {
+            await openScenario(page, 'Countryside')
+            await press(page, page.getByRole('button', { name: 'Player aid' }))
+            const aid = page.getByRole('dialog', { name: 'Player aid' })
+            const row = (name: string) => aid.locator('.row', { hasText: name })
+            await expect(row('Market')).not.toHaveClass(/off/)
+            await expect(row('Market').getByRole('img', { name: 'Wood' })).toBeVisible()
+            await expect(row('Granary')).toHaveClass(/off/)
+            await expect(row('Granary')).toContainText('Built')
+            await expect(row('Cart shop')).not.toHaveClass(/off/)
+            await expect(row('Cart shop')).toContainText('3 built')
+            await expect(aid.locator('.house', { hasText: '2 foods' }).first()).toContainText(
+                'all different'
+            )
+            await press(page, aid.getByRole('button', { name: 'Close' }))
+            await expect(aid).toHaveCount(0)
+        })
+    })
+}
+
+test('the player aid keeps the keys from the table behind it', async ({ page }) => {
+    await openScenario(page, 'Countryside')
+    const before = await actionCount(page)
+    await page.getByRole('button', { name: 'Player aid' }).click()
+    const aid = page.getByRole('dialog', { name: 'Player aid' })
+    await page.keyboard.press('f')
+    await page.keyboard.press('ArrowLeft')
+    await expect(page.locator('dialog:modal')).toHaveCount(1)
+    expect(
+        await page.evaluate(() => [
+            window.antiquitySession.mapFills,
+            window.antiquitySession.isViewingHistory
+        ])
+    ).toEqual([false, false])
+    await page.keyboard.press('Escape')
+    await expect(aid).toHaveCount(0)
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => actionCount(page)).toBeLessThan(before)
+})
+
+test('a chosen house is told in ink, whether or not it can be paid for', async ({ page }) => {
+    await openScenario(page, 'City building')
+    const house = page.locator('.houses > button', { has: page.locator('.off') }).first()
+    const number = await house.locator('b').innerText()
+    const dim = await house.locator('b').evaluate((told) => getComputedStyle(told).color)
+    await house.click()
+    const chosen = page.locator('.houses > button[aria-pressed="true"] b')
+    await expect(chosen).toHaveText(number)
+    await expect(chosen).not.toHaveCSS('color', dim)
+})
+
+test.describe('the header of a phone', () => {
+    test.use({ ...PHONE, viewport: { width: 360, height: 720 } })
+
+    test('has room for all its keys', async ({ page }) => {
+        await openScenario(page, 'Four cities countryside')
+        for (let turn = 0; turn < 2; turn++) {
+            const before = await actionCount(page)
+            await page.evaluate(() => {
+                const { land } = window.antiquitySession
+                const venture = land.ventures.find(
+                    ({ tool, affordable, anywhere }) =>
+                        tool.kind === 'producer' && affordable && anywhere
+                )
+                if (venture) land.pickUp(venture.tool)
+            })
+            const [choice] = await targets(page)
+            await hex(page, choice).tap()
+            await map(page).locator('.key.accept').tap()
+            await expect.poll(() => actionCount(page)).toBeGreaterThan(before)
+            await settle(page)
+        }
+        await expect(page.getByRole('button', { name: 'Restart turn' })).toBeVisible()
+        const said = await page.locator('.band .famine').boundingBox()
+        const keys = await page.locator('.band .keys').boundingBox()
+        expect((said?.x ?? 0) + (said?.width ?? 0)).toBeLessThanOrEqual(keys?.x ?? 0)
+        expect((keys?.x ?? 0) + (keys?.width ?? 0)).toBeLessThanOrEqual(360)
+    })
 })

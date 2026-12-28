@@ -25,6 +25,7 @@
     import PhoneAsk from './phone/PhoneAsk.svelte'
     import PhoneGoods from './phone/PhoneGoods.svelte'
     import ShelfView from './phone/ShelfView.svelte'
+    import PlayerAid from './PlayerAid.svelte'
     import PlayersPanel from './PlayersPanel.svelte'
     import StockStrip from './StockStrip.svelte'
     import TurnBand from './TurnBand.svelte'
@@ -156,6 +157,7 @@
         {/snippet}
     </DefaultTableLayout>
     {#if !session.mapFills}<GoodsInFlight />{/if}
+    <PlayerAid />
 </div>
 
 <style>

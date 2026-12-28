@@ -56,6 +56,18 @@ A game column under 780 px is a phone's. The panel lies between the header and t
 - While carts go out, the goods are also what there is to build: each shows what the player has, less what is about to be paid, and in green the most a cart could bring.
 - While cities are built, Send men, Build and Trade change what the board's place shows: one city with its marks for men, or a list to choose from. Each is named for what is done there. From the map they go there too, and none of them is lit while the map shows. Choosing a piece goes back to the cities, to one with room for it. An open deal, or a cathedral without its saint, shows its list whatever was chosen before.
 
+## Player aid
+
+The "?" at the end of the header opens every building and house with its cost, in any phase and in History View. It is there on a phone too, and in the enlarged map's header there. On a desktop the enlarged map has no header; Escape leads back to it.
+
+- What this player cannot build again steps back, its cost with it. A building says Built, and a house only steps back. A building that can be built more than once stays bright and says how many stand; it steps back only when none are left.
+- Costs are the ones this player would pay now, as in the list of buildings, with the houses San Nicolo gives away as free. A house whose foods or luxuries must differ says so here, which the list leaves out.
+- For a spectator only a building with none left steps back. Once a hotseat game is over the aid is that of the player whose cities are shown, and names them.
+- It is there to read: nothing is chosen in it, and whether the player can pay is not said. What was in hand stays there while it is open, and no key reaches the table behind it. Close, Escape or a press beside it puts it away.
+- Where a phone's header has no room for the phase beside its keys, the phase is left out whole.
+
+`aidOpen` on the session says that it shows. The header sets it, and the aid clears it. No action, step or Undo changes it.
+
 ## Trade
 
 - A good on one side of a deal is faint and disabled on the other, both ways, with the bank and with players. The rules do not forbid such a trade, so the logic still takes one. A good the other player was not seen to have can be asked for, and shows a 0.
@@ -124,4 +136,5 @@ Each has a position of the same name in the harness, under Scenarios.
 | Alchemy clean                                        | The hexes a press would clean are edged                                                                                          |
 | Pollution                                            | Hexes turn dark under the pointer and stay so when chosen; the yes stands by the last                                            |
 | Countryside: end every turn                          | Goods fly from their hexes to their owners; the player's own go to the stock                                                     |
+| Countryside: press ?                                 | Market bright with its wood; Granary dim and Built; Cart shop bright with 3 built; houses 1 to 5 dim                             |
 | Any position with history: step back and forward     | No choice is offered; what had been staged is gone on return to Live View only if the decision has passed                        |
