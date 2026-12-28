@@ -5,7 +5,7 @@
 <script lang="ts">
     import { BuildingType, costSize } from '@tabletop/antiquity'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { kindsAsked } from '$lib/words/costWords.js'
+    import HouseCost from './HouseCost.svelte'
     import PieceIcon from './PieceIcon.svelte'
 
     let { all }: { all: boolean } = $props()
@@ -48,14 +48,10 @@
                     type="button"
                     class="house"
                     class:held={heldHouse === house}
-                    class:off={!affordable}
                     aria-pressed={heldHouse === house}
                     onclick={() => city.pickUp(BuildingType.House, house)}
                 >
-                    <b>{house}</b>
-                    {#each kindsAsked(cost) as word (word)}<span
-                            >{word.replace('different ', '')}</span
-                        >{:else}<span>{free ? 'free' : ''}</span>{/each}
+                    <HouseCost {house} {cost} {free} off={!affordable} held={heldHouse === house} />
                 </button>
             {/each}
         </div>
@@ -93,37 +89,7 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 
-    .house {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        min-height: 78px;
-        font-size: 14px;
-        font-weight: 700;
-        line-height: 1.2;
-        white-space: nowrap;
-    }
-
-    b {
-        height: 41px;
-        font-family: var(--aq-display);
-        font-size: 28px;
-        font-weight: 600;
-        font-variation-settings: 'opsz' 9;
-        line-height: 40px;
-    }
-
-    .off {
-        font-weight: 500;
-        color: var(--aq-list-off);
-    }
-
-    .off b {
-        font-weight: 500;
-    }
-
     .held {
-        color: var(--aq-ink);
         background: var(--aq-paper-bright);
         outline: 2px solid var(--aq-ink);
         outline-offset: -1px;

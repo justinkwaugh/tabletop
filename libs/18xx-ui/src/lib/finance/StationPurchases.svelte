@@ -49,8 +49,9 @@
                     >Price {currency.before}<input
                         aria-label="Station token price"
                         type="number"
-                        min="1"
-                        step="1"
+                        min={session.decisions.purchasePriceRange?.minimum ?? 1}
+                        max={session.decisions.purchasePriceRange?.maximum}
+                        step={session.decisions.purchasePriceRange?.multipleOf ?? 1}
                         value={selected.price}
                         oninput={(event) =>
                             session.decisions.setPurchasePrice(event.currentTarget.valueAsNumber)}

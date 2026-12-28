@@ -321,18 +321,42 @@ function canFund(
     request: PurchaseOfferRequest,
     rules: TransferRules
 ): boolean {
-    const treasury = cashOwnedBy(state, { kind: 'company', companyId: request.companyId })
-    if (treasury === undefined) return false
-    if (treasury === 'unlimited' || treasury >= request.price) return true
-    const funding = rules.purchaseFunding?.(state, request.companyId, request.asset)
-    return (
-        !!funding &&
-        request.price <= funding.maximumPrice &&
-        funding.contributors.reduce(
-            (sum, owner) => sum + finiteCashOwnedBy(state, owner),
-            treasury
-        ) >= request.price
+    const highest = highestFundedPrice(state, request.companyId, request.asset, rules)
+    return highest !== undefined && request.price <= highest
+}
+
+function highestFundedPrice(
+    state: CompanyDecisionState,
+    companyId: string,
+    asset: PurchaseAsset,
+    rules: TransferRules
+): number | undefined {
+    const treasury = cashOwnedBy(state, { kind: 'company', companyId })
+    if (treasury === undefined) return undefined
+    if (treasury === 'unlimited') return Infinity
+    const funding = rules.purchaseFunding?.(state, companyId, asset)
+    if (!funding) return treasury
+    const pooled = funding.contributors.reduce(
+        (sum, owner) => sum + finiteCashOwnedBy(state, owner),
+        treasury
     )
+    return Math.max(treasury, Math.min(funding.maximumPrice, pooled))
+}
+
+/** The title's prices for the asset, up to the highest the company can fund. */
+export function fundedPriceRange(
+    state: CompanyDecisionState,
+    companyId: string,
+    asset: PurchaseAsset,
+    rules: TransferRules
+): PriceRange | undefined {
+    const range = rules.priceRange(state, companyId, asset)
+    const funded = highestFundedPrice(state, companyId, asset, rules)
+    if (!range || funded === undefined) return undefined
+    const highest = Math.min(range.maximum ?? Infinity, funded)
+    if (highest === Infinity) return range
+    const multipleOf = range.multipleOf ?? 1
+    return { ...range, maximum: Math.floor(highest / multipleOf) * multipleOf }
 }
 
 export function fundingContributions(

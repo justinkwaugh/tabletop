@@ -1,0 +1,6438 @@
+{
+ "game": {
+  "id": "scenario-turn-five",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "roads-and-boats",
+  "deleted": false,
+  "name": "turn five",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "Thunderstruck_Merchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "QuartermasterOdalys",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "ProfessorPlumbob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {},
+  "hotseat": true,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "ann"
+  ],
+  "createdAt": "2026-12-28T05:38:00.620Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "jhdkIEGuX4aCP2m0DMFMZ",
+  "gameId": "scenario-turn-five",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 7059
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 0
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 101,
+  "actionChecksum": 279495453,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "green",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "-1,0/0"
+   },
+   {
+    "playerId": "ben",
+    "color": "yellow",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 1,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "1,-3/0"
+   },
+   {
+    "playerId": "cleo",
+    "color": "blue",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "-1,-2/0"
+   }
+  ],
+  "machineState": "Working",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0
+   }
+  },
+  "modules": [],
+  "oneAtATime": true,
+  "turn": 5,
+  "map": "random-medium",
+  "layout": {
+   "tiles": [
+    {
+     "id": "0,0",
+     "terrain": "woods",
+     "rivers": [
+      [
+       1,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "1,-1",
+     "terrain": "woods"
+    },
+    {
+     "id": "0,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,0",
+     "terrain": "rock"
+    },
+    {
+     "id": "-1,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,-1",
+     "terrain": "desert",
+     "rivers": [
+      [
+       1,
+       3
+      ]
+     ]
+    },
+    {
+     "id": "1,0",
+     "terrain": "pasture"
+    },
+    {
+     "id": "1,-2",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-1,-1",
+     "terrain": "pasture",
+     "rivers": [
+      [
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "id": "0,-2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "2,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-2,1",
+     "terrain": "woods",
+     "rivers": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "id": "2,0",
+     "terrain": "desert"
+    },
+    {
+     "id": "1,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,-2",
+     "terrain": "woods"
+    },
+    {
+     "id": "3,-2",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "2,-2",
+     "terrain": "desert",
+     "rivers": [
+      [
+       0,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "-2,2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "-2,0",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       5
+      ]
+     ]
+    },
+    {
+     "id": "1,-3",
+     "terrain": "rock"
+    },
+    {
+     "id": "-3,2",
+     "terrain": "rock"
+    },
+    {
+     "id": "1,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "2,-3",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2,1",
+     "terrain": "woods"
+    },
+    {
+     "id": "-2,-1",
+     "terrain": "rock"
+    },
+    {
+     "id": "3,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-2,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "-3,1",
+     "terrain": "woods",
+     "rivers": [
+      [
+       0,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "3,0",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-2,4",
+     "terrain": "desert"
+    },
+    {
+     "id": "-3,0",
+     "terrain": "woods",
+     "rivers": [
+      [
+       1,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "0,-3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-3,3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-3,-1",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       1
+      ]
+     ]
+    },
+    {
+     "id": "1,-4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-1,-3",
+     "terrain": "rock"
+    },
+    {
+     "id": "1,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "3,-4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "3,-3",
+     "terrain": "mountain"
+    },
+    {
+     "id": "4,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-4,2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "-3,4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "3,1",
+     "terrain": "desert"
+    }
+   ],
+   "rails": []
+  },
+  "roads": [
+   "-3,0:0",
+   "-1,-3:1"
+  ],
+  "powerLines": [],
+  "bridges": [],
+  "walls": [],
+  "buildings": [
+   {
+    "id": "-3,1#0",
+    "type": "woodcutter",
+    "place": "-3,1/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,0#0",
+    "type": "coalBurner",
+    "place": "-1,0/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,-3#0",
+    "type": "sawmill",
+    "place": "1,-3/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,-2#0",
+    "type": "woodcutter",
+    "place": "-1,-2/0",
+    "batchesMade": 0
+   }
+  ],
+  "ground": {
+   "1,-3/0": [
+    {
+     "good": "boards",
+     "count": 1
+    }
+   ],
+   "-1,-2/0": [
+    {
+     "good": "boards",
+     "count": 4
+    },
+    {
+     "good": "goose",
+     "count": 1
+    },
+    {
+     "good": "trunks",
+     "count": 1
+    }
+   ],
+   "-3,1/0": [
+    {
+     "good": "trunks",
+     "count": 2
+    }
+   ]
+  },
+  "transporters": [
+   {
+    "id": "ann:1",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "0,0/1",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "ann:2",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "-3,1/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ann:3",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "-1,-1/1",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:1",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "-2,-1/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "ben:2",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "2,-3/0",
+    "cargo": []
+   },
+   {
+    "id": "ben:3",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "-1,-2/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1
+     },
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "cleo:1",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "-2,1/0",
+    "cargo": []
+   },
+   {
+    "id": "cleo:2",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "-2,1/0",
+    "cargo": [],
+    "aboard": "cleo:1"
+   },
+   {
+    "id": "cleo:3",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "0,-3/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "wonder": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "temple": [
+   "cleo",
+   "ben",
+   "ann"
+  ],
+  "calls": [],
+  "firing": [],
+  "fired": [],
+  "managed": [],
+  "idleManagers": [],
+  "bred": [],
+  "shows": [],
+  "offers": [],
+  "exchanges": [],
+  "lots": []
+ },
+ "actions": [
+  {
+   "id": "a0",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "chooseHome",
+   "place": "-1,0/0",
+   "createdAt": "2026-12-28T05:38:00.675Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/transportersMade",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/0/home"
+    },
+    {
+     "op": "remove",
+     "path": "/ground/-1,0~10"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters",
+     "value": []
+    }
+   ]
+  },
+  {
+   "id": "a1",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "chooseHome",
+   "place": "1,-3/0",
+   "createdAt": "2026-12-28T05:38:00.677Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -110999630
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/transportersMade",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/1/home"
+    },
+    {
+     "op": "remove",
+     "path": "/ground/1,-3~10"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/5"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/4"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/3"
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "chooseHome",
+   "place": "-1,-2/0",
+   "createdAt": "2026-12-28T05:38:00.682Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6289
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 133782140
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/transportersMade",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/players/2/home"
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "ChoosingHomes"
+    },
+    {
+     "op": "remove",
+     "path": "/ground/-1,-2~10"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/8"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/7"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/6"
+    }
+   ]
+  },
+  {
+   "id": "UBdEzqM3kNtaPdHPi1LEK",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "startTurn",
+   "revealsInfo": true,
+   "createdAt": "2026-12-28T05:38:00.682Z",
+   "metadata": {
+    "turn": 1,
+    "burned": [],
+    "output": [],
+    "bred": [],
+    "unattended": [],
+    "wasted": []
+   },
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6324
+    },
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 71941552
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": 0
+    }
+   ]
+  },
+  {
+   "id": "xscv9D9VQ9pg6hoFkaWJm",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ann",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.684Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6359
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2118202086
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "yQoYWY5uZlo9aQamEE1h5",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ben",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.686Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6394
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1784665902
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "RK10xpKUlCFfFJ9ymsUYJ",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.687Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1084626562
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "a7",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "moveGoods",
+   "transporterId": "ann:1",
+   "from": "-1,0/0",
+   "to": "ann:1",
+   "goods": [
+    {
+     "good": "goose",
+     "count": 2
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.691Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,0/0"
+   },
+   "index": 7,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 7
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 640640432
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "add",
+     "path": "/ground/-1,0~10/2",
+     "value": {
+      "good": "goose",
+      "count": 2
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/0/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a8",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:1",
+   "path": [
+    {
+     "place": "0,-1/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.695Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,0/0",
+    "ground": "desert",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 8,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 8
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -744481356
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/0",
+     "value": {
+      "id": "ann:1",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-1,0/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a9",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "moveGoods",
+   "transporterId": "ann:2",
+   "from": "-1,0/0",
+   "to": "ann:2",
+   "goods": [
+    {
+     "good": "stone",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.698Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,0/0"
+   },
+   "index": 9,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 9
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 17604955
+    },
+    {
+     "op": "add",
+     "path": "/ground/-1,0~10/1",
+     "value": {
+      "good": "stone",
+      "count": 1
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/1/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a10",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "moveGoods",
+   "transporterId": "ann:2",
+   "from": "-1,0/0",
+   "to": "ann:2",
+   "goods": [
+    {
+     "good": "boards",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.700Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,0/0"
+   },
+   "index": 10,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 10
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -689369829
+    },
+    {
+     "op": "replace",
+     "path": "/ground/-1,0~10/0/count",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/1/cargo/1"
+    }
+   ]
+  },
+  {
+   "id": "a11",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:2",
+   "path": [
+    {
+     "place": "-2,0/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.702Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,0/0",
+    "ground": "mountain",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     },
+     {
+      "good": "stone",
+      "count": 1
+     }
+    ]
+   },
+   "index": 11,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 11
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -996244334
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/1",
+     "value": {
+      "id": "ann:2",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-1,0/0",
+      "cargo": [
+       {
+        "good": "stone",
+        "count": 1
+       },
+       {
+        "good": "boards",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a12",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:3",
+   "path": [
+    {
+     "place": "0,0/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.705Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,0/0",
+    "ground": "woods",
+    "load": []
+   },
+   "index": 12,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 12
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -929206317
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/2/place",
+     "value": "-1,0/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/2/trip"
+    }
+   ]
+  },
+  {
+   "id": "a13",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.708Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 13,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 13
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1374542173
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a14",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "moveGoods",
+   "transporterId": "ben:1",
+   "from": "1,-3/0",
+   "to": "ben:1",
+   "goods": [
+    {
+     "good": "goose",
+     "count": 2
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.710Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "1,-3/0"
+   },
+   "index": 14,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 14
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 682730052
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "add",
+     "path": "/ground/1,-3~10/2",
+     "value": {
+      "good": "goose",
+      "count": 2
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/3/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a15",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "moveGoods",
+   "transporterId": "ben:2",
+   "from": "1,-3/0",
+   "to": "ben:2",
+   "goods": [
+    {
+     "good": "stone",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.712Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "1,-3/0"
+   },
+   "index": 15,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 15
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 796242505
+    },
+    {
+     "op": "add",
+     "path": "/ground/1,-3~10/1",
+     "value": {
+      "good": "stone",
+      "count": 1
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/4/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a16",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:1",
+   "path": [
+    {
+     "place": "0,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.714Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-3/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 16,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 16
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2136557108
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/3",
+     "value": {
+      "id": "ben:1",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "1,-3/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a17",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:2",
+   "path": [
+    {
+     "place": "1,-2/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.715Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-3/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "stone",
+      "count": 1
+     }
+    ]
+   },
+   "index": 17,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 17
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 612538656
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/4",
+     "value": {
+      "id": "ben:2",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "1,-3/0",
+      "cargo": [
+       {
+        "good": "stone",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a18",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "moveGoods",
+   "transporterId": "ben:3",
+   "from": "1,-3/0",
+   "to": "ben:3",
+   "goods": [
+    {
+     "good": "boards",
+     "count": 2
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.717Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "1,-3/0"
+   },
+   "index": 18,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 18
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1489934714
+    },
+    {
+     "op": "replace",
+     "path": "/ground/1,-3~10/0/count",
+     "value": 5
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/5/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a19",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:3",
+   "path": [
+    {
+     "place": "0,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.720Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-3/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "boards",
+      "count": 2
+     }
+    ]
+   },
+   "index": 19,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 19
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2140425008
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/5",
+     "value": {
+      "id": "ben:3",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "1,-3/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a20",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.722Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 20,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 20
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1381622078
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a21",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "board",
+   "transporterId": "cleo:2",
+   "carrierId": "cleo:1",
+   "createdAt": "2026-12-28T05:38:00.726Z",
+   "metadata": {
+    "kind": "donkey",
+    "carrier": "donkey",
+    "place": "-1,-2/0"
+   },
+   "index": 21,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 21
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1504453061
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/7/trip"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/7/aboard"
+    }
+   ]
+  },
+  {
+   "id": "a22",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:1",
+   "path": [
+    {
+     "place": "-2,-1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.728Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-2/0",
+    "ground": "rock",
+    "load": [],
+    "passenger": "donkey"
+   },
+   "index": 22,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 22
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 183473334
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/6/place",
+     "value": "-1,-2/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/6/trip"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/7/place",
+     "value": "-1,-2/0"
+    }
+   ]
+  },
+  {
+   "id": "a23",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "moveGoods",
+   "transporterId": "cleo:3",
+   "from": "-1,-2/0",
+   "to": "cleo:3",
+   "goods": [
+    {
+     "good": "stone",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.730Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,-2/0"
+   },
+   "index": 23,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 23
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 735842755
+    },
+    {
+     "op": "add",
+     "path": "/ground/-1,-2~10/1",
+     "value": {
+      "good": "stone",
+      "count": 1
+     }
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/8/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a24",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "moveGoods",
+   "transporterId": "cleo:3",
+   "from": "-1,-2/0",
+   "to": "cleo:3",
+   "goods": [
+    {
+     "good": "goose",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.732Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,-2/0"
+   },
+   "index": 24,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 24
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 722818772
+    },
+    {
+     "op": "replace",
+     "path": "/ground/-1,-2~10/1/count",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/8/cargo/1"
+    }
+   ]
+  },
+  {
+   "id": "a25",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:3",
+   "path": [
+    {
+     "place": "-1,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.734Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-2/0",
+    "ground": "rock",
+    "load": [
+     {
+      "good": "stone",
+      "count": 1
+     },
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   "index": 25,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 25
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2070906718
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/8",
+     "value": {
+      "id": "cleo:3",
+      "playerId": "cleo",
+      "kind": "donkey",
+      "place": "-1,-2/0",
+      "cargo": [
+       {
+        "good": "stone",
+        "count": 1
+       },
+       {
+        "good": "goose",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a26",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.736Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 26,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 26
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 872404819
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a27",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "buildRoad",
+   "lane": "-3,0:0",
+   "from": "-2,0/0",
+   "payment": [
+    {
+     "from": "ann:2",
+     "goods": [
+      {
+       "good": "stone",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.741Z",
+   "index": 27,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 27
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1407612930
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/roads/0"
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/cargo/0",
+     "value": {
+      "good": "stone",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ann",
+        "transporterId": "ann:2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a28",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.744Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 28,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 28
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1486525563
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a29",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.749Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 29,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 29
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1977964920
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a30",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "buildRoad",
+   "lane": "-1,-3:1",
+   "from": "-1,-3/0",
+   "payment": [
+    {
+     "from": "cleo:3",
+     "goods": [
+      {
+       "good": "stone",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.752Z",
+   "index": 30,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 30
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -124393031
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/roads/1"
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/cargo/0",
+     "value": {
+      "good": "stone",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "cleo",
+        "transporterId": "cleo:3"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a31",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.756Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 31,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6429
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 31
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 313128867
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Working"
+    }
+   ]
+  },
+  {
+   "id": "ijHxsZ8lMl3weBWGUkAT6",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "endTurn",
+   "createdAt": "2026-12-28T05:38:00.757Z",
+   "metadata": {
+    "turn": 1,
+    "laid": {
+     "row": 0
+    }
+   },
+   "index": 32,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6464
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 32
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 403027467
+    },
+    {
+     "op": "remove",
+     "path": "/wonder/0"
+    }
+   ]
+  },
+  {
+   "id": "dbHqJUhEucD2rjREEKDzF",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "startTurn",
+   "revealsInfo": true,
+   "createdAt": "2026-12-28T05:38:00.758Z",
+   "metadata": {
+    "turn": 2,
+    "burned": [],
+    "output": [],
+    "bred": [],
+    "unattended": [],
+    "wasted": []
+   },
+   "index": 33,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6499
+    },
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 33
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1588079000
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:2"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/2/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:2"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/6/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/7/trip",
+     "value": {
+      "steps": 0,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "cleo",
+       "transporterId": "cleo:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "1CpurS8lnXwqOVAjA1bT1",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ann",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.762Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 34,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6534
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 34
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1083958434
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "UJLrDEw9yw3jkjb60cacb",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ben",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.764Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 35,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6569
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 35
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1190829510
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "nMnhnhE3rMcJVrzfnPwPV",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.766Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 36,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 36
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2027600375
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "production"
+    }
+   ]
+  },
+  {
+   "id": "a37",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:1",
+   "path": [
+    {
+     "place": "-1,-1/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.770Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-1/1",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 37,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 37
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1063741069
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/0",
+     "value": {
+      "id": "ann:1",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "0,-1/1",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a38",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:2",
+   "path": [
+    {
+     "place": "-3,1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.775Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-2,0/0",
+    "ground": "woods",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   "index": 38,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 38
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -307697275
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/1",
+     "value": {
+      "id": "ann:2",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-2,0/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a39",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:3",
+   "path": [
+    {
+     "place": "0,-1/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.778Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,0/1",
+    "ground": "desert",
+    "load": []
+   },
+   "index": 39,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 39
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -911901060
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/2/place",
+     "value": "0,0/1"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/2/trip"
+    }
+   ]
+  },
+  {
+   "id": "a40",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.784Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 40,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 40
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1920682547
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a41",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:1",
+   "path": [
+    {
+     "place": "0,-2/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.786Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-3/0",
+    "ground": "mountain",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 41,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 41
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1613548822
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/3",
+     "value": {
+      "id": "ben:1",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "0,-3/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a42",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:2",
+   "path": [
+    {
+     "place": "2,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.787Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-2/0",
+    "ground": "mountain",
+    "load": [
+     {
+      "good": "stone",
+      "count": 1
+     }
+    ]
+   },
+   "index": 42,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 42
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 964237501
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/4",
+     "value": {
+      "id": "ben:2",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "1,-2/0",
+      "cargo": [
+       {
+        "good": "stone",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a43",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:3",
+   "path": [
+    {
+     "place": "-1,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.789Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-3/0",
+    "ground": "rock",
+    "load": [
+     {
+      "good": "boards",
+      "count": 2
+     }
+    ]
+   },
+   "index": 43,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 43
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1963823371
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/5",
+     "value": {
+      "id": "ben:3",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "0,-3/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a44",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "offerExchange",
+   "transporterId": "ben:3",
+   "otherId": "cleo:3",
+   "handovers": [
+    {
+     "from": "cleo:3",
+     "to": "ben:3",
+     "goods": [
+      {
+       "good": "goose",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "from": "ben:3",
+     "to": "cleo:3",
+     "goods": [
+      {
+       "good": "boards",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.792Z",
+   "metadata": {
+    "exchange": {
+     "id": "ben#1",
+     "fromId": "ben",
+     "toId": "cleo",
+     "transporterId": "ben:3",
+     "otherId": "cleo:3",
+     "handovers": [
+      {
+       "from": "cleo:3",
+       "to": "ben:3",
+       "goods": [
+        {
+         "good": "goose",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "from": "ben:3",
+       "to": "cleo:3",
+       "goods": [
+        {
+         "good": "boards",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    "kind": "donkey",
+    "otherKind": "donkey",
+    "place": "-1,-3/0"
+   },
+   "index": 44,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 44
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1882258971
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/offersMade",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/exchanges/0"
+    }
+   ]
+  },
+  {
+   "id": "a45",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "acceptExchange",
+   "exchangeId": "ben#1",
+   "createdAt": "2026-12-28T05:38:00.794Z",
+   "metadata": {
+    "exchange": {
+     "id": "ben#1",
+     "fromId": "ben",
+     "toId": "cleo",
+     "transporterId": "ben:3",
+     "otherId": "cleo:3",
+     "handovers": [
+      {
+       "from": "cleo:3",
+       "to": "ben:3",
+       "goods": [
+        {
+         "good": "goose",
+         "count": 1
+        }
+       ]
+      },
+      {
+       "from": "ben:3",
+       "to": "cleo:3",
+       "goods": [
+        {
+         "good": "boards",
+         "count": 1
+        }
+       ]
+      }
+     ]
+    },
+    "kind": "donkey",
+    "otherKind": "donkey",
+    "place": "-1,-3/0"
+   },
+   "index": 45,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 45
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2008928570
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/5/cargo/0/count",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/5/cargo/1"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/8/cargo/0",
+     "value": {
+      "good": "goose",
+      "count": 1
+     }
+    },
+    {
+     "op": "add",
+     "path": "/exchanges/0",
+     "value": {
+      "id": "ben#1",
+      "fromId": "ben",
+      "toId": "cleo",
+      "transporterId": "ben:3",
+      "otherId": "cleo:3",
+      "handovers": [
+       {
+        "from": "cleo:3",
+        "to": "ben:3",
+        "goods": [
+         {
+          "good": "goose",
+          "count": 1
+         }
+        ]
+       },
+       {
+        "from": "ben:3",
+        "to": "cleo:3",
+        "goods": [
+         {
+          "good": "boards",
+          "count": 1
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a46",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.796Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 46,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 46
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1605620812
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a47",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:1",
+   "path": [
+    {
+     "place": "-2,0/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.798Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-2,-1/0",
+    "ground": "mountain",
+    "load": [],
+    "passenger": "donkey"
+   },
+   "index": 47,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 47
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1455700728
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/6/place",
+     "value": "-2,-1/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/6/trip"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/7/place",
+     "value": "-2,-1/0"
+    }
+   ]
+  },
+  {
+   "id": "a48",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:3",
+   "path": [
+    {
+     "place": "0,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.800Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-3/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   "index": 48,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 48
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1495123211
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/8/place",
+     "value": "-1,-3/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/8/cargo/0/movedBy/1"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/8/trip"
+    }
+   ]
+  },
+  {
+   "id": "a49",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.802Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 49,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 49
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -362316140
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a50",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "build",
+   "building": "woodcutter",
+   "place": "-3,1/0",
+   "payment": [
+    {
+     "from": "ann:2",
+     "goods": [
+      {
+       "good": "boards",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.806Z",
+   "metadata": {
+    "buildingId": "-3,1#0"
+   },
+   "index": 50,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 50
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 2034242895
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/buildings/0"
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/cargo/0",
+     "value": {
+      "good": "boards",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ann",
+        "transporterId": "ann:2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a51",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.810Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 51,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 51
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1698917628
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a52",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.813Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 52,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6604
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 52
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1316721538
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "fpCUIp5fDilr2udumFJDS",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.815Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 53,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6639
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 53
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1987012996
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Working"
+    }
+   ]
+  },
+  {
+   "id": "kaxjljee7lfT34di2F6rw",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "endTurn",
+   "createdAt": "2026-12-28T05:38:00.816Z",
+   "metadata": {
+    "turn": 2,
+    "laid": {
+     "row": 0
+    }
+   },
+   "index": 54,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6674
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 54
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1640714259
+    },
+    {
+     "op": "remove",
+     "path": "/wonder/1"
+    }
+   ]
+  },
+  {
+   "id": "c0ffhQrItWEj7KNqYfJx8",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "startTurn",
+   "revealsInfo": true,
+   "createdAt": "2026-12-28T05:38:00.818Z",
+   "metadata": {
+    "turn": 3,
+    "burned": [],
+    "output": [
+     {
+      "buildingId": "-3,1#0",
+      "type": "woodcutter",
+      "place": "-3,1/0",
+      "goods": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     }
+    ],
+    "bred": [],
+    "unattended": [],
+    "wasted": []
+   },
+   "index": 55,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 55
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 8794544
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": 2
+    },
+    {
+     "op": "remove",
+     "path": "/ground/-3,1~10"
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/2/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:2"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/6/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:3"
+      },
+      {
+       "playerId": "cleo",
+       "transporterId": "cleo:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "a56",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.822Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 56,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6709
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 56
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1856699262
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "99iAN1o817RkdBm9zLqWy",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ben",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.823Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 57,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6744
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 57
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -739990369
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "yChUKw8F25Lzr83qSsUkG",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.825Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 58,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 58
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1692154089
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a59",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:1",
+   "path": [
+    {
+     "place": "-1,0/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.832Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-1/1",
+    "ground": "rock",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 59,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 59
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -381407627
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/0",
+     "value": {
+      "id": "ann:1",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-1,-1/1",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a60",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "moveGoods",
+   "transporterId": "ann:2",
+   "from": "-3,1/0",
+   "to": "ann:2",
+   "goods": [
+    {
+     "good": "trunks",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.834Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-3,1/0"
+   },
+   "index": 60,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 60
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1914019977
+    },
+    {
+     "op": "add",
+     "path": "/ground/-3,1~10",
+     "value": [
+      {
+       "good": "trunks",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/1/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a61",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:2",
+   "path": [
+    {
+     "place": "-2,0/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.836Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-3,1/0",
+    "ground": "mountain",
+    "load": [
+     {
+      "good": "trunks",
+      "count": 1
+     }
+    ]
+   },
+   "index": 61,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 61
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1214625700
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/1",
+     "value": {
+      "id": "ann:2",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-3,1/0",
+      "cargo": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a62",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:3",
+   "path": [
+    {
+     "place": "-1,0/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.839Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-1/1",
+    "ground": "rock",
+    "load": []
+   },
+   "index": 62,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 62
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2087218842
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/2/place",
+     "value": "0,-1/1"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/2/trip"
+    }
+   ]
+  },
+  {
+   "id": "a63",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.842Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 63,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 63
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1033494059
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a64",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:1",
+   "path": [
+    {
+     "place": "-1,-1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.844Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-2/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 64,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 64
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -485039838
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/3",
+     "value": {
+      "id": "ben:1",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "0,-2/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a65",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:2",
+   "path": [
+    {
+     "place": "1,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.846Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "2,-3/0",
+    "ground": "rock",
+    "load": [
+     {
+      "good": "stone",
+      "count": 1
+     }
+    ]
+   },
+   "index": 65,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 65
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -353849821
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/4",
+     "value": {
+      "id": "ben:2",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "2,-3/0",
+      "cargo": [
+       {
+        "good": "stone",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a66",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.849Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 66,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 66
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 674125912
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a67",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:1",
+   "path": [
+    {
+     "place": "-3,1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.850Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-2,0/0",
+    "ground": "woods",
+    "load": [],
+    "passenger": "donkey"
+   },
+   "index": 67,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 67
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 520697497
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/6/place",
+     "value": "-2,0/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/6/trip"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/7/place",
+     "value": "-2,0/0"
+    }
+   ]
+  },
+  {
+   "id": "a68",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:3",
+   "path": [
+    {
+     "place": "1,-4/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.852Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "0,-3/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   "index": 68,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 68
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 165479532
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/8",
+     "value": {
+      "id": "cleo:3",
+      "playerId": "cleo",
+      "kind": "donkey",
+      "place": "0,-3/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a69",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.853Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 69,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 69
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -155422449
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a70",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "build",
+   "building": "coalBurner",
+   "place": "-1,0/0",
+   "payment": [
+    {
+     "from": "-1,0/0",
+     "goods": [
+      {
+       "good": "boards",
+       "count": 3
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.856Z",
+   "metadata": {
+    "buildingId": "-1,0#0"
+   },
+   "index": 70,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 70
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1735926202
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/buildings/1"
+    },
+    {
+     "op": "replace",
+     "path": "/ground/-1,0~10/0/count",
+     "value": 4
+    }
+   ]
+  },
+  {
+   "id": "a71",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.857Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 71,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 71
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1238720053
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a72",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "build",
+   "building": "sawmill",
+   "place": "1,-3/0",
+   "payment": [
+    {
+     "from": "1,-3/0",
+     "goods": [
+      {
+       "good": "boards",
+       "count": 2
+      }
+     ]
+    },
+    {
+     "from": "ben:2",
+     "goods": [
+      {
+       "good": "stone",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.860Z",
+   "metadata": {
+    "buildingId": "1,-3#0"
+   },
+   "index": 72,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 72
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 114507826
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/buildings/2"
+    },
+    {
+     "op": "replace",
+     "path": "/ground/1,-3~10/0/count",
+     "value": 3
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/cargo/0",
+     "value": {
+      "good": "stone",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:2"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a73",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.862Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 73,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6779
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 73
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1618103615
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "dVFKYaoV1egD4OxI7hZBL",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.862Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 74,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 74
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -839660573
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a75",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "letOrderStand",
+   "createdAt": "2026-12-28T05:38:00.864Z",
+   "metadata": {
+    "phase": "wonder"
+   },
+   "index": 75,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 75
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1089979385
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Working"
+    }
+   ]
+  },
+  {
+   "id": "a76",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "passWonder",
+   "createdAt": "2026-12-28T05:38:00.868Z",
+   "index": 76,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 76
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 428060391
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a77",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "passWonder",
+   "createdAt": "2026-12-28T05:38:00.870Z",
+   "index": 77,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6814
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 77
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1984494859
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "BuildingWonder"
+    }
+   ]
+  },
+  {
+   "id": "ivq6In3VwOMitGGJcByGA",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "endTurn",
+   "createdAt": "2026-12-28T05:38:00.871Z",
+   "metadata": {
+    "turn": 3,
+    "laid": {
+     "row": 0
+    }
+   },
+   "index": 78,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6849
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 78
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1423544338
+    },
+    {
+     "op": "remove",
+     "path": "/wonder/2"
+    }
+   ]
+  },
+  {
+   "id": "SymiiKSOwUmjOTHqGT82v",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "startTurn",
+   "revealsInfo": true,
+   "createdAt": "2026-12-28T05:38:00.872Z",
+   "metadata": {
+    "turn": 4,
+    "burned": [],
+    "output": [
+     {
+      "buildingId": "-3,1#0",
+      "type": "woodcutter",
+      "place": "-3,1/0",
+      "goods": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     }
+    ],
+    "bred": [],
+    "unattended": [],
+    "wasted": []
+   },
+   "index": 79,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 79
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -123444217
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": 3
+    },
+    {
+     "op": "remove",
+     "path": "/ground/-3,1~10"
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:2"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/2/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/6/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "cleo",
+       "transporterId": "cleo:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "a80",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.875Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 80,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 80
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1921702763
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "a81",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.878Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 81,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6884
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 81
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -2093294802
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "TVDGykovm1mRpif8Bb86O",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "production",
+   "createdAt": "2026-12-28T05:38:00.879Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 82,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 82
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -114367373
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "production"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a83",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:1",
+   "path": [
+    {
+     "place": "0,0/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.881Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,0/0",
+    "ground": "woods",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 83,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 83
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1711212505
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/0",
+     "value": {
+      "id": "ann:1",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-1,0/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a84",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "moveGoods",
+   "transporterId": "ann:3",
+   "from": "-1,0/0",
+   "to": "ann:3",
+   "goods": [
+    {
+     "good": "boards",
+     "count": 1
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.883Z",
+   "metadata": {
+    "kind": "donkey",
+    "place": "-1,0/0"
+   },
+   "index": 84,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 84
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1074042979
+    },
+    {
+     "op": "add",
+     "path": "/ground/-1,0~10",
+     "value": [
+      {
+       "good": "boards",
+       "count": 1
+      }
+     ]
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/2/cargo/0"
+    }
+   ]
+  },
+  {
+   "id": "a85",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:2",
+   "path": [
+    {
+     "place": "-3,1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.885Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-2,0/0",
+    "ground": "woods",
+    "load": [
+     {
+      "good": "trunks",
+      "count": 1
+     }
+    ]
+   },
+   "index": 85,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 85
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -808560772
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/1",
+     "value": {
+      "id": "ann:2",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-2,0/0",
+      "cargo": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a86",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "move",
+   "transporterId": "ann:3",
+   "path": [
+    {
+     "place": "-1,-1/1"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.886Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,0/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   "index": 86,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 86
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1599159491
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/2",
+     "value": {
+      "id": "ann:3",
+      "playerId": "ann",
+      "kind": "donkey",
+      "place": "-1,0/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a87",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ann",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.888Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 87,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 87
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1026982833
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a88",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:1",
+   "path": [
+    {
+     "place": "-2,-1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.890Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-1/0",
+    "ground": "rock",
+    "load": [
+     {
+      "good": "goose",
+      "count": 2
+     }
+    ]
+   },
+   "index": 88,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 88
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -645833423
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/3",
+     "value": {
+      "id": "ben:1",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "-1,-1/0",
+      "cargo": [
+       {
+        "good": "goose",
+        "count": 2
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a89",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:2",
+   "path": [
+    {
+     "place": "2,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.892Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-3/0",
+    "ground": "mountain",
+    "load": []
+   },
+   "index": 89,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 89
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 175276282
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/4/place",
+     "value": "1,-3/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/4/trip"
+    }
+   ]
+  },
+  {
+   "id": "a90",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "move",
+   "transporterId": "ben:3",
+   "path": [
+    {
+     "place": "-1,-2/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.894Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-1,-3/0",
+    "ground": "woods",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     },
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   "index": 90,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 90
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1177901989
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/5",
+     "value": {
+      "id": "ben:3",
+      "playerId": "ben",
+      "kind": "donkey",
+      "place": "-1,-3/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 1
+       },
+       {
+        "good": "goose",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a91",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.895Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 91,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 91
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1165785567
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "a92",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:1",
+   "path": [
+    {
+     "place": "-2,1/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.897Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "-3,1/0",
+    "ground": "woods",
+    "load": [],
+    "passenger": "donkey"
+   },
+   "index": 92,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 92
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1180044687
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/6/place",
+     "value": "-3,1/0"
+    },
+    {
+     "op": "remove",
+     "path": "/transporters/6/trip"
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/7/place",
+     "value": "-3,1/0"
+    }
+   ]
+  },
+  {
+   "id": "a93",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "move",
+   "transporterId": "cleo:3",
+   "path": [
+    {
+     "place": "0,-3/0"
+    }
+   ],
+   "geese": 0,
+   "createdAt": "2026-12-28T05:38:00.899Z",
+   "metadata": {
+    "kind": "donkey",
+    "from": "1,-4/0",
+    "ground": "pasture",
+    "load": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   "index": 93,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 93
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 512053891
+    },
+    {
+     "op": "replace",
+     "path": "/transporters/8",
+     "value": {
+      "id": "cleo:3",
+      "playerId": "cleo",
+      "kind": "donkey",
+      "place": "1,-4/0",
+      "cargo": [
+       {
+        "good": "boards",
+        "count": 1
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "a94",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "endPhase",
+   "phase": "movement",
+   "createdAt": "2026-12-28T05:38:00.901Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 94,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6919
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 94
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 1737508964
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "movement"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "1Y39mNk5RUMG42LM6Qqun",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "ann",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.901Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 95,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 95
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1651041867
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "building"
+    }
+   ]
+  },
+  {
+   "id": "a96",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "build",
+   "building": "woodcutter",
+   "place": "-1,-2/0",
+   "payment": [
+    {
+     "from": "-1,-2/0",
+     "goods": [
+      {
+       "good": "boards",
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "createdAt": "2026-12-28T05:38:00.909Z",
+   "metadata": {
+    "buildingId": "-1,-2#0"
+   },
+   "index": 96,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 96
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -107824199
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "remove",
+     "path": "/buildings/3"
+    },
+    {
+     "op": "replace",
+     "path": "/ground/-1,-2~10/0/count",
+     "value": 5
+    }
+   ]
+  },
+  {
+   "id": "a97",
+   "gameId": "scenario-turn-five",
+   "source": "user",
+   "playerId": "ben",
+   "type": "endPhase",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.912Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 97,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6954
+    },
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 97
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1215469991
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/begun",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "KXHXWrJWsyGRHv1MUWkCM",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "skipPhase",
+   "playerId": "cleo",
+   "phase": "building",
+   "createdAt": "2026-12-28T05:38:00.912Z",
+   "metadata": {
+    "made": [],
+    "wasted": []
+   },
+   "index": 98,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 6989
+    },
+    {
+     "op": "add",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 98
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -652382025
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "building"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Working"
+    }
+   ]
+  },
+  {
+   "id": "qqNSBQKVOfpPF8ebvu0Xi",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "endTurn",
+   "createdAt": "2026-12-28T05:38:00.913Z",
+   "metadata": {
+    "turn": 4,
+    "laid": {
+     "row": 0
+    }
+   },
+   "index": 99,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/prng/invocations",
+     "value": 7024
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 99
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -907696814
+    },
+    {
+     "op": "remove",
+     "path": "/wonder/3"
+    }
+   ]
+  },
+  {
+   "id": "S0an327PJMDR9MVpSn6jR",
+   "gameId": "scenario-turn-five",
+   "source": "system",
+   "type": "startTurn",
+   "revealsInfo": true,
+   "createdAt": "2026-12-28T05:38:00.914Z",
+   "metadata": {
+    "turn": 5,
+    "burned": [],
+    "output": [
+     {
+      "buildingId": "-3,1#0",
+      "type": "woodcutter",
+      "place": "-3,1/0",
+      "goods": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     },
+     {
+      "buildingId": "-1,-2#0",
+      "type": "woodcutter",
+      "place": "-1,-2/0",
+      "goods": [
+       {
+        "good": "trunks",
+        "count": 1
+       }
+      ]
+     }
+    ],
+    "bred": [],
+    "unattended": [],
+    "wasted": []
+   },
+   "index": 100,
+   "undoPatch": [
+    {
+     "op": "remove",
+     "path": "/activePlayerIds/0"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 100
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -1667011856
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/1/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/phase",
+     "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/2/skipsWonder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/machineState",
+     "value": "Resolving"
+    },
+    {
+     "op": "replace",
+     "path": "/turn",
+     "value": 4
+    },
+    {
+     "op": "remove",
+     "path": "/ground/-1,-2~10/2"
+    },
+    {
+     "op": "replace",
+     "path": "/ground/-3,1~10/0/count",
+     "value": 1
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/0/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:2"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/1/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/2/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ann",
+       "transporterId": "ann:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/2/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:1"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/3/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/4/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/cargo/1/movedBy",
+     "value": [
+      {
+       "playerId": "ben",
+       "transporterId": "ben:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/5/trip",
+     "value": {
+      "steps": 1,
+      "ended": false
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/6/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/cargo/0/movedBy",
+     "value": [
+      {
+       "playerId": "cleo",
+       "transporterId": "cleo:3"
+      }
+     ]
+    },
+    {
+     "op": "add",
+     "path": "/transporters/8/trip",
+     "value": {
+      "steps": 1,
+      "ended": true
+     }
+    }
+   ]
+  }
+ ]
+}

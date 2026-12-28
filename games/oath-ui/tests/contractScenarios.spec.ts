@@ -2899,6 +2899,24 @@ async function expectPrimary(locator: ReturnType<Page['locator']>) {
     ).toBeGreaterThan(0)
 }
 
+test('the history button opens the History tab, on a phone in the column beside the map', async ({
+    page
+}) => {
+    await openTable(page, 'actPhase')
+    const history = page.getByRole('tab', { name: 'History' })
+    await page.getByRole('tab', { name: 'Chat' }).click()
+    await page.getByRole('button', { name: 'show history' }).click()
+    await expect(history).toHaveAttribute('aria-selected', 'true')
+    await expect(page.locator('textarea')).toHaveCount(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openTable(page, 'actPhase')
+    await expect(history).not.toBeInViewport()
+    await page.getByRole('button', { name: 'show history' }).click()
+    await expect(history).toHaveAttribute('aria-selected', 'true')
+    await expect(history).toBeInViewport({ ratio: 1 })
+})
+
 test('scenario 38: the side tabs, history controls, chat, panel and Undo wear Oath’s palette on the dark page', async ({
     page
 }) => {
@@ -2917,7 +2935,7 @@ test('scenario 38: the side tabs, history controls, chat, panel and Undo wear Oa
     expect(muted).toBeLessThan(0.8)
 
     expect(
-        await isAmber(page.getByRole('button', { name: 'fork game' }).locator('svg'), 'color')
+        await isAmber(page.getByRole('button', { name: 'show history' }).locator('svg'), 'color')
     ).toBe(true)
     expect(await isAmber(page.locator('.panel'), 'borderTopColor')).toBe(true)
     expect(await isAmber(page.locator('.info'), 'borderTopColor')).toBe(true)

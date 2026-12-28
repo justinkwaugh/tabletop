@@ -527,6 +527,32 @@
     "games_option_yes": "Ja",
     "games_option_no": "Nej",
     "games_option_none": "Ingen",
+    "games_option_required_by": "Påkrævet af {choice}.",
+    "games_option_example_picture": [
+        {
+            "declarations": ["input count", "local countPlural = count: plural"],
+            "selectors": ["countPlural"],
+            "match": {
+                "countPlural=one": "Et eksempel til {count} spiller. Hvert spil får et nyt.",
+                "countPlural=other": "Et eksempel til {count} spillere. Hvert spil får et nyt."
+            }
+        }
+    ],
+    "games_option_choice_player_counts": [
+        {
+            "declarations": [
+                "input choice",
+                "input counts",
+                "input largest",
+                "local largestPlural = largest: plural"
+            ],
+            "selectors": ["largestPlural"],
+            "match": {
+                "largestPlural=one": "{choice} er kun til {counts} spiller.",
+                "largestPlural=other": "{choice} er kun til {counts} spillere."
+            }
+        }
+    ],
     "games_delete_confirm": "Er du sikker på, at du vil slette dette spil?",
     "games_delete_cannot_undo": "Handlingen kan ikke fortrydes.",
     "games_no_cancel": "Nej, annuller",

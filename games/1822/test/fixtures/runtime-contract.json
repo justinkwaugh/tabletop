@@ -2,7 +2,7 @@
   "actionSchemaDigests": {
     "AcquireMinor": "4622fdb84b76073dc59b4df44602dd59328e50a2d05579cb8cdc8a9b7c2e3c48",
     "AcquirePrivate": "f79ad714f197d7f1f6c5c48ca3f428045b7a7ea244537ab3ae003aeed24019a4",
-    "AdvancePhase": "77c46967cb6cbfdc863f9e786057477f83cdf7f237d4782520be8a95cccd34a9",
+    "AdvancePhase": "270bf418ddad2d485f79a18c77374cfa8ebd0b9302d78375e50a53ac188950fa",
     "AnswerAcquisition": "7c4d3c5ca0769f644323f9cdb293a670126d52324aaaa0d842cd346118924da0",
     "AnswerPrivateOffer": "33f30437e32277ca5a84453d2858d31c684f7ac87c316e5945b324e496d57345",
     "BuyLocalTrain": "faed76ec510c9d773ce083fb28d7ffd55f358b2a4ce937abdab39986ab8cc483",

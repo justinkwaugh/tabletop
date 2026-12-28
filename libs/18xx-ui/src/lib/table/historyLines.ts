@@ -26,6 +26,7 @@ import {
 } from './lastAction.js'
 import { describeLastAction } from './lastActionDescription.js'
 import type { HistoryView } from './tabSettings.js'
+import type { RustedTrainKind } from '../phases/rustedTrains.js'
 
 const LinesBelowHeight = 260
 const LinesFromWidth = 520
@@ -51,6 +52,8 @@ export type HistoryLine = {
     color?: string
     text: string
     trains: string[]
+    /** The trains a phase change rusted, with who held them. */
+    rustedTrains?: readonly RustedTrainKind[]
     details: string[]
     callouts: HistoryCallout[]
     price?: LastActionPrice
@@ -184,6 +187,7 @@ export function historyLine(
                 .map((definitionId) => names.trainDepot.trainDefinition(definitionId).name)
                 .join(' with ')
         ),
+        rustedTrains: description.rustedTrains,
         details,
         callouts: [
             ...descriptionCallouts(description),

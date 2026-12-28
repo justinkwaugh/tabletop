@@ -8,6 +8,7 @@ import {
     type TrainRoute
 } from '@tabletop/18xx'
 import { assertExists } from '@tabletop/common'
+import { hasRoute } from './insolvency.js'
 import { RouteRules1860 } from './routes.js'
 import type { State1860 } from './state.js'
 import { TileSet1860 } from './tiles.js'
@@ -316,5 +317,17 @@ describe('runs', () => {
         expect(game.state.stations.find((s) => s.id === homeStationId('IOW'))?.status).toBe(
             'placed'
         )
+    })
+})
+
+describe('having a route', () => {
+    it('gives a company whose track reaches only a halt no route, so it stays solvent (IN-1, RT-1)', () => {
+        const game = openedWith(seated(3))
+        const state = structuredClone(game.state)
+        running(state, 'SC', 'p3')
+        place(state, 'F12', '5', 3)
+        place(state, 'F10', '741', 0)
+        expect(hasRoute(state, 'SC')).toBe(false)
+        expect(hasRoute(ryde().state, 'IOW')).toBe(true)
     })
 })

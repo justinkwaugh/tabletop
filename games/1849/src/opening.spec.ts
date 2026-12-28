@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
+import { tableOptions } from '@tabletop/common'
 import { cashOwnedBy, getCompany, sharesOwned } from '@tabletop/18xx'
 import { kit } from '../test/kit.js'
+import { Configurator1849 } from './definition/gameConfig.js'
+import { corporationsInPlay } from './opening.js'
 
 const owner = (playerId: string) => ({ kind: 'player' as const, playerId })
 
@@ -21,6 +24,13 @@ describe('the opening (§2, §8)', () => {
         const game = kit.table(4, 7, { fiveCorporations: true })
         expect(game.state.corporationOrder).toHaveLength(5)
         expect(game.state.removedCorporationId).toBeDefined()
+    })
+
+    it.each([3, 4, 5])('offers five corporations to %i players where it matters', (count) => {
+        const { offered } = tableOptions(new Configurator1849().options, {}, [count])
+        const matters =
+            corporationsInPlay(count, {}) !== corporationsInPlay(count, { fiveCorporations: true })
+        expect(offered.some(({ id }) => id === 'fiveCorporations')).toBe(matters)
     })
 
     it('keeps the IFT out of the first three when delayed', () => {

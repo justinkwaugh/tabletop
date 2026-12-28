@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@source '../DefaultTableLayout.svelte';
+@source '../DefaultTabs.svelte';
+@source '../HistoryControls.svelte';
+@source '../ScalingWrapper.svelte';
+@source './HistoryPanel.fixture.svelte';

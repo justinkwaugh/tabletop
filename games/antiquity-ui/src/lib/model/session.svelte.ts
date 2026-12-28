@@ -177,6 +177,12 @@ export class AntiquityGameSession extends GameSession<
     compact: boolean = $state(false)
     mapFills: boolean = $state(false)
 
+    aidOpen: boolean = $state(false)
+    // Once a hotseat game is over nobody is at the table, so the aid follows the cities shown.
+    aidPlayer: HydratedAntiquityPlayerState | undefined = $derived.by(
+        () => this.me ?? (this.game.hotseat ? this.host : undefined)
+    )
+
     // Where several play on one device, each starts afresh.
     step: string = $derived([this.gameState.round(), this.machineState, this.me?.playerId].join())
     private wanderedTo: { step: string; place: Place } | undefined = $state.raw()

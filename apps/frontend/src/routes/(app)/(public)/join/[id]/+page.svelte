@@ -10,12 +10,14 @@
     import {
         findPlayerForUserId,
         GameStatus,
+        picturedChoices,
         PlayerStatus,
         playerCountsText,
         UserStatus
     } from '@tabletop/common'
     import { getLocale } from '$lib/paraglide/runtime'
     import { Alert, Button, Card } from 'flowbite-svelte'
+    import { OptionPicture } from '@tabletop/frontend-components'
     import { toast } from 'svelte-sonner'
     import { m } from '$lib/paraglide/messages'
     import type { PageData } from './$types'
@@ -41,6 +43,9 @@
         return playersHostFirst(game.players, game.ownerId)
     })
     let options = $derived(game ? gameCardOptions(game.config, game.configOptions) : [])
+    let pictures = $derived(
+        game ? picturedChoices(game.configOptions, game.config, title?.choicePictures) : []
+    )
     let joining = $state(false)
     let joinError = $state('')
 
@@ -138,6 +143,9 @@
                     {/each}
                 </dl>
             {/if}
+            {#each pictures as { name, picture } (picture.url)}
+                <OptionPicture {picture} {name} />
+            {/each}
             <h2 class="text-xs font-semibold uppercase text-gray-600 dark:text-gray-400">
                 {m.auth_join_players()}
             </h2>

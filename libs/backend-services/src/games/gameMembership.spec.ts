@@ -7,17 +7,22 @@ import {
     type DocumentReference,
     type DocumentSnapshot
 } from '@google-cloud/firestore'
+import * as Type from 'typebox'
 import {
+    BaseConfigurator,
+    ConfigOptionType,
     GameStatus,
     PlayerStatus,
     Role,
     UserNotificationAction,
     UserStatus,
     type Game,
+    type GameConfig,
+    type GameConfigOptions,
     type User
 } from '@tabletop/common'
 import { GameService } from './gameService.js'
-import { GameNotWaitingToStartError } from './errors.js'
+import { GameChoicesUnsuitedError, GameNotWaitingToStartError } from './errors.js'
 import { FirestoreGameStore } from '../persistence/firestore/gameStore.js'
 import { RedisCacheService } from '../cache/cacheService.js'
 import { UserService } from '../users/userService.js'
@@ -37,6 +42,23 @@ const users: User[] = ['a', 'b', 'c'].map((id) => ({
 }))
 afterEach(() => vi.restoreAllMocks())
 
+class MapConfigurator extends BaseConfigurator {
+    schema = Type.Object({ map: Type.Optional(Type.String()) })
+    options: GameConfigOptions = [
+        {
+            id: 'map',
+            type: ConfigOptionType.List,
+            name: 'Map',
+            description: '',
+            default: 'random',
+            options: [
+                { name: 'Random', value: 'random' },
+                { name: 'Egypt', value: 'egypt', playerCounts: [3] }
+            ]
+        }
+    ]
+}
+
 function fixture({
     isPublic = true,
     lastSlot = false,
@@ -44,6 +66,7 @@ function fixture({
     follows = noGameFollows,
     playerCounts,
     parentId,
+    config = {},
     minPlayers = SyntheticDefinition.info.metadata.minPlayers
 }: {
     isPublic?: boolean
@@ -52,6 +75,7 @@ function fixture({
     follows?: typeof noGameFollows
     playerCounts?: number[]
     parentId?: string
+    config?: GameConfig
     minPlayers?: number
 } = {}) {
     const stored: Game = {
@@ -62,7 +86,7 @@ function fixture({
         isPublic,
         deleted: false,
         hotseat: false,
-        config: {},
+        config,
         createdAt: new Date(),
         winningPlayerIds: [],
         status: GameStatus.WaitingForPlayers,
@@ -127,6 +151,7 @@ function fixture({
         ...SyntheticDefinition,
         info: {
             ...SyntheticDefinition.info,
+            configurator: new MapConfigurator(),
             metadata: { ...SyntheticDefinition.info.metadata, minPlayers }
         }
     }
@@ -524,7 +549,12 @@ describe('listed player counts', () => {
     }
 
     function lobby(
-        options: { isPublic?: boolean; playerCounts?: number[]; parentId?: string } = {}
+        options: {
+            isPublic?: boolean
+            playerCounts?: number[]
+            parentId?: string
+            config?: GameConfig
+        } = {}
     ) {
         const listed = fixture({ playerCounts: [2, 3], minPlayers: 2, ...options })
         vi.mocked(listed.store.findGameById).mockImplementation(async () =>
@@ -576,6 +606,83 @@ describe('listed player counts', () => {
             service.startGame({ definition, gameId: 'lobby', user: users[0] })
         ).rejects.toThrow(GameNotWaitingToStartError)
         expect(read().status).toBe(GameStatus.WaitingForPlayers)
+    })
+
+    it('refuses to start early with fewer than the chosen map is for', async () => {
+        const { service, read, definition } = lobby({ config: { map: 'egypt' } })
+        await service.joinGame({ user: users[1], gameId: 'lobby' })
+        await expect(
+            service.startGame({ definition, gameId: 'lobby', user: users[0] })
+        ).rejects.toThrow('Egypt is only for 3')
+        expect(read().status).toBe(GameStatus.WaitingForPlayers)
+    })
+
+    it('starts a full game whatever it was set to before its title named player counts', async () => {
+        const { service, read, definition } = lobby({
+            isPublic: false,
+            playerCounts: undefined,
+            config: { map: 'egypt' }
+        })
+        read().players.pop()
+        for (const player of read().players) player.status = PlayerStatus.Joined
+        read().status = GameStatus.WaitingToStart
+        await service.startGame({ definition, gameId: 'lobby', user: users[0] })
+        expect(read().status).toBe(GameStatus.Started)
+    })
+
+    it.each([
+        ['a new map', { config: { map: 'egypt' } }],
+        ['new player counts', { playerCounts: [2, 3] }]
+    ])('refuses an edit whose map does not suit every listed count: %s', async (_, change) => {
+        const stored =
+            'config' in change
+                ? { playerCounts: [2, 3] }
+                : { playerCounts: undefined, config: { map: 'egypt' } }
+        const { service, read } = lobby(stored)
+        const before = structuredClone(read())
+        await expect(
+            service.updateGame({
+                gameId: 'lobby',
+                fields: { players: read().players, playerCounts: [2, 3], ...change },
+                user: users[0]
+            })
+        ).rejects.toThrow(GameChoicesUnsuitedError)
+        expect(read()).toEqual(before)
+    })
+
+    it('refuses to create a game whose map does not suit every listed count', async () => {
+        const { service, store, read, definition } = lobby()
+        const write = vi.spyOn(store, 'createGame')
+        const { players, name, typeId } = read()
+        const create = (playerCounts: number[]) =>
+            service.createGame({
+                definition,
+                game: {
+                    id: 'new',
+                    typeId,
+                    name,
+                    isPublic: true,
+                    players: structuredClone(players),
+                    playerCounts,
+                    config: { map: 'egypt' }
+                },
+                owner: users[0]
+            })
+        await expect(create([2, 3])).rejects.toThrow(GameChoicesUnsuitedError)
+        expect(write).not.toHaveBeenCalled()
+
+        write.mockImplementation(async (game) => game)
+        expect((await create([3])).config).toEqual({ map: 'egypt' })
+    })
+
+    it('takes an edit whose map suits the only count', async () => {
+        const { service, read } = lobby({ playerCounts: undefined })
+        await service.updateGame({
+            gameId: 'lobby',
+            fields: { players: read().players, config: { map: 'egypt' } },
+            user: users[0]
+        })
+        expect(read().config).toEqual({ map: 'egypt' })
     })
 
     it('refuses to start early when the game lists one count', async () => {

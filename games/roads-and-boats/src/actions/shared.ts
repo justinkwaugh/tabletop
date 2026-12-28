@@ -1,0 +1,67 @@
+import { PlayerAction, assert } from '@tabletop/common'
+import { MachineState } from '../definition/states.js'
+import { blockers, producersOn } from '../model/conflicts.js'
+import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
+import { mustAnnounce } from '../model/managers.js'
+import { acceptOrder, isPaused } from '../model/order.js'
+import type { Phase } from '../model/phases.js'
+import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
+import type { TileId } from '../model/tiles.js'
+
+export { PlayerAction }
+
+export function assertNoProblem(problem: string | undefined): asserts problem is undefined {
+    assert(problem === undefined, problem)
+}
+
+export function actingPlayer(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string,
+    ...during: readonly MachineState[]
+): HydratedRoadsAndBoatsPlayerState {
+    assert(during.includes(state.machineState), 'That is not possible now')
+    assert(state.activePlayerIds.includes(playerId), 'It is not your turn')
+    return state.getPlayerState(playerId)
+}
+
+// Whoever acts in a phase has accepted the order of play for it.
+export function actInPhase(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string,
+    ...phases: readonly Phase[]
+): HydratedRoadsAndBoatsPlayerState {
+    const player = actingPlayer(state, playerId, MachineState.Working)
+    assert(phases.includes(player.phase), 'That belongs to another phase')
+    assert(!isPaused(state, playerId), 'The order of play is about to be set')
+    acceptOrder(state, player)
+    player.begun = true
+    return player
+}
+
+export function assertUncontested(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string,
+    tiles: readonly TileId[]
+) {
+    if (tiles.length === 0) return
+    const ahead = blockers(state, playerId, tiles)
+    assert(ahead.length === 0, 'Somebody who could play before you can still get there')
+}
+
+export function assertMayProduce(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string,
+    tiles: readonly TileId[]
+) {
+    assert(!mustAnnounce(state, playerId, tiles), 'Say first whether your manager works there')
+    assertUncontested(state, playerId, tiles)
+}
+
+export function assertNobodyProduces(
+    state: HydratedRoadsAndBoatsGameState,
+    playerId: string,
+    tiles: readonly TileId[]
+) {
+    const producers = producersOn(state, playerId, tiles)
+    assert(producers.length === 0, 'Somebody there is still producing')
+}

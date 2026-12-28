@@ -1,6 +1,11 @@
 import type * as Type from 'typebox'
 import * as Value from 'typebox/value'
-import type { GameConfig, GameConfigOptions } from '../model/gameConfig.js'
+import {
+    chosenListChoice,
+    isListConfigOption,
+    type GameConfig,
+    type GameConfigOptions
+} from '../model/gameConfig.js'
 
 export interface GameConfigNormalizer<C extends GameConfig = GameConfig> {
     // Receives null-stripped stored values and returns canonical config; pure and idempotent.
@@ -14,6 +19,7 @@ export interface GameConfigurator<C extends GameConfig = GameConfig> extends Par
     options: GameConfigOptions
 
     validateConfig(config: GameConfig): void
+    // Changes the host's picks; an option they left alone is absent.
     updateConfig(
         config: GameConfig,
         update: { id: string; value: string | boolean | number | null }
@@ -38,5 +44,8 @@ export abstract class BaseConfigurator<
         update: { id: string; value: string | boolean | number | null }
     ): void {
         config[update.id] = update.value
+        const list = this.options.filter(isListConfigOption).find(({ id }) => id === update.id)
+        const suggested = (list && chosenListChoice(list, update.value)?.suggests) ?? []
+        for (const id of suggested.filter((id) => config[id] === false)) delete config[id]
     }
 }

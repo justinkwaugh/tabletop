@@ -7,7 +7,12 @@ import {
     type GameConfigurator,
     type ListConfigOption
 } from '@tabletop/common'
-import { VariantIdsRomania, variantForRomania, type VariantRomania } from '../variants.js'
+import {
+    VariantIdsRomania,
+    VariantPlayerCountsRomania,
+    variantForRomania,
+    type VariantRomania
+} from '../variants.js'
 
 const WholeMap = 'romania'
 
@@ -16,32 +21,34 @@ const boardOption: ListConfigOption = {
     id: 'board',
     type: ConfigOptionType.List,
     name: 'Board',
-    description:
-        'The whole map for three to six players, or a variant board. A two-player game set to the whole map plays the Regatul României; a variant set for more players than it takes plays the whole map.',
+    description: 'The whole map or a variant board.',
     default: WholeMap,
     options: [
         {
             name: 'Romania',
             value: WholeMap,
-            description: 'The base game for three to six players.'
+            description: 'The base game. Two players play it on the Regatul României.'
         },
         {
             name: 'Transylvania',
             value: 'transylvania',
             description:
-                'A short game for two players: four companies, privates 1, 3, 5 and 8, three foreign investors and fewer trains.'
+                'A short game: four companies, privates 1, 3, 5 and 8, three foreign investors and fewer trains.',
+            playerCounts: [...VariantPlayerCountsRomania.transylvania]
         },
         {
             name: 'Regatul României',
             value: 'kingdom',
             description:
-                'A long game for two or three players on the Kingdom of Romania: eight companies, privates 1, 4, 5, 6 and 7, four foreign investors.'
+                'A long game on the Kingdom of Romania: eight companies, privates 1, 4, 5, 6 and 7, four foreign investors.',
+            playerCounts: [...VariantPlayerCountsRomania.kingdom]
         },
         {
             name: 'Amira',
             value: 'amira',
             description:
-                'Two players on the Regatul României with Amira, a third player run by the rules who directs three companies founded as the game goes on. The Transylvanian Railways start on a red tile at Sibiu.'
+                'The Regatul României with Amira, one more player run by the rules, who directs three companies founded as the game goes on. The Transylvanian Railways start on a red tile at Sibiu.',
+            playerCounts: [...VariantPlayerCountsRomania.amira]
         }
     ],
     alwaysShow: true

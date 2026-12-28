@@ -133,7 +133,6 @@
         display: flex;
         flex: none;
         gap: 6px;
-        margin-left: auto;
     }
 
     button {
@@ -194,6 +193,20 @@
 
         .label {
             display: none;
+        }
+    }
+
+    @container game (width < 400px) {
+        .controls {
+            gap: 5px;
+        }
+
+        button {
+            padding-inline: 8px;
+        }
+
+        .restart {
+            padding-inline: 6px;
         }
     }
 </style>

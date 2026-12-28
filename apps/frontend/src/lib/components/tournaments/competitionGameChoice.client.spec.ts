@@ -2,8 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import * as Type from 'typebox'
 import * as Value from 'typebox/value'
 import {
+    BaseConfigurator,
     ConfigOptionType,
     GameCatalogEntry,
+    type BooleanConfigOption,
+    type GameConfigOptions,
     type GameConfigurator,
     type GameState,
     type HydratedGameState
@@ -35,7 +38,9 @@ function uiDefinition(
     }
 }
 
-function variantConfigurator(values: { name: string; value: string }[]): GameConfigurator {
+function variantConfigurator(
+    values: { name: string; value: string; playerCounts?: number[] }[]
+): GameConfigurator {
     return {
         schema: Type.Object({ variant: Type.String() }),
         options: [
@@ -51,6 +56,30 @@ function variantConfigurator(values: { name: string; value: string }[]): GameCon
         validateConfig: () => ({ valid: true }),
         updateConfig: () => {}
     }
+}
+
+class MapConfigurator extends BaseConfigurator {
+    schema = Type.Object({})
+    options: GameConfigOptions = [
+        {
+            id: 'map',
+            type: ConfigOptionType.List,
+            name: 'Map',
+            description: '',
+            default: 'random',
+            options: [
+                { name: 'Random', value: 'random' },
+                { name: 'Finland', value: 'finland', requires: ['planes'] }
+            ]
+        },
+        ...['planes', 'trade'].map((id): BooleanConfigOption => ({
+            id,
+            type: ConfigOptionType.Boolean,
+            name: id,
+            description: '',
+            default: false
+        }))
+    ]
 }
 
 function createLibrary(id: string, importModule: ModuleImporter) {
@@ -91,8 +120,7 @@ describe('CompetitionGameChoice', () => {
             library
         )
 
-        const onLoaded = vi.fn()
-        choice.select('lowenherz', onLoaded)
+        choice.select('lowenherz')
         expect(choice.loadingDefinition).toBe(true)
         expect(choice.definitionLoadFailed).toBe(false)
         expect(choice.ready).toBe(false)
@@ -101,16 +129,12 @@ describe('CompetitionGameChoice', () => {
         await vi.waitFor(() => expect(choice.loadingDefinition).toBe(false))
         expect(choice.definitionLoadFailed).toBe(true)
         expect(choice.ready).toBe(false)
-        expect(onLoaded).not.toHaveBeenCalled()
 
         choice.retryDefinition()
         await vi.waitFor(() => expect(choice.ready).toBe(true))
         expect(choice.loadingDefinition).toBe(false)
         expect(choice.definitionLoadFailed).toBe(false)
-        expect(choice.config).toEqual({ variant: 'standard' })
-        expect(onLoaded).toHaveBeenCalledExactlyOnceWith(
-            expect.objectContaining({ info: loadedDef.info })
-        )
+        expect(choice.options.at(4).config).toEqual({ variant: 'standard' })
     })
 
     it('preserves initial config when editing a draft and retrying its title load', async () => {
@@ -146,6 +170,61 @@ describe('CompetitionGameChoice', () => {
 
         choice.retryDefinition()
         await vi.waitFor(() => expect(choice.ready).toBe(true))
-        expect(choice.config).toEqual({ variant: 'deluxe' })
+        expect(choice.options.at(4).config).toEqual({ variant: 'deluxe' })
+    })
+
+    it('lets a map take its modules along when the map of a stored draft changes', async () => {
+        const entry = catalogEntry('boats')
+        const loadedDef = uiDefinition('boats', new MapConfigurator())
+        const choice = new CompetitionGameChoice(
+            {
+                entries: [entry],
+                entriesById: { boats: entry },
+                whenReady: vi.fn(async () => {})
+            },
+            createLibrary('boats', async () => ({ UiDefinition: loadedDef })),
+            'boats',
+            { map: 'finland', planes: true, trade: true }
+        )
+        await vi.waitFor(() => expect(choice.ready).toBe(true))
+        expect(choice.options.at(3)).toMatchObject({
+            config: { map: 'finland', planes: true, trade: true },
+            required: [{ optionId: 'planes', requiredBy: 'Finland' }]
+        })
+
+        const [map] = choice.options.at(3).offered
+        choice.options.pick(map, 'random')
+        expect(choice.options.at(3)).toMatchObject({
+            config: { map: 'random', planes: false, trade: true },
+            required: []
+        })
+    })
+
+    it('sets a table size to what suits it and keeps the choice for the sizes it suits', async () => {
+        const entry = catalogEntry('mexica')
+        const loadedDef = uiDefinition(
+            'mexica',
+            variantConfigurator([
+                { name: 'Standard', value: 'standard' },
+                { name: 'Duel', value: 'duel', playerCounts: [2] }
+            ])
+        )
+        const choice = new CompetitionGameChoice(
+            {
+                entries: [entry],
+                entriesById: { mexica: entry },
+                whenReady: vi.fn(async () => {})
+            },
+            createLibrary('mexica', async () => ({ UiDefinition: loadedDef })),
+            'mexica',
+            { variant: 'duel' }
+        )
+        await vi.waitFor(() => expect(choice.ready).toBe(true))
+
+        expect(choice.options.at(4)).toMatchObject({
+            config: { variant: 'standard' },
+            unsuited: [{ name: 'Duel', playerCounts: [2] }]
+        })
+        expect(choice.options.at(2)).toMatchObject({ config: { variant: 'duel' }, unsuited: [] })
     })
 })

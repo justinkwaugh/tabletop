@@ -8,6 +8,7 @@
         type ScrollAxis
     } from '../utils/scrollChain.js'
     import { fling, fingerVelocity, type Fling } from '../utils/touchFling.js'
+    import { findHistoryPanel } from './historyPanel.svelte.js'
     import { DoubleTapDetector, isInteractiveTarget } from '../utils/doubleTap.js'
     import { pointDistance } from '../utils/pointDistance.js'
 
@@ -100,6 +101,7 @@
         maxScale = 1,
         maxFitScale = 1,
         insetTop = 0,
+        coveredBottom = 0,
         overpan = 'none',
         gestureOverpanReach = 0,
         coverBelowScale,
@@ -131,6 +133,12 @@
         maxFitScale?: number
         /** Screen pixels at the top kept clear when fitting, focusing and resting the content, for overlaid controls. */
         insetTop?: number
+        /**
+         * Screen pixels at the bottom that something in the overlay lies over for a while, such as a
+         * sheet. The content stays as it is fitted, but at any scale it may be moved up until its
+         * lower edge is clear of the cover, and it comes back down as the cover goes.
+         */
+        coveredBottom?: number
         overpan?: 'none' | 'focus' | 'x' | 'y' | 'both'
         /**
          * With focus overpan, how far into the view gestures may bring the content's edge, as a
@@ -179,6 +187,9 @@
     let viewAnimationRequestId = 0
     let currentTranslateX = $state(0)
     let currentTranslateY = $state(0)
+    // The cover the content may be moved clear of: at once what is there, and while it goes, what is left.
+    let leavingCover = 0
+    let coverFrame: number | undefined
     let placedView: PlacedView = { size: { width: 0, height: 0 }, centerY: 0, expanded: false }
     let fullscreenLayer: HTMLDialogElement | undefined = $state()
     // Inline, out of reach of the rules games write for the dialogs of their own table.
@@ -306,6 +317,12 @@
         untrack(syncToDimensions)
     })
 
+    $effect(() => {
+        coveredBottom
+
+        untrack(followCover)
+    })
+
     function clamp(value: number, min: number, max: number) {
         return Math.min(max, Math.max(min, value))
     }
@@ -398,6 +415,8 @@
             scaledHeight > availableHeight()
                 ? { min: wrapperHeight - scaledHeight, max: insetTop }
                 : { min: defaultTranslateY, max: defaultTranslateY }
+        const clearOfCover = wrapperHeight - Math.max(coveredBottom, leavingCover) - scaledHeight
+        rangeY.min = Math.min(rangeY.min, clearOfCover)
         const overpanFraction = getOverpanFraction(clampedScale)
 
         const gestureFraction = overpan === 'focus' ? overpanFraction : 0
@@ -747,6 +766,30 @@
             },
             window
         )
+    }
+
+    function followCover() {
+        cancelCoverFrame()
+        const from = leavingCover
+        const to = coveredBottom
+        if (to >= from) {
+            leavingCover = to
+            return
+        }
+
+        const startedAt = performance.now()
+        const step = (now: number) => {
+            const elapsed = clamp((now - startedAt) / VIEW_ANIMATION_MS, 0, 1)
+            leavingCover = from + (to - from) * easeInOutCubic(elapsed)
+            applyView(currentScale, currentTranslateX, currentTranslateY)
+            coverFrame = elapsed < 1 ? requestAnimationFrame(step) : undefined
+        }
+        coverFrame = requestAnimationFrame(step)
+    }
+
+    function cancelCoverFrame() {
+        if (coverFrame !== undefined) cancelAnimationFrame(coverFrame)
+        coverFrame = undefined
     }
 
     function animateViewTo(targetScale: number, targetLeft: number, targetTop: number) {
@@ -1480,11 +1523,15 @@
         gestureStartScale = null
     }
 
+    const historyPanel = findHistoryPanel()
+    onMount(() => historyPanel?.coverWith(() => (expanded = false)))
+
     onDestroy(() => {
         expanded = false
         if (viewRenderFrame !== undefined) cancelAnimationFrame(viewRenderFrame)
         clearTimeout(renderScaleTimer)
         cancelViewAnimation()
+        cancelCoverFrame()
         cancelPinchAnimation()
         cancelPanInertia()
         cancelScrollInertia()

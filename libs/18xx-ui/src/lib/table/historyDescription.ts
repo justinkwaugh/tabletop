@@ -106,6 +106,7 @@ import {
 } from '@tabletop/18xx'
 import type { HistoryCompanyChanges } from './historyCompanyChanges.js'
 import type { TitleCallout } from './historyCallouts.js'
+import { rustedTrainKinds, type RustedTrainKind } from '../phases/rustedTrains.js'
 import { trainCount } from './awaitedDecision.js'
 import { purchaseAssetName } from '../finance/purchaseAssets.js'
 import { counted } from '../presentation/count.js'
@@ -128,6 +129,8 @@ export type HistoryDescription = {
      * Pullman or 1880 Romania's +1 tender.
      */
     trainAttachments?: readonly (readonly string[])[]
+    /** The trains a phase change rusted, with who held them. */
+    rustedTrains?: readonly RustedTrainKind[]
     beforeText?: string
     ledgerText?: string
     value?: string
@@ -930,7 +933,6 @@ function describeShared(
         assertExists(action.metadata, 'Recorded phase change requires its event')
         const event = action.metadata.event
         const effects = [
-            ...event.rustedTrains.map((train) => `${train.definitionId} rusted`),
             ...event.privateEffects.map((effect) => {
                 const name = companyName(effect.privateCompanyId)
                 if (effect.kind === 'close') return `${name} closed`
@@ -941,6 +943,7 @@ function describeShared(
         ]
         return {
             text: phaseLabel([event.toPhaseId]),
+            rustedTrains: rustedTrainKinds(event.rustedTrains, { companyName, playerName }),
             detail: [...new Set(effects)].join(' · '),
             important: true
         }

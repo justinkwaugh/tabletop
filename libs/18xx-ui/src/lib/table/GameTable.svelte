@@ -2003,6 +2003,7 @@
                                     : undefined}
                                 bind:selected={selectedView}
                                 label="Table views"
+                                historyTabs={['History', 'Log']}
                                 initialLayout={initialTableLayout(paneTabs)}
                                 {children}
                             />{/key}
@@ -2041,6 +2042,7 @@
                                     session.preferences.set({ tabbedLayout: value }, 'family')}
                                 bind:selected={selectedView}
                                 label="Table views"
+                                historyTabs={['History', 'Log']}
                                 splittable={false}
                                 {children}
                             />

@@ -1,0 +1,852 @@
+{
+ "game": {
+  "id": "scenario-movement",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "roads-and-boats",
+  "deleted": false,
+  "name": "movement",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "Thunderstruck_Merchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "QuartermasterOdalys",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "ProfessorPlumbob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "map": "mississippi"
+  },
+  "hotseat": true,
+  "winningPlayerIds": [],
+  "seed": 11,
+  "activePlayerIds": [
+   "ann"
+  ],
+  "createdAt": "2026-12-28T05:38:00.510Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "JAGw-OTNHnAPWM8hpOOE8",
+  "gameId": "scenario-movement",
+  "seed": 1409068765,
+  "prng": {
+   "seed": 1409068765,
+   "invocations": 7
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "b8271d7c614008518a4fa5beb47d2af3f0b6a33a6f6403bd424653cc1b8c9e9b",
+   "invocations": 0
+  },
+  "masterSeed": "0000000000000000000000000000000b",
+  "activePlayerIds": [
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "red",
+    "research": [
+     "trucks",
+     "specializedMines"
+    ],
+    "freshResearch": [],
+    "transportersMade": 11,
+    "offersMade": 0,
+    "phase": "movement",
+    "acceptsOrder": true,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "-1,5/0"
+   },
+   {
+    "playerId": "ben",
+    "color": "blue",
+    "research": [
+     "rowboats",
+     "trucks",
+     "oilRigs"
+    ],
+    "freshResearch": [],
+    "transportersMade": 11,
+    "offersMade": 0,
+    "phase": "movement",
+    "acceptsOrder": true,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "1,1/0"
+   },
+   {
+    "playerId": "cleo",
+    "color": "yellow",
+    "research": [
+     "newShafts"
+    ],
+    "freshResearch": [],
+    "transportersMade": 11,
+    "offersMade": 0,
+    "phase": "movement",
+    "acceptsOrder": true,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "1,7/0"
+   }
+  ],
+  "machineState": "Working",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0
+   }
+  },
+  "modules": [],
+  "oneAtATime": true,
+  "turn": 19,
+  "map": "mississippi",
+  "roads": [
+   "0,4:2",
+   "-1,4:0",
+   "0,3:2",
+   "0,3:0",
+   "1,3:0",
+   "1,3:1",
+   "1,4:0",
+   "1,4:1",
+   "0,4:0",
+   "1,0:0",
+   "1,0:2",
+   "-1,1:0",
+   "0,1:0",
+   "2,0:0",
+   "3,0:0",
+   "1,1:2.0",
+   "0,6:0",
+   "1,6:1.0",
+   "1,6:0",
+   "1,7:0",
+   "0,7:1",
+   "1,7:2"
+  ],
+  "powerLines": [],
+  "bridges": [
+   "0,4/0-1",
+   "1,1/0-1",
+   "1,6/0-1"
+  ],
+  "walls": [
+   {
+    "edge": "1,5:0",
+    "ownerId": "ben",
+    "strength": 2
+   },
+   {
+    "edge": "2,3:1",
+    "ownerId": "ann",
+    "strength": 1
+   },
+   {
+    "edge": "1,4:0",
+    "ownerId": "ann",
+    "strength": 3
+   }
+  ],
+  "buildings": [
+   {
+    "id": "-1,5#0",
+    "type": "woodcutter",
+    "place": "-1,5/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,4#0",
+    "type": "woodcutter",
+    "place": "-1,4/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,4#0",
+    "type": "sawmill",
+    "place": "0,4/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,3#0",
+    "type": "quarry",
+    "place": "0,3/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,5#0",
+    "type": "clayPit",
+    "place": "0,5/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,3#0",
+    "type": "coalBurner",
+    "place": "1,3/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,4#0",
+    "type": "mint",
+    "place": "1,4/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "2,3#0",
+    "type": "mine",
+    "place": "2,3/0",
+    "batchesMade": 0,
+    "ore": {
+     "gold": 2,
+     "iron": 3
+    }
+   },
+   {
+    "id": "1,5#0",
+    "type": "truckFactory",
+    "place": "1,5/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,6#0",
+    "type": "mine",
+    "place": "-1,6/0",
+    "batchesMade": 0,
+    "ore": {
+     "gold": 1,
+     "iron": 0
+    }
+   },
+   {
+    "id": "1,0#0",
+    "type": "quarry",
+    "place": "1,0/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "2,0#0",
+    "type": "quarry",
+    "place": "2,0/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,1#0",
+    "type": "sawmill",
+    "place": "1,1/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,1#0",
+    "type": "woodcutter",
+    "place": "-1,1/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,2#0",
+    "type": "papermill",
+    "place": "0,2/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,2#0",
+    "type": "rowboatFactory",
+    "place": "1,2/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "4,0#0",
+    "type": "mine",
+    "place": "4,0/0",
+    "batchesMade": 0,
+    "ore": {
+     "gold": 0,
+     "iron": 2
+    }
+   },
+   {
+    "id": "3,0#0",
+    "type": "stockExchange",
+    "place": "3,0/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,6#0",
+    "type": "woodcutter",
+    "place": "0,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,6#0",
+    "type": "sawmill",
+    "place": "1,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "1,7#0",
+    "type": "stoneFactory",
+    "place": "1,7/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "2,6#0",
+    "type": "quarry",
+    "place": "2,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,7#0",
+    "type": "raftFactory",
+    "place": "0,7/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,8#0",
+    "type": "mine",
+    "place": "0,8/0",
+    "batchesMade": 0,
+    "ore": {
+     "gold": 3,
+     "iron": 3
+    }
+   }
+  ],
+  "ground": {
+   "-1,5/0": [
+    {
+     "good": "trunks",
+     "count": 3
+    }
+   ],
+   "-1,4/0": [
+    {
+     "good": "trunks",
+     "count": 1
+    }
+   ],
+   "0,4/0": [
+    {
+     "good": "trunks",
+     "count": 1
+    },
+    {
+     "good": "boards",
+     "count": 6
+    }
+   ],
+   "0,4/1": [
+    {
+     "good": "goose",
+     "count": 2
+    }
+   ],
+   "0,3/0": [
+    {
+     "good": "boards",
+     "count": 1
+    },
+    {
+     "good": "stone",
+     "count": 4
+    }
+   ],
+   "0,5/0": [
+    {
+     "good": "clay",
+     "count": 2
+    }
+   ],
+   "1,3/0": [
+    {
+     "good": "trunks",
+     "count": 2
+    },
+    {
+     "good": "fuel",
+     "count": 2
+    }
+   ],
+   "1,4/0": [
+    {
+     "good": "fuel",
+     "count": 1
+    },
+    {
+     "good": "gold",
+     "count": 2
+    },
+    {
+     "good": "coins",
+     "count": 1
+    }
+   ],
+   "2,3/0": [
+    {
+     "good": "gold",
+     "count": 1
+    },
+    {
+     "good": "iron",
+     "count": 2
+    }
+   ],
+   "1,5/0": [
+    {
+     "good": "fuel",
+     "count": 1
+    },
+    {
+     "good": "iron",
+     "count": 1
+    }
+   ],
+   "-1,6/0": [
+    {
+     "good": "gold",
+     "count": 1
+    }
+   ],
+   "1,0/0": [
+    {
+     "good": "stone",
+     "count": 3
+    }
+   ],
+   "2,0/0": [
+    {
+     "good": "stone",
+     "count": 2
+    }
+   ],
+   "1,1/0": [
+    {
+     "good": "boards",
+     "count": 3
+    }
+   ],
+   "0,1/0": [
+    {
+     "good": "goose",
+     "count": 4
+    }
+   ],
+   "-1,1/0": [
+    {
+     "good": "trunks",
+     "count": 4
+    }
+   ],
+   "0,2/0": [
+    {
+     "good": "trunks",
+     "count": 1
+    },
+    {
+     "good": "paper",
+     "count": 2
+    }
+   ],
+   "4,0/0": [
+    {
+     "good": "iron",
+     "count": 2
+    }
+   ],
+   "3,0/0": [
+    {
+     "good": "paper",
+     "count": 1
+    },
+    {
+     "good": "coins",
+     "count": 2
+    }
+   ],
+   "0,6/0": [
+    {
+     "good": "trunks",
+     "count": 2
+    }
+   ],
+   "1,6/0": [
+    {
+     "good": "boards",
+     "count": 4
+    }
+   ],
+   "1,7/0": [
+    {
+     "good": "stone",
+     "count": 2
+    },
+    {
+     "good": "clay",
+     "count": 1
+    }
+   ],
+   "2,6/0": [
+    {
+     "good": "stone",
+     "count": 2
+    }
+   ],
+   "2,7/0": [
+    {
+     "good": "goose",
+     "count": 3
+    }
+   ],
+   "0,8/0": [
+    {
+     "good": "gold",
+     "count": 1
+    },
+    {
+     "good": "iron",
+     "count": 1
+    }
+   ]
+  },
+  "transporters": [
+   {
+    "id": "ann:6",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "-1,5/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "ann:7",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "0,4/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ann:8",
+    "playerId": "ann",
+    "kind": "wagon",
+    "place": "0,3/0",
+    "cargo": [
+     {
+      "good": "stone",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "ann:9",
+    "playerId": "ann",
+    "kind": "raft",
+    "place": "0,5/r0",
+    "cargo": [
+     {
+      "good": "clay",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "ann:10",
+    "playerId": "ann",
+    "kind": "wagon",
+    "place": "1,4/0",
+    "cargo": [
+     {
+      "good": "fuel",
+      "count": 1
+     },
+     {
+      "good": "gold",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "cleo:6",
+    "playerId": "cleo",
+    "kind": "wagon",
+    "place": "1,4/0",
+    "cargo": [
+     {
+      "good": "gold",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ann:11",
+    "playerId": "ann",
+    "kind": "truck",
+    "place": "2,3/0",
+    "cargo": [
+     {
+      "good": "gold",
+      "count": 3
+     },
+     {
+      "good": "iron",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:6",
+    "playerId": "ben",
+    "kind": "wagon",
+    "place": "1,0/0",
+    "cargo": [
+     {
+      "good": "stone",
+      "count": 3
+     }
+    ]
+   },
+   {
+    "id": "ben:7",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "1,1/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:8",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "0,1/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:9",
+    "playerId": "ben",
+    "kind": "wagon",
+    "place": "-1,1/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 3
+     }
+    ]
+   },
+   {
+    "id": "ben:10",
+    "playerId": "ben",
+    "kind": "rowboat",
+    "place": "1,2/r0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 3
+     },
+     {
+      "good": "coins",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:11",
+    "playerId": "ben",
+    "kind": "truck",
+    "place": "3,0/0",
+    "cargo": [
+     {
+      "good": "paper",
+      "count": 1
+     },
+     {
+      "good": "coins",
+      "count": 2
+     },
+     {
+      "good": "stock",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "cleo:7",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "0,6/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "cleo:8",
+    "playerId": "cleo",
+    "kind": "wagon",
+    "place": "1,6/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "id": "cleo:9",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "1,7/0",
+    "cargo": []
+   },
+   {
+    "id": "cleo:10",
+    "playerId": "cleo",
+    "kind": "raft",
+    "place": "0,7/r0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 2
+     },
+     {
+      "good": "stone",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "cleo:11",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "2,7/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "wonder": [
+   null,
+   "ann",
+   "ben",
+   null,
+   "cleo",
+   "ann",
+   null,
+   "ben",
+   "ann",
+   null,
+   "cleo",
+   "ben",
+   null,
+   "ann",
+   "ann",
+   null,
+   "ben",
+   "cleo",
+   null,
+   "ann",
+   "ben",
+   null,
+   "cleo",
+   null,
+   "ann",
+   "ben",
+   null,
+   "ann",
+   "cleo",
+   null,
+   "ben",
+   "ann",
+   null,
+   "cleo",
+   "ben",
+   null,
+   "ann",
+   "cleo",
+   null,
+   "ben",
+   null,
+   "ann",
+   null,
+   "cleo",
+   "ben",
+   null
+  ],
+  "temple": [
+   "cleo",
+   "ben",
+   "ann"
+  ],
+  "calls": [],
+  "firing": [],
+  "fired": [],
+  "managed": [],
+  "idleManagers": [],
+  "bred": [],
+  "shows": [],
+  "offers": [],
+  "exchanges": [],
+  "lots": []
+ },
+ "actions": []
+}

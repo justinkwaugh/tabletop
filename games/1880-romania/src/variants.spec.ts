@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assertExists } from '@tabletop/common'
+import { assertExists, isListConfigOption, tableOptions } from '@tabletop/common'
 import {
     RailwayMapState,
     TrackConstruction,
@@ -15,7 +15,7 @@ import { botMove, Random } from '../test/bot.js'
 import { auctionAtFaceValue, cashOf, edit, kit, type Table } from '../test/kit.js'
 import { isAmiraCompany } from './amira.js'
 import { F1Id, TrId } from './companies.js'
-import { GameConfigRomania } from './definition/gameConfig.js'
+import { ConfiguratorRomania, GameConfigRomania } from './definition/gameConfig.js'
 import { AmiraPoolIdRomania } from './names.js'
 import { harborStops } from './privatePowers.js'
 import { CompanyRulesRomania, StockRulesRomania } from './stock.js'
@@ -40,6 +40,27 @@ const inGame = (game: Table) =>
         .filter((company) => company.kind !== 'private' && !company.closed)
         .map((company) => company.id)
         .sort()
+
+describe('the boards on offer', () => {
+    it.each([
+        [[2], ['romania', 'transylvania', 'kingdom', 'amira']],
+        [[3], ['romania', 'kingdom']],
+        [
+            [2, 3],
+            ['romania', 'kingdom']
+        ],
+        [[4], ['romania']]
+    ])('at %j players are those that count plays', (counts, boards) => {
+        const { offered } = tableOptions(new ConfiguratorRomania().options, {}, counts)
+        const values = offered
+            .filter(isListConfigOption)
+            .flatMap((option) => option.options.map(({ value }) => value))
+        expect(values).toEqual(boards)
+        for (const board of values.slice(1))
+            for (const count of counts)
+                expect(GameConfigRomania.variant({ board }, count)).toBe(board)
+    })
+})
 
 describe('the variants’ setup (§XI)', () => {
     it('plays Transylvania with its four companies, three investors and fewer trains', () => {

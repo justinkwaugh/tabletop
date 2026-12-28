@@ -1,0 +1,682 @@
+{
+ "game": {
+  "id": "scenario-fill-the-lots",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "roads-and-boats",
+  "deleted": false,
+  "name": "fill the lots",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "Thunderstruck_Merchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "QuartermasterOdalys",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "ProfessorPlumbob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "jumpstart": true
+  },
+  "hotseat": true,
+  "winningPlayerIds": [],
+  "seed": 12,
+  "activePlayerIds": [
+   "ben"
+  ],
+  "createdAt": "2026-12-28T05:38:02.950Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "fPliE69k3Yd-kBSnsE69P",
+  "gameId": "scenario-fill-the-lots",
+  "seed": 568570549,
+  "prng": {
+   "seed": 568570549,
+   "invocations": 6291
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "8e167b2a9497779b76acbae5e06a789522d0d63c4c022a8776c7cb9d943bfc14",
+   "invocations": 0
+  },
+  "masterSeed": "0000000000000000000000000000000c",
+  "activePlayerIds": [
+   "ben"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 7,
+  "actionChecksum": -201506142,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "green",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 0,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0
+   },
+   {
+    "playerId": "ben",
+    "color": "yellow",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 0,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0
+   },
+   {
+    "playerId": "cleo",
+    "color": "blue",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 0,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0
+   }
+  ],
+  "machineState": "Auctioning",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "ben",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0
+   }
+  },
+  "modules": [
+   "jumpstart"
+  ],
+  "oneAtATime": true,
+  "turn": 0,
+  "map": "random-medium",
+  "layout": {
+   "tiles": [
+    {
+     "id": "0,0",
+     "terrain": "woods",
+     "rivers": [
+      [
+       1,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "1,-1",
+     "terrain": "woods"
+    },
+    {
+     "id": "0,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,0",
+     "terrain": "rock"
+    },
+    {
+     "id": "-1,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,-1",
+     "terrain": "desert",
+     "rivers": [
+      [
+       1,
+       3
+      ]
+     ]
+    },
+    {
+     "id": "1,0",
+     "terrain": "pasture"
+    },
+    {
+     "id": "1,-2",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-1,-1",
+     "terrain": "pasture",
+     "rivers": [
+      [
+       0,
+       2
+      ]
+     ]
+    },
+    {
+     "id": "0,-2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "2,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-2,1",
+     "terrain": "woods",
+     "rivers": [
+      [
+       0,
+       3
+      ]
+     ]
+    },
+    {
+     "id": "2,0",
+     "terrain": "desert"
+    },
+    {
+     "id": "1,1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,-2",
+     "terrain": "woods"
+    },
+    {
+     "id": "3,-2",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "2,-2",
+     "terrain": "desert",
+     "rivers": [
+      [
+       0,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "-2,2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "-2,0",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       5
+      ]
+     ]
+    },
+    {
+     "id": "1,-3",
+     "terrain": "rock"
+    },
+    {
+     "id": "-3,2",
+     "terrain": "rock"
+    },
+    {
+     "id": "1,2",
+     "terrain": "sea"
+    },
+    {
+     "id": "-1,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "2,-3",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       1
+      ]
+     ]
+    },
+    {
+     "id": "2,1",
+     "terrain": "woods"
+    },
+    {
+     "id": "-2,-1",
+     "terrain": "rock"
+    },
+    {
+     "id": "3,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-2,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "-3,1",
+     "terrain": "woods",
+     "rivers": [
+      [
+       0,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "3,0",
+     "terrain": "sea"
+    },
+    {
+     "id": "0,3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-2,4",
+     "terrain": "desert"
+    },
+    {
+     "id": "-3,0",
+     "terrain": "woods",
+     "rivers": [
+      [
+       1,
+       4
+      ]
+     ]
+    },
+    {
+     "id": "0,-3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-3,3",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-3,-1",
+     "terrain": "mountain",
+     "rivers": [
+      [
+       1
+      ]
+     ]
+    },
+    {
+     "id": "1,-4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "-1,-3",
+     "terrain": "rock"
+    },
+    {
+     "id": "1,3",
+     "terrain": "sea"
+    },
+    {
+     "id": "3,-4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "3,-3",
+     "terrain": "mountain"
+    },
+    {
+     "id": "4,-1",
+     "terrain": "sea"
+    },
+    {
+     "id": "-4,2",
+     "terrain": "mountain"
+    },
+    {
+     "id": "-3,4",
+     "terrain": "pasture"
+    },
+    {
+     "id": "3,1",
+     "terrain": "desert"
+    }
+   ],
+   "rails": []
+  },
+  "roads": [],
+  "powerLines": [],
+  "bridges": [],
+  "walls": [],
+  "buildings": [],
+  "ground": {},
+  "transporters": [],
+  "wonder": [],
+  "temple": [
+   "cleo",
+   "ben",
+   "ann"
+  ],
+  "calls": [],
+  "firing": [],
+  "fired": [],
+  "managed": [],
+  "idleManagers": [],
+  "bred": [],
+  "shows": [],
+  "offers": [],
+  "exchanges": [],
+  "lots": [
+   {
+    "id": "lot-0",
+    "goods": [
+     {
+      "good": "boards",
+      "count": 1
+     },
+     {
+      "good": "fuel",
+      "count": 2
+     }
+    ],
+    "position": 0,
+    "price": 0
+   },
+   {
+    "id": "lot-1",
+    "goods": [
+     {
+      "good": "coins",
+      "count": 1
+     },
+     {
+      "good": "stock",
+      "count": 1
+     }
+    ],
+    "position": 1,
+    "price": 0
+   },
+   {
+    "id": "lot-2",
+    "goods": [
+     {
+      "good": "clay",
+      "count": 1
+     },
+     {
+      "good": "stock",
+      "count": 1
+     }
+    ],
+    "position": 2,
+    "price": 0
+   }
+  ]
+ },
+ "actions": [
+  {
+   "id": "a0",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "ann",
+   "type": "addToLot",
+   "lotId": "lot-0",
+   "good": "fuel",
+   "createdAt": "2026-12-28T05:38:02.979Z",
+   "index": 0,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 0
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 0
+    },
+    {
+     "op": "remove",
+     "path": "/lots/0/goods/0"
+    }
+   ]
+  },
+  {
+   "id": "a1",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "ben",
+   "type": "addToLot",
+   "lotId": "lot-0",
+   "good": "fuel",
+   "createdAt": "2026-12-28T05:38:02.980Z",
+   "index": 1,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 1
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -110999630
+    },
+    {
+     "op": "replace",
+     "path": "/lots/0/goods/0/count",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "a2",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "addToLot",
+   "lotId": "lot-1",
+   "good": "coins",
+   "createdAt": "2026-12-28T05:38:02.980Z",
+   "index": 2,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 2
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 133782140
+    },
+    {
+     "op": "remove",
+     "path": "/lots/1/goods/0"
+    }
+   ]
+  },
+  {
+   "id": "a3",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "ann",
+   "type": "addToLot",
+   "lotId": "lot-2",
+   "good": "stock",
+   "createdAt": "2026-12-28T05:38:02.981Z",
+   "index": 3,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 3
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 71941552
+    },
+    {
+     "op": "remove",
+     "path": "/lots/2/goods/0"
+    }
+   ]
+  },
+  {
+   "id": "a4",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "ben",
+   "type": "addToLot",
+   "lotId": "lot-2",
+   "good": "clay",
+   "createdAt": "2026-12-28T05:38:02.981Z",
+   "index": 4,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ben"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 4
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 222896559
+    },
+    {
+     "op": "remove",
+     "path": "/lots/2/goods/0"
+    }
+   ]
+  },
+  {
+   "id": "a5",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "cleo",
+   "type": "addToLot",
+   "lotId": "lot-1",
+   "good": "stock",
+   "createdAt": "2026-12-28T05:38:02.982Z",
+   "index": 5,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "cleo"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 5
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": -390521092
+    },
+    {
+     "op": "remove",
+     "path": "/lots/1/goods/1"
+    }
+   ]
+  },
+  {
+   "id": "a6",
+   "gameId": "scenario-fill-the-lots",
+   "source": "user",
+   "playerId": "ann",
+   "type": "addToLot",
+   "lotId": "lot-0",
+   "good": "boards",
+   "createdAt": "2026-12-28T05:38:02.982Z",
+   "index": 6,
+   "undoPatch": [
+    {
+     "op": "replace",
+     "path": "/activePlayerIds/0",
+     "value": "ann"
+    },
+    {
+     "op": "replace",
+     "path": "/actionCount",
+     "value": 6
+    },
+    {
+     "op": "replace",
+     "path": "/actionChecksum",
+     "value": 59784459
+    },
+    {
+     "op": "remove",
+     "path": "/lots/0/goods/0"
+    }
+   ]
+  }
+ ]
+}

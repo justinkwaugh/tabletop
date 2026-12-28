@@ -139,3 +139,10 @@ export const PALETTE: readonly PaletteGroup[] = [
         ]
     }
 ]
+
+const FEW = 6
+
+export function fewLeft(left: number | undefined): string | undefined {
+    if (left === undefined || left > FEW) return undefined
+    return left === 0 ? 'None left' : `${left} left`
+}

@@ -123,6 +123,18 @@ describe('CompanyDecisionsModule', () => {
         expect(applied[0]).toMatchObject({ type: 'LayPrivateTile', option: 'coal' })
     })
 
+    it('prices a purchase up to what the title allows and the company can pay', () => {
+        const highest = (cash: number) => {
+            const { module } = deciding(['OfferPurchase'], {
+                cash: [{ owner: { kind: 'company', companyId: TestCompanyId }, amount: cash }]
+            })
+            module.selectPurchaseOffer(purchase)
+            return module.purchasePriceRange
+        }
+        expect(highest(100)).toEqual({ minimum: 10, maximum: 60 })
+        expect(highest(45)).toEqual({ minimum: 10, maximum: 45 })
+    })
+
     it('refuses a private tile lay for a player who may not act', () => {
         const { module } = deciding(['LayPrivateTile'])
         expect(() =>

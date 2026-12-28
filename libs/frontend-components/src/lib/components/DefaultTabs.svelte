@@ -15,6 +15,7 @@
     import { toastNewChatMessages } from '$lib/components/chatToasts.js'
     import GameToaster from '$lib/components/GameToaster.svelte'
     import GameChat from '$lib/components/GameChat.svelte'
+    import { findHistoryPanel } from '$lib/components/historyPanel.svelte.js'
     import { findSideFold } from '$lib/components/sideFold.js'
 
     let {
@@ -57,6 +58,18 @@
     )
 
     onMount(() => toastNewChatMessages(gameSession, () => chatShown))
+
+    const historyPanel = findHistoryPanel()
+    let tabList: Element | undefined
+    onMount(() =>
+        historyPanel?.placeAt({
+            get available() {
+                return history !== undefined
+            },
+            open: () => (selectedTab = 'history'),
+            element: () => tabList
+        })
+    )
 </script>
 
 {#if !sideFold}
@@ -69,6 +82,9 @@
             if (isDefaultTab(key)) selectedTab = key
         }
     }
+    {@attach (list) => {
+        tabList = list
+    }}
     tabStyle="pill"
     classes={{
         content: contentClass ?? 'p-0 mt-0 dark:bg-transparent h-full overflow-auto rounded-lg'

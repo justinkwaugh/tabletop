@@ -12,6 +12,7 @@
     import { contrastingTextColor } from '../colors/contrastingTextColor.js'
     import AuctionPlayers from '../auctions/AuctionPlayers.svelte'
     import RecordText from './RecordText.svelte'
+    import RustedTrains from '../phases/RustedTrains.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     let {
@@ -140,6 +141,14 @@
                                         .price.amount}{/if}{#if entry.operator}{' · '}<span
                                         class="operator"
                                         ><AuctionPlayers players={[entry.operator]} /></span
+                                    >{/if}{#if entry.rustedTrains?.length}<small
+                                        ><RustedTrains
+                                            kinds={entry.rustedTrains}
+                                            stations={session.mapView.stations}
+                                            trainName={(id) =>
+                                                session.trainDepot.trainDefinition(id).name}
+                                            trainColors={session.presentation.trainColors}
+                                        /></small
                                     >{/if}{#each entry.details as detail, index (index)}<small
                                         ><RecordText
                                             text={detail}

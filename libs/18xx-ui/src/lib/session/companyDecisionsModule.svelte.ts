@@ -13,9 +13,9 @@ import {
     type StationPosition,
     RespondToPurchaseOffer,
     RespondToTrackConsent,
-    cashOwnedBy,
     evaluatePrivateTrack,
     evaluatePurchaseOffer,
+    fundedPriceRange,
     pendingCompanyDecision,
     privateTrackConstruction,
     privateTrackTermsFor,
@@ -262,13 +262,14 @@ export class CompanyDecisionsModule {
                 : []
         })
     })
-    /** The prices the chosen purchase may be offered at. */
+    /** The prices the company can offer for the chosen purchase. */
     purchasePriceRange = $derived.by(() =>
         this.selection?.kind === 'purchase'
-            ? this.session.rules.transferRules.priceRange(
+            ? fundedPriceRange(
                   this.session.state,
                   this.selection.request.companyId,
-                  this.selection.request.asset
+                  this.selection.request.asset,
+                  this.session.rules.transferRules
               )
             : undefined
     )
@@ -290,18 +291,14 @@ export class CompanyDecisionsModule {
         )
         let price = request.price
         if (isCompanyAsset(request.asset)) {
-            const range = this.session.rules.transferRules.priceRange(
+            const highest = fundedPriceRange(
                 this.session.state,
                 request.companyId,
-                request.asset
-            )
-            assertExists(range, 'A private or company purchase requires a price range')
-            const cash = cashOwnedBy(this.session.state, {
-                kind: 'company',
-                companyId: request.companyId
-            })
-            assert(typeof cash === 'number', 'Purchasing company requires a cash balance')
-            price = Math.min(cash, range.maximum ?? cash)
+                request.asset,
+                this.session.rules.transferRules
+            )?.maximum
+            assertExists(highest, 'A private or company purchase requires a highest price')
+            price = highest
         }
         this.choice.choose('choice', { kind: 'purchase', request: { ...request, price } })
     }

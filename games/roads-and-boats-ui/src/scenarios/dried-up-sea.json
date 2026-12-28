@@ -1,0 +1,357 @@
+{
+ "game": {
+  "id": "scenario-dried-up-sea",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "roads-and-boats",
+  "deleted": false,
+  "name": "dried up sea",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "Thunderstruck_Merchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "QuartermasterOdalys",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "ProfessorPlumbob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "map": "aral"
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 9,
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "createdAt": "2026-12-28T05:38:03.017Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "ojfVLN2N03kA7Dhj-iIcA",
+  "gameId": "scenario-dried-up-sea",
+  "seed": 519231558,
+  "prng": {
+   "seed": 519231558,
+   "invocations": 1162
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "cecb1f2ea82737c45ab48b4869937233aafcbc53e5e71f707dc82dcc0702059f",
+   "invocations": 0
+  },
+  "masterSeed": "00000000000000000000000000000009",
+  "activePlayerIds": [
+   "cleo"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "yellow",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 0,
+    "phase": "movement",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "3,6/0"
+   },
+   {
+    "playerId": "ben",
+    "color": "orange",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 0,
+    "phase": "movement",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "-2,6/0"
+   },
+   {
+    "playerId": "cleo",
+    "color": "blue",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 0,
+    "phase": "production",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": false,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "0,7/0"
+   }
+  ],
+  "machineState": "Working",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ben",
+    "ann",
+    "cleo"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0
+   }
+  },
+  "modules": [],
+  "turn": 6,
+  "map": "aral",
+  "roads": [
+   "3,6:0",
+   "-3,6:0",
+   "-1,5:0"
+  ],
+  "powerLines": [],
+  "bridges": [],
+  "walls": [],
+  "buildings": [
+   {
+    "id": "3,6#0",
+    "type": "coalBurner",
+    "place": "3,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "0,7#0",
+    "type": "mint",
+    "place": "0,7/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-2,6#0",
+    "type": "stoneFactory",
+    "place": "-2,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,7#0",
+    "type": "woodcutter",
+    "place": "-1,7/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,6#0",
+    "type": "quarry",
+    "place": "-1,6/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "3,7#0",
+    "type": "woodcutter",
+    "place": "3,7/0",
+    "batchesMade": 0
+   }
+  ],
+  "ground": {
+   "4,6/0": [
+    {
+     "good": "goose",
+     "count": 2
+    }
+   ],
+   "-1,7/0": [
+    {
+     "good": "trunks",
+     "count": 2
+    }
+   ],
+   "-1,6/0": [
+    {
+     "good": "stone",
+     "count": 1
+    }
+   ],
+   "3,7/0": [
+    {
+     "good": "trunks",
+     "count": 1
+    }
+   ]
+  },
+  "transporters": [
+   {
+    "id": "ann:1",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "3,7/0",
+    "cargo": []
+   },
+   {
+    "id": "ann:2",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "3,7/0",
+    "cargo": []
+   },
+   {
+    "id": "ann:3",
+    "playerId": "ann",
+    "kind": "donkey",
+    "place": "2,7/0",
+    "cargo": []
+   },
+   {
+    "id": "ben:1",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "-2,6/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:2",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "0,6/1",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "ben:3",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "-1,5/0",
+    "cargo": []
+   },
+   {
+    "id": "cleo:1",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "-1,7/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "cleo:2",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "-1,7/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1
+     }
+    ]
+   },
+   {
+    "id": "cleo:3",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "0,6/0",
+    "cargo": []
+   }
+  ],
+  "wonder": [
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null
+  ],
+  "temple": [
+   "cleo",
+   "ann",
+   "ben"
+  ],
+  "calls": [],
+  "firing": [],
+  "fired": [],
+  "managed": [],
+  "idleManagers": [],
+  "bred": [],
+  "shows": [],
+  "offers": [],
+  "exchanges": [],
+  "lots": [],
+  "oneAtATime": true
+ },
+ "actions": []
+}

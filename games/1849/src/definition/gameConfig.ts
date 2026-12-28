@@ -12,10 +12,11 @@ import {
 const fiveCorporationsOption: BooleanConfigOption = {
     id: 'fiveCorporations',
     type: ConfigOptionType.Boolean,
-    name: 'Five corporations with four players',
+    name: 'Five corporations',
     description:
-        'Four players use five corporations instead of six, with one 6H, 8H and 16H fewer and a certificate limit of 9. Three players always use five and five players six.',
-    default: false
+        'Five corporations instead of six, with one 6H, 8H and 16H fewer and a certificate limit of 9.',
+    default: false,
+    playerCounts: [4]
 }
 
 const delayIftOption: BooleanConfigOption = {

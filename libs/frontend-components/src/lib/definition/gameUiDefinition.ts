@@ -3,6 +3,7 @@ import type { BridgedContext } from '$lib/services/bridges/bridgedContext.svelte
 import type { NotificationService } from '$lib/services/notificationService.js'
 import { GameClientCapability } from '@tabletop/common'
 import type {
+    ChoicePictures,
     Color,
     Game,
     GameAction,
@@ -76,6 +77,7 @@ export function gameClientCapabilities({
 // Optional because the Site Frontend also loads UI Artifacts published before capabilities existed.
 export type GameUIInfo = GameInfo & {
     thumbnailUrl: string
+    choicePictures?: ChoicePictures
     clientCapabilities?: GameClientCapability[]
 }
 

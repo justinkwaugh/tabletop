@@ -131,7 +131,7 @@ A projected Exploration population hook receives only available source knowledge
 
 ## Canonical Fork
 
-The Fork control requests a real continuation from the selected primary History position. A position inside an automatic Action sequence includes its remaining consequences through the next player decision. Fork is unavailable while exploring; saved local Forks appear as Games, separately from saved Explorations. The accessible control name is `fork game`.
+No shared control offers a Fork: the first of the history controls opens the history instead. A Game UI published before that change still has one, and `GameService.forkGame` stays for it. It requests a real continuation from the selected primary History position. A position inside an automatic Action sequence includes its remaining consequences through the next player decision. Fork is unavailable while exploring; saved local Forks appear as Games, separately from saved Explorations.
 
 The host resolves Hosted Fork positions from canonical history independently of the client's projected History or Undo restrictions. Hotseat resolves from full local state and history. An unsupported position reports `This game cannot be forked from that position.` through the shared toast after the name dialog closes. The source position remains displayed. Hosted Forks enter the existing player-reservation lobby; local Forks are saved as playable Games.
 
@@ -227,9 +227,16 @@ overpan but never grow it, so movement it cannot consume still reaches the
 enclosing scroll area at the edge. Zoom keeps the point under the cursor fixed even
 over blank margins.
 
+A host that lays something over the bottom of the view for a while, such as a sheet, gives its
+height as `coveredBottom`. The content keeps its fit, and at every scale, the fitted one too,
+gestures and programmatic focus may move it up until its lower edge is clear of the cover. When
+the cover grows nothing moves; as it goes, content that would be left too high comes down with it.
+
 Verification (automated in `tests/scalingWrapper.spec.ts`):
 
 - Dragging a fitted view with any setting does not move it.
+- With `coveredBottom`, dragging a fitted view up stops where its lower edge is clear of the
+  cover, and it glides back to the fitted view when the cover goes.
 - After a small zoom, dragging far brings the edge exactly to the centre on overpanning
   axes and to the hard edge elsewhere; zooming back to fit restores the fitted view.
 - Focusing a corner target centres it with `focus` and pins it to the corner with `none`.

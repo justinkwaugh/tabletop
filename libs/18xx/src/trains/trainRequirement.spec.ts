@@ -4,6 +4,7 @@ import { RailwayMap } from '../map/map.js'
 import { RailwayMapState } from '../map/mapState.js'
 import { createCityTileFace, createOffboardTileFace } from '../tiles/faces.js'
 import { TileSet } from '../tiles/inventory.js'
+import type { TileFace } from '../tiles/tile.js'
 import type { StationState } from '../map/station.js'
 import { hasStationRoute } from './trainRequirement.js'
 const tiles = new TileSet({ id: 'empty', entries: [] }, [])
@@ -32,6 +33,20 @@ function map(connected: boolean, blockedBorder = false) {
         tiles.createInventory()
     )
 }
+const cityFace = (joined: boolean, r: number) =>
+    createCityTileFace('yellow', joined ? [r === 0 ? 0 : 3] : [], 20, 1)
+const haltFace: TileFace = {
+    color: 'yellow',
+    nodes: [{ id: 'halt', kind: 'town', revenue: { kind: 'fixed', amount: 0 }, halt: true }],
+    paths: ([0, 3] as const).map((edge) => ({
+        id: `halt-edge-${edge}`,
+        endpoints: [
+            { kind: 'edge', edge },
+            { kind: 'node', nodeId: 'halt' }
+        ]
+    })),
+    labels: []
+}
 const state: StationState = {
     stations: [0, 1].map((r) => ({
         id: String(r),
@@ -55,6 +70,28 @@ it('counts a full rival city as a destination', () => {
         }))
     }
     expect(hasStationRoute(map(true), rival, 'A')).toBe(true)
+})
+
+it('needs a stop a route may end at, not only a halt', () => {
+    const line = (beyondHalt: boolean) =>
+        new RailwayMapState(
+            new RailwayMap({
+                id: 'train-requirement-halt',
+                name: 'Train requirement halt',
+                orientation: HexOrientation.Flat,
+                locations: [0, 1, 2].map((r) => ({
+                    id: String(r),
+                    coordinates: { q: 0, r },
+                    buildable: true,
+                    preprintedTile: r === 1 ? haltFace : cityFace(r === 0 || beyondHalt, r)
+                }))
+            }),
+            tiles,
+            tiles.createInventory()
+        )
+    const home: StationState = { stations: [state.stations[0]], stationReservations: [] }
+    expect(hasStationRoute(line(false), home, 'A')).toBe(false)
+    expect(hasStationRoute(line(true), home, 'A')).toBe(true)
 })
 
 it('leaves out offboards where routes need two cities or towns', () => {

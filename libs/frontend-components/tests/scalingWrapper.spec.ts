@@ -648,6 +648,53 @@ for (const [overpan, gestureOverpanReach, expected] of [
     })
 }
 
+test('a fitted map moves up until it is clear of what covers its bottom, and comes back after', async ({
+    page
+}) => {
+    await mountWrapper(page, { coveredBottom: 120 })
+    const board = page.getByTestId('board')
+    await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+    const drag = async (distance: number) => {
+        await page.mouse.move(200, 150)
+        await page.mouse.down()
+        await page.mouse.move(200, 150 + distance, { steps: 5 })
+        await page.mouse.up()
+    }
+    expect(await viewportOffset(board)).toEqual({ x: 12.5, y: 0 })
+    await drag(-50)
+    expect(await viewportOffset(board)).toEqual({ x: 12.5, y: -50 })
+    await drag(-140)
+    expect(await viewportOffset(board)).toEqual({ x: 12.5, y: -120 })
+    await drag(140)
+    expect(await viewportOffset(board)).toEqual({ x: 12.5, y: 0 })
+    await drag(-140)
+    await page.getByTestId('uncover').click()
+    await expect.poll(() => viewportOffset(board)).toEqual({ x: 12.5, y: 0 })
+    await drag(-50)
+    expect(await viewportOffset(board)).toEqual({ x: 12.5, y: 0 })
+})
+
+for (const [coveredBottom, expected] of [
+    [100, 150],
+    [220, 80]
+] as const) {
+    test(`a zoomed map comes to the middle, or clear of a cover of ${coveredBottom}`, async ({
+        page
+    }) => {
+        await mountWrapper(page, { overpan: 'both', coveredBottom })
+        const board = page.getByTestId('board')
+        await expect.poll(async () => (await board.boundingBox())?.width).toBe(375)
+        await page.mouse.move(200, 150)
+        await page.mouse.wheel(0, -60)
+        const height = 300 * Math.exp(0.18)
+        await expect.poll(async () => (await board.boundingBox())?.height).toBeCloseTo(height, 1)
+        await page.mouse.down()
+        await page.mouse.move(200, -250, { steps: 5 })
+        await page.mouse.up()
+        expect((await viewportOffset(board)).y + height).toBeCloseTo(expected, 1)
+    })
+}
+
 for (const [overpan, expected] of [
     ['none', { x: 0, y: 0 }],
     ['focus', { x: 150, y: 100 }]

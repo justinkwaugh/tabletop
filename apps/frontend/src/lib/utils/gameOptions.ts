@@ -1,13 +1,16 @@
 import {
     displayedGameOptions,
     nonStandardGameOptions,
+    playerCountsText,
     type DisplayedGameOption,
     type GameConfig,
     type GameConfigOptions,
     type GameConfigurator,
-    type GameOptionValueLabels
+    type GameOptionValueLabels,
+    type UnsuitedChoice
 } from '@tabletop/common'
 import { m } from '$lib/paraglide/messages'
+import { getLocale } from '$lib/paraglide/runtime'
 
 export type { DisplayedGameOption }
 
@@ -29,4 +32,12 @@ export function gameCardOptions(
     definition: GameConfigOptions | GameConfigurator
 ): DisplayedGameOption[] {
     return nonStandardGameOptions(config, definition, valueLabels())
+}
+
+export function unsuitedChoiceText({ name, playerCounts }: UnsuitedChoice): string {
+    return m.games_option_choice_player_counts({
+        choice: name,
+        counts: playerCountsText(playerCounts, getLocale()),
+        largest: Math.max(...playerCounts)
+    })
 }

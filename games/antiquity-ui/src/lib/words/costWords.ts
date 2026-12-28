@@ -9,6 +9,10 @@ export function kindsAsked({ food, luxury, varied }: Cost): string[] {
     return [...words(food, 'food', 'foods'), ...words(luxury, 'luxury', 'luxuries')]
 }
 
+export function allMustDiffer({ food = 0, luxury = 0, varied = false }: Cost): boolean {
+    return varied && Math.max(food, luxury) > 1
+}
+
 export function missingWords(short: Shortfall): string[] {
     const { wood, stone, food, luxury } = short
     return [

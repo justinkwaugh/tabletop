@@ -16,7 +16,10 @@ import type { TournamentStore } from '../persistence/stores/tournamentStore.js'
 import { SyntheticRuntime } from '../games/tests/syntheticGame.js'
 
 class Configurator extends BaseConfigurator {
-    schema = Type.Object({ privateMoney: Type.Boolean() }, { additionalProperties: false })
+    schema = Type.Object(
+        { privateMoney: Type.Boolean(), map: Type.Optional(Type.String()) },
+        { additionalProperties: false }
+    )
     options: GameConfigOptions = [
         {
             id: 'privateMoney',
@@ -24,6 +27,17 @@ class Configurator extends BaseConfigurator {
             description: '',
             type: ConfigOptionType.Boolean,
             default: false
+        },
+        {
+            id: 'map',
+            name: 'Map',
+            description: '',
+            type: ConfigOptionType.List,
+            default: 'random',
+            options: [
+                { name: 'Random', value: 'random' },
+                { name: 'Egypt', value: 'egypt', playerCounts: [3] }
+            ]
         }
     ]
     normalizeConfig(config: GameConfig): GameConfig {
@@ -118,7 +132,7 @@ function draft(): TournamentDraft {
 it('translates a legacy tournament draft before merging current defaults', async () => {
     const input = draft()
     const saved = await createService().create('event', input, admin)
-    expect(saved.rules.gameConfig).toEqual({ privateMoney: true })
+    expect(saved.rules.gameConfig).toEqual({ privateMoney: true, map: 'random' })
     expect(input.rules.gameConfig).toEqual({ publicMoney: false })
 })
 
@@ -173,6 +187,39 @@ it('accepts a knockout with its own decider options', async () => {
         kind: 'knockout',
         deciderGameConfig: { privateMoney: true }
     })
+})
+
+it('rejects a map that is not for the table size, in the games and in the decider', async () => {
+    const input = draft()
+    input.rules.gameConfig = { map: 'egypt' }
+    await expect(createService().create('event', input, admin)).rejects.toThrow('Egypt')
+
+    const bracket = knockout()
+    if (bracket.format.kind === 'knockout') bracket.format.deciderGameConfig = { map: 'egypt' }
+    await expect(createService().create('bracket', bracket, admin)).rejects.toThrow('Egypt')
+
+    input.rules.tableSize = 3
+    input.rules.concurrency = 3
+    input.rules.registration = { kind: 'whenFull', capacity: 3 }
+    input.format.stages[0].gamesPerEntrant = 3
+    const saved = await createService().create('three', input, admin)
+    expect(saved.rules.gameConfig.map).toBe('egypt')
+})
+
+it('starts a league season on a map its published rules already had, but takes no new one', async () => {
+    const group = draft()
+    group.rules.gameConfig = { map: 'egypt' }
+    group.rules.registration = { kind: 'assigned' }
+    const service = createService()
+    expect(() => service.validateGroupDraft(group)).toThrow('Egypt')
+    const started = await service.createGroup({
+        id: 'group',
+        draft: group,
+        organizerId: admin.id,
+        league: { leagueId: 'league', leagueName: 'League', seasonId: '1', groupId: 'A' },
+        entrantIds: ['ana', 'ben']
+    })
+    expect(started.rules.gameConfig.map).toBe('egypt')
 })
 
 it.each([

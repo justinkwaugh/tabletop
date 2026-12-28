@@ -43,6 +43,7 @@
     import { shareSign } from './shareCards.js'
     import RecordText from './RecordText.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
+    import RustedTrains from '../phases/RustedTrains.svelte'
     import { bankBreakCallout, descriptionCallouts } from './historyCallouts.js'
     import { historyBankBreaks, historyStates } from './historyStates.js'
 
@@ -200,6 +201,7 @@
                 historyPhaseChange(action, session.phaseChangePalette)?.label,
                 description.detail
             ),
+            rustedTrains: description.rustedTrains ?? [],
             detailLines: description.detailLines ?? [],
             trainDefinitionIds: trainCards.length ? [] : (description.trainDefinitionIds ?? []),
             trainAttachments: trainCards.length ? [] : (description.trainAttachments ?? []),
@@ -317,6 +319,14 @@
                             >{/if}
                     </p>
                     {#if latest.payments}<p class="detail">{latest.payments}</p>{/if}
+                    {#if latest.rustedTrains.length}<p class="detail">
+                            <RustedTrains
+                                kinds={latest.rustedTrains}
+                                stations={session.mapView.stations}
+                                trainName={(id) => session.trainDepot.trainDefinition(id).name}
+                                {trainColors}
+                            />
+                        </p>{/if}
                     {#if latest.detail}<p class="detail">
                             <RecordText
                                 text={latest.detail}
@@ -357,7 +367,12 @@
                                                 .trainsPerCertificate ?? 1}
                                         colors={trainColors}
                                     /></span
-                                >{/if}{#if consequence.description.value}{` ${consequence.description.value}`}{/if}{#if consequence.detail}{' · '}<RecordText
+                                >{/if}{#if consequence.description.value}{` ${consequence.description.value}`}{/if}{#if consequence.description.rustedTrains?.length}{' · '}<RustedTrains
+                                    kinds={consequence.description.rustedTrains}
+                                    stations={session.mapView.stations}
+                                    trainName={(id) => session.trainDepot.trainDefinition(id).name}
+                                    {trainColors}
+                                />{/if}{#if consequence.detail}{' · '}<RecordText
                                     text={consequence.detail}
                                     privateParts={session.privateSwatchParts}
                                 />{/if}{#each consequence.description.detailLines ?? [] as line, index (index)}<br

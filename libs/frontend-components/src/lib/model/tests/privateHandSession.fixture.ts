@@ -1345,6 +1345,16 @@ export async function mountTableLayout() {
     })
 }
 
+export async function mountHistoryPanel(workspace: boolean) {
+    const { mount } = await import('svelte')
+    await import('../../components/tests/historyPanel.fixture.css')
+    const { default: Fixture } = await import('../../components/tests/HistoryPanel.fixture.svelte')
+    mount(Fixture, {
+        target: document.body,
+        props: { session: client(new PrivateHandHost(), p1).session, workspace }
+    })
+}
+
 export async function verifyHistoryDuringSynchronization() {
     const host = new PrivateHandHost()
     host.apply({

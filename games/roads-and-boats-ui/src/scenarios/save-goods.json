@@ -1,0 +1,413 @@
+{
+ "game": {
+  "id": "scenario-save-goods",
+  "isPublic": false,
+  "status": "waitingForPlayers",
+  "typeId": "roads-and-boats",
+  "deleted": false,
+  "name": "save goods",
+  "ownerId": "owner",
+  "players": [
+   {
+    "id": "ann",
+    "name": "Thunderstruck_Merchant",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "ben",
+    "name": "QuartermasterOdalys",
+    "isHuman": true,
+    "status": "joined"
+   },
+   {
+    "id": "cleo",
+    "name": "ProfessorPlumbob",
+    "isHuman": true,
+    "status": "joined"
+   }
+  ],
+  "config": {
+   "map": "atlantis"
+  },
+  "hotseat": false,
+  "winningPlayerIds": [],
+  "seed": 29,
+  "activePlayerIds": [
+   "ann"
+  ],
+  "createdAt": "2026-12-28T05:38:03.803Z",
+  "storage": "remote",
+  "category": "standard",
+  "protectedInformation": true
+ },
+ "state": {
+  "systemVersion": 3,
+  "id": "tPuEkc7lIoIala8MkPP23",
+  "gameId": "scenario-save-goods",
+  "seed": 2122542612,
+  "prng": {
+   "seed": 2122542612,
+   "invocations": 6727
+  },
+  "protectedPrng": {
+   "algorithm": "chacha20-v1",
+   "seed": "0df8654e44196dfce3532274f942ab0e01a568a2b053571c9bd0f48381b367fa",
+   "invocations": 0
+  },
+  "masterSeed": "0000000000000000000000000000001d",
+  "activePlayerIds": [
+   "ann"
+  ],
+  "winningPlayerIds": [],
+  "actionCount": 0,
+  "actionChecksum": 0,
+  "players": [
+   {
+    "playerId": "ann",
+    "color": "orange",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 4,
+    "offersMade": 1,
+    "phase": "wonder",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": true,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "-1,2/0"
+   },
+   {
+    "playerId": "ben",
+    "color": "purple",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 4,
+    "phase": "wonder",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": true,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "3,3/0"
+   },
+   {
+    "playerId": "cleo",
+    "color": "red",
+    "research": [],
+    "freshResearch": [],
+    "transportersMade": 3,
+    "offersMade": 7,
+    "phase": "wonder",
+    "acceptsOrder": false,
+    "begun": false,
+    "waitingFor": [],
+    "waitingOn": [],
+    "skipsWonder": true,
+    "bricksBought": 0,
+    "debt": 0,
+    "home": "4,4/0"
+   }
+  ],
+  "machineState": "Fleeing",
+  "turnManager": {
+   "series": [],
+   "turnOrder": [
+    "ann",
+    "cleo",
+    "ben"
+   ],
+   "turnCounts": {
+    "ann": 0,
+    "ben": 0,
+    "cleo": 0
+   }
+  },
+  "modules": [],
+  "turn": 33,
+  "map": "atlantis",
+  "roads": [
+   "0,6:1.0",
+   "5,3:2"
+  ],
+  "powerLines": [],
+  "bridges": [
+   "4,2/0-1"
+  ],
+  "walls": [],
+  "buildings": [
+   {
+    "id": "3,3#0",
+    "type": "clayPit",
+    "place": "3,3/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "4,4#0",
+    "type": "stoneFactory",
+    "place": "4,4/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "2,1#0",
+    "type": "woodcutter",
+    "place": "2,1/0",
+    "batchesMade": 0
+   },
+   {
+    "id": "-1,7#0",
+    "type": "clayPit",
+    "place": "-1,7/1",
+    "batchesMade": 0
+   }
+  ],
+  "ground": {
+   "3,3/0": [
+    {
+     "good": "clay",
+     "count": 27
+    }
+   ],
+   "2,1/0": [
+    {
+     "good": "trunks",
+     "count": 24
+    }
+   ],
+   "-1,7/1": [
+    {
+     "good": "clay",
+     "count": 12
+    }
+   ],
+   "1,1/0": [
+    {
+     "good": "boards",
+     "count": 2
+    },
+    {
+     "good": "gold",
+     "count": 1
+    }
+   ]
+  },
+  "transporters": [
+   {
+    "id": "ben:1",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "1,5/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:1"
+       }
+      ]
+     },
+     {
+      "good": "goose",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:1"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
+   },
+   {
+    "id": "ben:2",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "0,6/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:2"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
+   },
+   {
+    "id": "ben:3",
+    "playerId": "ben",
+    "kind": "donkey",
+    "place": "4,4/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:3"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": false
+    }
+   },
+   {
+    "id": "cleo:1",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "4,2/0",
+    "cargo": [
+     {
+      "good": "clay",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "cleo",
+        "transporterId": "cleo:1"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
+   },
+   {
+    "id": "cleo:2",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "0,3/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 2,
+      "movedBy": [
+       {
+        "playerId": "cleo",
+        "transporterId": "cleo:2"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
+   },
+   {
+    "id": "cleo:3",
+    "playerId": "cleo",
+    "kind": "donkey",
+    "place": "4,4/0",
+    "cargo": [],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
+   },
+   {
+    "id": "ann:4",
+    "playerId": "ann",
+    "kind": "raft",
+    "place": "1,1/r0",
+    "cargo": [
+     {
+      "good": "clay",
+      "count": 1
+     }
+    ]
+   }
+  ],
+  "wonder": [
+   null,
+   "cleo",
+   "cleo",
+   null,
+   null,
+   null,
+   null,
+   "ben",
+   "ben",
+   "cleo",
+   null,
+   null,
+   null,
+   null,
+   "ann",
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   "ann",
+   null,
+   null,
+   null,
+   null,
+   "ann",
+   "ann",
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "temple": [
+   "ben",
+   "cleo",
+   "ann"
+  ],
+  "calls": [],
+  "firing": [],
+  "fired": [],
+  "managed": [],
+  "idleManagers": [],
+  "bred": [],
+  "shows": [],
+  "offers": [],
+  "exchanges": [],
+  "lots": [],
+  "sinking": [
+   "ann"
+  ],
+  "oneAtATime": true
+ },
+ "actions": []
+}

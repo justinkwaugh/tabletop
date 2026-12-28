@@ -7,7 +7,11 @@
         ClockSolid,
         UserCircleSolid
     } from 'flowbite-svelte-icons'
-    import { GameToaster, toastNewChatMessages } from '@tabletop/frontend-components'
+    import {
+        findHistoryPanel,
+        GameToaster,
+        toastNewChatMessages
+    } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
     // The platform's three tabs, Players, History and Chat, as `DefaultTabs` draws them, with the
@@ -59,6 +63,21 @@
     }
 
     onMount(() => toastNewChatMessages(gameSession, () => chatActive))
+
+    // The history controls' button opens the History tab.
+    const historyPanel = findHistoryPanel()
+    let selected: string | undefined = $state()
+    let tabList: Element | undefined
+    onMount(() =>
+        historyPanel?.placeAt({
+            available: true,
+            open() {
+                opened('other')
+                selected = 'history'
+            },
+            element: () => tabList
+        })
+    )
 </script>
 
 {#snippet title(label: string, Icon: typeof ClockSolid)}
@@ -70,6 +89,10 @@
 
 <GameToaster />
 <Tabs
+    bind:selected
+    {@attach (list) => {
+        tabList = list
+    }}
     tabStyle="pill"
     classes={{ content: 'p-0 mt-0 dark:bg-transparent h-full overflow-auto rounded-lg' }}
 >
@@ -83,6 +106,7 @@
         {@render playersPanel()}
     </TabItem>
     <TabItem
+        key="history"
         onclick={() => opened('other')}
         activeClass={activeClasses}
         inactiveClass={inactiveClasses}

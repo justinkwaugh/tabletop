@@ -2,7 +2,7 @@
     import { BuildingType, Saint } from '@tabletop/antiquity'
     import type { Offer } from '$lib/model/cityDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { BUILDING_WORDS, PALETTE } from '$lib/words/buildingWords.js'
+    import { BUILDING_WORDS, fewLeft, PALETTE } from '$lib/words/buildingWords.js'
     import CostTag from './CostTag.svelte'
     import Dealings from './Dealings.svelte'
     import HouseOffers, { HOUSES_IN_ROW } from './HouseOffers.svelte'
@@ -43,7 +43,7 @@
             {:else if !affordable}<span class="hurt"
                     >{short.wood + short.stone + short.food + short.luxury} short</span
                 >
-            {:else if left !== undefined && left <= 6}<span class="left">{left} left</span>{/if}
+            {:else if fewLeft(left)}<span class="left">{fewLeft(left)}</span>{/if}
         {/snippet}
     </ListRow>
 {/snippet}
