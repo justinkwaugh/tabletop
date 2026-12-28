@@ -3,6 +3,8 @@
     import type { EighteenXXSessionView } from '../session/eighteenXXSession.svelte.js'
     import { inDepotOrder } from '../trains/trainOrder.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
+    import RustedTrains from './RustedTrains.svelte'
+    import { rustedTrainKinds } from './rustedTrains.js'
     import TrainBadge from '../trains/TrainBadge.svelte'
     import { trainCount } from '../table/awaitedDecision.js'
     let { session, showUndo = true }: { showUndo?: boolean; session: EighteenXXSessionView } =
@@ -17,45 +19,37 @@
     const trainName = (definitionId: string) =>
         session.trainDepot.trainDefinition(definitionId).name
     const event = $derived(session.discard.phaseEvent)
-    const consequences = $derived.by((): { definitionId?: string; text: string }[] => {
+    const rusted = $derived(
+        rustedTrainKinds(event?.rustedTrains ?? [], {
+            companyName: (id) => session.historyCompanyName(id),
+            playerName: (id) => session.getPlayerName(id)
+        })
+    )
+    const consequences = $derived.by((): string[] => {
         if (!event) return []
-        const rusted = new Map<string, number>()
-        for (const train of event.rustedTrains)
-            rusted.set(train.definitionId, (rusted.get(train.definitionId) ?? 0) + 1)
         const closed = event.privateEffects.flatMap((effect) =>
             effect.kind === 'close' ? [session.actionCompanyName(effect.privateCompanyId)] : []
         )
         const otherEffects = event.privateEffects.flatMap((effect) =>
             effect.kind === 'income'
                 ? [
-                      {
-                          text: `${session.actionCompanyName(effect.privateCompanyId)} now pays ${session.presentation.money(effect.revenue)}`
-                      }
+                      `${session.actionCompanyName(effect.privateCompanyId)} now pays ${session.presentation.money(effect.revenue)}`
                   ]
                 : effect.kind === 'exchange'
                   ? [
-                        {
-                            text: `${session.actionCompanyName(effect.privateCompanyId)} exchanged for ${effect.shares === 1 ? 'a share' : `${effect.shares} shares`} of ${session.actionCompanyName(effect.companyId)}`
-                        }
+                        `${session.actionCompanyName(effect.privateCompanyId)} exchanged for ${effect.shares === 1 ? 'a share' : `${effect.shares} shares`} of ${session.actionCompanyName(effect.companyId)}`
                     ]
                   : []
         )
         return [
-            ...[...rusted].map(([definitionId, count]) => ({
-                definitionId,
-                text: count === 1 ? 'rusted' : `×${count} rusted`
-            })),
             ...(event.pendingRustTrainIds.length
                 ? [
-                      {
-                          text:
-                              event.pendingRustTrainIds.length === 1
-                                  ? '1 train rusts after its next run'
-                                  : `${event.pendingRustTrainIds.length} trains rust after their next run`
-                      }
+                      event.pendingRustTrainIds.length === 1
+                          ? '1 train rusts after its next run'
+                          : `${event.pendingRustTrainIds.length} trains rust after their next run`
                   ]
                 : []),
-            ...(closed.length ? [{ text: `Closed: ${closed.join(', ')}` }] : []),
+            ...(closed.length ? [`Closed: ${closed.join(', ')}`] : []),
             ...otherEffects
         ]
     })
@@ -77,15 +71,17 @@
                 color={phaseColors[change.event.toPhaseId]}
             />
         </h2>
-        {#if consequences.length}<p class="event">
+        {#if rusted.length || consequences.length}<p class="event">
+                {#if rusted.length}<span class="consequence"
+                        ><RustedTrains
+                            kinds={rusted}
+                            stations={session.mapView.stations}
+                            {trainName}
+                            {trainColors}
+                        /></span
+                    >{/if}
                 {#each consequences as consequence, index (index)}
-                    <span class="consequence"
-                        >{#if consequence.definitionId}<TrainBadge
-                                name={trainName(consequence.definitionId)}
-                                color={trainColors[consequence.definitionId]}
-                            />{/if}
-                        {consequence.text}</span
-                    >
+                    <span class="consequence">{consequence}</span>
                 {/each}
             </p>{/if}
     {/if}

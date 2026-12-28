@@ -29,6 +29,7 @@
     import { historyPhaseChange, type PhaseChangePalette } from './historyPhaseChange.js'
     import CompanyToken from '../tokens/CompanyToken.svelte'
     import HistoryCallout from './HistoryCallout.svelte'
+    import RustedTrains from '../phases/RustedTrains.svelte'
     import PrivateSwatchText from '../privates/PrivateSwatchText.svelte'
     import type { PrivateSwatchParts } from '../privates/privateSwatchText.js'
     import { bankBreakCallout, descriptionCallouts } from './historyCallouts.js'
@@ -232,6 +233,14 @@
                             stockSummary
                         )}</span
                     >
+                    {#if row.rustedTrains?.length}<small
+                            ><RustedTrains
+                                kinds={row.rustedTrains}
+                                {stations}
+                                {trainName}
+                                {trainColors}
+                            /></small
+                        >{/if}
                     {#if row.detail}<small
                             ><PrivateSwatchText text={row.detail} parts={privateParts} /></small
                         >{/if}
@@ -347,6 +356,14 @@
                                 : ''
                             : (row.value ?? '')}</strong
                     >
+                    {#if row.rustedTrains?.length}<small
+                            ><RustedTrains
+                                kinds={row.rustedTrains}
+                                {stations}
+                                {trainName}
+                                {trainColors}
+                            /></small
+                        >{/if}
                     {#if row.detail}<small
                             ><PrivateSwatchText text={row.detail} parts={privateParts} /></small
                         >{/if}

@@ -7,6 +7,7 @@ import {
     type GameAction
 } from '@tabletop/common'
 import type {
+    AdvancePhase,
     AuctionAwardDetails,
     BuyAuctionLot,
     BuyLotAtPrice,
@@ -30,6 +31,7 @@ import type {
     RespondToTrackConsent,
     RouteBonus,
     RunTrains,
+    RustedTrain,
     SellFundingShares,
     StartCompany,
     StartStockRound,
@@ -859,4 +861,67 @@ it('describes asking permission to lay track, and the answer', () => {
     expect(describe(response(false))).toEqual({
         text: 'Declined permission to lay track at H12'
     })
+})
+
+function phaseChange(rustedTrains: RustedTrain[]): AdvancePhase {
+    return {
+        id: 'phase',
+        gameId: 'history',
+        source: ActionSource.System,
+        type: 'AdvancePhase',
+        metadata: {
+            event: {
+                id: 'phase:bought',
+                trainId: 'bought',
+                definitionId: '7',
+                fromPhaseId: '6',
+                toPhaseId: '7',
+                privateEffects: [],
+                rustedTrains,
+                pendingRustTrainIds: []
+            },
+            nextState: 'BuyingTrains'
+        }
+    }
+}
+
+it('names each company whose trains rusted, with a count where it lost several', () => {
+    const company = (companyId: string) => ({ kind: 'company' as const, companyId })
+    const description = historyDescription(
+        phaseChange([
+            { trainId: '4/1', definitionId: '4', owner: company('A') },
+            { trainId: '4/2', definitionId: '4', owner: company('B') },
+            { trainId: '4/3', definitionId: '4', owner: company('A') },
+            { trainId: '4/4', definitionId: '4' },
+            { trainId: '3/1', definitionId: '3', owner: { kind: 'player', playerId: 'alex' } }
+        ]),
+        historyStateFixture(),
+        TestMarket,
+        { companyName: (id) => `Company ${id}`, playerName: () => 'Alexandra' }
+    )
+
+    expect(description.rustedTrains).toEqual([
+        {
+            definitionId: '4',
+            holders: [
+                { companyId: 'A', name: 'Company A', count: 2 },
+                { companyId: 'B', name: 'Company B', count: 1 },
+                { name: 'Open market', count: 1 }
+            ]
+        },
+        { definitionId: '3', holders: [{ name: 'Alexandra', count: 1 }] }
+    ])
+})
+
+it('names no holders for trains recorded without them', () => {
+    const description = historyDescription(
+        phaseChange([
+            { trainId: '4/1', definitionId: '4' },
+            { trainId: '4/2', definitionId: '4' }
+        ]),
+        historyStateFixture(),
+        TestMarket
+    )
+
+    expect(description.rustedTrains).toEqual([{ definitionId: '4', holders: [] }])
 })

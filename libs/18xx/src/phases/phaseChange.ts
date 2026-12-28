@@ -3,7 +3,7 @@ import { PrivateEffect } from '../privates/privateRules.js'
 import type { StockState } from '../stock/stockState.js'
 import * as Type from 'typebox'
 import { assert, assertExists } from '@tabletop/common'
-import { controllingOwner, getCompany } from '../finance/finance.js'
+import { Owner, controllingOwner, getCompany } from '../finance/finance.js'
 import type { StockMarketChart } from '../stock/stockMarket.js'
 import {
     releaseTrains,
@@ -24,13 +24,21 @@ export const PhaseOccurrence = Type.Object(
     { additionalProperties: false }
 )
 export type PhaseOccurrence = Type.Static<typeof PhaseOccurrence>
+export const RustedTrain = Type.Object(
+    {
+        trainId: Id,
+        definitionId: Id,
+        /** Who held it: absent for a train in the open market, and in games recorded before this. */
+        owner: Type.Optional(Owner)
+    },
+    { additionalProperties: false }
+)
+export type RustedTrain = Type.Static<typeof RustedTrain>
 export const PhaseEvent = Type.Object(
     {
         ...PhaseOccurrence.properties,
         privateEffects: Type.Array(PrivateEffect),
-        rustedTrains: Type.Array(
-            Type.Object({ trainId: Id, definitionId: Id }, { additionalProperties: false })
-        ),
+        rustedTrains: Type.Array(RustedTrain),
         pendingRustTrainIds: Type.Array(Id),
         departurePayments: DeparturePayments
     },
@@ -144,13 +152,13 @@ export function advancePhase(
             return { ...train, rustsAfterOperation: true }
         }
         if (rustTiming) {
-            event.rustedTrains.push({ trainId: train.id, definitionId: train.definitionId })
-            departures.push({
+            const rusted: RustedTrain = {
                 trainId: train.id,
                 definitionId: train.definitionId,
-                cause: 'rust',
                 ...(train.status === 'owned' ? { owner: { ...train.owner } } : {})
-            })
+            }
+            event.rustedTrains.push(rusted)
+            departures.push({ ...rusted, cause: 'rust' })
         }
         return train
     })

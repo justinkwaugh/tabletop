@@ -226,3 +226,13 @@ describe('sections', () => {
         expect(read(sections)).toEqual([['line-0', 'line-1'], ['line-2']])
     })
 })
+
+it('keeps the holders of rusted trains on the phase change’s line', () => {
+    const rustedTrains = [
+        { definitionId: '4', holders: [{ companyId: 'prr', name: 'PRR', count: 2 }] }
+    ]
+    const phase = recorded('phase', 'AdvancePhase', { source: ActionSource.System })
+    expect(
+        historyLine(names, phase, { text: 'Phase 7', rustedTrains }, undefined, [])
+    ).toMatchObject({ text: 'Phase 7', rustedTrains })
+})
