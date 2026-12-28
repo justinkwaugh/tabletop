@@ -93,10 +93,10 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
 
     private readonly canAct = $derived(this.isPlayable && !this.isViewingHistory && this.isMyTurn)
 
-    // Until play starts a player may look at the cards they discarded: in the history, and by
+    // Until the first card is led a player may look at the cards they discarded: in the history, and by
     // their seat. History View never shows them.
     readonly consultingDiscards = $derived(
-        !this.isViewingHistory && mayConsultDiscards(this.gameState.machineState)
+        !this.isViewingHistory && mayConsultDiscards(this.gameState)
     )
 
     readonly consultableActionIds: ReadonlySet<string> = $derived(

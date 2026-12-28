@@ -3,7 +3,7 @@
     import { sortHand } from '$lib/utils/handOrder.js'
     import Card from './Card.svelte'
 
-    // The cards I discarded this hand, mine to look at until play starts.
+    // The cards I discarded this hand, mine to look at until the first card is led.
     const gameSession = getGameSession()
     const cards = $derived(
         sortHand(gameSession.myDiscards, gameSession.gameState.trump, gameSession.handHighToLow)

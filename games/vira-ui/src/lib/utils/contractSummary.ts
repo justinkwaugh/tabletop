@@ -1,11 +1,13 @@
 import {
     Contract,
     Contracts,
+    Deck,
     definitionOf,
     Exposure,
     gaskMisarDefinition,
     HandSize,
     MachineState,
+    PlayerCount,
     ThiefPenaltyPinnar,
     StockUse,
     SuitCategory,
@@ -64,9 +66,25 @@ function openHand(definition: MisarContractDefinition): string | undefined {
     return `Laid face up ${definition.exposure === Exposure.Ouverte ? 'after' : 'before'} the opponents exchange.`
 }
 
+const StockSize = Deck.length - PlayerCount * HandSize
+
+// Down from the cards kept and the whole stock to the cards the contract is played with.
+function discardAfterStock({ keep = HandSize }: ContractDefinition, playedWith: number): number {
+    return keep + StockSize - playedWith
+}
+
+function takeStockText(keep: number | undefined): string {
+    if (keep === undefined) {
+        return 'Take the whole stock'
+    }
+    return keep === 0
+        ? 'Swap your whole hand for the stock'
+        : `Keep ${cardsText(keep)}, swap the rest for the whole stock`
+}
+
 function misarCards(definition: MisarContractDefinition): string {
     if (definition.stock === StockUse.WholeStock) {
-        return `Take the whole stock, then discard 13. ${OpponentsStay}`
+        return `${takeStockText(definition.keep)}, then discard ${discardAfterStock(definition, definition.cards)}. ${OpponentsStay}`
     }
     const over = HandSize - definition.cards
     if (definition.buy !== undefined) {
@@ -83,12 +101,13 @@ function cardsOf(definition: ContractDefinition): string {
     switch (definition.stock) {
         case StockUse.WholeStock: {
             const { keep } = definition
+            const taken = takeStockText(keep)
             if (keep === undefined) {
-                return `Take the whole stock, discard 13, then name trumps. ${OpponentsStay}`
+                return `${taken}, discard ${discardAfterStock(definition, HandSize)}, then name trumps. ${OpponentsStay}`
             }
             return keep === 0
-                ? `Swap your whole hand for the stock, then name trumps. ${OpponentsStay}`
-                : `Keep ${cardsText(keep)}, swap the rest for the whole stock, name trumps, then discard down to 13. ${OpponentsStay}`
+                ? `${taken}, then name trumps. ${OpponentsStay}`
+                : `${taken}, name trumps, then discard down to ${HandSize}. ${OpponentsStay}`
         }
         case StockUse.Turn: {
             const turned = definition.turned ?? 1

@@ -73,7 +73,7 @@ export class CardPlaces {
         return register(this.singles, Stock)
     }
 
-    // Where my discards lie beside my hand until play starts.
+    // Where my discards lie beside my hand until the first card is led.
     myDiscards(): Attachment<HTMLElement> {
         return register(this.singles, MyDiscards)
     }

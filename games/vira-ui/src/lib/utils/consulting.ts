@@ -1,8 +1,9 @@
 import type { GameAction } from '@tabletop/common'
 import { isDealHand, isDiscard, isExchange, MachineState } from '@tabletop/vira'
+import { awaitsFirstLead, type LeadTable } from './firstLead.js'
 
-// Gallardo: a player may consult the cards they discarded, and those they drew, until play
-// starts; nobody else ever sees them.
+// Gallardo: a player may consult the cards they discarded, and those they drew, until the
+// first card is led; nobody else ever sees them.
 const BeforePlay: readonly MachineState[] = [
     MachineState.NamingTrump,
     MachineState.TakingStock,
@@ -13,12 +14,12 @@ const BeforePlay: readonly MachineState[] = [
     MachineState.OpponentsExchanging
 ]
 
-export function mayConsultDiscards(machineState: MachineState): boolean {
-    return BeforePlay.includes(machineState)
+export function mayConsultDiscards(table: LeadTable): boolean {
+    return BeforePlay.includes(table.machineState) || awaitsFirstLead(table)
 }
 
 // The viewer's own exchanges and discards in the hand being played, whose cards they may still
-// look at: none once play starts, nor in History View.
+// look at: none once the first card is led, nor in History View.
 export function consultableActionIds(
     actions: readonly GameAction[],
     viewerId: string | undefined,

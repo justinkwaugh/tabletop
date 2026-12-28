@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { definitionOf, MachineState, partnerSuit, PinnarPerBet, suitOf } from '@tabletop/vira'
+    import { MachineState, partnerSuit, PinnarPerBet, suitOf } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { betarText, pinnarText, tricksText } from '$lib/utils/contractText.js'
     import { suitName } from '$lib/utils/cardFaces.js'
@@ -29,7 +29,7 @@
         ) {
             return undefined
         }
-        const definition = definitionOf(state.bid.contract)
+        const definition = state.definition()
         const taken = state.tricks.filter((trick) => trick.winnerId === declarerId).length
         const name = gameSession.getPlayerName(declarerId)
         return definition.kind === 'suit'

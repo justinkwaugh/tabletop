@@ -8,6 +8,7 @@ import {
     MachineState,
     type HydratedViraGameState
 } from '@tabletop/vira'
+import { awaitsFirstLead, type LeadTable } from '$lib/utils/firstLead.js'
 import { centerOf, scaleOf, type CardPlaces } from './cardPlaces.js'
 import { layoutWidthOf, type CardFlights, type CardSpot, type Flight } from './flights.js'
 
@@ -32,7 +33,6 @@ const DiscardCardWidth = 44
 
 type Timeline = AnimationContext['actionTimeline']
 
-// The states before the first lead, when hands change by exchanges and discards.
 const BeforePlay: ReadonlySet<MachineState> = new Set([
     MachineState.Bidding,
     MachineState.Upgrading,
@@ -45,6 +45,11 @@ const BeforePlay: ReadonlySet<MachineState> = new Set([
     MachineState.ShowingHand,
     MachineState.OpponentsExchanging
 ])
+
+// Before the first lead hands change by exchanges and discards alone.
+function isBeforeFirstLead(table: LeadTable): boolean {
+    return BeforePlay.has(table.machineState) || awaitsFirstLead(table)
+}
 
 // Cards changing hands before play. My discards fly face up from my hand to the row beside it, and
 // another player's discards lift off their seat's backs; the cards drawn for them then come from
@@ -246,14 +251,14 @@ export class ExchangeAnimator {
     }
 
     // Without an action's story, my own cards go straight to where the step leaves them: to my
-    // discards or back from them, and drawn from the stock or put back. Nothing moves once play
-    // has begun; the trick animator has the cards then.
+    // discards or back from them, and drawn from the stock or put back. Nothing moves once a card
+    // is led; the trick animator has the cards then.
     private async step(
         from: HydratedViraGameState,
         to: HydratedViraGameState,
         context: AnimationContext
     ) {
-        if (!BeforePlay.has(from.machineState) || !BeforePlay.has(to.machineState)) {
+        if (!isBeforeFirstLead(from) || !isBeforeFirstLead(to)) {
             return
         }
         const viewer = to.players.find((player) => this.flights.isViewer(player.playerId))

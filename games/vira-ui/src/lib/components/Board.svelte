@@ -207,6 +207,12 @@
         top: 236px;
         left: 50%;
         transform: translateX(-50%);
+        /* It lies over the upper row of a two-row hand on phones: only its cards take the pointer. */
+        pointer-events: none;
+    }
+
+    .center :global(.card) {
+        pointer-events: auto;
     }
 
     /* Scaled within the transform, after the centring: the separate `scale` property would apply

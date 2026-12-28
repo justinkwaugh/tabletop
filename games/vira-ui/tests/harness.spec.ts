@@ -132,7 +132,7 @@ test('plays a card with two clicks after the opponents keep their hands', async 
     await expect(page.locator('.panel.active .player')).toHaveText('Cora')
 })
 
-test('shows a player their own discards only until play starts, and nobody else ever', async ({
+test('shows a player their own discards only until the first card is led, and nobody else ever', async ({
     page
 }) => {
     await createGame(page)
@@ -160,8 +160,82 @@ test('shows a player their own discards only until play starts, and nobody else 
     await area(page).locator('button', { hasText: 'Keep my hand' }).click()
     await expect(area(page)).toContainText('Play a card')
     await expect(page.locator('.me .plate .name')).toHaveText('Bert')
+    await expect(discards).toHaveCount(2)
+    await expect(exchange.locator('.card')).toHaveCount(4)
+
+    // Bert leads, the others follow, and his next turn comes round.
+    for (const [player, next] of [
+        ['Bert', 'Cora'],
+        ['Cora', 'Developer'],
+        ['Developer', /./]
+    ] as const) {
+        await expect(page.locator('.me .plate .name')).toHaveText(player)
+        const card = page.locator('.hand .card.selectable').first()
+        await card.click()
+        await card.click()
+        await expect(page.locator('.me .plate .name')).toHaveText(next)
+        await expect(discards).toHaveCount(0)
+        await expect(exchange.locator('.card')).toHaveCount(0)
+    }
+    while ((await page.locator('.me .plate .name').textContent()) !== 'Bert') {
+        const player = (await page.locator('.me .plate .name').textContent()) ?? ''
+        const card = page.locator('.hand .card.selectable').first()
+        await card.click()
+        await card.click()
+        await expect(page.locator('.me .plate .name')).not.toHaveText(player)
+    }
     await expect(discards).toHaveCount(0)
     await expect(exchange.locator('.card')).toHaveCount(0)
+})
+
+test('returns the last buyer’s own cards to the stock when History steps back from the first lead', async ({
+    page
+}) => {
+    await createGame(page)
+    // Cora outbids Bert, so Bert, who leads, is the last to buy.
+    await begarInPreference(page).click()
+    await area(page).locator('button', { hasText: 'Bid Begär in Preference' }).click()
+    await bidMenu(page)
+        .getByRole('button', { name: /^7-spel in Preference:/ })
+        .click()
+    await area(page).locator('button', { hasText: 'Bid 7-spel in Preference' }).click()
+    for (const player of ['Developer', 'Bert']) {
+        await expect(page.locator('.me .plate .name')).toHaveText(player)
+        await area(page)
+            .locator('button', { hasText: /^Pass$/ })
+            .click()
+    }
+    await area(page).locator('button', { hasText: 'Keep my hand' }).click()
+    await area(page)
+        .locator('button', { hasText: /^Play$/ })
+        .click()
+    await expect(page.locator('.me .plate .name')).toHaveText('Developer')
+    await area(page).locator('button', { hasText: 'Keep my hand' }).click()
+    await expect(page.locator('.me .plate .name')).toHaveText('Bert')
+    for (let index = 0; index < 2; index++) {
+        await page.locator('.hand .card.selectable:not(.marked)').first().click()
+    }
+    await area(page).locator('button', { hasText: 'Exchange 2 cards' }).click()
+    await expect(area(page)).toContainText('Play a card')
+    await expect(page.locator('.me .plate .name')).toHaveText('Bert')
+
+    const flown = page.locator('.table').evaluate(
+        (table) =>
+            new Promise<number>((resolve) => {
+                let most = 0
+                const observer = new MutationObserver(() => {
+                    most = Math.max(most, table.querySelectorAll('.flights .flying').length)
+                })
+                observer.observe(table, { childList: true, subtree: true })
+                setTimeout(() => {
+                    observer.disconnect()
+                    resolve(most)
+                }, 1500)
+            })
+    )
+    await page.getByRole('button', { name: 'step backwards' }).click()
+    // Two cards back to the stock, two back from the discards.
+    expect(await flown).toBe(4)
 })
 
 async function openScenario(page: Page, name: string) {
@@ -502,6 +576,22 @@ test('plays a gask as a misär, named as such', async ({ page }) => {
     await expect(shownTerms(page)).toContainText('No trick, with 12 cards at no trumps')
 })
 
+test('counts a gask misär’s tricks as a misär’s, not against the gask’s target', async ({
+    page
+}) => {
+    await openScenario(page, 'Gask trumps or misar')
+    await area(page).locator('button', { hasText: 'Misär' }).click()
+    const slots = page.locator('.hand .slot')
+    for (const index of [12, 13]) {
+        await slots.nth(index).click({ position: { x: 6, y: 30 } })
+    }
+    await area(page).locator('button', { hasText: 'Discard 2 cards' }).click()
+    await area(page)
+        .locator('button', { hasText: /^Play$/ })
+        .click()
+    await expect(page.locator('.strip .progress')).toHaveText('Anna has taken no trick')
+})
+
 test('offers a thief pass over a gök to a player short of low guards', async ({ page }) => {
     await openScenario(page, 'Gok thief pass')
     await expect(area(page)).toContainText(
@@ -727,6 +817,60 @@ test.describe('on a phone', () => {
         // A card's index is a quarter of its width.
         const box = await page.locator('.hand .slot').first().boundingBox()
         expect(Math.min(...steps)).toBeGreaterThan((box?.width ?? Infinity) / 4)
+    })
+
+    test('chooses a card of the upper row by a tap on its number, on phones of every height', async ({
+        page
+    }) => {
+        await page.setViewportSize({ width: 390, height: 664 })
+        await openScenario(page, 'Vira with 26 cards')
+        await expect(page.locator('.hand .slot')).toHaveCount(26)
+        const five = page.locator('.hand .row').first().locator('[data-card="hearts-5"]')
+        const number = await five.locator('.rank').first().boundingBox()
+        if (!number) throw new Error('The card should show its number')
+        await page.touchscreen.tap(number.x + number.width / 2, number.y + number.height / 2)
+        await expect(five.locator('.card')).toHaveClass(/marked/)
+        await page.locator('.header .undo').tap()
+        await expect(page.locator('.hand .card.marked')).toHaveCount(0)
+
+        const covered = () =>
+            page.locator('.hand .slot').evaluateAll((slots) =>
+                slots.flatMap((slot) => {
+                    const box = slot.querySelector('.rank')?.getBoundingClientRect()
+                    const top =
+                        box &&
+                        document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                    return top && slot.contains(top) ? [] : [slot.getAttribute('data-card')]
+                })
+            )
+        for (const [width, height] of [
+            [360, 640],
+            [375, 667],
+            [390, 600],
+            [390, 664],
+            [390, 740],
+            [390, 844],
+            [430, 740]
+        ] as const) {
+            await page.setViewportSize({ width, height })
+            await expect.poll(covered, `${width}×${height}`).toEqual([])
+        }
+    })
+
+    test('names a card in the middle of the table when the pointer rests on it', async ({
+        page
+    }) => {
+        await openScenario(page, 'Vingel')
+        const turned = page.locator('.center .turned-card .face:not(.back)').first()
+        await expect(turned).toBeVisible()
+        const title = await turned.evaluate((face) => {
+            const box = face.getBoundingClientRect()
+            return document
+                .elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+                ?.closest('[title]')
+                ?.getAttribute('title')
+        })
+        expect(title).toMatch(/ of (clubs|diamonds|hearts|spades)$/)
     })
 
     test('shows a hand’s whole summary on a short phone, the stock in one row', async ({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { Contract, Contracts } from '@tabletop/vira'
-import { contractTerms } from './contractSummary.js'
+import { ActionType, BidColour, Contract, Contracts, MachineState } from '@tabletop/vira'
+import { forehandDeclares, startTestGame } from '@tabletop/vira/testing'
+import { contractTerms, handTerms } from './contractSummary.js'
 
 function textOf(contract: Contract, label: string): string | undefined {
     return contractTerms(contract).lines.find((line) => line.label === label)?.text
@@ -130,5 +131,29 @@ describe('a contract’s terms', () => {
             const labels = contractTerms(contract).lines.map((line) => line.label)
             expect(labels).toEqual(expect.arrayContaining(['Goal', 'Cards', 'Pinnar', 'Pool']))
         }
+    })
+
+    it.each([
+        [Contract.Gask0, 'Swap your whole hand for the stock, then discard 2.', 2],
+        [Contract.Gask1, 'Keep 1 card, swap the rest for the whole stock, then discard 2.', 2],
+        [Contract.Gask2, 'Keep 2 cards, swap the rest for the whole stock, then discard 2.', 2],
+        [Contract.Gask3, 'Keep 3 cards, swap the rest for the whole stock, then discard 4.', 4],
+        [Contract.Gask4, 'Keep 4 cards, swap the rest for the whole stock, then discard 4.', 4]
+    ])('gives %s played as a misär the discard the game asks for', (contract, cards, discard) => {
+        const session = startTestGame()
+        const declarer = forehandDeclares(session, { contract, colour: BidColour.Plain })
+        if (session.state.machineState === MachineState.Discarding) {
+            session.act(declarer, ActionType.Discard, {
+                cardIds: session.hand(declarer).slice(0, session.hydrated().discardsDue())
+            })
+        }
+        session.act(declarer, ActionType.DeclareMisar)
+
+        const state = session.hydrated()
+        expect(state.discardsDue()).toBe(discard)
+        expect(handTerms(state)?.lines).toContainEqual({
+            label: 'Cards',
+            text: `${cards} The opponents don’t exchange.`
+        })
     })
 })

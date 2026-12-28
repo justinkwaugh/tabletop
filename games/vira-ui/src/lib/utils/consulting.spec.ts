@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { ActionSource, type GameAction } from '@tabletop/common'
-import { ActionType, MachineState } from '@tabletop/vira'
+import { ActionType, MachineState, type CompletedTrick, type Trick } from '@tabletop/vira'
 import { consultableActionIds, mayConsultDiscards } from './consulting.js'
+
+function table(machineState: MachineState, trick?: Trick, tricks: CompletedTrick[] = []) {
+    return { machineState, trick, tricks }
+}
 
 function action(id: string, type: ActionType, playerId?: string): GameAction {
     return {
@@ -28,15 +32,34 @@ describe('consulting discards', () => {
         expect([...consultableActionIds(actions, 'bo', true)]).toEqual(['x3'])
     })
 
-    it('shows none once play starts, in History View or to a spectator', () => {
+    it('shows none once the first card is led, in History View or to a spectator', () => {
         expect(consultableActionIds(actions, 'ana', false).size).toBe(0)
         expect(consultableActionIds(actions, undefined, true).size).toBe(0)
     })
 
     it('is allowed from the declarer’s first exchange until the first card is led', () => {
-        expect(mayConsultDiscards(MachineState.Exchanging)).toBe(true)
-        expect(mayConsultDiscards(MachineState.OpponentsExchanging)).toBe(true)
-        expect(mayConsultDiscards(MachineState.Playing)).toBe(false)
-        expect(mayConsultDiscards(MachineState.Bidding)).toBe(false)
+        const lead = { playerId: 'ana', cardId: 'hearts-A' }
+        const firstTrick = {
+            plays: [
+                lead,
+                { playerId: 'bo', cardId: 'hearts-2' },
+                { playerId: 'cy', cardId: 'hearts-3' }
+            ],
+            winnerId: 'ana'
+        }
+        expect(mayConsultDiscards(table(MachineState.Bidding))).toBe(false)
+        expect(mayConsultDiscards(table(MachineState.Exchanging))).toBe(true)
+        expect(mayConsultDiscards(table(MachineState.OpponentsExchanging))).toBe(true)
+        expect(
+            mayConsultDiscards(table(MachineState.Playing, { leaderId: 'ana', plays: [] }))
+        ).toBe(true)
+        expect(
+            mayConsultDiscards(table(MachineState.Playing, { leaderId: 'ana', plays: [lead] }))
+        ).toBe(false)
+        expect(
+            mayConsultDiscards(
+                table(MachineState.Playing, { leaderId: 'ana', plays: [] }, [firstTrick])
+            )
+        ).toBe(false)
     })
 })
