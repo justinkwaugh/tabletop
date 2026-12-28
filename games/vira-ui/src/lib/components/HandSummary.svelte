@@ -1,5 +1,11 @@
 <script lang="ts">
-    import { HandSize, Outcome, playedDefinition, type HandResult } from '@tabletop/vira'
+    import {
+        HandSize,
+        Outcome,
+        PinnarPerBet,
+        playedDefinition,
+        type HandResult
+    } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { antesText, thiefPassText } from '$lib/utils/actionDescription.js'
     import {
@@ -78,7 +84,9 @@
                 ? sentences(
                       `shared out after the last deal: ${pinnarText(result.poolShares.reduce((sum, share) => sum + share.pinnar, 0))}, a third each, any odd pinnar by the Sydgöken rule`
                   )
-                : sentences(`holds ${betarText(record.pool)}`)
+                : sentences(
+                      `holds ${betarText(record.pool)}, worth ${pinnarText(record.pool * PinnarPerBet)}`
+                  )
         }
     ])
 

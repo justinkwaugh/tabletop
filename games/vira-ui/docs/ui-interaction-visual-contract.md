@@ -20,7 +20,7 @@
 
 - The **Preference** card lies face up, with a legend naming Preference (its suit), Second Preference (the other suit of its colour) and the rest Common.
 - The **stock** is a small pile of backs with its count; empty, a dashed outline.
-- The **pool** is a stack of chips with the betar in it.
+- The **pool** is a stack of chips with the betar in it, and what they are worth in pinnar.
 - The contract's stakes are not on the table (user, 2026-12-28: they seemed superfluous, though perhaps still helpful): the header's contract chip gives them (Contract terms, below).
 - While a hand is played, a gold line says how the declarer stands: "Bert has 3 tricks of 7", or in a misär "Bert has taken no trick".
 
@@ -95,7 +95,7 @@
 ### Player panels and score sheet
 
 - Each panel shows the player's balance in pinnar, signed, with "up 1 bet, 3 pinnar" beside it, their standing this hand ("Passed", the high bid, then "Declarer" or "Defender" once the auction is won, as Coiffeur and Königrufen mark them; the seat shows the same badge), cards in hand and tricks taken; its header holds Turn, Dealer and Forehand. Seat plates carry D and F chips.
-- The score sheet under the panels has a line per hand: number, declarer dot, bid and trump sign ("misär" for a gask played as one), Won / Lost / Codille / Surr. (and "(omköp)"), each player's change in pinnar and the pool after it; a Total line at the foot.
+- The score sheet under the panels has a line per hand: number, declarer dot, bid and trump sign ("misär" for a gask played as one), Won / Lost / Codille / Surr. (and "(omköp)"), what the hand did to each player and to the pool, all in pinnar, so every line adds up to zero; a line for the pool shared out after the last hand; a Total line, which adds up to zero too; and under it the pool in betar ("In the pool: 3 betar × 8 pinnar = 24 pinnar") (user, 2026-12-28). **Source:** `scoreSheet.ts`.
 
 ### End of a hand
 

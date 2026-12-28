@@ -1,7 +1,7 @@
 <script lang="ts">
-    import { definitionOf, MachineState, partnerSuit, suitOf } from '@tabletop/vira'
+    import { definitionOf, MachineState, partnerSuit, PinnarPerBet, suitOf } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { betarText, tricksText } from '$lib/utils/contractText.js'
+    import { betarText, pinnarText, tricksText } from '$lib/utils/contractText.js'
     import { suitName } from '$lib/utils/cardFaces.js'
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
@@ -60,7 +60,7 @@
             <span class="count">{state.stockCount}</span>
         </div>
     </div>
-    <div class="item pool" title="{betarText(state.pool)} in the pool">
+    <div class="item pool" title="{betarText(state.pool)} in the pool, {PinnarPerBet} pinnar each">
         <svg class="chips" viewBox="0 0 40 34" aria-hidden="true">
             <ellipse cx="20" cy="26" rx="16" ry="6" fill="#7a5a14"></ellipse>
             <rect x="4" y="14" width="32" height="12" fill="#c9a227"></rect>
@@ -69,6 +69,7 @@
         <div class="legend">
             <span class="label">Pool</span>
             <span class="count">{betarText(state.pool)}</span>
+            <span>{pinnarText(state.pool * PinnarPerBet)}</span>
         </div>
     </div>
     {#if progress}

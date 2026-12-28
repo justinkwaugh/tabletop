@@ -1,14 +1,23 @@
 <script lang="ts">
-    import { Outcome, type HandRecord } from '@tabletop/vira'
+    import { Outcome, PinnarPerBet, type HandRecord } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { suitSign } from '$lib/utils/cardFaces.js'
-    import { betarText, bidText, signed } from '$lib/utils/contractText.js'
+    import { betarText, bidText, pinnarText, signed } from '$lib/utils/contractText.js'
+    import { poolChanges, poolShare } from '$lib/utils/scoreSheet.js'
 
-    // Each hand on its line: who played what, how it went, what it did to each player's pinnar,
-    // and the pool after it.
+    // Each hand on its line: who played what, how it went, and what it did to each player and to
+    // the pool, all in pinnar, so every line and the total add up to zero. The pool is paid in
+    // betar, so the last line gives those too.
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
     const columns = $derived(gameSession.seatsFromMe)
+    const pool = $derived(poolChanges(state.ledger))
+    const shares = $derived(
+        columns.map((playerId) =>
+            poolShare(state.ledger, playerId, state.getPlayerState(playerId).balance)
+        )
+    )
+    const sharedOut = $derived(shares.reduce((sum, share) => sum + share, 0))
 
     const ResultNames: Readonly<Record<Outcome, string>> = {
         [Outcome.Won]: 'Won',
@@ -39,11 +48,11 @@
                     >{gameSession.getPlayerName(playerId).slice(0, 3)}</th
                 >
             {/each}
-            <th scope="col" title="Betar in the pool">Pool</th>
+            <th scope="col" title="What the pool took in or paid out, in pinnar">Pool</th>
         </tr>
     </thead>
     <tbody>
-        {#each state.ledger as record (record.deal)}
+        {#each state.ledger as record, index (record.deal)}
             <tr>
                 <td class="deal">{record.deal}</td>
                 <td class="contract">
@@ -69,11 +78,21 @@
                     {@const change = changeOf(record, playerId)}
                     <td class:gain={change > 0} class:loss={change < 0}>{signed(change)}</td>
                 {/each}
-                <td>{record.pool}</td>
+                <td>{signed(pool[index] ?? 0)}</td>
             </tr>
         {:else}
             <tr><td colspan={columns.length + 3} class="empty">No hand played yet.</td></tr>
         {/each}
+        {#if state.result}
+            <tr>
+                <td></td>
+                <td class="contract">Pool shared out</td>
+                {#each columns as playerId, index (playerId)}
+                    <td class:gain={(shares[index] ?? 0) > 0}>{signed(shares[index] ?? 0)}</td>
+                {/each}
+                <td>{signed(-sharedOut)}</td>
+            </tr>
+        {/if}
     </tbody>
     <tfoot>
         <tr>
@@ -81,7 +100,14 @@
             {#each columns as playerId (playerId)}
                 <td>{signed(state.getPlayerState(playerId).balance)}</td>
             {/each}
-            <td title={betarText(state.pool)}>{state.pool}</td>
+            <td>{signed(state.pool * PinnarPerBet)}</td>
+        </tr>
+        <tr class="note">
+            <td colspan={columns.length + 3}
+                >{state.pool > 0
+                    ? `In the pool: ${betarText(state.pool)} × ${PinnarPerBet} pinnar = ${pinnarText(state.pool * PinnarPerBet)}`
+                    : `All in pinnar: 1 bet in the pool is ${PinnarPerBet} pinnar`}</td
+            >
         </tr>
     </tfoot>
 </table>
@@ -157,5 +183,11 @@
 
     tfoot th {
         text-align: left;
+    }
+
+    .note td {
+        border-top: none;
+        font-size: 0.75rem;
+        font-weight: 400;
     }
 </style>

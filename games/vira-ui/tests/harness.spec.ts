@@ -688,3 +688,25 @@ test.describe('on a phone', () => {
         expect((await scrolled(page)).left).toBe(left)
     })
 })
+
+test('adds up to zero on every line of the score sheet, to the pool shared out at the end', async ({
+    page
+}) => {
+    await openScenario(page, 'Last deal')
+    const sheet = page.getByLabel('Score sheet')
+    await expect(sheet).toContainText('In the pool: 6 betar × 8 pinnar = 48 pinnar')
+    await page.locator('button.card.selectable').first().dblclick()
+    await expect(sheet).toContainText('Pool shared out')
+    const sums = await sheet.locator('tr:not(.note)').evaluateAll((rows) =>
+        rows.slice(1).map((row) =>
+            [...row.querySelectorAll('td')]
+                .slice(-4)
+                .map((cell) => Number(cell.textContent?.trim().replace('−', '-')))
+                .reduce((sum, value) => sum + value, 0)
+        )
+    )
+    expect(sums).toEqual(sums.map(() => 0))
+    // Six hands, the pool shared out, and the total.
+    expect(sums).toHaveLength(8)
+    await sheet.screenshot({ path: test.info().outputPath('sheet.png') })
+})
