@@ -88,6 +88,41 @@ for (const style of ['town', 'abstract'] as const) {
     }
 }
 
+// Safari repaints a moving group a hair short of its edge, so what rides a new stretch keeps room
+// round it, or a sliver of it stays where it stopped.
+for (const [scenario, rider] of [
+    ['Building boom', 'streetcar'],
+    ['Tall blocks', 'cyclist']
+] as const) {
+    test(`the ${rider} riding a new line has room round it`, async ({ page }) => {
+        await openScenario(page, scenario, { clock: true })
+        await page.evaluate(() => window.streetcarSession.setBoardStyle('town'))
+        await expect(page.locator('svg.board [data-look^="house-"]').first()).toBeAttached()
+        await settle(page)
+        await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+        await page
+            .getByRole('button', { name: /^Lay a line along / })
+            .first()
+            .press('Enter')
+        await page.clock.runFor(200)
+        await expect(page.locator('.tram .wheels')).toHaveCount(rider === 'cyclist' ? 1 : 0)
+        const room = await page.locator('.tram').evaluate((tram) => {
+            const [around, ...drawn] = [...tram.children].flatMap((child) =>
+                child instanceof SVGGraphicsElement ? [child.getBBox({ stroke: true })] : []
+            )
+            return Math.min(
+                ...drawn.flatMap((box) => [
+                    box.x - around.x,
+                    box.y - around.y,
+                    around.x + around.width - box.x - box.width,
+                    around.y + around.height - box.y - box.height
+                ])
+            )
+        })
+        expect(room).toBeGreaterThan(1.5)
+    })
+}
+
 test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' })
 

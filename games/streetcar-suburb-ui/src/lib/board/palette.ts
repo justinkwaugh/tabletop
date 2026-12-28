@@ -2,7 +2,7 @@ import { Color } from '@tabletop/common'
 import { HouseColor } from '@tabletop/streetcar-suburb'
 
 // The two streetcar companies' colours, as the designer's examples draw them.
-// `lane` is the paint of a lane down a street, darkened by the asphalt under it.
+// `lane` is the paint of a lane down a street, a little darker than its line elsewhere.
 export const LINE_COLORS: Record<
     string,
     { line: string; dark: string; light: string; lane: string }
@@ -28,6 +28,14 @@ export const PIECE_COLORS: Record<HouseColor, { fill: string; edge: string; ink:
     [HouseColor.Yellow]: { fill: '#f2c230', edge: '#8a6a0c', ink: '#3b2e05' },
     [HouseColor.Black]: { fill: '#26272b', edge: '#060607', ink: '#e6e3dc' },
     [HouseColor.White]: { fill: '#f5f2ea', edge: '#8f8a7f', ink: '#3a3833' }
+}
+
+// The ground of a town lot whose house may be taken, as a zoning map colours it.
+export const ZONE_TINTS: Record<HouseColor, string> = {
+    [HouseColor.Blue]: '#93bce6',
+    [HouseColor.Yellow]: '#efdc84',
+    [HouseColor.Black]: '#94979b',
+    [HouseColor.White]: '#dde1dd'
 }
 
 export const COLOR_NAMES: Record<HouseColor, string> = {

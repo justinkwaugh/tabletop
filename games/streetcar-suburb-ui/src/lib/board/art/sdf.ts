@@ -348,10 +348,6 @@ export function roundCylinder(
     return Math.min(Math.max(dr, dz), 0) + Math.hypot(Math.max(dr, 0), Math.max(dz, 0)) - edge
 }
 
-export function sphere(p: Vec, c: Vec, r: number): number {
-    return Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - r
-}
-
 // A gabled roof over x0–x1 × y0–y1 from its eaves at z0 to its ridge at z1, the ridge along x (or y
 // when `alongY`), its slab `thickness` thick.
 export function gableRoof(
@@ -398,11 +394,6 @@ export function gableEnd(
     const length = Math.hypot(rise, half)
     const slope = ((p.z - z0) * half + Math.abs(across) * rise - rise * half) / length
     return Math.max(slope, along, Math.abs(across) - half, z0 - p.z)
-}
-
-export function smoothMin(a: number, b: number, k: number): number {
-    const h = clamp(0.5 + (0.5 * (b - a)) / k)
-    return b + (a - b) * h - k * h * (1 - h)
 }
 
 // The nearer of two hits.

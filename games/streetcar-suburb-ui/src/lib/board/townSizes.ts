@@ -1,5 +1,5 @@
-// The town's pictures are drawn to these sizes, in space widths, and the board's animation builds
-// a block and spreads a garden to them.
+// The town's pictures are drawn to these sizes, in space widths, and the board's animation builds a
+// tower to them.
 
 // Half a street's width: a lot's lawn reaches 0.5 - STREET_HALF from its middle to its flats.
 export const STREET_HALF = 0.06
@@ -10,38 +10,34 @@ export const LOT_CORNER = 0.07
 // that, so it fills the lot the streets leave.
 export const TOWN_SCALE = (0.5 - STREET_HALF) / 0.415
 
-// As modelled: a block of flats' half width and half depth, how far in front of its lot's middle
-// it stands, and the heights of its ground floor and of each storey over it. It is as low as still
-// tells it from a house, so the street behind a tall one shows over its roof.
-export const BLOCK = {
-    halfWidth: 0.21,
-    halfDepth: 0.168,
-    forward: 0.045,
-    ground: 0.285,
-    storey: 0.24,
-    // Seen straight down, how far behind the block's middle lies the middle of the roof that shows
-    // past the false front.
-    roofMiddle: 0.02
+// As modelled: a building stands square to the street, its ground floor taller than the storeys over
+// it, so that even one of a single storey stands over a house.
+export const TOWER = {
+    ground: 0.35,
+    storey: 0.25,
+    halfWidth: 0.24,
+    halfDepth: 0.18,
+    corner: 0.02,
+    coping: 0.003,
+    copingRise: 0.014
 }
 
-// How high a block's walls stand with that many storeys up, the last perhaps part way.
+// How high a building's walls stand with that many storeys up, the last perhaps part way.
 export function wallsAt(storeys: number): number {
-    return BLOCK.ground * Math.min(storeys, 1) + BLOCK.storey * Math.max(storeys - 1, 0)
+    return TOWER.ground * Math.min(storeys, 1) + TOWER.storey * Math.max(storeys - 1, 0)
 }
 
-// As modelled: a settled house's hedge, from the middle of the lot to the hedge's flats, and its
-// height.
-export const HEDGE_AT = 0.36
-export const HEDGE_HEIGHT = 0.045
+// The low crown on its roof, a step in from its walls, round the beds of the roof garden.
+export const CROWN = { in: 0.02, rise: 0.05 }
 
 // As drawn on the board.
-export const DRAWN = {
-    block: {
-        halfWidth: BLOCK.halfWidth * TOWN_SCALE,
-        halfDepth: BLOCK.halfDepth * TOWN_SCALE,
-        forward: BLOCK.forward * TOWN_SCALE,
-        roofMiddle: BLOCK.roofMiddle * TOWN_SCALE,
-        wallsAt: (storeys: number) => wallsAt(storeys) * TOWN_SCALE
-    },
-    hedgeHeight: HEDGE_HEIGHT * TOWN_SCALE
+export const DRAWN_TOWER = {
+    wallsAt: (storeys: number) => wallsAt(storeys) * TOWN_SCALE,
+    copingRise: TOWER.copingRise * TOWN_SCALE,
+    crownRise: CROWN.rise * TOWN_SCALE,
+    // The outside of its coping.
+    halfWidth: (TOWER.halfWidth + TOWER.coping) * TOWN_SCALE,
+    halfDepth: (TOWER.halfDepth + TOWER.coping) * TOWN_SCALE,
+    // How far its doorstep and awning stand out before its walls.
+    porch: 0.07 * TOWN_SCALE
 }

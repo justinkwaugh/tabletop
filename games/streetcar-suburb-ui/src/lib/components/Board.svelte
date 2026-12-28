@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Attachment } from 'svelte/attachments'
-    import type { Point } from '@tabletop/common'
+    import type { BoundingBox, Point } from '@tabletop/common'
     import {
         houseColor,
         TOWN,
@@ -16,7 +16,8 @@
         round,
         pathOf,
         SHADOW_SHIFT,
-        roundedPathOf
+        roundedPathOf,
+        boxOf
     } from '$lib/board/view.js'
     import {
         boardLook,
@@ -39,10 +40,10 @@
     import { LOOK_SHEETS } from '$lib/board/pieceLooks.js'
     import { decodeImage, isDecoded, redrawWhenDecoded } from '$lib/board/decodedImages.svelte.js'
     import { edgeTarget, runs } from '$lib/board/shapes.js'
-    import { PIECE_COLORS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
+    import { PIECE_COLORS, ZONE_TINTS, lineColors, shadeOf, transitOf } from '$lib/board/palette.js'
     import { cyclist } from '$lib/board/cyclist.js'
     import { recentTurn } from '$lib/history/lastTurn.js'
-    import { DRAWN, LOT_CORNER, STREET_HALF, TOWN_SCALE } from '$lib/board/townSizes.js'
+    import { DRAWN_TOWER, LOT_CORNER, STREET_HALF, TOWN_SCALE } from '$lib/board/townSizes.js'
     import {
         BoardAnimator,
         buildingKey,
@@ -50,10 +51,10 @@
         dustKey,
         houseKey,
         partKey,
-        pavingKey,
         shadowKey,
         signKey,
         tramKey,
+        zoneKey,
         type Laying
     } from '$lib/animators/boardAnimator.svelte.js'
     import LookImage from './LookImage.svelte'
@@ -89,57 +90,59 @@
     // The town's pieces being made, drawn as the pictures are: in space widths, on the ground at
     // `depth` of a width and up at `rise` of a height.
     const projection = $derived(PROJECTIONS[lookView])
-    // A building's count, set ten times larger inside scale(0.1): small text is snapped to whole
+    // A stack's count, set ten times larger inside scale(0.1): small text is snapped to whole
     // pixels on phones and drifts off its face.
-    const countSize = $derived((town ? 0.24 : 0.2) * CELL * 10)
-    // How far the roof's false front and parapet rise over the top storey.
-    const ROOF = 0.18 * TOWN_SCALE
-    const BLOCK = DRAWN.block
-    // A block `level` storeys up: its walls show below the floor going on, that floor's slab over
-    // them; past the top storey the roof goes on as the slab goes. Its shadow passes from each
-    // storey's to the next's as it rises.
-    function buildTo(element: SVGGElement, height: number, level: number) {
+    const COUNT_SIZE = 0.2 * CELL * 10
+    // The corners of a tower's walls `height` up, as drawn, the back two first.
+    function cornersAt(height: number): Point[] {
         const { depth, rise } = projection
-        const walls = BLOCK.wallsAt(Math.min(level, height)) * rise * CELL
-        const deck = 2 * BLOCK.halfDepth * depth * CELL
-        const roof = Math.max(0, level - height) * (deck + ROOF * rise * CELL)
-        const front = (BLOCK.halfDepth + BLOCK.forward) * depth * CELL
-        const cut = level <= 0 ? CELL : front - walls - roof
-        element.querySelector('.cut')?.setAttribute('y', String(round(cut)))
+        const { halfWidth: x, halfDepth: y } = DRAWN_TOWER
+        const corner = (cx: number, cy: number) => ({
+            x: cx * CELL,
+            y: -(cy * depth + height * rise) * CELL
+        })
+        return [corner(x, y), corner(-x, y), corner(-x, -y), corner(x, -y)]
+    }
+    // Its storey `level` as it stands from its foot to `height` up, with, at the ground, what stands
+    // out before its walls.
+    function storeyOutline(level: number, height: number): string {
+        const [backRight, backLeft] = cornersAt(height)
+        const [, , frontLeft, frontRight] = cornersAt(DRAWN_TOWER.wallsAt(level))
+        const porch = level === 0 ? DRAWN_TOWER.porch * projection.depth * CELL : 0
+        return pathOf([
+            backRight,
+            backLeft,
+            { x: frontLeft.x, y: frontLeft.y + porch },
+            { x: frontRight.x, y: frontRight.y + porch }
+        ])
+    }
+    // A tower `at` storeys up: each storey shows as far up as it is built, under the slab of the
+    // floor going on, which goes as the roof is laid. Its shadow passes from each storey's to the
+    // next's as it rises.
+    function buildTo(element: SVGGElement, height: number, at: number) {
+        const roof = Math.max(0, at - height) * (DRAWN_TOWER.copingRise + DRAWN_TOWER.crownRise)
+        element.querySelectorAll('.storey').forEach((storey, level) => {
+            const built = Math.min(1, at - level)
+            const top = DRAWN_TOWER.wallsAt(level + built) + roof
+            storey.setAttribute('d', built <= 0 ? '' : storeyOutline(level, top))
+        })
         element.querySelectorAll('.shade').forEach((shade, k) => {
             const storeys = k + 1
-            const passing = storeys < height && level > storeys ? 1 - (level - storeys) : 1
-            const shown = Math.min(passing, level - storeys + 1)
+            const passing = storeys < height && at > storeys ? 1 - (at - storeys) : 1
+            const shown = Math.min(passing, at - storeys + 1)
             shade.setAttribute('opacity', String(round(Math.min(1, Math.max(0, shown)))))
         })
-        const slab = element.querySelector('.slab')
-        slab?.setAttribute('transform', `translate(0 ${round(front - walls - deck)})`)
-        slab?.setAttribute('opacity', String(level <= 0 ? 0 : Math.min(1, height + 1 - level)))
-    }
-    // A lot being paved: its kerb laid right round it, and asphalt poured out from its middle to the
-    // kerb.
-    function paveTo(element: SVGGElement, cell: Cell, at: number) {
-        const laid = Math.min(1, at / 0.65)
-        const poured = Math.max(0, (at - 0.3) / 0.7)
-        for (const kerb of element.querySelectorAll('.kerb')) {
-            kerb.setAttribute('stroke-dasharray', `${round(laid)} 1`)
-        }
-        const { x, y } = view.centre(cell)
+        const floor = pathOf(cornersAt(DRAWN_TOWER.wallsAt(Math.min(at, height))))
+        for (const part of element.querySelectorAll('.slab path')) part.setAttribute('d', floor)
         element
-            .querySelector('.poured')
-            ?.setAttribute(
-                'transform',
-                `translate(${round(x)} ${round(y)}) scale(${round(poured)}) translate(${round(-x)} ${round(-y)})`
-            )
+            .querySelector('.slab')
+            ?.setAttribute('opacity', String(at <= 0 ? 0 : round(Math.min(1, height + 1 - at))))
     }
     // A planned house as it is built once its sign is off the lot: 0 to 1, its timber frame goes up;
-    // 1 to 2, its walls and then its roof close over the frame from the foot up; 2 to 3, its garden
-    // spreads out from it, the lot's hexagon, raised at the back by the hedge's height, reaching past
-    // the hedge and its shadow when it is done.
-    const GARDEN_REACH = 0.64 * TOWN_SCALE
+    // 1 to 2, its walls and then its roof close over the frame from the foot up.
     // From the house's front at its foot to the back of its ridge, in space widths on the ground and
     // up.
-    const HOME = { front: 0.24, back: 0.2, top: 0.36 }
+    const HOME = { front: 0.24, back: 0.2, top: 0.37 }
     function homeTo(element: SVGGElement, at: number) {
         const { depth, rise } = projection
         const share = (from: number) => Math.min(1, Math.max(0, at - from))
@@ -152,15 +155,6 @@
         element.querySelector('.frame')?.setAttribute('opacity', at >= 2 ? '0' : '1')
         const shade = 0.5 * share(0) + 0.5 * share(1)
         element.querySelector('.shade')?.setAttribute('opacity', String(round(shade)))
-        const garden = share(2)
-        const r = garden === 0 ? 0 : (0.12 + (GARDEN_REACH - 0.12) * garden) * CELL
-        const points = Array.from({ length: 6 }, (_, k) => {
-            const angle = Math.PI / 2 + (k * Math.PI) / 3
-            const back =
-                garden > 0 && Math.sin(angle) > 0.1 ? 1.5 * DRAWN.hedgeHeight * rise * CELL : 0
-            return { x: r * Math.cos(angle), y: -r * Math.sin(angle) * depth - back }
-        })
-        element.querySelector('.spread')?.setAttribute('d', pathOf(points))
     }
     // The dust where a sign's posts come out of the ground, about the foot of each in turn.
     const DUST = Array.from({ length: DUST_PUFFS }, (_, k) => {
@@ -186,6 +180,8 @@
         roof: 0.155,
         pole: 0.14
     }
+    // Over the streetcar's pole and the cyclist's helmet alike.
+    const RIDE_TOP = 0.4
     const GLASS = '#3a4856'
     const CLERESTORY = '#ece6d6'
     type Face = { points: string; fill: string }
@@ -267,6 +263,20 @@
         top(l * 0.7, w * 0.4, TRAM.roof, CLERESTORY)
         const pole = `M${point(-l * 0.2, 0, TRAM.roof)} L${point(-l * 1.05, 0, TRAM.roof + TRAM.pole)}`
         return { faces, pole }
+    }
+    // Room round the streetcar or the cyclist, drawn as nothing: Safari repaints a moving group a
+    // hair short of its edge, and left a sliver of the streetcar's front behind it.
+    const RIDE_ROOM = 0.08
+    function rideRoom(lay: Laying): BoundingBox {
+        const { point } = stretchFrame(lay)
+        const long = TRAM.length / 2 + RIDE_ROOM
+        const wide = TRAM.width / 2 + RIDE_ROOM
+        const corners = [-long, long].flatMap((along) =>
+            [-wide, wide].flatMap((across) =>
+                [-RIDE_ROOM, RIDE_TOP + RIDE_ROOM].map((up) => point(along, across, up))
+            )
+        )
+        return boxOf(corners)
     }
     // The streetcar, or the cyclist, `at` along: 0 to 1 riding the stretch with the lane's head, fading in as it sets
     // off; 1 to 2 stopped at its end, fading away.
@@ -360,24 +370,12 @@
         return span(cornerAt(lay.from), cornerAt(lay.from === a ? b : a), along)
     }
 
-    // Widths in board units. In the town the line is a lane set into the middle of the street; on
+    // Widths in board units. In the town the line is a lane that fills the street; on
     // the printed board, a marker line along the grid.
-    const LANE = 0.095 * CELL
-    // A building's forecourt covers its lot's lawn to the edge, inside a low kerb. The kerb stands
-    // proud as three strokes: its pale top, its front showing straight below that, and its shade
-    // falling away from the sun; and it shades the asphalt inside its near edges, which the rest is
-    // drawn a little off. The front is not shifted along any edge, or that edge would look flat.
-    // The corners are the lawn's: a hexagon's corner of radius r starts r × tan 30° along its edge.
-    const KERB = {
-        width: 0.03 * CELL,
-        corner: LOT_CORNER / 2 / (0.5 - STREET_HALF),
-        relief: 0.016 * CELL
-    }
-    const kerbShift = $derived(
-        (across: number, down: number) =>
-            `translate(${round(KERB.relief * across)} ${round(KERB.relief * down * view.tilt)})`
-    )
+    const LANE = 0.115 * CELL
     const MARKER = 0.11 * CELL
+    // The lawn's own corners: a hexagon's corner of radius r starts r × tan 30° along its edge.
+    const ZONE_CORNER = LOT_CORNER / 2 / (0.5 - STREET_HALF)
 
     const recent = $derived(
         recentTurn(
@@ -569,9 +567,8 @@
     {/if}
 {/snippet}
 
-<!-- A house the town settles: its sign is pulled up, its frame goes up and is closed in over its
-     shadow, each shown below a line that rises, and its garden and hedge spread out from it over the
-     lawn, the settled picture shown through a hexagon that grows. The animator moves them. -->
+<!-- A house the town settles: its sign is pulled up, and its frame goes up and is closed in over
+     its shadow, each shown below a line that rises. The animator moves them. -->
 {#snippet homeGoingUp(item: House)}
     {@const color = houseColor(item.id)}
     {@const key = houseKey(item)}
@@ -583,7 +580,6 @@
                 ></rect>
             </clipPath>
         {/each}
-        <clipPath id="{clipId}-garden"><path class="spread" d=""></path></clipPath>
         <g class="shade" opacity="0"><LookImage {sheet} look={houseLook(color, 'shadow')} /></g>
         <g class="frame" clip-path="url(#{clipId}-frame)">
             <LookImage {sheet} look={houseLook(color, 'frame')} />
@@ -591,23 +587,19 @@
         <g clip-path="url(#{clipId}-house)">
             <LookImage {sheet} look={houseLook(color, 'bare')} />
         </g>
-        <g clip-path="url(#{clipId}-garden)">
-            <LookImage {sheet} look={houseLook(color, 'settled')} />
-        </g>
     </g>
     <g {@attach animator.node(signKey(key))}><LookImage {sheet} look={signLook(color)} /></g>
 {/snippet}
 
-<!-- Seen straight down a stack's or a block's sides show as thin bands, so its top carries its count. -->
+<!-- Seen straight down a stack's sides show as thin bands, so its top carries its count. (A town
+     building's roof garden tells its height.) -->
 {#snippet count(item: Building)}
-    {@const top = town
-        ? (BLOCK.wallsAt(item.height) * projection.rise + BLOCK.roofMiddle - BLOCK.forward) * CELL
-        : item.height * CUBE * projection.rise * CELL}
+    {@const top = item.height * CUBE * projection.rise * CELL}
     <text
-        class={['count', { painted: town }]}
+        class="count"
         transform="translate(0 {round(-top)}) scale(0.1)"
-        dy={countSize * 0.35}
-        font-size={countSize}
+        dy={COUNT_SIZE * 0.35}
+        font-size={COUNT_SIZE}
         fill={PIECE_COLORS[item.color].ink}>{item.height}</text
     >
 {/snippet}
@@ -641,60 +633,33 @@
     {/each}
 {/snippet}
 
-<!-- A block going up a storey at a time: the block drawn below a line that rises, and the slab of
-     the floor going on at the line; under it, the shadow of each count of storeys in turn. The
-     animator moves them. -->
+<!-- A tower going up a storey at a time: over the shadow of each count of storeys in turn, the
+     tower drawn with each count, showing its top storey as far as it is built, and the slab of the
+     floor going on. The animator moves them. -->
 {#snippet construction(item: Building)}
     {@const clipId = `${uid}-build-${item.id}`}
-    {@const half = (BLOCK.halfWidth + 0.012) * CELL}
-    {@const deck = round(2 * BLOCK.halfDepth * projection.depth * CELL)}
     <g
-        {@attach animator.stage(buildingKey(item), (element, level) =>
-            buildTo(element, item.height, level)
+        {@attach animator.stage(buildingKey(item), (element, at) =>
+            buildTo(element, item.height, at)
         )}
     >
-        <clipPath id={clipId}>
-            <rect class="cut" x={-CELL} y={CELL} width={2 * CELL} height={3 * CELL}></rect>
-        </clipPath>
-        {#each { length: item.height } as _, k (k)}
-            <g class="shade" opacity="0"><LookImage {sheet} look={buildingShadowLook(k + 1)} /></g>
+        {#each { length: item.height } as _, level (level)}
+            <clipPath id="{clipId}-{level}"><path class="storey" d=""></path></clipPath>
+            <g class="shade" opacity="0">
+                <LookImage {sheet} look={buildingShadowLook(level + 1)} />
+            </g>
         {/each}
-        <g clip-path="url(#{clipId})"><LookImage {sheet} look={buildingLookOf(item)} /></g>
+        {#each { length: item.height } as _, level (level)}
+            <g clip-path="url(#{clipId}-{level})">
+                <LookImage {sheet} look={buildingLook(item.color, level + 1)} />
+            </g>
+        {/each}
         <g class="slab" opacity="0">
-            <rect class="deck" x={-half} y={0} width={2 * half} height={deck}></rect>
-            <rect
-                class="slab-edge"
-                x={-half}
-                y={deck}
-                width={2 * half}
-                height={round(0.03 * projection.rise * CELL) + 1}
-            ></rect>
+            <path class="slab-edge" transform="translate(0 {round(0.03 * projection.rise * CELL)})"
+            ></path>
+            <path class="deck"></path>
         </g>
     </g>
-{/snippet}
-
-<!-- A building lot's paving inside its kerb, the kerb measured as one so it can be laid round. -->
-{#snippet forecourt(cell: Cell)}
-    {@const d = roundedPathOf(view.hexagon(cell, STREET_HALF), KERB.corner)}
-    <g class="poured">
-        <path {d} class="shaded-asphalt"></path>
-        <path {d} class="asphalt" transform={kerbShift(1.6, -1.8)}></path>
-    </g>
-    <path
-        {d}
-        class="kerb far"
-        pathLength="1"
-        stroke-width={KERB.width}
-        transform={kerbShift(1, -0.5)}
-    ></path>
-    <path
-        {d}
-        class="kerb near"
-        pathLength="1"
-        stroke-width={KERB.width}
-        transform={kerbShift(0, 1.2)}
-    ></path>
-    <path {d} class="kerb" pathLength="1" stroke-width={KERB.width}></path>
 {/snippet}
 
 <!-- The puffs of dust a sign pulled up raises. -->
@@ -711,11 +676,13 @@
 <!-- A streetcar, or a cyclist on a bike path, riding a stretch as it is laid; the animator moves
      it. -->
 {#snippet tram(lay: Laying)}
+    {@const room = rideRoom(lay)}
     <g
         class="tram"
         opacity="0"
         {@attach animator.stage(tramKey(lay.key), (element, at) => tramTo(element, lay, at))}
     >
+        <rect x={room.x} y={room.y} width={room.width} height={room.height} fill="none"></rect>
         {#if transitOf(session.colorOf(lay.playerId)) === 'bike'}
             {@const rider = cyclist(stretchFrame(lay).point)}
             <path d={rider.wheels} class="bike wheels"></path>
@@ -740,7 +707,7 @@
 {#snippet line(d: string, playerId: string, stretches: string)}
     {@const colors = colorsOf(playerId)}
     {#if town}
-        <!-- A lane set into the street: down its middle a streetcar's slot for the wheels, or a
+        <!-- A lane down the street: down its middle a streetcar's slot for the wheels, or a
              bike path's white dashes. -->
         <path {d} class="lane-edge" stroke={colors.dark} stroke-width={LANE + 1.2}></path>
         <path {d} class="lane" stroke={colors.lane} stroke-width={LANE}></path>
@@ -793,7 +760,7 @@
             <path
                 d={face.path}
                 fill={town
-                    ? shadeOf('#8d7f66', faceShade(face.facing))
+                    ? shadeOf('#a8997c', faceShade(face.facing))
                     : shadeOf('#c9bfa9', faceShade(face.facing))}
                 class="plate-face"
             ></path>
@@ -801,36 +768,28 @@
         <path d={view.plate} class="plate-under" class:abstract={!town}></path>
         {#if isDecoded(groundUrl)}
             {#key groundUrl}
-                <image
-                    href={groundUrl}
-                    x={view.plateBox.x}
-                    y={view.plateBox.y}
-                    width={view.plateBox.width}
-                    height={view.plateBox.height}
-                    preserveAspectRatio="none"
-                ></image>
+                <g class="ground" {@attach redrawWhenDecoded(groundUrl)}>
+                    <image
+                        href={groundUrl}
+                        x={view.plateBox.x}
+                        y={view.plateBox.y}
+                        width={view.plateBox.width}
+                        height={view.plateBox.height}
+                        preserveAspectRatio="none"
+                    ></image>
+                </g>
             {/key}
         {/if}
 
-        <!-- In the town each building stands on a paved forecourt, its lot no longer lawn, so a
-             building reads apart from the houses as a cube does from a disc. It is laid before the
-             building goes up, or fades in with it where a step has no action. -->
+        <!-- In the town a lot whose house may be taken is coloured in, as on a zoning map. -->
         {#if town && ready}
             {#each things as item (item.key)}
-                {#if item.kind === 'building'}
-                    {#if animator.constructing.has(item.building.id)}
-                        <g
-                            {@attach animator.stage(pavingKey(item.key), (element, at) =>
-                                paveTo(element, item.cell, at)
-                            )}
-                        >
-                            {@render forecourt(item.cell)}
-                        </g>
-                    {:else}
-                        <g {@attach animator.node(shadowKey(item.key))}>
-                            {@render forecourt(item.cell)}
-                        </g>
-                    {/if}
+                {#if item.kind === 'house' && (!settled.has(item.cell) || animator.settling.has(item.house.id))}
+                    <path
+                        d={roundedPathOf(view.hexagon(item.cell, STREET_HALF), ZONE_CORNER)}
+                        fill={ZONE_TINTS[houseColor(item.house.id)]}
+                        {@attach animator.node(zoneKey(item.key))}
+                    ></path>
                 {/if}
             {/each}
         {/if}
@@ -964,7 +923,7 @@
                                     {@render building(item.building)}
                                 {/if}
                             </g>
-                            {#if view.topDown && item.kind === 'building' && !stacked && !built && !animator.rising.has(item.building.id)}
+                            {#if view.topDown && !town && item.kind === 'building' && !stacked && !built && !animator.rising.has(item.building.id)}
                                 {@render count(item.building)}
                             {/if}
                             {#if town && item.kind === 'house' && (animator.clearing.has(item.house.id) || animator.settling.has(item.house.id))}
@@ -1039,7 +998,7 @@
     }
 
     .plate-under {
-        fill: #bcd58a;
+        fill: #b2d08a;
     }
 
     .plate-under.abstract {
@@ -1052,12 +1011,6 @@
         font-weight: 800;
         letter-spacing: 0;
         pointer-events: none;
-    }
-
-    /* Painted on a block's roof in the game's display letters. */
-    .count.painted {
-        font-family: var(--sc-display);
-        font-weight: 400;
     }
 
     .labels text {
@@ -1198,28 +1151,6 @@
     .dust {
         fill: #d8cdb4;
         pointer-events: none;
-    }
-
-    .shaded-asphalt {
-        fill: #5c5955;
-    }
-
-    .asphalt {
-        fill: #7a7772;
-    }
-
-    .kerb {
-        fill: none;
-        stroke: #b3aea4;
-        stroke-linejoin: round;
-    }
-
-    .kerb.far {
-        stroke: #4f4c49;
-    }
-
-    .kerb.near {
-        stroke: #dbd6ca;
     }
 
     .recent-lot {

@@ -197,3 +197,38 @@ test('switching the board’s style draws the pieces in new images', async ({ pa
     await toggle('house')
     await expect(page.locator('svg.board image[data-old]')).toHaveCount(0)
 })
+
+// Safari can miss painting a new image once it is decoded, until its group is moved: the board's own
+// picture as much as the pieces', or only what lies under the pieces is painted.
+test('switching the board’s style redraws the ground and the pieces', async ({ page }) => {
+    await openScenario(page, 'Midgame')
+    await page.locator('svg.board').evaluate((board) => {
+        const moved = new Set<string>()
+        Reflect.set(window, 'movedGroups', moved)
+        new MutationObserver((changes) => {
+            for (const { target } of changes) {
+                if (target instanceof SVGGElement && target.hasAttribute('transform')) {
+                    for (const name of ['ground', 'pieces']) {
+                        if (target.classList.contains(name)) moved.add(name)
+                    }
+                }
+            }
+        }).observe(board, { subtree: true, attributeFilter: ['transform'] })
+    })
+    const movedGroups = () =>
+        page.evaluate(() => {
+            const moved: unknown = Reflect.get(window, 'movedGroups')
+            return moved instanceof Set ? [...moved].sort() : []
+        })
+    await page.waitForTimeout(1000)
+    for (const choice of ['Discs and cubes', 'Straight down']) {
+        await page.evaluate(() => {
+            const moved: unknown = Reflect.get(window, 'movedGroups')
+            if (moved instanceof Set) moved.clear()
+        })
+        await page.getByRole('button', { name: 'View options' }).click()
+        await page.getByRole('menuitemcheckbox', { name: choice }).click()
+        await page.keyboard.press('Escape')
+        await expect.poll(movedGroups).toEqual(['ground', 'pieces'])
+    }
+})

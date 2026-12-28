@@ -2,9 +2,9 @@
 import { HOUSE_COLORS, MAX_HEIGHT } from '@tabletop/streetcar-suburb'
 import type { Raster } from './noise.js'
 import { drawGround, drawPrintedBoard } from './ground.js'
-import { drawBuilding } from './apartments.js'
 import { drawHouse } from './houses.js'
 import { drawSign } from './signs.js'
+import { drawTower } from './towers.js'
 import { drawCube, drawDisc, drawStack } from './abstract.js'
 import {
     boardLook,
@@ -49,7 +49,7 @@ export function pieceLooks(): PieceLookDrawing[] {
         return [
             ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
                 look(buildingShadowLook(k + 1), town, (supersample) =>
-                    drawBuilding(
+                    drawTower(
                         HOUSE_COLORS[0],
                         k + 1,
                         projection,
@@ -70,7 +70,7 @@ export function pieceLooks(): PieceLookDrawing[] {
                 ),
                 ...Array.from({ length: MAX_HEIGHT }, (_, k) =>
                     look(buildingLook(color, k + 1), town, (supersample) =>
-                        drawBuilding(color, k + 1, projection, PIECE_PIXELS, supersample, 'piece')
+                        drawTower(color, k + 1, projection, PIECE_PIXELS, supersample, 'piece')
                     )
                 )
             ]),

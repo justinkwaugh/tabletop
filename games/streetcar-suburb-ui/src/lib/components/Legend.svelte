@@ -66,10 +66,10 @@
             <h3>Buildings</h3>
             <p>
                 A house beside a building is settled and may not be taken. In the town a sign marks
-                a house you may take, and a settled one is built, with a hedge round its garden;
-                among discs a settled house has no house mark. Whenever an empty lot has exactly
-                three houses round it, a building goes up: three of a colour give three cubes of it,
-                two of a colour two cubes of it, three colours one cube of the colour missing.
+                a house you may take, and a settled one is built; among discs a settled house has no
+                house mark. Whenever an empty lot has exactly three houses round it, a building goes
+                up: three of a colour give three cubes of it, two of a colour two cubes of it, three
+                colours one cube of the colour missing.
             </p>
         </section>
         <section>

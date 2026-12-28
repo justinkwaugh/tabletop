@@ -1,8 +1,9 @@
 // Only the /looks page runs this; the game shows the images it saved (`pnpm run render-looks`).
 //
 // The town's ground, seen from above and squashed by the view's tilt as the board draws it: each lot
-// a raised tile of lawn with a soft rounded edge, plain streets between them along every edge, and
-// a verge of the same lawn round the board. The tiles' edges are lit by the same sun as the houses.
+// a raised tile of lawn with a soft rounded edge, one quiet green throughout, pale streets between
+// them along every edge, so a line laid down one stands out, and a verge of the same lawn round the
+// board. The tiles' edges are lit by the same sun as the houses.
 import { TOWN } from '@tabletop/streetcar-suburb'
 import {
     clamp,
@@ -24,11 +25,11 @@ import { LOT_CORNER, STREET_HALF } from '../townSizes.js'
 const TILE_HEIGHT = 0.014
 const BEVEL = 0.016
 
-const STREET = linear('#a19d95')
-const LAWN = linear('#b4d376')
-const LAWN_DEEP = linear('#a5c967')
-const VERGE = linear('#bcd58a')
-const COPING = linear('#b3a991')
+const STREET = linear('#efe9da')
+const LAWN = linear('#a9c47f')
+const LAWN_DEEP = linear('#a4bf7a')
+const VERGE = linear('#a9c47f')
+const COPING = linear('#d8d0bc')
 
 const ROW_STEP = Math.sqrt(3) / 2
 

@@ -6,13 +6,13 @@ import type { Lighting } from './sdf.js'
 // roof's front slope is lit and its back in shade even seen from above, a blue sky light that
 // keeps the colours clean, and shadows with soft edges, so the town reads as a few calm masses.
 export const TOWN_LIGHT: Lighting = {
-    sun: normalize({ x: -0.6, y: -0.36, z: 0.72 }),
+    sun: normalize({ x: -0.6, y: -0.36, z: 0.95 }),
     sunColor: [1, 0.96, 0.88],
     sky: [0.5, 0.57, 0.68],
     bounce: [0.26, 0.28, 0.2],
     fill: 0.34,
     penumbra: 5,
-    shadow: 0.38,
+    shadow: 0.3,
     contact: 0.38,
     horizon: [0.8, 0.83, 0.86],
     zenith: [0.5, 0.58, 0.68],

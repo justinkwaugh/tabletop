@@ -6,25 +6,25 @@
 import { HouseColor } from '@tabletop/streetcar-suburb'
 import { fractal3, linear, noise3, type Raster, type Vec } from './noise.js'
 import { block, hit, lookRegion, nearer, renderSdf, type Hit, type Projection } from './sdf.js'
-import { grown, soft } from './houses.js'
+import { grown, soft, TOWN_PAINTS } from './houses.js'
 import { TOWN_LIGHT } from './townLight.js'
 import { TOWN_SCALE } from '../townSizes.js'
 
 const M = { board: 0, rim: 1, post: 2 } as const
 
-const PAINTS: Record<HouseColor, { board: string; ink: string; rim: string }> = {
-    [HouseColor.Blue]: { board: '#2f69c4', ink: '#f7f5ee', rim: '#f7f4ea' },
-    [HouseColor.Yellow]: { board: '#f7c930', ink: '#3b2e05', rim: '#f7f4ea' },
-    [HouseColor.Black]: { board: '#2b2d32', ink: '#f4f1e8', rim: '#0c0d10' },
-    [HouseColor.White]: { board: '#fbf9f4', ink: '#2f3236', rim: '#7d838c' }
+const INKS: Record<HouseColor, { ink: string; rim: string }> = {
+    [HouseColor.Blue]: { ink: '#f7f5ee', rim: '#f7f4ea' },
+    [HouseColor.Yellow]: { ink: '#3b2e05', rim: '#f7f4ea' },
+    [HouseColor.Black]: { ink: '#f4f1e8', rim: '#0c0d10' },
+    [HouseColor.White]: { ink: '#2f3236', rim: '#7d838c' }
 }
 const POST = '#8a6236'
 
 // The board's middle, its half width and half height, and how far it leans back, in radians.
 type Sign = { y: number; z: number; halfWidth: number; halfHeight: number; lean: number }
-const TILTED: Sign = { y: -0.09, z: 0.3, halfWidth: 0.215, halfHeight: 0.16, lean: 0.4 }
+const TILTED: Sign = { y: -0.08, z: 0.34, halfWidth: 0.24, halfHeight: 0.19, lean: 0.42 }
 // Seen from straight above it leans further back, to face the viewer as squarely.
-const ABOVE: Sign = { y: -0.05, z: 0.24, halfWidth: 0.215, halfHeight: 0.175, lean: 0.95 }
+const ABOVE: Sign = { y: -0.05, z: 0.24, halfWidth: 0.25, halfHeight: 0.21, lean: 0.95 }
 
 // A point on the sign's own terms: across the board, up it, and out from its face.
 function onSign(p: Vec, sign: Sign): { across: number; up: number; out: number } {
@@ -86,14 +86,14 @@ export function drawSign(
     pixels: number,
     supersample?: number
 ): Raster {
-    const paint = PAINTS[color]
+    const paint = INKS[color]
     const sign = projection.depth === 1 ? ABOVE : TILTED
     const ink = linear(paint.ink)
-    const top = 0.48 * TOWN_SCALE
+    const top = 0.56 * TOWN_SCALE
     const reach = 0.36 * TOWN_SCALE
     return renderSdf({
         field: grown((p) => signField(p, sign), TOWN_SCALE),
-        materials: [soft(paint.board), soft(paint.rim), soft(POST)],
+        materials: [soft(TOWN_PAINTS[color].main), soft(paint.rim), soft(POST)],
         texture: (material, at) => {
             const p = { x: at.x / TOWN_SCALE, y: at.y / TOWN_SCALE, z: at.z / TOWN_SCALE }
             const shade = 0.96 + 0.08 * mottle(p.x * 14, p.y * 14, p.z * 14)

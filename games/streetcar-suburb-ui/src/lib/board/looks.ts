@@ -35,9 +35,8 @@ export function signLook(color: HouseColor): string {
     return `sign-${color}`
 }
 
-// A settled house, next to a building, is built, in a garden with a hedge round it: it may no
-// longer be taken. The rest show only as it is built: its timber frame, the house without its
-// garden, and that house's shadow, each alone.
+// A settled house, next to a building, is built: it may no longer be taken. The rest show only as
+// it is built: its timber frame, and the house and its shadow, each alone.
 export type HousePart = 'settled' | 'frame' | 'bare' | 'shadow'
 export const HOUSE_PARTS: readonly HousePart[] = ['settled', 'frame', 'bare', 'shadow']
 
@@ -45,8 +44,8 @@ export function houseLook(color: HouseColor, part: HousePart): string {
     return `house-${color}-${part}`
 }
 
-// A block of flats, drawn apart from its shadow, which grows with it as it goes up; the blocks of a
-// height all cast the same one.
+// A tower, drawn apart from its shadow, which grows with it as it goes up; the towers of a height all
+// cast the same one.
 export function buildingLook(color: HouseColor, height: number): string {
     return `building-${color}-${height}`
 }
