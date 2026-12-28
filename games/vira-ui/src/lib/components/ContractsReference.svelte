@@ -4,12 +4,12 @@
     import { contractTerms } from '$lib/utils/contractSummary.js'
     import TermLines from './TermLines.svelte'
 
-    // The (?) in the header: every contract the game offers, in the order of the bid table's ranks,
+    // The list in the header: every contract the game offers, in the order of the bid table's ranks,
     // with its group and its terms, at any time (after Königrufen's).
     const gameSession = getGameSession()
     const rows = $derived(
         bidTable({ tringel: gameSession.gameState.tringel })
-            .flatMap((group) => group.rows.map((row) => ({ ...row, group: group.title })))
+            .flatMap((group) => group.rows.map((row) => ({ ...row, group: group.rowTitle })))
             .sort((a, b) => a.rank - b.rank)
     )
     let dialog: HTMLDialogElement | undefined = $state()
@@ -24,12 +24,16 @@
 
 <button
     type="button"
-    class="help"
+    class="header-button"
     aria-label="Contracts"
     title="Contracts"
     aria-haspopup="dialog"
-    onclick={() => dialog?.showModal()}>?</button
+    onclick={() => dialog?.showModal()}
 >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 6.5h11M9 12h11M9 17.5h11M4 6.5h1M4 12h1M4 17.5h1" stroke-linecap="round"></path>
+    </svg>
+</button>
 
 <dialog bind:this={dialog} class="reference" aria-label="Contracts" onclick={onDialogClick}>
     <div class="panel">
@@ -56,18 +60,6 @@
 </dialog>
 
 <style>
-    .help {
-        display: grid;
-        place-items: center;
-        width: 30px;
-        height: 30px;
-        border: 1.5px solid #e8c35a;
-        border-radius: 999px;
-        color: #e8c35a;
-        font-size: 1rem;
-        font-weight: 700;
-    }
-
     .reference {
         width: min(720px, calc(100vw - 16px));
         max-height: calc(100dvh - 32px);
@@ -156,17 +148,7 @@
         margin-left: 2.1rem;
     }
 
-    .help:hover {
-        background: rgb(232 195 90 / 0.15);
-    }
-
     @media (max-width: 640px) {
-        .help {
-            width: 24px;
-            height: 24px;
-            font-size: 0.85rem;
-        }
-
         .panel {
             font-size: 0.8rem;
         }

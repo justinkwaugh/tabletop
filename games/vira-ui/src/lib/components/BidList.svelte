@@ -52,7 +52,7 @@
                             unfolded={unfolded === row.contract}
                             onunfold={() =>
                                 (unfolded = unfolded === row.contract ? undefined : row.contract)}
-                            >{row.fullName}<span class="group">{row.group}</span></ContractTerms
+                            >{row.name}<span class="group">{row.group}</span></ContractTerms
                         >
                     </div>
                     {#each row.cells as cell (cell.bid.colour ?? 'one')}

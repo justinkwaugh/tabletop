@@ -3,6 +3,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { pinnarText, playedText, settlementText } from '$lib/utils/contractText.js'
     import CardsPanel from './CardsPanel.svelte'
+    import OmkopRates from './OmkopRates.svelte'
     import SurrenderButton from './SurrenderButton.svelte'
 
     // Just before the opponents may buy, or before play when they cannot, the declarer plays or
@@ -43,10 +44,13 @@
                 : ', with no pinnar to pay:'} turn {cardsWord(turned)} from the stock for new trumps,
             and exchange at least {cardsWord(turned)} again.
         </p>
-        <div class="buttons">
-            <button type="button" class="choice" onclick={() => gameSession.turnAgain()}
-                >Turn again</button
-            >
+        <div class="offer">
+            <OmkopRates definition={state.definition()} />
+            <div class="buttons">
+                <button type="button" class="choice" onclick={() => gameSession.turnAgain()}
+                    >Turn again</button
+                >
+            </div>
         </div>
     {/if}
 </div>

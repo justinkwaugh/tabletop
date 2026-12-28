@@ -41,16 +41,8 @@ export type BidRow = {
     cells: BidCell[]
 }
 
-export type BidGroup = { kind: BidGroupKind; title: string; rows: BidRow[] }
-
-const MisarNames: Partial<Record<Contract, string>> = {
-    [Contract.SoloPetiteMisar]: 'Petite',
-    [Contract.SoloGrandeMisar]: 'Grande',
-    [Contract.SoloPetiteMisarOuverte]: 'Petite ouverte',
-    [Contract.SoloPetiteMisarOuverteRoyale]: 'Petite ouverte royale',
-    [Contract.SoloGrandeMisarOuverte]: 'Grande ouverte',
-    [Contract.SoloGrandeMisarOuverteRoyale]: 'Grande ouverte royale'
-}
+// `title` heads the group; `rowTitle` stands beside a single contract of it.
+export type BidGroup = { kind: BidGroupKind; title: string; rowTitle: string; rows: BidRow[] }
 
 function rowOf(definition: ContractDefinition): BidRow {
     const { contract, rank } = definition
@@ -58,10 +50,7 @@ function rowOf(definition: ContractDefinition): BidRow {
         return {
             contract,
             rank,
-            name:
-                definition.buy === undefined
-                    ? (MisarNames[contract] ?? contractName(contract))
-                    : `Buy ${definition.buy}`,
+            name: contractName(contract),
             pool: definition.pool,
             cells: [{ bid: { contract }, pinnar: definition.pinnar }]
         }
@@ -121,14 +110,16 @@ function groupOf(definition: ContractDefinition): BidGroupKind {
     return definition.stock === StockUse.OpponentsOnly ? BidGroupKind.Solo : BidGroupKind.WithStock
 }
 
-// In the order of Gallardo's table.
-const GroupTitles: readonly [BidGroupKind, string][] = [
-    [BidGroupKind.WithStock, 'Buying'],
-    [BidGroupKind.Turned, 'Turned trumps'],
-    [BidGroupKind.KopMisar, 'Köpmisär'],
+// Gallardo's names for the groups, in the order of his table: "Positive buy contracts" over the
+// group, "Positive buy contract" beside one of them. Positive contracts are for tricks, negative
+// ones for none.
+const GroupNames: readonly [BidGroupKind, string][] = [
+    [BidGroupKind.WithStock, 'Positive buy'],
+    [BidGroupKind.Turned, 'Gambling'],
+    [BidGroupKind.KopMisar, 'Negative buy'],
     [BidGroupKind.Gask, 'Gask'],
-    [BidGroupKind.Solo, 'Solo'],
-    [BidGroupKind.SoloMisar, 'Solo misär']
+    [BidGroupKind.Solo, 'Positive solo'],
+    [BidGroupKind.SoloMisar, 'Negative solo']
 ]
 
 // The columns a row's cells span: a turned contract's one cell spans all three.
@@ -139,9 +130,10 @@ export function spanOf(row: BidRow): number {
 // The contracts the game offers, grouped as on a printed bid table, each in rank order.
 export function bidTable(options: BidOptions): BidGroup[] {
     const offered = new Set(offeredBids(options).map((bid) => bid.contract))
-    return GroupTitles.map(([kind, title]) => ({
+    return GroupNames.map(([kind, name]) => ({
         kind,
-        title,
+        title: `${name} contracts`,
+        rowTitle: `${name} contract`,
         rows: Contracts.filter(
             (definition) => offered.has(definition.contract) && groupOf(definition) === kind
         ).map(rowOf)
@@ -150,8 +142,8 @@ export function bidTable(options: BidOptions): BidGroup[] {
 
 // Ray Gallardo's layout of the printed table, for the bid menu on wide screens: each group keeps
 // its columns, and a contract starts a new band unless its group lies to the right of the last one
-// placed, so the table reads band by band from 1 to 40. Solo misär is tucked under Buying and
-// Turned trumps, which end before it starts, its heading on the band before its first contract.
+// placed, so the table reads band by band from 1 to 40. The negative solos are tucked under the
+// positive buys and the gambling contracts, which end before they start, their heading on the band before the first of them.
 export const RankedSlots = [
     BidGroupKind.WithStock,
     BidGroupKind.Turned,
@@ -201,16 +193,15 @@ export function rankedBands(groups: readonly BidGroup[]): RankedBand[] {
 }
 
 // The bid menu's list on phones: every contract with a bid open to the player, lowest first, so it
-// reads like the printed table from 1 to 40, its group named and its full name given.
-export type BidListRow = BidRow & { group: string; fullName: string }
+// reads like the printed table from 1 to 40, its group named.
+export type BidListRow = BidRow & { group: string }
 
 export function bidList(options: BidOptions, open: readonly ContractBid[]): BidListRow[] {
     return bidTable(options)
         .flatMap((group) =>
             group.rows.map((row) => ({
                 ...row,
-                group: group.title,
-                fullName: contractName(row.contract)
+                group: group.rowTitle
             }))
         )
         .filter((row) => row.cells.some((cell) => open.some((bid) => sameBid(bid, cell.bid))))

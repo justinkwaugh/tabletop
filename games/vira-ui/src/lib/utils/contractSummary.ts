@@ -21,7 +21,12 @@ import {
 import { categoryName, contractName, pinnarText } from './contractText.js'
 
 // A contract's terms for its popup, the bid list and the contracts reference: short labelled lines.
-export type TermLine = { label: string; text: string }
+export type TermLine = {
+    label: string
+    text: string
+    // Set out under the text, a line each: what it is, then what it means.
+    items?: readonly { name: string; text: string }[]
+}
 export type ContractTerms = { title: string; lines: TermLine[] }
 
 const OpponentsStay = 'The opponents don’t exchange.'
@@ -211,6 +216,17 @@ function pinnarNow(state: HydratedViraGameState, definition: ContractDefinition)
     return `${rates}${misar}, per opponent.`
 }
 
+// Whether the declarer has exchanged a second time, or is turning again, so the pool's rates are
+// those after omköp.
+export function isAfterOmkop(state: HydratedViraGameState): boolean {
+    return (
+        state.declarerExchanges === 2 ||
+        (state.declarerExchanges === 1 &&
+            state.definition().stock === StockUse.Turn &&
+            state.turned.length > 0)
+    )
+}
+
 // The contract being played, for the header: its terms with only what still applies to this hand,
 // and what a second exchange or turn has already cost.
 export function handTerms(state: HydratedViraGameState): ContractTerms | undefined {
@@ -219,7 +235,7 @@ export function handTerms(state: HydratedViraGameState): ContractTerms | undefin
         return undefined
     }
     const definition = state.definition()
-    const second = state.declarerExchanges === 2 ? definition.secondExchangePool : undefined
+    const second = isAfterOmkop(state) ? definition.secondExchangePool : undefined
     const playing = state.machineState === MachineState.Playing
     return {
         title: contractName(bid.contract),

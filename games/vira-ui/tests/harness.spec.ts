@@ -257,9 +257,17 @@ test('names trumps among the turned cards, and draws them first', async ({ page 
 test('turns again for new trumps after the first exchange', async ({ page }) => {
     await openScenario(page, 'Turning again')
     await expect(area(page)).toContainText('Or turn again, with no pinnar to pay')
+    const contract = page.locator('.header button.contract')
+    await expect(contract).not.toContainText('omköp')
     await area(page).locator('button', { hasText: 'Turn again' }).click()
     await expect(page.locator('.center [aria-label="Turned up for trumps"]')).toHaveCount(1)
     await expect(area(page)).toContainText('Choose at least 1 card')
+    // Everyone sees, from here on, that the pool's rates have changed.
+    await expect(contract).toContainText('after omköp')
+    await contract.hover()
+    await expect(shownTerms(page)).toContainText(
+        'Won 0, lost −3, codille −5 betar, after a second turn'
+    )
 })
 
 test('makes a köpmisär declarer discard one more before the opponents buy', async ({ page }) => {
@@ -291,6 +299,9 @@ test('lets a köpmisär declarer buy exactly the same number again', async ({ pa
     await expect(again).toHaveText('Exchange again: 3 cards')
     await again.click()
     await expect(area(page)).toContainText('Play Köpmisär 3, or surrender?')
+    await expect(page.locator('.header button.contract')).toHaveText(
+        'Anna: Köpmisär 3, after omköp'
+    )
     await expect(area(page).locator('button', { hasText: 'Exchange again' })).toHaveCount(0)
     await expect(page.locator('.stock .count')).toHaveText('7')
 })
@@ -375,7 +386,7 @@ test('shows terms when a name is pointed at in the bid list of a narrower window
     await expect(bidMenu(page).locator('li.unfolded')).toContainText('Keep 2 cards')
 })
 
-test('lists every contract, lowest first, behind the header’s question mark', async ({ page }) => {
+test('lists every contract, lowest first, behind the header’s list button', async ({ page }) => {
     await createGame(page)
     await page.getByRole('button', { name: 'Contracts' }).click()
     const items = page.getByRole('dialog', { name: 'Contracts' }).locator('li')
@@ -385,6 +396,36 @@ test('lists every contract, lowest first, behind the header’s question mark', 
     await expect(items.last()).toContainText('40 Solo vira')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog', { name: 'Contracts' })).toBeHidden()
+})
+
+test('reminds of the rules behind the header’s question mark, the pool’s rates among them', async ({
+    page
+}) => {
+    await createGame(page)
+    const ask = page.getByRole('button', { name: 'Rules reminder' })
+    await ask.click()
+    const rules = page.getByRole('dialog', { name: 'Rules reminder' })
+    for (const title of ['The deal', 'Bidding', 'Before play', 'Omköp', 'Play', 'Payment']) {
+        await expect(rules.getByRole('heading', { name: title, exact: true })).toHaveCount(1)
+    }
+    // The pool as Gallardo's table has it: every contract, then the exceptions.
+    const pool = rules.locator('tbody tr')
+    await expect(pool.first()).toHaveText(/All contracts except…\s*\+1\s*−1\s*−2\s*0\s*−3\s*−5/)
+    await expect(pool.nth(1)).toHaveText(/Gök\s*\+1\s*−2\s*−4\s*•\s*•\s*•/)
+    await expect(pool.filter({ hasText: 'Vingel 6, 7' })).toHaveText(/\+1\s*−2\s*−4\s*0\s*−6\s*−10/)
+    await page.keyboard.press('Escape')
+    await expect(rules).toBeHidden()
+    await ask.click()
+    await expect(rules).toBeVisible()
+    await page.mouse.click(5, 895)
+    await expect(rules).toBeHidden()
+})
+
+test('sets what omköp does to the pool beside the choice to exchange again', async ({ page }) => {
+    await openScenario(page, 'Buy again')
+    const rates = area(page).getByRole('table')
+    await expect(rates.locator('tbody tr').first()).toHaveText(/Play now\s*\+1\s*−1\s*−2/)
+    await expect(rates.locator('tbody tr').last()).toHaveText(/After omköp\s*0\s*−3\s*−5/)
 })
 
 test('bids on a phone from a list of the bids open, lowest first', async ({ page }) => {

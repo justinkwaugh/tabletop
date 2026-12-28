@@ -115,7 +115,7 @@ describe('the bid table', () => {
 })
 
 describe('the bid menu’s list', () => {
-    it('lists the contracts with a bid still open, lowest first, by full name and group', () => {
+    it('lists the contracts with a bid still open, lowest first, by name and group', () => {
         const open = BidLadder.filter(
             (bid) =>
                 bid.contract === Contract.Vingel6 ||
@@ -124,11 +124,11 @@ describe('the bid menu’s list', () => {
                 bid.contract === Contract.Gok
         )
         const rows = bidList({ tringel: true }, open)
-        expect(rows.map((row) => [row.rank, row.fullName, row.group])).toEqual([
-            [3, '7-spel', 'Buying'],
-            [4, 'Vingel 6', 'Turned trumps'],
-            [6, 'Gök', 'Gask'],
-            [8, 'Köpmisär 1', 'Köpmisär']
+        expect(rows.map((row) => [row.rank, row.name, row.group])).toEqual([
+            [3, '7-spel', 'Positive buy contract'],
+            [4, 'Vingel 6', 'Gambling contract'],
+            [6, 'Gök', 'Gask contract'],
+            [8, 'Köpmisär 1', 'Negative buy contract']
         ])
         // A row keeps every cell; the menu shows those not open as closed.
         expect(rows[0]?.cells).toHaveLength(3)

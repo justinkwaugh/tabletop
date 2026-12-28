@@ -120,6 +120,14 @@
         gap: 6px;
     }
 
+    /* A choice with its figures beside its buttons, or above them where there is no room. */
+    .action-area :global(.offer) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 6px 24px;
+    }
+
     .action-area :global(.note) {
         margin-left: 6px;
         opacity: 0.8;

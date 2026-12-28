@@ -2,10 +2,11 @@
     import { PlayerName } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { MachineState } from '@tabletop/vira'
-    import { handTerms } from '$lib/utils/contractSummary.js'
+    import { handTerms, isAfterOmkop } from '$lib/utils/contractSummary.js'
     import { playedText } from '$lib/utils/contractText.js'
     import ContractsReference from './ContractsReference.svelte'
     import ContractTerms from './ContractTerms.svelte'
+    import RulesHelp from './RulesHelp.svelte'
     import SettingsMenu from './SettingsMenu.svelte'
     import UndoRedo from './UndoRedo.svelte'
 
@@ -17,7 +18,7 @@
         if (state.bid === undefined || declarerId === undefined) {
             return state.machineState === MachineState.Bidding ? 'Bidding' : undefined
         }
-        return `${gameSession.getPlayerName(declarerId)}: ${playedText(state.bid, state.trump, state.gaskMisar)}`
+        return `${gameSession.getPlayerName(declarerId)}: ${playedText(state.bid, state.trump, state.gaskMisar)}${isAfterOmkop(state) ? ', after omköp' : ''}`
     })
 </script>
 
@@ -49,6 +50,7 @@
         <div class="end">
             <UndoRedo />
             <ContractsReference />
+            <RulesHelp />
             <SettingsMenu />
         </div>
     </div>
@@ -65,7 +67,7 @@
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
         gap: 12px;
-        height: 44px;
+        min-height: 44px;
         padding: 0 14px;
         font-weight: 700;
     }
@@ -84,15 +86,18 @@
     }
 
     .deal {
+        flex: none;
         opacity: 0.75;
     }
 
     .contract {
-        padding: 1px 10px;
-        border-radius: 999px;
+        padding: 2px 10px;
+        border-radius: 14px;
         background: rgb(232 195 90 / 0.15);
         color: #e8c35a;
-        white-space: nowrap;
+        /* A long one takes two lines rather than crowd the buttons. */
+        line-height: 1.25;
+        text-wrap: balance;
     }
 
     .end {
@@ -107,8 +112,6 @@
     @container header (width < 860px) {
         .header {
             grid-template-columns: 1fr auto;
-            height: auto;
-            min-height: 44px;
             gap: 2px 8px;
             padding-block: 4px;
         }

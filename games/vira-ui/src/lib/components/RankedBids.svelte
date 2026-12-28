@@ -29,8 +29,9 @@
     )
     // Köpmisär has one column of pinnar; every other group three.
     const columnsOf = (slot: number) => (RankedSlots[slot] === BidGroupKind.KopMisar ? 1 : 3)
-    // Solo misär's names run across Buying and Turned trumps, its pinnar in Turned trumps' last
-    // column: Buying's name and three columns, the gap, Turned trumps' rank, name and two columns.
+    // The negative solos' names run across the positive buys and the gambling contracts, their
+    // pinnar in the last gambling column: the buys' name and three columns, the gap, the gambling
+    // contracts' rank, name and two columns.
     const MisarNameColumns = 9
 
     function isOpen(bid: ContractBid): boolean {
@@ -206,20 +207,22 @@
         border-bottom: 0;
     }
 
+    /* The gaps between groups give way first in a narrow menu. */
     .gap {
         width: 16px;
-        min-width: 16px;
+        min-width: 10px;
     }
 
+    /* A group's name takes a second line where its columns are too narrow for one. */
     .caption {
-        height: 20px;
+        height: 30px;
         border-bottom: 0;
         font-size: 0.68rem;
+        line-height: 1.15;
         font-weight: 600;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         text-align: left;
-        white-space: nowrap;
         color: rgb(241 231 207 / 0.55);
         vertical-align: bottom;
     }
@@ -228,6 +231,10 @@
     .sub {
         height: 20px;
         border-bottom: 1px solid rgb(232 195 90 / 0.45);
+    }
+
+    .columns th,
+    .column {
         color: #e8c35a;
         font-size: 0.7rem;
         font-weight: 600;
@@ -246,7 +253,7 @@
     }
 
     .columns th {
-        top: 50px;
+        top: 60px;
     }
 
     .column {
@@ -254,7 +261,7 @@
         text-align: center;
     }
 
-    /* Turned trumps' three columns share the width "Common" needs, so the thirds of a turned bid
+    /* The gambling contracts' three columns share the width "Common" needs, so the thirds of a turned bid
        sit under their headings. */
     .turned-column {
         width: 48px;
@@ -286,16 +293,18 @@
     }
 
     .name {
-        padding-right: 10px;
+        padding-right: 8px;
         font-size: 0.85rem;
         font-weight: 600;
         text-align: left;
         white-space: nowrap;
     }
 
+    /* Never narrower than its widest amount, 128, needs. */
     .cell {
         position: relative;
         width: 40px;
+        min-width: 34px;
         padding: 0 2px;
         text-align: center;
     }
