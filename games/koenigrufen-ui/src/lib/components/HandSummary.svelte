@@ -38,18 +38,6 @@
         return value > 0 ? `+${value}` : String(value)
     }
 
-    // A wheel over the summary scrolls the score sheet instead of zooming the table behind it; a
-    // pinch (ctrl-wheel) still zooms.
-    function keepWheel(element: HTMLElement) {
-        const keep = (event: WheelEvent) => {
-            if (!event.ctrlKey) {
-                event.stopPropagation()
-            }
-        }
-        element.addEventListener('wheel', keep, { passive: true })
-        return () => element.removeEventListener('wheel', keep)
-    }
-
     // The hand's row in view: the latest at the foot, or an earlier one opened from the history.
     function keepHandInView(element: HTMLElement) {
         void sheet.rows.length
@@ -62,7 +50,7 @@
     }
 </script>
 
-<section class="summary" aria-label="Hand summary" {@attach keepWheel}>
+<section class="summary" aria-label="Hand summary">
     <header>
         <h2>Hand {number} · {definition.name}</h2>
         {#if result.playerPoints === undefined}

@@ -51,7 +51,7 @@
 ### Hand summary
 
 - It opens over the table, below the top seat’s badge, when a hand ends. It stays through the next hand’s reservations, and goes when the next hand's first card is played, or when closed. A hand's end in the history opens that hand's summary again.
-- How the score was reached runs in two columns where there is room. The score sheet scrolls when it is long, its head and total always in view, and never shows fewer than two hands; if that does not fit, the whole summary scrolls.
+- How the score was reached runs in two columns where there is room. The score sheet scrolls when it is long, its head and total always in view, and never shows fewer than two hands; if that does not fit, the whole summary scrolls. A wheel or a finger on it scrolls it rather than zooming or panning the table; a pinch still zooms.
 
 ## Interaction
 
