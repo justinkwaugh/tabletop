@@ -14,7 +14,13 @@ import { BuildingType, SchoolSite } from '../components/buildings.js'
 import { Goods, mergeGoods } from '../components/goods.js'
 import { Ore } from '../components/mines.js'
 import { Module } from '../components/modules.js'
-import { CHEAP_BRICKS, IRRIGATION_BRICK, NEUTRAL_BRICKS, rowOfBrick } from '../components/wonder.js'
+import {
+    CHEAP_BRICKS,
+    FIRST_BRICK_COST,
+    IRRIGATION_BRICK,
+    NEUTRAL_BRICKS,
+    rowOfBrick
+} from '../components/wonder.js'
 import { STARTING_GOODS } from '../components/setup.js'
 import { MachineState } from '../definition/states.js'
 import { MapLayout, findScenario, homesOn, layoutOf } from '../maps/catalog.js'
@@ -25,7 +31,7 @@ import { Phase } from './phases.js'
 import { HydratedRoadsAndBoatsPlayerState, RoadsAndBoatsPlayerState } from './playerState.js'
 import { Stack, addStacks, plain, takeGoods } from './stacks.js'
 import { EdgeId, TileId, type Tile } from './tiles.js'
-import { Transporter } from './transporter.js'
+import { Transporter, isAloft } from './transporter.js'
 
 export type Building = Type.Static<typeof Building>
 export const Building = Type.Object({
@@ -135,7 +141,6 @@ export const RoadsAndBoatsGameState = Type.Evaluate(
             sinking: Type.Optional(Type.Array(Type.String())),
             // Who may still give up boats that a sea left behind as it dried up, first to last.
             stranded: Type.Optional(Type.Array(Type.String())),
-            // Who may still trade, first to last.
             trading: Type.Optional(Type.Array(Type.String())),
             temple: Type.Array(Type.String()),
             calls: Type.Array(OrderCall),
@@ -274,7 +279,8 @@ export class HydratedRoadsAndBoatsGameState
     }
 
     get firstBrickCost(): number {
-        return this.wonder.length >= CHEAP_BRICKS ? 2 : 1
+        const { cheap, dear } = FIRST_BRICK_COST
+        return this.wonder.length < CHEAP_BRICKS ? cheap : dear
     }
 
     land(): Land {
@@ -304,8 +310,11 @@ export class HydratedRoadsAndBoatsGameState
         return this.transporters.filter((transporter) => transporter.playerId === playerId)
     }
 
+    // One in the air is over a tile, not on it.
     transportersOn(tile: TileId): Transporter[] {
-        return this.transporters.filter(({ place }) => tileOf(place) === tile)
+        return this.transporters.filter(
+            (transporter) => tileOf(transporter.place) === tile && !isAloft(transporter)
+        )
     }
 
     passengerOf(id: string): Transporter | undefined {

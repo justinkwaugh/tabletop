@@ -13,6 +13,7 @@ import {
 } from '../model/exchange.js'
 import { Exchange, Handover, type HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
 import { PlaceId } from '../model/land.js'
+import { acceptOrder, isPaused } from '../model/order.js'
 import { MOST_PARTS } from '../model/payment.js'
 import { Phase } from '../model/phases.js'
 import { PlayerAction, actingPlayer, assertNoProblem, actInPhase } from './shared.js'
@@ -166,15 +167,17 @@ export class HydratedAcceptExchange
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         const exchange = askedExchange(state, this)
+        assert(!isPaused(state, this.playerId), 'The order of play is about to be set')
         assertNoProblem(exchangeProblem(state, exchange))
         assertInOrder(state, exchange)
         this.metadata = detailsOf(state, exchange)
         makeExchange(state, exchange)
         closeExchange(state, exchange.id)
         const player = state.getPlayerState(this.playerId)
-        player.waitingFor = []
+        player.stopWaiting()
         // The goods have come in this order of play, so it stands.
-        if (player.phase === Phase.Movement) player.acceptsOrder = true
+        if (player.phase === Phase.Movement) acceptOrder(state, player)
+        this.simultaneousGroupId = undefined
     }
 }
 
@@ -209,6 +212,7 @@ export class HydratedDeclineExchange
         const exchange = askedExchange(state, this)
         this.metadata = detailsOf(state, exchange)
         closeExchange(state, exchange.id)
+        this.simultaneousGroupId = undefined
     }
 }
 

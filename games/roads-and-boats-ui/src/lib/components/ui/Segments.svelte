@@ -6,7 +6,6 @@
         options,
         chosen,
         name,
-        clearable = false,
         onchoose,
         children
     }: {
@@ -14,7 +13,6 @@
         options: readonly Option[]
         chosen: Option | undefined
         name: (option: Option) => string
-        clearable?: boolean
         onchoose: (option: Option) => void
         children?: Snippet<[Option]>
     } = $props()
@@ -27,7 +25,7 @@
             type="button"
             aria-pressed={option === chosen}
             aria-label={children ? name(option) : undefined}
-            onclick={() => (clearable || option !== chosen) && onchoose(option)}
+            onclick={() => option !== chosen && onchoose(option)}
         >
             {#if children}{@render children(option)}{:else}{name(option)}{/if}
         </button>

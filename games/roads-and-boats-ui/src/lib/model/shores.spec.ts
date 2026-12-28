@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest'
 import { middleOf } from '$lib/map/anatomy.js'
 import { scenario } from '../../testing/scenarios.js'
 import {
-    crossingsOf,
-    outletOf,
+    bridgesBetween,
     riversOf,
     shoresOf,
     sidesOf,
+    springOf,
+    standpointOf,
     watersBetween,
     type Shore
 } from './shores.js'
@@ -39,9 +40,9 @@ describe('the shores of a tile', () => {
                 [other, [Good.Stone]]
             ])
         )
-        expect(crossingsOf(state, land, sidesOf(shores))).toEqual(['course'])
+        expect(bridgesBetween(state, land, sidesOf(shores))).toEqual(['course'])
         state.bridges = []
-        expect(crossingsOf(state, land, sidesOf(shores))).toEqual([])
+        expect(bridgesBetween(state, land, sidesOf(shores))).toEqual([])
     })
 
     it('are crossed where their bridges stand on a forked river', () => {
@@ -54,7 +55,7 @@ describe('the shores of a tile', () => {
                 .bridgeSites('1,2')
                 .find(({ banks }) => [one, other].every(({ place }) => banks.includes(place)))
             state.bridges = site ? [site.id] : []
-            return crossingsOf(state, land, { west, east })
+            return bridgesBetween(state, land, { west, east })
         }
         expect(crossed(parted[0], across[0])).toEqual(['above'])
         expect(crossed(parted[1], across[0])).toEqual(['below'])
@@ -66,9 +67,9 @@ describe('the shores of a tile', () => {
             const land = new Land(layoutOf(map).tiles, { irrigated: false, flooded: false })
             return land.tiles.flatMap(({ id }) => {
                 const rivers = riversOf(land, id)
-                const outlet = outletOf(land, id)
-                expect(outlet !== undefined).toBe(rivers.some(({ sides }) => sides.length === 1))
-                return outlet ? [`${outlet.isWest} ${outlet.isNorth}`] : []
+                const spring = springOf(land, id)
+                expect(spring !== undefined).toBe(rivers.some(({ sides }) => sides.length === 1))
+                return spring ? [`${spring.isWest} ${spring.leaves}`] : []
             })
         })
         expect(new Set(outlets).size).toBe(4)
@@ -92,6 +93,35 @@ describe('the shores of a tile', () => {
             })
         })
         expect(new Set(arms)).toEqual(new Set(['west', 'east']))
+    })
+
+    it('show each of two rivers once, seen from any of the three banks', () => {
+        const state = scenario('movement')
+        const seen = SCENARIOS.flatMap((map) => {
+            const land = new Land(layoutOf(map).tiles, { irrigated: false, flooded: false })
+            const parted = land.tiles.filter(({ id }) => riversOf(land, id).length === 2)
+            return parted.map(({ id }) => {
+                const shores = shoresOf(state, land, id)
+                expect(shores).toHaveLength(3)
+                const rivers = riversOf(land, id).map((river) => river.id)
+                for (const [index, own] of shores.entries()) {
+                    const { across, behind } = standpointOf(state, land, id, own)
+                    expect(behind !== undefined).toBe(index === 1)
+                    const further = watersBetween(land, id, across.shores).flat()
+                    const drawn = [...across.waters, ...further, ...(behind?.waters ?? [])]
+                    expect(drawn.toSorted()).toEqual(rivers.toSorted())
+                    const others = [...across.shores, ...(behind?.shores ?? [])]
+                    expect(others.map(({ place }) => place).toSorted()).toEqual(
+                        shores
+                            .filter((shore) => shore !== own)
+                            .map(({ place }) => place)
+                            .toSorted()
+                    )
+                }
+                return id
+            })
+        })
+        expect(seen).toHaveLength(3)
     })
 
     it('have every river of the tile between them, each once', () => {

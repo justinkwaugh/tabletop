@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:10.209Z",
+  "createdAt": "2026-12-28T05:38:01.401Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "tce5w6OyadoZsAwn3V15G",
+  "id": "Zh0V_kEhm8eb-REflaIV0",
   "gameId": "scenario-answer-an-exchange",
   "seed": 1409068765,
   "prng": {
@@ -74,7 +74,9 @@
     "offersMade": 1,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": true,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -92,7 +94,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

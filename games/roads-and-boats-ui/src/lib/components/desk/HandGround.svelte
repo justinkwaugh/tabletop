@@ -2,12 +2,12 @@
     import { capacityOf, tileOf, type PlaceId, type Transporter } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
-        crossingsOf,
-        outletOf,
+        bridgesBetween,
         riversOf,
         shoresOf,
         sidesOf,
-        watersBetween,
+        springOf,
+        standpointOf,
         type Shore,
         type Sides
     } from '$lib/model/shores.js'
@@ -43,62 +43,35 @@
     const shores = $derived(shoresOf(session.gameState, session.land, tile))
     const near = $derived(shores.filter((shore) => cargo.reaches(shore)))
     const rivers = $derived(riversOf(session.land, tile).map(({ id }) => id))
-    const spring = $derived(outletOf(session.land, tile))
-    const leaves = $derived(spring && (spring.isNorth ? 'north' : 'south'))
-    // A boat lies in the river, with the land it can reach on both sides.
+    const spring = $derived(springOf(session.land, tile))
+    const leaves = $derived(spring?.leaves)
     const sides: Sides | undefined = $derived.by(() => {
         if (!movement.isFlying && !rivers.includes(hand.place)) return undefined
         if (rivers.length === 0) return undefined
         if (!spring) return sidesOf(near)
         return spring.isWest ? { west: [], east: near } : { west: near, east: [] }
     })
-    // Anything else stands on its own bank, on the side where that lies on the map.
-    const own = $derived(
-        sides ? undefined : (near.find(({ place }) => place === hand.place) ?? near.at(0))
+    const { own, isWest, north, south, fork, across, behind } = $derived(
+        standpointOf(
+            session.gameState,
+            session.land,
+            tile,
+            near.find(({ place }) => place === hand.place) ?? near.at(0)
+        )
     )
-    const fork = $derived(
-        !sides && shores.length > 2 && rivers.length === 1 ? sidesOf(shores) : undefined
-    )
-    const isWest = $derived.by(() => {
-        if (spring) return !spring.isWest
-        if (own === undefined || shores.length < 2) return false
-        return fork ? fork.west.includes(own) : shores.indexOf(own) === 0
-    })
-    const beside = $derived.by(() => {
-        if (own === undefined) return []
-        return fork ? (isWest ? fork.west : fork.east) : [own]
-    })
-    const far = $derived(sides ? [] : shores.filter((shore) => !beside.includes(shore)))
-    const [north, south] = $derived.by(() => {
-        const at = own ? beside.indexOf(own) : 0
-        return [beside.slice(0, at), beside.slice(at + 1)]
-    })
+    const isParted = $derived(north.length + south.length > 0)
     const choosable = $derived(cargo.open && near.length > 1)
-    // The river between its own bank and the next, with the boats on it.
-    const between = $derived.by(() => {
-        if (fork) return rivers
-        const next = isWest ? far.at(0) : far.at(-1)
-        if (!own || !next) return rivers
-        const pair = isWest ? [own, next] : [next, own]
-        return watersBetween(session.land, tile, pair).flat()
-    })
-    const bridges = $derived.by(() => {
-        const { gameState, land } = session
-        const parts = sides ?? fork
-        if (parts) return crossingsOf(gameState, land, parts)
-        const next = isWest ? far.at(0) : far.at(-1)
-        return own && next ? crossingsOf(gameState, land, { west: [own], east: [next] }) : []
-    })
     const around = $derived.by(() => {
         if (rivers.length === 0) return undefined
-        return own ? [own.place] : rivers
+        return own && !sides ? [own.place] : rivers
     })
 
+    const hasWideFar = $derived(!fork && across.shores.length > 1)
     // With other transporters to load from and a river, a phone is too narrow for one line.
     const isStacked = $derived(
-        session.compact && !sides && rivers.length > 0 && cargo.fellows.length > 0
+        session.compact && !sides && rivers.length > 0 && (cargo.fellows.length > 0 || hasWideFar)
     )
-    const isTall = $derived(!sides && !isStacked && north.length === 0)
+    const isTall = $derived(!sides && !isStacked && north.length === 0 && !behind)
 
     const ARM = 34
     let farWidth = $state(0)
@@ -107,7 +80,7 @@
     let besideHeight = $state(0)
     const arm = $derived.by(() => {
         if (!fork?.arm) return undefined
-        if (beside.length === 1) return { arm: fork.arm, reach: farWidth }
+        if (!isParted) return { arm: fork.arm, reach: farWidth }
         const level = besideHeight + ARM / 2
         return {
             arm: fork.arm,
@@ -118,10 +91,9 @@
     const width = $derived.by(() => {
         if (sides) return 60
         if (session.compact) return 74
-        return beside.length > 1 ? 62 : 92
+        return isParted || behind ? 62 : 92
     })
 
-    // The way the goods go. In the column the goods lie above the piece, on a strip beside it.
     const arrows: { load: IconName; unload: IconName } = $derived.by(() => {
         const isEast = (bank: PlaceId | undefined) =>
             sides?.east.some(({ place }) => place === bank) ?? isWest
@@ -201,6 +173,13 @@
     </div>
 {/snippet}
 
+{#snippet boats(waters: readonly PlaceId[])}
+    <div class="afar">
+        <Others {tile} places={waters} width={34} slot={11} crates />
+        <Fellows places={waters} />
+    </div>
+{/snippet}
+
 {#snippet next(banks: readonly Shore[])}
     {#if banks.length > 0}
         <div class="next" bind:clientHeight={besideHeight}>
@@ -225,7 +204,11 @@
     {#if sides}
         <div class="afloat" class:rising={spring} class:west={spring?.isWest}>
             <div class="course" class:forked={sides.arm}>
-                <River arm={rivers.length === 1 ? sides.arm : undefined} {leaves} {bridges} />
+                <River
+                    arm={rivers.length === 1 ? sides.arm : undefined}
+                    {leaves}
+                    bridges={bridgesBetween(session.gameState, session.land, sides)}
+                />
             </div>
             <BankSide {tile} shores={sides.west} {choosable} />
             <div class="stream">
@@ -237,18 +220,20 @@
         </div>
     {:else}
         <div class="ashore" class:west={isWest}>
-            {#if far.length > 0}
-                <div class="far" bind:clientWidth={farWidth}>
-                    {#if fork}<BankSide {tile} shores={far} {...FAR} wraps />
-                    {:else}<Banks {tile} shores={far} {...FAR} />{/if}
+            {#if across.shores.length > 0}
+                <div
+                    class="far"
+                    class:wide={hasWideFar}
+                    class:slim={behind}
+                    bind:clientWidth={farWidth}
+                >
+                    {#if fork}<BankSide {tile} shores={across.shores} {...FAR} wraps />
+                    {:else}<Banks {tile} shores={across.shores} {...FAR} />{/if}
                 </div>
             {:else if spring}<div class="edge"></div>{/if}
-            {#if far.length > 0 || spring}
-                <River {...arm} {leaves} {bridges}
-                    ><div class="afar">
-                        <Others {tile} places={between} width={34} slot={11} crates />
-                        <Fellows places={between} />
-                    </div></River
+            {#if across.shores.length > 0 || spring}
+                <River {...arm} {leaves} bridges={across.bridges}
+                    >{@render boats(across.waters)}</River
                 >
             {/if}
             <div class="here" bind:clientWidth={hereWidth} bind:clientHeight={hereHeight}>
@@ -263,6 +248,10 @@
                 </div>
                 {@render next(south)}
             </div>
+            {#if behind}
+                <River bridges={behind.bridges}>{@render boats(behind.waters)}</River>
+                <div class="far slim"><Banks {tile} shores={behind.shores} {...FAR} /></div>
+            {/if}
         </div>
     {/if}
 </Ground>
@@ -348,6 +337,11 @@
         flex: none;
         min-width: 48px;
         max-width: 96px;
+    }
+
+    .far.wide {
+        min-width: 156px;
+        max-width: 190px;
     }
 
     .all {
@@ -553,6 +547,11 @@
     :global(.rb-plot) .far {
         min-width: 84px;
         max-width: 128px;
+    }
+
+    :global(.rb-plot) .far.slim {
+        min-width: 44px;
+        max-width: 56px;
     }
 
     :global(.rb-plot) .hand {

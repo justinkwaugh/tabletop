@@ -32,14 +32,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:12.158Z",
+  "createdAt": "2026-12-28T05:38:04.365Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "28ujooSDFmbhwi1Xd3T0C",
+  "id": "CziGUiArvvw01iF4_1iSJ",
   "gameId": "scenario-polders",
   "seed": 1409068765,
   "prng": {
@@ -70,7 +70,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -87,7 +89,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

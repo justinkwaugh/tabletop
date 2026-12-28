@@ -4,6 +4,7 @@ import { Color, Hydratable, PlayerState } from '@tabletop/common'
 import { Subject } from '../components/research.js'
 import { PlaceId } from './land.js'
 import { Phase } from './phases.js'
+import { TileId } from './tiles.js'
 
 export type RoadsAndBoatsPlayerState = Type.Static<typeof RoadsAndBoatsPlayerState>
 export const RoadsAndBoatsPlayerState = Type.Evaluate(
@@ -17,7 +18,10 @@ export const RoadsAndBoatsPlayerState = Type.Evaluate(
             offersMade: Type.Integer(),
             phase: Type.Enum(Phase),
             acceptsOrder: Type.Boolean(),
+            // Has done something in this phase.
+            begun: Type.Boolean(),
             waitingFor: Type.Array(Type.String()),
+            waitingOn: Type.Array(TileId),
             skipsWonder: Type.Boolean(),
             bricksBought: Type.Integer(),
             debt: Type.Integer()
@@ -40,7 +44,9 @@ export class HydratedRoadsAndBoatsPlayerState
     declare offersMade: number
     declare phase: Phase
     declare acceptsOrder: boolean
+    declare begun: boolean
     declare waitingFor: string[]
+    declare waitingOn: TileId[]
     declare skipsWonder: boolean
     declare bricksBought: number
     declare debt: number
@@ -54,10 +60,8 @@ export class HydratedRoadsAndBoatsPlayerState
     }
 
     startTurn(phase: Phase) {
-        this.phase = phase
+        this.startPhase(phase)
         this.freshResearch = []
-        this.acceptsOrder = false
-        this.waitingFor = []
         this.skipsWonder = false
         this.bricksBought = 0
     }
@@ -65,7 +69,17 @@ export class HydratedRoadsAndBoatsPlayerState
     startPhase(phase: Phase) {
         this.phase = phase
         this.acceptsOrder = false
-        this.waitingFor = []
+        this.begun = false
+        this.stopWaiting()
+    }
+
+    waitFor(playerIds: readonly string[], tiles: readonly TileId[]) {
+        this.waitingFor = [...playerIds]
+        this.waitingOn = [...tiles]
+    }
+
+    stopWaiting() {
+        this.waitFor([], [])
     }
 
     nextOfferId(): string {

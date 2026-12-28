@@ -1,22 +1,34 @@
 import { BuildingType } from '../components/buildings.js'
-import { LAND_FACTORIES, WATER_FACTORIES } from '../components/recipes.js'
+import { Good, countIn, mergeGoods, totalIn } from '../components/goods.js'
+import { LAND_FACTORIES, TRANSPORTER_RECIPES, WATER_FACTORIES } from '../components/recipes.js'
 import { TransporterKind, isBoat } from '../components/transporters.js'
 import { buildersAt } from './access.js'
 import { unloadOptions } from './carrying.js'
-import { tilesOfWork, worksFrom, type Work } from './construction.js'
-import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
+import {
+    WorkKind,
+    buildingRoom,
+    openSchoolSites,
+    tilesOfWork,
+    worksFrom,
+    type Work
+} from './construction.js'
+import type { Building, HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type PlaceId } from './land.js'
 import { managersToAnnounce } from './managers.js'
 import { launchSites, waysOf } from './movement.js'
-import type { Payment } from './payment.js'
+import { isPlaceHolder, suggestPayment, type Payment } from './payment.js'
 import { PHASES, Phase, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
+import { batchesLeft } from './production.js'
 import { trainStops } from './rails.js'
+import { plain } from './stacks.js'
 import { acrossSide, type TileId } from './tiles.js'
+import type { Transfer } from './transfer.js'
 import {
     distinctPositions,
     isAloft,
     positionOf,
+    samePosition,
     type Position,
     type Transporter
 } from './transporter.js'
@@ -24,16 +36,31 @@ import {
 type State = HydratedRoadsAndBoatsGameState
 type Player = HydratedRoadsAndBoatsPlayerState
 
-function tilesReached(state: State, land: Land, transporter: Transporter): TileId[] {
-    const { kind, trip } = transporter
+function tilesReached(
+    state: State,
+    land: Land,
+    { phase }: Player,
+    transporter: Transporter
+): TileId[] {
+    const { kind, trip, place } = transporter
     if (isAloft(transporter) || (kind === TransporterKind.Plane && trip === undefined)) {
         return land.tiles.map(({ id }) => id)
     }
+    const mayRide = phase === Phase.Production || couldPayFare(state, tileOf(place))
     return [
-        tileOf(transporter.place),
+        tileOf(place),
         ...waysOf(state, transporter, land).map(({ at }) => tileOf(at.place)),
-        ...trainStops(state, transporter, land).map(({ place }) => tileOf(place))
+        ...(mayRide ? trainStops(state, transporter, land) : []).map((stop) => tileOf(stop.place))
     ]
+}
+
+// What pays for a train lies there since before the movement phase, so none can still be brought.
+function couldPayFare(state: State, tile: TileId): boolean {
+    const cargo = state.transportersOn(tile).flatMap((transporter) => transporter.cargo)
+    const ground = Object.entries(state.ground).flatMap(([place, stacks]) =>
+        tileOf(place) === tile ? stacks : []
+    )
+    return [...cargo, ...ground].some(({ movedBy }) => movedBy === undefined)
 }
 
 function startsOf(
@@ -42,8 +69,12 @@ function startsOf(
     { phase }: Player,
     transporter: Transporter
 ): Position[] {
-    const starts = [positionOf(transporter), ...unloadOptions(state, transporter, land)]
-    const { id, playerId, kind, place } = transporter
+    const { id, playerId, kind, place, aboard } = transporter
+    const isStuck = aboard !== undefined && phase !== Phase.Production
+    const starts = [
+        ...(isStuck ? [] : [positionOf(transporter)]),
+        ...unloadOptions(state, transporter, land)
+    ]
     const tile = tileOf(place)
     const company =
         state.transportersOn(tile).some((own) => own.playerId === playerId && own.id !== id) ||
@@ -60,7 +91,7 @@ function tilesReachedByFleet(state: State, land: Land, player: Player): TileId[]
     return state.transportersOf(player.playerId).flatMap((transporter) => {
         const { dock: _dock, aboard: _aboard, ...free } = transporter
         return startsOf(state, land, player, transporter).flatMap((start) =>
-            tilesReached(state, land, { ...free, ...start })
+            tilesReached(state, land, player, { ...free, ...start })
         )
     })
 }
@@ -72,10 +103,25 @@ const BEST_MADE: Partial<Record<BuildingType, TransporterKind>> = {
     [BuildingType.Atelier]: TransporterKind.Caravan
 }
 
+// Nothing is brought to a tile while its owner still produces there.
+function couldStillMake(state: State, building: Building): boolean {
+    const { type, place } = building
+    const recipe = TRANSPORTER_RECIPES[type]
+    if (recipe === undefined) return false
+    const tile = tileOf(place)
+    if (state.buildingsOn(tile).length > 1) return true
+    const cargo = state.transportersOn(tile).map((transporter) => plain(transporter.cargo))
+    const goods = mergeGoods(state.goodsOn(tile), ...cargo)
+    // Research can turn one factory into another, which starts afresh.
+    if ([...LAND_FACTORIES, ...WATER_FACTORIES].includes(type)) return totalIn(goods) > 0
+    const hasCapacity = batchesLeft(state, building) > 0 || countIn(goods, Good.Manager) > 0
+    return hasCapacity && suggestPayment([{ from: place, goods }], recipe.inputs) !== undefined
+}
+
 function tilesReachedByNew(state: State, land: Land, player: Player): TileId[] {
     const tiles = new Set(state.transportersOf(player.playerId).map(({ place }) => tileOf(place)))
     return state.buildings
-        .filter(({ place }) => tiles.has(tileOf(place)))
+        .filter((building) => tiles.has(tileOf(building.place)) && couldStillMake(state, building))
         .flatMap(({ type, place }) => {
             const kind = BEST_MADE[type]
             if (kind === undefined) return []
@@ -86,7 +132,13 @@ function tilesReachedByNew(state: State, land: Land, player: Player): TileId[] {
                 : [{ place }]
             const { playerId } = player
             return distinctPositions(starts).flatMap((start) =>
-                tilesReached(state, land, { id: 'new', playerId, kind, cargo: [], ...start })
+                tilesReached(state, land, player, {
+                    id: 'new',
+                    playerId,
+                    kind,
+                    cargo: [],
+                    ...start
+                })
             )
         })
 }
@@ -101,43 +153,74 @@ export function claimOf(state: State, land: Land, player: Player, phase: Phase):
     return new Set([...tilesReachedByFleet(state, land, player), ...made])
 }
 
-export type Claims = {
-    readonly byTile: ReadonlyMap<TileId, readonly string[]>
+// Who still comes before a player on a tile, and who could ask for an order in which others do.
+export type Holders = { readonly ahead: readonly string[]; readonly undecided: readonly string[] }
+
+export type Claims = ReadonlyMap<TileId, Holders>
+
+// Who can still ask for a new order that counts in a phase.
+export function undecidedOn(state: State, phase: Phase): string[] {
+    if (!state.playsTogether) return []
+    const rank = phaseRank(phase)
+    return state.players
+        .filter((player) => {
+            const at = phaseRank(player.phase)
+            return at < rank || (at === rank && !player.acceptsOrder)
+        })
+        .map(({ playerId }) => playerId)
 }
 
 export function claimsAgainst(state: State, playerId: string, land: Land = state.land()): Claims {
     const player = state.getPlayerState(playerId)
-    const byTile = new Map<TileId, string[]>()
+    const claims = new Map<TileId, Holders>()
+    const hold = (tile: TileId, holders: Partial<Holders>) => {
+        claims.set(tile, joinedHolders([claims.get(tile) ?? NOBODY, { ...NOBODY, ...holders }]))
+    }
+    // A new order could still put anybody first who plays the same phase, whoever asks for it.
+    const undecided = undecidedOn(state, player.phase).filter((id) => id !== playerId)
     for (const other of state.players) {
-        if (other.playerId === playerId) continue
-        for (const tile of tilesAhead(state, land, player, other)) {
-            byTile.set(tile, [...(byTile.get(tile) ?? []), other.playerId])
-        }
+        if (other.playerId === playerId || phaseRank(other.phase) > phaseRank(player.phase))
+            continue
+        const isAhead = comesBefore(state, other, player)
+        if (!isAhead && undecided.length === 0) continue
+        const holders = isAhead ? { ahead: [other.playerId] } : { undecided }
+        for (const tile of tilesUpTo(state, land, other, player.phase)) hold(tile, holders)
     }
     if (player.phase === Phase.Production) {
         for (const { tile, playerId: owner } of managersToAnnounce(state)) {
-            const known = byTile.get(tile) ?? []
-            if (owner === playerId || known.includes(owner)) continue
-            byTile.set(tile, [...known, owner])
+            if (owner !== playerId) hold(tile, { ahead: [owner] })
         }
     }
-    return { byTile }
+    return claims
 }
 
-function tilesAhead(state: State, land: Land, player: Player, other: Player): Set<TileId> {
-    const rank = phaseRank(player.phase)
-    const phases = PHASES.filter((phase) => {
-        const at = phaseRank(phase)
-        if (at < phaseRank(other.phase) || at > rank) return false
-        if (at < rank || other.phase !== player.phase) return true
-        const first = state.position(other.playerId) < state.position(player.playerId)
-        return first || !other.acceptsOrder
-    })
-    return new Set(phases.flatMap((phase) => [...claimOf(state, land, other, phase)]))
+const NOBODY: Holders = { ahead: [], undecided: [] }
+
+export function joinedHolders(many: readonly Holders[]): Holders {
+    const ahead = [...new Set(many.flatMap((holders) => holders.ahead))]
+    const undecided = new Set(many.flatMap((holders) => holders.undecided))
+    return { ahead, undecided: [...undecided].filter((id) => !ahead.includes(id)) }
 }
 
-export function waitingFor(claims: Claims, tiles: Iterable<TileId>): string[] {
-    return [...new Set([...tiles].flatMap((tile) => claims.byTile.get(tile) ?? []))]
+function comesBefore(state: State, other: Player, player: Player): boolean {
+    return (
+        phaseRank(other.phase) < phaseRank(player.phase) ||
+        state.position(other.playerId) < state.position(player.playerId)
+    )
+}
+
+function tilesUpTo(state: State, land: Land, player: Player, last: Phase): Set<TileId> {
+    const phases = PHASES.slice(phaseRank(player.phase), phaseRank(last) + 1)
+    return new Set(phases.flatMap((phase) => [...claimOf(state, land, player, phase)]))
+}
+
+export function holdersOf(claims: Claims, tiles: Iterable<TileId>): Holders {
+    return joinedHolders([...tiles].flatMap((tile) => claims.get(tile) ?? []))
+}
+
+function waitingFor(claims: Claims, tiles: Iterable<TileId>): string[] {
+    const { ahead, undecided } = holdersOf(claims, tiles)
+    return [...ahead, ...undecided]
 }
 
 export function blockers(
@@ -174,7 +257,52 @@ export function groundOfWork(
     land: Land = state.land()
 ): TileId[] {
     const { place, payment } = work
-    return [...tilesOfWork(work), ...mooringsFor(state, playerId, place, payment, land)]
+    return [
+        ...tilesOfWork(work),
+        ...groundOfSchool(state, work, land),
+        ...mooringsFor(state, playerId, place, payment, land)
+    ]
+}
+
+// There is only one business school of each kind, so somebody ahead could build it elsewhere.
+function groundOfSchool(state: State, work: Work, land: Land): TileId[] {
+    if (work.kind !== WorkKind.Building || work.building !== BuildingType.BusinessSchool) return []
+    const open = openSchoolSites(state, land, tileOf(work.place))
+    const [school] = work.school ? [work.school] : open.length === 1 ? open : []
+    if (school === undefined) return []
+    return land.tiles
+        .map(({ id }) => id)
+        .filter(
+            (tile) =>
+                state.buildingsOn(tile).length < buildingRoom(land, tile) &&
+                openSchoolSites(state, land, tile).includes(school)
+        )
+}
+
+// Goods and transporters that change hands beside a docked boat: until the building phase of
+// everybody ahead is over, a wall can still put the boat back to sea (rulebook, Walls).
+export function groundOfBerths(
+    state: State,
+    involved: readonly Transporter[],
+    usesGround: boolean
+): TileId[] {
+    if (!usesGround && involved.every((one) => samePosition(one, involved[0]))) return []
+    return involved.flatMap(({ playerId, place, dock }) =>
+        dock === undefined || state.getPlayerState(playerId).phase !== Phase.Building
+            ? []
+            : [tileOf(place), acrossSide(tileOf(place), dock)]
+    )
+}
+
+export function groundOfTransfer(
+    state: State,
+    { transporterId, from, to }: Pick<Transfer, 'transporterId' | 'from' | 'to'>
+): TileId[] {
+    const holders = [from, to].filter((holder) => !isPlaceHolder(holder))
+    const involved = [...new Set([transporterId, ...holders])].map((id) => state.transporter(id))
+    const usesGround = holders.length < 2
+    const ground = usesGround ? [tileOf(state.transporter(transporterId).place)] : []
+    return [...ground, ...groundOfBerths(state, involved, usesGround)]
 }
 
 export function producersOn(state: State, playerId: string, tiles: readonly TileId[]): string[] {
@@ -196,15 +324,31 @@ function groundOfBuilding(state: State, land: Land, playerId: string): TileId[] 
         const works = worksFrom(state, transporter, land)
         const { place, dock } = transporter
         const sea = works.length > 0 && dock !== undefined ? [acrossSide(tileOf(place), dock)] : []
-        return [...works.flatMap(tilesOfWork), ...sea]
+        const ground = works.flatMap((work) => [
+            ...tilesOfWork(work),
+            ...groundOfSchool(state, work, land)
+        ])
+        return [...ground, ...sea]
     })
 }
 
-export function rivals(state: State, playerId: string, land: Land = state.land()): string[] {
+export type Holdup = { readonly playerIds: string[]; readonly tiles: TileId[] }
+
+// Whom a player is held up by anywhere this phase, and on which tiles.
+export function holdupOf(state: State, playerId: string, land: Land = state.land()): Holdup {
+    if (!state.playsTogether) return { playerIds: [], tiles: [] }
     const player = state.getPlayerState(playerId)
-    const claim = claimOf(state, land, player, player.phase)
+    const ground = claimOf(state, land, player, player.phase)
     if (player.phase === Phase.Building) {
-        for (const tile of groundOfBuilding(state, land, playerId)) claim.add(tile)
+        for (const tile of groundOfBuilding(state, land, playerId)) ground.add(tile)
     }
-    return blockers(state, playerId, claim, land)
+    const claims = claimsAgainst(state, playerId, land)
+    return {
+        playerIds: waitingFor(claims, ground),
+        tiles: [...ground].filter((tile) => claims.has(tile))
+    }
+}
+
+export function rivals(state: State, playerId: string, land: Land = state.land()): string[] {
+    return holdupOf(state, playerId, land).playerIds
 }

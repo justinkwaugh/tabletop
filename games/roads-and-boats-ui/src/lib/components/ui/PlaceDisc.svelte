@@ -1,7 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // A place in the order of play, in the color of the player who has it.
     let {
         place,
         playerId,

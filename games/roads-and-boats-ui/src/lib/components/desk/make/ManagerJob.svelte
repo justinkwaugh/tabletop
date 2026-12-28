@@ -1,5 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { intoSight } from '../intoSight.js'
 
     const { production } = getGameSession()
 </script>
@@ -9,7 +10,7 @@
         With your manager, the factories here can make twice as much this turn.
         {#if production.othersWait}The other players here have to know first.{/if}
     </p>
-    <div class="answers">
+    <div class="answers" {@attach intoSight}>
         {#if production.othersWait}
             <button type="button" class="rb-button" onclick={() => production.leaveManager()}
                 >Not this turn</button

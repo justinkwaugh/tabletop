@@ -1,5 +1,6 @@
-import { BuildingType } from './buildings.js'
+import { BUILDINGS, BUILDING_TYPES, BuildingType } from './buildings.js'
 import { Good, WOOD } from './goods.js'
+import type { Module } from './modules.js'
 import { TransporterKind } from './transporters.js'
 
 export type Ingredient = { readonly goods: readonly Good[]; readonly count: number }
@@ -73,6 +74,11 @@ export const TRANSPORTER_RECIPES: Partial<Record<BuildingType, TransporterRecipe
         makes: TransporterKind.Caravan,
         fromDonkey: true
     }
+}
+
+export function moduleOf(kind: TransporterKind): Module | undefined {
+    const maker = BUILDING_TYPES.find((type) => TRANSPORTER_RECIPES[type]?.makes === kind)
+    return maker && BUILDINGS[maker].module
 }
 
 const BATCHES: Partial<Record<BuildingType, number>> = {

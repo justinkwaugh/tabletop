@@ -4,6 +4,7 @@ import { goodsOf } from '../components/goods.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
 import { ActionType } from '../definition/actions.js'
 import { Position, type Counts } from '../testing/position.js'
+import { simultaneousGroupId } from './groups.js'
 import { Phase } from './phases.js'
 
 function handover(from: string, to: string, counts: Counts) {
@@ -144,6 +145,38 @@ describe('exchanges between players', () => {
         expect(() => position.table.act('ben', { type: ActionType.CallForOrder })).toThrow(
             'let the order of play stand'
         )
+    })
+
+    it('takes nothing off the ground that a third player comes before', () => {
+        const position = new Position({ rows: [[0, 'p p']], phase: Phase.Production }, 3)
+        position.drop('0,0/0', { gold: 1 })
+        const [ann, , cleo] = ['ann', 'ben', 'cleo'].map((playerId) =>
+            position.transporter(playerId, Kind.Donkey, '0,0/0')
+        )
+        position.edit((state) => {
+            state.getPlayerState('ben').phase = Phase.Movement
+            state.getPlayerState('cleo').phase = Phase.Movement
+        })
+        const offer = () =>
+            position.table.act('ann', {
+                type: ActionType.OfferExchange,
+                transporterId: ann,
+                otherId: cleo,
+                handovers: [handover('0,0/0', cleo, { gold: 1 })]
+            })
+        expect(offer).toThrow('first in the order')
+        position.table.act('ben', { type: ActionType.EndPhase, phase: Phase.Movement })
+        offer()
+    })
+
+    it('is answered at the same time as others play, but no Undo passes the answer', () => {
+        const { position, ann, ben, ask, answer } = atSea()
+        ask(handover(ann, ben, { stone: 1 }))
+        expect(simultaneousGroupId(position.state)).toBeDefined()
+        answer('ben', ActionType.DeclineExchange)
+        const [offered, declined] = position.table.processed
+        expect(offered.simultaneousGroupId).toBeDefined()
+        expect(declined.simultaneousGroupId).toBeUndefined()
     })
 
     it('asks nothing of transporters that do not meet', () => {

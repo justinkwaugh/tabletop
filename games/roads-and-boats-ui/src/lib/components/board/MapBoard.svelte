@@ -155,7 +155,7 @@
         </g>
         {#if exhibition?.hostId === playerId}
             <g {@attach animator.piece(SHOW_KEYS.sign)}>
-                <ShowSign shows={exhibition.before} {...signSpot(tile)} large={isTouring} />
+                <ShowSign shows={exhibition.showsBefore} {...signSpot(tile)} large={isTouring} />
             </g>
         {/if}
     {/each}

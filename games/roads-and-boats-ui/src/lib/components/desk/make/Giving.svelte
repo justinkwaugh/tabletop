@@ -5,6 +5,7 @@
     import { transporterWords } from '$lib/words/landWords.js'
     import Bed from '../../ui/Bed.svelte'
     import Fleet from '../../ui/Fleet.svelte'
+    import { intoSight } from '../intoSight.js'
 
     // At the limit something has to go to make room for the new transporter.
     let { made }: { made: TransporterKind } = $props()
@@ -14,7 +15,7 @@
     const fill = $derived(session.colorOf(session.me?.playerId))
 </script>
 
-<div class="giving" role="group" aria-label="Choose the transporter to give up">
+<div class="giving" role="group" aria-label="Choose the transporter to give up" {@attach intoSight}>
     {#each production.toRetire ?? [] as one (one.id)}
         <button
             type="button"

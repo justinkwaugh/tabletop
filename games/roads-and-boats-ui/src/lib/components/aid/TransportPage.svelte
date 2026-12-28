@@ -6,7 +6,8 @@
         TRANSPORTERS,
         TRANSPORTER_LIMIT,
         TRANSPORTER_NAMES,
-        TransporterKind
+        TransporterKind,
+        moduleOf
     } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { joined } from '$lib/words/goodWords.js'
@@ -16,10 +17,6 @@
     const { gameState } = $derived(session)
     const fill = $derived(session.colorOf(session.me?.playerId))
 
-    const NEEDS: Partial<Record<TransporterKind, Module>> = {
-        [TransporterKind.Plane]: Module.Planes,
-        [TransporterKind.Caravan]: Module.Art
-    }
     const MOVES: Record<Medium, string> = {
         [Medium.Land]: 'by road',
         [Medium.Water]: 'on water',
@@ -28,7 +25,7 @@
     }
     const kinds = $derived(
         Object.values(TransporterKind).filter((kind) => {
-            const module = NEEDS[kind]
+            const module = moduleOf(kind)
             return module === undefined || gameState.plays(module)
         })
     )

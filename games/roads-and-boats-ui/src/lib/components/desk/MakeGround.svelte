@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { TransporterKind, batchesLeft } from '@tabletop/roads-and-boats'
+    import { TransporterKind, batchesInAll } from '@tabletop/roads-and-boats'
     import { buildingArt } from '$lib/images/art.js'
     import { isJob, type Job } from '$lib/model/productionDesk.svelte.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
@@ -35,9 +35,7 @@
     })
     const limit = $derived.by(() => {
         if (!isJob(job, 'goods') && !isJob(job, 'fleet')) return undefined
-        const { building } = job
-        const inAll = batchesLeft(session.gameState, building) + building.batchesMade
-        if (inAll === 1) return 'once a turn'
+        if (batchesInAll(session.gameState, job.building) === 1) return 'once a turn'
         const times = production.offer?.times
         return times && `${times} ${times > 1 ? 'times' : 'time'} left`
     })

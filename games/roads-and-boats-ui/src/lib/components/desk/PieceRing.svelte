@@ -7,7 +7,6 @@
     const { shape, unit, deep, frame } = $derived(fleetView(kind, width))
 </script>
 
-<!-- A piece has a face and a side that lies off it, and the ring goes round both. -->
 {#snippet round(across: number)}
     {#each [0, deep / 2, deep] as off (off)}
         <path

@@ -31,7 +31,6 @@
 
     const session = getGameSession()
 
-    // Everything that is given stands on one line, the holders and the donkeys too.
     const PILED = 4
     const picturesOf = ({ payment }: Way) =>
         payment.reduce(
@@ -39,7 +38,6 @@
                 goods.reduce((so, { count }) => so + (count < PILED ? count : 1), sum + 1),
             donkeys
         )
-    // As large on each line as on the longest.
     const pictures = $derived(Math.max(...session.production.ways.map(picturesOf)))
     const size = $derived(pictures > 4 ? 28 : pictures > 3 ? 34 : 42)
     const words = $derived(

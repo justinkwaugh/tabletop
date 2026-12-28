@@ -1,6 +1,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { PHASE_NAMES } from '$lib/words/landWords.js'
+    import { PHASE_WORDS } from '$lib/words/landWords.js'
     import Icon from '../ui/Icon.svelte'
 
     const session = getGameSession()
@@ -16,7 +16,7 @@
 </script>
 
 {#if order.mayCall && session.working}
-    {@const phase = PHASE_NAMES[session.working].toLowerCase()}
+    {@const phase = PHASE_WORDS[session.working]}
     <button
         type="button"
         class="rb-button opener"
@@ -29,10 +29,10 @@
         <p>
             {#if session.gameState.playsTogether}
                 Everyone plays at the same time. If it matters to you who goes first, you can ask
-                for a new order of play, as long as you have not done anything in the {phase} phase.
+                for a new order of play for {phase}, until you do something in that phase.
             {:else}
-                If it matters to anyone who goes first, you can ask for a new order of play now,
-                before {session.getPlayerName(session.me?.playerId)} does anything in the {phase} phase.
+                If it matters to anyone at the table who goes first, ask for a new order of play for {phase}
+                now, before the first player does something in that phase.
             {/if}
         </p>
         <button type="button" class="rb-button" onclick={call}>Ask for a new order</button>

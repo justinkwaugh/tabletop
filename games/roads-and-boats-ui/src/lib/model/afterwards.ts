@@ -1,11 +1,8 @@
 import type { GameAction } from '@tabletop/common'
 import {
     isBoard,
-    isDropGoods,
-    isFly,
     isLandPlane,
     isMove,
-    isMoveGoods,
     isOfferExchange,
     isTakeTrain,
     isUnload,
@@ -14,6 +11,7 @@ import {
     type PlaceId,
     type TileId
 } from '@tabletop/roads-and-boats'
+import { isOfTransporter } from './ofTransporter.js'
 
 export type Afterwards = { tile?: TileId; hand?: string; shore?: PlaceId }
 
@@ -23,10 +21,8 @@ export function isArrival(action: GameAction): boolean {
 
 function handAfter(action: GameAction): string | undefined {
     if (isBoard(action)) return action.carrierId
-    if (isMove(action) || isTakeTrain(action)) return action.transporterId
-    if (isFly(action) || isDropGoods(action) || isLandPlane(action)) return action.transporterId
-    if (isUnload(action) || isMoveGoods(action)) return action.transporterId
-    return isOfferExchange(action) ? action.transporterId : undefined
+    const hasHand = isOfTransporter(action) || isOfferExchange(action)
+    return hasHand ? action.transporterId : undefined
 }
 
 export function followUp(

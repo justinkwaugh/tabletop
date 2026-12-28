@@ -37,14 +37,14 @@
    "ben",
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:10.198Z",
+  "createdAt": "2026-12-28T05:38:01.380Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "CBCyZuSh3DSAVduHkIT28",
+  "id": "rX4HE0N7nlFgED5fvUkG8",
   "gameId": "scenario-online-let-order-stand",
   "seed": 1409068765,
   "prng": {
@@ -76,8 +76,13 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": true,
     "waitingFor": [
+     "ben",
      "ann"
+    ],
+    "waitingOn": [
+     "1,4"
     ],
     "skipsWonder": false,
     "bricksBought": 0,
@@ -97,7 +102,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -115,7 +122,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

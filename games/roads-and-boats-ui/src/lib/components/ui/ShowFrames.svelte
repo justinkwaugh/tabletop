@@ -3,7 +3,6 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { showWords } from '$lib/words/showWords.js'
 
-    // The exhibitions at a home: a frame for each size, in the color of the player who showed it.
     let { hostId, size = 24 }: { hostId: string; size?: number } = $props()
 
     const session = getGameSession()
@@ -19,7 +18,7 @@
     const words = $derived(showWords(session, hostId))
 </script>
 
-<span class="frames" role="img" aria-label={words} title={words} style:--size="{size}px">
+<span class="frames" role="img" aria-label={words} style:--size="{size}px">
     {#each frames as { works, by } (works)}
         <span
             class:next={works === needed}

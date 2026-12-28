@@ -5,7 +5,7 @@
         TransporterKind,
         countIn,
         isCaravan,
-        storageProblem,
+        isOpenSea,
         tileOf,
         type Fare
     } from '@tabletop/roads-and-boats'
@@ -27,17 +27,12 @@
     const { min, max } = $derived(movement.geeseRange)
     const isPlane = $derived(cargo.hand?.kind === TransporterKind.Plane)
 
-    // Where nothing else can be left.
     const geeseSwim = $derived.by(() => {
         const { gameState, land } = session
         const { hand } = cargo
         if (!hand || movement.isFlying || land.isRiver(hand.place)) return false
         const goods = [...hand.cargo, ...gameState.goodsOn(tileOf(hand.place))]
-        const other = [{ good: Good.Gold }]
-        return (
-            countIn(goods, Good.Goose) > 0 &&
-            storageProblem(gameState, hand.place, other, land) !== undefined
-        )
+        return countIn(goods, Good.Goose) > 0 && isOpenSea(gameState, hand.place, land)
     })
 
     const fareName = (fare: Fare) =>
@@ -107,7 +102,7 @@
             good={Good.Goose}
             count={movement.flock}
             size={34}
-            verb="Leave here one"
+            verb="Leave one"
             flat
             can={cargo.canLeaveGoose}
             onpress={() => cargo.leaveGoose()}

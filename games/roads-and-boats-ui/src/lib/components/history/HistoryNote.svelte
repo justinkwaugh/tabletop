@@ -30,11 +30,11 @@
         display: flex;
         flex: none;
         width: 100%;
-        height: 32px;
+        height: 53px;
         overflow: hidden auto;
         font-size: 17px;
         font-weight: 500;
-        line-height: 1.25;
+        line-height: 1.2;
         scrollbar-width: thin;
         scrollbar-color: var(--rb-off) transparent;
     }
@@ -50,6 +50,10 @@
         align-items: center;
         gap: 4px 9px;
         margin-block: auto;
+    }
+
+    .small .told {
+        row-gap: 0;
     }
 
     .told > :global(.entry + .entry)::before {

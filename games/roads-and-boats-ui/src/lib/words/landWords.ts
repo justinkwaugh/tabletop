@@ -58,7 +58,6 @@ export const PHASE_VERBS: Record<Phase, string> = {
     [Phase.Wonder]: 'building the wonder'
 }
 
-// A phase within a sentence.
 export const PHASE_WORDS: Record<Phase, string> = {
     [Phase.Production]: 'production',
     [Phase.Movement]: 'movement',
@@ -86,7 +85,6 @@ export function theBuilding(type: BuildingType): string {
     return `the ${BUILDINGS[type].name.toLowerCase()}`
 }
 
-// What a tile is called: by its buildings, or by its land.
 export function groundName(
     state: HydratedRoadsAndBoatsGameState,
     land: Land,

@@ -28,7 +28,7 @@ export abstract class RoadsAndBoatsStateHandler implements MachineStateHandler<
             gameState.activePlayerIds.includes(playerId) &&
             (!gameState.oneAtATime ||
                 this.available(gameState.getPlayerState(playerId), gameState).includes(type)) &&
-            (group === undefined || group === simultaneousGroupId(gameState, type))
+            (group === undefined || group === simultaneousGroupId(gameState))
         )
     }
 

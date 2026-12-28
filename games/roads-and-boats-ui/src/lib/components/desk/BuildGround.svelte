@@ -27,6 +27,7 @@
     import OnTile from './OnTile.svelte'
     import Sign from './Sign.svelte'
     import TileSign from './TileSign.svelte'
+    import { intoSight } from './intoSight.js'
 
     let { tile }: { tile: TileId } = $props()
 
@@ -44,6 +45,7 @@
         [WorkKind.Strengthening]: { name: 'Strengthen', label: 'Strengthen' },
         [WorkKind.Bombing]: { name: 'Bomb', label: 'Bomb' }
     }
+    const isHeld = $derived(construction.ahead.length > 0)
     const asks = $derived(construction.mixtures.length + construction.schools.length > 0)
 
     const oreOf = (mixture: Mixture) => goodsOf(MIXTURES[mixture].ore)
@@ -75,7 +77,7 @@
             {/if}
         {/snippet}
         {#if asks}
-            <div class="kinds">
+            <div class="kinds" {@attach intoSight}>
                 {#each construction.mixtures as mixture (mixture)}
                     <button
                         type="button"
@@ -105,6 +107,7 @@
                             class="rb-button"
                             aria-pressed={construction.lineKind === kind &&
                                 construction.lines.length > 0}
+                            disabled={isHeld}
                             onclick={() => construction.showLines(kind)}
                             >{LINES[kind]}{#if price}<Price cost={[price]} size={17} />{/if}</button
                         >
@@ -122,6 +125,7 @@
                             label="{label} the {buildingName(building).toLowerCase()}"
                             cost={work.cost}
                             chosen={construction.shaft === work}
+                            disabled={isHeld}
                             onpress={() => construction.repair(work)}
                         />
                     {/each}
@@ -129,6 +133,7 @@
                         <BuildCard
                             building={plan.building}
                             chosen={construction.project === plan.building}
+                            disabled={isHeld}
                             onpress={() => construction.choosePlan(plan)}
                         />
                     {/each}

@@ -2,15 +2,16 @@
     import {
         ARTWORK_POINTS,
         CHEAP_BRICKS,
-        Good,
+        FIRST_BRICK_COST,
         IRRIGATION_BRICK,
         LAST_BRICK,
         Module,
+        PHASES,
         Phase,
         ROW_POINTS,
         SOLO_TURNS,
         WEALTH,
-        type GoodAmount
+        goodsOf
     } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { PHASE_NAMES } from '$lib/words/landWords.js'
@@ -31,14 +32,10 @@
         ],
         [Phase.Wonder]: [
             'With a transporter at home, pay for bricks with goods of any kind that are there.',
-            `Your first brick of the turn costs 1 good, and each one after it 1 more than the last. Once ${CHEAP_BRICKS} bricks are laid, the first costs 2.`,
+            `Your first brick of the turn costs ${FIRST_BRICK_COST.cheap} good, and each one after it 1 more than the last. Once ${CHEAP_BRICKS} bricks are laid, the first costs ${FIRST_BRICK_COST.dear}.`,
             'A neutral brick is laid when everybody is done.'
         ]
     }
-    const riches: GoodAmount[] = [Good.Gold, Good.Coins, Good.Stock].map((good) => ({
-        good,
-        count: WEALTH[good] ?? 0
-    }))
     const isNow = (phase: Phase) => !session.inSetup && !session.over && session.phase === phase
 </script>
 
@@ -46,7 +43,7 @@
     <section>
         <h3>The phases of a turn</h3>
         <ol>
-            {#each Object.values(Phase) as phase, index (phase)}
+            {#each PHASES as phase, index (phase)}
                 <li aria-current={isNow(phase) ? 'step' : undefined}>
                     <i>{index + 1}</i>
                     <div>
@@ -60,10 +57,11 @@
             <p>
                 {#if gameState.oneAtATime}
                     Players take their turns in the order of play. Everybody finishes a phase before
-                    the next one begins.
+                    the next one begins. A new order can be asked for before anybody plays a phase.
                 {:else}
                     Everybody plays at the same time. Where players could get in each other’s way,
-                    the order of play decides who goes first.
+                    the order of play decides who goes first. You can ask for a new order until you
+                    do something in a phase or wait for somebody.
                 {/if}
             </p>
         {/if}
@@ -71,7 +69,7 @@
     <section>
         <h3>Points at the end</h3>
         <div class="riches">
-            {#each riches as { good, count } (good)}
+            {#each goodsOf(WEALTH) as { good, count } (good)}
                 <span><GoodTile {good} size={38} /><b>{count}</b></span>
             {/each}
         </div>

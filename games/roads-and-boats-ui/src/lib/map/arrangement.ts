@@ -326,7 +326,6 @@ export function dockSpot(land: Land, place: PlaceId, dock: Side): Point {
     return add(middle, alongSide(dock, bankShift(land, place, dock) * 52))
 }
 
-// Planes in the air take no room on the ground. They hang over it, larger, one behind the other.
 const ALOFT = { rise: 46, beside: 84, scale: 1.18 }
 
 function aloftIn(state: State): Standing[] {

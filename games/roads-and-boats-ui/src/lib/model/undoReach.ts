@@ -9,9 +9,11 @@ import {
     type GameRuntime,
     type Visibility
 } from '@tabletop/common'
-import type {
+import {
     HydratedRoadsAndBoatsGameState,
-    RoadsAndBoatsProjectedState
+    isEndPhase,
+    rivals,
+    type RoadsAndBoatsProjectedState
 } from '@tabletop/roads-and-boats'
 
 type Runtime = GameRuntime<RoadsAndBoatsProjectedState, HydratedRoadsAndBoatsGameState>
@@ -35,7 +37,7 @@ export function undoReach(
     const targets = targetsOf(actions, playerId)
     const isRefused = (target: number) => {
         const undone = actions.slice(targets[target])
-        return undone.some(isBySomebodyElse) && !canTakeBack(table, undone)
+        return undone.some(isBySomebodyElse) && !canTakeBack(table, undone, playerId)
     }
     const isBySomebodyElse = (action: GameAction) =>
         action.playerId !== undefined && action.playerId !== playerId
@@ -67,17 +69,30 @@ function targetsOf(actions: readonly GameAction[], playerId: string): number[] {
 
 function canTakeBack(
     { runtime, game, state: present, perspective }: UndoTable,
-    undone: readonly GameAction[]
+    undone: readonly GameAction[],
+    playerId: string
 ): boolean {
     const engine = new GameEngine(runtime)
-    try {
-        const before = new ExplorationHistory(engine).undoThrough(present, undone)
-        let { state } = before
-        for (const again of before.redo) {
+    // Who ended their phase while the player could still have come before them.
+    const heldUpIn = (state: RoadsAndBoatsProjectedState, actions: readonly GameAction[]) => {
+        const heldUp: string[] = []
+        for (const again of actions) {
+            if (isEndPhase(again) && again.playerId !== playerId) {
+                const before = new HydratedRoadsAndBoatsGameState(state)
+                if (rivals(before, again.playerId).includes(playerId)) heldUp.push(again.id)
+            }
             const action = unprocessed(again)
             state = engine.execute({ action, state, game, perspective }).updatedState
         }
-        return true
+        return heldUp
+    }
+    try {
+        const { state, redo } = new ExplorationHistory(engine).undoThrough(present, undone)
+        const heldUp = heldUpIn(state, redo)
+        if (heldUp.length === 0) return true
+        const first = undone.filter(({ source }) => source === ActionSource.User)
+        const heldUpAtFirst = heldUpIn(state, first)
+        return heldUp.every((id) => heldUpAtFirst.includes(id))
     } catch {
         return false
     }

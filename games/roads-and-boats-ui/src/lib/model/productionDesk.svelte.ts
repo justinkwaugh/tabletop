@@ -41,6 +41,7 @@ import {
     type Transporter
 } from '@tabletop/roads-and-boats'
 import { Kept } from './kept.svelte.js'
+import { PressQueue } from './pressQueue.js'
 import { waysToPay, type Way } from './payers.js'
 import type { RoadsAndBoatsGameSession, Submission } from './session.svelte.js'
 
@@ -97,6 +98,7 @@ export class ProductionDesk {
     jobs: Job[] = $derived.by(() => {
         const { session } = this
         const { toAnnounce } = session.order
+        if (session.order.isAskedFirst) return []
         const isOnlyAsked = !session.canAct(ActionType.Produce)
         return this.everyJob.filter(({ kind, tile }) =>
             kind === 'manager'
@@ -177,7 +179,6 @@ export class ProductionDesk {
                 crewAt(gameState, me, place, land).length > 0
         )
     })
-    // Every building there has made all it can in a turn, whatever goods are left.
     isSpent(tile: TileId): boolean {
         const { gameState } = this.session
         const buildings = gameState.buildingsOn(tile)
@@ -229,12 +230,23 @@ export class ProductionDesk {
     }
 
     ahead: string[] = $derived.by(() => {
-        const { job, session, toRetire, replaceable } = this
+        const { job, session } = this
+        return !job || isJob(job, 'manager') ? [] : session.aheadOn([job.tile])
+    })
+    // Others could still come first where each of those stands that could make room.
+    cannotRetireYet: boolean = $derived.by(
+        () =>
+            this.ahead.length === 0 &&
+            this.toRetire?.length === 0 &&
+            this.session.aheadOn(this.standing).length > 0
+    )
+    private standing: TileId[] = $derived.by(() =>
+        (this.replaceable ?? []).map(({ place }) => tileOf(place))
+    )
+    tilesUsed: TileId[] = $derived.by(() => {
+        const { job } = this
         if (!job || isJob(job, 'manager')) return []
-        const here = session.aheadOn([job.tile])
-        return here.length > 0 || toRetire?.length !== 0 || !replaceable
-            ? here
-            : session.aheadOn(replaceable.map(({ place }) => tileOf(place)))
+        return this.cannotRetireYet ? this.standing : [job.tile]
     })
 
     private place: PlaceId | undefined = $derived.by(() => {
@@ -300,7 +312,6 @@ export class ProductionDesk {
         ...new Set(this.ways.flatMap((way) => this.outletsFor(way)))
     ])
 
-    // Stays chosen for the next batches of the same factory.
     private readonly lastOutlet = new Kept<{ job: string; to: HolderId }>(
         () => this.session.decision
     )
@@ -311,8 +322,6 @@ export class ProductionDesk {
         return this.outlets.find((outlet) => outlet === chosen)
     })
 
-    // One place for every way to pay, since it is shown once for all of them. Without a choice the
-    // goods are loaded, where the most of these ways leave room for them.
     outlet: HolderId | undefined = $derived.by(() => {
         const { chosenOutlet, outlets } = this
         if (chosenOutlet !== undefined) return chosenOutlet
@@ -337,7 +346,6 @@ export class ProductionDesk {
         return outlets.some(isPlaceHolder) && this.waysOnto(outlet) < ways.length
     })
 
-    // The ground takes what has no room where the rest goes.
     outletOf(way: Way): HolderId | undefined {
         const open = this.outletsFor(way)
         return open.find((outlet) => outlet === this.outlet) ?? open.find(isPlaceHolder)
@@ -347,28 +355,24 @@ export class ProductionDesk {
         this.session.revise('to', outlet)
     }
 
-    private making: { readonly way: string; presses: number } | undefined
+    private readonly presses = new PressQueue<string>(() =>
+        this.session.waitForVisibleTransitionSettled()
+    )
 
-    // A second press while the first is still being shown counts, but never for another factory.
-    async produce(way: Way) {
-        const { job, making } = this
-        if (making) {
-            if (making.way === way.key) making.presses += 1
+    async produce({ key }: Way) {
+        const { job, presses } = this
+        if (presses.current !== undefined) {
+            if (presses.current === key) presses.push(key)
             return
         }
         if (!isJob(job, 'goods')) return
-        const now = (this.making = { way: way.key, presses: 1 })
-        try {
-            for (; now.presses > 0; now.presses -= 1) {
-                const next = this.ways.find(({ key }) => key === way.key)
-                const to = next && this.outletOf(next)
-                if (this.job?.key !== job.key || !next || to === undefined) return
-                await this.makeOnce(job, next, to)
-                await this.session.waitForVisibleTransitionSettled()
-            }
-        } finally {
-            this.making = undefined
-        }
+        await presses.run(key, async () => {
+            const way = this.ways.find((one) => one.key === key)
+            const to = way && this.outletOf(way)
+            if (this.job?.key !== job.key || !way || to === undefined) return false
+            await this.makeOnce(job, way, to)
+            return true
+        })
     }
 
     private async makeOnce(job: Job, way: Way, to: HolderId) {

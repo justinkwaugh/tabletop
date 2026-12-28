@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:09.691Z",
+  "createdAt": "2026-12-28T05:38:00.491Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "sqJ9DLMy1BEgR5bI5nHbH",
+  "id": "F32pZs0B7YinZCiFFPPu-",
   "gameId": "scenario-production",
   "seed": 1409068765,
   "prng": {
@@ -75,7 +75,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -94,7 +96,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

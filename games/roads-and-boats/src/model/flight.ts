@@ -42,6 +42,12 @@ export function landingPlaces(state: State, land: Land = state.land()): PlaceId[
     )
 }
 
+// A plane that finds no place to land is lost, with all it still holds (designer, forum thread
+// 1371842).
+export function crash(state: State, planes: readonly Transporter[]) {
+    state.transporters = state.transporters.filter((transporter) => !planes.includes(transporter))
+}
+
 export function mayTakeOff(plane: Transporter): boolean {
     return plane.kind === TransporterKind.Plane && plane.trip === undefined && mayTravel(plane)
 }

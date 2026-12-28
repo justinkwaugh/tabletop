@@ -78,7 +78,7 @@ describe('where things stand on the map', () => {
 
     it.each([
         ['movement', '-1,5/0'],
-        ['every-module', '3,-4/1']
+        ['every-module', '-1,2/0']
     ])('%s: six in turn come to %s, and nobody makes way', (name, place) => {
         const before = scenario(name)
         let drawn = arrange(before, before.land())

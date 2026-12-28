@@ -7,10 +7,16 @@ import {
     LetOrderStand,
     Phase,
     Wait,
+    announcesNext,
+    claimsAgainst,
     freeSlots,
+    holdersOf,
     managersToAnnounce,
+    phaseRank,
+    type OrderCall,
     type TileId
 } from '@tabletop/roads-and-boats'
+import { reasonsToWait, type Aim, type Obstacle, type Reason } from '$lib/words/waitWords.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Crossing } from './stagedSelection.js'
 
@@ -36,6 +42,11 @@ export class OrderDesk {
 
     mayCall: boolean = $derived.by(() => this.session.canAct(ActionType.CallForOrder))
 
+    // Where nothing else can be done before that is said.
+    isAskedFirst: boolean = $derived.by(
+        () => this.mayCall && !this.session.canAct(ActionType.EndPhase)
+    )
+
     async call() {
         const { session } = this
         if (!this.mayCall) return
@@ -49,36 +60,69 @@ export class OrderDesk {
     }
 
     waiting: string[] = $derived.by(() => {
-        const { me, gameState } = this.session
+        const { me, gameState, land } = this.session
         if (!me || !this.mayCall) return []
-        const place = gameState.position(me.playerId)
         return gameState.players
-            .filter(
-                ({ playerId, phase, waitingFor }) =>
-                    phase === me.phase &&
-                    waitingFor.includes(me.playerId) &&
-                    gameState.position(playerId) < place
-            )
+            .filter(({ playerId, phase, waitingFor, waitingOn }) => {
+                if (phase !== me.phase || !waitingFor.includes(me.playerId)) return false
+                const claims = claimsAgainst(gameState, playerId, land)
+                return holdersOf(claims, waitingOn).undecided.includes(me.playerId)
+            })
             .map(({ playerId }) => playerId)
     })
+    // Asked for while others have yet to come to that phase.
+    requests: OrderCall[] = $derived.by(() =>
+        this.session.isViewingHistory || this.session.over
+            ? []
+            : this.session.gameState.calls.toSorted(
+                  (a, b) => phaseRank(a.phase) - phaseRank(b.phase)
+              )
+    )
 
     private heldAt: Crossing | undefined = $derived.by(() => this.session.chosen('held'))
     isHeldElsewhere: boolean = $derived.by(() => this.heldAt !== undefined)
-    // Nobody comes there any more, but somebody may still use what a factory makes there.
-    isHeldByProducers: boolean = $derived.by(
-        () =>
-            this.heldAt !== undefined && this.session.aheadOn(this.heldAt.uncontested).length === 0
-    )
-    // Whom the player waits for with what is chosen now, themselves where a phase must end first.
-    ahead: string[] = $derived.by(() => {
+    // What stands in the way of what is chosen now.
+    private obstacles: Obstacle[] = $derived.by(() => {
         const { session, heldAt } = this
         const { exchange, cargo, production, construction } = session
-        if (heldAt) return session.heldUpBy(heldAt)
-        if (exchange.asking) return exchange.ahead
-        if (cargo.hand) return cargo.ahead
-        if (session.working === Phase.Production) return production.ahead
-        return session.working === Phase.Building ? construction.ahead : []
+        if (heldAt) return this.obstaclesTo(heldAt)
+        const at = (tiles: readonly TileId[], aim: Aim = 'here'): Obstacle[] => [
+            { aim, holders: session.holdersOn(tiles) }
+        ]
+        if (exchange.asking) return [{ aim: 'exchange', holders: exchange.holders }]
+        if (cargo.hand) return at(cargo.tilesUsed)
+        if (session.working === Phase.Production) {
+            return at(production.tilesUsed, production.cannotRetireYet ? 'there' : 'here')
+        }
+        return at(construction.tilesUsed)
     })
+
+    private obstaclesTo({ uncontested, quiet, isSchool }: Crossing): Obstacle[] {
+        const { session } = this
+        const { focus } = session
+        if (isSchool) return [{ aim: 'school', holders: session.holdersOn(uncontested) }]
+        return (['here', 'there'] as const).map((aim) => {
+            const isMeant = (tile: TileId) => (tile === focus) === (aim === 'here')
+            return {
+                aim,
+                holders: session.holdersOn(uncontested.filter(isMeant)),
+                producers: session.producersOn(quiet.filter(isMeant))
+            }
+        })
+    }
+
+    reasons: Reason[] = $derived.by(() => {
+        const { me, gameState } = this.session
+        return me ? reasonsToWait(gameState, me.playerId, this.obstacles) : []
+    })
+    mustFinish: boolean = $derived.by(() => {
+        const { me, exchange } = this.session
+        return me !== undefined && exchange.holders.ahead.includes(me.playerId)
+    })
+    // Nobody could come here first in the order of play as it is now.
+    isOnlyUndecided: boolean = $derived.by(() =>
+        this.obstacles.every(({ holders }) => holders.ahead.length === 0)
+    )
 
     playElsewhere() {
         this.session.choose('held', undefined)
@@ -92,7 +136,10 @@ export class OrderDesk {
             .map(({ tile }) => tile)
     })
     mayWait: boolean = $derived.by(
-        () => this.session.canAct(ActionType.Wait) && this.toAnnounce.length === 0
+        () =>
+            this.session.canAct(ActionType.Wait) &&
+            this.session.me !== undefined &&
+            !announcesNext(this.session.gameState, this.session.me.playerId)
     )
 
     async wait() {

@@ -94,7 +94,7 @@ export class Table {
     }
 
     act(playerId: string, move: Move): GameAction[] {
-        const group = simultaneousGroupId(this.hydrated, move.type)
+        const group = simultaneousGroupId(this.hydrated)
         const action = {
             id: `a${this.state.actionCount}`,
             gameId: this.state.gameId,

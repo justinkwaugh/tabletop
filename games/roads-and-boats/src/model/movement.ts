@@ -6,7 +6,6 @@ import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land, type Lane, type PlaceId } from './land.js'
 import { SIDES, edgeId, oppositeSide, type EdgeId, type Side, type TileId } from './tiles.js'
 import {
-    isAloft,
     movedByFellow,
     positionOf,
     samePosition,
@@ -140,8 +139,12 @@ export function mayTravel(transporter: Transporter): boolean {
     return (
         transporter.aboard === undefined &&
         transporter.trip?.ended !== true &&
-        !transporter.cargo.some((stack) => movedByFellow(transporter, stack))
+        !carriesMovedGoods(transporter)
     )
+}
+
+export function carriesMovedGoods(transporter: Transporter): boolean {
+    return transporter.cargo.some((stack) => movedByFellow(transporter, stack))
 }
 
 export function waysOf(state: State, transporter: Transporter, land: Land = state.land()): Way[] {
@@ -176,7 +179,7 @@ export function pathProblem(
     if (path.length === 0) return 'Choose where to go'
     if (transporter.aboard !== undefined) return 'This transporter is being carried'
     if (transporter.trip?.ended) return 'This transporter has finished its trip'
-    if (!mayTravel(transporter)) return 'It holds goods another transporter moved this turn'
+    if (carriesMovedGoods(transporter)) return 'It holds goods another transporter moved this turn'
     let at = positionOf(transporter)
     let steps = transporter.trip?.steps ?? 0
     for (const [index, next] of path.entries()) {
@@ -217,23 +220,25 @@ export function geeseThatMustFollow(
     if (land.terrain(tile) !== Terrain.Sea || hasRig(state, transporter.place)) return 0
     const staying = state
         .transportersOn(tile)
-        .some(
-            (other) =>
-                other.id !== transporter.id && other.aboard !== transporter.id && !isAloft(other)
-        )
+        .some((other) => other.id !== transporter.id && other.aboard !== transporter.id)
     return staying ? 0 : countIn(geeseAt(state, `${tile}/0`), Good.Goose)
 }
 
 // Whoever is still at sea there then has to keep them company.
 export function leavesGeeseAtSea(
     state: State,
-    { place }: Transporter,
+    { place }: Pick<Transporter, 'place'>,
     geese: number,
     land: Land = state.land()
 ): boolean {
     const tile = tileOf(place)
     if (land.terrain(tile) !== Terrain.Sea || hasRig(state, place)) return false
     return countIn(geeseAt(state, `${tile}/0`), Good.Goose) > geese
+}
+
+// Whoever is there alone has to take them along, unless somebody else comes to keep them company.
+export function joinsGeeseAtSea(state: State, place: PlaceId, land: Land = state.land()): boolean {
+    return leavesGeeseAtSea(state, { place }, 0, land)
 }
 
 function geeseAt(state: State, place: PlaceId): Goods {

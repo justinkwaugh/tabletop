@@ -1,3 +1,4 @@
+import { assertExists } from '@tabletop/common'
 import {
     ActionType,
     Board,
@@ -15,6 +16,7 @@ import {
     faresFor,
     flockPlaces,
     geeseThatMustFollow,
+    groundOfBerths,
     groundOfTrip,
     hasMoved,
     isAloft,
@@ -144,14 +146,17 @@ export class MovementDesk {
         if (geese === 0) this.session.revise('landing', undefined)
     }
 
-    // In the air until the player lands it: the phase does not end before.
     aloft: Transporter | undefined = $derived.by(() =>
         this.session.working === Phase.Movement ? this.session.cargo.fleet.find(isAloft) : undefined
+    )
+    crashes: boolean = $derived.by(
+        () =>
+            this.aloft !== undefined &&
+            landingPlaces(this.session.gameState, this.session.land).length === 0
     )
     isPlane: boolean = $derived.by(() => this.hand !== undefined && mayFly(this.hand))
     isFlying: boolean = $derived.by(() => this.hand !== undefined && isAloft(this.hand))
     flock: number = $derived.by(() => countIn(this.hand?.flock ?? [], Good.Goose))
-    // With nothing to leave on the way it lands wherever the player sends it.
     isLaden: boolean = $derived.by(
         () => this.hand !== undefined && this.hand.cargo.length + this.geese + this.flock > 0
     )
@@ -159,7 +164,6 @@ export class MovementDesk {
         this.hand ? landingProblemOn(this.session.gameState, tileOf(this.hand.place)) : undefined
     )
 
-    // By road a plane gets to places where it cannot land.
     canTaxi: boolean = $derived.by(
         () =>
             this.isPlane &&
@@ -242,12 +246,16 @@ export class MovementDesk {
                 ? { uncontested: ashore, quiet: [] }
                 : { uncontested: [], quiet: ashore }
         }
-        return { uncontested: this.isFlying ? tiles.slice(1) : tiles, quiet: [] }
+        const from = this.isFlying ? [] : tiles.slice(0, 1)
+        return {
+            uncontested: travel === Travel.Fly ? from : [...from, ...tiles.slice(1)],
+            quiet: []
+        }
     }
 
     isHeldUp(target: Destination): boolean {
         const { session, mover } = this
-        return mover !== undefined && session.heldUpBy(this.crossingTo(target, mover)).length > 0
+        return mover !== undefined && session.isHeldUp(this.crossingTo(target, mover))
     }
 
     async goTo(target: Destination) {
@@ -266,7 +274,6 @@ export class MovementDesk {
         await this.travel(target)
     }
 
-    // On the bank that the player chose for its goods.
     async land() {
         const place = this.session.cargo.ground
         if (place !== undefined) await this.goTo(this.straightTo(Travel.Land, { place }))
@@ -288,7 +295,7 @@ export class MovementDesk {
     }
 
     private trains: Destination[] = $derived.by(() => {
-        if (!this.hand || !this.byTrain) return []
+        if (!this.hand || !this.byTrain || !this.fare) return []
         return trainStops(this.session.gameState, this.hand, this.session.land).map((at) =>
             this.straightTo(Travel.Train, at)
         )
@@ -300,28 +307,22 @@ export class MovementDesk {
         const transporterId = hand.id
         const flock = { geese, ...(geeseTo === undefined ? {} : { geeseTo }) }
         const afterwards = { tile: tileOf(at.place), hand: transporterId }
-        if (travel === Travel.Fly) {
-            await session.submit(
-                session.createPlayerAction(Fly, { transporterId, to: tileOf(at.place), geese }),
-                afterwards
-            )
-        } else if (travel === Travel.Land) {
-            await session.submit(
-                session.createPlayerAction(LandPlane, { transporterId, to: at.place }),
-                afterwards
-            )
-        } else if (travel === Travel.Train) {
-            if (!fare) return
-            await session.submit(
-                session.createPlayerAction(TakeTrain, { transporterId, to: at, fare, ...flock }),
-                afterwards
-            )
-        } else {
-            await session.submit(
-                session.createPlayerAction(Move, { transporterId, path: [...path], ...flock }),
-                afterwards
-            )
+        const trip = () => {
+            if (travel === Travel.Fly) {
+                const to = tileOf(at.place)
+                return session.createPlayerAction(Fly, { transporterId, to, geese })
+            }
+            if (travel === Travel.Land) {
+                return session.createPlayerAction(LandPlane, { transporterId, to: at.place })
+            }
+            if (travel === Travel.Train) {
+                assertExists(fare, 'The train has a fare')
+                const ride = { transporterId, to: at, fare, ...flock }
+                return session.createPlayerAction(TakeTrain, ride)
+            }
+            return session.createPlayerAction(Move, { transporterId, path: [...path], ...flock })
         }
+        await session.submit(trip(), afterwards)
     }
 
     private async unload(at: Position) {
@@ -346,6 +347,11 @@ export class MovementDesk {
         const { session } = this
         const { hand } = session.cargo
         if (!hand) return
+        const berths = groundOfBerths(session.gameState, [hand, carrier], false)
+        if (session.aheadOn(berths).length > 0) {
+            session.choose('held', { uncontested: berths, quiet: [] })
+            return
+        }
         await session.submit(
             session.createPlayerAction(Board, { transporterId: hand.id, carrierId: carrier.id }),
             { tile: session.focus, hand: carrier.id }

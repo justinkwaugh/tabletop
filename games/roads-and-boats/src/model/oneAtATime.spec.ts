@@ -69,7 +69,7 @@ describe('players at one screen', () => {
         const ann = position.transporter('ann', Kind.Donkey, '0,0/0')
         const ben = position.transporter('ben', Kind.Donkey, '2,0/0')
         position.edit((state) => {
-            for (const player of state.players) player.acceptsOrder = false
+            for (const player of state.players) player.startPhase(player.phase)
         })
         start(position)
         const { table } = position
@@ -157,7 +157,7 @@ describe('players at one screen', () => {
         const ben = position.transporter('ben', Kind.Donkey, '4,0/0')
         position.edit((state) => {
             state.temple = ['ben', 'ann']
-            for (const player of state.players) player.acceptsOrder = false
+            for (const player of state.players) player.startPhase(player.phase)
         })
         start(position)
         const { table } = position

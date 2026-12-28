@@ -37,14 +37,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.142Z",
+  "createdAt": "2026-12-28T05:38:02.922Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "FCSjDxX_NwzHL__qohGWA",
+  "id": "RJ_w04c8iK9eUNwBifmnr",
   "gameId": "scenario-business-school",
   "seed": 1409068765,
   "prng": {
@@ -76,7 +76,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -95,7 +97,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -112,7 +116,9 @@
     "offersMade": 0,
     "phase": "building",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

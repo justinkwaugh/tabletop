@@ -3,6 +3,7 @@
         TRANSPORTER_NAMES,
         isAloft,
         plain,
+        tileOf,
         type PlaceId,
         type TileId,
         type Transporter
@@ -30,8 +31,8 @@
     const { cargo, exchange } = session
 
     const here = $derived(
-        session.gameState
-            .transportersOn(tile)
+        session.gameState.transporters
+            .filter(({ place }) => tileOf(place) === tile)
             .filter(({ place }) => !places || places.includes(place))
             .filter(({ id, aboard }) => !cargo.hand || ![id, aboard].includes(cargo.hand.id))
             .filter(({ id }) => !cargo.fellows.some(({ holder }) => holder === id))

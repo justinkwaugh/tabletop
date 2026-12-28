@@ -83,7 +83,7 @@ test('the manager starts work without waiting for anybody', async ({ page }) => 
     await page.getByRole('button', { name: 'Use the manager' }).click()
     await settle(page)
     expect(await actionCount(page)).toBe(1)
-    await expect(page.getByText(/^Players ahead of you could still come here\./)).toBeVisible()
+    await expect(page.getByText(/^Others could still come here first\./)).toBeVisible()
 })
 
 test('a chosen payer pays for a bridge, whichever bank it stands on', async ({ page }) => {
@@ -114,7 +114,7 @@ test('a docked boat waits for who may still come to the sea beside it', async ({
     })
     await page.evaluate(() => window.roadsSession.lookAt('3,6'))
     await page.getByRole('button', { name: /^Sawmill, for/ }).click()
-    await expect(page.getByText('is ahead of you and could still come there.')).toBeVisible()
+    await expect(page.getByText('can still ask for a new order of play.')).toBeVisible()
     expect(await actionCount(page)).toBe(0)
     await page.getByRole('button', { name: 'Wait', exact: true }).click()
     await settle(page)

@@ -76,7 +76,6 @@ export function homeSpot(id: TileId): Point {
     return { x, y: y - TILE_RADIUS + 46 }
 }
 
-// What an exhibition at the home needs, on a sign beside it.
 export function signSpot(id: TileId): Point {
     return add(homeSpot(id), { x: 66, y: 16 })
 }

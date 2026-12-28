@@ -1,6 +1,14 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { BUILDING_TYPES, BuildingType, MODULE_NAMES, Module } from '@tabletop/roads-and-boats'
+import {
+    BUILDING_TYPES,
+    BuildingType,
+    GOODS_RECIPES,
+    Good,
+    MODULE_NAMES,
+    Module,
+    batchesPerTurn
+} from '@tabletop/roads-and-boats'
 import { scenario } from '../../testing/scenarios.js'
 import { buildingGroups, mostGoodsPerTurn } from './buildingGroups.js'
 import { rulesInPlay } from './rulesInPlay.js'
@@ -20,6 +28,20 @@ describe('the buildings of the player aid', () => {
         expect(factories.types).not.toContain(BuildingType.PowerPlant)
         expect(launches.types).toContain(BuildingType.WagonFactory)
         expect(launches.types).not.toContain(BuildingType.Airport)
+    })
+
+    it('make as much as the sentences about them say', () => {
+        const groups = buildingGroups(Object.values(Module))
+        const once = groups.filter(({ note }) => note === 'Each makes 1 a turn.')
+        expect(once).toHaveLength(2)
+        for (const type of once.flatMap(({ types }) => types)) expect(batchesPerTurn(type)).toBe(1)
+        expect(batchesPerTurn(BuildingType.BusinessSchool)).toBe(1)
+        expect(GOODS_RECIPES[BuildingType.BusinessSchool]).toEqual([
+            {
+                inputs: [{ goods: [Good.Gold], count: 1 }],
+                output: { good: Good.Manager, count: 1 }
+            }
+        ])
     })
 
     it('make as many goods a turn as the printed aid says', () => {

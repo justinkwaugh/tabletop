@@ -26,14 +26,14 @@ import { leavingSites, mustUnload } from '../model/fleet.js'
 import { homePlaces } from '../model/homes.js'
 import { managersToAnnounce } from '../model/managers.js'
 import { geeseThatMustFollow, waysOf, willingGeese } from '../model/movement.js'
-import { freeSlots, isAnnouncing, settingOf } from '../model/order.js'
+import { freeSlots, isAnnouncing, isOnlyAskedForOrder, settingOf } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import { trainStops, faresFor } from '../model/rails.js'
 import { plain } from '../model/stacks.js'
 import type { TileId } from '../model/tiles.js'
 import { loadableFrom } from '../model/transfer.js'
 import { hasMoved, isAloft, isCaravan, roomOn, type Transporter } from '../model/transporter.js'
-import { fuelFor } from '../model/turn.js'
+import { fuelFor, plantsAskedNow } from '../model/turn.js'
 import { brickCost, canBuyBrick } from '../model/wonder.js'
 import { sourcesAt, joinPayment, suggestPayment, type Payment } from '../model/payment.js'
 import { bargainProblem, goodsToTrade } from '../model/trade.js'
@@ -113,7 +113,7 @@ function bestHome(state: State, random: Prng): PlaceId {
 }
 
 function plantMove(state: State, playerId: string): BotMove {
-    const firing = state.firing.find(({ asked }) => asked[0] === playerId)
+    const firing = plantsAskedNow(state).find((asked) => asked.playerId === playerId)
     assertExists(firing, 'The player is asked about a plant')
     const [fuel] = fuelFor(state, playerId, state.building(firing.plantId))
     return { type: ActionType.FirePlant, plantId: firing.plantId, ...fuel }
@@ -124,13 +124,18 @@ function workMove(state: State, playerId: string, random: Prng): BotMove {
     const land = state.land()
     const [asked] = state.exchanges.filter(({ toId }) => toId === playerId)
     if (asked) {
-        const accepted = exchangeProblem(state, asked, land) === undefined && random.randInt(3) > 0
+        const isOpen =
+            exchangeProblem(state, asked, land) === undefined &&
+            exchangeWaitsFor(state, asked, land).length === 0
+        const accepted = isOpen && random.randInt(3) > 0
         const type = accepted ? ActionType.AcceptExchange : ActionType.DeclineExchange
         return { type, exchangeId: asked.id }
     }
     if (!state.solo && !player.acceptsOrder && !isAnnouncing(state, player)) {
         if (random.randInt(12) === 0) return { type: ActionType.CallForOrder }
-        if (player.phase === Phase.Wonder) return { type: ActionType.LetOrderStand }
+        if (player.phase === Phase.Wonder || isOnlyAskedForOrder(state, player)) {
+            return { type: ActionType.LetOrderStand }
+        }
     }
     const pending = managersToAnnounce(state).find((owner) => owner.playerId === playerId)
     if (pending) {
@@ -422,6 +427,7 @@ function buildingMove(
         .transportersOf(playerId)
         .flatMap((transporter) => worksFrom(state, transporter, land))
         .filter((work) => !RARELY.includes(work.kind) || random.randInt(8) === 0)
+        .flatMap((work) => schoolsFor(state, work, land))
         .filter((work) => isOpen(state, playerId, groundOfWork(state, playerId, work, land), land))
     if (works.length === 0) return undefined
     const eager = works.filter(
@@ -429,24 +435,31 @@ function buildingMove(
     )
     if (eager.length === 0 && random.randInt(3) === 0) return undefined
     const work = pick(eager.length > 0 && random.randInt(4) > 0 ? eager : works, random)
-    return { ...moveFor(work), ...secondChoice(state, playerId, work, land, random) }
+    const isMine = work.kind === WorkKind.Building && work.building === BuildingType.Mine
+    return {
+        ...moveFor(work),
+        ...(isMine ? { mixture: pick(knownMixtures(state, playerId), random) } : {})
+    }
 }
 
-function secondChoice(state: State, playerId: string, work: Work, land: Land, random: Prng) {
-    if (work.kind !== WorkKind.Building) return {}
-    if (work.building === BuildingType.Mine) {
-        return { mixture: pick(knownMixtures(state, playerId), random) }
+function schoolsFor(state: State, work: Work, land: Land): Work[] {
+    if (work.kind !== WorkKind.Building || work.building !== BuildingType.BusinessSchool) {
+        return [work]
     }
-    return work.building === BuildingType.BusinessSchool
-        ? { school: pick(openSchoolSites(state, land, tileOf(work.place)), random) }
-        : {}
+    return openSchoolSites(state, land, tileOf(work.place)).map((school) => ({ ...work, school }))
 }
 
 function moveFor(work: Work): BotMove {
     const { place, payment } = work
     switch (work.kind) {
         case WorkKind.Building:
-            return { type: ActionType.Build, building: work.building, place, payment }
+            return {
+                type: ActionType.Build,
+                building: work.building,
+                place,
+                payment,
+                ...(work.school ? { school: work.school } : {})
+            }
         case WorkKind.Shaft:
             return {
                 type: ActionType.DigShaft,

@@ -29,10 +29,7 @@ function reachAfter(...steps: Step[]) {
             id: `step ${index}`,
             gameId: game.id,
             source: ActionSource.User,
-            simultaneousGroupId: simultaneousGroupId(
-                new HydratedRoadsAndBoatsGameState(state),
-                step.type
-            ),
+            simultaneousGroupId: simultaneousGroupId(new HydratedRoadsAndBoatsGameState(state)),
             ...step
         }
         const result = engine.executeCanonicalAction({ game, state, action })
@@ -81,6 +78,16 @@ describe('how far Undo reaches while others play', () => {
         const early = donkey(Good.Boards, 5)
         const reach = reachAfter(...early, unload(Good.Fuel), doneMoving, elsewhere, taken, taken)
         expect(reach).toEqual(['step 7', 'step 8', 'step 9'])
+    })
+
+    const cleoStops = { type: ActionType.EndPhase, playerId: 'cleo', phase: Phase.Movement }
+
+    it('ends where somebody was done because the player was', () => {
+        expect(reachAfter(unload(Good.Fuel), doneMoving, cleoStops)).toEqual(['step 2'])
+    })
+
+    it('goes on where somebody was done without waiting for the player', () => {
+        expect(reachAfter(unload(Good.Fuel), cleoStops, unload(Good.Gold))).toHaveLength(3)
     })
 
     it('is everything while nobody else has done anything', () => {

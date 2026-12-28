@@ -1,10 +1,15 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
 
-    let { children, actions }: { children: Snippet; actions?: Snippet } = $props()
+    // Stacked, the actions stand in a line of their own under the words.
+    let {
+        children,
+        actions,
+        stacked = false
+    }: { children: Snippet; actions?: Snippet; stacked?: boolean } = $props()
 </script>
 
-<div class="slip" role="group">
+<div class="slip" class:stacked role="group">
     <div class="words">{@render children()}</div>
     {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </div>
@@ -48,5 +53,18 @@
         border-radius: 0;
         font-size: 15.5px;
         translate: none;
+    }
+
+    .stacked {
+        flex-direction: column;
+    }
+
+    .stacked .actions > :global(button) {
+        flex: 1;
+        border-top-width: 2px;
+    }
+
+    .stacked .actions > :global(button:first-child) {
+        border-left-width: 0;
     }
 </style>

@@ -6,7 +6,6 @@
     import Banks from './Banks.svelte'
     import Others from './Others.svelte'
 
-    // All that lies and stands on a tile, smaller where there is work to do below it.
     let { tile, small = false }: { tile: TileId; small?: boolean } = $props()
 
     const session = getGameSession()
@@ -28,7 +27,7 @@
                 {#each shores as shore (shore.place)}<Bank
                         {shore}
                         size={sizes.goods}
-                        wraps={small}
+                        wraps={small || session.compact}
                     />{/each}
             </div>{/if}
         <div class="crowd">
@@ -64,6 +63,12 @@
         padding: 6px 9px 8px;
         overflow: auto hidden;
         scrollbar-width: none;
+    }
+
+    .on:not(.small) .crowd {
+        flex-wrap: wrap;
+        max-width: 66%;
+        overflow: visible;
     }
 
     .small .crowd {

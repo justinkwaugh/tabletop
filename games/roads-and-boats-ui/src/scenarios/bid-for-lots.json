@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ben"
   ],
-  "createdAt": "2026-12-28T03:51:11.206Z",
+  "createdAt": "2026-12-28T05:38:02.983Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "dGYyzV9zv4-DSpSIP2soK",
+  "id": "QFduICOHoRO70R5PDmsmv",
   "gameId": "scenario-bid-for-lots",
   "seed": 568570549,
   "prng": {
@@ -72,7 +72,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -86,7 +88,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -100,7 +104,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -480,7 +486,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "fuel",
-   "createdAt": "2026-12-28T03:51:11.237Z",
+   "createdAt": "2026-12-28T05:38:03.009Z",
    "index": 0,
    "undoPatch": [
     {
@@ -512,7 +518,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "fuel",
-   "createdAt": "2026-12-28T03:51:11.238Z",
+   "createdAt": "2026-12-28T05:38:03.010Z",
    "index": 1,
    "undoPatch": [
     {
@@ -545,7 +551,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "coins",
-   "createdAt": "2026-12-28T03:51:11.238Z",
+   "createdAt": "2026-12-28T05:38:03.010Z",
    "index": 2,
    "undoPatch": [
     {
@@ -577,7 +583,7 @@
    "type": "addToLot",
    "lotId": "lot-2",
    "good": "stock",
-   "createdAt": "2026-12-28T03:51:11.238Z",
+   "createdAt": "2026-12-28T05:38:03.011Z",
    "index": 3,
    "undoPatch": [
     {
@@ -609,7 +615,7 @@
    "type": "addToLot",
    "lotId": "lot-2",
    "good": "clay",
-   "createdAt": "2026-12-28T03:51:11.239Z",
+   "createdAt": "2026-12-28T05:38:03.011Z",
    "index": 4,
    "undoPatch": [
     {
@@ -641,7 +647,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "stock",
-   "createdAt": "2026-12-28T03:51:11.239Z",
+   "createdAt": "2026-12-28T05:38:03.012Z",
    "index": 5,
    "undoPatch": [
     {
@@ -673,7 +679,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "boards",
-   "createdAt": "2026-12-28T03:51:11.240Z",
+   "createdAt": "2026-12-28T05:38:03.012Z",
    "index": 6,
    "undoPatch": [
     {
@@ -705,7 +711,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "iron",
-   "createdAt": "2026-12-28T03:51:11.240Z",
+   "createdAt": "2026-12-28T05:38:03.012Z",
    "index": 7,
    "undoPatch": [
     {
@@ -737,7 +743,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "coins",
-   "createdAt": "2026-12-28T03:51:11.240Z",
+   "createdAt": "2026-12-28T05:38:03.013Z",
    "index": 8,
    "undoPatch": [
     {
@@ -770,7 +776,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "fuel",
-   "createdAt": "2026-12-28T03:51:11.241Z",
+   "createdAt": "2026-12-28T05:38:03.013Z",
    "index": 9,
    "undoPatch": [
     {
@@ -802,7 +808,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "paper",
-   "createdAt": "2026-12-28T03:51:11.241Z",
+   "createdAt": "2026-12-28T05:38:03.014Z",
    "index": 10,
    "undoPatch": [
     {
@@ -834,7 +840,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "paper",
-   "createdAt": "2026-12-28T03:51:11.242Z",
+   "createdAt": "2026-12-28T05:38:03.014Z",
    "index": 11,
    "undoPatch": [
     {
@@ -867,7 +873,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "boards",
-   "createdAt": "2026-12-28T03:51:11.242Z",
+   "createdAt": "2026-12-28T05:38:03.014Z",
    "index": 12,
    "undoPatch": [
     {
@@ -899,7 +905,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "goose",
-   "createdAt": "2026-12-28T03:51:11.242Z",
+   "createdAt": "2026-12-28T05:38:03.015Z",
    "index": 13,
    "undoPatch": [
     {
@@ -931,7 +937,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "stock",
-   "createdAt": "2026-12-28T03:51:11.243Z",
+   "createdAt": "2026-12-28T05:38:03.015Z",
    "index": 14,
    "undoPatch": [
     {
@@ -963,7 +969,7 @@
    "type": "bid",
    "lotId": "lot-1",
    "price": 0,
-   "createdAt": "2026-12-28T03:51:11.243Z",
+   "createdAt": "2026-12-28T05:38:03.016Z",
    "metadata": {
     "goods": [
      {

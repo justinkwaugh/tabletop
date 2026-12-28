@@ -34,14 +34,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:09.952Z",
+  "createdAt": "2026-12-28T05:38:00.917Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "KNBVY-0tL_4uwryG9rzSk",
+  "id": "3XeEVZi8Y68UJGME4XoDp",
   "gameId": "scenario-choose-a-home",
   "seed": 3842108683,
   "prng": {
@@ -70,7 +70,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -84,7 +86,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -98,7 +102,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0

@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:10.196Z",
+  "createdAt": "2026-12-28T05:38:01.377Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "D9W-JwuXzuKO-6-tY3Z_k",
+  "id": "odO6yTUlsAjIInSxj8nk_",
   "gameId": "scenario-call-for-order",
   "seed": 1409068765,
   "prng": {
@@ -75,7 +75,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -94,7 +96,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

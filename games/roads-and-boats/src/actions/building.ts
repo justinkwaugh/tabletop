@@ -12,6 +12,7 @@ import {
     POWER_LINE_COST,
     ROAD_COST,
     STRENGTHEN_COST,
+    WorkKind,
     bombProblem,
     bridgeProblem,
     bridgeTiles,
@@ -31,7 +32,7 @@ import {
 } from '../model/construction.js'
 import type { Goods } from '../components/goods.js'
 import { Module } from '../components/modules.js'
-import { mooringsFor } from '../model/conflicts.js'
+import { groundOfWork, mooringsFor } from '../model/conflicts.js'
 import { BridgeId, LaneId, PlaceId, edgeTiles, tileOf } from '../model/land.js'
 import { Payment, pay } from '../model/payment.js'
 import { Phase } from '../model/phases.js'
@@ -112,7 +113,10 @@ export class HydratedBuild extends HydratableAction<typeof Build> implements Bui
             isSchool ? openSchoolSites(state, state.land(), tileOf(this.place)) : [],
             this.school
         )
-        settleCost(state, this, this.place, BUILDINGS[this.building].cost, [tileOf(this.place)])
+        const { cost } = BUILDINGS[this.building]
+        const { place, payment, building } = this
+        const work = { kind: WorkKind.Building, building, place, cost, payment, school } as const
+        settleCost(state, this, place, cost, groundOfWork(state, this.playerId, work))
         const { id } = raiseBuilding(state, this.building, this.place, { mixture, school })
         this.metadata = { buildingId: id, ...(school ? { school } : {}) }
     }

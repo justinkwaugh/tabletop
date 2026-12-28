@@ -65,6 +65,15 @@ export function closeOffer(state: State, offerId: string) {
     state.offers = state.offers.filter(({ id }) => id !== offerId)
 }
 
+// An offer lapses once its player is done, or when the goods are gone.
+export function lapseOffers(state: State) {
+    const { trading } = state
+    assertExists(trading, 'The trading has begun')
+    state.offers = state.offers.filter(
+        (offer) => trading.includes(offer.fromId) && bargainProblem(state, offer) === undefined
+    )
+}
+
 export function strikeBargain(state: State, { fromId, toId, give, take }: Bargain) {
     const given = handOver(state, fromId, give)
     const taken = handOver(state, toId, take)

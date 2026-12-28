@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.323Z",
+  "createdAt": "2026-12-28T05:38:03.120Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "T3x4aCqiDrLUbRC2ti1PA",
+  "id": "L0PO0Ei0KeLJDqoipMgBv",
   "gameId": "scenario-give-up-boats",
   "seed": 519231558,
   "prng": {
@@ -72,8 +72,10 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
+    "waitingOn": [],
+    "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
     "home": "3,6/0"
@@ -87,8 +89,10 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
+    "waitingOn": [],
+    "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
     "home": "-2,6/0"
@@ -102,8 +106,10 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
+    "waitingOn": [],
+    "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
     "home": "0,7/0"

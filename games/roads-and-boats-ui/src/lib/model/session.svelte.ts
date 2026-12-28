@@ -9,15 +9,16 @@ import {
     MachineState,
     Phase,
     claimsAgainst,
+    holdersOf,
     isAtWork,
     isPaused,
     phaseRank,
     producersOn,
     simultaneousGroupId,
     tileOf,
-    waitingFor,
     type ActionType,
     type Claims,
+    type Holders,
     type HydratedRoadsAndBoatsGameState,
     type HydratedRoadsAndBoatsPlayerState,
     type Land,
@@ -131,7 +132,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     private chosenNow: Selection = $derived(this.isViewingHistory ? {} : (this.stored.value ?? {}))
     selection: Selection = $derived.by(() => {
         const { held, ...rest } = this.chosenNow
-        return held && this.heldUpBy(held.value).length > 0 ? { ...rest, held } : rest
+        return held && this.isHeldUp(held.value) ? { ...rest, held } : rest
     })
 
     readonly cargo: CargoDesk
@@ -367,13 +368,21 @@ export class RoadsAndBoatsGameSession extends GameSession<
             : undefined
     )
 
-    aheadOn(tiles: Iterable<TileId>): string[] {
-        return this.claims ? waitingFor(this.claims, tiles) : []
+    holdersOn(tiles: Iterable<TileId>): Holders {
+        return this.claims ? holdersOf(this.claims, tiles) : { ahead: [], undecided: [] }
     }
 
-    heldUpBy({ uncontested, quiet }: Crossing): string[] {
-        const producers = this.me ? producersOn(this.gameState, this.me.playerId, quiet) : []
-        return [...new Set([...this.aheadOn(uncontested), ...producers])]
+    aheadOn(tiles: Iterable<TileId>): string[] {
+        const { ahead, undecided } = this.holdersOn(tiles)
+        return [...ahead, ...undecided]
+    }
+
+    producersOn(tiles: readonly TileId[]): string[] {
+        return this.me ? producersOn(this.gameState, this.me.playerId, tiles) : []
+    }
+
+    isHeldUp({ uncontested, quiet }: Crossing): boolean {
+        return this.aheadOn(uncontested).length + this.producersOn(quiet).length > 0
     }
 
     canAct(type: ActionType): boolean {
@@ -383,7 +392,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
     async submit(action: Submission, afterwards: Afterwards = { tile: this.focus }): Promise<void> {
         if (this.busy) return
         this.underWay = { actionId: action.id, afterwards }
-        const group = simultaneousGroupId(this.gameState, action.type)
+        const group = simultaneousGroupId(this.gameState)
         if (group !== undefined) action.simultaneousGroupId = group
         await this.applyAction(this.withSupersededAction(action))
     }
@@ -398,9 +407,7 @@ export class RoadsAndBoatsGameSession extends GameSession<
 
     protected override undoableActions(options: { stopAtReveal: boolean }): GameAction[] {
         const actions = super.undoableActions(options)
-        const isTogether =
-            this.machineState === MachineState.Working && this.gameState.playsTogether
-        if (this.me === undefined || !isTogether) return actions
+        if (this.me === undefined || !this.gameState.playsTogether) return actions
         const { game, state, perspective } = this.actionTarget
         return undoReach(
             { runtime: this.runtime, game, state, perspective },

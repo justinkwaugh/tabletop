@@ -31,21 +31,25 @@
     const isReached = $derived(cargo.reaches(shore))
     const size = $derived((isReached ? undefined : wanted) ?? (session.compact ? 44 : 48))
     const isChosen = $derived(place === cargo.ground)
+    const name = $derived(bankName(session.land, tileOf(place), place) ?? 'Ground')
+    const side = $derived(name.replace(' bank', ''))
+    const isAsked = $derived(choosable && isReached)
+    // Drawn side by side, but one lies above the other on the map.
+    const isNamed = $derived(!isAsked && ['North', 'South'].includes(side))
 </script>
 
 <div class="bank" class:wraps class:far={cargo.hand !== undefined && !isReached}>
-    {#if choosable && isReached}
+    {#if isNamed}<div class="name"><small>{side}</small></div>{/if}
+    {#if isAsked}
         <button
             type="button"
             class="here"
             aria-pressed={isChosen}
-            aria-label="{movement.isFlying ? 'Drop and land' : 'Unload'} on the {bankName(
-                session.land,
-                tileOf(place),
-                place
-            )?.toLowerCase()}"
+            aria-label="{movement.isFlying
+                ? 'Drop and land'
+                : 'Unload'} on the {name.toLowerCase()}"
             onclick={() => cargo.standOn(place)}
-            >{movement.isFlying ? 'This bank' : 'Unload here'}</button
+            >{movement.isFlying ? name : `Unload ${side.toLowerCase()}`}</button
         >
     {/if}
     <div class="lie" class:one={rows === 1}>
@@ -108,6 +112,25 @@
 
     .wraps .lie:empty {
         display: none;
+    }
+
+    .name {
+        display: flex;
+        flex: none;
+    }
+
+    .wraps .name {
+        flex-basis: 100%;
+    }
+
+    small {
+        padding: 2px 5px 3px;
+        border: 1.5px solid var(--rb-ink);
+        border-radius: 3px;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1;
+        background: var(--rb-paper);
     }
 
     .here {

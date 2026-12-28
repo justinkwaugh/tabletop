@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "cleo"
   ],
-  "createdAt": "2026-12-28T03:51:11.244Z",
+  "createdAt": "2026-12-28T05:38:03.017Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "GMlRwtlMEL3gimvloJ4Q_",
+  "id": "ojfVLN2N03kA7Dhj-iIcA",
   "gameId": "scenario-dried-up-sea",
   "seed": 519231558,
   "prng": {
@@ -72,7 +72,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -87,7 +89,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -102,7 +106,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

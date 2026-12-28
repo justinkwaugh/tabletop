@@ -51,6 +51,7 @@ export class Position {
             for (const [index, player] of state.inOrder().entries()) {
                 player.startTurn(phase)
                 player.acceptsOrder = true
+                player.begun = true
                 if (homes[index]) player.home = homes[index]
             }
         })

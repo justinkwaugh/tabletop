@@ -1,7 +1,7 @@
 import {
     MachineState,
-    Phase,
     tileOf,
+    type Phase,
     type TileId,
     type Transporter
 } from '@tabletop/roads-and-boats'
@@ -63,7 +63,9 @@ function sceneOfPhase(session: RoadsAndBoatsGameSession): Scene | undefined {
     if (trade.open) return { kind: 'trade' }
     if (wonder.open) return { kind: 'wonder' }
     if (flood.open || drought.open) return { kind: 'flood' }
-    if (session.working === Phase.Wonder) return { kind: 'order', slots: [], phase: Phase.Wonder }
+    if (session.order.isAskedFirst && session.working) {
+        return { kind: 'order', slots: [], phase: session.working }
+    }
     const tile = restingPlace(session)
     return tile === undefined ? undefined : { kind: 'tile', tile }
 }

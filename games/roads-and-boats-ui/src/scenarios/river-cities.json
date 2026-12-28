@@ -32,14 +32,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:12.162Z",
+  "createdAt": "2026-12-28T05:38:04.369Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "L_uWAPTaDbeVMOJgDu5F0",
+  "id": "CHQFSBxW38nLEYKPtmEcV",
   "gameId": "scenario-river-cities",
   "seed": 1409068765,
   "prng": {
@@ -70,7 +70,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -87,7 +89,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

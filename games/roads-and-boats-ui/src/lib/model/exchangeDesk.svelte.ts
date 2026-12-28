@@ -8,7 +8,7 @@ import {
     contentsOf,
     countIn,
     exchangeProblem,
-    exchangeWaitsFor,
+    exchangeHolders,
     joinedBanks,
     mergeGoods,
     partnersOf,
@@ -19,6 +19,7 @@ import {
     type Goods,
     type Handover,
     type HolderId,
+    type Holders,
     type PlaceId,
     type Terms,
     type Transporter
@@ -185,11 +186,13 @@ export class ExchangeDesk {
             handovers: [...asking.handovers]
         }
     })
-    ahead: string[] = $derived.by(() => (this.terms ? this.heldUpBy(this.terms) : []))
+    holders: Holders = $derived.by(() =>
+        this.terms ? this.holdersOf(this.terms) : { ahead: [], undecided: [] }
+    )
     canAsk: boolean = $derived.by(() => {
-        const { terms, ahead } = this
+        const { terms } = this
         const { gameState, land } = this.session
-        if (!terms || ahead.length > 0) return false
+        if (!terms || !this.isFree(terms)) return false
         return exchangeProblem(gameState, terms, land) === undefined
     })
 
@@ -206,15 +209,21 @@ export class ExchangeDesk {
         )
     }
 
-    heldUpBy(terms: Terms): string[] {
-        return exchangeWaitsFor(this.session.gameState, terms, this.session.land)
+    holdersOf(terms: Terms): Holders {
+        return exchangeHolders(this.session.gameState, terms, this.session.land)
     }
+
+    isFree(terms: Terms): boolean {
+        const { ahead, undecided } = this.holdersOf(terms)
+        return ahead.length + undecided.length === 0
+    }
+
+    canAnswer: boolean = $derived.by(() => this.session.canAct(ActionType.DeclineExchange))
 
     async answer(exchange: Exchange, accepts: boolean) {
         const { session } = this
         const { id: exchangeId } = exchange
-        if (!session.canAct(ActionType.AcceptExchange)) return
-        if (accepts && this.heldUpBy(exchange).length > 0) return
+        if (!this.canAnswer || (accepts && !this.isFree(exchange))) return
         await session.submit(
             session.createPlayerAction(accepts ? AcceptExchange : DeclineExchange, { exchangeId })
         )

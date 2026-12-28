@@ -1,5 +1,5 @@
 <script lang="ts">
-    import type { TileId } from '@tabletop/roads-and-boats'
+    import { tileOf, type TileId } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { riversOf } from '$lib/model/shores.js'
     import { groundName } from '$lib/words/landWords.js'
@@ -16,7 +16,8 @@
 
     const title = $derived(groundName(session.gameState, session.land, tile))
     const isEmpty = $derived(
-        session.gameState.goodsOn(tile).length + session.gameState.transportersOn(tile).length === 0
+        session.gameState.goodsOn(tile).length === 0 &&
+            !session.gameState.transporters.some(({ place }) => tileOf(place) === tile)
     )
 </script>
 

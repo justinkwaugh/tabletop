@@ -28,7 +28,7 @@ import { produce, produceProblem } from '../model/production.js'
 import { Good } from '../components/goods.js'
 import { TileId } from '../model/tiles.js'
 import { Position } from '../model/transporter.js'
-import { firePlant, fuelFor, leavePlant } from '../model/turn.js'
+import { firePlant, fuelFor, leavePlant, plantsAskedNow } from '../model/turn.js'
 import {
     PlayerAction,
     actingPlayer,
@@ -41,8 +41,10 @@ function assertAsked(
     state: HydratedRoadsAndBoatsGameState,
     { plantId, playerId }: { plantId: string; playerId: string }
 ) {
-    const firing = state.firing.find((candidate) => candidate.plantId === plantId)
-    assert(firing?.asked[0] === playerId, 'You are not asked about that power plant')
+    const isAsked = plantsAskedNow(state).some(
+        (asked) => asked.plantId === plantId && asked.playerId === playerId
+    )
+    assert(isAsked, 'You are not asked about that power plant')
 }
 
 export type PlantDetails = Type.Static<typeof PlantDetails>

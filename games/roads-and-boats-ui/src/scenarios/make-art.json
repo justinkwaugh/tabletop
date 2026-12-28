@@ -37,14 +37,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.160Z",
+  "createdAt": "2026-12-28T05:38:02.938Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "AzZCK3TmCNALmpheiLppI",
+  "id": "wbz4ekol6dNmT3O-9lJA4",
   "gameId": "scenario-make-art",
   "seed": 1409068765,
   "prng": {
@@ -76,7 +76,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -95,7 +97,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -112,7 +116,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

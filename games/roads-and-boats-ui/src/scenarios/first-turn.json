@@ -34,14 +34,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:09.705Z",
+  "createdAt": "2026-12-28T05:38:00.520Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "vNlabr875uDzqz3IWTOBa",
+  "id": "CiSYZfM22p2AS8J9DYd_v",
   "gameId": "scenario-first-turn",
   "seed": 568570549,
   "prng": {
@@ -70,7 +70,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -85,7 +87,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -100,7 +104,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -514,7 +520,7 @@
    "playerId": "ann",
    "type": "chooseHome",
    "place": "-1,0/0",
-   "createdAt": "2026-12-28T03:51:09.737Z",
+   "createdAt": "2026-12-28T05:38:00.585Z",
    "index": 0,
    "undoPatch": [
     {
@@ -559,7 +565,7 @@
    "playerId": "ben",
    "type": "chooseHome",
    "place": "1,-3/0",
-   "createdAt": "2026-12-28T03:51:09.740Z",
+   "createdAt": "2026-12-28T05:38:00.594Z",
    "index": 1,
    "undoPatch": [
     {
@@ -611,7 +617,7 @@
    "playerId": "cleo",
    "type": "chooseHome",
    "place": "-1,-2/0",
-   "createdAt": "2026-12-28T03:51:09.742Z",
+   "createdAt": "2026-12-28T05:38:00.601Z",
    "index": 2,
    "undoPatch": [
     {
@@ -672,7 +678,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.743Z",
+   "createdAt": "2026-12-28T05:38:00.602Z",
    "metadata": {
     "turn": 1,
     "burned": [],
@@ -721,7 +727,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.746Z",
+   "createdAt": "2026-12-28T05:38:00.609Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -762,7 +768,7 @@
    "type": "skipPhase",
    "playerId": "ben",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.747Z",
+   "createdAt": "2026-12-28T05:38:00.613Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -803,7 +809,7 @@
    "type": "skipPhase",
    "playerId": "cleo",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.748Z",
+   "createdAt": "2026-12-28T05:38:00.616Z",
    "metadata": {
     "made": [],
     "wasted": []

@@ -9,6 +9,7 @@ import { Terrain } from '../components/terrain.js'
 import { MOST_STEPS, TransporterKind, isBoat } from '../components/transporters.js'
 import { MachineState } from '../definition/states.js'
 import { board, boardProblem, unload, unloadProblem } from '../model/carrying.js'
+import { groundOfBerths, groundOfTransfer } from '../model/conflicts.js'
 import {
     dropGoods,
     dropProblem,
@@ -104,9 +105,8 @@ export class HydratedMoveGoods extends HydratableAction<typeof MoveGoods> implem
         this.assertMayHandle(state)
         assertNoProblem(transferProblem(state, this))
         const { kind, place } = state.transporter(this.transporterId)
-        const usesGround = isPlaceHolder(this.from) || isPlaceHolder(this.to)
-        if (usesGround && state.machineState === MachineState.Working) {
-            assertUncontested(state, this.playerId, [tileOf(place)])
+        if (state.machineState === MachineState.Working) {
+            assertUncontested(state, this.playerId, groundOfTransfer(state, this))
         }
         const other = [this.from, this.to].find(
             (holder) => !isPlaceHolder(holder) && holder !== this.transporterId
@@ -193,7 +193,7 @@ export class HydratedMove extends HydratableAction<typeof Move> implements Move 
         const { place } = this.path[this.path.length - 1]
         const touched = groundOfTrip(state, transporter, place, this.geese)
         assertNobodyProduces(state, this.playerId, [tileOf(transporter.place), tileOf(place)])
-        if (touched.length > 0) assertUncontested(state, this.playerId, touched)
+        assertUncontested(state, this.playerId, touched)
         const details = tripDetails(state, transporter, place)
         takeJourney(state, this)
         this.metadata = { ...details, ...showDetails(state, transporter) }
@@ -425,6 +425,8 @@ export class HydratedBoard extends HydratableAction<typeof Board> implements Boa
     ) {
         if (state.machineState !== MachineState.Fleeing) {
             actInPhase(state, this.playerId, Phase.Production, Phase.Movement, Phase.Building)
+            const berths = groundOfBerths(state, [passenger, carrier], false)
+            assertUncontested(state, this.playerId, berths)
             return
         }
         actingPlayer(state, this.playerId, MachineState.Fleeing)

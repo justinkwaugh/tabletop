@@ -1,7 +1,14 @@
 import { assertExists } from '@tabletop/common'
 import { mergeGoods, totalIn, type Goods } from '../components/goods.js'
 import { isHandsFree, meet, reachablePlaces, storageProblem } from './access.js'
-import { blockers } from './conflicts.js'
+import {
+    claimsAgainst,
+    groundOfBerths,
+    holdersOf,
+    joinedHolders,
+    undecidedOn,
+    type Holders
+} from './conflicts.js'
 import type { Exchange, HydratedRoadsAndBoatsGameState } from './gameState.js'
 import { tileOf, type Land } from './land.js'
 import { isPlaceHolder, type HolderId } from './payment.js'
@@ -96,19 +103,37 @@ function movesBefore(state: State, playerId: string, otherId: string): boolean {
 
 // Players work together only as the order of play allows: what a transporter brings reaches no one
 // who is to move before it (FAQ, Exchanging goods in the movement phase). These are the players
-// who have to finish first.
-export function exchangeWaitsFor(state: State, terms: Terms, land: Land = state.land()): string[] {
-    const pair = [state.transporter(terms.transporterId), state.transporter(terms.otherId)]
+// who have to finish first, and those who could still ask for an order that has others first.
+export function exchangeHolders(state: State, terms: Terms, land: Land = state.land()): Holders {
+    const { fromId, toId, transporterId, otherId } = terms
+    const partners = [fromId, toId]
+    const pair = [state.transporter(transporterId), state.transporter(otherId)]
     const movers = pair.flatMap(moversOf)
-    const early = pair
-        .map(({ playerId }) => playerId)
-        .filter((playerId) =>
-            movers.some((mover) => mover !== playerId && movesBefore(state, playerId, mover))
-        )
-    const nearby = usesGround(terms)
-        ? blockers(state, terms.fromId, [tileOf(pair[0].place)], land)
-        : []
-    return [...new Set([...early, ...nearby])]
+    const early: string[] = []
+    const holders: Holders[] = []
+    for (const playerId of partners) {
+        const brought = movers.filter((mover) => mover !== playerId)
+        if (brought.length === 0) continue
+        if (brought.some((mover) => movesBefore(state, playerId, mover))) early.push(playerId)
+        else if (state.getPlayerState(playerId).phase === Phase.Movement) {
+            holders.push({ ahead: [], undecided: undecidedOn(state, Phase.Movement) })
+        }
+    }
+    const grounds = usesGround(terms) ? [tileOf(pair[0].place)] : []
+    const tiles = [...grounds, ...groundOfBerths(state, pair, usesGround(terms))]
+    if (state.playsTogether && tiles.length > 0) {
+        for (const playerId of partners) {
+            holders.push(holdersOf(claimsAgainst(state, playerId, land), tiles))
+        }
+    }
+    const { ahead, undecided } = joinedHolders(holders)
+    const others = (ids: readonly string[]) => ids.filter((id) => !partners.includes(id))
+    return joinedHolders([{ ahead: [...early, ...others(ahead)], undecided: others(undecided) }])
+}
+
+export function exchangeWaitsFor(state: State, terms: Terms, land: Land = state.land()): string[] {
+    const { ahead, undecided } = exchangeHolders(state, terms, land)
+    return [...ahead, ...undecided]
 }
 
 export function makeExchange(state: State, { transporterId, otherId, handovers }: Terms) {

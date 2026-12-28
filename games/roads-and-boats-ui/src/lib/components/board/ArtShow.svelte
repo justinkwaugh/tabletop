@@ -12,7 +12,6 @@
     import { goodArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // An exhibition while it is held. The animator moves all of it.
     let { exhibition }: { exhibition: Exhibition } = $props()
 
     const session = getGameSession()
@@ -29,7 +28,6 @@
     const top = $derived(isBelow ? POINTER : -POINTER - WALL_HEIGHT)
     const stripes = $derived(Math.round((width + 16) / STRIPE / 2) * 2 + 1)
     const stripe = $derived((width + 16) / stripes)
-    // Points at the home, wherever the wall had to go to stay in sight.
     const base = $derived(isBelow ? top + 4 : -POINTER - 4)
     const paper = $derived([fill, '#fbf5e7', '#d9a441', '#b3266f'])
 </script>

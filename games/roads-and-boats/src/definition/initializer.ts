@@ -97,7 +97,9 @@ export class RoadsAndBoatsGameInitializer
             offersMade: 0,
             phase: Phase.Production,
             acceptsOrder: false,
+            begun: false,
             waitingFor: [],
+            waitingOn: [],
             skipsWonder: false,
             bricksBought: 0,
             debt: 0

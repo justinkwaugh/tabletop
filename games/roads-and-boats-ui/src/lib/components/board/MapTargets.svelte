@@ -51,7 +51,7 @@
         class="target"
         role="button"
         tabindex="0"
-        aria-label={waits ? `${words}, players ahead of you could still come here` : words}
+        aria-label={waits ? `${words}, others could still come here first` : words}
         onkeydown={(event) => pressKey(event, target)}
     >
         <path class="ring" d={hexPath(tile, 20)}></path>

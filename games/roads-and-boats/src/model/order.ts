@@ -1,11 +1,13 @@
 import { assert, assertExists } from '@tabletop/common'
 import { Module } from '../components/modules.js'
+import { undecidedOn } from './conflicts.js'
+import { exchangeWaitsFor } from './exchange.js'
 import type { HydratedRoadsAndBoatsGameState, OrderCall, OrderSetting } from './gameState.js'
 import { tileOf, type Land } from './land.js'
-import { managersToAnnounce } from './managers.js'
+import { managersToAnnounce, mustAnnounce } from './managers.js'
 import { PHASES, Phase, phaseRank } from './phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from './playerState.js'
-import { canTrade } from './trade.js'
+import { canTrade, traders } from './trade.js'
 import { canBuyBrick } from './wonder.js'
 
 type State = HydratedRoadsAndBoatsGameState
@@ -16,6 +18,22 @@ export function dueCall(state: State): OrderCall | undefined {
     if (first === undefined) return undefined
     const rank = phaseRank(first.phase)
     return state.players.every(({ phase }) => phaseRank(phase) >= rank) ? first : undefined
+}
+
+// The goods can turn out to be there for one player only by the time everybody is done building.
+export function dropIdleCalls(state: State) {
+    const builders = state.players.filter((player) => mayBuildWonder(state, player, state.land()))
+    if (state.players.some(({ phase }) => phase !== Phase.Wonder) || builders.length > 1) return
+    state.calls = []
+}
+
+// Whoever plays in a phase, or says so, has accepted its order. At one screen that settles it for
+// everybody: the others were asked at the same time.
+export function acceptOrder(state: State, player: Player) {
+    const agreed = state.oneAtATime
+        ? state.players.filter(({ phase }) => phase === player.phase)
+        : [player]
+    for (const each of agreed) each.acceptsOrder = true
 }
 
 export function openSetting(state: State, call: OrderCall) {
@@ -63,16 +81,16 @@ export function takeSlot(state: State, playerId: string, slot: number) {
     setting.slots[slot] = playerId
 }
 
-export function closeSetting(state: State, idle: readonly Player[]) {
+export function closeSetting(state: State) {
     const { phase, slots } = settingOf(state)
     state.turnManager.turnOrder = slots.map((playerId) => {
         assertExists(playerId, 'Every place in the order is taken')
         return playerId
     })
     state.setting = undefined
-    for (const player of state.players) {
-        if (player.phase === phase && !idle.includes(player)) player.acceptsOrder = true
-    }
+    for (const player of state.players) if (player.phase === phase) player.acceptsOrder = true
+    // Managers are announced once the order stands (designer, forum thread 3758406).
+    if (phase === Phase.Production) state.idleManagers = []
 }
 
 export function settingOf(state: State): OrderSetting {
@@ -93,7 +111,15 @@ function mayBuildWonder(state: State, player: Player, land: Land): boolean {
     if (player.skipsWonder) return false
     return (
         canBuyBrick(state, player, land) ||
-        (state.plays(Module.Trade) && canTrade(state, player.playerId, land))
+        (state.plays(Module.Trade) && mayTrade(state, player, land))
+    )
+}
+
+function mayTrade(state: State, { playerId }: Player, land: Land): boolean {
+    if (!canTrade(state, playerId, land)) return false
+    return (
+        state.players.some(({ phase }) => phase !== Phase.Wonder) ||
+        traders(state).includes(playerId)
     )
 }
 
@@ -108,13 +134,13 @@ function hasWork(state: State, player: Player): boolean {
     return phase !== Phase.Wonder || (!acceptsOrder && hasStakeInWonder(state, player))
 }
 
-// The first in the order of play, in the earliest phase that is still being played.
 export function firstToPlay(state: State): Player | undefined {
     const ready = state.inOrder().filter((player) => hasWork(state, player))
     return PHASES.flatMap((phase) => ready.filter((player) => player.phase === phase)).at(0)
 }
 
-// Whose manager could work where the first player produces has to say so before that player starts.
+// Whose manager could work where the first player produces has to say so before that player starts,
+// and once the order stands.
 function ownerToAnnounce(state: State, first: Player): Player | undefined {
     if (first.phase !== Phase.Production) return undefined
     const tiles = state.transportersOf(first.playerId).map(({ place }) => tileOf(place))
@@ -128,26 +154,56 @@ function ownerToAnnounce(state: State, first: Player): Player | undefined {
 export function isAnnouncing(state: State, { playerId }: Player): boolean {
     if (!state.oneAtATime) return false
     const first = firstToPlay(state)
-    return first !== undefined && ownerToAnnounce(state, first)?.playerId === playerId
+    if (first === undefined || !first.acceptsOrder) return false
+    return ownerToAnnounce(state, first)?.playerId === playerId
+}
+
+// The first player at one screen says whether the order stands before anybody else announces.
+export function isOnlyAskedForOrder(state: State, player: Player): boolean {
+    if (!state.oneAtATime || player.acceptsOrder || firstToPlay(state) !== player) return false
+    return ownerToAnnounce(state, player) !== undefined
+}
+
+// Among players who play at once an owner can keep the others waiting until the order stands.
+export function announcesNext(state: State, playerId: string): boolean {
+    const tiles = state.transportersOf(playerId).map(({ place }) => tileOf(place))
+    if (!mustAnnounce(state, playerId, tiles)) return false
+    return undecidedOn(state, Phase.Production).every((undecided) => undecided === playerId)
 }
 
 export function isAtWork(state: State, player: Player): boolean {
     if (!state.oneAtATime) return hasWork(state, player)
     const first = firstToPlay(state)
     if (first === undefined) return false
-    return (ownerToAnnounce(state, first) ?? first).playerId === player.playerId
+    const owner = first.acceptsOrder ? ownerToAnnounce(state, first) : undefined
+    return (owner ?? first).playerId === player.playerId
 }
 
 export function isAsked(state: State, { playerId }: Player): boolean {
     return state.exchanges.some(({ toId }) => toId === playerId)
 }
 
+function canAnswer(state: State, { playerId }: Player): boolean {
+    return (
+        !isPaused(state, playerId) &&
+        state.exchanges.some(
+            (exchange) =>
+                exchange.toId === playerId && exchangeWaitsFor(state, exchange).length === 0
+        )
+    )
+}
+
+export function actingNow(state: State, playerIds: readonly string[]): string[] {
+    if (state.oneAtATime) return playerIds.slice(0, 1)
+    return state.turnManager.turnOrder.filter((playerId) => playerIds.includes(playerId))
+}
+
 export function playersToAct(state: State): string[] {
     const players = state.inOrder()
-    const asked = players.filter((player) => isAsked(state, player))
-    const acting =
-        state.oneAtATime && asked.length > 0
-            ? asked.slice(0, 1)
-            : players.filter((player) => asked.includes(player) || isAtWork(state, player))
-    return acting.map(({ playerId }) => playerId)
+    const asked = players.filter((player) => canAnswer(state, player))
+    const working = players.filter((player) => isAtWork(state, player))
+    return actingNow(
+        state,
+        [...asked, ...working].map(({ playerId }) => playerId)
+    )
 }

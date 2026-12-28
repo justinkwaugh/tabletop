@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:10.221Z",
+  "createdAt": "2026-12-28T05:38:01.435Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "SP50ZH_dZKdZWkvJ2_XZU",
+  "id": "Qhc6Njf-Lj5b3iyGemftW",
   "gameId": "scenario-retire-for-truck",
   "seed": 1409068765,
   "prng": {
@@ -75,7 +75,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -94,7 +96,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

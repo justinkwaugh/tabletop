@@ -4,6 +4,7 @@ import {
     TRANSPORTER_NAMES,
     WorkKind,
     canStillMove,
+    carriesMovedGoods,
     hasMoved,
     isAtWork,
     isFillingLots,
@@ -13,6 +14,7 @@ import { LineKind } from '$lib/model/constructionDesk.svelte.js'
 import { Travel } from '$lib/model/movementDesk.svelte.js'
 import { isJob } from '$lib/model/productionDesk.svelte.js'
 import type { RoadsAndBoatsGameSession } from '$lib/model/session.svelte.js'
+import { Doing, doingOf } from './doing.js'
 import { goodName, joined } from './goodWords.js'
 import { PHASE_VERBS, PHASE_WORDS, aBuilding, aTransporter, theBuilding } from './landWords.js'
 
@@ -63,7 +65,7 @@ function boatsToGiveUp({ drought }: Session): string {
 
 function working(session: Session): string {
     if (session.working === undefined) return 'Choose whether to accept the offer.'
-    if (session.working === Phase.Wonder) {
+    if (session.order.isAskedFirst) {
         return 'Choose whether to keep the order of play.'
     }
     if (session.exchange.asking) return 'Choose the goods to exchange.'
@@ -116,6 +118,9 @@ function producing(session: Session): string {
     if (production.leaving.length > 0) return 'Choose where to leave its load.'
     if (production.launching.length > 0) return 'Choose where to launch the boat.'
     if (production.loaded) return 'Unload the donkey first. A caravan carries only art.'
+    if (production.cannotRetireYet && !production.scraps) {
+        return 'You are at the transporter limit, and others could still come first where yours are.'
+    }
     if (production.toRetire && !production.retired && !production.scraps) {
         return 'You are at the transporter limit. Choose one to give up.'
     }
@@ -130,11 +135,18 @@ function producing(session: Session): string {
     return 'Choose whether your manager works here this turn.'
 }
 
-function othersFirst({ construction, production, working }: Session): string {
+function othersFirst(session: Session): string {
+    const { construction, production, working } = session
     const tiles = working === Phase.Production ? production.jobs : construction.tiles
     return tiles.length > 1
-        ? 'Players ahead of you could still come here. Choose another tile, or wait.'
-        : 'Players ahead of you could still come here.'
+        ? `${whoMayCome(session)} Choose another tile, or wait.`
+        : whoMayCome(session)
+}
+
+function whoMayCome({ order }: Session): string {
+    return order.isOnlyUndecided
+        ? 'The order of play for this phase can still change.'
+        : 'Others could still come here first.'
 }
 
 function making({ ways, offers, recipe }: Session['production'], factory: string): string {
@@ -151,7 +163,11 @@ function moving(session: Session): string {
     }
     if (session.chosen('landing')) return 'Choose the river bank where the geese go ashore.'
     if (movement.isFlying) return flying(session)
-    if (!hand && movement.aloft) return 'Your plane is still in the air. Choose it to land it.'
+    if (!hand && movement.aloft) {
+        return movement.crashes
+            ? 'There is nowhere to land. Your plane crashes when you are done.'
+            : 'Your plane is still in the air. Choose it to land it.'
+    }
     if (!hand) {
         return movement.movers.length === 0
             ? 'You have nothing left to move.'
@@ -165,6 +181,9 @@ function moving(session: Session): string {
             : `The ${piece} can still go farther.`
     }
     if (destinations.length === 0) {
+        if (!hasMoved(hand) && carriesMovedGoods(hand)) {
+            return `The ${piece} cannot go anywhere with goods that have already moved this turn.`
+        }
         return movement.canTakeTrain
             ? `Choose whether the ${piece} takes the train.`
             : `The ${piece} cannot go any farther.`
@@ -180,13 +199,17 @@ function moving(session: Session): string {
     return `Choose where the ${piece} goes${hasMoved(hand) ? ' next' : ''}.`
 }
 
-function flying({ movement, cargo }: Session): string {
+function flying(session: Session): string {
+    const { movement, cargo } = session
+    if (movement.crashes && !movement.isLaden) {
+        return 'There is nowhere to land. Your plane crashes when you are done.'
+    }
     const canLand = movement.landingProblem === undefined
     if (!movement.isLaden) {
         return `Choose where the plane lands${canLand ? ', here or on another tile' : ''}.`
     }
     if (cargo.ahead.length > 0) {
-        return 'Players ahead of you could still come here. Choose another tile, or wait.'
+        return `${whoMayCome(session)} Choose another tile, or wait.`
     }
     const drops = cargo.canUnload || cargo.canLeaveGoose
     if (!drops) return `Choose another tile to fly to${canLand ? ', or land here' : ''}.`
@@ -205,7 +228,8 @@ function building(session: Session): string {
         if (construction.mixtures.length > 0) return 'Choose the ore for the mine.'
         return 'Choose which business school to build.'
     }
-    if (works.length === 0) return 'You cannot build anything more with these goods.'
+    if (works.length === 0)
+        return `You cannot build anything ${session.me?.begun ? 'more ' : ''}now.`
     if (construction.here.length === 0) {
         return focus !== undefined && construction.buildersOn(focus).length > 0
             ? 'You cannot build anything here. Choose another tile.'
@@ -240,11 +264,19 @@ const DECISIONS: Partial<Record<MachineState, string>> = {
 
 type Waiting = { readonly playerIds: readonly string[]; readonly work: string }
 
+export function requestWords(session: Session): string[] {
+    return session.order.requests.map(({ callerId, phase }) => {
+        const caller = callerId === session.me?.playerId ? 'You' : session.getPlayerName(callerId)
+        return `${caller} asked for a new order of play for ${PHASE_WORDS[phase]}.`
+    })
+}
+
 export function waitingWords(session: Session): string[] {
-    return waitingFor(session).map(({ playerIds, work }) => {
+    const waiting = waitingFor(session).map(({ playerIds, work }) => {
         const names = playerIds.map((playerId) => session.getPlayerName(playerId))
         return `${joined(names)} ${playerIds.length > 1 ? 'are' : 'is'} ${work}.`
     })
+    return [...requestWords(session), ...waiting]
 }
 
 function waitingFor(session: Session): Waiting[] {
@@ -289,7 +321,7 @@ function howFar(state: HydratedRoadsAndBoatsGameState, playerId: string): string
 
 function workOf(state: HydratedRoadsAndBoatsGameState, playerId: string): string {
     const player = state.getPlayerState(playerId)
-    if (!isAtWork(state, player)) return 'answering an exchange offer'
+    if (doingOf(state, player) !== Doing.Working) return 'answering an exchange offer'
     return player.phase === Phase.Wonder
         ? 'deciding on the order of play'
         : PHASE_VERBS[player.phase]

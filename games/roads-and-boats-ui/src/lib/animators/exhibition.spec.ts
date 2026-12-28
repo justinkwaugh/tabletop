@@ -34,7 +34,7 @@ describe('an exhibition on the map', () => {
         const show = exhibitionIn(before, action, sight(), 1)
         expect(show).toMatchObject({ caravanId: 'ann:12', hostId: 'ben', counts: true })
         expect(show?.works).toHaveLength(4)
-        expect(show?.before.map(({ works }) => works)).toEqual([3])
+        expect(show?.showsBefore.map(({ works }) => works)).toEqual([3])
         expect(after.shows.at(-1)).toEqual({ hostId: 'ben', playerId: 'ann', works: 4 })
         assertExists(show, 'An exhibition is held')
         expect(distance(show.stop, spot)).toBeLessThan(120)

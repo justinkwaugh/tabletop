@@ -90,6 +90,7 @@ export type Deed =
           readonly show?: ShowReport
       }
     | { readonly kind: 'home' }
+    | { readonly kind: 'crashed' }
     | { readonly kind: 'gaveUp'; readonly boats: readonly TransporterKind[] }
     | { readonly kind: 'built'; readonly building: BuildingType; readonly school?: SchoolSite }
     | { readonly kind: 'shaft' }
@@ -264,7 +265,6 @@ function withTrip(deeds: readonly Deed[], next: Trip): Deed[] {
         : [...deeds.filter((deed) => deed !== before), joined]
 }
 
-// What a plane drops belongs to its flight.
 function withDrop(deeds: readonly Deed[], next: DeedOf<'dropped'>): Deed[] {
     const index = lastBy(deeds, next.transporterId)
     const flight = deeds[index]

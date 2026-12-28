@@ -6,6 +6,7 @@ import {
     Module,
     POWER_LINE_COST,
     SMALLEST_SHOW,
+    STONES_FOR_MARBLE,
     STRENGTHEN_COST,
     Terrain,
     type HydratedRoadsAndBoatsGameState
@@ -27,7 +28,7 @@ const MODULE_RULES: Record<Module, readonly string[]> = {
         `Each work of art on your transporters is worth ${ARTWORK_POINTS} points at the end, and ${ARTWORK_POINTS} more for every exhibition of yours that counted.`,
         `Bring an exhibition caravan to another player’s home. The exhibition counts with at least ${SMALLEST_SHOW} works, if it is larger than all before it there, and once for you at each home. The caravan and its works are gone afterward.`,
         'The frame beside a home shows how many works the next exhibition there needs, and the colors of the players who have shown there.',
-        'A quarry makes marble in place of stone while 3 stone and no marble are on its tile.',
+        `A quarry makes marble in place of stone while ${STONES_FOR_MARBLE} stone and no marble are on its tile.`,
         'A pearl fishery keeps nothing: a boat with room for the pearl must be there.'
     ],
     [Module.Trade]: [

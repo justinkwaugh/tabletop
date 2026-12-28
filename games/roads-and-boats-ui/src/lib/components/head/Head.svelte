@@ -1,5 +1,7 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { PHASE_WORDS } from '$lib/words/landWords.js'
+    import { requestWords } from '$lib/words/prompts.js'
     import AidButton from '../aid/AidButton.svelte'
     import Name from '../ui/Name.svelte'
     import PhaseStamp from './PhaseStamp.svelte'
@@ -11,17 +13,22 @@
     const session = getGameSession()
 
     const others = $derived(session.gameState.activePlayerIds)
+    // While somebody waits for the others to reach the phase whose order is to be set again.
+    const news = $derived(
+        session.compact
+            ? session.order.requests.map(({ phase }) => `New order for ${PHASE_WORDS[phase]}`)
+            : requestWords(session)
+    )
     const whose = $derived.by(() => {
-        if (session.isViewingHistory) return 'History'
         if (session.over) return 'End of game'
-        if (session.acting) return 'Your turn'
+        if (session.acting) return ['Your turn', ...news].join('. ')
         return others.length === 1 ? undefined : 'Waiting'
     })
 </script>
 
 {#snippet say()}
     <div class="say">
-        {#if !session.compact || !session.isViewingHistory}
+        {#if !session.isViewingHistory}
             <span class="whose"
                 >{#if whose}{whose}{:else}<Name playerId={others[0]} />’s turn{/if}</span
             >
@@ -41,7 +48,11 @@
     {:else}
         <PhaseTrack />
         {@render say()}
-        <span class="when">{session.inSetup ? 'Setup' : `Turn ${session.gameState.turn}`}</span>
+        <span class="when"
+            >{#if session.isViewingHistory}<small>History</small>{/if}<b
+                >{session.inSetup ? 'Setup' : `Turn ${session.gameState.turn}`}</b
+            ></span
+        >
         <UndoRedo />
         <AidButton />
     {/if}
@@ -89,9 +100,21 @@
     }
 
     .when {
+        display: grid;
+        gap: 4px;
         padding-right: 14px;
-        font: 900 19px/1 var(--rb-cut);
         white-space: nowrap;
+    }
+
+    .when b {
+        font: 900 19px/1 var(--rb-cut);
+    }
+
+    .when small {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--rb-quiet);
     }
 
     .slim {
@@ -121,7 +144,7 @@
         line-height: 15px;
     }
 
-    .looking .row .say {
+    .looking .say {
         padding-block: 2px;
     }
 </style>

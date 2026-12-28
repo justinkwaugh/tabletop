@@ -5,6 +5,7 @@ export const NEUTRAL_BRICKS = 33
 export const SOLO_TURNS = 20
 
 export const CHEAP_BRICKS = 17
+export const FIRST_BRICK_COST = { cheap: 1, dear: 2 } as const
 export const IRRIGATION_BRICK = 45
 
 export const LAST_BRICK: Record<number, number> = { 1: 83, 2: 62, 3: 66, 4: 69, 5: 76, 6: 83 }

@@ -6,6 +6,7 @@ import { tileOf, type Land, type PlaceId } from './land.js'
 import {
     endsTrip,
     geeseThatMustFollow,
+    joinsGeeseAtSea,
     leavesGeeseAtSea,
     pathProblem,
     willingGeese
@@ -66,7 +67,8 @@ export function flockPlaces(state: State, end: Position, land: Land = state.land
 }
 
 // The tiles a trip touches besides passing by: nobody ahead may still get there. A caravan that puts
-// on its show, geese that follow and geese left to others at sea all change what is there.
+// on its show, geese that follow, geese left to others at sea and company for those that lie there
+// all change what is there.
 export function groundOfTrip(
     state: State,
     transporter: Transporter,
@@ -76,7 +78,10 @@ export function groundOfTrip(
 ): TileId[] {
     const from = tileOf(transporter.place)
     if (geese > 0 || isShowAt(state, transporter, to)) return [from, tileOf(to)]
-    return leavesGeeseAtSea(state, transporter, geese, land) ? [from] : []
+    return [
+        ...(leavesGeeseAtSea(state, transporter, geese, land) ? [from] : []),
+        ...(joinsGeeseAtSea(state, to, land) ? [tileOf(to)] : [])
+    ]
 }
 
 export function takeJourney(state: State, { transporterId, path, ...flock }: Journey) {

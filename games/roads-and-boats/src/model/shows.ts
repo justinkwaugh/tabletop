@@ -29,16 +29,38 @@ export function showsAt(state: State, hostId: string): Show[] {
     return state.shows.filter((show) => show.hostId === hostId)
 }
 
-// How many works the next exhibition at a home needs. None is possible after the largest.
 export function worksNeeded(shows: readonly Pick<Show, 'works'>[]): number | undefined {
     const next = Math.max(SMALLEST_SHOW, ...shows.map(({ works }) => works + 1))
     return next <= ARTWORKS.length ? next : undefined
 }
 
+function hasShownAt(state: State, hostId: string, playerId: string): boolean {
+    return showsAt(state, hostId).some((show) => show.playerId === playerId)
+}
+
 export function showNeeds(state: State, hostId: string, playerId: string): number | undefined {
-    const shows = showsAt(state, hostId)
-    const hasShown = shows.some((show) => show.playerId === playerId)
-    return hostId === playerId || hasShown ? undefined : worksNeeded(shows)
+    return hostId === playerId || hasShownAt(state, hostId, playerId)
+        ? undefined
+        : worksNeeded(showsAt(state, hostId))
+}
+
+export type ShowOutlook = {
+    readonly needed: number | undefined
+    readonly hasShown: boolean
+    readonly counts: boolean
+}
+
+export function showOutlook(
+    state: State,
+    hostId: string,
+    { playerId, cargo }: Transporter
+): ShowOutlook {
+    const needed = showNeeds(state, hostId, playerId)
+    return {
+        needed,
+        hasShown: hasShownAt(state, hostId, playerId),
+        counts: needed !== undefined && cargo.length >= needed
+    }
 }
 
 export function isShowAt(state: State, transporter: Transporter, place: PlaceId): boolean {
@@ -55,8 +77,7 @@ export function holdShow(state: State, caravan: Transporter): ShowReport | undef
     if (hostId === undefined) return undefined
     const { playerId } = caravan
     const works = caravan.cargo.length
-    const needed = showNeeds(state, hostId, playerId)
-    const counts = needed !== undefined && works >= needed
+    const { counts } = showOutlook(state, hostId, caravan)
     if (counts) state.shows.push({ hostId, playerId, works })
     state.transporters = state.transporters.filter(({ id }) => id !== caravan.id)
     return { hostId, works, counts }

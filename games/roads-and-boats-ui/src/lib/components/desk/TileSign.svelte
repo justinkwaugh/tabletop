@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { holdsShows, tileOf, type TileId } from '@tabletop/roads-and-boats'
+    import { holdsShows, hostOf, type TileId } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { groundName } from '$lib/words/landWords.js'
     import Home from '../ui/Home.svelte'
@@ -10,18 +10,16 @@
 
     const session = getGameSession()
 
-    const host = $derived(
-        session.gameState.players.find(({ home }) => home !== undefined && tileOf(home) === tile)
-    )
+    const hostId = $derived(hostOf(session.gameState, tile))
 </script>
 
 <Sign
     >{groundName(session.gameState, session.land, tile)}{#if session.production.isSpent(tile)}<small
             >done for this turn</small
-        >{/if}{#if host}<Home
-            playerId={host.playerId}
+        >{/if}{#if hostId}<Home
+            playerId={hostId}
             size={23}
-        />{#if holdsShows(session.gameState)}<ShowFrames hostId={host.playerId} />{/if}{/if}</Sign
+        />{#if holdsShows(session.gameState)}<ShowFrames {hostId} />{/if}{/if}</Sign
 >
 
 <style>

@@ -14,7 +14,6 @@
     const buildings = $derived(session.gameState.buildingsOn(tile))
     const shores = $derived(shoresOf(session.gameState, session.land, tile))
 
-    // It stands over its own bank: one in the west before the title, one in the east after it.
     function isEast({ place }: Building): boolean {
         const bank = shores.findIndex((shore) => shore.place === place)
         return bank > 0 && bank * 2 >= shores.length - 1
@@ -105,7 +104,6 @@
         left: -6px;
     }
 
-    /* After the name of the building. */
     .ore {
         display: flex;
         order: 1;

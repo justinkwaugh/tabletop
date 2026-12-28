@@ -88,6 +88,17 @@ for (const [device, size] of [
             await expect(plan).toBeInViewport({ ratio: 1 })
             await expect(plan).toHaveText(/Works needed\s*4\s*shown/)
         })
+
+        test('says how many works are missing', async ({ page }) => {
+            await openScenario(page, 'Show art', (state) => {
+                const caravan = state.transporters.find(({ id }) => id === CARAVAN)
+                placeTransporter(state, CARAVAN, { cargo: caravan?.cargo.slice(0, 2) })
+            })
+            await chooseCaravan(page)
+            await expect(page.getByRole('group', { name: 'Works an exhibition needs' })).toHaveText(
+                /Works needed\s*2\s*of\s*4\s*shown/
+            )
+        })
     })
 }
 
@@ -98,19 +109,25 @@ test.describe('the exhibitions at a home', () => {
         await openScenario(page, 'Show art')
         await expect(signs(page)).toHaveCount(3)
         const host = signs(page).filter({ hasText: '3' }).nth(1)
-        await expect(host).toHaveAttribute('title', /, 3 works\. The next one needs 4 works\.$/)
+        await expect(host).toHaveAttribute(
+            'aria-label',
+            /, 3 works\. The next one needs 4 works\.$/
+        )
         await chooseCaravan(page)
         await settle(page)
         await pressTile(page, '1,1')
         await expect.poll(async () => (await shows(page)).length).toBe(3)
         await settle(page)
         await expect(host).toHaveAttribute(
-            'title',
+            'aria-label',
             /, 3 works; .*, 4 works\. The next one needs 5 works\.$/
         )
         await page.getByRole('button', { name: 'Undo', exact: true }).click()
         await settle(page)
-        await expect(host).toHaveAttribute('title', /, 3 works\. The next one needs 4 works\.$/)
+        await expect(host).toHaveAttribute(
+            'aria-label',
+            /, 3 works\. The next one needs 4 works\.$/
+        )
         await expect(page.getByRole('button', { name: /exhibition caravan/ }).first()).toBeVisible()
     })
 

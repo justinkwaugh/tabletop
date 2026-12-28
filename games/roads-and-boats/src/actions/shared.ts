@@ -3,7 +3,7 @@ import { MachineState } from '../definition/states.js'
 import { blockers, producersOn } from '../model/conflicts.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
 import { mustAnnounce } from '../model/managers.js'
-import { isPaused } from '../model/order.js'
+import { acceptOrder, isPaused } from '../model/order.js'
 import type { Phase } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
 import type { TileId } from '../model/tiles.js'
@@ -33,7 +33,8 @@ export function actInPhase(
     const player = actingPlayer(state, playerId, MachineState.Working)
     assert(phases.includes(player.phase), 'That belongs to another phase')
     assert(!isPaused(state, playerId), 'The order of play is about to be set')
-    player.acceptsOrder = true
+    acceptOrder(state, player)
+    player.begun = true
     return player
 }
 
@@ -42,8 +43,9 @@ export function assertUncontested(
     playerId: string,
     tiles: readonly TileId[]
 ) {
+    if (tiles.length === 0) return
     const ahead = blockers(state, playerId, tiles)
-    assert(ahead.length === 0, 'Somebody ahead of you in the order could still get there')
+    assert(ahead.length === 0, 'Somebody who could play before you can still get there')
 }
 
 export function assertMayProduce(

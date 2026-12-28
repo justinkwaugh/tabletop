@@ -34,7 +34,7 @@ function sharedPit() {
 describe('a manager on a tile that players share', () => {
     it('is announced before anybody uses the factories there', () => {
         const { produce, say } = sharedPit()
-        expect(() => produce()).toThrow('ahead of you')
+        expect(() => produce()).toThrow('before you')
         say(ActionType.UseManager)
         expect(() => produce()).not.toThrow()
     })

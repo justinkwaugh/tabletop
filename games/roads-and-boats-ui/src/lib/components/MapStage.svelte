@@ -4,6 +4,7 @@
     import { untrack } from 'svelte'
     import type { Attachment } from 'svelte/attachments'
     import { MachineState, tileOf, type TileId } from '@tabletop/roads-and-boats'
+    import { centeredOn, framed, type Box } from '$lib/map/framing.js'
     import { TILE_WIDTH, boxOf, distance, tileCenter } from '$lib/map/geometry.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import MapControls from './MapControls.svelte'
@@ -24,7 +25,7 @@
     const CLOSER = 1.06
     const whole = $derived(mapBox(session.land))
 
-    function inView(tiles: readonly TileId[], margin: number) {
+    function inView(tiles: readonly TileId[], margin: number): Box {
         const box = boxOf(tiles, margin)
         return {
             x: (box.x - whole.x) * MAP_SCALE,
@@ -75,21 +76,21 @@
         decision?: string
         question?: string
         covered: number
-        sought: number
+        timesSought: number
         middle?: TileId
         closer?: number
     }
-    let shown: Shown = { covered: 0, sought: 0 }
+    let shown: Shown = { covered: 0, timesSought: 0 }
     const follow: Attachment<HTMLElement> = (node) => {
         const { compact, decision, focus, stripCover: covered, isViewingHistory } = session
         const mode = session.chosen('mode')?.kind
-        const { choosing, sought } = map
+        const { choosing, timesSought } = map
         if (!scaler || isViewingHistory) return
         untrack(() => {
             const before = shown
-            const question = focus && [focus, mode, choosing, sought].join()
+            const question = focus && [focus, mode, choosing, timesSought].join()
             const isSame = question === before.question
-            const middle = map.touched === focus ? undefined : focus
+            const middle = map.lastPressed === focus ? undefined : focus
             const closer =
                 compact && middle !== undefined && scaler?.isZoomedOut()
                     ? scaler.viewScale() * CLOSER
@@ -97,9 +98,9 @@
             const view = isSame
                 ? { middle: before.middle, closer: before.closer }
                 : { middle, closer }
-            shown = { decision, question, covered, sought, ...view }
+            shown = { decision, question, covered, timesSought, ...view }
             if (!compact) {
-                if (focus !== undefined && sought !== before.sought) reveal(node, [focus])
+                if (focus !== undefined && timesSought !== before.timesSought) reveal(node, [focus])
             } else if (before.decision === undefined && matter.length > 0) {
                 scaler?.focusRect(overStrip(matter, 10, covered / OPENING_SCALE), {
                     maxScale: OPENING_SCALE
@@ -133,25 +134,18 @@
         const box = around(count, node.clientWidth / scale)
         if (closer === undefined) return scaler.revealRect(box, { animate: true, padding: 6 })
         const height = node.clientHeight / scale
-        const middle = (whole.height * MAP_SCALE - height) / 2
-        const top = Math.max(Math.min(middle, box.y), box.y + box.height - height)
-        scaler.focusRect(
-            { ...box, y: top, height },
-            { maxScale: closer, padding: 0, animate: true }
-        )
+        const frame = framed(box, height, (whole.height * MAP_SCALE - height) / 2)
+        scaler.focusRect(frame, { maxScale: closer, padding: 0, animate: true })
     }
 
-    // As wide on both sides of the tile that belongs in the middle.
-    function evenly(box: ReturnType<typeof inView>, least: number) {
+    function evenly(box: Box, least: number): Box {
         if (shown.middle === undefined) return box
         const { x, width } = inView([shown.middle], 0)
-        const middle = x + width / 2
-        const half = Math.max(middle - box.x, box.x + box.width - middle, least / 2)
-        return { ...box, x: middle - half, width: half * 2 }
+        return centeredOn(x + width / 2, box, least)
     }
 
     // With room below the tiles for the ground that covers the lower edge of the map.
-    function overStrip(tiles: readonly TileId[], margin: number, covered: number) {
+    function overStrip(tiles: readonly TileId[], margin: number, covered: number): Box {
         const box = inView(tiles, margin)
         return { ...box, height: box.height + covered }
     }

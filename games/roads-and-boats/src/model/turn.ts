@@ -96,6 +96,44 @@ export function plantsToAskFor(state: State): Firing[] {
         .filter(({ asked }) => asked.length > 0)
 }
 
+// Nobody is asked about a plant whose producers have their power already, or without wood for it.
+export function dropNeedlessPlants(state: State) {
+    const land = state.land()
+    const powered = plantsOf(state)
+        .filter(
+            (plant) =>
+                state.fired.includes(plant.id) || burnsByItself(state, plant, land) !== undefined
+        )
+        .flatMap((plant) => poweredBy(state, plant, land))
+    state.firing = state.firing.flatMap(({ plantId, asked }) => {
+        const plant = state.building(plantId)
+        const able = asked.filter((id) => fuelFor(state, id, plant, land).length > 0)
+        const isNeeded = poweredBy(state, plant, land).some((one) => !powered.includes(one))
+        return able.length > 0 && isNeeded ? [{ plantId, asked: able }] : []
+    })
+}
+
+export type PlantQuestion = { readonly plantId: string; readonly playerId: string }
+
+// One plant is enough for a producer, so where several could feed the same one their owners are
+// asked in the order of play.
+export function plantsAskedNow(state: State, land: Land = state.land()): PlantQuestion[] {
+    const open = state.firing.map(({ plantId, asked: [playerId] }) => ({
+        plantId,
+        playerId,
+        producers: poweredBy(state, state.building(plantId), land)
+    }))
+    return open
+        .filter(({ playerId, producers }) =>
+            open.every(
+                (other) =>
+                    state.position(other.playerId) >= state.position(playerId) ||
+                    !other.producers.some((producer) => producers.includes(producer))
+            )
+        )
+        .map(({ plantId, playerId }) => ({ plantId, playerId }))
+}
+
 export function firePlant(state: State, plantId: string, { from, good }: Fuel) {
     pay(state, [{ from, goods: [{ good, count: 1 }] }])
     state.fired.push(plantId)

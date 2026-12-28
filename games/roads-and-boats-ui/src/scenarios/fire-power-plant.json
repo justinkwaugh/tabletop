@@ -37,14 +37,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.130Z",
+  "createdAt": "2026-12-28T05:38:02.912Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "0cfZW3Z4zTPnR0gqCrHN7",
+  "id": "mvDob5EIznHsF-pVC7EYe",
   "gameId": "scenario-fire-power-plant",
   "seed": 1409068765,
   "prng": {
@@ -76,7 +76,9 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
@@ -95,7 +97,9 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
@@ -112,7 +116,9 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,

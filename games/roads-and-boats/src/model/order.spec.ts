@@ -46,10 +46,10 @@ describe('playing at the same time', () => {
 
     it('holds them up where the first can still come', () => {
         const { position, ann, ben } = apart('1,0/0')
-        expect(() => position.table.act('ben', pickUp(ben, '1,0/0'))).toThrow('ahead of you')
+        expect(() => position.table.act('ben', pickUp(ben, '1,0/0'))).toThrow('before you')
         expect(position.table.act('ann', pickUp(ann, '0,0/0'))).toHaveLength(1)
         position.table.act('ann', step(ann, '1,0/0'))
-        expect(() => position.table.act('ben', pickUp(ben, '1,0/0'))).toThrow('ahead of you')
+        expect(() => position.table.act('ben', pickUp(ben, '1,0/0'))).toThrow('before you')
         position.table.act('ann', endMovement)
         expect(() => position.table.act('ben', pickUp(ben, '1,0/0'))).not.toThrow()
     })
@@ -66,9 +66,9 @@ describe('playing at the same time', () => {
     it('makes everybody wait who could be passed by a new order', () => {
         const { position, ann, ben } = apart('1,0/0')
         position.edit((state) => {
-            for (const player of state.players) player.acceptsOrder = false
+            for (const player of state.players) player.startPhase(player.phase)
         })
-        expect(() => position.table.act('ann', pickUp(ann, '0,0/0'))).toThrow('ahead of you')
+        expect(() => position.table.act('ann', pickUp(ann, '0,0/0'))).toThrow('before you')
         position.table.act('ben', step(ben, '2,0/0'))
         position.table.act('ann', pickUp(ann, '0,0/0'))
         expect(position.cargo(ann)).toEqual({ boards: 1 })
@@ -93,7 +93,7 @@ describe('playing at the same time', () => {
             to: ben,
             goods: from('', { fuel: 1 }).goods
         }
-        expect(() => position.table.act('ben', load)).toThrow('ahead of you')
+        expect(() => position.table.act('ben', load)).toThrow('before you')
         position.table.act('ann', endMovement)
         position.table.act('ben', load)
         expect(position.cargo(ben)).toEqual({ fuel: 1 })
@@ -154,7 +154,7 @@ describe('setting the order', () => {
             .slice(0, seats)
             .map((place, seat) => position.transporter(SEAT[seat], Kind.Donkey, place))
         position.edit((state) => {
-            for (const player of state.players) player.acceptsOrder = false
+            for (const player of state.players) player.startPhase(player.phase)
         })
         return { position, donkeys }
     }
@@ -229,7 +229,7 @@ describe('setting the order', () => {
             position.transporter('ann', Kind.Donkey, homes[0])
             position.transporter('ben', Kind.Donkey, homes[1])
             position.edit((state) => {
-                for (const player of state.players) player.acceptsOrder = false
+                for (const player of state.players) player.startPhase(player.phase)
             })
         }
         const end = { type: ActionType.EndPhase, phase: Phase.Building }
@@ -289,6 +289,6 @@ describe('Undo among players who play at the same time', () => {
         const { table } = position
         table.act('ann', endMovement)
         table.act('ben', pickUp(ben, '1,0/0'))
-        expect(() => undo(table, 'ann')).toThrow('ahead of you')
+        expect(() => undo(table, 'ann')).toThrow('before you')
     })
 })

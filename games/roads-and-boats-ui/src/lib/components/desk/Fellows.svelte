@@ -6,7 +6,6 @@
     import Holder from '../ui/Holder.svelte'
     import LoadPile from './LoadPile.svelte'
 
-    // The transporters whose goods the chosen one can take, on `places` when given.
     let { places }: { places?: readonly PlaceId[] } = $props()
 
     const session = getGameSession()

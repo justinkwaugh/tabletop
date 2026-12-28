@@ -5,7 +5,6 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // What lies on the map between tiles, drawn as it is there.
     let { work }: { work: Work } = $props()
 
     const session = getGameSession()

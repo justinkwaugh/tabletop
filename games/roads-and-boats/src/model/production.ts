@@ -38,10 +38,13 @@ import { TransporterKind } from '../components/transporters.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
+export function batchesInAll(state: State, { type, place }: Building): number {
+    const isDoubled = !isPrimary(type) && state.managed.includes(tileOf(place))
+    return batchesPerTurn(type) * (isDoubled ? 2 : 1)
+}
+
 export function batchesLeft(state: State, building: Building): number {
-    const batches = batchesPerTurn(building.type)
-    const doubled = !isPrimary(building.type) && state.managed.includes(tileOf(building.place))
-    return batches * (doubled ? 2 : 1) - building.batchesMade
+    return batchesInAll(state, building) - building.batchesMade
 }
 
 export function recipesOf(building: Building): readonly GoodsRecipe[] {
@@ -311,6 +314,8 @@ export function primaryOutput(
     return [{ good, count: times }]
 }
 
+export const STONES_FOR_MARBLE = 3
+
 // A quarry with three stones on its tile and no marble makes marble (&Cetera, Marble).
 function makesMarble(state: State, tile: TileId): boolean {
     if (!state.plays(Module.Art)) return false
@@ -318,7 +323,7 @@ function makesMarble(state: State, tile: TileId): boolean {
         ...state.goodsOn(tile),
         ...state.transportersOn(tile).flatMap(({ cargo }) => cargo)
     ]
-    return countIn(goods, Good.Stone) >= 3 && countIn(goods, Good.Marble) === 0
+    return countIn(goods, Good.Stone) >= STONES_FOR_MARBLE && countIn(goods, Good.Marble) === 0
 }
 
 export function gridFrom(state: State, place: PlaceId, land: Land = state.land()): PlaceId[] {

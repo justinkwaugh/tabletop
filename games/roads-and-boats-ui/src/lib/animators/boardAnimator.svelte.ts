@@ -51,7 +51,6 @@ const BY_HAND = { above: 34, scale: 1.16 }
 const FROM_THE_AIR = { above: 90, scale: 1.4 }
 const TRIP = { least: 0.4, tile: 0.3, most: 1.8 }
 const HEIGHT_OF_FLIGHT = 0.55
-// An exhibition on the screen, and the buttons over the map that it stays clear of.
 const SHOW_SIZE = { compact: 0.8, wide: 1.15 }
 const BUTTONS = { compact: 50, wide: 8 }
 
@@ -84,6 +83,7 @@ export class BoardAnimator {
             this.session.removeGameStateChangeListener(this.listener)
             this.timeline?.kill()
             this.finish?.()
+            if (this.board === board) this.board = undefined
         }
     }
 
@@ -101,11 +101,15 @@ export class BoardAnimator {
             await this.present(step)
         } catch (error) {
             this.map.pieces = this.session.gameState
-            this.travelers = []
-            this.exhibition = undefined
-            this.presenting = false
+            this.clear()
             throw error
         }
+    }
+
+    private clear() {
+        this.travelers = []
+        this.exhibition = undefined
+        this.presenting = false
     }
 
     private async present({ kind, to, action, animationContext }: Step) {
@@ -117,7 +121,7 @@ export class BoardAnimator {
         const shown = session.gameState
         map.pieces = to
         const exhibition = action && this.exhibitionOf(from, action)
-        this.travelers = exhibition ? arriving(change.travelers, exhibition) : change.travelers
+        this.travelers = exhibition ? this.arriving(change.travelers, exhibition) : change.travelers
         this.exhibition = exhibition
         this.presenting = true
         await tick()
@@ -138,9 +142,7 @@ export class BoardAnimator {
                 gsap.set(node, { clearProps: 'opacity' })
             }
             this.drawn.clear()
-            this.travelers = []
-            this.exhibition = undefined
-            this.presenting = false
+            this.clear()
             // A switch of view while the step played has already shown another state, which
             // this one must not cover.
             if (session.gameState === shown) map.pieces = to
@@ -159,7 +161,6 @@ export class BoardAnimator {
         timeline: Timeline
     ) {
         const legs = legsOf(from, from.land(), action)
-        // Without a stop in the air it takes off and lands in one go.
         const flies = isLandPlane(action) && !isAloft(from.transporter(action.transporterId))
         const trips = change.travelers.map((traveler) => ({
             traveler,
@@ -196,14 +197,20 @@ export class BoardAnimator {
         }
     }
 
-    private exhibitionOf(from: State, action: GameAction): Exhibition | undefined {
-        const size = this.session.compact ? 'compact' : 'wide'
-        const view = this.view(BUTTONS[size])
-        return view && exhibitionIn(from, action, view, SHOW_SIZE[size])
+    private arriving(
+        travelers: readonly Traveler[],
+        { caravanId, stop }: Exhibition
+    ): readonly Traveler[] {
+        return travelers.map((one) => (one.id === caravanId ? { ...one, to: stop } : one))
     }
 
-    // What of the map is not behind the ground or the buttons.
-    private view(buttons: number): View | undefined {
+    private exhibitionOf(from: State, action: GameAction): Exhibition | undefined {
+        const size = this.session.compact ? 'compact' : 'wide'
+        const inSight = this.mapInSight(BUTTONS[size])
+        return inSight && exhibitionIn(from, action, inSight, SHOW_SIZE[size])
+    }
+
+    private mapInSight(buttons: number): View | undefined {
         const { board, map, session } = this
         if (!map.stage) return undefined
         assertExists(board, 'The board is drawn')
@@ -349,12 +356,4 @@ export class BoardAnimator {
             at
         )
     }
-}
-
-// The caravan goes to the home, and is gone only once its exhibition is over.
-function arriving(
-    travelers: readonly Traveler[],
-    { caravanId, stop }: Exhibition
-): readonly Traveler[] {
-    return travelers.map((one) => (one.id === caravanId ? { ...one, to: stop } : one))
 }

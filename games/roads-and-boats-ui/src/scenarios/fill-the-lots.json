@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ben"
   ],
-  "createdAt": "2026-12-28T03:51:11.173Z",
+  "createdAt": "2026-12-28T05:38:02.950Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "4hP96ymQGkE9qt5L6ueYC",
+  "id": "fPliE69k3Yd-kBSnsE69P",
   "gameId": "scenario-fill-the-lots",
   "seed": 568570549,
   "prng": {
@@ -72,7 +72,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -86,7 +88,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -100,7 +104,9 @@
     "offersMade": 0,
     "phase": "production",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0
@@ -455,7 +461,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "fuel",
-   "createdAt": "2026-12-28T03:51:11.202Z",
+   "createdAt": "2026-12-28T05:38:02.979Z",
    "index": 0,
    "undoPatch": [
     {
@@ -487,7 +493,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "fuel",
-   "createdAt": "2026-12-28T03:51:11.203Z",
+   "createdAt": "2026-12-28T05:38:02.980Z",
    "index": 1,
    "undoPatch": [
     {
@@ -520,7 +526,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "coins",
-   "createdAt": "2026-12-28T03:51:11.204Z",
+   "createdAt": "2026-12-28T05:38:02.980Z",
    "index": 2,
    "undoPatch": [
     {
@@ -552,7 +558,7 @@
    "type": "addToLot",
    "lotId": "lot-2",
    "good": "stock",
-   "createdAt": "2026-12-28T03:51:11.204Z",
+   "createdAt": "2026-12-28T05:38:02.981Z",
    "index": 3,
    "undoPatch": [
     {
@@ -584,7 +590,7 @@
    "type": "addToLot",
    "lotId": "lot-2",
    "good": "clay",
-   "createdAt": "2026-12-28T03:51:11.205Z",
+   "createdAt": "2026-12-28T05:38:02.981Z",
    "index": 4,
    "undoPatch": [
     {
@@ -616,7 +622,7 @@
    "type": "addToLot",
    "lotId": "lot-1",
    "good": "stock",
-   "createdAt": "2026-12-28T03:51:11.205Z",
+   "createdAt": "2026-12-28T05:38:02.982Z",
    "index": 5,
    "undoPatch": [
     {
@@ -648,7 +654,7 @@
    "type": "addToLot",
    "lotId": "lot-0",
    "good": "boards",
-   "createdAt": "2026-12-28T03:51:11.205Z",
+   "createdAt": "2026-12-28T05:38:02.982Z",
    "index": 6,
    "undoPatch": [
     {

@@ -13,10 +13,13 @@
         STRENGTHEN_COST,
         SUBJECTS,
         Subject,
+        EXTRA_FROM_SEA,
         demolitionCost,
         goodsOf,
         researchCost,
         wallCost,
+        wallToBreak,
+        wallUpTo,
         type Goods
     } from '@tabletop/roads-and-boats'
     import { buildingGroups, type BuildingGroup } from '$lib/aid/buildingGroups.js'
@@ -87,15 +90,15 @@
                 {#snippet wall()}<WorkMark work="wall" />{/snippet}
                 {@render work(
                     'Wall',
-                    wallCost({ cost: 1, fromSea: false }),
-                    'Stops the other players. Each time you make it stronger costs 1 more. From the sea it costs 2 more.',
+                    wallCost(wallUpTo(1, false)),
+                    `Stops the other players. Each time you make it stronger costs 1 more. From the sea it costs ${EXTRA_FROM_SEA} more.`,
                     wall
                 )}
                 {#snippet broken()}<WorkMark work="broken" />{/snippet}
                 {@render work(
                     'Break a wall',
-                    demolitionCost({ cost: 2, fromSea: false }),
-                    '1 more for each time it was made stronger, and 2 more from the sea.',
+                    demolitionCost(wallToBreak(1, false)),
+                    `1 more for each time it was made stronger, and ${EXTRA_FROM_SEA} more from the sea.`,
                     broken
                 )}
                 {#snippet shafts()}<img src={researchArt(Subject.NewShafts)} alt="" />{/snippet}

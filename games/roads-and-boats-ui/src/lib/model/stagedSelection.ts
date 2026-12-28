@@ -29,6 +29,8 @@ export type Mode =
 export type Crossing = {
     readonly uncontested: readonly TileId[]
     readonly quiet: readonly TileId[]
+    // Held for the only business school of its kind, which others could build elsewhere.
+    readonly isSchool?: boolean
 }
 
 export type Dealing = { readonly toId: string; readonly give: Goods; readonly take: Goods }

@@ -1,10 +1,10 @@
-import type { HydratedAction } from '@tabletop/common'
+import { assertExists, type HydratedAction } from '@tabletop/common'
 import { Module } from '../components/modules.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import { isFillingLots } from '../model/auction.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
-import { isAnnouncing, isAsked, isAtWork, settingOf } from '../model/order.js'
+import { isAnnouncing, isAsked, isAtWork, isOnlyAskedForOrder, settingOf } from '../model/order.js'
 import { Phase } from '../model/phases.js'
 import type { HydratedRoadsAndBoatsPlayerState } from '../model/playerState.js'
 import {
@@ -137,6 +137,7 @@ export class WorkingStateHandler extends RoadsAndBoatsStateHandler {
     ): ActionType[] {
         if (isAsked(state, player) && state.oneAtATime) return [...ANSWERS]
         if (isAnnouncing(state, player)) return [...ABOUT_MANAGERS]
+        if (isOnlyAskedForOrder(state, player)) return [...ABOUT_ORDER]
         const asked = state.exchanges.some(({ fromId }) => fromId === player.playerId)
         const working = isAtWork(state, player)
         return [
@@ -180,13 +181,13 @@ export class TradingStateHandler extends RoadsAndBoatsStateHandler {
 
     protected override available(
         { playerId }: HydratedRoadsAndBoatsPlayerState,
-        { oneAtATime, offers }: HydratedRoadsAndBoatsGameState
+        { oneAtATime, offers, trading }: HydratedRoadsAndBoatsGameState
     ): ActionType[] {
-        if (!oneAtATime) return [...this.accepts]
+        assertExists(trading, 'The trading has begun')
         const answers = [ActionType.AcceptTrade, ActionType.DeclineTrade]
-        return offers.some(({ toId }) => toId === playerId)
-            ? answers
-            : this.accepts.filter((type) => !answers.includes(type))
+        const isAsked = offers.some(({ toId }) => toId === playerId)
+        if (isAsked && (oneAtATime || !trading.includes(playerId))) return answers
+        return this.accepts.filter((type) => isAsked || !answers.includes(type))
     }
 
     onAction(_action: HydratedAction, context: RoadsAndBoatsContext): MachineState {

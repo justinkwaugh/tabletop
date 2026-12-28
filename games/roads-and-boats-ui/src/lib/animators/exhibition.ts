@@ -1,4 +1,4 @@
-import type { GameAction } from '@tabletop/common'
+import { assertExists, type GameAction } from '@tabletop/common'
 import {
     isFlee,
     isMove,
@@ -13,7 +13,6 @@ import { homeSpot, signSpot, type Point } from '$lib/map/geometry.js'
 
 type State = HydratedRoadsAndBoatsGameState
 
-// What of the map is in sight, in its own units, and how large a unit is on the screen.
 export type View = {
     readonly left: number
     readonly right: number
@@ -22,16 +21,14 @@ export type View = {
     readonly scale: number
 }
 
-// An exhibition at a home: a wall that rises from the caravan and points at the home. The wall is
-// measured in pixels, for it is as large on every map.
+// The wall is measured in pixels, for it is as large on every map.
 export type Exhibition = {
     readonly caravanId: string
     readonly playerId: string
     readonly hostId: string
     readonly works: readonly Good[]
     readonly counts: boolean
-    // The sign at the home, until the exhibition is over.
-    readonly before: readonly Show[]
+    readonly showsBefore: readonly Show[]
     readonly stop: Point
     readonly tip: Point
     readonly scale: number
@@ -70,9 +67,9 @@ export function hangsAt(index: number, works: number): number {
 }
 
 function reportOf(action: GameAction) {
-    const isArrival = isMove(action) || isTakeTrain(action) || isFlee(action) || isUnload(action)
-    const show = isArrival ? action.metadata?.show : undefined
-    return isArrival && show ? { show, caravanId: action.transporterId } : undefined
+    const canShow = isMove(action) || isTakeTrain(action) || isFlee(action) || isUnload(action)
+    const show = canShow ? action.metadata?.show : undefined
+    return canShow && show ? { show, caravanId: action.transporterId } : undefined
 }
 
 export function exhibitionIn(
@@ -87,7 +84,7 @@ export function exhibitionIn(
     const { hostId, counts } = show
     const { playerId, cargo } = before.transporter(caravanId)
     const { home } = before.getPlayerState(hostId)
-    if (home === undefined) return undefined
+    assertExists(home, 'The host of an exhibition has a home')
     const spot = homeSpot(tileOf(home))
     const scale = size / view.scale
     const height = (WALL_HEIGHT + POINTER) * scale
@@ -104,7 +101,7 @@ export function exhibitionIn(
         hostId,
         works: cargo.map(({ good }) => good),
         counts,
-        before: before.shows.filter((one) => one.hostId === hostId),
+        showsBefore: before.shows.filter((one) => one.hostId === hostId),
         stop,
         tip,
         scale,

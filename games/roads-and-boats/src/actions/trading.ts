@@ -1,6 +1,6 @@
 import * as Type from 'typebox'
 import { Compile } from 'typebox/compile'
-import { HydratableAction, assert, type GameAction } from '@tabletop/common'
+import { HydratableAction, assert, assertExists, type GameAction } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
 
@@ -42,6 +42,7 @@ export class HydratedOfferTrade extends HydratableAction<typeof OfferTrade> impl
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         actingPlayer(state, this.playerId, MachineState.Trading)
+        assert(state.trading?.includes(this.playerId), 'You are done trading')
         const bargain = {
             fromId: this.playerId,
             toId: this.toId,
@@ -51,11 +52,8 @@ export class HydratedOfferTrade extends HydratableAction<typeof OfferTrade> impl
         assertNoProblem(bargainProblem(state, bargain))
         const id = state.getPlayerState(this.playerId).nextOfferId()
         state.offers.push({ id, ...bargain })
-        const { trading = [], oneAtATime } = state
-        if (oneAtATime || trading.includes(this.toId)) return
-        // What the other player does next depends on the offer, so Undo cannot pass it.
-        state.trading = [...trading, this.toId]
-        this.simultaneousGroupId = undefined
+        // What a player who was done does next depends on the offer, so Undo cannot pass it.
+        if (!state.activePlayerIds.includes(this.toId)) this.simultaneousGroupId = undefined
     }
 }
 
@@ -141,6 +139,10 @@ export class HydratedAcceptTrade
         strikeBargain(state, offer)
         closeOffer(state, offer.id)
         this.metadata = { offer }
+        this.simultaneousGroupId = undefined
+        // What has come in can be loaded or traded on.
+        assertExists(state.trading, 'The trading has begun')
+        if (!state.trading.includes(this.playerId)) state.trading.push(this.playerId)
     }
 }
 
@@ -181,6 +183,7 @@ export class HydratedDeclineTrade
         assert(offer.toId === this.playerId, 'That offer is not for you')
         closeOffer(state, offer.id)
         this.metadata = { offer }
+        this.simultaneousGroupId = undefined
     }
 }
 
@@ -208,7 +211,8 @@ export class HydratedFinishTrading
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         actingPlayer(state, this.playerId, MachineState.Trading)
+        assertExists(state.trading, 'The trading has begun')
         state.offers = state.offers.filter(({ toId }) => toId !== this.playerId)
-        state.trading = state.trading?.filter((playerId) => playerId !== this.playerId)
+        state.trading = state.trading.filter((playerId) => playerId !== this.playerId)
     }
 }

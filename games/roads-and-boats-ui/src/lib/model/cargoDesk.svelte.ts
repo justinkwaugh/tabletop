@@ -6,6 +6,8 @@ import {
     contentsOf,
     countIn,
     dropProblem,
+    groundOfBerths,
+    groundOfTransfer,
     isAloft,
     isCaravan,
     isHandsFree,
@@ -28,6 +30,7 @@ import {
     type Transporter
 } from '@tabletop/roads-and-boats'
 import { Kept } from './kept.svelte.js'
+import { PressQueue } from './pressQueue.js'
 import type { RoadsAndBoatsGameSession } from './session.svelte.js'
 import type { Shore } from './shores.js'
 
@@ -136,25 +139,31 @@ export class CargoDesk {
         return me?.home !== undefined && tileOf(me.home) === focus
     })
 
-    ahead: string[] = $derived.by(() =>
-        this.open && this.session.focus !== undefined
-            ? this.session.aheadOn([this.session.focus])
-            : []
-    )
+    // What the piece in hand needs here: the tile, and for a boat the sea it could be put back to.
+    // With those free, what the player's other boats here need.
+    tilesUsed: TileId[] = $derived.by(() => {
+        const { hand, session } = this
+        const { focus, gameState } = session
+        if (!this.open || focus === undefined) return []
+        const berthsOf = (boats: readonly Transporter[]) => groundOfBerths(gameState, boats, true)
+        const own = [focus, ...(hand ? berthsOf([hand]) : [])]
+        return session.aheadOn(own).length > 0 ? own : berthsOf(this.crew)
+    })
+    ahead: string[] = $derived.by(() => this.session.aheadOn(this.tilesUsed))
 
     private canMove({ from, to, goods, geese = 0 }: Move): boolean {
         const { session, hand } = this
         if (!this.open || !hand || !session.me) return false
         const { gameState, land } = session
-        const overGround = isPlaceHolder(from) || isPlaceHolder(to)
-        if (overGround && this.ahead.length > 0) return false
         const { playerId } = session.me
+        const transfer = { transporterId: hand.id, from, to }
+        const touched = isAloft(hand) ? [tileOf(to)] : groundOfTransfer(gameState, transfer)
+        if (session.aheadOn(touched).length > 0) return false
         if (isAloft(hand)) {
             const falling = { transporterId: hand.id, to, goods, geese }
             return from === hand.id && dropProblem(gameState, playerId, falling, land) === undefined
         }
-        const move = { playerId, transporterId: hand.id, from, to, goods }
-        return transferProblem(gameState, move, land) === undefined
+        return transferProblem(gameState, { playerId, ...transfer, goods }, land) === undefined
     }
 
     canLoad(from: HolderId, good: Good): boolean {
@@ -175,7 +184,6 @@ export class CargoDesk {
         )
     }
 
-    // Of the geese that fly along with a plane.
     canLeaveGoose: boolean = $derived.by(() => {
         const { hand } = this
         const move = hand && this.leaving(hand)
@@ -280,27 +288,19 @@ export class CargoDesk {
         return ground === undefined ? undefined : { from: id, to: ground, goods }
     }
 
-    private presses: ((hand: Transporter) => Move | undefined)[] | undefined
+    private readonly presses = new PressQueue<(hand: Transporter) => Move | undefined>(() =>
+        this.session.waitForVisibleTransitionSettled()
+    )
 
-    // Presses that come while a move is still being shown count too: each waits for the one before
-    // it, and does what can still be done by then.
     private async press(moveOf: (hand: Transporter) => Move | undefined) {
-        const { session, hand } = this
-        if (this.presses) {
-            this.presses.push(moveOf)
-            return
-        }
+        const { session, hand, presses } = this
+        if (presses.current) return presses.push(moveOf)
         if (!hand || session.busy) return
-        const presses = (this.presses = [moveOf])
-        try {
-            for (const next of presses) {
-                if (this.hand?.id !== hand.id) return
-                await this.move(this.hand, next(this.hand))
-                await session.waitForVisibleTransitionSettled()
-            }
-        } finally {
-            this.presses = undefined
-        }
+        await presses.run(moveOf, async (next) => {
+            if (this.hand?.id !== hand.id) return false
+            await this.move(this.hand, next(this.hand))
+            return true
+        })
     }
 
     private async move(hand: Transporter, move: Move | undefined) {

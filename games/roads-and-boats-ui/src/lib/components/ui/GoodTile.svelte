@@ -66,7 +66,6 @@
         box-shadow: none;
     }
 
-    /* The ring goes round the tile and all that lies under it. */
     .ringed {
         isolation: isolate;
     }

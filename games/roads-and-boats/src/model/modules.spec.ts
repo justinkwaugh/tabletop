@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isEndPhase } from '../actions/phases.js'
 import { isLandPlane, isMove, isTakeTrain, isUnload } from '../actions/transport.js'
 import { BuildingType } from '../components/buildings.js'
 import { Good, goodsOf } from '../components/goods.js'
@@ -10,7 +11,7 @@ import { Position } from '../testing/position.js'
 import { Table } from '../testing/table.js'
 import { Phase } from './phases.js'
 import { faresFor, trainStops } from './rails.js'
-import { holdsShows, showNeeds, worksNeeded } from './shows.js'
+import { holdsShows, showNeeds, showOutlook, worksNeeded } from './shows.js'
 
 describe('trains', () => {
     function railway(steam = 'p p s p') {
@@ -197,6 +198,41 @@ describe('planes', () => {
         ).toThrow('finished its trip')
     })
 
+    it('crashes with all it holds when the phase ends and there is nowhere to land', () => {
+        const { position, plane, fly, drop, land } = airfield({ goose: 1, gold: 1 })
+        for (const place of ['1,0/0', '2,0/0', '2,0/1', '4,0/0']) position.drop(place, { goose: 1 })
+        position.building(BuildingType.Sawmill, '5,0/0')
+        const { id } = plane()
+        const end = () =>
+            position.table.act('ann', { type: ActionType.EndPhase, phase: Phase.Movement })
+        fly('3,0')
+        fly('0,0')
+        expect(end).toThrow('land first')
+        drop(A, { goose: 1 })
+        expect(() => land(A)).toThrow('geese')
+        position.building(BuildingType.Sawmill, '1,0/0')
+        end()
+        expect(position.table.last(isEndPhase).metadata).toMatchObject({ crashed: 1 })
+        expect(position.state.transporters.map((one) => one.id)).not.toContain(id)
+        expect(position.on(A)).toEqual({ goose: 1 })
+    })
+
+    it('stands on no tile while it is in the air', () => {
+        const position = new Position({ rows: [[0, 'p p p']], config, phase: Phase.Production })
+        const donkeys = [0, 1].map(() => position.transporter('ann', Kind.Donkey, '2,0/0'))
+        const plane = position.transporter('ben', Kind.Plane, A)
+        position.edit((state) => (state.getPlayerState('ben').phase = Phase.Movement))
+        position.table.act('ben', {
+            type: ActionType.Fly,
+            transporterId: plane,
+            to: '2,0',
+            geese: 0
+        })
+        expect(position.table.player('ann').phase).toBe(Phase.Production)
+        position.table.act('ann', { type: ActionType.BreedDonkeys, tile: '2,0' })
+        expect(position.state.transportersOf('ann')).toHaveLength(donkeys.length + 1)
+    })
+
     it('has to land before the phase ends, and keeps the others waiting until then', () => {
         const { position, fly, land } = airfield()
         const donkey = position.transporter('ben', Kind.Donkey, '4,0/0')
@@ -212,7 +248,7 @@ describe('planes', () => {
             })
         fly('3,0')
         expect(() => position.table.act('ann', end)).toThrow('land first')
-        expect(load).toThrow('ahead of you')
+        expect(load).toThrow('before you')
         land('2,0/0')
         load()
         position.table.act('ann', end)
@@ -239,13 +275,15 @@ describe('exhibitions', () => {
             state.roads.push('0,0:0')
             state.shows = shows
         })
+        const outlook = showOutlook(position.state, 'ben', position.state.transporter(caravan))
         position.table.act('ann', {
             type: ActionType.Move,
             transporterId: caravan,
             path: [{ place: '1,0/0' }],
             geese: 0
         })
-        return position
+        const { state, table } = position
+        return { state, table, outlook }
     }
     const three = [Good.Carving, Good.Ring, Good.Sketch]
 
@@ -285,6 +323,17 @@ describe('exhibitions', () => {
         expect(showNeeds(state, 'ann', 'ben')).toBe(3)
         expect(showNeeds(state, 'ann', 'ann')).toBeUndefined()
         expect(holdsShows(state)).toBe(true)
+    })
+
+    it('is foreseen as it turns out, for a caravan with too few works too', () => {
+        for (const works of [three.slice(1), three]) {
+            const { state, outlook } = show(works)
+            expect(outlook).toEqual({
+                needed: 3,
+                hasShown: false,
+                counts: state.shows.length === 1
+            })
+        }
     })
 
     it('opens where a caravan is put down as well', () => {
@@ -385,6 +434,58 @@ describe('trading', () => {
             table.act(playerId, { type: ActionType.FinishTrading })
         }
         expect(table.state.machineState).not.toBe(MachineState.Trading)
+    })
+
+    it('lets a player who had finished only answer, and trade on after accepting', () => {
+        const { table } = market()
+        table.act('ben', { type: ActionType.FinishTrading })
+        table.act('ann', offer)
+        const back = { ...offer, toId: 'ann', give: goodsOf({ gold: 1 }), take: [] }
+        expect(() => table.act('ben', back)).toThrow()
+        table.act('ben', { type: ActionType.DeclineTrade, offerId: table.state.offers[0].id })
+        expect(table.state.activePlayerIds).toEqual(['ann'])
+        table.act('ann', offer)
+        table.act('ben', { type: ActionType.AcceptTrade, offerId: table.state.offers[0].id })
+        expect(table.state.activePlayerIds).toEqual(['ann', 'ben'])
+        table.act('ben', back)
+        expect(table.state.offers).toHaveLength(1)
+    })
+
+    it('ends the offers of whoever is done, and those whose goods are gone', () => {
+        const position = new Position(
+            {
+                rows: [[0, 'p p p p']],
+                homes: ['0,0/0', '2,0/0', '3,0/0'],
+                phase: Phase.Building,
+                config
+            },
+            3
+        )
+            .drop('0,0/0', { gold: 1, boards: 1 })
+            .drop('2,0/0', { stone: 1 })
+            .drop('3,0/0', { clay: 1 })
+        for (const [seat, playerId] of ['ann', 'ben', 'cleo'].entries()) {
+            position.transporter(playerId, Kind.Donkey, ['0,0/0', '2,0/0', '3,0/0'][seat])
+        }
+        position.endBuilding()
+        const { table } = position
+        const give = (good: Good, toId: string, take: Good) => ({
+            type: ActionType.OfferTrade,
+            toId,
+            give: goodsOf({ [good]: 1 }),
+            take: goodsOf({ [take]: 1 })
+        })
+        table.act('cleo', { type: ActionType.FinishTrading })
+        table.act('ann', give(Good.Gold, 'ben', Good.Stone))
+        table.act('ann', give(Good.Gold, 'cleo', Good.Clay))
+        expect(table.state.activePlayerIds).toContain('cleo')
+        table.act('ben', { type: ActionType.AcceptTrade, offerId: table.state.offers[0].id })
+        expect(table.state.offers).toEqual([])
+        expect(table.state.activePlayerIds).not.toContain('cleo')
+        table.act('ann', give(Good.Boards, 'ben', Good.Gold))
+        table.act('ann', { type: ActionType.FinishTrading })
+        expect(table.state.offers).toEqual([])
+        expect(table.state.activePlayerIds).toEqual(['ben'])
     })
 
     it('lets the new owner load goods at home, a plane too, whoever stands there', () => {

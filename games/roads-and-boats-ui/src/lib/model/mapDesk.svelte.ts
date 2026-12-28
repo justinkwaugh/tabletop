@@ -60,7 +60,6 @@ const SPOT_REACH = 60
 // How wide a tile must be on screen before its parts can be pressed, by finger and by mouse.
 const PRECISE = { touch: 96, mouse: 60 }
 
-// A place as the end of a way, "the woods", and as where something is done, "in the woods".
 type Where = { readonly to: string; readonly at: string }
 type Told = (where: Where) => string
 
@@ -84,7 +83,6 @@ const LINE_WORDS: Record<LineWork['kind'], string> = {
 export class MapDesk {
     constructor(private readonly session: RoadsAndBoatsGameSession) {}
 
-    // Where the map is seen, for what has to fit there.
     stage: HTMLElement | undefined
 
     // Runs ahead of the session's state while pieces move, so they are seen to arrive.
@@ -148,7 +146,6 @@ export class MapDesk {
         }
     }
 
-    // Over a tile, not over one bank of its river.
     private flightWords(tile: TileId): string {
         const { gameState, land } = this.session
         const to = tileWords(gameState, land, tile, this.source)
@@ -313,20 +310,18 @@ export class MapDesk {
 
     readonly closeUp = new Kept<{ readonly tile: TileId }>(() => this.session.decision)
 
-    // The tile of the last press on the map, which the player has under the finger already.
-    touched: TileId | undefined
-    // How often a tile was chosen beside the map, where the player may not know where it lies.
-    sought: number = $state(0)
+    lastPressed: TileId | undefined
+    timesSought: number = $state(0)
 
     seek() {
-        this.touched = undefined
-        this.sought += 1
+        this.lastPressed = undefined
+        this.timesSought += 1
     }
 
     pressed(point: Point, tileOnScreen: number, by: keyof typeof PRECISE) {
         const precise = tileOnScreen >= PRECISE[by]
         const tile = this.tileAt(point)
-        this.touched = tile
+        this.lastPressed = tile
         const line = this.spotNear(
             this.lines.map(({ spot }) => spot),
             point
@@ -334,12 +329,12 @@ export class MapDesk {
         if (line) return line.press()
         const spot = precise ? this.spotNear(this.spots, point) : undefined
         if (spot) {
-            this.touched = spot.tile
+            this.lastPressed = spot.tile
             return spot.press()
         }
         const piece = precise ? this.pieceAt(point) : undefined
         if (piece) {
-            this.touched = tileOf(piece.place)
+            this.lastPressed = tileOf(piece.place)
             return this.pressPiece(piece)
         }
         if (tile === undefined || this.choosesBank(tile, point)) return
@@ -391,14 +386,11 @@ export class MapDesk {
 
     private pieceAt(point: Point): Transporter | undefined {
         const { me, acting, cargo, movement } = this.session
-        if (!acting || !me) return undefined
-        const flying = movement.isFlying ? cargo.hand : undefined
+        if (!acting || !me || movement.isFlying) return undefined
         const closest = this.closest(
             this.arrangement.standing.filter(
                 (stand) =>
-                    stand.transporters[0].playerId === me.playerId &&
-                    stand.transporters[0].id !== flying?.id &&
-                    this.isPressed(stand, point)
+                    stand.transporters[0].playerId === me.playerId && this.isPressed(stand, point)
             ),
             point
         )

@@ -194,7 +194,11 @@
     }
 
     .brief ul {
-        gap: 5px 12px;
+        gap: 0 12px;
+    }
+
+    .brief :is(.line, .yields, .yield) {
+        row-gap: 0;
     }
 
     .line,

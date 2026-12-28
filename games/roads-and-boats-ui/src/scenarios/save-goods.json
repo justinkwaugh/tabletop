@@ -36,19 +36,19 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.789Z",
+  "createdAt": "2026-12-28T05:38:03.803Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "HO0bsf1rV-XDoS3ZDgQQP",
+  "id": "tPuEkc7lIoIala8MkPP23",
   "gameId": "scenario-save-goods",
   "seed": 2122542612,
   "prng": {
    "seed": 2122542612,
-   "invocations": 5957
+   "invocations": 6727
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
@@ -69,12 +69,14 @@
     "research": [],
     "freshResearch": [],
     "transportersMade": 4,
-    "offersMade": 0,
+    "offersMade": 1,
     "phase": "wonder",
-    "acceptsOrder": true,
+    "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
-    "bricksBought": 3,
+    "waitingOn": [],
+    "skipsWonder": true,
+    "bricksBought": 0,
     "debt": 0,
     "home": "-1,2/0"
    },
@@ -84,11 +86,13 @@
     "research": [],
     "freshResearch": [],
     "transportersMade": 3,
-    "offersMade": 3,
+    "offersMade": 4,
     "phase": "wonder",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
+    "waitingOn": [],
+    "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
     "home": "3,3/0"
@@ -98,12 +102,14 @@
     "color": "red",
     "research": [],
     "freshResearch": [],
-    "transportersMade": 5,
-    "offersMade": 13,
+    "transportersMade": 3,
+    "offersMade": 7,
     "phase": "wonder",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
-    "skipsWonder": false,
+    "waitingOn": [],
+    "skipsWonder": true,
     "bricksBought": 0,
     "debt": 0,
     "home": "4,4/0"
@@ -113,9 +119,9 @@
   "turnManager": {
    "series": [],
    "turnOrder": [
-    "ben",
     "ann",
-    "cleo"
+    "cleo",
+    "ben"
    ],
    "turnCounts": {
     "ann": 0,
@@ -124,28 +130,17 @@
    }
   },
   "modules": [],
-  "turn": 31,
+  "turn": 33,
   "map": "atlantis",
   "roads": [
    "0,6:1.0",
-   "5,3:2",
-   "0,2:0",
-   "2,1:1",
-   "3,1:2",
-   "3,1:0"
+   "5,3:2"
   ],
   "powerLines": [],
   "bridges": [
-   "4,2/0-1",
-   "1,1/0-1"
+   "4,2/0-1"
   ],
-  "walls": [
-   {
-    "edge": "3,0:1",
-    "strength": 1,
-    "ownerId": "cleo"
-   }
-  ],
+  "walls": [],
   "buildings": [
    {
     "id": "3,3#0",
@@ -160,21 +155,15 @@
     "batchesMade": 0
    },
    {
+    "id": "2,1#0",
+    "type": "woodcutter",
+    "place": "2,1/0",
+    "batchesMade": 0
+   },
+   {
     "id": "-1,7#0",
     "type": "clayPit",
     "place": "-1,7/1",
-    "batchesMade": 0
-   },
-   {
-    "id": "3,1#0",
-    "type": "stoneFactory",
-    "place": "3,1/0",
-    "batchesMade": 0
-   },
-   {
-    "id": "-1,2#0",
-    "type": "woodcutter",
-    "place": "-1,2/0",
     "batchesMade": 0
    }
   ],
@@ -182,13 +171,19 @@
    "3,3/0": [
     {
      "good": "clay",
-     "count": 25
+     "count": 27
     }
    ],
-   "-1,2/0": [
+   "2,1/0": [
     {
      "good": "trunks",
-     "count": 1
+     "count": 24
+    }
+   ],
+   "-1,7/1": [
+    {
+     "good": "clay",
+     "count": 12
     }
    ],
    "1,1/0": [
@@ -207,36 +202,86 @@
     "id": "ben:1",
     "playerId": "ben",
     "kind": "donkey",
-    "place": "-1,2/0",
-    "cargo": []
+    "place": "1,5/0",
+    "cargo": [
+     {
+      "good": "boards",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:1"
+       }
+      ]
+     },
+     {
+      "good": "goose",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:1"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
    },
    {
     "id": "ben:2",
     "playerId": "ben",
     "kind": "donkey",
-    "place": "-1,2/0",
+    "place": "0,6/0",
     "cargo": [
      {
-      "good": "goose",
-      "count": 1
+      "good": "boards",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:2"
+       }
+      ]
      }
-    ]
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": true
+    }
    },
    {
     "id": "ben:3",
     "playerId": "ben",
     "kind": "donkey",
-    "place": "0,4/0",
-    "cargo": []
+    "place": "4,4/0",
+    "cargo": [
+     {
+      "good": "goose",
+      "count": 1,
+      "movedBy": [
+       {
+        "playerId": "ben",
+        "transporterId": "ben:3"
+       }
+      ]
+     }
+    ],
+    "trip": {
+     "steps": 1,
+     "ended": false
+    }
    },
    {
     "id": "cleo:1",
     "playerId": "cleo",
     "kind": "donkey",
-    "place": "0,1/0",
+    "place": "4,2/0",
     "cargo": [
      {
-      "good": "goose",
+      "good": "clay",
       "count": 1,
       "movedBy": [
        {
@@ -255,8 +300,19 @@
     "id": "cleo:2",
     "playerId": "cleo",
     "kind": "donkey",
-    "place": "4,3/0",
-    "cargo": [],
+    "place": "0,3/0",
+    "cargo": [
+     {
+      "good": "trunks",
+      "count": 2,
+      "movedBy": [
+       {
+        "playerId": "cleo",
+        "transporterId": "cleo:2"
+       }
+      ]
+     }
+    ],
     "trip": {
      "steps": 1,
      "ended": true
@@ -266,31 +322,12 @@
     "id": "cleo:3",
     "playerId": "cleo",
     "kind": "donkey",
-    "place": "3,4/0",
+    "place": "4,4/0",
     "cargo": [],
     "trip": {
      "steps": 1,
      "ended": true
     }
-   },
-   {
-    "id": "cleo:4",
-    "playerId": "cleo",
-    "kind": "donkey",
-    "place": "3,3/0",
-    "cargo": [],
-    "trip": {
-     "steps": 1,
-     "ended": true
-    }
-   },
-   {
-    "id": "cleo:5",
-    "playerId": "cleo",
-    "kind": "donkey",
-    "place": "4,3/0",
-    "cargo": [],
-    "aboard": "cleo:2"
    },
    {
     "id": "ann:4",
@@ -312,19 +349,12 @@
    null,
    null,
    null,
+   null,
+   "ben",
+   "ben",
    "cleo",
    null,
    null,
-   "ann",
-   null,
-   null,
-   "cleo",
-   null,
-   "ann",
-   null,
-   "ann",
-   null,
-   null,
    null,
    null,
    "ann",
@@ -335,6 +365,10 @@
    null,
    null,
    null,
+   "ann",
+   null,
+   null,
+   "ann",
    null,
    null,
    null,
@@ -348,14 +382,17 @@
    null,
    null,
    null,
-   "ann",
-   "ann",
-   "ann"
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
   ],
   "temple": [
+   "ben",
    "cleo",
-   "ann",
-   "ben"
+   "ann"
   ],
   "calls": [],
   "firing": [],

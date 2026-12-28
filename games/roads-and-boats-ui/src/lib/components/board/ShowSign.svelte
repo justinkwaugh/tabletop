@@ -2,8 +2,6 @@
     import { worksNeeded, type Show } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
 
-    // A picture frame beside a home, with how many works the next exhibition there needs, and the
-    // colors of the players who have shown there.
     let {
         shows,
         x,

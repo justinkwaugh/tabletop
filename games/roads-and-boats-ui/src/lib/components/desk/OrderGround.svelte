@@ -1,8 +1,9 @@
 <script lang="ts">
-    import { MachineState, type Phase } from '@tabletop/roads-and-boats'
+    import { MachineState, Phase } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { ORDINALS } from '$lib/words/actionWords.js'
     import { PHASE_WORDS } from '$lib/words/landWords.js'
+    import Home from '../ui/Home.svelte'
     import PlaceDisc from '../ui/PlaceDisc.svelte'
     import Ground from './Ground.svelte'
 
@@ -12,6 +13,15 @@
     const session = getGameSession()
     const { order } = session
     const isSet = $derived(session.machineState === MachineState.SettingOrder)
+    const praying = $derived((session.gameState.setting?.asked.length ?? 0) > 0)
+
+    const PLAY: Record<Phase, string> = {
+        [Phase.Production]: 'produce',
+        [Phase.Movement]: 'move',
+        [Phase.Building]: 'build',
+        [Phase.Wonder]: 'lay bricks'
+    }
+
     const taken = (playerId: string, slot: number) =>
         `${session.getPlayerName(playerId)} plays ${ORDINALS[slot]}`
 </script>
@@ -21,8 +31,8 @@
         {#if !isSet}
             <h2>Order of play for {PHASE_WORDS[phase]}</h2>
             <p>
-                Players lay bricks in this order. If you ask for a new one, each player chooses a
-                place again.
+                Players {PLAY[phase]} in this order. If you ask for a new one, each player chooses a place
+                again.
             </p>
             <ol class="now">
                 {#each session.gameState.inOrder() as { playerId }, place (playerId)}
@@ -47,15 +57,23 @@
                 >
             </div>
         {/if}
-        {#if isSet && !(order.praying && slots.every((taken) => taken === null))}
+        {#if praying}
+            <p class="row-of">At the temple, the closest first:</p>
+            <ol class="now">
+                {#each session.gameState.temple as playerId (playerId)}
+                    <li class:leaves={session.gameState.setting?.leaving.includes(playerId)}>
+                        <Home {playerId} size={26} />
+                        <b>{session.getPlayerName(playerId)}</b>
+                        {#if session.gameState.setting?.leaving.includes(playerId)}leaves{/if}
+                    </li>
+                {/each}
+            </ol>
+        {:else if isSet}
             <ol class="places">
                 {#each slots as playerId, slot (slot)}
                     <li>
                         {#if playerId}
-                            <span
-                                role="img"
-                                aria-label={taken(playerId, slot)}
-                                title={taken(playerId, slot)}
+                            <span role="img" aria-label={taken(playerId, slot)}
                                 ><PlaceDisc place={slot + 1} {playerId} /></span
                             >
                         {:else if order.slots.includes(slot)}
@@ -94,6 +112,11 @@
         margin: 0;
         font-size: 15.5px;
         line-height: 1.15;
+    }
+
+    .row-of {
+        margin-top: 4px;
+        font-weight: 700;
     }
 
     .answers {

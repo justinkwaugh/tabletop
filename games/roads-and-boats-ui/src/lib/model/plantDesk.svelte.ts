@@ -4,6 +4,7 @@ import {
     LeavePlant,
     MachineState,
     fuelFor,
+    plantsAskedNow,
     type Building,
     type Fuel
 } from '@tabletop/roads-and-boats'
@@ -20,8 +21,8 @@ export class PlantDesk {
     plants: ColdPlant[] = $derived.by(() => {
         const { gameState, land, me } = this.session
         if (!this.open || !me) return []
-        return gameState.firing
-            .filter(({ asked }) => asked[0] === me.playerId)
+        return plantsAskedNow(gameState, land)
+            .filter(({ playerId }) => playerId === me.playerId)
             .map(({ plantId }) => {
                 const plant = gameState.building(plantId)
                 return { plant, fuels: fuelFor(gameState, me.playerId, plant, land) }

@@ -11,6 +11,7 @@
         label = name,
         cost = BUILDINGS[building].cost,
         chosen,
+        disabled = false,
         onpress
     }: {
         building: BuildingType
@@ -18,6 +19,7 @@
         label?: string
         cost?: Goods
         chosen: boolean
+        disabled?: boolean
         onpress: () => void
     } = $props()
 </script>
@@ -26,6 +28,7 @@
     type="button"
     aria-pressed={chosen}
     aria-label="{label}, for {goodsWords(cost)}"
+    {disabled}
     onclick={onpress}
 >
     <span class="art"><img src={buildingArt({ type: building })} alt="" /></span>
@@ -52,6 +55,10 @@
     button[aria-pressed='true'] {
         color: var(--rb-paper);
         background: var(--rb-ink);
+    }
+
+    button:disabled {
+        opacity: 0.55;
     }
 
     button:focus-visible {

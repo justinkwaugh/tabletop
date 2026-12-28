@@ -4,6 +4,7 @@
         Good,
         Subject,
         SUBJECT_NAMES,
+        TransporterKind,
         type ShowReport
     } from '@tabletop/roads-and-boats'
     import type { Deed, Line, Way } from '$lib/history/deeds.js'
@@ -102,6 +103,9 @@
         {#if deed.show}{@render opened(deed.show)}{/if}
     {:else if deed.kind === 'home'}
         moved their home to safety
+    {:else if deed.kind === 'crashed'}
+        lost <Fleet kind={TransporterKind.Plane} {fill} width={30} /> with its load, as there was nowhere
+        to land
     {:else if deed.kind === 'gaveUp'}
         gave up {#each deed.boats as kind, index (index)}<Fleet {kind} {fill} width={30} />{/each}
         stuck on land

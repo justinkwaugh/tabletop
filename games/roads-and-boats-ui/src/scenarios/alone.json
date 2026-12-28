@@ -27,14 +27,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:09.981Z",
+  "createdAt": "2026-12-28T05:38:00.960Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "4ShNzbxlqVlFk8EnzxOtl",
+  "id": "s_NlXkBso6dyG-pst-bYl",
   "gameId": "scenario-alone",
   "seed": 568570549,
   "prng": {
@@ -63,7 +63,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -194,7 +196,7 @@
    "playerId": "ann",
    "type": "chooseHome",
    "place": "5,-2/0",
-   "createdAt": "2026-12-28T03:51:09.983Z",
+   "createdAt": "2026-12-28T05:38:00.963Z",
    "index": 0,
    "undoPatch": [
     {
@@ -248,7 +250,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.983Z",
+   "createdAt": "2026-12-28T05:38:00.963Z",
    "metadata": {
     "turn": 1,
     "burned": [],
@@ -297,7 +299,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.983Z",
+   "createdAt": "2026-12-28T05:38:00.964Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -337,7 +339,7 @@
      "count": 1
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.984Z",
+   "createdAt": "2026-12-28T05:38:00.965Z",
    "metadata": {
     "kind": "donkey",
     "place": "5,-2/0"
@@ -357,6 +359,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -389,7 +396,7 @@
      "count": 1
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.984Z",
+   "createdAt": "2026-12-28T05:38:00.965Z",
    "metadata": {
     "kind": "donkey",
     "place": "5,-2/0"
@@ -431,7 +438,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.985Z",
+   "createdAt": "2026-12-28T05:38:00.966Z",
    "metadata": {
     "kind": "donkey",
     "from": "5,-2/0",
@@ -497,7 +504,7 @@
      "count": 1
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.985Z",
+   "createdAt": "2026-12-28T05:38:00.967Z",
    "metadata": {
     "kind": "donkey",
     "place": "5,-2/0"
@@ -544,7 +551,7 @@
      "count": 1
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.985Z",
+   "createdAt": "2026-12-28T05:38:00.968Z",
    "metadata": {
     "kind": "donkey",
     "place": "5,-2/0"
@@ -588,7 +595,7 @@
     "good": "boards"
    },
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.986Z",
+   "createdAt": "2026-12-28T05:38:00.968Z",
    "metadata": {
     "kind": "donkey",
     "from": "5,-2/0",
@@ -659,7 +666,7 @@
      "count": 2
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.986Z",
+   "createdAt": "2026-12-28T05:38:00.970Z",
    "metadata": {
     "kind": "donkey",
     "place": "5,-2/0"
@@ -701,7 +708,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.987Z",
+   "createdAt": "2026-12-28T05:38:00.971Z",
    "metadata": {
     "kind": "donkey",
     "from": "5,-2/0",
@@ -751,7 +758,7 @@
    "simultaneousGroupId": "turn-1",
    "type": "endPhase",
    "phase": "movement",
-   "createdAt": "2026-12-28T03:51:09.987Z",
+   "createdAt": "2026-12-28T05:38:00.971Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -777,6 +784,11 @@
      "op": "replace",
      "path": "/players/0/acceptsOrder",
      "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
     }
    ]
   },
@@ -800,7 +812,7 @@
      ]
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.988Z",
+   "createdAt": "2026-12-28T05:38:00.974Z",
    "index": 12,
    "undoPatch": [
     {
@@ -816,6 +828,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -858,7 +875,7 @@
      ]
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.989Z",
+   "createdAt": "2026-12-28T05:38:00.975Z",
    "metadata": {
     "buildingId": "4,-1#0"
    },
@@ -893,7 +910,7 @@
    "simultaneousGroupId": "turn-1",
    "type": "endPhase",
    "phase": "building",
-   "createdAt": "2026-12-28T03:51:09.989Z",
+   "createdAt": "2026-12-28T05:38:00.976Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -932,6 +949,16 @@
     },
     {
      "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
      "path": "/machineState",
      "value": "Working"
     }
@@ -942,7 +969,7 @@
    "gameId": "scenario-alone",
    "source": "system",
    "type": "endTurn",
-   "createdAt": "2026-12-28T03:51:09.989Z",
+   "createdAt": "2026-12-28T05:38:00.976Z",
    "metadata": {
     "turn": 1,
     "laid": {
@@ -978,7 +1005,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.990Z",
+   "createdAt": "2026-12-28T05:38:00.978Z",
    "metadata": {
     "turn": 2,
     "burned": [],
@@ -1024,6 +1051,11 @@
      "op": "replace",
      "path": "/players/0/phase",
      "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
     },
     {
      "op": "replace",
@@ -1118,7 +1150,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.990Z",
+   "createdAt": "2026-12-28T05:38:00.979Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1158,7 +1190,7 @@
     "good": "trunks"
    },
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.991Z",
+   "createdAt": "2026-12-28T05:38:00.980Z",
    "metadata": {
     "kind": "donkey",
     "from": "4,-1/0",
@@ -1185,6 +1217,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -1229,7 +1266,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.991Z",
+   "createdAt": "2026-12-28T05:38:00.981Z",
    "metadata": {
     "kind": "donkey",
     "from": "6,-3/0",
@@ -1293,7 +1330,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.992Z",
+   "createdAt": "2026-12-28T05:38:00.982Z",
    "metadata": {
     "kind": "donkey",
     "from": "4,-1/0",
@@ -1343,7 +1380,7 @@
    "simultaneousGroupId": "turn-2",
    "type": "endPhase",
    "phase": "movement",
-   "createdAt": "2026-12-28T03:51:09.992Z",
+   "createdAt": "2026-12-28T05:38:00.982Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1368,6 +1405,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": true
     }
    ]
@@ -1401,7 +1443,7 @@
      ]
     }
    ],
-   "createdAt": "2026-12-28T03:51:09.993Z",
+   "createdAt": "2026-12-28T05:38:00.984Z",
    "metadata": {
     "buildingId": "5,-2#0"
    },
@@ -1420,6 +1462,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -1460,7 +1507,7 @@
    "simultaneousGroupId": "turn-2",
    "type": "endPhase",
    "phase": "building",
-   "createdAt": "2026-12-28T03:51:09.994Z",
+   "createdAt": "2026-12-28T05:38:00.986Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1499,6 +1546,16 @@
     },
     {
      "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
      "path": "/machineState",
      "value": "Working"
     }
@@ -1509,7 +1566,7 @@
    "gameId": "scenario-alone",
    "source": "system",
    "type": "endTurn",
-   "createdAt": "2026-12-28T03:51:09.994Z",
+   "createdAt": "2026-12-28T05:38:00.986Z",
    "metadata": {
     "turn": 2,
     "laid": {
@@ -1545,7 +1602,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.994Z",
+   "createdAt": "2026-12-28T05:38:00.986Z",
    "metadata": {
     "turn": 3,
     "burned": [],
@@ -1591,6 +1648,11 @@
      "op": "replace",
      "path": "/players/0/phase",
      "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
     },
     {
      "op": "replace",
@@ -1669,7 +1731,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.994Z",
+   "createdAt": "2026-12-28T05:38:00.987Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1709,7 +1771,7 @@
     "good": "goose"
    },
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.995Z",
+   "createdAt": "2026-12-28T05:38:00.988Z",
    "metadata": {
     "kind": "donkey",
     "from": "2,2/0",
@@ -1736,6 +1798,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -1770,7 +1837,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.995Z",
+   "createdAt": "2026-12-28T05:38:00.989Z",
    "metadata": {
     "kind": "donkey",
     "from": "5,-2/0",
@@ -1820,7 +1887,7 @@
    "simultaneousGroupId": "turn-3",
    "type": "endPhase",
    "phase": "movement",
-   "createdAt": "2026-12-28T03:51:09.996Z",
+   "createdAt": "2026-12-28T05:38:00.990Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1851,6 +1918,11 @@
      "op": "replace",
      "path": "/players/0/acceptsOrder",
      "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
     }
    ]
   },
@@ -1861,7 +1933,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "building",
-   "createdAt": "2026-12-28T03:51:09.996Z",
+   "createdAt": "2026-12-28T05:38:00.990Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -1895,6 +1967,11 @@
     },
     {
      "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
      "path": "/machineState",
      "value": "Working"
     }
@@ -1905,7 +1982,7 @@
    "gameId": "scenario-alone",
    "source": "system",
    "type": "endTurn",
-   "createdAt": "2026-12-28T03:51:09.996Z",
+   "createdAt": "2026-12-28T05:38:00.991Z",
    "metadata": {
     "turn": 3,
     "laid": {
@@ -1941,7 +2018,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.996Z",
+   "createdAt": "2026-12-28T05:38:00.991Z",
    "metadata": {
     "turn": 4,
     "burned": [],
@@ -1987,6 +2064,11 @@
      "op": "replace",
      "path": "/players/0/phase",
      "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
     },
     {
      "op": "replace",
@@ -2038,7 +2120,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.996Z",
+   "createdAt": "2026-12-28T05:38:00.992Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2076,7 +2158,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.997Z",
+   "createdAt": "2026-12-28T05:38:00.993Z",
    "metadata": {
     "kind": "donkey",
     "from": "5,-2/0",
@@ -2098,6 +2180,11 @@
     {
      "op": "replace",
      "path": "/players/0/acceptsOrder",
+     "value": false
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
      "value": false
     },
     {
@@ -2127,7 +2214,7 @@
     "good": "goose"
    },
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.997Z",
+   "createdAt": "2026-12-28T05:38:00.994Z",
    "metadata": {
     "kind": "donkey",
     "from": "6,-3/0",
@@ -2183,7 +2270,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:09.998Z",
+   "createdAt": "2026-12-28T05:38:00.994Z",
    "metadata": {
     "kind": "donkey",
     "from": "3,0/0",
@@ -2234,7 +2321,7 @@
    "type": "board",
    "transporterId": "ann:2",
    "carrierId": "ann:1",
-   "createdAt": "2026-12-28T03:51:09.998Z",
+   "createdAt": "2026-12-28T05:38:00.995Z",
    "metadata": {
     "kind": "donkey",
     "carrier": "donkey",
@@ -2271,7 +2358,7 @@
    "simultaneousGroupId": "turn-4",
    "type": "endPhase",
    "phase": "movement",
-   "createdAt": "2026-12-28T03:51:09.998Z",
+   "createdAt": "2026-12-28T05:38:00.996Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2302,6 +2389,11 @@
      "op": "replace",
      "path": "/players/0/acceptsOrder",
      "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
     }
    ]
   },
@@ -2312,7 +2404,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "building",
-   "createdAt": "2026-12-28T03:51:09.998Z",
+   "createdAt": "2026-12-28T05:38:00.996Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2346,6 +2438,11 @@
     },
     {
      "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
      "path": "/machineState",
      "value": "Working"
     }
@@ -2356,7 +2453,7 @@
    "gameId": "scenario-alone",
    "source": "system",
    "type": "endTurn",
-   "createdAt": "2026-12-28T03:51:09.999Z",
+   "createdAt": "2026-12-28T05:38:00.997Z",
    "metadata": {
     "turn": 4,
     "laid": {
@@ -2392,7 +2489,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:09.999Z",
+   "createdAt": "2026-12-28T05:38:00.997Z",
    "metadata": {
     "turn": 5,
     "burned": [],
@@ -2438,6 +2535,11 @@
      "op": "replace",
      "path": "/players/0/phase",
      "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
     },
     {
      "op": "replace",
@@ -2497,7 +2599,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:09.999Z",
+   "createdAt": "2026-12-28T05:38:00.998Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2532,7 +2634,7 @@
    "at": {
     "place": "4,-1/0"
    },
-   "createdAt": "2026-12-28T03:51:10.000Z",
+   "createdAt": "2026-12-28T05:38:00.999Z",
    "metadata": {
     "kind": "donkey",
     "carrier": "donkey",
@@ -2556,6 +2658,11 @@
      "value": false
     },
     {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": false
+    },
+    {
      "op": "add",
      "path": "/transporters/1/aboard",
      "value": "ann:1"
@@ -2576,7 +2683,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:10.000Z",
+   "createdAt": "2026-12-28T05:38:01.000Z",
    "metadata": {
     "kind": "donkey",
     "from": "4,-1/0",
@@ -2622,7 +2729,7 @@
      "count": 2
     }
    ],
-   "createdAt": "2026-12-28T03:51:10.000Z",
+   "createdAt": "2026-12-28T05:38:01.001Z",
    "metadata": {
     "kind": "donkey",
     "place": "4,-1/0"
@@ -2664,7 +2771,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:10.001Z",
+   "createdAt": "2026-12-28T05:38:01.001Z",
    "metadata": {
     "kind": "donkey",
     "from": "2,1/0",
@@ -2720,7 +2827,7 @@
     }
    ],
    "geese": 0,
-   "createdAt": "2026-12-28T03:51:10.001Z",
+   "createdAt": "2026-12-28T05:38:01.002Z",
    "metadata": {
     "kind": "donkey",
     "from": "4,-1/0",
@@ -2770,7 +2877,7 @@
    "simultaneousGroupId": "turn-5",
    "type": "endPhase",
    "phase": "movement",
-   "createdAt": "2026-12-28T03:51:10.001Z",
+   "createdAt": "2026-12-28T05:38:01.002Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2801,6 +2908,11 @@
      "op": "replace",
      "path": "/players/0/acceptsOrder",
      "value": true
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/begun",
+     "value": true
     }
    ]
   },
@@ -2811,7 +2923,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "building",
-   "createdAt": "2026-12-28T03:51:10.001Z",
+   "createdAt": "2026-12-28T05:38:01.003Z",
    "metadata": {
     "made": [],
     "wasted": []
@@ -2845,6 +2957,11 @@
     },
     {
      "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": false
+    },
+    {
+     "op": "replace",
      "path": "/machineState",
      "value": "Working"
     }
@@ -2855,7 +2972,7 @@
    "gameId": "scenario-alone",
    "source": "system",
    "type": "endTurn",
-   "createdAt": "2026-12-28T03:51:10.002Z",
+   "createdAt": "2026-12-28T05:38:01.003Z",
    "metadata": {
     "turn": 5,
     "laid": {
@@ -2891,7 +3008,7 @@
    "source": "system",
    "type": "startTurn",
    "revealsInfo": true,
-   "createdAt": "2026-12-28T03:51:10.002Z",
+   "createdAt": "2026-12-28T05:38:01.003Z",
    "metadata": {
     "turn": 6,
     "burned": [],
@@ -2937,6 +3054,11 @@
      "op": "replace",
      "path": "/players/0/phase",
      "value": "wonder"
+    },
+    {
+     "op": "replace",
+     "path": "/players/0/skipsWonder",
+     "value": true
     },
     {
      "op": "replace",
@@ -3006,7 +3128,7 @@
    "type": "skipPhase",
    "playerId": "ann",
    "phase": "production",
-   "createdAt": "2026-12-28T03:51:10.002Z",
+   "createdAt": "2026-12-28T05:38:01.004Z",
    "metadata": {
     "made": [],
     "wasted": []

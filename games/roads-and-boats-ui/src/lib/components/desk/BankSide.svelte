@@ -5,7 +5,6 @@
     import Fellows from './Fellows.svelte'
     import Others from './Others.svelte'
 
-    // The banks on one side of a river, from north to south.
     let {
         tile,
         shores,

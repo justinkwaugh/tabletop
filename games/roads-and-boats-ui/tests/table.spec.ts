@@ -292,10 +292,11 @@ test.describe('on a phone', () => {
         await expect(head).toContainText('Turn 5')
         await expect(head).toContainText('Production')
         const before = await height()
-        for (const phase of ['Wonder', 'Building']) {
+        for (const step of ['finished building', 'built a woodcutter']) {
             await back.tap()
-            await expect(head).toContainText('History')
-            await expect(head).toContainText(phase)
+            for (const words of ['History', 'Turn 4', 'Building', step]) {
+                await expect(head).toContainText(words)
+            }
             expect(await height()).toBe(before)
         }
         await page.getByRole('button', { name: 'Fill the screen' }).tap()

@@ -2,14 +2,14 @@
     import type { PlaceId, TileId } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import {
-        crossingsOf,
-        outletOf,
+        bridgesBetween,
+        forkOf,
         riversOf,
-        sidesOf,
+        springOf,
         watersBetween,
-        type Outlet,
         type Shore,
-        type Sides
+        type Sides,
+        type Spring
     } from '$lib/model/shores.js'
     import Bank from './Bank.svelte'
     import BankSide from './BankSide.svelte'
@@ -17,7 +17,6 @@
     import Others from './Others.svelte'
     import River from './River.svelte'
 
-    // Every bank with the goods and the pieces on it, and the boats on the water between.
     let {
         tile,
         shores,
@@ -36,22 +35,21 @@
     const drawn = $derived({ width, slot, crates: true })
     const rivers = $derived(riversOf(session.land, tile).map(({ id }) => id))
     const waters = $derived(watersBetween(session.land, tile, shores))
-    const outlet = $derived(outletOf(session.land, tile))
-    // Where one river parts three banks, two of them lie on the same side of it.
-    const forked = $derived(shores.length > 2 && rivers.length === 1 ? sidesOf(shores) : undefined)
+    const rising = $derived(shores.length === 1 ? springOf(session.land, tile) : undefined)
+    const forked = $derived(forkOf(session.land, tile, shores))
     let flank = $state(0)
 
-    const crossings = (sides: Pick<Sides, 'west' | 'east'>) =>
-        crossingsOf(session.gameState, session.land, sides)
+    const bridgesOver = (sides: Pick<Sides, 'west' | 'east'>) =>
+        bridgesBetween(session.gameState, session.land, sides)
 </script>
 
 {#snippet boats(places: readonly PlaceId[])}
     <div class="boats"><Others {tile} {places} {...drawn} /><Fellows {places} /></div>
 {/snippet}
 
-{#snippet spring({ isNorth, isWest }: Outlet)}
+{#snippet spring({ leaves, isWest }: Spring)}
     {#if isWest}<div class="edge"></div>{/if}
-    <River leaves={isNorth ? 'north' : 'south'}>{@render boats(rivers)}</River>
+    <River {leaves}>{@render boats(rivers)}</River>
     {#if !isWest}<div class="edge"></div>{/if}
 {/snippet}
 
@@ -67,21 +65,21 @@
 <div class="banks" class:large={goods === undefined}>
     {#if forked}
         <BankSide {tile} shores={forked.west} {goods} {...drawn} wraps />
-        <River arm={forked.arm} reach={flank} bridges={crossings(forked)}
+        <River arm={forked.arm} reach={flank} bridges={bridgesOver(forked)}
             >{@render boats(rivers)}</River
         >
         <div class="flank" bind:clientWidth={flank}>
             <BankSide {tile} shores={forked.east} {goods} {...drawn} wraps />
         </div>
-    {:else if outlet && shores.length === 1}
-        {#if outlet.isWest}{@render spring(outlet)}{/if}
+    {:else if rising}
+        {#if rising.isWest}{@render spring(rising)}{/if}
         {@render bank(shores[0])}
-        {#if !outlet.isWest}{@render spring(outlet)}{/if}
+        {#if !rising.isWest}{@render spring(rising)}{/if}
     {:else}
         {#each shores as shore, index (shore.place)}
             {@const before = shores.slice(index - 1, index)}
             {#if index > 0}
-                <River bridges={crossings({ west: before, east: [shore] })}
+                <River bridges={bridgesOver({ west: before, east: [shore] })}
                     >{@render boats(waters[index - 1])}</River
                 >
             {/if}

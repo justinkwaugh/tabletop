@@ -33,11 +33,11 @@
         type="button"
         class="rb-button done"
         class:ink={left === 0}
-        disabled={movement.aloft !== undefined}
+        disabled={movement.aloft !== undefined && !movement.crashes}
         onclick={finish}
-        ><span>{words}</span>{#if movement.aloft}<small>Land first</small>{:else if left > 0}<small
-                >{left} left</small
-            >{/if}</button
+        ><span>{words}</span>{#if movement.aloft}<small
+                >{movement.crashes ? 'Plane crashes' : 'Land first'}</small
+            >{:else if left > 0}<small>{left} left</small>{/if}</button
     >
 {/snippet}
 
@@ -109,7 +109,7 @@
             {:else if wonder.open}<WonderPrices />{/if}
         </div>
         <div class="ends">
-            {#if working === Phase.Wonder}
+            {#if order.isAskedFirst}
                 <button type="button" class="rb-button" onclick={() => order.call()}
                     >New order</button
                 >
@@ -144,7 +144,6 @@
 </div>
 
 <style>
-    /* One line, until the cells and the buttons do not fit beside each other. */
     .foot {
         display: flex;
         flex: none;

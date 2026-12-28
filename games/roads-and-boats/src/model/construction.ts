@@ -42,7 +42,7 @@ export const POWER_LINE_COST: Goods = goodsOf({ [Good.Iron]: 1 })
 export const STRENGTHEN_COST: Goods = goodsOf({ [Good.Stone]: 1 })
 export const BOMBING_COST: Goods = goodsOf({ [Good.Bomb]: 1 })
 
-const FROM_SEA = 2
+export const EXTRA_FROM_SEA = 2
 
 // Until the first irrigation brick only roads and walls (rulebook and FAQ, Building in the desert).
 const NOT_YET_IN_DESERT = 'Nothing can be built in a desert yet'
@@ -295,7 +295,7 @@ export function wallWork(
         return { problem: 'That wall is not yours' }
     }
     const strength = (wall?.strength ?? 0) + 1
-    return { cost: strength + (side.fromSea ? FROM_SEA : 0), fromSea: side.fromSea }
+    return wallUpTo(strength, side.fromSea)
 }
 
 export function demolitionWork(
@@ -309,7 +309,15 @@ export function demolitionWork(
     if ('problem' in side) return side
     const wall = state.wall(edge)
     if (wall?.ownerId === undefined) return { problem: 'There is no wall to break down' }
-    return { cost: wall.strength + 1 + (side.fromSea ? FROM_SEA : 0), fromSea: side.fromSea }
+    return wallToBreak(wall.strength, side.fromSea)
+}
+
+export function wallUpTo(strength: number, fromSea: boolean): WallWork {
+    return { cost: strength + (fromSea ? EXTRA_FROM_SEA : 0), fromSea }
+}
+
+export function wallToBreak(strength: number, fromSea: boolean): WallWork {
+    return wallUpTo(strength + 1, fromSea)
 }
 
 export function wallCost(work: WallWork): Goods {
@@ -353,7 +361,11 @@ export enum WorkKind {
 }
 
 export type Work = { readonly place: PlaceId; readonly cost: Goods; readonly payment: Payment } & (
-    | { readonly kind: WorkKind.Building; readonly building: BuildingType }
+    | {
+          readonly kind: WorkKind.Building
+          readonly building: BuildingType
+          readonly school?: SchoolSite
+      }
     | {
           readonly kind: WorkKind.Shaft | WorkKind.Strengthening | WorkKind.Bombing
           readonly buildingId: string

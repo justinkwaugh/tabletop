@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
-    import type { Crossing } from '$lib/model/shores.js'
+    import type { Point } from '$lib/map/geometry.js'
+    import type { BridgeSpot } from '$lib/model/shores.js'
     import BridgePlanks from '../board/BridgePlanks.svelte'
 
     // Where the river forks, an arm of it runs to one side, `reach` pixels far and
@@ -17,7 +18,7 @@
         reach?: number
         level?: number
         leaves?: 'north' | 'south'
-        bridges?: readonly Crossing[]
+        bridges?: readonly BridgeSpot[]
         children?: Snippet
     } = $props()
 
@@ -31,7 +32,6 @@
     const half = $derived(width / 2)
     const fork = $derived(level ?? height / 2)
     const long = $derived(reach + half)
-    // A short stretch winds less, so that it keeps its shape.
     const swing = (length: number) => Math.min(1, length / 160)
     const courses = $derived.by(() => {
         const part = leaves ? RISING : 1
@@ -45,7 +45,7 @@
             `translate(${half} ${fork}) rotate(${turn}) scale(${swing(long)} ${long / LENGTH})`
         ]
     })
-    const spots: Record<Crossing, { x: number; y: number; angle: number }> = $derived({
+    const spots: Record<BridgeSpot, Point & { angle: number }> = $derived({
         course: { x: half, y: height * 0.72, angle: 0 },
         above: { x: half, y: fork / 2, angle: 0 },
         below: { x: half, y: (fork + height) / 2, angle: 0 },

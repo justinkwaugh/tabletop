@@ -1,11 +1,10 @@
 <script lang="ts">
-    import { showNeeds, showsAt, type Transporter } from '@tabletop/roads-and-boats'
+    import { showOutlook, type Transporter } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { showWords } from '$lib/words/showWords.js'
     import Home from '../ui/Home.svelte'
     import Icon from '../ui/Icon.svelte'
 
-    // What the works on a caravan are good for, at the home of each of the others.
     let { caravan }: { caravan: Transporter } = $props()
 
     const session = getGameSession()
@@ -13,27 +12,22 @@
     const hosts = $derived(
         session.gameState.players
             .filter(({ playerId, home }) => home && playerId !== caravan.playerId)
-            .map(({ playerId }) => {
-                const { gameState } = session
-                const needed = showNeeds(gameState, playerId, caravan.playerId)
-                const hasShown = showsAt(gameState, playerId).some(
-                    (show) => show.playerId === caravan.playerId
-                )
-                const counts = needed !== undefined && caravan.cargo.length >= needed
-                return { playerId, needed, hasShown, counts }
-            })
+            .map(({ playerId }) => ({
+                playerId,
+                ...showOutlook(session.gameState, playerId, caravan)
+            }))
     )
 </script>
 
 <div class="plan" role="group" aria-label="Works an exhibition needs">
     <span>Works needed</span>
     {#each hosts as { playerId, needed, hasShown, counts } (playerId)}
-        {@const words = showWords(session, playerId)}
-        <span class="host" class:counts title={words}>
+        <span class="host" class:counts role="group" aria-label={showWords(session, playerId)}>
             <Home {playerId} size={24} />
             {#if hasShown}<Icon name="check" size={17} weight={4} /><small>shown</small>
             {:else if needed === undefined}<small>full</small>
-            {:else}<b>{needed}</b>{/if}
+            {:else if counts}<b>{needed}</b>
+            {:else}<b>{caravan.cargo.length}</b><small>of</small><b>{needed}</b>{/if}
         </span>
     {/each}
 </div>

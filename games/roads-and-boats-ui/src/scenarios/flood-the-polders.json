@@ -32,19 +32,19 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:12.159Z",
+  "createdAt": "2026-12-28T05:38:04.366Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "8joajKZeFjL5DtirPqScO",
+  "id": "VWrQwMfT8cQhWS4P-aJ2a",
   "gameId": "scenario-flood-the-polders",
   "seed": 1409068765,
   "prng": {
    "seed": 1409068765,
-   "invocations": 6
+   "invocations": 41
   },
   "protectedPrng": {
    "algorithm": "chacha20-v1",
@@ -70,7 +70,9 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -87,7 +89,9 @@
     "offersMade": 0,
     "phase": "wonder",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

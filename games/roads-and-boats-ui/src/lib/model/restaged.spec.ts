@@ -21,6 +21,15 @@ describe('what an Undo puts back in hand', () => {
         expect(restaged(did(type))?.hand?.value).toBe('ann:1')
     })
 
+    it.each([ActionType.Move, ActionType.Fly, ActionType.TakeTrain])(
+        'keeps the geese that went along with %s',
+        (type) => {
+            const action = recordedAction(type, 'ann', { transporterId: 'ann:1', geese: 2 })
+            expect(restaged(action)?.geese?.value).toBe(2)
+            expect(restaged({ ...action, ...{ geese: 0 } })?.geese).toBeUndefined()
+        }
+    )
+
     it('gives back the choice of boats to give up', () => {
         const transporterIds = ['ann:1', 'ann:4']
         const gaveUp = recordedAction(ActionType.GiveUpBoats, 'ann', { transporterIds })

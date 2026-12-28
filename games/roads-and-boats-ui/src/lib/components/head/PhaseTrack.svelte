@@ -3,7 +3,6 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { PHASE_NAMES } from '$lib/words/landWords.js'
 
-    // The phases are stops along a road, and the piece stands at the one being played.
     const session = getGameSession()
 
     const at = $derived(session.inSetup || session.over ? -1 : PHASES.indexOf(session.phase))

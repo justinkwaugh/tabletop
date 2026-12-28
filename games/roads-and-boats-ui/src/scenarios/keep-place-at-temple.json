@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "cleo"
   ],
-  "createdAt": "2026-12-28T03:51:10.214Z",
+  "createdAt": "2026-12-28T05:38:01.415Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "roKzaNnMPc6E7nVGK-onk",
+  "id": "TZPMeNd7bZqa6O3j8hq4-",
   "gameId": "scenario-keep-place-at-temple",
   "seed": 1409068765,
   "prng": {
@@ -75,7 +75,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -94,7 +96,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": false,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

@@ -8,7 +8,7 @@ import { Subject } from '../components/research.js'
 import { TransporterKind as Kind } from '../components/transporters.js'
 import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
-import { Position, from, type Counts } from '../testing/position.js'
+import { Position, from, type Counts, type Spot } from '../testing/position.js'
 import { Phase } from './phases.js'
 
 const PRODUCTION = { phase: Phase.Production }
@@ -422,6 +422,48 @@ describe('the start of a turn', () => {
         expect(position.on('0,0/0')).toEqual({ trunks: 1 })
         expect(position.on('1,0/0')).toEqual({ trunks: 2 })
         expect(position.on('2,0/0')).toEqual({ trunks: 1 })
+    })
+
+    // Whoever stands at a plant carries one trunk.
+    function plants(rows: Spot['rows'], places: readonly string[], owners: readonly string[]) {
+        const position = new Position({
+            rows,
+            phase: Phase.Building,
+            config: { [Module.Electricity]: true }
+        })
+        position.edit((state) => {
+            state.powerLines.push('0,0:0', '1,0:0')
+            // A bridge joins the two halves of a city.
+            if (places[0] === places[1]) state.bridges.push('0,0/m0')
+        })
+        const plantIds = places.map((place) => position.building(BuildingType.PowerPlant, place))
+        position.building(BuildingType.Woodcutter, '1,0/0')
+        const wagons = owners.map((owner, index) =>
+            position.transporter(owner, Kind.Wagon, places[index], { cargo: { trunks: 1 } })
+        )
+        position.endBuilding()
+        const fire = (index: number) =>
+            position.table.act(owners[index], {
+                type: ActionType.FirePlant,
+                plantId: plantIds[index],
+                from: wagons[index],
+                good: Good.Trunks
+            })
+        return { position, plantIds, fire }
+    }
+
+    it('asks no one about a plant whose lines are fed by another', () => {
+        const { position, fire } = plants([[0, 'p w p']], ['0,0/0', '2,0/0'], ['ann', 'ben'])
+        expect(position.state.activePlayerIds).toEqual(['ann'])
+        fire(0)
+        expect(position.state.machineState).toBe(MachineState.Working)
+        expect(position.on('1,0/0')).toEqual({ trunks: 2 })
+    })
+
+    it('asks no one who has no wood left', () => {
+        const { position, fire } = plants([[0, 'c w p']], ['0,0/0', '0,0/0'], ['ann'])
+        fire(0)
+        expect(position.state.machineState).toBe(MachineState.Working)
     })
 
     it('asks who carries wood to a power plant', () => {

@@ -103,10 +103,13 @@ export function storageProblem(
     land: Land = state.land()
 ): string | undefined {
     if (land.isRiver(place)) return 'Goods cannot be left in a river'
-    if (land.isDry(tileOf(place)) || hasRig(state, place)) return undefined
-    if (isPolder(land, place)) return undefined
+    if (!isOpenSea(state, place, land)) return undefined
     if (goods.every(({ good }) => good === Good.Goose)) return undefined
     return 'Goods cannot be left at sea'
+}
+
+export function isOpenSea(state: State, place: PlaceId, land: Land = state.land()): boolean {
+    return !land.isDry(tileOf(place)) && !hasRig(state, place) && !isPolder(land, place)
 }
 
 export function isPolder(land: Land, place: PlaceId): boolean {

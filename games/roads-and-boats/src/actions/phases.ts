@@ -3,11 +3,12 @@ import { Compile } from 'typebox/compile'
 import { GameAction, HydratableAction, assert } from '@tabletop/common'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedRoadsAndBoatsGameState } from '../model/gameState.js'
-import { rivals } from '../model/conflicts.js'
-import { tileOf } from '../model/land.js'
-import { mustAnnounce } from '../model/managers.js'
+import { holdupOf } from '../model/conflicts.js'
+import { crash, landingPlaces } from '../model/flight.js'
 import { MachineState } from '../definition/states.js'
 import {
+    acceptOrder,
+    announcesNext,
     answerPrayer,
     freeSlots,
     isPaused,
@@ -24,7 +25,8 @@ import { PlayerAction, actingPlayer, actInPhase } from './shared.js'
 export type EndPhaseDetails = Type.Static<typeof EndPhaseDetails>
 export const EndPhaseDetails = Type.Object({
     made: Type.Array(Made),
-    wasted: Type.Array(Wasted)
+    wasted: Type.Array(Wasted),
+    crashed: Type.Optional(Type.Integer())
 })
 
 export type EndPhase = Type.Static<typeof EndPhase>
@@ -60,12 +62,20 @@ export class HydratedEndPhase extends HydratableAction<typeof EndPhase> implemen
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = actInPhase(state, this.playerId, this.phase)
         assert(this.phase !== Phase.Wonder, 'The building phase is the last to end')
-        assert(!state.transportersOf(this.playerId).some(isAloft), 'Your plane has to land first')
+        const aloft = state.transportersOf(this.playerId).filter(isAloft)
+        assert(
+            aloft.length === 0 || landingPlaces(state).length === 0,
+            'Your plane has to land first'
+        )
+        crash(state, aloft)
         if (this.skipWonder) {
             assert(this.phase === Phase.Building, 'The wonder comes after the building phase')
             player.skipsWonder = true
         }
-        this.metadata = leavePhase(state, player)
+        this.metadata = {
+            ...leavePhase(state, player),
+            ...(aloft.length > 0 ? { crashed: aloft.length } : {})
+        }
     }
 }
 
@@ -183,7 +193,7 @@ export class HydratedLetOrderStand
 
     apply(state: HydratedRoadsAndBoatsGameState) {
         const player = undeclaredPlayer(state, this.playerId)
-        player.acceptsOrder = true
+        acceptOrder(state, player)
         this.metadata = { phase: player.phase }
     }
 }
@@ -222,15 +232,11 @@ export class HydratedWait extends HydratableAction<typeof Wait> implements Wait 
             Phase.Movement,
             Phase.Building
         )
-        const tiles = state.transportersOf(this.playerId).map(({ place }) => tileOf(place))
-        assert(
-            !mustAnnounce(state, this.playerId, tiles),
-            'Say first whether your manager works there'
-        )
-        const ahead = rivals(state, this.playerId)
-        assert(ahead.length > 0, 'There is nobody to wait for')
-        player.waitingFor = ahead
-        this.metadata = { forIds: ahead }
+        assert(!announcesNext(state, this.playerId), 'Say first whether your manager works there')
+        const { playerIds, tiles: held } = holdupOf(state, this.playerId)
+        assert(playerIds.length > 0, 'There is nobody to wait for')
+        player.waitFor(playerIds, held)
+        this.metadata = { forIds: playerIds }
     }
 }
 

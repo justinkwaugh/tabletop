@@ -36,14 +36,14 @@
   "activePlayerIds": [
    "ann"
   ],
-  "createdAt": "2026-12-28T03:51:11.169Z",
+  "createdAt": "2026-12-28T05:38:02.946Z",
   "storage": "remote",
   "category": "standard",
   "protectedInformation": true
  },
  "state": {
   "systemVersion": 3,
-  "id": "HRjJ29ZGad9n9RYS9vHUS",
+  "id": "e8kUMHwOKDA9NOMzgSqEC",
   "gameId": "scenario-take-the-train",
   "seed": 1409068765,
   "prng": {
@@ -75,7 +75,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -94,7 +96,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,
@@ -111,7 +115,9 @@
     "offersMade": 0,
     "phase": "movement",
     "acceptsOrder": true,
+    "begun": false,
     "waitingFor": [],
+    "waitingOn": [],
     "skipsWonder": false,
     "bricksBought": 0,
     "debt": 0,

@@ -3,7 +3,6 @@
     import { byWorth } from '$lib/model/worth.js'
     import Pile from '../ui/Pile.svelte'
 
-    // Each good has a slot of its own, or one slot is for all of a kind and counts them.
     let {
         goods,
         slots,

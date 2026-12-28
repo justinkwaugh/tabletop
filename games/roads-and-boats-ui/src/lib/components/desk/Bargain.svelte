@@ -1,23 +1,10 @@
 <script lang="ts">
-    import type { Goods } from '@tabletop/roads-and-boats'
+    import type { Bargain, Goods } from '@tabletop/roads-and-boats'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import GoodsRow from '../ui/GoodsRow.svelte'
     import Name from '../ui/Name.svelte'
 
-    // An offer in words: what one player gives another, wants for it, and wants ferried.
-    let {
-        fromId,
-        toId,
-        give,
-        take,
-        ferry = []
-    }: {
-        fromId: string
-        toId: string
-        give: Goods
-        take: Goods
-        ferry?: Goods
-    } = $props()
+    let { fromId, toId, give, take, ferry = [] }: Bargain & { ferry?: Goods } = $props()
 
     const session = getGameSession()
 

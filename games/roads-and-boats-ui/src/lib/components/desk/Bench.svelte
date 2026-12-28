@@ -1,7 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte'
 
-    // Where the work on a tile is done, below what lies there.
     let { options, children }: { options?: Snippet; children: Snippet } = $props()
 </script>
 

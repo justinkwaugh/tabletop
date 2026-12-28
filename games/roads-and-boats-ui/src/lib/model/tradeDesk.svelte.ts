@@ -95,9 +95,11 @@ export class TradeDesk {
         )
     }
 
+    canAnswer: boolean = $derived.by(() => this.session.canAct(ActionType.DeclineTrade))
+
     async answer({ id: offerId }: TradeOffer, accepts: boolean) {
         const { session } = this
-        if (!session.canAct(ActionType.DeclineTrade)) return
+        if (!this.canAnswer) return
         await this.submit(
             session.createPlayerAction(accepts ? AcceptTrade : DeclineTrade, { offerId })
         )

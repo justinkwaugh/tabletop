@@ -13,7 +13,6 @@
         children
     }: {
         label: string
-        // What stands before it, for all to read.
         title?: string
         value: number
         min: number

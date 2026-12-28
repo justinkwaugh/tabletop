@@ -187,6 +187,16 @@ const inTurn = {
             online: true,
             change: (state) => (state.getPlayerState(YELLOW).phase = Production)
         }),
+    'online-new-order-asked-for': () =>
+        after(
+            country({
+                online: true,
+                acceptsOrder: false,
+                order: [YELLOW, RED, BLUE],
+                change: (state) => (state.getPlayerState(BLUE).phase = Building)
+            }),
+            [BLUE, ActionType.CallForOrder]
+        ),
     'keep-place-at-temple': () =>
         after(country({ acceptsOrder: false }), [RED, ActionType.CallForOrder]),
     'choose-place-in-order': () =>
@@ -539,7 +549,7 @@ const modules = {
         return until(table, MachineState.GivingUpBoats)
     },
     'leave-the-pastures': () =>
-        broughtTo(atStep(MachineState.Fleeing), { seed: 29, config: { map: 'atlantis' } }),
+        broughtTo(atStep(MachineState.Fleeing), { seed: 17, config: { map: 'atlantis' } }),
     'save-goods': () =>
         broughtTo(
             atStep(MachineState.Fleeing),
@@ -563,7 +573,7 @@ const modules = {
     'river-cities': () => cities(),
     'every-module': () =>
         playedTo(atTurn(8), {
-            seed: 21,
+            seed: 24,
             count: 4,
             config: Object.fromEntries(MODULES.map((module) => [module, true]))
         })

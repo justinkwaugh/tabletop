@@ -139,11 +139,10 @@ export class ConstructionDesk {
     here: readonly Work[] = $derived.by(() =>
         this.session.focus === undefined ? [] : (this.byTile.get(this.session.focus) ?? [])
     )
-    ahead: string[] = $derived.by(() =>
-        this.here.length > 0 && this.session.focus !== undefined
-            ? this.session.aheadOn([this.session.focus])
-            : []
+    tilesUsed: TileId[] = $derived.by(() =>
+        this.here.length > 0 && this.session.focus !== undefined ? [this.session.focus] : []
     )
+    ahead: string[] = $derived.by(() => this.session.aheadOn(this.tilesUsed))
 
     private linesHere: LineWork[] = $derived.by(() =>
         this.here.filter((work): work is LineWork => work.kind in LINE_KINDS)
@@ -271,7 +270,7 @@ export class ConstructionDesk {
         extra: { mixture?: Mixture; school?: SchoolSite } = {}
     ) {
         const { building } = work
-        await this.carryOut(work, ({ place, payment }) =>
+        await this.carryOut({ ...work, school: extra.school }, ({ place, payment }) =>
             this.session.createPlayerAction(Build, { building, place, payment, ...extra })
         )
     }
@@ -288,6 +287,7 @@ export class ConstructionDesk {
     async repair(work: Repair) {
         const { session } = this
         const { buildingId } = work
+        if (this.ahead.length > 0) return
         if (work.kind === WorkKind.Shaft) {
             session.choose(
                 'mode',
@@ -380,7 +380,9 @@ export class ConstructionDesk {
         if (this.ahead.length > 0) return
         const tile = this.contested(work)
         if (tile !== undefined) {
-            session.choose('held', { uncontested: [tile], quiet: [] })
+            const isSchool =
+                isWork(work, WorkKind.Building) && work.building === BuildingType.BusinessSchool
+            session.choose('held', { uncontested: [tile], quiet: [], isSchool })
             return
         }
         if (payer !== undefined) this.kept.keep(payer)

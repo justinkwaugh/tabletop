@@ -18,16 +18,6 @@
     const { trade, exchange, order } = session
 
     const me = $derived(session.me?.playerId)
-    const { ahead } = $derived(order)
-    const others = $derived(ahead.filter((playerId) => playerId !== me))
-    const news = $derived.by(() => {
-        const isOne = others.length === 1
-        if (exchange.asking) return `${isOne ? 'has' : 'have'} to finish first.`
-        const ahead = `${isOne ? 'is' : 'are'} ahead of you and`
-        if (order.isHeldByProducers) return `${ahead} still producing there.`
-        return `${ahead} could still come ${order.isHeldElsewhere ? 'there' : 'here'}.`
-    })
-
     const forMe = ({ toId }: TradeOffer) => toId === me
     const tileFor = ({ transporterId }: Exchange) =>
         tileOf(session.gameState.transporter(transporterId).place)
@@ -69,7 +59,7 @@
 {#if !session.isViewingHistory && !session.over}
     <div class="slips">
         {#each trade.offers as offer (offer.id)}
-            {#if forMe(offer)}
+            {#if forMe(offer) && trade.canAnswer}
                 <Slip>
                     <Bargain {...offer} />
                     {#snippet actions()}{@render yesOrNo(
@@ -94,22 +84,24 @@
             {/if}
         {/each}
         {#each exchange.toAnswer as asked (asked.id)}
-            {@const first = exchange.heldUpBy(asked)}
+            {@const { ahead, undecided } = exchange.holdersOf(asked)}
             <Slip>
                 {@render bargain(asked)}
-                {#if session.me && first.includes(session.me.playerId)}<small
+                {#if session.me && ahead.includes(session.me.playerId)}<small
                         >You have to finish {PHASE_VERBS[session.me.phase]} first.</small
-                    >{:else if first.length > 0}<small
-                        ><Names playerIds={first} />
-                        {first.length === 1 ? 'has' : 'have'} to finish first.</small
+                    >{:else if ahead.length > 0}<small
+                        ><Names playerIds={ahead} />
+                        {ahead.length === 1 ? 'has' : 'have'} to finish first.</small
+                    >{:else if undecided.length > 0}<small
+                        ><Names playerIds={undecided} /> can still ask for a new order of play.</small
                     >{/if}
                 {#snippet actions()}
                     {@render show(asked)}
-                    {@render yesOrNo(
-                        () => void exchange.answer(asked, true),
-                        () => void exchange.answer(asked, false),
-                        first.length === 0
-                    )}
+                    {#if exchange.canAnswer}{@render yesOrNo(
+                            () => void exchange.answer(asked, true),
+                            () => void exchange.answer(asked, false),
+                            exchange.isFree(asked)
+                        )}{/if}
                 {/snippet}
             </Slip>
         {/each}
@@ -126,19 +118,28 @@
                 {/snippet}
             </Slip>
         {/each}
-        {#if exchange.asking && session.me && ahead.includes(session.me.playerId)}
+        {#if exchange.asking && session.me && order.mustFinish}
             <Slip>You have to finish {PHASE_VERBS[session.me.phase]} first.</Slip>
         {/if}
-        {#if others.length > 0}
-            <Slip>
-                <Names playerIds={others} />
-                {news}
+        {#if order.reasons.length > 0}
+            {@const asksToo = order.mayWait && order.mayCall && order.waiting.length === 0}
+            <Slip stacked={asksToo || order.reasons.length > 1}>
+                {#each order.reasons as { playerIds, words } (words)}
+                    <span class="reason"><Names {playerIds} /> {words}</span>
+                {/each}
+                {#if asksToo}<small class="quiet">If you wait, you accept the order of play.</small
+                    >{/if}
                 {#snippet actions()}
                     {#if order.isHeldElsewhere}
                         <button
                             type="button"
                             class="rb-button"
                             onclick={() => order.playElsewhere()}>Play elsewhere</button
+                        >
+                    {/if}
+                    {#if asksToo}
+                        <button type="button" class="rb-button" onclick={() => order.call()}
+                            >New order</button
                         >
                     {/if}
                     {#if order.mayWait}
@@ -186,6 +187,14 @@
         width: 100%;
         font-size: 14px;
         color: var(--rb-warn);
+    }
+
+    .quiet {
+        color: var(--rb-quiet);
+    }
+
+    .reason {
+        width: 100%;
     }
 
     :global(.rb-column) .slips:has(> :global(*)) {

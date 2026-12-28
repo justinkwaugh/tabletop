@@ -292,6 +292,29 @@ describe('the pastures of Atlantis', () => {
         expect(atlantis.table.last(isEndTurn).metadata?.turn).toBe(9)
     })
 
+    it('give nobody a second turn at the wonder', () => {
+        const home = '3,2/0'
+        atlantis.edit((state) => {
+            state.getPlayerState('ann').home = PASTURE
+            state.getPlayerState('ben').home = home
+            state.drop(home, goodsOf({ stone: 9 }))
+            state.drop(MOUNTAIN, goodsOf({ stone: 5 }))
+        })
+        atlantis.transporter('ann', Kind.Donkey, { place: MOUNTAIN })
+        atlantis.transporter('ben', Kind.Donkey, { place: home })
+        const { table } = atlantis
+        for (const { playerId } of table.hydrated.inOrder()) {
+            if (table.player(playerId).phase !== Phase.Building) continue
+            table.act(playerId, { type: ActionType.EndPhase, phase: Phase.Building })
+        }
+        expect(table.active).toBe('ben')
+        table.act('ben', { type: ActionType.BuyBrick, payment: [from(home, { stone: 2 })] })
+        expect(atlantis.asked).toBe('ann')
+        table.act('ann', { type: ActionType.MoveHome, to: MOUNTAIN })
+        expect(table.state.machineState).toBe(MachineState.BuildingWonder)
+        expect(table.active).toBe('ben')
+    })
+
     it('hold no oil, but pearls', () => {
         const raft = atlantis.transporter('ann', Kind.Raft, COAST, { boards: 3 })
         atlantis.edit((state) => {

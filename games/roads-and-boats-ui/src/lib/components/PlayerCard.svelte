@@ -1,18 +1,13 @@
 <script lang="ts">
     import {
         MachineState,
-        Medium,
         Phase,
         SUBJECT_NAMES,
-        TRANSPORTERS,
         TransporterKind,
         WEALTH,
-        firstToPlay,
         holdsShows,
         isArtwork,
-        isAsked,
-        isAtWork,
-        isPaused,
+        isBoat,
         mergeGoods,
         tileOf,
         wealthOf,
@@ -21,6 +16,8 @@
     } from '@tabletop/roads-and-boats'
     import { groundArt, researchArt } from '$lib/images/art.js'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
+    import { DOOR, HOUSE } from '$lib/pieces/house.js'
+    import { Doing, doingOf } from '$lib/words/doing.js'
     import { PHASE_VERBS } from '$lib/words/landWords.js'
     import Fleet from './ui/Fleet.svelte'
     import GoodTile from './ui/GoodTile.svelte'
@@ -30,14 +27,12 @@
 
     const session = getGameSession()
 
-    const HOUSE = 'M-24 24V-4L0 -26L24 -4V24Z'
     const HORIZON = 'M0 7C30 2 50 0 90 6S170 12 210 6S280 11 315 5'
 
     const { playerId } = $derived(player)
     const { gameState } = $derived(session)
     const fill = $derived(session.colorOf(playerId))
     const name = $derived(session.getPlayerName(playerId))
-    const active = $derived(gameState.activePlayerIds.includes(playerId))
 
     const WIDTHS: Record<TransporterKind, number> = {
         [TransporterKind.Donkey]: 33,
@@ -55,9 +50,8 @@
             .transportersOf(playerId)
             .toSorted((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))
     )
-    const isBoat = ({ kind }: Transporter) => TRANSPORTERS[kind].medium === Medium.Water
-    const boats = $derived(fleet.filter(isBoat))
-    const others = $derived(fleet.filter((one) => !isBoat(one)))
+    const boats = $derived(fleet.filter(({ kind }) => isBoat(kind)))
+    const others = $derived(fleet.filter(({ kind }) => !isBoat(kind)))
 
     const land = $derived.by(() => {
         const { home } = player
@@ -65,9 +59,7 @@
             ? undefined
             : groundArt(session.land.terrain(tileOf(home)), session.land.isSea(tileOf(home)))
     })
-    const carried = $derived(
-        mergeGoods(...gameState.transportersOf(playerId).map(({ cargo }) => cargo))
-    )
+    const carried = $derived(mergeGoods(...fleet.map(({ cargo }) => cargo)))
     const riches = $derived(
         carried.filter(({ good }) => WEALTH[good] !== undefined || isArtwork(good))
     )
@@ -75,18 +67,14 @@
 
     const status = $derived.by((): { words: string; isBusy: boolean } | undefined => {
         if (session.over) return undefined
-        const busy = (words: string) => ({ words, isBusy: true })
         if (gameState.machineState !== MachineState.Working) {
-            return active ? busy('choosing') : undefined
+            const isChoosing = gameState.activePlayerIds.includes(playerId)
+            return isChoosing ? { words: 'choosing', isBusy: true } : undefined
         }
-        if (active && isAtWork(gameState, player)) {
-            return busy(player.phase === Phase.Wonder ? 'choosing' : PHASE_VERBS[player.phase])
-        }
-        if (active && isAsked(gameState, player)) return busy('answering')
-        const waits = gameState.oneAtATime
-            ? player.phase === firstToPlay(gameState)?.phase
-            : isPaused(gameState, playerId) || player.waitingFor.length > 0
-        return { words: waits ? 'waiting' : 'done', isBusy: false }
+        const doing = doingOf(gameState, player)
+        if (doing !== Doing.Working) return { words: doing, isBusy: doing === Doing.Answering }
+        const words = player.phase === Phase.Wonder ? 'choosing' : PHASE_VERBS[player.phase]
+        return { words, isBusy: true }
     })
     const hasShows = $derived(player.home !== undefined && holdsShows(gameState))
     const hasGoods = $derived(hasShows || player.research.length + riches.length > 0)
@@ -111,7 +99,7 @@
             <svg width="42" height="43" viewBox="-26 -28 56 58" aria-hidden="true">
                 <path class="side" transform="translate(4 5)" d={HOUSE}></path>
                 <path d={HOUSE}></path>
-                {#if gameState.solo}<path class="door" d="M-7 24V6H7V24Z"></path>
+                {#if gameState.solo}<path class="door" d={DOOR}></path>
                 {:else}<text y="17">{place}</text>{/if}
             </svg>
         </span>
@@ -197,7 +185,6 @@
         font: 900 27px/1 var(--rb-cut);
     }
 
-    /* Like the homes on the map, on the land beside the road. */
     .house {
         position: absolute;
         z-index: 1;

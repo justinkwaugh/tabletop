@@ -1,19 +1,8 @@
-import { ActionType } from '../definition/actions.js'
 import { MachineState } from '../definition/states.js'
 import type { HydratedRoadsAndBoatsGameState } from './gameState.js'
 
-const ANSWERS: readonly ActionType[] = [
-    ActionType.AcceptTrade,
-    ActionType.DeclineTrade,
-    ActionType.AcceptExchange,
-    ActionType.DeclineExchange
-]
-
-export function simultaneousGroupId(
-    state: HydratedRoadsAndBoatsGameState,
-    type: ActionType
-): string | undefined {
-    if (state.oneAtATime || ANSWERS.includes(type)) return undefined
+export function simultaneousGroupId(state: HydratedRoadsAndBoatsGameState): string | undefined {
+    if (state.oneAtATime) return undefined
     switch (state.machineState) {
         case MachineState.FiringPlants:
             return `plants-${state.turn + 1}`

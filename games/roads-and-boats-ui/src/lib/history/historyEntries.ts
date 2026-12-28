@@ -31,6 +31,7 @@ import {
     type FirePlant,
     type FloodReport,
     type Good,
+    type Bargain,
     type Goods,
     type HolderId,
     type Laid,
@@ -44,7 +45,6 @@ import { deedOf, saysSomething, withDeed, type Deed } from './deeds.js'
 export type LotBid = { lotId: string; goods: Goods; price: number; playerId: string }
 export type Brick = { playerId: string | null; row: number; paid: Goods }
 export type Fire = { playerId: string; good: Good }
-export type Bargain = { fromId: string; toId: string; give: Goods; take: Goods }
 export type Passed = { playerId: string; verb: 'ferried' | 'took'; goods: Goods }
 
 export type HistoryEntry = { id: string } & (
@@ -183,6 +183,7 @@ class Story {
         const wasted = goodsOf(metadata?.wasted)
         this.addDeed(id, playerId, phase, { kind: 'unattended', goods: made })
         this.addDeed(id, playerId, phase, { kind: 'wasted', goods: wasted })
+        if (metadata?.crashed) this.addDeed(id, playerId, phase, { kind: 'crashed' })
     }
 
     private addDeed(id: string, playerId: string, phase: Phase, deed: Deed) {
