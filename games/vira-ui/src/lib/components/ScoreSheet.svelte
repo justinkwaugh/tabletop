@@ -1,9 +1,16 @@
 <script lang="ts">
-    import { Outcome, PinnarPerBet, type HandRecord } from '@tabletop/vira'
+    import { Outcome, PinnarPerBet, suitOf, type HandRecord } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { suitSign } from '$lib/utils/cardFaces.js'
-    import { betarText, bidText, pinnarText, signed } from '$lib/utils/contractText.js'
-    import { poolChanges, poolShare } from '$lib/utils/scoreSheet.js'
+    import { suitName, suitSign } from '$lib/utils/cardFaces.js'
+    import {
+        balanceText,
+        betarText,
+        contractName,
+        pinnarText,
+        playedText,
+        signed
+    } from '$lib/utils/contractText.js'
+    import { poolChanges, poolShare, trumpStanding } from '$lib/utils/scoreSheet.js'
 
     // Each hand on its line: who played what, how it went, and what it did to each player and to
     // the pool, all in pinnar, so every line and the total add up to zero. The pool is paid in
@@ -27,6 +34,11 @@
 
     function resultOf(record: HandRecord): string {
         return record.surrendered ? 'Surr.' : ResultNames[record.settlement.outcome]
+    }
+
+    // The bid in full and the hand's Preference, which its line has no room for.
+    function detailsOf({ bid, trump, gaskMisar, preferenceCard }: HandRecord): string {
+        return `${playedText(bid, trump, gaskMisar)}. Preference was ${suitName(suitOf(preferenceCard))}`
     }
 
     function changeOf(record: HandRecord, playerId: string): number {
@@ -53,9 +65,10 @@
     </thead>
     <tbody>
         {#each state.ledger as record, index (record.deal)}
+            {@const standing = trumpStanding(record)}
             <tr>
                 <td class="deal">{record.deal}</td>
-                <td class="contract">
+                <td class="contract" title={detailsOf(record)}>
                     <span
                         class="dot"
                         style:background={gameSession.colors.getPlayerBgColorValue(
@@ -63,15 +76,18 @@
                         )}
                         title={gameSession.getPlayerName(record.declarerId)}
                     ></span>
-                    {bidText(record.bid)}{record.gaskMisar
+                    {contractName(record.bid.contract)}{record.gaskMisar
                         ? ' misär'
                         : record.trump
                           ? ` ${suitSign(record.trump)}`
                           : ''}
-                    <span
-                        class="result"
-                        class:won={!record.surrendered && record.settlement.outcome === Outcome.Won}
-                        >{resultOf(record)}{record.secondExchange ? ' (omköp)' : ''}</span
+                    <span class="how"
+                        >{standing ? `${standing} · ` : ''}<span
+                            class="result"
+                            class:won={!record.surrendered &&
+                                record.settlement.outcome === Outcome.Won}
+                            >{resultOf(record)}{record.secondExchange ? ' (omköp)' : ''}</span
+                        ></span
                     >
                 </td>
                 {#each columns as playerId (playerId)}
@@ -98,9 +114,9 @@
         <tr>
             <th scope="row" colspan="2">Total</th>
             {#each columns as playerId (playerId)}
-                <td>{signed(state.getPlayerState(playerId).balance)}</td>
+                <td>{balanceText(state.getPlayerState(playerId).balance)}</td>
             {/each}
-            <td>{signed(state.pool * PinnarPerBet)}</td>
+            <td>{balanceText(state.pool * PinnarPerBet)}</td>
         </tr>
         <tr class="note">
             <td colspan={columns.length + 3}
@@ -116,7 +132,6 @@
     table {
         width: 100%;
         border-collapse: collapse;
-        font-variant-numeric: tabular-nums;
     }
 
     th,
@@ -128,7 +143,7 @@
     }
 
     thead th {
-        font-size: 0.75rem;
+        font-size: 0.83rem;
         font-weight: 700;
     }
 
@@ -151,9 +166,12 @@
         border-radius: 50%;
     }
 
-    .result {
+    .how {
         display: block;
-        font-size: 0.75rem;
+        font-size: 0.83rem;
+    }
+
+    .result {
         color: #9b2c2c;
     }
 
@@ -187,7 +205,7 @@
 
     .note td {
         border-top: none;
-        font-size: 0.75rem;
+        font-size: 0.83rem;
         font-weight: 400;
     }
 </style>

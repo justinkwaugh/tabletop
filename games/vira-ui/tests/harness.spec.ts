@@ -418,13 +418,6 @@ test('reminds of the rules behind the header’s question mark, the pool’s rat
     await expect(rules).toBeHidden()
 })
 
-test('sets what omköp does to the pool beside the choice to exchange again', async ({ page }) => {
-    await openScenario(page, 'Buy again')
-    const rates = area(page).getByRole('table')
-    await expect(rates.locator('tbody tr').first()).toHaveText(/Play now\s*\+1\s*−1\s*−2/)
-    await expect(rates.locator('tbody tr').last()).toHaveText(/After omköp\s*0\s*−3\s*−5/)
-})
-
 test('bids on a phone from the printed table, a contract at a time', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openScenario(page, 'Gok thief pass')
@@ -715,6 +708,17 @@ test('adds up to zero on every line of the score sheet, to the pool shared out a
     await expect(chips).toHaveCount(6)
     const colors = await chips.evaluateAll((all) => all.map((chip) => chip.getAttribute('fill')))
     expect(new Set(colors).size).toBe(3)
+    // Each hand says what its trumps were worth, by that hand's own Preference.
+    await expect(sheet.locator('tbody .how').first()).toHaveText(
+        /^(Common|Second|Preference) · Codille$/
+    )
+    // What each hand did carries its sign; a total only when it is a debt.
+    await expect(sheet.locator('tbody tr').first().locator('td').last()).toHaveText('+16')
+    await expect(sheet.locator('tfoot tr').first()).toHaveText(/Total\s*0\s*−16\s*−32\s*48/)
+    // On my turn the action area names the card played before it, drawn as the history draws it.
+    const played = area(page).locator('.played')
+    await expect(played).toHaveText(/^Cecilia played 7/)
+    await expect(played.getByRole('img', { name: '7 of spades' })).toBeVisible()
     await page.locator('button.card.selectable').first().dblclick()
     await expect(sheet).toContainText('Pool shared out')
     const sums = await sheet.locator('tr:not(.note)').evaluateAll((rows) =>

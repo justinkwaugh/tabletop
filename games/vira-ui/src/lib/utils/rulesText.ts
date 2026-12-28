@@ -3,9 +3,7 @@ import {
     Contract,
     definitionOf,
     PinnarPerBet,
-    StockUse,
     ThiefPenaltyPinnar,
-    type ContractDefinition,
     type PoolRates
 } from '@tabletop/vira'
 import type { TermLine } from './contractSummary.js'
@@ -202,9 +200,4 @@ export function poolRows({ tringel }: { tringel: boolean }): PoolRow[] {
             }
         })
     ]
-}
-
-// "omköp", or for turned trumps "turning again".
-export function secondName(definition: ContractDefinition): string {
-    return definition.stock === StockUse.Turn ? 'turning again' : 'omköp'
 }

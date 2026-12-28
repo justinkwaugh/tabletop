@@ -105,6 +105,11 @@ export function tricksText(count: number): string {
     return count === 1 ? '1 trick' : `${count} tricks`
 }
 
+// A standing rather than a change: only a debt carries a sign.
+export function balanceText(value: number): string {
+    return value < 0 ? `−${-value}` : `${value}`
+}
+
 export function signed(value: number): string {
     return value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0'
 }

@@ -2,7 +2,7 @@
     import { CalledGameEnding } from '@tabletop/frontend-components'
     import { ActionType, MachineState } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { describeStep } from '$lib/utils/actionDescription.js'
+    import { describeStep, type ActionLine } from '$lib/utils/actionDescription.js'
     import { signed } from '$lib/utils/contractText.js'
     import { waitingText } from '$lib/utils/waiting.js'
     import ActionText from './ActionText.svelte'
@@ -22,6 +22,8 @@
         describeStep(gameSession.actions, names, gameSession.consultableActionIds)
     )
     const leading = $derived(!state.trick?.plays.length)
+    // On my turn to play, the card played before it, and who won the trick it ended.
+    const played = $derived(state.tricks.length > 0 || !leading ? stepDescription : [])
     const waiting = $derived(
         turnPlayerId === undefined
             ? undefined
@@ -29,11 +31,15 @@
     )
 </script>
 
+{#snippet step(lines: readonly ActionLine[])}
+    {#each lines as line, index (index)}{#if index > 0}.
+        {/if}<ActionText {line} />{/each}
+{/snippet}
+
 <div class="action-area">
     {#if gameSession.isViewingHistory}
         <p>
-            {#each stepDescription as line, index (index)}{#if index > 0}.
-                {/if}<ActionText {line} />{:else}The deal{/each}
+            {#if stepDescription.length > 0}{@render step(stepDescription)}{:else}The deal{/if}
         </p>
     {:else if gameSession.gameCall}
         <CalledGameEnding class="called" />
@@ -65,6 +71,7 @@
         <CardsPanel choice={gameSession.cardChoice} />
     {:else if gameSession.canTake(ActionType.PlayCard)}
         <p>
+            {#if played.length > 0}<span class="played">{@render step(played)}.</span>{/if}
             {#if gameSession.pickedCard}
                 Click the raised card again, or drag it onto the table, to play it.
             {:else}
@@ -77,8 +84,7 @@
         <p>
             {#if waiting}{waiting}.{/if}
             {#if stepDescription.length > 0}<span class="last"
-                    >{#each stepDescription as line, index (index)}{#if index > 0}.
-                        {/if}<ActionText {line} />{/each}.</span
+                    >{@render step(stepDescription)}.</span
                 >{/if}
         </p>
     {/if}
@@ -118,14 +124,6 @@
         display: flex;
         flex-wrap: wrap;
         gap: 6px;
-    }
-
-    /* A choice with its figures beside its buttons, or above them where there is no room. */
-    .action-area :global(.offer) {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        gap: 6px 24px;
     }
 
     .action-area :global(.note) {
@@ -173,6 +171,11 @@
             padding: 2px 8px 6px;
             font-size: 0.85rem;
             line-height: 1.3;
+        }
+
+        /* A line of its own, so the table keeps its height as the words change. */
+        .played {
+            display: block;
         }
     }
 </style>

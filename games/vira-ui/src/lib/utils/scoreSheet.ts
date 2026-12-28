@@ -1,4 +1,4 @@
-import { PinnarPerBet, type HandRecord } from '@tabletop/vira'
+import { PinnarPerBet, suitCategory, SuitCategory, suitOf, type HandRecord } from '@tabletop/vira'
 
 export type PoolLine = Pick<HandRecord, 'changes' | 'pool'>
 
@@ -19,4 +19,20 @@ export function poolShare(ledger: readonly PoolLine[], playerId: string, balance
             rest - (changes.find((change) => change.playerId === playerId)?.pinnar ?? 0),
         balance
     )
+}
+
+const ShortCategories: Readonly<Record<SuitCategory, string>> = {
+    [SuitCategory.Common]: 'Common',
+    [SuitCategory.SecondPreference]: 'Second',
+    [SuitCategory.Preference]: 'Preference'
+}
+
+// What the trumps were worth that hand, named as beside the Preference card on the table. A misär
+// has none, nor a hand surrendered before they were named.
+export function trumpStanding(
+    record: Pick<HandRecord, 'trump' | 'preferenceCard' | 'gaskMisar'>
+): string | undefined {
+    return record.trump === undefined || record.gaskMisar
+        ? undefined
+        : ShortCategories[suitCategory(record.trump, suitOf(record.preferenceCard))]
 }

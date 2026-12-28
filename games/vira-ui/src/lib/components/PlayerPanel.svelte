@@ -1,7 +1,7 @@
 <script lang="ts">
     import { PinnarPerBet } from '@tabletop/vira'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { betarText, pinnarText, signed } from '$lib/utils/contractText.js'
+    import { balanceText, betarText, pinnarText } from '$lib/utils/contractText.js'
     import { seatStanding } from '$lib/utils/standing.js'
 
     // A player's chips won or lost, in pinnar and in betar and pinnar, and where they stand in
@@ -40,7 +40,7 @@
     <div class="body">
         <div class="score" title={chips}>
             <span class="label">Pinnar</span>
-            <span class="value">{signed(player.balance)}</span>
+            <span class="value">{balanceText(player.balance)}</span>
             <span class="chips">{chips}</span>
         </div>
         <div class="hand">
@@ -81,7 +81,7 @@
     }
 
     .player {
-        font-size: 1.1rem;
+        font-size: 1.2rem;
     }
 
     .roles {
@@ -89,7 +89,7 @@
         align-items: center;
         gap: 6px;
         font-weight: 400;
-        font-size: 0.75rem;
+        font-size: 0.83rem;
         opacity: 0.9;
     }
 
@@ -123,22 +123,21 @@
     }
 
     .label {
-        font-size: 0.7rem;
+        font-size: 0.77rem;
         text-transform: uppercase;
         letter-spacing: 0.1em;
         opacity: 0.6;
     }
 
     .value {
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 1.6rem;
+        font-size: 1.76rem;
         font-weight: 700;
-        line-height: 1;
+        line-height: 1.6rem;
     }
 
     .chips {
         margin-left: auto;
-        font-size: 0.8rem;
+        font-size: 0.88rem;
         opacity: 0.7;
     }
 
@@ -151,11 +150,11 @@
 
     .standing {
         font-weight: 700;
-        font-size: 0.9rem;
+        font-size: 1rem;
     }
 
     .cards {
-        font-size: 0.8rem;
+        font-size: 0.88rem;
         opacity: 0.7;
         white-space: nowrap;
     }
