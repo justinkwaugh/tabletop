@@ -4,8 +4,10 @@ import type { RailwayMap } from '../map/map.js'
 import { RailwayMapState, type MapStateData } from '../map/mapState.js'
 import type { RevenueCenter } from '../routes/route.js'
 import type { TileSet } from '../tiles/inventory.js'
+import { isHalt } from '../tiles/tile.js'
 import { companyStationCenters, type StationState } from '../map/station.js'
 
+/** Whether a route runs from a station to another stop it may end at, so not to a halt alone. */
 export function hasStationRoute(
     mapState: RailwayMapState,
     state: StationState,
@@ -22,6 +24,7 @@ export function hasStationRoute(
                 .face.nodes.some(
                     (node) =>
                         node.kind !== 'junction' &&
+                        !isHalt(node) &&
                         !(citiesAndTownsOnly && node.kind === 'offboard') &&
                         (location.id !== origin.locationId || node.id !== origin.nodeId) &&
                         !closedStop(location.id, node.id) &&
