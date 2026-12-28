@@ -46,7 +46,8 @@
 
 ### Rules
 
-- The (?) opens the rules in a dialog. Its trumps are the current hand’s. When they are not the usual ones, a pink line above them reads “This hand only” with what changed them and whose it is (“Schweine · Anna”, “Queen solo · Bert”), and the cards that rank otherwise than usual are outlined in pink: declared ones at the head of the list, a solo’s new trumps, and trumps a solo puts back in their suits.
+- The (?) opens the rules in a dialog. Its trumps are the current hand’s. When they are not the usual ones, a pink line above them reads “This hand only” with what changed them and whose it is (“Schweine · Anna”, “Queen solo · Bert”), and the cards that rank otherwise than usual are outlined in pink: declared ones at the head of the list, a solo’s new trumps, and, among the other suits, a rank or a whole suit (♦) that a solo puts back.
+- The other suits take two rows at most: suits with the same ranks share one, so ♥ stands apart only while ♥10 is a trump. In a row shared with ♣ and ♠, ♥10 is not outlined.
 
 ### Hand summary
 

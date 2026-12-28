@@ -6,12 +6,13 @@
         fewestCards,
         isTrump,
         PlainRanks,
+        type Rank,
         Side,
         Suit,
         Suits
     } from '@tabletop/doppelkopf'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { faceLabel, isRed, RankLetters } from '$lib/utils/cardText.js'
+    import { faceLabel, isRed, RankLetters, SuitSymbols } from '$lib/utils/cardText.js'
     import { liftedTrumps, trumpChanges } from '$lib/utils/pigText.js'
     import { callName, SideNames } from '$lib/utils/sideText.js'
 
@@ -36,12 +37,32 @@
             .filter(({ suit, id }) => suit === card('clubs-A-1').suit && id.endsWith('-1'))
             .map(({ rank, points }) => ({ letter: RankLetters[rank], worth: points }))
     )
-    const plainSuit = $derived(Suits.find((suit) => !isTrump(`${suit}-K-1`, ranking)) ?? Suit.Clubs)
-    const plain = $derived(
-        PlainRanks.filter(
-            (rank) => ranks.has(rank) && !isTrump(`${plainSuit}-${rank}-1`, ranking)
-        )
-    )
+    // The suits outside the trumps, those holding the same ranks together: never more than two rows.
+    // Outlined are a suit that is usually all trumps, and a rank that usually is in each suit here.
+    const plainSuits = $derived.by(() => {
+        const rows: { suits: Suit[]; ranks: Rank[] }[] = []
+        for (const suit of Suits) {
+            const plain = PlainRanks.filter(
+                (rank) => ranks.has(rank) && !isTrump(`${suit}-${rank}-1`, ranking)
+            )
+            const same = rows.find((row) => row.ranks.join() === plain.join())
+            if (same) {
+                same.suits.push(suit)
+            } else if (plain.length > 0) {
+                rows.push({ suits: [suit], ranks: plain })
+            }
+        }
+        return rows.map((row) => ({
+            suits: row.suits.map((suit) => ({
+                suit,
+                unusual: row.ranks.every((rank) => isTrump(`${suit}-${rank}-1`))
+            })),
+            cards: row.ranks.map((rank) => ({
+                rank,
+                unusual: row.suits.every((suit) => isTrump(`${suit}-${rank}-1`))
+            }))
+        }))
+    })
     const order = $derived(
         [
             ...(variants.fiveNinesRedeal ? ['Misdeal (Five 9’s)'] : []),
@@ -188,15 +209,22 @@
         </p>
 
         <h3>Other suits</h3>
-        <p class="faces ranking">
-            {#each plain as rank, index (rank)}
-                <span class="ranked"
-                    ><span class:unusual={isTrump(`${plainSuit}-${rank}-1`)}
-                        >{RankLetters[rank]}</span
-                    >{#if index < plain.length - 1}<span class="over">&gt;</span>{/if}</span
+        {#each plainSuits as { suits, cards } (suits[0].suit)}
+            <p class="faces ranking">
+                <span class="suits"
+                    >{#each suits as { suit, unusual } (suit)}<span
+                            class:red={isRed(suit)}
+                            class:unusual>{SuitSymbols[suit]}</span
+                        >{/each}</span
                 >
-            {/each}
-        </p>
+                {#each cards as { rank, unusual }, index (rank)}
+                    <span class="ranked"
+                        ><span class:unusual>{RankLetters[rank]}</span
+                        >{#if index < cards.length - 1}<span class="over">&gt;</span>{/if}</span
+                    >
+                {/each}
+            </p>
+        {/each}
 
         <h3>Points</h3>
         <p class="faces">
@@ -377,6 +405,13 @@
         display: inline-flex;
         align-items: baseline;
         gap: 8px;
+    }
+
+    .suits {
+        display: inline-flex;
+        gap: 8px;
+        min-width: 2.8em;
+        margin-right: 4px;
     }
 
     .over {
