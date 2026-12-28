@@ -22,13 +22,13 @@ export const ViraGameConfig = Type.Object({
     tringel: Type.Optional(Type.Boolean())
 })
 
-// Gallardo: the Sydgöken tournaments forbid tringel 9.
+// Gallardo: the Sydgöken tournaments forbid tringel 9; many smaller, regional ones include it.
 const tringelOption: BooleanConfigOption = {
     id: 'tringel',
     type: ConfigOptionType.Boolean,
     name: 'Tringel 9',
     description:
-        'Offer tringel 9, the bid with the biggest swings. Tournaments leave it out, so that one careless tringel cannot decide a game.',
+        'Offer tringel 9, the bid with the biggest swings. Some tournaments leave it out, but many smaller ones include it.',
     default: true
 }
 
