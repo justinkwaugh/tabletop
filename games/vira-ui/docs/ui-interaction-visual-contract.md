@@ -21,7 +21,7 @@
 
 - The **Preference** card lies face up, with a legend naming Preference (its suit), Second Preference (the other suit of its colour) and the rest Common.
 - The **stock** is a small pile of backs with its count; empty, a dashed outline.
-- The **pool** is a stack of chips with the betar in it, and what they are worth in pinnar.
+- The **pool** is a silver virapulla, the drum a Vira set is kept in, with its betar beside it and what they are worth in pinnar (user, 2026-12-28, after photographs of real ones: a straight drum, a stepped collar over a bead, a plain metal bowl). One short chip lies in it for each bet, up to 14, in the players' colours by turns; the colours are for show, as the game does not keep whose they were. **Source:** `Virapulla.svelte`, tested in the harness test.
 - The contract's stakes are not on the table (user, 2026-12-28: they seemed superfluous, though perhaps still helpful): the header's contract chip gives them (Contract terms, below).
 - While a hand is played, a gold line says how the declarer stands: "Bert has 3 tricks of 7", or in a misär "Bert has taken no trick".
 

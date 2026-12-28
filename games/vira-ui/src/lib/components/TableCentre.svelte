@@ -6,6 +6,7 @@
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import SuitIcon from './SuitIcon.svelte'
+    import Virapulla from './Virapulla.svelte'
 
     // What lies in the middle of the table all hand: the Preference card, the stock and the pool,
     // and during play how the declarer stands.
@@ -13,6 +14,9 @@
     const state = $derived(gameSession.gameState)
     const preference = $derived(suitOf(state.preferenceCard))
     const stockShown = $derived(Math.min(state.stockCount, 3))
+    const seatColors = $derived(
+        state.players.map(({ playerId }) => gameSession.colors.getPlayerBgColorValue(playerId))
+    )
     const progress = $derived.by(() => {
         const declarerId = gameSession.declarerId
         if (
@@ -61,11 +65,7 @@
         </div>
     </div>
     <div class="item pool" title="{betarText(state.pool)} in the pool, {PinnarPerBet} pinnar each">
-        <svg class="chips" viewBox="0 0 40 34" aria-hidden="true">
-            <ellipse cx="20" cy="26" rx="16" ry="6" fill="#7a5a14"></ellipse>
-            <rect x="4" y="14" width="32" height="12" fill="#c9a227"></rect>
-            <ellipse cx="20" cy="14" rx="16" ry="6" fill="#e8c35a" stroke="#7a5a14"></ellipse>
-        </svg>
+        <Virapulla betar={state.pool} colors={seatColors} />
         <div class="legend">
             <span class="label">Pool</span>
             <span class="count">{betarText(state.pool)}</span>
@@ -154,11 +154,6 @@
         height: 64px;
         border: 2px dashed rgb(241 231 207 / 0.4);
         border-radius: 4px;
-    }
-
-    .chips {
-        width: 40px;
-        height: 34px;
     }
 
     .progress {

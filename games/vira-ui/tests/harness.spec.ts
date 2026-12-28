@@ -710,6 +710,11 @@ test('adds up to zero on every line of the score sheet, to the pool shared out a
     await openScenario(page, 'Last deal')
     const sheet = page.getByLabel('Score sheet')
     await expect(sheet).toContainText('In the pool: 6 betar × 8 pinnar = 48 pinnar')
+    // The virapulla on the table holds as many, in the three players' colours.
+    const chips = page.locator('.pool .chip rect')
+    await expect(chips).toHaveCount(6)
+    const colors = await chips.evaluateAll((all) => all.map((chip) => chip.getAttribute('fill')))
+    expect(new Set(colors).size).toBe(3)
     await page.locator('button.card.selectable').first().dblclick()
     await expect(sheet).toContainText('Pool shared out')
     const sums = await sheet.locator('tr:not(.note)').evaluateAll((rows) =>
