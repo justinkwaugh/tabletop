@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { BidColour, BidLadder, Contract } from '@tabletop/vira'
-import {
-    BidGroupKind,
-    bidList,
-    bidTable,
-    cellTitle,
-    columnsOf,
-    rankedBands,
-    spanOf
-} from './bidTable.js'
+import { BidGroupKind, bidList, bidTable, cellTitle, rankedBands, spanOf } from './bidTable.js'
 
 describe('the bid table', () => {
     const groups = bidTable({ tringel: true })
@@ -98,7 +90,6 @@ describe('the bid table', () => {
 
     it('gives gök one cell among gask’s three, and says a plain gask may be a misär', () => {
         const gask = group(BidGroupKind.Gask)
-        expect(gask && columnsOf(gask)).toBe(3)
         const gok = gask?.rows.find((row) => row.contract === Contract.Gok)
         expect(gok && spanOf(gok)).toBe(1)
         const gask2 = gask?.rows.find((row) => row.contract === Contract.Gask2)

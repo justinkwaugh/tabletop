@@ -31,7 +31,7 @@ export function pickToPlay(cardId: string): PlaySelection {
     )
 }
 
-// Bidding takes a click on the bid table and a confirmation, unless one click bids.
+// Bidding takes a click in the bid menu and a confirmation, unless one click bids.
 export type BidSelectionValues = { bid: ContractBid }
 
 export type BidSelection = StagedSelectionState<BidSelectionValues>

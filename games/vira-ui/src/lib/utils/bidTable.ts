@@ -136,11 +136,6 @@ export function spanOf(row: BidRow): number {
     return row.cells.reduce((count, cell) => count + (cell.turnedPinnar?.length ?? 1), 0)
 }
 
-// The columns a group's widest row spans: three for suit contracts, one for misärs alone.
-export function columnsOf(group: BidGroup): number {
-    return Math.max(...group.rows.map(spanOf))
-}
-
 // The contracts the game offers, grouped as on a printed bid table, each in rank order.
 export function bidTable(options: BidOptions): BidGroup[] {
     const offered = new Set(offeredBids(options).map((bid) => bid.contract))

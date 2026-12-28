@@ -114,11 +114,16 @@
         text-align: center;
     }
 
+    /* On cream, as the table centre's legend has them: a black suit is lost on the navy. */
     .signs {
         display: inline-flex;
         justify-content: center;
+        justify-self: center;
         gap: 1px;
         height: 14px;
+        padding: 1px 2px;
+        border-radius: 3px;
+        background: #f7f3ec;
     }
 
     ul {

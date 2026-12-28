@@ -48,8 +48,6 @@ test('deals thirteen cards each, and Forehand opens the bidding on the bid table
     await expect(bidMenu(page).locator('button.bid')).toHaveCount(80)
     await expect(bidMenu(page).locator('th.name').first()).toHaveText('Begär')
     await expect(bidMenu(page).locator('th.name').last()).toHaveText('Solo vira')
-    // The table on the board is for reference: it takes no bids.
-    await expect(page.locator('.bid-table button.bid')).toHaveCount(0)
     await expect(area(page).locator('button', { hasText: /^Pass$/ })).toHaveCount(0)
 })
 
@@ -57,14 +55,14 @@ test('picks a bid, then confirms it; Undo takes back the pick first', async ({ p
     await createGame(page)
     await begarInPreference(page).click()
     await expect(begarInPreference(page)).toHaveClass(/picked/)
-    // The pick shows on the board's table too, which stays in view if the menu is closed.
-    await expect(page.locator('.bid-table .bid.picked')).toHaveCount(1)
+    // The action area names the pick, so it stays in view if the menu is closed.
+    await expect(area(page)).toContainText('Bid Begär in Preference?')
     await page.locator('.header .undo').click()
-    await expect(page.locator('.bid-table .bid.picked')).toHaveCount(0)
+    await expect(area(page)).toContainText('open the bidding')
     await area(page).locator('button', { hasText: 'Bids' }).click()
+    await expect(begarInPreference(page)).not.toHaveClass(/picked/)
     await begarInPreference(page).click()
     await begarInPreference(page).click()
-    await expect(page.locator('.bid-table .pawn')).toHaveCount(1)
     await expect(area(page).locator('button', { hasText: /^Pass$/ })).toBeVisible()
 })
 
@@ -177,16 +175,20 @@ test('tells a player ahead of the high bidder that they may hold, and the next o
     await expect(area(page)).not.toContainText('hold')
 })
 
-test('slides the pawn to a higher bid and leaves it standing on that cell', async ({ page }) => {
+test('stands the pawn on the high bid in the next player’s menu, and names it at the seat', async ({
+    page
+}) => {
     await openScenario(page, 'Holding a bid')
-    const nine = page.locator('.bid-table tr', { hasText: '9-spel' }).first()
     await bidMenu(page)
         .getByRole('button', { name: /^9-spel in Preference:/ })
         .click()
     await area(page).locator('button', { hasText: 'Bid 9-spel in Preference' }).click()
-    await expect(nine.locator('td.high .pawn')).toHaveCount(1)
-    await expect(page.locator('.bid-table .pawn')).toHaveCount(1)
-    await expect(page.locator('.bid-table .pawn')).not.toHaveAttribute('style', /transform/)
+    await expect(area(page)).toContainText('bid 9-spel in Preference')
+    await expect(bidMenu(page).locator('.pawn')).toHaveCount(1)
+    await expect(
+        bidMenu(page).locator('tr', { hasText: '9-spel' }).locator('td.high .pawn')
+    ).toHaveCount(1)
+    await expect(page.locator('.table .badge', { hasText: '9-spel in Preference' })).toHaveCount(1)
 })
 
 test('an exchange flies the discards beside the hand and settles a full hand', async ({ page }) => {
@@ -206,16 +208,16 @@ test('an exchange flies the discards beside the hand and settles a full hand', a
     expect(hidden).toBe(0)
 })
 
-test('lets the declarer of a solo upgrade it on the bid table', async ({ page }) => {
+test('lets the declarer of a solo upgrade it in the bid menu', async ({ page }) => {
     await openScenario(page, 'Upgrading a solo')
     await expect(area(page)).toContainText('You won the auction with Solo 7')
     await bidMenu(page)
         .getByRole('button', { name: /^Solo 8 in Preference:/ })
         .click()
     await area(page).locator('button', { hasText: 'Upgrade to Solo 8 in Preference' }).click()
-    // In Preference the game names hearts, and the bid table gives way.
+    // In Preference the game names hearts, and the menu closes.
     await expect(area(page)).toContainText('Play Solo 8 in Preference, hearts trumps')
-    await expect(page.locator('.bid-table')).toHaveCount(0)
+    await expect(bidMenu(page)).toHaveCount(0)
 })
 
 test('names trumps among the turned cards, and draws them first', async ({ page }) => {
@@ -431,15 +433,17 @@ test('makes the thief pay once the gök is won', async ({ page }) => {
     )
 })
 
-test('fits the bid table across a phone’s table, above the hand', async ({ page }) => {
+test('keeps the bid menu on a phone inside the screen, above the hand', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    await openScenario(page, 'Gok thief pass')
-    const table = await page.locator('.table').boundingBox()
-    const bids = await page.locator('.bid-table').boundingBox()
-    const me = await page.locator('.me').boundingBox()
-    expect(table && bids && me).toBeTruthy()
-    if (!table || !bids || !me) return
-    expect(bids.x).toBeGreaterThanOrEqual(table.x)
-    expect(bids.x + bids.width).toBeLessThanOrEqual(table.x + table.width)
-    expect(bids.y + bids.height).toBeLessThanOrEqual(me.y)
+    await createGame(page)
+    const cards = page.locator('.hand .slot')
+    await expect(cards).toHaveCount(13)
+    await expect(async () => {
+        const menu = await bidMenu(page).boundingBox()
+        const card = await cards.first().boundingBox()
+        if (!menu || !card) throw new Error('The menu and the hand should both show')
+        expect(menu.x).toBeGreaterThanOrEqual(0)
+        expect(menu.x + menu.width).toBeLessThanOrEqual(390)
+        expect(menu.y + menu.height).toBeLessThanOrEqual(card.y)
+    }).toPass({ timeout: 5000 })
 })

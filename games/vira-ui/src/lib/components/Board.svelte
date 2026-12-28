@@ -1,9 +1,6 @@
 <script lang="ts">
-    import { MachineState } from '@tabletop/vira'
     import { MediaQuery } from 'svelte/reactivity'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import { cardsOnTable } from '$lib/utils/trickMotion.js'
-    import BidTable from './BidTable.svelte'
     import CardBack from './CardBack.svelte'
     import Card from './Card.svelte'
     import Hand from './Hand.svelte'
@@ -30,28 +27,6 @@
     // The trick grows into the room between the table's centre and my hand, up to 1.5 times,
     // keeping 300px below it for my hand.
     const trickScale = $derived(Math.min(Math.max((portraitHeight - 656) / 280, 1), 1.5))
-
-    // On phones the bid table lies over the strip, whose Preference its column signs repeat, and
-    // grows to be tapped, up to 1.2 times, in the room down to my hand: a bid is chosen with the
-    // hand in view. On a short phone it rises over the seats, down from the zoom controls, rather
-    // than shrink below full size.
-    let bidsHeight = $state(0)
-    let meHeight = $state(0)
-    const bidsBottom = $derived(portraitHeight - meHeight - 14 - 12)
-    const bidsTop = $derived(
-        bidsHeight > 0 ? Math.min(Math.max(bidsBottom - bidsHeight, 76), 226) : 226
-    )
-    const bidsScale = $derived(
-        bidsHeight > 0 && meHeight > 0 ? Math.min((bidsBottom - bidsTop) / bidsHeight, 1.2) : 1
-    )
-
-    // The bid table lies in the middle of the table for the auction, and for the upgrade after it;
-    // the last hand's trick still showing keeps the trick area there until it has gone.
-    const showsBidTable = $derived(
-        (gameSession.machineState === MachineState.Bidding ||
-            gameSession.machineState === MachineState.Upgrading) &&
-            cardsOnTable(gameSession.shownTrick).length === 0
-    )
 
     // Closing the summary hides it until the next hand ends.
     let closedAfterHand: number | undefined = $state()
@@ -93,8 +68,6 @@
     class:portrait={narrow.current}
     style:--table-h={narrow.current ? `${portraitHeight}px` : undefined}
     style:--trick-scale={narrow.current ? trickScale : undefined}
-    style:--bids-scale={narrow.current ? bidsScale : undefined}
-    style:--bids-top={narrow.current ? `${bidsTop}px` : undefined}
     data-drop-zone
     {@attach gameSession.cardPlaces.board()}
 >
@@ -105,11 +78,7 @@
         <Seat playerId={seats[2]} />
     </div>
     <div class="strip"><TableCentre /></div>
-    {#if showsBidTable}
-        <div class="bids" bind:offsetHeight={bidsHeight}>
-            <BidTable stacked={narrow.current} />
-        </div>
-    {:else if gameSession.shownTurned.length > 0}
+    {#if gameSession.shownTurned.length > 0}
         <div class="center"><TurnedCards /></div>
     {:else}
         <div class="center"><TrickArea captionInside={narrow.current} /></div>
@@ -144,7 +113,7 @@
             {/each}
         </div>
     {/if}
-    <div class="me" bind:offsetHeight={meHeight}>
+    <div class="me">
         <div class="my-discards" {@attach gameSession.cardPlaces.myDiscards()}><MyDiscards /></div>
         <div data-drop-edge><Seat playerId={seats[0]} showBacks={false} /></div>
         <Hand cardWidth={narrow.current ? 132 : 112} width={narrow.current ? 724 : 1000} />
@@ -211,21 +180,6 @@
     .portrait .strip {
         top: 226px;
         width: 700px;
-    }
-
-    .bids {
-        position: absolute;
-        z-index: 1;
-        top: 176px;
-        left: 50%;
-        transform: translateX(-50%);
-    }
-
-    /* Stacked in two rows on phones, and scaled within the transform, as the trick is below. */
-    .portrait .bids {
-        top: var(--bids-top);
-        transform: translateX(-50%) scale(var(--bids-scale));
-        transform-origin: top center;
     }
 
     /* Above the hand, so a card played from it flies over the rest. Below the strip, stakes and

@@ -23,7 +23,6 @@ import {
     TurnAgain,
     Upgrade,
     ViraPreferenceDefinition,
-    type Auction,
     type ContractBid,
     type HandResult,
     type HydratedViraGameState,
@@ -36,7 +35,6 @@ import { CardPlaces } from '$lib/animators/cardPlaces.js'
 import { DealAnimator } from '$lib/animators/dealAnimator.js'
 import { ExchangeAnimator } from '$lib/animators/exchangeAnimator.js'
 import { CardFlights, type FlyingCard } from '$lib/animators/flights.js'
-import { PawnAnimator } from '$lib/animators/pawnAnimator.js'
 import { TurnedAnimator } from '$lib/animators/turnedAnimator.js'
 import { TrickAnimator } from '$lib/animators/trickAnimator.js'
 import type { Names } from '$lib/utils/actionDescription.js'
@@ -178,7 +176,7 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
         this.canTake(ActionType.Upgrade) ? this.gameState.upgrades() : []
     )
 
-    // The cells the player may click on the bid table.
+    // The cells the player may click in the bid menu.
     readonly tableBids: ContractBid[] = $derived(
         this.upgradeBids.length > 0 ? this.upgradeBids : this.biddableBids
     )
@@ -270,16 +268,6 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
 
     readonly exchangeAnimator = new ExchangeAnimator(this.cardPlaces, this.cardFlights)
 
-    // The high bid the pawn stands on. The pawn animator sets it to a new high bid before the
-    // state swap, so the pawn can be drawn there and sent from where it stood.
-    shownHigh: Auction['high'] = $derived(this.gameState.auction.high)
-
-    readonly pawnAnimator = new PawnAnimator({
-        present: (high) => {
-            this.shownHigh = high
-        }
-    })
-
     // The cards turned up for trumps in the middle of the table. The turned-card animator sets them
     // before the state swap, so they can fly in from the stock.
     shownTurned: string[] = $derived(this.gameState.turned)
@@ -351,7 +339,6 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
             this.trickAnimator.onGameStateChange(change),
             this.dealAnimator.onGameStateChange(change),
             this.exchangeAnimator.onGameStateChange(change),
-            this.pawnAnimator.onGameStateChange(change),
             this.turnedAnimator.onGameStateChange(change)
         ])
     }
@@ -401,7 +388,7 @@ export class ViraGameSession extends GameSession<ViraProjectedState, HydratedVir
         this.playSelection = pickToPlay(cardId)
     }
 
-    // The first click on the bid table picks a bid and a second on it bids, unless one click bids.
+    // The first click in the bid menu picks a bid and a second on it bids, unless one click bids.
     // The same goes for the upgrade.
     async pickOrBid(bid: ContractBid) {
         if (!this.tableBids.some((offered) => sameBid(offered, bid))) {

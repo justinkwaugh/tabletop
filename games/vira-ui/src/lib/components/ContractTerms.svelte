@@ -3,7 +3,7 @@
     import type { Contract } from '@tabletop/vira'
     import { contractTerms } from '$lib/utils/contractSummary.js'
 
-    // A contract named in the header, the action area or the bid table, drawn as the plain text it
+    // A contract named in the header, the action area or the bid menu, drawn as the plain text it
     // was. Pointing at it shows its terms below it; a click or tap keeps them open until a click
     // outside or Escape (after Königrufen's).
     let {

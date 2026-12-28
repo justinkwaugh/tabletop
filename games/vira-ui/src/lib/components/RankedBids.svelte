@@ -182,8 +182,7 @@
 </div>
 
 <style>
-    /* The phone list's colours on the printed table, opaque so the board's table does not show
-       through. */
+    /* The phone list's colours on the printed table. */
     .sheet {
         padding: 2px 2px 6px;
         background: rgb(13 30 45);
@@ -261,16 +260,20 @@
         width: 48px;
     }
 
+    /* On cream, as the table centre's legend has them: a black suit is lost on the navy. */
     .signs {
         display: inline-flex;
         gap: 1px;
         height: 14px;
+        padding: 1px 2px;
+        border-radius: 3px;
+        background: #f7f3ec;
         vertical-align: middle;
     }
 
     .signs :global(.suit) {
-        width: 14px;
-        height: 14px;
+        width: 12px;
+        height: 12px;
     }
 
     .rank {

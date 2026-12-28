@@ -8,7 +8,7 @@
     import BidMenu from './BidMenu.svelte'
     import ContractTerms from './ContractTerms.svelte'
 
-    // The table itself takes the bid; here the player confirms it, or passes.
+    // The bid menu takes the bid; here the player confirms it, or passes.
     const gameSession = getGameSession()
     const state = $derived(gameSession.gameState)
     const high = $derived(state.auction.high)
