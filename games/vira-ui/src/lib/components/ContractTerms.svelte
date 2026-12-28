@@ -11,18 +11,14 @@
 
     // A contract named in the header, the action area or the bid menu, drawn as the plain text it
     // was. Pointing at it shows its terms below it; a click or tap keeps them open until a click
-    // outside or Escape (after Königrufen's). In the bid list a click unfolds them in place instead.
+    // outside or Escape (after Königrufen's).
     let {
         contract,
         terms: given,
-        unfolded = false,
-        onunfold,
         children
     }: {
         contract: Contract
         terms?: ContractTerms
-        unfolded?: boolean
-        onunfold?: () => void
         children: Snippet
     } = $props()
 
@@ -78,7 +74,7 @@
     }
 
     function onPointerEnter(event: PointerEvent) {
-        if (event.pointerType === 'mouse' && shown === undefined && !unfolded) {
+        if (event.pointerType === 'mouse' && shown === undefined) {
             show('pointed')
         }
     }
@@ -91,10 +87,7 @@
 
     // A click on terms opened by pointing keeps them open instead of closing them.
     function onClick() {
-        if (onunfold) {
-            hide()
-            onunfold()
-        } else if (shown === 'kept') {
+        if (shown === 'kept') {
             hide()
         } else {
             show('kept')
@@ -157,8 +150,8 @@
     bind:this={trigger}
     type="button"
     class="contract"
-    aria-expanded={onunfold ? unfolded : shown !== undefined}
-    aria-controls={onunfold ? undefined : id}
+    aria-expanded={shown !== undefined}
+    aria-controls={id}
     onpointerenter={onPointerEnter}
     onpointerleave={onPointerLeave}
     onclick={onClick}>{@render children()}</button

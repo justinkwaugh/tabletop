@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { BidColour, BidLadder, Contract } from '@tabletop/vira'
-import { BidGroupKind, bidList, bidTable, cellTitle, rankedBands, spanOf } from './bidTable.js'
+import {
+    BidGroupKind,
+    bidTable,
+    cellTitle,
+    openBands,
+    rankedBands,
+    shortName,
+    spanOf
+} from './bidTable.js'
 
 describe('the bid table', () => {
     const groups = bidTable({ tringel: true })
@@ -114,27 +122,6 @@ describe('the bid table', () => {
     })
 })
 
-describe('the bid menu’s list', () => {
-    it('lists the contracts with a bid still open, lowest first, by name and group', () => {
-        const open = BidLadder.filter(
-            (bid) =>
-                bid.contract === Contract.Vingel6 ||
-                bid.contract === Contract.KopMisar1 ||
-                (bid.contract === Contract.SevenSpel && bid.colour === BidColour.Preference) ||
-                bid.contract === Contract.Gok
-        )
-        const rows = bidList({ tringel: true }, open)
-        expect(rows.map((row) => [row.rank, row.name, row.group])).toEqual([
-            [3, '7-spel', 'Positive buy contract'],
-            [4, 'Vingel 6', 'Gambling contract'],
-            [6, 'Gök', 'Gask contract'],
-            [8, 'Köpmisär 1', 'Negative buy contract']
-        ])
-        // A row keeps every cell; the menu shows those not open as closed.
-        expect(rows[0]?.cells).toHaveLength(3)
-    })
-})
-
 describe('Ray Gallardo’s layout', () => {
     // Band by band, the misär first (it lies to the left), then the slots left to right.
     function readingOrder(tringel: boolean): number[] {
@@ -166,5 +153,38 @@ describe('Ray Gallardo’s layout', () => {
         const order = readingOrder(false)
         expect(order).toEqual([...order].sort((a, b) => a - b))
         expect(order).not.toContain(22)
+    })
+
+    it('starts on a phone at the lowest contract with a bid open, keeping its columns', () => {
+        const ranked = rankedBands(bidTable({ tringel: true }))
+        const from = (contract: Contract) =>
+            BidLadder.slice(BidLadder.findIndex((bid) => bid.contract === contract))
+        const bands = openBands(ranked, from(Contract.KopMisar1))
+        expect(bands[0]?.slots.map((row) => row?.name)).toEqual([
+            undefined,
+            'Turné 7',
+            'Köpmisär 1',
+            'Gask 1',
+            undefined
+        ])
+        expect(openBands(ranked, BidLadder)).toEqual(ranked)
+    })
+
+    it('keeps the negative solos’ heading only while one of them is open', () => {
+        const ranked = rankedBands(bidTable({ tringel: true }))
+        const headed = (contract: Contract) =>
+            openBands(
+                ranked,
+                BidLadder.filter((bid) => bid.contract === contract)
+            ).some((band) => band.misarHeading)
+        expect(headed(Contract.SoloGrandeMisar)).toBe(true)
+        expect(headed(Contract.EightSpel)).toBe(false)
+    })
+
+    it('shortens the names too long for a phone’s columns', () => {
+        const names = bidTable({ tringel: true }).flatMap((group) => group.rows.map(shortName))
+        expect(names).toContain('Köpm. 1')
+        expect(names).toContain('Petite ouverte royale')
+        expect(new Set(names).size).toBe(names.length)
     })
 })

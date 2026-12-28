@@ -14,7 +14,7 @@
     import SuitIcon from './SuitIcon.svelte'
 
     // The bid menu where there is room: the printed table in Ray Gallardo's layout, read band by
-    // band from 1 to 40, in the phone list's colours. A bid open to the player is a button that
+    // band from 1 to 40, in the bid menu's colours. A bid open to the player is a button that
     // picks it or bids, as To bid says; the rest are faded numbers. The high bid's pawn, in its
     // bidder's colour, stands inside its cell, left of its number.
     const gameSession = getGameSession()
@@ -183,7 +183,7 @@
 </div>
 
 <style>
-    /* The phone list's colours on the printed table. */
+    /* The bid menu's colours on the printed table. */
     .sheet {
         padding: 2px 2px 6px;
         background: rgb(13 30 45);

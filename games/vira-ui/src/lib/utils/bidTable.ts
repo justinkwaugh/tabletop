@@ -41,8 +41,14 @@ export type BidRow = {
     cells: BidCell[]
 }
 
-// `title` heads the group; `rowTitle` stands beside a single contract of it.
-export type BidGroup = { kind: BidGroupKind; title: string; rowTitle: string; rows: BidRow[] }
+// `title` heads the group, `name` where room is short; `rowTitle` stands beside a single contract.
+export type BidGroup = {
+    kind: BidGroupKind
+    name: string
+    title: string
+    rowTitle: string
+    rows: BidRow[]
+}
 
 function rowOf(definition: ContractDefinition): BidRow {
     const { contract, rank } = definition
@@ -132,6 +138,7 @@ export function bidTable(options: BidOptions): BidGroup[] {
     const offered = new Set(offeredBids(options).map((bid) => bid.contract))
     return GroupNames.map(([kind, name]) => ({
         kind,
+        name,
         title: `${name} contracts`,
         rowTitle: `${name} contract`,
         rows: Contracts.filter(
@@ -192,20 +199,27 @@ export function rankedBands(groups: readonly BidGroup[]): RankedBand[] {
     return bands
 }
 
-// The bid menu's list on phones: every contract with a bid open to the player, lowest first, so it
-// reads like the printed table from 1 to 40, its group named.
-export type BidListRow = BidRow & { group: string }
+// The bands a phone shows: those with a bid open to the player, so the table starts near the bids
+// they can make. The negative solos' heading stays with them.
+export function openBands(
+    bands: readonly RankedBand[],
+    open: readonly ContractBid[]
+): RankedBand[] {
+    const isOpen = (row: BidRow | undefined) =>
+        row !== undefined && row.cells.some((cell) => open.some((bid) => sameBid(bid, cell.bid)))
+    const misarOpen = bands.some((band) => isOpen(band.misar))
+    return bands.filter(
+        (band) =>
+            isOpen(band.misar) ||
+            band.slots.some(isOpen) ||
+            (band.misarHeading === true && misarOpen)
+    )
+}
 
-export function bidList(options: BidOptions, open: readonly ContractBid[]): BidListRow[] {
-    return bidTable(options)
-        .flatMap((group) =>
-            group.rows.map((row) => ({
-                ...row,
-                group: group.rowTitle
-            }))
-        )
-        .filter((row) => row.cells.some((cell) => open.some((bid) => sameBid(bid, cell.bid))))
-        .sort((a, b) => a.rank - b.rank)
+// A contract's name in a phone's narrow column, under its group's heading.
+export function shortName({ name }: BidRow): string {
+    const short = name.replace('Köpmisär', 'Köpm.').replace(/^Solo (.*) misär/, '$1')
+    return short.charAt(0).toUpperCase() + short.slice(1)
 }
 
 // A cell's tooltip: what the bid pays. "8-spel in colour: 1 pinne from or to each opponent with

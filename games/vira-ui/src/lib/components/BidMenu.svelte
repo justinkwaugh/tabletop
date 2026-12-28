@@ -1,12 +1,12 @@
 <script lang="ts">
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
-    import BidList from './BidList.svelte'
+    import BidGrid from './BidGrid.svelte'
     import RankedBids from './RankedBids.svelte'
 
     // The bids open to the player, in a menu under the action area, after Königrufen's bid menu:
     // open at the start of the turn, stopping above the hand so it stays in view, and scrolling.
-    // Where there is room it is the printed table in Ray Gallardo's layout; on a phone, a list.
-    // Both read from the lowest bid to the highest.
+    // It is the printed table in Ray Gallardo's layout, read from the lowest bid to the highest: with
+    // every bid where there is room; on a phone, the contracts alone, each telling its bids when tapped.
     let { label, openAtOnce = true }: { label: string; openAtOnce?: boolean } = $props()
 
     const gameSession = getGameSession()
@@ -14,16 +14,19 @@
     // The menu is never shorter than this, even if it then covers the top of the hand.
     const MinHeight = 160
     const Gap = 6
-    // The printed table needs this much width; a narrower menu lists the bids instead.
+    // The printed table needs this much width; a narrower menu has the contracts alone.
     const WideFrom = 900
 
     let trigger: HTMLButtonElement | undefined = $state()
     let menu: HTMLElement | undefined = $state()
     let open = $state(false)
     let wide = $state(true)
+    // Too short, as on a small phone or one held sideways, for a contract's terms over the table.
+    const ShortUnder = 340
+    let short = $state(false)
 
     // Places the menu under the trigger's row, across the action area, down to the hand. The
-    // printed table keeps its own width; the list takes the action area's.
+    // full table keeps its own width; the contracts alone take the action area's.
     function place() {
         if (!trigger || !menu) {
             return
@@ -44,13 +47,15 @@
         const bottom =
             handTop > top + MinHeight && handTop < innerHeight ? handTop - Gap : innerHeight - Gap
         const width = area.width - 2 * Gap
+        const height = Math.max(bottom - top, MinHeight)
+        short = height < ShortUnder
         wide = width >= WideFrom
         Object.assign(menu.style, {
             top: `${top}px`,
             left: `${area.left + Gap}px`,
             width: wide ? '' : `${width}px`,
             maxWidth: `${width}px`,
-            maxHeight: `${Math.max(bottom - top, MinHeight)}px`
+            maxHeight: `${height}px`
         })
     }
 
@@ -125,7 +130,7 @@
         {#if wide}
             <RankedBids />
         {:else}
-            <BidList />
+            <BidGrid {short} />
         {/if}
     {/if}
 </div>

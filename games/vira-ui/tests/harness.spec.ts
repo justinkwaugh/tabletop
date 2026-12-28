@@ -372,18 +372,15 @@ test('closes a contract’s terms on Escape before the bid menu under them', asy
     await expect(bidMenu(page)).toBeHidden()
 })
 
-test('shows terms when a name is pointed at in the bid list of a narrower window', async ({
-    page
-}) => {
+test('bids from the contracts alone in a narrower window, as on a phone', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 820 })
     await createGame(page)
-    const name = bidMenu(page).locator('.name button', { hasText: 'Gask 2' })
-    await name.hover()
-    await expect(shownTerms(page)).toContainText('Keep 2 cards')
-    // A click unfolds them in the list instead of beside it.
-    await name.click()
-    await expect(shownTerms(page)).toHaveCount(0)
-    await expect(bidMenu(page).locator('li.unfolded')).toContainText('Keep 2 cards')
+    await bidMenu(page).getByRole('button', { name: 'Gask 2', exact: true }).click()
+    const panel = bidMenu(page).getByRole('region', { name: 'The contract' })
+    await expect(panel).toContainText('Keep 2 cards')
+    await expect(panel.locator('.bid')).toHaveText([/Plain/, /In colour/, /Preference/])
+    await panel.getByRole('button', { name: /^Gask 2:/ }).click()
+    await expect(area(page).locator('p').first()).toContainText('Bid Gask 2? Click it again')
 })
 
 test('lists every contract, lowest first, behind the header’s list button', async ({ page }) => {
@@ -428,20 +425,38 @@ test('sets what omköp does to the pool beside the choice to exchange again', as
     await expect(rates.locator('tbody tr').last()).toHaveText(/After omköp\s*0\s*−3\s*−5/)
 })
 
-test('bids on a phone from a list of the bids open, lowest first', async ({ page }) => {
+test('bids on a phone from the printed table, a contract at a time', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await openScenario(page, 'Gok thief pass')
-    // Open at the start of the turn, from the first bid above the gök.
+    // Open at the start of the turn, from the first bid above the gök, in the printed columns.
     const menu = page.getByRole('dialog', { name: 'Bids' })
     await expect(menu).toBeVisible()
-    await expect(menu.locator('li').first()).toContainText('7 Turné 7')
-    // A contract's name unfolds its terms.
-    await menu.locator('.name button', { hasText: 'Köpmisär 1' }).click()
-    await expect(menu).toContainText(
+    await expect(menu.locator('.head')).toHaveText(
+        /Positive buy\s*Gambling\s*Negative buy\s*Gask\s*Positive solo/
+    )
+    await expect(menu.locator('.contract').first()).toHaveAccessibleName('Turné 7')
+    expect(await menu.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+    // A contract tells its terms, and a bid closed to the player cannot be made.
+    const panel = menu.getByRole('region', { name: 'The contract' })
+    await expect(panel).toContainText('Choose a contract')
+    await menu.getByRole('button', { name: 'Köpmisär 1', exact: true }).click()
+    await expect(panel).toContainText(
         'Exchange exactly 1 card, once or twice (omköp), then discard 2 more'
     )
+    await expect(panel).not.toContainText('codille')
+    await panel.getByRole('button', { name: 'More' }).click()
+    await expect(panel).toContainText('codille')
+    await panel.getByRole('button', { name: 'Less' }).click()
+    await menu.getByRole('button', { name: '8-spel', exact: true }).click()
+    await expect(panel.locator('.bid')).toHaveCount(3)
+    // The panel never covers the contract it tells of.
+    await menu.getByRole('button', { name: 'Solo vira', exact: true }).click()
+    const cell = await menu.locator('.contract.shown').boundingBox()
+    const foot = await panel.boundingBox()
+    expect((cell?.y ?? 0) + (cell?.height ?? 0)).toBeLessThanOrEqual(foot?.y ?? 0)
     // Under Click and confirm the first tap picks, the second bids.
-    const turne = menu.getByRole('button', { name: /^Turné 7:/ })
+    await menu.getByRole('button', { name: 'Turné 7', exact: true }).click()
+    const turne = panel.getByRole('button', { name: /^Turné 7:/ })
     await turne.click()
     await expect(turne).toHaveClass(/picked/)
     await expect(area(page).locator('p').first()).toHaveText(
