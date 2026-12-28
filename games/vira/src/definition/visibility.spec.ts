@@ -1,5 +1,6 @@
 import { ActionSource, assert, GameEngine, type Visibility } from '@tabletop/common'
 import { describe, expect, it } from 'vitest'
+import { isDiscard } from '../actions/discard.js'
 import { isExchange } from '../actions/exchange.js'
 import { Suit } from '../components/cards.js'
 import { BidColour, Contract } from '../components/contracts.js'
@@ -17,6 +18,8 @@ import { ActionType } from './actions.js'
 import { MachineState } from './states.js'
 import { ViraRuntime } from './runtime.js'
 
+const Ranks = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2']
+
 function perspectives(state: ViraProjectedState): Visibility.Perspective[] {
     return [
         { kind: 'spectator' },
@@ -24,12 +27,15 @@ function perspectives(state: ViraProjectedState): Visibility.Perspective[] {
     ]
 }
 
+// What the Perspective is sent, which must hydrate on its own screen.
 function project(session: TestSession, perspective: Visibility.Perspective) {
     const state = session.state
     assert(ViraGameStateValidator.Check(state), 'The test game is canonical')
-    return ViraRuntime.visibility.state.project(state, perspective, {
+    const view = ViraRuntime.visibility.state.project(state, perspective, {
         config: session.game.config
     })
+    expect(() => ViraRuntime.hydrator.hydrateState(structuredClone(view))).not.toThrow()
+    return view
 }
 
 function viewer(perspective: Visibility.Perspective): string | undefined {
@@ -47,7 +53,6 @@ describe('what each Perspective sees', () => {
             }
             expect(view.stock).toBeUndefined()
             expect(view.stockCount).toBe(13)
-            expect(() => ViraRuntime.hydrator.hydrateState(view)).not.toThrow()
         }
     })
 
@@ -96,6 +101,47 @@ describe('what each Perspective sees', () => {
             )
             expect(declarer?.discards !== undefined).toBe(own)
             expect(declarer?.discardCount).toBe(2)
+        }
+    })
+
+    it.each([
+        {
+            contract: 'gask 2, before taking the stock',
+            bid: { contract: Contract.Gask2, colour: BidColour.Plain },
+            cardIds: cards(Suit.Hearts, ...Ranks.slice(2)),
+            metadata: { kept: 2 }
+        },
+        {
+            contract: 'vira, after taking the stock',
+            bid: { contract: Contract.Vira, colour: BidColour.Plain },
+            cardIds: cards(Suit.Clubs, ...Ranks),
+            metadata: {}
+        },
+        {
+            contract: 'a solo petite misär',
+            bid: { contract: Contract.SoloPetiteMisar },
+            cardIds: cards(Suit.Hearts, 'A'),
+            metadata: {}
+        }
+    ])('shows the cards discarded in $contract only to the declarer', (discard) => {
+        const { bid, cardIds, metadata } = discard
+        const session = startTestGame()
+        suitedDeal(session)
+        const forehand = forehandDeclares(session, bid)
+        const [action] = session.act(forehand, ActionType.Discard, { cardIds })
+        assert(isDiscard(action), 'The declarer discarded')
+        for (const perspective of perspectives(session.state)) {
+            const own = viewer(perspective) === forehand
+            const seen = ViraRuntime.visibility.actions.project(action, perspective, {
+                config: session.game.config
+            })
+            expect('cardIds' in seen ? seen.cardIds : undefined).toEqual(own ? cardIds : undefined)
+            expect('metadata' in seen && seen.metadata).toEqual(metadata)
+            const declarer = project(session, perspective).players.find(
+                (player) => player.playerId === forehand
+            )
+            expect(declarer?.discards).toEqual(own ? cardIds : undefined)
+            expect(declarer?.discardCount).toBe(cardIds.length)
         }
     })
 

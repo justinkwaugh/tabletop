@@ -362,8 +362,13 @@ export class HydratedViraGameState
         return [left, this.turnManager.nextPlayer(left)]
     }
 
+    // Turné, vingel, tringel: trumps come from the cards turned up for them.
+    turnsForTrumps(): boolean {
+        return this.definition().stock === StockUse.Turn
+    }
+
     trumpChoices(): Suit[] {
-        if (this.definition().stock === StockUse.Turn) {
+        if (this.turnsForTrumps()) {
             return inTrumpOrder(this.turned.map(suitOf), this.preference())
         }
         const colour = this.currentBid().colour
@@ -400,16 +405,19 @@ export class HydratedViraGameState
     }
 
     // Vira, gask and gök: the declarer picks up the whole stock. In gask 0 they keep nothing, so
-    // their whole hand is discarded first.
-    takeStock() {
-        const declarer = this.player(this.currentDeclarerId())
-        if (this.keeps() === 0) {
+    // their whole hand is discarded first. Returns the declarer, and whether they did so.
+    takeStock(): { declarerId: string; discardedHand: boolean } {
+        const declarerId = this.currentDeclarerId()
+        const declarer = this.player(declarerId)
+        const discardedHand = this.keeps() === 0
+        if (discardedHand) {
             declarer.discard([...declarer.knownHand()])
         }
         assert(declarer.handCount === this.keeps(), `Keep ${this.keeps()} cards`)
         declarer.takeIntoHand(this.knownStock())
         this.stock = []
         this.stockCount = 0
+        return { declarerId, discardedHand }
     }
 
     // In gask, trumps are named or misär declared once the stock is taken; in vira after discarding.
@@ -443,7 +451,7 @@ export class HydratedViraGameState
     // Pagat: turning again needs one more card in the stock than are turned.
     mayTurnAgain(): boolean {
         return (
-            this.definition().stock === StockUse.Turn &&
+            this.turnsForTrumps() &&
             this.declarerExchanges === 1 &&
             this.stockCount > this.turnedCount()
         )
@@ -474,16 +482,18 @@ export class HydratedViraGameState
         return this.player(this.currentDeclarerId()).handCount - target
     }
 
-    discard(playerId: string, cardIds: readonly string[]) {
+    // Returns the number of cards kept, when choosing them before taking the stock.
+    discard(playerId: string, cardIds: readonly string[]): { kept?: number } {
         assert(this.isDeclarer(playerId), `${playerId} is not the declarer`)
         assert(cardIds.length === this.discardsDue(), `Discard ${this.discardsDue()} cards`)
         this.player(playerId).discard(cardIds)
+        return this.beforeTakingStock() ? { kept: this.keeps() } : {}
     }
 
     // The declarer exchanges in begär, the spel and köpmisär, and exchanges again (omköp) while
     // the stock holds enough. Turné, vingel and tringel exchange after turning cards.
     mayDeclarerExchange(): boolean {
-        if (this.definition().stock === StockUse.Turn) {
+        if (this.turnsForTrumps()) {
             return this.turned.length > 0
         }
         return (
@@ -558,11 +568,11 @@ export class HydratedViraGameState
         return definition.kind === 'misar' ? definition.exposure : Exposure.Closed
     }
 
-    // Returns the cards laid face up.
-    showDeclarerHand(): string[] {
+    // Returns the declarer, and the cards laid face up.
+    showDeclarerHand(): { declarerId: string; cardIds: string[] } {
         const declarerId = this.currentDeclarerId()
         this.shownHandId = declarerId
-        return [...this.player(declarerId).knownHand()]
+        return { declarerId, cardIds: [...this.player(declarerId).knownHand()] }
     }
 
     surrenderSettlement(): Settlement {

@@ -9,17 +9,16 @@ import {
     suitedDeal,
     type TestSession
 } from '@tabletop/vira/testing'
-import { actionLine, handContextsAt, thiefPassText, type Names } from './actionDescription.js'
+import { actionLine, thiefPassText, type Names } from './actionDescription.js'
 
 const names: Names = {
     name: (playerId) => ({ p0: 'Anna', p1: 'Björn', p2: 'Cecilia' })[playerId] ?? playerId
 }
 
-// Each action's history line, in order.
+// Each action's history line, in order, told from that action alone.
 function lines(session: TestSession): string[] {
-    const hands = handContextsAt(session.actions)
-    return session.actions.flatMap((action, index) => {
-        const line = actionLine(action, names, hands[index])
+    return session.actions.flatMap((action) => {
+        const line = actionLine(action, names)
         return line === undefined ? [] : [line.text]
     })
 }
@@ -96,11 +95,13 @@ describe('the history of gask and gök', () => {
             cardIds: cards(Suit.Hearts, 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2')
         })
         session.act(forehand, ActionType.DeclareMisar)
-        expect(lines(session).slice(-4)).toEqual([
+        session.act(forehand, ActionType.Discard, { cardIds: cards(Suit.Hearts, 'A', 'K') })
+        expect(lines(session).slice(-5)).toEqual([
             'Björn kept Gask 2',
             'Björn kept 2 cards and discarded the rest',
             'Björn picked up the stock',
-            'Björn chose to play misär'
+            'Björn chose to play misär',
+            'Björn discarded'
         ])
     })
 
@@ -111,6 +112,26 @@ describe('the history of gask and gök', () => {
         expect(lines(session).at(-1)).toBe(
             'Björn discarded their whole hand and picked up the stock'
         )
+    })
+
+    it('names the gök declarer taking the stock and laying their hand face up', () => {
+        const session = startTestGame()
+        suitedDeal(session)
+        const [forehand = '', middle = '', dealer = ''] = seats(session)
+        session.act(forehand, ActionType.Bid, {
+            bid: { contract: Contract.Begar, colour: BidColour.Plain }
+        })
+        session.act(middle, ActionType.Bid, { bid: { contract: Contract.Gok } })
+        session.act(dealer, ActionType.Pass)
+        session.act(forehand, ActionType.Pass)
+        session.act(middle, ActionType.Discard, { cardIds: session.hand(middle).slice(13) })
+        session.act(middle, ActionType.Stand)
+        expect(lines(session).slice(-4)).toEqual([
+            'Cecilia picked up the stock',
+            'Cecilia discarded',
+            'Cecilia chose to play',
+            'Cecilia’s hand was laid face up'
+        ])
     })
 
     it('names a thief and what they pay once a gök is won', () => {

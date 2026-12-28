@@ -2190,7 +2190,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-4",
@@ -5249,7 +5252,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-48",
@@ -7899,7 +7905,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-86",
@@ -11147,7 +11156,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-133",
@@ -14020,7 +14032,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-174",
@@ -17285,7 +17300,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-221",

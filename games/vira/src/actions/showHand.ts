@@ -7,6 +7,7 @@ import type { HydratedViraGameState } from '../model/gameState.js'
 
 export type ShowHandResult = Type.Static<typeof ShowHandResult>
 export const ShowHandResult = Type.Object({
+    declarerId: Type.String(),
     cardIds: Type.Array(CardIdSchema)
 })
 
@@ -39,6 +40,6 @@ export class HydratedShowHand extends HydratableAction<typeof ShowHand> implemen
     }
 
     apply(state: HydratedViraGameState) {
-        this.metadata = { cardIds: state.showDeclarerHand() }
+        this.metadata = state.showDeclarerHand()
     }
 }

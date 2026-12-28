@@ -6,7 +6,6 @@ import {
 } from '@tabletop/common'
 import {
     card,
-    definitionOf,
     isBid,
     isDealHand,
     isDeclareMisar,
@@ -23,9 +22,6 @@ import {
     isTurnAgain,
     isTurnCards,
     isUpgrade,
-    sameBid,
-    StockUse,
-    type ContractBid,
     type Exchange,
     type HydratedViraGameState,
     type HandRecord,
@@ -42,16 +38,6 @@ import {
 } from './contractText.js'
 
 export type Names = { name: (playerId: string) => string }
-
-// The hand as an action found it: its declarer, the contract bid (or upgraded to) so far, and
-// whether the declarer has taken the whole stock.
-export type HandContext = { declarerId?: string; bid?: ContractBid; stockTaken?: boolean }
-
-// Gask: the cards the declarer keeps, discarding the rest, before taking the stock.
-function keptBeforeStock(hand: HandContext): number | undefined {
-    const keep = hand.bid === undefined ? undefined : definitionOf(hand.bid.contract).keep
-    return keep !== undefined && keep > 0 && !hand.stockTaken ? keep : undefined
-}
 
 // A line of history text, and the cards it names in order, which are drawn as small cards.
 export type ActionLine = { text: string; cardIds?: string[] }
@@ -171,25 +157,14 @@ export function firstDealLine(
         : undefined
 }
 
-// Why the game named trumps itself: the bid was in Preference, or the cards turned up for trumps
-// were all of one suit.
-function soleTrumpReason(bid: ContractBid | undefined): string {
-    return bid !== undefined && definitionOf(bid.contract).stock === StockUse.Turn
-        ? 'as turned'
-        : 'as bid in Preference'
-}
-
-// Describes an Action from its input and metadata alone. `hand` names the declarer for the steps
-// the game takes for them, and the contract so far; `consultable` holds the exchanges and discards
-// whose cards the viewer may still look at (see consulting.ts).
+// Describes an Action from its input and metadata alone. `consultable` holds the exchanges and
+// discards whose cards the viewer may still look at (see consulting.ts).
 export function actionLine(
     action: GameAction,
     names: Names,
-    hand: HandContext = {},
     consultable: ReadonlySet<string> = new Set()
 ): ActionLine | undefined {
     const who = action.playerId ? names.name(action.playerId) : ''
-    const declarer = hand.declarerId ? names.name(hand.declarerId) : 'The declarer'
     switch (true) {
         case isDealHand(action):
             return action.metadata ? dealLine(action.metadata, names) : undefined
@@ -198,7 +173,10 @@ export function actionLine(
         case isPass(action):
             return { text: `${who} passed` }
         case isUpgrade(action):
-            return hand.bid !== undefined && sameBid(hand.bid, action.bid)
+            if (action.metadata === undefined) {
+                return undefined
+            }
+            return action.metadata.kept
                 ? { text: `${who} kept ${bidText(action.bid)}` }
                 : { text: `${who} upgraded to ${bidText(action.bid)}` }
         case isTurnCards(action): {
@@ -209,21 +187,30 @@ export function actionLine(
             return {
                 text: `${who} paid ${pinnarText(action.metadata?.pinnar ?? 0)} to each opponent to turn again`
             }
-        case isNameTrump(action):
-            return action.playerId
-                ? { text: `${who} named ${suitName(action.suit)} trumps` }
-                : {
-                      text: `${capitalized(suitName(action.suit))} are trumps, ${soleTrumpReason(hand.bid)}`
-                  }
-        case isTakeStock(action):
-            return hand.bid !== undefined && definitionOf(hand.bid.contract).keep === 0
+        case isNameTrump(action): {
+            if (action.playerId) {
+                return { text: `${who} named ${suitName(action.suit)} trumps` }
+            }
+            if (action.metadata === undefined) {
+                return undefined
+            }
+            const reason = action.metadata.turned ? 'as turned' : 'as bid in Preference'
+            return { text: `${capitalized(suitName(action.suit))} are trumps, ${reason}` }
+        }
+        case isTakeStock(action): {
+            if (action.metadata === undefined) {
+                return undefined
+            }
+            const declarer = names.name(action.metadata.declarerId)
+            return action.metadata.discardedHand
                 ? { text: `${declarer} discarded their whole hand and picked up the stock` }
                 : { text: `${declarer} picked up the stock` }
+        }
         case isDeclareMisar(action):
             return { text: `${who} chose to play misär` }
         case isDiscard(action): {
             const cardIds = consultable.has(action.id) ? (action.cardIds ?? []) : []
-            const kept = keptBeforeStock(hand)
+            const kept = action.metadata?.kept
             if (kept !== undefined) {
                 const keptText = `${who} kept ${cardCountText(kept)}`
                 return cardIds.length > 0
@@ -241,7 +228,9 @@ export function actionLine(
         case isSurrender(action):
             return { text: `${who} surrendered` }
         case isShowHand(action):
-            return { text: `${declarer}’s hand was laid face up` }
+            return action.metadata
+                ? { text: `${names.name(action.metadata.declarerId)}’s hand was laid face up` }
+                : undefined
         case isPlayCard(action): {
             const played = `${who} played ${shortCard(action.cardId)}`
             const winner = action.metadata?.trickWinnerId
@@ -259,36 +248,15 @@ export function actionLine(
     }
 }
 
-// The hand as each action found it: the declarer is the last bidder before it, and the contract
-// the last bid or upgrade.
-export function handContextsAt(actions: readonly GameAction[]): HandContext[] {
-    let hand: HandContext = {}
-    return actions.map((action) => {
-        if (isDealHand(action)) {
-            hand = {}
-        }
-        const before = hand
-        if (isBid(action)) {
-            hand = { declarerId: action.playerId, bid: action.bid }
-        } else if (isUpgrade(action)) {
-            hand = { ...hand, bid: action.bid }
-        } else if (isTakeStock(action)) {
-            hand = { ...hand, stockTaken: true }
-        }
-        return before
-    })
-}
-
-// Each action's line by its id, told after the actions before it.
+// Each action's line by its id.
 export function actionLines(
     actions: readonly GameAction[],
     names: Names,
     consultable?: ReadonlySet<string>
 ): Map<string, ActionLine> {
-    const hands = handContextsAt(actions)
     return new Map(
-        actions.flatMap((action, index) => {
-            const line = actionLine(action, names, hands[index], consultable)
+        actions.flatMap((action) => {
+            const line = actionLine(action, names, consultable)
             return line === undefined ? [] : [[action.id, line] as const]
         })
     )
@@ -305,9 +273,8 @@ export function describeStep(
         0,
         actions.findLastIndex((action) => !isCascadedSystemAction(action))
     )
-    const hands = handContextsAt(actions)
-    return actions.slice(start).flatMap((action, offset) => {
-        const line = actionLine(action, names, hands[start + offset], consultable)
+    return actions.slice(start).flatMap((action) => {
+        const line = actionLine(action, names, consultable)
         return line === undefined ? [] : [line]
     })
 }

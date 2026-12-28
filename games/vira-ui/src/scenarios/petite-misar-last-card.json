@@ -828,7 +828,8 @@
                     "path": "/turnManager/turnCounts/p1",
                     "value": 1
                 }
-            ]
+            ],
+            "metadata": {}
         },
         {
             "id": "test-4",

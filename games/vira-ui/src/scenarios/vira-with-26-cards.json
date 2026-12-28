@@ -461,7 +461,11 @@
                     "path": "/stockCount",
                     "value": 13
                 }
-            ]
+            ],
+            "metadata": {
+                "declarerId": "p1",
+                "discardedHand": false
+            }
         }
     ]
 }

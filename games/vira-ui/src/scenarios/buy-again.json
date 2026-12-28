@@ -433,7 +433,10 @@
                     "op": "remove",
                     "path": "/trump"
                 }
-            ]
+            ],
+            "metadata": {
+                "turned": false
+            }
         },
         {
             "id": "test-4",

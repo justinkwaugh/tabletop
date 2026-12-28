@@ -434,7 +434,10 @@
                     "path": "/turnManager/turnCounts/p1",
                     "value": 1
                 }
-            ]
+            ],
+            "metadata": {
+                "kept": true
+            }
         },
         {
             "id": "test-4",
@@ -520,7 +523,10 @@
                     "path": "/turnManager/turnCounts/p1",
                     "value": 2
                 }
-            ]
+            ],
+            "metadata": {
+                "kept": 1
+            }
         },
         {
             "id": "1z7cets1nPj2H8lIrzdoF",
@@ -588,7 +594,11 @@
                     "path": "/stockCount",
                     "value": 13
                 }
-            ]
+            ],
+            "metadata": {
+                "declarerId": "p1",
+                "discardedHand": false
+            }
         }
     ]
 }

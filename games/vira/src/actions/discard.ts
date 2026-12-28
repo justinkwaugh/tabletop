@@ -5,6 +5,12 @@ import { CardIdSchema } from '../components/cards.js'
 import { ActionType } from '../definition/actions.js'
 import type { HydratedViraGameState } from '../model/gameState.js'
 
+export type DiscardResult = Type.Static<typeof DiscardResult>
+export const DiscardResult = Type.Object({
+    // Gask: the cards the declarer kept, discarding the rest before taking the stock.
+    kept: Type.Optional(Type.Integer({ minimum: 1 }))
+})
+
 // The declarer discards down to their playing hand without drawing: 13 cards in vira, one in a
 // petite misär. Only they see which.
 export type Discard = Type.Static<typeof Discard>
@@ -16,7 +22,8 @@ export const Discard = Type.Evaluate(
             playerId: Type.String(),
             cardIds: Visibility.protect(Type.Array(CardIdSchema), {
                 policy: Visibility.Policy.Actor
-            })
+            }),
+            metadata: Type.Optional(DiscardResult)
         })
     ])
 )
@@ -31,12 +38,13 @@ export class HydratedDiscard extends HydratableAction<typeof Discard> implements
     declare type: ActionType.Discard
     declare playerId: string
     declare cardIds: string[]
+    declare metadata?: DiscardResult
 
     constructor(data: Discard) {
         super(data, DiscardValidator)
     }
 
     apply(state: HydratedViraGameState) {
-        state.discard(this.playerId, this.cardIds)
+        this.metadata = state.discard(this.playerId, this.cardIds)
     }
 }

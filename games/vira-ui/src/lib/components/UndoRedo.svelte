@@ -54,7 +54,7 @@
         redoList.destroy()
     })
 
-    // Each step in words, told after the actions before it: those played, then the plan's own.
+    // Each step in words: those played, then the plan's own.
     const lines = $derived(
         actionLines(
             [...gameSession.actions, ...(plan?.steps ?? []).map((step) => step.describedAction)],

@@ -388,6 +388,7 @@
             "revealsInfo": true,
             "createdAt": "2026-12-22T02:21:22.057Z",
             "metadata": {
+                "declarerId": "p1",
                 "cardIds": [
                     "hearts-2",
                     "hearts-3",

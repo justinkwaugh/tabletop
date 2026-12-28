@@ -428,7 +428,10 @@
                     "path": "/turnManager/turnCounts/p1",
                     "value": 1
                 }
-            ]
+            ],
+            "metadata": {
+                "kept": true
+            }
         }
     ]
 }
