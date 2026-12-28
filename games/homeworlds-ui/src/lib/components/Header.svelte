@@ -13,10 +13,23 @@
     const guideId = `hw-guide-${uid}`
 
     const currentTurnPlayerId = $derived(session.gameState.turnManager.currentTurn()?.playerId)
+    // The turn's colour, and which card it lies on, for the rule under the row.
+    const turnColour = $derived(
+        session.gameState.result || !currentTurnPlayerId
+            ? undefined
+            : session.colors.getPlayerBgColorValue(currentTurnPlayerId)
+    )
+    const turnOnRight = $derived(
+        session.gameState.players.findIndex((player) => player.playerId === currentTurnPlayerId) ===
+            1
+    )
 </script>
 
 <div
     id={headerId}
+    class:has-turn={turnColour !== undefined}
+    style:--turn={turnColour ?? 'transparent'}
+    style:--toward={turnOnRight ? 'to left' : 'to right'}
     class="relative mx-2 flex h-[44px] items-center justify-between border-b border-[rgb(236_230_211/0.35)] px-4 tracking-[0.08em] text-(--hw-table-ink) max-sm:h-[30px] max-sm:px-1"
 >
     <div class="header-grid grid text-[18px] max-sm:text-[14px]">
@@ -58,9 +71,8 @@
             class="guide-button"
             aria-label="How to play"
             title="How to play"
-            ><!-- Drawn, not typed, so every font sees the same mark in the middle of its ring. -->
+            ><!-- Drawn, not typed, so every font sees the same mark, with no ring round it. -->
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-                <circle class="ring" cx="12" cy="12" r="11.25"></circle>
                 <path class="mark" d="M8.9 9.3a3.1 3.1 0 1 1 4.5 2.8c-.9.45-1.4 1.05-1.4 2v.6"
                 ></path>
                 <circle class="dot" cx="12" cy="17.6" r="1.25"></circle>
@@ -79,17 +91,42 @@
 </div>
 
 <style>
-    .header-grid > * {
-        grid-area: 1 / 1;
+    /* The rule lit in the turn's colour, brightest under the card the turn lies on. */
+    .has-turn {
+        border-bottom-color: transparent;
+    }
+    .has-turn::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        border-radius: 1px;
+        background: linear-gradient(
+            var(--toward),
+            color-mix(in srgb, var(--turn) 70%, white) 0%,
+            var(--turn) 30%,
+            color-mix(in srgb, var(--turn) 60%, transparent) 55%,
+            rgb(236 230 211 / 0.25) 90%
+        );
+        box-shadow: 0 0 8px 1px color-mix(in srgb, var(--turn) 70%, transparent);
     }
 
-    /* The status is all capitals: trimmed to them, its middle is theirs in any font, so the ring
+    /* Each status centred in the cell they share, so while one fades into another of a different
+       height, a name's chip being taller than the trimmed capitals, neither moves. */
+    .header-grid > * {
+        grid-area: 1 / 1;
+        align-self: center;
+    }
+
+    /* The status is all capitals: trimmed to them, its middle is theirs in any font, so the mark
        beside it centres on the letters rather than on the line's room for descenders. */
     .header-grid > * {
         text-box: trim-both cap alphabetic;
     }
 
-    /* An outline on the table, as the prompt's buttons. */
+    /* The mark alone on the table, its button as big as a ring round it would be. */
     .guide-button {
         display: block;
         width: 24px;
@@ -100,12 +137,6 @@
 
     .guide-button svg {
         display: block;
-    }
-
-    .guide-button .ring {
-        fill: none;
-        stroke: rgb(236 230 211 / 0.7);
-        stroke-width: 1.5;
     }
 
     .guide-button .mark {
