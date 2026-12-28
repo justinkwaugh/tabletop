@@ -20,6 +20,8 @@ async function createGame(page: Page) {
 const area = (page: Page) => page.locator('.action-area')
 // The bid menu, open at the start of a turn to bid.
 const bidMenu = (page: Page) => page.getByRole('dialog', { name: 'Bids' })
+// A contract's terms, on show beside its name.
+const shownTerms = (page: Page) => page.locator('[aria-label="Contract terms"]:popover-open')
 
 function begarInPreference(page: Page) {
     return bidMenu(page).getByRole('button', { name: /^Begär in Preference:/ })
@@ -83,7 +85,16 @@ test('a surrender ends the hand and shows its summary with the unused stock', as
     await createGame(page)
     await winBegar(page)
     await area(page).locator('button', { hasText: 'Keep my hand' }).click()
-    await area(page).locator('button', { hasText: 'Surrender' }).click()
+    // It asks first, as it cannot be undone: Cancel leaves the choice as it was.
+    const question = page.getByRole('dialog', { name: 'Surrender' })
+    await area(page).getByRole('button', { name: 'Surrender' }).click()
+    await expect(question).toContainText('Surrender Begär in Preference')
+    await expect(question).toContainText('you can’t undo it')
+    await question.getByRole('button', { name: 'Cancel' }).click()
+    await expect(question).toBeHidden()
+    await expect(area(page)).toContainText('or surrender?')
+    await area(page).getByRole('button', { name: 'Surrender' }).click()
+    await question.getByRole('button', { name: 'Surrender' }).click()
     const summary = page.locator('.summary')
     await expect(summary).toContainText('Surrendered')
     await expect(summary.locator('.stock .card')).toHaveCount(13)
@@ -166,12 +177,14 @@ test('tells a player ahead of the high bidder that they may hold, and the next o
     page
 }) => {
     await openScenario(page, 'Holding a bid')
-    await expect(area(page)).toContainText('Björn bid 7-spel. You may hold it')
+    await expect(area(page)).toContainText(
+        'Björn bid 7-spel. Bid the same to hold, bid higher, or pass.'
+    )
     await bidMenu(page)
         .getByRole('button', { name: /^Hold\. 7-spel:/ })
         .click()
     await area(page).locator('button', { hasText: 'Bid 7-spel' }).click()
-    await expect(area(page)).toContainText('Anna bid 7-spel. Choose a higher bid')
+    await expect(area(page)).toContainText('Anna bid 7-spel. Bid higher, or pass.')
     await expect(area(page)).not.toContainText('hold')
 })
 
@@ -282,35 +295,84 @@ test('lets a köpmisär declarer buy exactly the same number again', async ({ pa
     await expect(page.locator('.stock .count')).toHaveText('7')
 })
 
-test('shows the stakes of the contract being played', async ({ page }) => {
+test('shows what the hand being played stakes when the header’s contract is pointed at', async ({
+    page
+}) => {
     await openScenario(page, 'Early end')
-    const stakes = page.locator('.stakes')
-    await expect(stakes).toContainText('7-spel: take 7 tricks or more')
-    await expect(stakes).toContainText('1 pinne each (Preference trumps)')
-    await expect(stakes).toContainText('Pool: won +1 bet, lost −1 bet, codille −2 betar')
+    await page.locator('.header button.contract').hover()
+    const terms = shownTerms(page)
+    await expect(terms).toContainText('7 tricks or more')
+    await expect(terms).toContainText('1 in Preference, per opponent')
+    await expect(terms).toContainText('Won +1, lost −1, codille −2 betar')
+    // Only what still applies: the exchanges are over.
+    await expect(terms).not.toContainText('exchange')
 })
 
 test('shows a contract’s terms when its name is pointed at, and keeps them on a click', async ({
     page
 }) => {
     await createGame(page)
-    const terms = page.locator('[aria-label="Contract terms"]:popover-open')
+    const terms = shownTerms(page)
     await bidMenu(page).locator('th.name button', { hasText: 'Vingel 7' }).hover()
     await expect(terms).toContainText('Vingel 7')
-    await expect(terms).toContainText('The top 2 cards of the stock are turned face up')
-    await expect(terms).toContainText('After a second turn: won 0 betar')
+    await expect(terms).toContainText('Turn up the stock’s top 2 cards')
+    await expect(terms).toContainText('After a second turn: won 0')
     await page.mouse.move(5, 5)
     await expect(terms).toHaveCount(0)
-    // Named in the action area, the high bid shows its terms on a click, until Escape.
+    // Terms kept open by a click give way to the next name pointed at.
+    await bidMenu(page).locator('th.name button', { hasText: 'Vingel 7' }).click()
+    await page.mouse.move(5, 5)
+    await expect(terms).toContainText('Vingel 7')
+    await bidMenu(page).locator('th.name button', { hasText: 'Solo 9' }).hover()
+    await expect(terms).toHaveCount(1)
+    await expect(terms).toContainText('Solo 9')
+    await page.mouse.move(5, 5)
+    await expect(terms).toHaveCount(0)
+    // Named in the action area, the high bid shows its terms over the open bid menu.
     const begar = bidMenu(page).getByRole('button', { name: /^Begär:/ })
     await begar.click()
     await begar.click()
     await expect(area(page)).toContainText('bid Begär')
-    await area(page).locator('p button.contract', { hasText: 'Begär' }).click()
+    await expect(bidMenu(page)).toBeVisible()
+    const named = area(page).locator('p button.contract', { hasText: 'Begär' })
+    await named.hover()
+    await expect(terms).toContainText('Name trumps, then exchange any number of cards')
+    await expect(bidMenu(page)).toBeVisible()
+    // A click keeps them, until Escape or a click outside.
+    await named.click()
     await page.mouse.move(5, 5)
-    await expect(terms).toContainText('Name trumps, exchange any number of cards')
+    await expect(terms).toContainText('Name trumps, then exchange any number of cards')
     await page.keyboard.press('Escape')
     await expect(terms).toHaveCount(0)
+    await named.click()
+    await expect(terms).toHaveCount(1)
+    await page.mouse.click(5, 895)
+    await expect(terms).toHaveCount(0)
+})
+
+test('closes a contract’s terms on Escape before the bid menu under them', async ({ page }) => {
+    await createGame(page)
+    await bidMenu(page).locator('th.name button', { hasText: 'Gök' }).click()
+    await expect(shownTerms(page)).toContainText('unless they did the same')
+    await page.keyboard.press('Escape')
+    await expect(shownTerms(page)).toHaveCount(0)
+    await expect(bidMenu(page)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(bidMenu(page)).toBeHidden()
+})
+
+test('shows terms when a name is pointed at in the bid list of a narrower window', async ({
+    page
+}) => {
+    await page.setViewportSize({ width: 1100, height: 820 })
+    await createGame(page)
+    const name = bidMenu(page).locator('.name button', { hasText: 'Gask 2' })
+    await name.hover()
+    await expect(shownTerms(page)).toContainText('Keep 2 cards')
+    // A click unfolds them in the list instead of beside it.
+    await name.click()
+    await expect(shownTerms(page)).toHaveCount(0)
+    await expect(bidMenu(page).locator('li.unfolded')).toContainText('Keep 2 cards')
 })
 
 test('lists every contract, lowest first, behind the header’s question mark', async ({ page }) => {
@@ -333,8 +395,10 @@ test('bids on a phone from a list of the bids open, lowest first', async ({ page
     await expect(menu).toBeVisible()
     await expect(menu.locator('li').first()).toContainText('7 Turné 7')
     // A contract's name unfolds its terms.
-    await menu.locator('button.name', { hasText: 'Köpmisär 1' }).click()
-    await expect(menu).toContainText('Buy exactly 1 card, then discard 2 more')
+    await menu.locator('.name button', { hasText: 'Köpmisär 1' }).click()
+    await expect(menu).toContainText(
+        'Exchange exactly 1 card, once or twice (omköp), then discard 2 more'
+    )
     // Under Click and confirm the first tap picks, the second bids.
     const turne = menu.getByRole('button', { name: /^Turné 7:/ })
     await turne.click()
@@ -385,7 +449,8 @@ test('plays a gask as a misär, named as such', async ({ page }) => {
     }
     await area(page).locator('button', { hasText: 'Discard 2 cards' }).click()
     await expect(area(page)).toContainText('Play Gask 1 as misär, or surrender?')
-    await expect(page.locator('.stakes')).toContainText('Gask 1: take no trick with 12 cards')
+    await page.locator('.header button.contract').hover()
+    await expect(shownTerms(page)).toContainText('No trick, with 12 cards at no trumps')
 })
 
 test('offers a thief pass over a gök to a player short of low guards', async ({ page }) => {

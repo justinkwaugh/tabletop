@@ -2,6 +2,7 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bidTable } from '$lib/utils/bidTable.js'
     import { contractTerms } from '$lib/utils/contractSummary.js'
+    import TermLines from './TermLines.svelte'
 
     // The (?) in the header: every contract the game offers, in the order of the bid table's ranks,
     // with its group and its terms, at any time (after Königrufen's).
@@ -47,9 +48,7 @@
                         <span class="name">{terms.title}</span>
                         <span class="group">{row.group}</span>
                     </div>
-                    {#each terms.lines as line (line)}
-                        <p>{line}</p>
-                    {/each}
+                    <div class="terms"><TermLines lines={terms.lines} /></div>
                 </li>
             {/each}
         </ol>
@@ -153,8 +152,8 @@
         text-transform: uppercase;
     }
 
-    p {
-        margin: 0 0 2px 2.1rem;
+    .terms {
+        margin-left: 2.1rem;
     }
 
     .help:hover {

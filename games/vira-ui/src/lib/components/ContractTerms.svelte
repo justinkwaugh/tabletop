@@ -1,28 +1,41 @@
+<script lang="ts" module>
+    // Only one contract's terms show at a time.
+    let hideShown: (() => void) | undefined
+</script>
+
 <script lang="ts">
     import { tick, type Snippet } from 'svelte'
     import type { Contract } from '@tabletop/vira'
-    import { contractTerms } from '$lib/utils/contractSummary.js'
+    import { contractTerms, type ContractTerms } from '$lib/utils/contractSummary.js'
+    import TermLines from './TermLines.svelte'
 
     // A contract named in the header, the action area or the bid menu, drawn as the plain text it
     // was. Pointing at it shows its terms below it; a click or tap keeps them open until a click
-    // outside or Escape (after Königrufen's).
+    // outside or Escape (after Königrufen's). In the bid list a click unfolds them in place instead.
     let {
         contract,
-        heading,
+        terms: given,
+        unfolded = false,
+        onunfold,
         children
-    }: { contract: Contract; heading?: string; children: Snippet } = $props()
+    }: {
+        contract: Contract
+        terms?: ContractTerms
+        unfolded?: boolean
+        onunfold?: () => void
+        children: Snippet
+    } = $props()
 
     const id = $props.id()
-    const terms = $derived(contractTerms(contract))
+    const terms = $derived(given ?? contractTerms(contract))
     const Gap = 6
     const Gutter = 8
-    const MaxWidth = 360
+    const MaxWidth = 400
 
     let trigger: HTMLButtonElement | undefined = $state()
     let popup: HTMLElement | undefined = $state()
-    let open = $state(false)
-    // Opened by pointing, so it closes when the pointer leaves, unless a click keeps it.
-    let fromHover = false
+    // Pointed at, they close when the pointer leaves; a click keeps them.
+    let shown: 'pointed' | 'kept' | undefined = $state()
 
     // Centres the terms under the contract, kept inside the window; above it when there is no
     // room below.
@@ -44,71 +57,99 @@
         popup.style.top = `${top}px`
     }
 
-    function onBeforeToggle(event: ToggleEvent) {
-        open = event.newState === 'open'
-        if (!open) {
-            fromHover = false
+    // The popover is a manual one, so it opens over the bid menu without closing it, wherever the
+    // contract is named. The terms are drawn only while open, so they are measured once drawn.
+    function show(how: 'pointed' | 'kept') {
+        if (hideShown !== hide) {
+            hideShown?.()
+            hideShown = hide
+        }
+        shown = how
+        popup?.showPopover()
+        void tick().then(place)
+    }
+
+    function hide() {
+        shown = undefined
+        popup?.hidePopover()
+        if (hideShown === hide) {
+            hideShown = undefined
         }
     }
 
-    // The terms are drawn only while open, so they are measured once drawn.
-    function onToggle(event: ToggleEvent) {
-        if (event.newState === 'open') {
-            void tick().then(place)
-        }
-    }
-
-    // Pointing never opens the terms over another open menu, which showing them would close,
-    // unless the contract is in that menu, as in the bid menu.
     function onPointerEnter(event: PointerEvent) {
-        const menus = [...document.querySelectorAll(':popover-open')]
-        const clear = menus.every((menu) => trigger !== undefined && menu.contains(trigger))
-        if (event.pointerType === 'mouse' && !open && clear) {
-            fromHover = true
-            popup?.showPopover()
+        if (event.pointerType === 'mouse' && shown === undefined && !unfolded) {
+            show('pointed')
         }
     }
 
-    function onPointerLeave(event: PointerEvent) {
-        if (event.pointerType === 'mouse' && fromHover) {
-            popup?.hidePopover()
+    function onPointerLeave() {
+        if (shown === 'pointed') {
+            hide()
         }
     }
 
     // A click on terms opened by pointing keeps them open instead of closing them.
-    function onClick(event: MouseEvent) {
-        if (fromHover) {
-            event.preventDefault()
-            fromHover = false
+    function onClick() {
+        if (onunfold) {
+            hide()
+            onunfold()
+        } else if (shown === 'kept') {
+            hide()
+        } else {
+            show('kept')
         }
     }
 
-    // Keeps the terms under the contract when the page or a panel around the game scrolls.
-    function followScrolling() {
-        const follow = () => open && place()
-        addEventListener('scroll', follow, { capture: true, passive: true })
-        return () => removeEventListener('scroll', follow, { capture: true })
+    function onPointerDownOutside(event: PointerEvent) {
+        const at = event.target
+        if (at instanceof Node && !trigger?.contains(at) && !popup?.contains(at)) {
+            hide()
+        }
     }
-</script>
 
-<svelte:window onresize={() => open && place()} />
+    // Escape closes the terms first, and the menu under them only when pressed again.
+    function onKeyDown(event: KeyboardEvent) {
+        if (event.key === 'Escape') {
+            event.preventDefault()
+            hide()
+        }
+    }
+
+    // While they show, the terms stay under the contract as the page or a panel scrolls.
+    $effect(() => {
+        if (shown === undefined) {
+            return
+        }
+        const listeners = new AbortController()
+        const options = { capture: true, signal: listeners.signal }
+        addEventListener('pointerdown', onPointerDownOutside, options)
+        addEventListener('keydown', onKeyDown, options)
+        addEventListener('scroll', place, { ...options, passive: true })
+        addEventListener('resize', place, options)
+        return () => listeners.abort()
+    })
+
+    $effect(() => () => {
+        if (hideShown === hide) {
+            hideShown = undefined
+        }
+    })
+</script>
 
 <!-- The terms first: the contract may be followed by a full stop, with no space between. -->
 <div
     bind:this={popup}
     {id}
     class="terms"
-    popover="auto"
+    class:pointed={shown === 'pointed'}
+    popover="manual"
+    role="note"
     aria-label="Contract terms"
-    onbeforetoggle={onBeforeToggle}
-    ontoggle={onToggle}
-    {@attach followScrolling}
 >
-    {#if open}
-        <div class="title">{heading ?? terms.title}</div>
-        {#each terms.lines as line (line)}
-            <p>{line}</p>
-        {/each}
+    {#if shown}
+        <div class="title">{terms.title}</div>
+        <TermLines lines={terms.lines} />
     {/if}
 </div>
 
@@ -116,9 +157,8 @@
     bind:this={trigger}
     type="button"
     class="contract"
-    popovertarget={id}
-    aria-expanded={open}
-    aria-controls={id}
+    aria-expanded={onunfold ? unfolded : shown !== undefined}
+    aria-controls={onunfold ? undefined : id}
     onpointerenter={onPointerEnter}
     onpointerleave={onPointerLeave}
     onclick={onClick}>{@render children()}</button
@@ -145,13 +185,12 @@
         position: fixed;
         inset: auto;
         margin: 0;
-        padding: 8px 12px;
+        padding: 8px 12px 10px;
         border: 1px solid rgb(241 231 207 / 0.25);
         border-radius: 8px;
         background: rgb(13 30 45 / 0.97);
         color: #f1e7cf;
         box-shadow: 0 4px 12px rgb(0 0 0 / 0.4);
-        font-family: ui-sans-serif, system-ui, sans-serif;
         font-size: 0.85rem;
         font-weight: 400;
         line-height: 1.35;
@@ -161,19 +200,20 @@
         white-space: normal;
     }
 
+    /* The pointer passes through terms it opened, to the names they cover. */
+    .pointed {
+        pointer-events: none;
+    }
+
     .title {
         margin-bottom: 4px;
         color: #e8c35a;
         font-weight: 600;
     }
 
-    .terms p {
-        margin: 0 0 4px;
-    }
-
     @media (max-width: 640px) {
         .terms {
-            padding: 6px 10px;
+            padding: 6px 10px 8px;
             font-size: 0.8rem;
         }
     }

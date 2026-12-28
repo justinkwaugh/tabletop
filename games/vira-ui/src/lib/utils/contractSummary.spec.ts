@@ -1,41 +1,134 @@
 import { describe, expect, it } from 'vitest'
-import { Contract } from '@tabletop/vira'
+import { Contract, Contracts } from '@tabletop/vira'
 import { contractTerms } from './contractSummary.js'
+
+function textOf(contract: Contract, label: string): string | undefined {
+    return contractTerms(contract).lines.find((line) => line.label === label)?.text
+}
 
 describe('a contract’s terms', () => {
     it('says how each kind of contract is played, its pinnar and what it pays the pool', () => {
         expect(contractTerms(Contract.Begar).lines).toEqual([
-            'Name trumps, exchange any number of cards with the stock, and take 6 tricks or more. You may exchange again once (omköp).',
-            'Pinnar from or to each opponent, by trumps: 0 with Common, 0 with Second Preference, 1 with Preference.',
-            'Pool: won +1 bet, lost −1 bet, codille −2 betar.',
-            'After a second exchange: won 0 betar, lost −3 betar, codille −5 betar.'
+            { label: 'Goal', text: '6 tricks or more.' },
+            {
+                label: 'Cards',
+                text: 'Name trumps, then exchange any number of cards, once or twice (omköp).'
+            },
+            {
+                label: 'Pinnar',
+                text: '0 in Common, 0 in Second Preference, 1 in Preference, per opponent.'
+            },
+            {
+                label: 'Pool',
+                text: 'Won +1, lost −1, codille −2 betar. After a second exchange: won 0, lost −3, codille −5 betar.'
+            }
         ])
         expect(contractTerms(Contract.Vingel8).lines).toEqual([
-            'The top 2 cards of the stock are turned face up and trumps are named among their suits. Exchange at least 2 cards, the turned ones first, and take 8 tricks or more. You may turn again once.',
-            'Pinnar from or to each opponent, by trumps: 1 with Common, 3 with Second Preference, 5 with Preference.',
-            'Pool: won +2 betar, lost −2 betar, codille −4 betar.',
-            'After a second turn: won +1 bet, lost −6 betar, codille −10 betar.'
+            { label: 'Goal', text: '8 tricks or more.' },
+            {
+                label: 'Cards',
+                text: 'Turn up the stock’s top 2 cards and choose trumps from their suits. Then exchange 2 cards or more, taking the turned cards first. You may turn again once.'
+            },
+            {
+                label: 'Pinnar',
+                text: '1 in Common, 3 in Second Preference, 5 in Preference, per opponent.'
+            },
+            {
+                label: 'Pool',
+                text: 'Won +2, lost −2, codille −4 betar. After a second turn: won +1, lost −6, codille −10 betar.'
+            }
         ])
         expect(contractTerms(Contract.KopMisar1).lines).toEqual([
-            'Buy exactly 1 card, then discard 2 more and take no trick, playing 11 cards at no trumps. You may buy 1 again once (omköp).',
-            'Won, it may be upgraded to a higher köpmisär.',
-            'No pinnar from or to the opponents: only the pool pays.',
-            'Pool: won +1 bet, lost −1 bet, codille −2 betar.',
-            'After a second exchange: won 0 betar, lost −3 betar, codille −5 betar.'
+            { label: 'Goal', text: 'No trick, with 11 cards at no trumps.' },
+            {
+                label: 'Cards',
+                text: 'Exchange exactly 1 card, once or twice (omköp), then discard 2 more.'
+            },
+            {
+                label: 'Upgrade',
+                text: 'Once you win the auction, you may raise it to a higher köpmisär.'
+            },
+            { label: 'Pinnar', text: 'None: only the pool pays.' },
+            {
+                label: 'Pool',
+                text: 'Won +1, lost −1, codille −2 betar. After a second exchange: won 0, lost −3, codille −5 betar.'
+            }
         ])
         expect(contractTerms(Contract.SoloVira).lines).toEqual([
-            'Name trumps and take all 13 tricks without the stock; only the opponents buy.',
-            'Won, it may be upgraded to a higher solo.',
-            'Pinnar from or to each opponent, by trumps: 32 with Common, 64 with Second Preference, 128 with Preference.',
-            'Pool: won +1 bet, lost −1 bet, codille −2 betar.'
+            { label: 'Goal', text: 'All 13 tricks.' },
+            { label: 'Cards', text: 'Name trumps. Only the opponents exchange.' },
+            {
+                label: 'Upgrade',
+                text: 'Once you win the auction, you may raise it to a higher solo.'
+            },
+            {
+                label: 'Pinnar',
+                text: '32 in Common, 64 in Second Preference, 128 in Preference, per opponent.'
+            },
+            { label: 'Pool', text: 'Won +1, lost −1, codille −2 betar.' }
+        ])
+        expect(contractTerms(Contract.Gask3).lines).toEqual([
+            { label: 'Goal', text: '10 tricks or more.' },
+            {
+                label: 'Cards',
+                text: 'Keep 3 cards, swap the rest for the whole stock, name trumps, then discard down to 13. The opponents don’t exchange.'
+            },
+            {
+                label: 'Or misär',
+                text: 'If bid plain, you may go for no trick instead of naming trumps, with 12 cards, laid face up before the first lead.'
+            },
+            {
+                label: 'Upgrade',
+                text: 'Once you win the auction, you may raise it to a higher gask.'
+            },
+            {
+                label: 'Pinnar',
+                text: '0 in Common, 1 in Second Preference, 2 in Preference, 0 as a misär, per opponent.'
+            },
+            { label: 'Pool', text: 'Won +1, lost −1, codille −2 betar.' }
+        ])
+        expect(contractTerms(Contract.Gok).lines).toEqual([
+            { label: 'Goal', text: 'No trick, with 13 cards at no trumps.' },
+            {
+                label: 'Cards',
+                text: 'Take the whole stock, then discard 13. The opponents don’t exchange.'
+            },
+            { label: 'Your hand', text: 'Laid face up before the first lead.' },
+            {
+                label: 'Passing',
+                text: 'Pass it without the low guards it calls for and, if it is won, you pay your partner 3 pinnar, unless they did the same.'
+            },
+            { label: 'Pinnar', text: 'None: only the pool pays.' },
+            { label: 'Pool', text: 'Won +1, lost −2, codille −4 betar.' }
         ])
         expect(contractTerms(Contract.SoloPetiteMisarOuverteRoyale)).toEqual({
             title: 'Solo petite misär ouverte royale',
             lines: [
-                'Discard one card, then take no trick, playing 12 cards at no trumps, without the stock; only the opponents buy. Your hand is laid face up before the opponents buy.',
-                '16 pinnar from or to each opponent.',
-                'Pool: won +1 bet, lost −1 bet, codille −2 betar.'
+                { label: 'Goal', text: 'No trick, with 12 cards at no trumps.' },
+                { label: 'Cards', text: 'Discard 1 card. Only the opponents exchange.' },
+                { label: 'Your hand', text: 'Laid face up before the opponents exchange.' },
+                { label: 'Pinnar', text: '16 per opponent.' },
+                { label: 'Pool', text: 'Won +1, lost −1, codille −2 betar.' }
             ]
         })
+    })
+
+    it('offers a misär only in the gasks that may be played as one', () => {
+        expect(textOf(Contract.Gask4, 'Or misär')).toContain('with 13 cards, laid face up')
+        expect(textOf(Contract.Gask5, 'Or misär')).toBeUndefined()
+        expect(textOf(Contract.Gask5, 'Goal')).toBe('12 tricks or more.')
+    })
+
+    it('says a contract may be raised only while something of its kind is higher', () => {
+        expect(textOf(Contract.KopMisar5, 'Upgrade')).toContain('a higher köpmisär')
+        expect(textOf(Contract.KopMisar6, 'Upgrade')).toBeUndefined()
+        expect(textOf(Contract.EightSpel, 'Upgrade')).toBeUndefined()
+    })
+
+    it('gives every contract its goal, cards, pinnar and pool', () => {
+        for (const { contract } of Contracts) {
+            const labels = contractTerms(contract).lines.map((line) => line.label)
+            expect(labels).toEqual(expect.arrayContaining(['Goal', 'Cards', 'Pinnar', 'Pool']))
+        }
     })
 })

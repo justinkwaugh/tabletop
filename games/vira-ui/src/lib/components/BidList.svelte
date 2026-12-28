@@ -3,11 +3,14 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { bidList, cellTitle, spanOf, type BidListRow } from '$lib/utils/bidTable.js'
     import { contractTerms } from '$lib/utils/contractSummary.js'
+    import ContractTerms from './ContractTerms.svelte'
     import SuitIcon from './SuitIcon.svelte'
+    import TermLines from './TermLines.svelte'
 
     // The bid menu on a phone: one row per contract with a bid open to the player, lowest first,
     // so it reads as the printed table does, each with its own bid buttons, large enough to tap. A
-    // tap on a contract's name unfolds its terms; a tap on a bid picks it or bids, as To bid says.
+    // tap on a contract's name unfolds its terms, and pointing at it shows them, as everywhere; a
+    // tap on a bid picks it or bids, as To bid says.
     const gameSession = getGameSession()
     const game = $derived(gameSession.gameState)
     const rows = $derived(bidList({ tringel: game.tringel }, gameSession.tableBids))
@@ -43,16 +46,15 @@
             <li class:unfolded={unfolded === row.contract}>
                 <div class="line">
                     <span class="rank">{row.rank}</span>
-                    <button
-                        type="button"
-                        class="name"
-                        aria-expanded={unfolded === row.contract}
-                        onclick={() =>
-                            (unfolded = unfolded === row.contract ? undefined : row.contract)}
-                    >
-                        {row.fullName}
-                        <span class="group">{row.group}</span>
-                    </button>
+                    <div class="name">
+                        <ContractTerms
+                            contract={row.contract}
+                            unfolded={unfolded === row.contract}
+                            onunfold={() =>
+                                (unfolded = unfolded === row.contract ? undefined : row.contract)}
+                            >{row.fullName}<span class="group">{row.group}</span></ContractTerms
+                        >
+                    </div>
                     {#each row.cells as cell (cell.bid.colour ?? 'one')}
                         {@const pinnar = cell.turnedPinnar ?? [cell.pinnar]}
                         {@const span = spanOf(row) === 1 ? 3 : pinnar.length}
@@ -77,9 +79,7 @@
                 </div>
                 {#if unfolded === row.contract}
                     <div class="terms">
-                        {#each contractTerms(row.contract).lines as line (line)}
-                            <p>{line}</p>
-                        {/each}
+                        <TermLines lines={contractTerms(row.contract).lines} />
                     </div>
                 {/if}
             </li>
@@ -149,21 +149,18 @@
     }
 
     .name {
-        display: flex;
-        flex-direction: column;
-        align-items: flex-start;
         min-width: 0;
         padding: 2px 0;
-        border: 0;
-        background: none;
-        color: inherit;
-        font: inherit;
         font-weight: 600;
-        text-align: left;
-        cursor: help;
+    }
+
+    /* The whole of the name's column is its button, for a finger. */
+    .name :global(.contract) {
+        width: 100%;
     }
 
     .group {
+        display: block;
         color: rgb(241 231 207 / 0.55);
         font-size: 0.65rem;
         font-weight: 400;
@@ -206,9 +203,5 @@
         padding: 4px 4px 2px calc(1.6rem + 4px);
         font-size: 0.78rem;
         line-height: 1.35;
-    }
-
-    .terms p {
-        margin: 0 0 3px;
     }
 </style>

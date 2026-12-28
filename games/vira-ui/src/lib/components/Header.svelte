@@ -2,6 +2,7 @@
     import { PlayerName } from '@tabletop/frontend-components'
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { MachineState } from '@tabletop/vira'
+    import { handTerms } from '$lib/utils/contractSummary.js'
     import { playedText } from '$lib/utils/contractText.js'
     import ContractsReference from './ContractsReference.svelte'
     import ContractTerms from './ContractTerms.svelte'
@@ -37,7 +38,9 @@
             <span class="deal">Hand {state.dealNumber()}/{state.totalDeals}</span>
             {#if contract && state.bid}
                 <span class="contract"
-                    ><ContractTerms contract={state.bid.contract}>{contract}</ContractTerms></span
+                    ><ContractTerms contract={state.bid.contract} terms={handTerms(state)}
+                        >{contract}</ContractTerms
+                    ></span
                 >
             {:else if contract}
                 <span class="contract">{contract}</span>

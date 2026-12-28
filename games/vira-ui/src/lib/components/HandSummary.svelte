@@ -135,47 +135,59 @@
 </section>
 
 <style>
+    /* As the bid menu looks: navy, cream type, gold headings. Sized in its own type, which the
+       board sets. */
     .summary {
-        width: var(--summary-width, 560px);
-        max-height: var(--summary-height, 540px);
+        width: var(--summary-width, 800px);
+        flex: 0 1 auto;
+        min-height: 0;
+        margin-block: auto;
         overflow-y: auto;
-        padding: 12px 18px 16px;
-        border-radius: 12px;
-        border: 2px solid #8a7346;
-        background: #f4ead2;
-        color: #2f2414;
-        font-size: 0.95rem;
-        transform: scale(var(--summary-scale, 1));
-        transform-origin: top center;
+        padding: 0 1.4em 1.1em;
+        border: 1px solid rgb(232 195 90 / 0.45);
+        border-radius: 14px;
+        background: rgb(13 30 45);
+        color: #f1e7cf;
+        box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+        font-size: var(--summary-type, 1.2rem);
+        pointer-events: auto;
     }
 
+    /* The title and the × stay as a long summary scrolls under them. */
     header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        margin: 0 -1.4em 0.5em;
+        padding: 0.45em 1.4em 0.35em;
+        border-bottom: 1px solid rgb(232 195 90 / 0.45);
+        background: rgb(13 30 45);
     }
 
     h2 {
-        font-family: Georgia, 'Times New Roman', serif;
-        font-size: 1.25rem;
-        font-weight: 700;
+        color: #e8c35a;
+        font-size: 1.2em;
+        font-weight: 600;
     }
 
     .close {
-        width: 30px;
-        height: 30px;
+        width: 1.7em;
+        height: 1.7em;
         border-radius: 50%;
-        font-size: 1.3rem;
+        font-size: 1.2em;
         line-height: 1;
-        color: #6b5530;
+        opacity: 0.8;
     }
 
     .close:hover {
-        background: rgb(107 85 48 / 0.12);
+        background: rgb(232 195 90 / 0.2);
     }
 
     p {
-        margin: 4px 0;
+        margin: 0.25em 0;
     }
 
     .contract {
@@ -183,9 +195,9 @@
     }
 
     .outcome {
-        font-size: 1.1rem;
+        font-size: 1.25em;
         font-weight: 700;
-        color: #9b2c2c;
+        color: #f0a193;
     }
 
     .outcome::first-letter {
@@ -193,30 +205,34 @@
     }
 
     .outcome.won {
-        color: #2c6e49;
+        color: #8fd6a8;
     }
 
     .note {
-        font-size: 0.85rem;
-        color: #5c4a2a;
+        font-size: 0.85em;
+        color: rgb(241 231 207 / 0.7);
     }
 
     table {
         width: 100%;
-        margin: 10px 0 4px;
+        margin: 0.7em 0 0.4em;
         border-collapse: collapse;
         font-variant-numeric: tabular-nums;
     }
 
     th,
     td {
-        padding: 3px 6px;
-        border-bottom: 1px solid #d8c69d;
+        padding: 0.25em 0.5em;
+        border-bottom: 1px solid rgb(241 231 207 / 0.12);
         text-align: right;
     }
 
     thead th {
         border-bottom: 3px solid var(--seat);
+    }
+
+    thead th:first-child {
+        border-bottom-color: rgb(241 231 207 / 0.12);
     }
 
     tbody th {
@@ -225,31 +241,31 @@
     }
 
     .gain {
-        color: #2c6e49;
+        color: #8fd6a8;
         font-weight: 700;
     }
 
     .loss {
-        color: #9b2c2c;
+        color: #f0a193;
         font-weight: 700;
     }
 
     .stock {
-        margin-top: 10px;
+        margin-top: 0.7em;
     }
 
     .label {
-        font-size: 0.75rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
+        font-size: 0.7em;
+        font-weight: 600;
+        letter-spacing: 0.06em;
         text-transform: uppercase;
-        color: #6b5530;
+        color: rgb(241 231 207 / 0.55);
     }
 
     .cards {
-        --card-w: 38px;
+        --card-w: 50px;
         display: flex;
         flex-wrap: wrap;
-        gap: 4px;
+        gap: 5px;
     }
 </style>

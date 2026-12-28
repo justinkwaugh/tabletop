@@ -55,9 +55,9 @@
             {gameSession.getPlayerName(high.playerId)} bid
             <ContractTerms contract={high.bid.contract}>{bidText(high.bid)}</ContractTerms>.
             {#if mayHold}
-                You may hold it: choose it or a higher bid{confirm}, or pass.
+                Bid the same to hold, bid higher, or pass.
             {:else}
-                Choose a higher bid{confirm}, or pass.
+                Bid higher, or pass.
             {/if}
             {#if guardsLine}
                 <span class="note"><ActionText line={guardsLine} /></span>

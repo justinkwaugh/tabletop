@@ -3,7 +3,6 @@
     import { getGameSession } from '$lib/model/sessionContext.svelte.js'
     import { betarText, tricksText } from '$lib/utils/contractText.js'
     import { suitName } from '$lib/utils/cardFaces.js'
-    import { stakesOf } from '$lib/utils/contractSummary.js'
     import Card from './Card.svelte'
     import CardBack from './CardBack.svelte'
     import SuitIcon from './SuitIcon.svelte'
@@ -14,8 +13,6 @@
     const state = $derived(gameSession.gameState)
     const preference = $derived(suitOf(state.preferenceCard))
     const stockShown = $derived(Math.min(state.stockCount, 3))
-    // From the auction's close to the hand's end: what the contract stakes.
-    const stakes = $derived(stakesOf(state))
     const progress = $derived.by(() => {
         const declarerId = gameSession.declarerId
         if (
@@ -74,22 +71,6 @@
             <span class="count">{betarText(state.pool)}</span>
         </div>
     </div>
-    {#if stakes}
-        <div
-            class="item stakes"
-            title="{stakes.goal}. {stakes.pinnar} from or to each opponent. {stakes.pool}.{stakes.paid
-                ? ` ${stakes.paid}.`
-                : ''}"
-        >
-            <div class="legend">
-                <span class="label">Stakes</span>
-                <span class="row">{stakes.goal}</span>
-                <span class="row">{stakes.pinnar}</span>
-                <span class="row dim">{stakes.pool}</span>
-                {#if stakes.paid}<span class="row dim">{stakes.paid}</span>{/if}
-            </div>
-        </div>
-    {/if}
     {#if progress}
         <div class="progress">{progress}</div>
     {/if}

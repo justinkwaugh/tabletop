@@ -182,8 +182,8 @@
         width: 700px;
     }
 
-    /* Above the hand, so a card played from it flies over the rest. Below the strip, stakes and
-       trick count included (playtest: at 190px the top card of a trick covered them). */
+    /* Above the hand, so a card played from it flies over the rest. Below the strip,
+       trick count included (playtest: at 190px the top card of a trick covered it). */
     .center {
         position: absolute;
         z-index: 2;
@@ -200,22 +200,34 @@
         transform-origin: top center;
     }
 
+    /* In the middle of the table above my seat and hand, between the other two seats' cards. Only
+       the summary itself takes the pointer. */
     .hand-summary {
         position: absolute;
-        top: 16px;
-        --summary-height: 560px;
-        left: 50%;
-        transform: translateX(-50%);
+        inset: 16px 0 256px;
         z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        pointer-events: none;
     }
 
-    /* On phones the summary covers the seats instead of the hand, a little larger to stay readable,
-       and below the zoom controls in the top right corner, which would cover its ×. */
+    /* Room for the table's centre strip, which only a summary too long for the rest covers. */
+    .hand-summary::before {
+        content: '';
+        flex: 0 1000 96px;
+    }
+
+    .portrait .hand-summary::before {
+        display: none;
+    }
+
+    /* On phones it covers the seats, as wide as the table and in larger type to stay readable, and
+       below the zoom controls in the top right corner, which would cover its ×. */
     .portrait .hand-summary {
-        top: 96px;
-        --summary-width: 620px;
-        --summary-scale: 1.15;
-        --summary-height: calc(var(--table-h) - 440px);
+        inset: 76px 0 290px;
+        --summary-width: 716px;
+        --summary-type: 1.45rem;
     }
 
     /* Over the seats and hand, under the hand summary. */
